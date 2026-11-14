@@ -874,5 +874,21 @@
     "af9.resonance_hatch.tooltip.1": "§7The stabiliser of the §fCertus Resonating Manufacturer§7: while it has the fluid, the machine batches its crafts.",
     "af9.recipe_condition.oxygenated.true": "§bOxygenated Environment",
     "af9.recipe_condition.oxygenated.false": "§5De-oxygenated Environment",
-    "gtceu.spooling": "Wire Spooling"
+    "gtceu.spooling": "Wire Spooling",
+    "material.gtceu.adipic_acid": "Adipic Acid",
+    "material.gtceu.adiponitrile": "Adiponitrile",
+    "material.gtceu.hexamethylenediamine": "Hexamethylenediamine",
+    "material.gtceu.nylon_salt": "Nylon Salt",
+    "material.gtceu.para_xylene": "p-Xylene",
+    "material.gtceu.terephthalic_acid": "Terephthalic Acid",
+    "material.gtceu.terephthaloyl_chloride": "Terephthaloyl Chloride",
+    "material.gtceu.chloronitrobenzene": "4-Chloronitrobenzene",
+    "material.gtceu.para_nitroaniline": "p-Nitroaniline",
+    "material.gtceu.para_phenylenediamine": "p-Phenylenediamine",
+    "material.gtceu.gamma_butyrolactone": "gamma-Butyrolactone",
+    "material.gtceu.methylamine": "Methylamine",
+    "material.gtceu.n_methyl_2_pyrrolidone": "N-Methyl-2-pyrrolidone",
+    "material.gtceu.nylon_6_6": "Nylon 6,6",
+    "material.gtceu.kevlar": "Kevlar",
+    "material.gtceu.cyclohexanone": "Cyclohexanone"
 }

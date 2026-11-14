@@ -154,8 +154,45 @@ public final class AF9Materials {
         drillingMud();
         askarel();
         annealedBronze();
+        polymerWorks();
         rutileFromIlmeniteOnly();
         actinideDusts();
+    }
+
+    /**
+     * Polymer Works: two engineering fibres made the way industry makes them. Nylon 6,6 (cyclohexanone, adipic acid,
+     * adiponitrile, hexamethylenediamine, the nylon salt) and Kevlar (p-xylene, terephthalic acid and its acid
+     * chloride, p-phenylenediamine from chlorobenzene, N-methyl-2-pyrrolidone as the spinning solvent). Formulas only,
+     * no components, so GT adds no electrolyzer shortcut past the chain. The polymers go through GT's polymer
+     * handler (plate, foil, ingot by solidifier). Recipes: recipes/gen/GenPolymerWorks. Spec: docs/polymer-works.md
+     */
+    private static void polymerWorks() {
+        liquid("cyclohexanone", 0xC9D8DC, "C6H10O");
+        dust("adipic_acid", 0xF1EEE2, "C6H10O4");
+        liquid("adiponitrile", 0xD9D27A, "C6H8N2");
+        dust("hexamethylenediamine", 0xE2C98B, "C6H16N2");
+        dust("nylon_salt", 0xEDE3CF, "C12H26N2O4");
+        liquid("para_xylene", 0xA9C4CF, "C8H10");
+        dust("terephthalic_acid", 0xE9E4D4, "C8H6O4");
+        dust("terephthaloyl_chloride", 0xC9D8B8, "C8H4Cl2O2");
+        liquid("chloronitrobenzene", 0xC7A24A, "C6H4ClNO2");
+        dust("para_nitroaniline", 0xE0A81F, "C6H6N2O2");
+        dust("para_phenylenediamine", 0x8E7FB4, "C6H8N2");
+        liquid("gamma_butyrolactone", 0xC8D6D2, "C4H6O2");
+        gas("methylamine", 0xB8D4E8, "CH5N");
+        liquid("n_methyl_2_pyrrolidone", 0xD8CFA2, "C5H9NO");
+        add(material("nylon_6_6")
+                .polymer(1)
+                .liquid(new FluidBuilder().temperature(540))
+                .color(0xD4B58C)
+                .flags(MaterialFlags.GENERATE_FOIL)
+                .formula("(C12H22N2O2)n"));
+        add(material("kevlar")
+                .polymer(1)
+                .liquid(new FluidBuilder().temperature(700))
+                .color(0xD9C34A)
+                .flags(MaterialFlags.GENERATE_FOIL)
+                .formula("(C14H10N2O2)n"));
     }
 
     /**

@@ -487,6 +487,8 @@ material gtceu:acetoxyacetophenone
 material gtceu:acetoxyphenyl_methyl_carbinol
 material gtceu:acetoxystyrene
 material gtceu:acidic_ion_exchange_resin
+material gtceu:adipic_acid
+material gtceu:adiponitrile
 material gtceu:albeme
 material gtceu:alkylate
 material gtceu:alumina_silicate_insulation
@@ -523,6 +525,7 @@ material gtceu:ceraquadalloy
 material gtceu:ceresite ore
 material gtceu:certus_filament
 material gtceu:chloromethane_diesel
+material gtceu:chloronitrobenzene
 material gtceu:chlorosilane
 material gtceu:chromodynium
 material gtceu:chronite ore
@@ -543,6 +546,7 @@ material gtceu:crude_titanyl_sulfate_liquor
 material gtceu:crude_zirconium_tetrachloride
 material gtceu:cryogenic_supercooled_air
 material gtceu:cupro_beryllium
+material gtceu:cyclohexanone
 material gtceu:decarbonated_air
 material gtceu:dense_argon
 material gtceu:dense_endion
@@ -570,6 +574,7 @@ material gtceu:ferrous_sulfate
 material gtceu:filter_cake
 material gtceu:fission_off_gas
 material gtceu:flibe
+material gtceu:gamma_butyrolactone
 material gtceu:gold_free_liquor
 material gtceu:gst_alloy
 material gtceu:hafnitinol
@@ -578,6 +583,7 @@ material gtceu:havar
 material gtceu:heavy_naphtha
 material gtceu:heavy_water
 material gtceu:hexamethyldisilazane
+material gtceu:hexamethylenediamine
 material gtceu:high_grade_solder
 material gtceu:high_purity_quartz
 material gtceu:hmds_vapor
@@ -596,6 +602,7 @@ material gtceu:irradiated_fuel
 material gtceu:irradiated_mox
 material gtceu:isobutane
 material gtceu:isobutylene
+material gtceu:kevlar
 material gtceu:kovar
 material gtceu:krf_excimer_gas
 material gtceu:krf_photoresist
@@ -633,7 +640,16 @@ material gtceu:methanesulfonic_acid
 material gtceu:methanesulfonyl_chloride
 material gtceu:methanesulfonyl_fluoride
 material gtceu:methyl_methacrylate
+material gtceu:methylamine
 material gtceu:molybdenum_trioxide
+material gtceu:n_methyl_2_pyrrolidone
+material gtceu:nylon_6_6
+material gtceu:nylon_salt
+material gtceu:para_nitroaniline
+material gtceu:para_phenylenediamine
+material gtceu:para_xylene
+material gtceu:terephthalic_acid
+material gtceu:terephthaloyl_chloride
 material gtceu:tungsten_trioxide
 material gtceu:monel
 material gtceu:moon_sand
