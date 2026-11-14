@@ -523,6 +523,7 @@ material gtceu:butene_sulfonic_acid
 material gtceu:ceranium
 material gtceu:ceraquadalloy
 material gtceu:ceresite ore
+material gtceu:cerium_oxide
 material gtceu:certus_filament
 material gtceu:chloromethane_diesel
 material gtceu:chloronitrobenzene
@@ -547,6 +548,7 @@ material gtceu:crude_zirconium_tetrachloride
 material gtceu:cryogenic_supercooled_air
 material gtceu:cupro_beryllium
 material gtceu:cyclohexanone
+material gtceu:d2ehpa
 material gtceu:decarbonated_air
 material gtceu:dense_argon
 material gtceu:dense_endion
@@ -568,12 +570,15 @@ material gtceu:endionite
 material gtceu:enriched_bacteria_culture
 material gtceu:etch_plasma_gas
 material gtceu:ethyl_lactate
+material gtceu:ethylhexenal
+material gtceu:europium_oxide
 material gtceu:euv_photoresist
 material gtceu:extreme_clean_dry_air
 material gtceu:ferrous_sulfate
 material gtceu:filter_cake
 material gtceu:fission_off_gas
 material gtceu:flibe
+material gtceu:gadolinium_oxide
 material gtceu:gamma_butyrolactone
 material gtceu:gold_free_liquor
 material gtceu:gst_alloy
@@ -581,6 +586,9 @@ material gtceu:hafnitinol
 material gtceu:hafnium_tetrachloride
 material gtceu:havar
 material gtceu:heavy_naphtha
+material gtceu:heavy_re_chloride
+material gtceu:heavy_re_oxalate
+material gtceu:heavy_re_oxide_mix
 material gtceu:heavy_water
 material gtceu:hexamethyldisilazane
 material gtceu:hexamethylenediamine
@@ -610,10 +618,14 @@ material gtceu:krypton_xenon_concentrate
 material gtceu:l_01
 material gtceu:lactic_acid
 material gtceu:lactonitrile
+material gtceu:lanthanum_oxide
 material gtceu:lapis_butene_ii_sulfonate
 material gtceu:lapis_leach_liquor
 material gtceu:lesolite
 material gtceu:light_naphtha
+material gtceu:light_re_chloride
+material gtceu:light_re_oxalate
+material gtceu:light_re_oxide_mix
 material gtceu:liquid_certus_quartz
 material gtceu:liquid_resonating_fluix
 material gtceu:lithium_brine
@@ -628,6 +640,7 @@ material gtceu:loaded_titanium_extract
 material gtceu:lunar_acid_vapor
 material gtceu:lunar_air
 material gtceu:lunar_ilmenite_concentrate
+material gtceu:lutetium_oxide
 material gtceu:lxa_1
 material gtceu:maleic_anhydride
 material gtceu:mana_diesel
@@ -641,13 +654,23 @@ material gtceu:methanesulfonyl_chloride
 material gtceu:methanesulfonyl_fluoride
 material gtceu:methyl_methacrylate
 material gtceu:methylamine
+material gtceu:mixed_rare_earth_oxides
+material gtceu:mixed_re_chloride_liquor
 material gtceu:molybdenum_trioxide
 material gtceu:n_methyl_2_pyrrolidone
+material gtceu:neodymium_oxide
 material gtceu:nylon_6_6
 material gtceu:nylon_salt
 material gtceu:para_nitroaniline
 material gtceu:para_phenylenediamine
 material gtceu:para_xylene
+material gtceu:praseodymium_oxide
+material gtceu:rare_earth_hydroxide_cake
+material gtceu:samarium_oxide
+material gtceu:sodium_formate
+material gtceu:sodium_oxalate
+material gtceu:sodium_phosphate
+material gtceu:terbium_oxide
 material gtceu:terephthalic_acid
 material gtceu:terephthaloyl_chloride
 material gtceu:tungsten_trioxide
@@ -771,6 +794,7 @@ material gtceu:triphenylsulfonium_chloride
 material gtceu:triphenylsulfonium_triflate
 material gtceu:tungsten_diselenide
 material gtceu:twiresten_insulation
+material gtceu:two_ethylhexanol
 material gtceu:ultrapure_water
 material gtceu:unfiltered_arf_photoresist
 material gtceu:unfiltered_krf_photoresist
@@ -786,6 +810,7 @@ material gtceu:silicon_carbide
 material gtceu:alumina
 material gtceu:beryllia
 material gtceu:yellowcake
+material gtceu:yttrium_oxide
 material gtceu:zinc_chloride
 material gtceu:zincarry
 material gtceu:zircon ore

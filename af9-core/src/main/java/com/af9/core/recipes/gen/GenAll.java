@@ -85,6 +85,7 @@ public final class GenAll {
         GenPolymerWorks.register(out);
         GenPrecisionFabricator.register(out);
         GenQuadHatches.register(out);
+        GenRareEarthWorks.register(out);
         GenRocketHull.register(out);
         GenRockets.register(out);
         GenRubber.register(out);

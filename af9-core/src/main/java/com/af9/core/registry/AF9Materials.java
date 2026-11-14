@@ -155,6 +155,7 @@ public final class AF9Materials {
         askarel();
         annealedBronze();
         polymerWorks();
+        rareEarthWorks();
         rutileFromIlmeniteOnly();
         actinideDusts();
     }
@@ -193,6 +194,46 @@ public final class AF9Materials {
                 .color(0xD9C34A)
                 .flags(MaterialFlags.GENERATE_FOIL)
                 .formula("(C14H10N2O2)n"));
+    }
+
+    /**
+     * Rare Earth Works: monazite and bastnasite to ten rare earth metals in the way the industry does it. The ores
+     * are opened (bastnasite roasted, monazite cracked with caustic soda), dissolved in hydrochloric acid, split into a
+     * light and a heavy fraction by solvent extraction with D2EHPA (made from propene via butyraldehyde and
+     * 2-ethylhexanol), precipitated as oxalates (sodium oxalate from carbon monoxide), calcined, pulled apart in
+     * D2EHPA cascades and reduced with calcium under argon. Formulas only, so GT adds no shortcut. Recipes:
+     * recipes/gen/GenRareEarthWorks. Spec: docs/rare-earth-works.md
+     */
+    private static void rareEarthWorks() {
+        // the elements GT names without items: dust, ingot and an EBF melt, so the metals have a form to end in
+        ensureMetal("praseodymium", 1208, GasTier.LOW, GTValues.VA[GTValues.HV], 600);
+        ensureMetal("gadolinium", 1585, GasTier.MID, GTValues.VA[GTValues.EV], 700);
+        ensureMetal("terbium", 1629, GasTier.MID, GTValues.VA[GTValues.EV], 700);
+        roughDust("rare_earth_hydroxide_cake", 0xb59a6a, "RE(OH)3");
+        roughDust("mixed_rare_earth_oxides", 0xc9a66a, "RE2O3");
+        dust("sodium_phosphate", 0xe8e8e0, "Na3PO4");
+        dust("sodium_formate", 0xf0f0ea, "HCOONa");
+        dust("sodium_oxalate", 0xf2f2f2, "Na2C2O4");
+        dust("light_re_oxalate", 0xc4b08a, "(La,Ce,Pr,Nd,Sm)2(C2O4)3");
+        dust("heavy_re_oxalate", 0xb89a8a, "(Eu,Gd,Tb,Y,Lu)2(C2O4)3");
+        dust("light_re_oxide_mix", 0xb9a27c, "(La,Ce,Pr,Nd,Sm)2O3");
+        dust("heavy_re_oxide_mix", 0xa88c7c, "(Eu,Gd,Tb,Y,Lu)2O3");
+        dust("lanthanum_oxide", 0xf2f0e6, "La2O3");
+        dust("cerium_oxide", 0xf0e6a8, "CeO2");
+        dust("praseodymium_oxide", 0xa8c46a, "Pr2O3");
+        dust("neodymium_oxide", 0xb48ac4, "Nd2O3");
+        dust("samarium_oxide", 0xf0e0b0, "Sm2O3");
+        dust("europium_oxide", 0xf4d2d2, "Eu2O3");
+        dust("gadolinium_oxide", 0xf2f2ea, "Gd2O3");
+        dust("terbium_oxide", 0xd8c88a, "Tb2O3");
+        dust("yttrium_oxide", 0xf6f6f0, "Y2O3");
+        dust("lutetium_oxide", 0xf4f4f4, "Lu2O3");
+        liquid("mixed_re_chloride_liquor", 0x9aa86a, "RECl3(H2O)");
+        liquid("light_re_chloride", 0xb4c27a, "(La,Ce,Pr,Nd,Sm)Cl3");
+        liquid("heavy_re_chloride", 0x8aa8b4, "(Eu,Gd,Tb,Y,Lu)Cl3");
+        liquid("ethylhexenal", 0xd9c870, "C8H14O");
+        liquid("two_ethylhexanol", 0xdcd8c0, "C8H18O");
+        liquid("d2ehpa", 0xc8a878, "(C8H17O)2PO2H");
     }
 
     /**
