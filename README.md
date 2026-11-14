@@ -363,7 +363,7 @@ CI (`.github/workflows/build-af9-core.yml`, on pushes to `main` touching `af9-co
 `config/ftbquests/quests/chapters/` — AF9 chapters plus tier chapters it extends:
 
 `asteroid_fission` (rockets → Mk1, incl. enriched fuels) · `photolithography` · `platinum_group` ·
-`space_elevator` · `oil` · `polymer_works` · `rare_earth_works` · `alloy_works` · `circuits` · `medium/high/extreme/insane/ludicrous/ultimate/ultra_high_voltage` ·
+`space_elevator` · `oil` · `polymer_works` · `rare_earth_works` · `naquadah_works` · `etchants_refrigerants` · `alloy_works` · `circuits` · `medium/high/extreme/insane/ludicrous/ultimate/ultra_high_voltage` ·
 `zero_point_module` (Mk1 now needs the Pu-241 quest) · `void_miner` · `applied_energistics_2`.
 
 ---
@@ -393,6 +393,8 @@ CI (`.github/workflows/build-af9-core.yml`, on pushes to `main` touching `af9-co
 - [Rubber](docs/rubber.md) — latex from plants, rubber / liquid rubber / silicone / SBR
 - [Polymer Works](docs/polymer-works.md) — Nylon 6,6 and Kevlar: cyclohexanone, adipic acid, p-xylene, p-phenylenediamine, NMP
 - [Rare Earth Works](docs/rare-earth-works.md) — monazite and bastnasite to ten metals: D2EHPA, solvent extraction, oxalates, cascades
+- [Refrigerants](docs/refrigerants.md) — R-22 and R-134a charge the Air Conditioning Hatches; the redstone circuit board etchant
+- [Naquadah Extractor](docs/naquadah-extractor.md) — nether star shards and hydrogen to naquadah
 - [Quantanium](docs/quantanium.md) — the UHV unlock ore, Asteroid Field dike vein
 - [Drilling Fluid](docs/drilling-fluid.md) — a six-step water-based mud (bentonite, CMC, salt), nothing above HV
 - [PCB Coolant](docs/pcb-coolant.md) — an askarel: chlorinated biphenyl and trichlorobenzene, dried and stabilised

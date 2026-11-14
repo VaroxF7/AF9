@@ -1,0 +1,469 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "etchants_refrigerants"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:redstone_tri_p_toluenesulfonate_bucket"
+	id: "717C63883FEC9EE2"
+	order_index: 26
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.refr.intro.1}"
+				""
+				"{af9.quest.refr.intro.2}"
+			]
+			icon: "gtceu:redstone_tri_p_toluenesulfonate_bucket"
+			id: "60CD8D50B60D4A25"
+			rewards: [{
+				id: "30CC70AC36A392C1"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.refr.intro.subtitle}"
+			tasks: [
+				{
+					id: "7D05D9A647FDC8B6"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.refr.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.nitrate.1}"
+			]
+			dependencies: ["60CD8D50B60D4A25"]
+			icon: "gtceu:redstone_nitrate_dust"
+			id: "4DB4FF7B931C4DD4"
+			rewards: [{
+				id: "72B41EDC5B380BE1"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.nitrate.subtitle}"
+			tasks: [
+				{
+					id: "2F49AECA0705000E"
+					item: "gtceu:redstone_nitrate_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.refr.nitrate.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.chloride.1}"
+			]
+			dependencies: ["4DB4FF7B931C4DD4"]
+			icon: "gtceu:redstone_chloride_bucket"
+			id: "02B39ED02A338A8F"
+			rewards: [{
+				id: "4A0763B348D43411"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.chloride.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:redstone_chloride"
+					id: "0C37FE868B281F5D"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.chloride.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.nitric.1}"
+			]
+			dependencies: ["02B39ED02A338A8F"]
+			icon: "gtceu:nitric_acid_bucket"
+			id: "09AF4BE5ED7FDEAB"
+			rewards: [{
+				id: "6F6A163BAD8713C9"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.nitric.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:nitric_acid"
+					id: "2B3E31C10B2D36AA"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.nitric.title}"
+			x: 6.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.ptsa.1}"
+			]
+			dependencies: ["60CD8D50B60D4A25"]
+			icon: "gtceu:p_toluenesulfonic_acid_bucket"
+			id: "22062AF50F3DCF39"
+			rewards: [{
+				id: "1F8AB02C0AFB0931"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.ptsa.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:p_toluenesulfonic_acid"
+					id: "3BF138ABF69921F3"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.ptsa.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.etchant.1}"
+				""
+				"{af9.quest.refr.etchant.2}"
+			]
+			dependencies: ["02B39ED02A338A8F" "22062AF50F3DCF39"]
+			icon: "gtceu:redstone_tri_p_toluenesulfonate_bucket"
+			id: "48B97A5E91E2C77E"
+			rewards: [{
+				id: "743D26F0542227E7"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.etchant.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:redstone_tri_p_toluenesulfonate"
+					id: "6A7DAE55211F00DB"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.etchant.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.boards.1}"
+			]
+			dependencies: ["48B97A5E91E2C77E"]
+			icon: "gtceu:plastic_printed_circuit_board"
+			id: "490329C420A7B584"
+			rewards: [{
+				id: "7B70FD8552CF251F"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.boards.subtitle}"
+			tasks: [
+				{
+					id: "117AD66B8DBA3B8C"
+					item: "gtceu:plastic_printed_circuit_board"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.refr.boards.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.sbcl5.1}"
+			]
+			dependencies: ["60CD8D50B60D4A25"]
+			icon: "gtceu:antimony_pentachloride_bucket"
+			id: "4AA8C710B92DB5F5"
+			rewards: [{
+				id: "7660CD88F451A876"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.sbcl5.subtitle}"
+			tasks: [
+				{
+					amount: 2000L
+					fluid: "gtceu:antimony_pentachloride"
+					id: "2CD02AC3E69A2F60"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.sbcl5.title}"
+			x: 3.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.r22.1}"
+			]
+			dependencies: ["4AA8C710B92DB5F5"]
+			icon: "gtceu:chlorodifluoromethane_bucket"
+			id: "675413A48BA229AD"
+			rewards: [{
+				id: "5E95DAC208A687D0"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.r22.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:chlorodifluoromethane"
+					id: "2DD0FF745F2063C0"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.r22.title}"
+			x: 6.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.tetrachloroethane.1}"
+			]
+			dependencies: ["60CD8D50B60D4A25"]
+			icon: "gtceu:tetrachloroethane_bucket"
+			id: "168F2E9D0C0250E4"
+			rewards: [{
+				id: "524FD93290555768"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.tetrachloroethane.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:tetrachloroethane"
+					id: "5CE30C6D00654364"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.tetrachloroethane.title}"
+			x: 3.0d
+			y: 10.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.tce.1}"
+			]
+			dependencies: ["168F2E9D0C0250E4"]
+			icon: "gtceu:trichloroethylene_bucket"
+			id: "45F861369257E07F"
+			rewards: [{
+				id: "56E8D6265D92D73C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.tce.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:trichloroethylene"
+					id: "502570838E820484"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.tce.title}"
+			x: 6.0d
+			y: 10.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.hcfc133a.1}"
+			]
+			dependencies: ["45F861369257E07F"]
+			icon: "gtceu:chlorotrifluoroethane_bucket"
+			id: "5B270C1FA2D177A1"
+			rewards: [{
+				id: "6CCEE3CDC63756E3"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.hcfc133a.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:chlorotrifluoroethane"
+					id: "025AF5B8B4B28F72"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.hcfc133a.title}"
+			x: 9.0d
+			y: 10.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.r134a.1}"
+			]
+			dependencies: ["5B270C1FA2D177A1"]
+			icon: "gtceu:tetrafluoroethane_bucket"
+			id: "3CB8D9BE641E50E8"
+			rewards: [{
+				id: "1C061EF6276C5D9D"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.r134a.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:tetrafluoroethane"
+					id: "66EC8D949ACF19A3"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.refr.r134a.title}"
+			x: 12.0d
+			y: 10.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.hatch_mv.1}"
+			]
+			dependencies: ["60CD8D50B60D4A25"]
+			icon: "gtceu:mv_air_conditioning_hatch"
+			id: "0D63A49E57ECAC89"
+			rewards: [{
+				id: "65BA801DF09DD4B3"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.hatch_mv.subtitle}"
+			tasks: [
+				{
+					id: "698C96621C478BC3"
+					item: "gtceu:mv_air_conditioning_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.refr.hatch_mv.title}"
+			x: 3.0d
+			y: 13.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.hatch_hv.1}"
+			]
+			dependencies: ["0D63A49E57ECAC89"]
+			icon: "gtceu:hv_air_conditioning_hatch"
+			id: "31DD459A46432C04"
+			rewards: [{
+				id: "4CE93400D68370DD"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.hatch_hv.subtitle}"
+			tasks: [
+				{
+					id: "2F25FE9C910D6BA1"
+					item: "gtceu:hv_air_conditioning_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.refr.hatch_hv.title}"
+			x: 6.0d
+			y: 13.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.hatch_ev.1}"
+			]
+			dependencies: ["31DD459A46432C04" "675413A48BA229AD"]
+			icon: "gtceu:ev_air_conditioning_hatch"
+			id: "19ECF30E1D2AAFDC"
+			rewards: [{
+				id: "3F4C312A6FF5F3AD"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.hatch_ev.subtitle}"
+			tasks: [
+				{
+					id: "18174EAF12B94260"
+					item: "gtceu:ev_air_conditioning_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.refr.hatch_ev.title}"
+			x: 9.0d
+			y: 13.0d
+		}
+		{
+			description: [
+				"{af9.quest.refr.hatch_iv.1}"
+			]
+			dependencies: ["19ECF30E1D2AAFDC" "3CB8D9BE641E50E8"]
+			icon: "gtceu:iv_air_conditioning_hatch"
+			id: "032916AC58B87CF3"
+			rewards: [{
+				id: "7154BAB1541AE9EA"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.refr.hatch_iv.subtitle}"
+			tasks: [
+				{
+					id: "1826DEC4AB62C19C"
+					item: "gtceu:iv_air_conditioning_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.refr.hatch_iv.title}"
+			x: 12.0d
+			y: 13.0d
+		}
+	]
+	subtitle: ["{af9.quest.refr.chapter.subtitle}"]
+	title: "{af9.quest.refr.chapter.title}"
+}
