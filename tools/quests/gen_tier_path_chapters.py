@@ -102,7 +102,7 @@ T['hv'] = ('Path: HV', 'gtceu:hv_machine_hull', [
     ('asic', 'The ASIC', 'Application-specific IC', item('af9:asic_chip'),
      ['AF9\'s own chips are printed like GT\'s; the ASIC is on the 200 nm phosphorus substrate, 8 dies a wafer.'], ['wafer']),
     ('ac', 'Air Conditioning', 'Cooling for the line', item('gtceu:hv_air_conditioning_hatch'),
-     ['A hatch carries cooling units away from a print (MV 1, HV 2, EV 4, IV 8). It is charged with a refrigerant: ammonia at MV, isobutane at HV. See Etchants and Refrigerants.'], ['hull']),
+     ['A hatch carries cooling units away from a print (MV 1, HV 2, EV 4, IV 8). Its tank takes a refrigerant that is used up while the hatch cools: ammonia at MV, isobutane at HV and better ones above. See Etchants and Refrigerants.'], ['hull']),
     ('regolith', 'Oil Regolith', 'Sand soaked in oil', item('af9:oil_regolith'),
      ['Overworld oil is gone. Oil Regolith, a falling sand-like rock in asteroid pockets, is centrifuged, treated with sulfuric acid and distilled. The Oil chapter has the whole chain.'], None),
     ('fuel_rod', 'Fission Fuel', 'The first rod', item('af9:fx_fuel_rod'),

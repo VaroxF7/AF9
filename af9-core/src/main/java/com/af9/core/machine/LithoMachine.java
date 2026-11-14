@@ -622,14 +622,26 @@ public abstract class LithoMachine extends WorkableElectricMultiblockMachine
         return draw * VACUUM_INTERVAL;
     }
 
-    /** Pays the hatches while a print runs; a print whose cooling went without power breaks twice as often. */
+    /**
+     * Pays the hatches while a print runs: their power, and the refrigerant of the cooling loop (every hatch uses up
+     * its mB per cooling unit and second, see AirConditioningHatchPartMachine). A print whose cooling went without
+     * power or whose hatch ran dry breaks twice as often.
+     */
     private void updateCooling() {
         if (getOffsetTimer() % VACUUM_INTERVAL != 0 || !isFormed() || !getRecipeLogic().isWorking()) return;
-        if (!needsAirCooling(getActiveMode()) || getCoolingCapacity() <= 0) return;
+        if (!needsAirCooling(getActiveMode())) return;
+        // the hatches that are charged carry the heat load now: fewer units than the load, or a tank that cannot
+        // cover this interval, and the cooling has lapsed
+        boolean cooled = hasCooling(getActiveMode());
+        for (IMultiPart part : getParts()) {
+            if (part instanceof AirConditioningHatchPartMachine hatch && hatch.getCoolingUnits() > 0) {
+                if (!hatch.drainRefrigerant(VACUUM_INTERVAL)) cooled = false;
+            }
+        }
         long draw = coolingDrawPerInterval();
-        if (energyContainer != null && energyContainer.getEnergyStored() >= draw) {
-            energyContainer.removeEnergy(draw);
-        } else if (!coolingLapsed) {
+        boolean powered = energyContainer != null && energyContainer.getEnergyStored() >= draw;
+        if (powered) energyContainer.removeEnergy(draw);
+        if ((!powered || !cooled) && !coolingLapsed) {
             coolingLapsed = true;
             markDirty();
         }

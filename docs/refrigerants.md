@@ -23,11 +23,26 @@ trichloroethylene 1,000 + HF 3,000 (chromium dust)       -> HCFC-133a 1,000 + HC
 HCFC-133a 1,000 + HF 1,000 (chromium dust)               -> R-134a 1,000 + HCl 1,000              IV 7,680  400 t
 ```
 
-## The hatches
+## The hatches and the cooling loop
 
-The assembler recipe of each Air Conditioning Hatch took 144 mB soldering alloy as its one fluid. An assembler has a single fluid
-slot, so the refrigerant **replaces** the solder: MV 1,000 mB ammonia (R-717), HV 1,000 mB isobutane (R-600a, the oil chain's
-alkylation cut), EV 1,000 mB R-22, IV 1,000 mB R-134a. The hatches' behaviour (cooling units, 1 at MV doubling per tier) is unchanged.
+Crafting: each hatch has its assembler recipe with 144 mB soldering alloy (200 ticks) and a **faster alternative** (100 ticks) with
+1,000 mB of the tier's refrigerant in the fluid slot instead: MV ammonia (R-717), HV isobutane (R-600a, the oil chain's alkylation cut),
+EV R-22, IV R-134a. The hatch item is the same either way.
+
+In the machine the hatch is a fluid hatch for refrigerants (tank 500 mB x 2^tier: MV 2,000 ... IV 16,000; pipes, buckets and its
+screen fill it). While a print is cooled it uses up **2 mB per cooling unit and second**. A hatch is worth its tier's cooling units
+(MV 1, HV 2, EV 4, IV 8) times the refrigerant's factor, rounded:
+
+| refrigerant | factor | MV | HV | EV | IV |
+|---|---|---|---|---|---|
+| ammonia | 1.0 | 1 | 2 | 4 | 8 |
+| isobutane | 1.25 | 1 | 3 | 5 | 10 |
+| R-22 | 1.5 | 2 | 3 | 6 | 12 |
+| R-134a | 2.0 | 2 | 4 | 8 | 16 |
+
+An empty hatch cools nothing (status NO COOLING before a print); if a hatch runs dry during a print the cooling has lapsed and the
+print breaks twice as often. A full tank lasts about 1,000 s of cooling with ammonia, less with a stronger refrigerant. Better refrigerants cool more and cost
+proportionally more.
 
 ## The etchant (already in the pack, now with quests)
 
@@ -35,5 +50,4 @@ Every board tier is etched in redstone tri-p-toluenesulfonate instead of sodium 
 (`recipes/gen/GenCircuitEtching.java`, `Patches.circuitEtching`): redstone -> nitrate -> chloride (salt), p-toluenesulfonic acid from
 toluene, thionyl chloride and sulfuric acid, then the two together; the sodium nitrate is turned back into nitric acid.
 
-Open ends: the refrigerants charge hatches only once; a loop that consumes refrigerant while cooling (and the TerraFirmaGreg
-use as a nuclear coolant) is not built.
+Open ends: TerraFirmaGreg's use of tetrafluoroethane as a nuclear coolant is not built.

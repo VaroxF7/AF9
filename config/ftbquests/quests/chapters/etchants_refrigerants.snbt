@@ -362,6 +362,8 @@
 		{
 			description: [
 				"{af9.quest.refr.hatch_mv.1}"
+				""
+				"{af9.quest.refr.hatch_mv.2}"
 			]
 			dependencies: ["60CD8D50B60D4A25"]
 			icon: "gtceu:mv_air_conditioning_hatch"

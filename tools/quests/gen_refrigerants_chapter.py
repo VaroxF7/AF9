@@ -74,14 +74,17 @@ Q = [
      ["1,000 mB chlorotrifluoroethane and 1,000 mB hydrofluoric acid over chromium give 1,000 mB R-134a and 1,000 mB hydrochloric acid. IV, 7,680 EU/t, 400 ticks. "
       "It charges the IV Air Conditioning Hatch."], 100),
     # ---- the hatches
-    ('hatch_mv', 3, 13, ['intro'], 'MV Air Conditioning Hatch', 'Charged with ammonia (R-717)', it('mv_air_conditioning_hatch'),
-     ["The assembler fills the hatch with 1,000 mB ammonia. The old solder fill is gone: an assembler has one fluid slot, and a cooling loop needs a refrigerant."], 50),
-    ('hatch_hv', 6, 13, ['hatch_mv'], 'HV Air Conditioning Hatch', 'Charged with isobutane (R-600a)', it('hv_air_conditioning_hatch'),
-     ["1,000 mB isobutane, from the oil chain's alkylation cut."], 50),
-    ('hatch_ev', 9, 13, ['hatch_hv', 'r22'], 'EV Air Conditioning Hatch', 'Charged with R-22', it('ev_air_conditioning_hatch'),
-     ["1,000 mB chlorodifluoromethane."], 75),
-    ('hatch_iv', 12, 13, ['hatch_ev', 'r134a'], 'IV Air Conditioning Hatch', 'Charged with R-134a', it('iv_air_conditioning_hatch'),
-     ["1,000 mB tetrafluoroethane. The IV hatch is worth eight cooling units."], 100),
+    ('hatch_mv', 3, 13, ['intro'], 'MV Air Conditioning Hatch', 'A refrigerant tank in the wall', it('mv_air_conditioning_hatch'),
+     ["Two recipes: 144 mB soldering alloy (200 ticks), or the faster one with 1,000 mB ammonia (100 ticks).",
+      "In the machine the hatch is a tank for refrigerants: pipes, buckets and its screen fill it. While a print is cooled it uses up two millibuckets per cooling unit and second, "
+      "and an empty hatch cools nothing. If it runs dry mid-print the cooling has lapsed and the print breaks twice as often. Ammonia gives the tier's own units: one at MV."], 50),
+    ('hatch_hv', 6, 13, ['hatch_mv'], 'HV Air Conditioning Hatch', 'Isobutane cools a quarter better', it('hv_air_conditioning_hatch'),
+     ["Faster recipe: 1,000 mB isobutane, from the oil chain's alkylation cut. As a refrigerant it is worth 1.25 times the units: an HV hatch gives three instead of two."], 50),
+    ('hatch_ev', 9, 13, ['hatch_hv', 'r22'], 'EV Air Conditioning Hatch', 'R-22 cools half again', it('ev_air_conditioning_hatch'),
+     ["Faster recipe: 1,000 mB chlorodifluoromethane. R-22 is worth 1.5 times the units: an EV hatch gives six instead of four."], 75),
+    ('hatch_iv', 12, 13, ['hatch_ev', 'r134a'], 'IV Air Conditioning Hatch', 'R-134a doubles it', it('iv_air_conditioning_hatch'),
+     ["Faster recipe: 1,000 mB tetrafluoroethane. R-134a is worth twice the units: an IV hatch gives sixteen instead of eight, exactly what a 65 nm print needs from one hatch. "
+      "It also costs twice the refrigerant per second."], 100),
 ]
 
 
