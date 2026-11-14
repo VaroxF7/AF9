@@ -75,6 +75,7 @@ public final class AF9Items {
 
     static {
         // ---- Asteroid fission: the fuel of the Extreme Reactors reactor ----
+        item("nether_star_shard", 64, 1);
         item("fx_fuel_pellet", 64, 2);
         item("fx_fuel_rod", 64, 2);
         item("fx_spent_fuel_rod", 64, 2);

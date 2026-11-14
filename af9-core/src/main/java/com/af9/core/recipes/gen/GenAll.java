@@ -69,6 +69,7 @@ public final class GenAll {
         GenMiner.register(out);
         GenMotors.register(out);
         GenMvEnergyHatch.register(out);
+        GenNaquadahExtractor.register(out);
         GenNetherChemistry.register(out);
         GenNuclearRework.register(out);
         GenOil.register(out);

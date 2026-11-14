@@ -1666,5 +1666,7 @@
     "af9.distillation.display.tower_stats": "  Spin %s, %s speed, %s EU",
     "af9.distillation_facility.pipe_frame": "A framed pipe needs a HSLA Steel Frame box on it",
     "af9.distillation.lube.on": "Lubed rotors: %s parallels",
-    "af9.distillation.lube.off": "No lubricant: %s parallels"
+    "af9.distillation.lube.off": "No lubricant: %s parallels",
+    "item.af9.nether_star_shard": "Nether Star Shard",
+    "item.af9.nether_star_shard.tooltip.0": "\u00a77A splinter of a Nether Star: the Naquadah Extractor turns it, with hydrogen, into naquadah."
 }

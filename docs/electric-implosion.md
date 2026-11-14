@@ -80,8 +80,8 @@ blocks HV-LuV all take it.
 
 The U-235 is the enriched product of the asteroid fission chain (`docs/asteroid-fission.md` §4). Four full dusts per
 naquadah dust make the implosion a deliberate sink for enrichment rather than a cheap route. The field naquadah vein,
-the void miner's naquadah circuits and the Mk-IV space elevator keep their naquadah for now; the implosion is a third
-source, not a replacement.
+and the Mk-IV space elevator keep their naquadah (the void miner's naquadah circuits are gone); the implosion is one of three
+sources with the Naquadah Extractor (`docs/naquadah-extractor.md`), not a replacement.
 
 ## Twi-re-sten Insulation
 

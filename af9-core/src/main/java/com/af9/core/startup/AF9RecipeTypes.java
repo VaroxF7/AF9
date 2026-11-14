@@ -68,6 +68,9 @@ public final class AF9RecipeTypes {
         // bio_vat
         multi("bio_vat", 2, 0, 2, 1, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.CHEMICAL);
 
+        // naquadah_extraction: nether star shards and hydrogen in, naquadah out (the Naquadah Extractor)
+        multi("naquadah_extraction", 2, 1, 1, 0, GuiTextures.PROGRESS_BAR_EXTRACT, GTSoundEntries.ARC);
+
         // boule_melting: melt charges, seed crystal, crucible + protective gas -> boule
         multi("boule_melting", 3, 1, 1, 0, GuiTextures.PROGRESS_BAR_CRYSTALLIZATION, GTSoundEntries.FURNACE);
 

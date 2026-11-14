@@ -16,6 +16,7 @@ import com.af9.core.startup.machines.ElectricImplosion;
 import com.af9.core.startup.machines.Hile;
 import com.af9.core.startup.machines.IndustrialCutter;
 import com.af9.core.startup.machines.LargeWiremill;
+import com.af9.core.startup.machines.NaquadahExtractor;
 import com.af9.core.startup.machines.LithoProcess;
 import com.af9.core.startup.machines.LogisticsHub;
 import com.af9.core.startup.machines.MeResonanceFabricator;
@@ -58,6 +59,7 @@ public final class AF9MachineList {
         Hile.register();
         IndustrialCutter.register();
         LargeWiremill.register();
+        NaquadahExtractor.register();
         LithoProcess.register();
         LogisticsHub.register();
         MeResonanceFabricator.register();
