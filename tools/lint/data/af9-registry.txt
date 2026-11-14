@@ -506,6 +506,7 @@ material gtceu:ammonium_hexachlororuthenate
 material gtceu:ammonium_perrhenate
 material gtceu:annealed_bronze
 material gtceu:anti_matter
+material gtceu:antimony_pentachloride
 material gtceu:ares_gas
 material gtceu:arf_excimer_gas
 material gtceu:arf_photoresist
@@ -526,9 +527,11 @@ material gtceu:ceraquadalloy
 material gtceu:ceresite ore
 material gtceu:cerium_oxide
 material gtceu:certus_filament
+material gtceu:chlorodifluoromethane
 material gtceu:chloromethane_diesel
 material gtceu:chloronitrobenzene
 material gtceu:chlorosilane
+material gtceu:chlorotrifluoroethane
 material gtceu:chromodynium
 material gtceu:chronite ore
 material gtceu:chronite_oxide_mix
@@ -674,6 +677,9 @@ material gtceu:sodium_phosphate
 material gtceu:terbium_oxide
 material gtceu:terephthalic_acid
 material gtceu:terephthaloyl_chloride
+material gtceu:tetrachloroethane
+material gtceu:tetrafluoroethane
+material gtceu:trichloroethylene
 material gtceu:tungsten_trioxide
 material gtceu:monel
 material gtceu:moon_sand

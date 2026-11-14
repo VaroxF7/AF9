@@ -919,5 +919,11 @@
     "gtceu.naquadah_extraction": "Naquadah Extraction",
     "af9.naquadah_extractor.tooltip.0": "\u00a77A \u00a7f3x3x5\u00a77 tower of \u00a7fstable titanium casings\u00a77 round a \u00a7ftritanium frame\u00a77 between \u00a7fnichrome coils\u00a77.",
     "af9.naquadah_extractor.tooltip.1": "\u00a77Turns \u00a7fNether Star Shards\u00a77 and hydrogen into a small amount of \u00a7fnaquadah\u00a77: 2 shards and 4,000 mB hydrogen give 2 dust. Cut a Nether Star into 4 shards in the Cutter.",
-    "af9.naquadah_extractor.tooltip.2": "\u00a77Hatches go in the casings. Parts are optional, with a maximum: \u00a7f2\u00a77 energy, \u00a7f2\u00a77 item buses in and out, \u00a7f2\u00a77 fluid hatches, \u00a7f1\u00a77 maintenance."
+    "af9.naquadah_extractor.tooltip.2": "\u00a77Hatches go in the casings. Parts are optional, with a maximum: \u00a7f2\u00a77 energy, \u00a7f2\u00a77 item buses in and out, \u00a7f2\u00a77 fluid hatches, \u00a7f1\u00a77 maintenance.",
+    "material.gtceu.chlorodifluoromethane": "Chlorodifluoromethane (R-22)",
+    "material.gtceu.tetrafluoroethane": "1,1,1,2-Tetrafluoroethane (R-134a)",
+    "material.gtceu.antimony_pentachloride": "Antimony Pentachloride",
+    "material.gtceu.tetrachloroethane": "1,1,2,2-Tetrachloroethane",
+    "material.gtceu.trichloroethylene": "Trichloroethylene",
+    "material.gtceu.chlorotrifluoroethane": "HCFC-133a (Chlorotrifluoroethane)"
 }

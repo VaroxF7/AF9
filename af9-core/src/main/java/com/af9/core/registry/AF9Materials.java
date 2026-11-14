@@ -156,6 +156,7 @@ public final class AF9Materials {
         annealedBronze();
         polymerWorks();
         rareEarthWorks();
+        refrigerants();
         rutileFromIlmeniteOnly();
         actinideDusts();
     }
@@ -234,6 +235,22 @@ public final class AF9Materials {
         liquid("ethylhexenal", 0xd9c870, "C8H14O");
         liquid("two_ethylhexanol", 0xdcd8c0, "C8H18O");
         liquid("d2ehpa", 0xc8a878, "(C8H17O)2PO2H");
+    }
+
+    /**
+     * Refrigerants (TerraFirmaGreg's R-22 and R-134a, made the way industry makes them): chloroform fluorinated over
+     * antimony pentachloride gives chlorodifluoromethane (R-22); dichloroethane chlorinated to tetrachloroethane,
+     * dehydrochlorinated to trichloroethylene and fluorinated twice over chromium gives R-134a. They charge the Air
+     * Conditioning Hatches (ammonia MV, isobutane HV, R-22 EV, R-134a IV). Recipes: recipes/gen/GenRefrigerants.
+     * Spec: docs/refrigerants.md
+     */
+    private static void refrigerants() {
+        gas("chlorodifluoromethane", 0x66ffa3, "CHClF2");
+        gas("tetrafluoroethane", 0x46702e, "CH2FCF3");
+        liquid("antimony_pentachloride", 0xd8c870, "SbCl5");
+        liquid("tetrachloroethane", 0xcfd8a0, "C2H2Cl4");
+        liquid("trichloroethylene", 0xb8d0a8, "C2HCl3");
+        liquid("chlorotrifluoroethane", 0xa0d0c8, "CH2ClCF3");
     }
 
     /**
