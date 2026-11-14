@@ -88,6 +88,18 @@ public final class GenPolymerWorks {
             Dsl.fail("af9:para_phenylenediamine_hydrogenation", e);
         }
         try {
+            Dsl.gt(out, "chemical_reactor", "af9:para_phenylenediamine_zinc_amalgam")
+                    .itemInputs("gtceu:para_nitroaniline_dust", "gtceu:zincarry_dust")
+                    .inputFluids(Dsl.fluid("gtceu:hydrochloric_acid", 6000))
+                    .itemOutputs("gtceu:para_phenylenediamine_dust", "4x gtceu:zinc_chloride_dust")
+                    .outputFluids(Dsl.fluid("gtceu:mercury", 1000), Dsl.fluid("minecraft:water", 2000))
+                    .duration(300)
+                    .EUt(480)
+                    .save();
+        } catch (RuntimeException e) {
+            Dsl.fail("af9:para_phenylenediamine_zinc_amalgam", e);
+        }
+        try {
             Dsl.gt(out, "chemical_reactor", "af9:gamma_butyrolactone_hydrogenation")
                     .itemInputs("gtceu:maleic_anhydride_dust")
                     .notConsumable("gtceu:copper_dust")

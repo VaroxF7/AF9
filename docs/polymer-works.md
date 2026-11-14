@@ -29,6 +29,7 @@ terephthalic acid + 2 SOCl2            -> terephthaloyl chloride + 2 SO2 + 2 HCl
 chlorobenzene + HNO3                   -> 4-chloronitrobenzene + H2O       HV 480    200 t  circuit 1
 4-chloronitrobenzene + NH3             -> p-nitroaniline (dust) + HCl      HV 480    300 t  circuit 2
 p-nitroaniline + 3 H2 (Ni)             -> p-phenylenediamine (dust) + 2 H2O  EV 1,920  400 t
+p-nitroaniline + zincarry + 6,000 HCl    -> p-phenylenediamine + 4 ZnCl2 (dust) + 1,000 Hg + 2,000 H2O  HV 480  300 t  (zinc amalgam, no nickel)
 
 NH3 + methanol                         -> methylamine (gas) + H2O          MV 120    200 t  circuit 3
 maleic anhydride (fab chemistry) + 3 H2 (Cu) -> gamma-butyrolactone + H2O  HV 480    300 t
