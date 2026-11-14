@@ -337,6 +337,8 @@
 		{
 			description: [
 				"{af9.quest.polymer.ppd.1}"
+				""
+				"{af9.quest.polymer.ppd.2}"
 			]
 			dependencies: ["36E6C0F1B7B5BD72"]
 			icon: "gtceu:para_phenylenediamine_dust"

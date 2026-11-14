@@ -1,0 +1,685 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "alloy_works"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:inconel_718_ingot"
+	id: "52443A760F965EAA"
+	order_index: 23
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.alloys.intro.1}"
+				""
+				"{af9.quest.alloys.intro.2}"
+				""
+				"{af9.quest.alloys.intro.3}"
+			]
+			icon: "gtceu:inconel_718_ingot"
+			id: "70A99C7913BF4762"
+			rewards: [{
+				id: "06FA9C95924EB040"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.alloys.intro.subtitle}"
+			tasks: [
+				{
+					id: "639DF1C02D0C7D6D"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.alloys.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.duralumin.1}"
+				""
+				"{af9.quest.alloys.duralumin.2}"
+			]
+			dependencies: ["70A99C7913BF4762"]
+			icon: "gtceu:duralumin_ingot"
+			id: "42D7DBB6D54516B5"
+			rewards: [{
+				id: "44A081E8ACC250E5"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.duralumin.subtitle}"
+			tasks: [
+				{
+					id: "4E7B5264C1146500"
+					item: "gtceu:duralumin_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.duralumin.title}"
+			x: 3.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.monel.1}"
+				""
+				"{af9.quest.alloys.monel.2}"
+			]
+			dependencies: ["42D7DBB6D54516B5"]
+			icon: "gtceu:monel_ingot"
+			id: "1CDA901CE1986D73"
+			rewards: [{
+				id: "1AD99CA812A16473"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.monel.subtitle}"
+			tasks: [
+				{
+					id: "215715F7FD2C1B97"
+					item: "gtceu:monel_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.monel.title}"
+			x: 6.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.albeme.1}"
+				""
+				"{af9.quest.alloys.albeme.2}"
+			]
+			dependencies: ["1CDA901CE1986D73"]
+			icon: "gtceu:albeme_ingot"
+			id: "5675E7CDC102F464"
+			rewards: [{
+				id: "5E71B1F0AD049662"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.albeme.subtitle}"
+			tasks: [
+				{
+					id: "39AEBD82B6351A9D"
+					item: "gtceu:albeme_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.albeme.title}"
+			x: 9.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.wolfram_invar.1}"
+				""
+				"{af9.quest.alloys.wolfram_invar.2}"
+			]
+			dependencies: ["5675E7CDC102F464"]
+			icon: "gtceu:wolfram_invar_ingot"
+			id: "4D9A958DCBF13B30"
+			rewards: [{
+				id: "68F21B941F53C5BE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.wolfram_invar.subtitle}"
+			tasks: [
+				{
+					id: "3E97C02618DC84AC"
+					item: "gtceu:wolfram_invar_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.wolfram_invar.title}"
+			x: 12.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.cobalt_molybdenum_supersteel.1}"
+				""
+				"{af9.quest.alloys.cobalt_molybdenum_supersteel.2}"
+			]
+			dependencies: ["4D9A958DCBF13B30"]
+			icon: "gtceu:cobalt_molybdenum_supersteel_ingot"
+			id: "12CA3AB9D57657B4"
+			rewards: [{
+				id: "275CFB8C81CE7279"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.cobalt_molybdenum_supersteel.subtitle}"
+			tasks: [
+				{
+					id: "07988B79227E187F"
+					item: "gtceu:cobalt_molybdenum_supersteel_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.cobalt_molybdenum_supersteel.title}"
+			x: 15.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.vanadium_spring_steel.1}"
+				""
+				"{af9.quest.alloys.vanadium_spring_steel.2}"
+			]
+			dependencies: ["70A99C7913BF4762"]
+			icon: "gtceu:vanadium_spring_steel_ingot"
+			id: "0A10D81678A168E7"
+			rewards: [{
+				id: "2F7B4F1056A51721"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.vanadium_spring_steel.subtitle}"
+			tasks: [
+				{
+					id: "4F4D71FE4B753F02"
+					item: "gtceu:vanadium_spring_steel_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.vanadium_spring_steel.title}"
+			x: 3.0d
+			y: 6.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.cupro_beryllium.1}"
+				""
+				"{af9.quest.alloys.cupro_beryllium.2}"
+			]
+			dependencies: ["0A10D81678A168E7"]
+			icon: "gtceu:cupro_beryllium_ingot"
+			id: "59CD96F92E61604F"
+			rewards: [{
+				id: "361716C25270F4AE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.cupro_beryllium.subtitle}"
+			tasks: [
+				{
+					id: "3F0BDDAD7BEE7CD0"
+					item: "gtceu:cupro_beryllium_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.cupro_beryllium.title}"
+			x: 6.0d
+			y: 6.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.hafnitinol.1}"
+				""
+				"{af9.quest.alloys.hafnitinol.2}"
+			]
+			dependencies: ["59CD96F92E61604F"]
+			icon: "gtceu:hafnitinol_ingot"
+			id: "4E30FFDD1040189C"
+			rewards: [{
+				id: "57A100A8D834E37A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.hafnitinol.subtitle}"
+			tasks: [
+				{
+					id: "5B3B413D1BEDAE90"
+					item: "gtceu:hafnitinol_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.hafnitinol.title}"
+			x: 9.0d
+			y: 6.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.zincarry.1}"
+				""
+				"{af9.quest.alloys.zincarry.2}"
+			]
+			dependencies: ["4E30FFDD1040189C"]
+			icon: "gtceu:zincarry_dust"
+			id: "796E0027D06FFEBD"
+			rewards: [{
+				id: "1F14729C6D36A3C6"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.zincarry.subtitle}"
+			tasks: [
+				{
+					id: "77AD4BA80B37B91E"
+					item: "gtceu:zincarry_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.zincarry.title}"
+			x: 12.0d
+			y: 6.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.havar.1}"
+				""
+				"{af9.quest.alloys.havar.2}"
+			]
+			dependencies: ["70A99C7913BF4762"]
+			icon: "gtceu:havar_ingot"
+			id: "061785B555127466"
+			rewards: [{
+				id: "21BDF9902C2D4406"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.havar.subtitle}"
+			tasks: [
+				{
+					id: "727D99CD0F2F6D87"
+					item: "gtceu:havar_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.havar.title}"
+			x: 3.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.stellite_1.1}"
+				""
+				"{af9.quest.alloys.stellite_1.2}"
+			]
+			dependencies: ["061785B555127466"]
+			icon: "gtceu:stellite_1_ingot"
+			id: "5B27C2D4EB9B6E00"
+			rewards: [{
+				id: "42273616A62CB0F9"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.stellite_1.subtitle}"
+			tasks: [
+				{
+					id: "3A99D35A79F9C635"
+					item: "gtceu:stellite_1_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.stellite_1.title}"
+			x: 6.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.stellite_12.1}"
+				""
+				"{af9.quest.alloys.stellite_12.2}"
+			]
+			dependencies: ["5B27C2D4EB9B6E00"]
+			icon: "gtceu:stellite_12_ingot"
+			id: "5543745F7D1B7804"
+			rewards: [{
+				id: "5EB303CD016825B5"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.stellite_12.subtitle}"
+			tasks: [
+				{
+					id: "6EAA9510968CE5B6"
+					item: "gtceu:stellite_12_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.stellite_12.title}"
+			x: 9.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.inconel_625.1}"
+				""
+				"{af9.quest.alloys.inconel_625.2}"
+			]
+			dependencies: ["5543745F7D1B7804"]
+			icon: "gtceu:inconel_625_ingot"
+			id: "372179B3F7255D2F"
+			rewards: [{
+				id: "56D7FA15D2F2BF51"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.inconel_625.subtitle}"
+			tasks: [
+				{
+					id: "0CC9C433B64B32CB"
+					item: "gtceu:inconel_625_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.inconel_625.title}"
+			x: 12.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.inconel_718.1}"
+				""
+				"{af9.quest.alloys.inconel_718.2}"
+			]
+			dependencies: ["372179B3F7255D2F"]
+			icon: "gtceu:inconel_718_ingot"
+			id: "7897CCDC5129BB0D"
+			rewards: [{
+				id: "011ACBD01F2F335B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.inconel_718.subtitle}"
+			tasks: [
+				{
+					id: "1DFE711C0E07043F"
+					item: "gtceu:inconel_718_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.inconel_718.title}"
+			x: 15.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.inconel_738.1}"
+				""
+				"{af9.quest.alloys.inconel_738.2}"
+			]
+			dependencies: ["7897CCDC5129BB0D"]
+			icon: "gtceu:inconel_738_ingot"
+			id: "16938F1BA827805F"
+			rewards: [{
+				id: "67D644DF69C9FFA7"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.inconel_738.subtitle}"
+			tasks: [
+				{
+					id: "33BBEDF5784BCD20"
+					item: "gtceu:inconel_738_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.inconel_738.title}"
+			x: 18.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.hastelloy_c_276.1}"
+			]
+			dependencies: ["16938F1BA827805F"]
+			icon: "gtceu:hastelloy_c_276_ingot"
+			id: "3F5ACB1C0D650DBD"
+			rewards: [{
+				id: "57DA3CA791A1A7EE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.hastelloy_c_276.subtitle}"
+			tasks: [
+				{
+					id: "193AF3C08AF45BF4"
+					item: "gtceu:hastelloy_c_276_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.hastelloy_c_276.title}"
+			x: 21.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.kovar.1}"
+				""
+				"{af9.quest.alloys.kovar.2}"
+			]
+			dependencies: ["3F5ACB1C0D650DBD"]
+			icon: "gtceu:kovar_ingot"
+			id: "54F92135931AD5EB"
+			rewards: [{
+				id: "05C5D060D4220749"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.kovar.subtitle}"
+			tasks: [
+				{
+					id: "2E01BCE020F707DA"
+					item: "gtceu:kovar_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.kovar.title}"
+			x: 24.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.titanium_aluminide.1}"
+				""
+				"{af9.quest.alloys.titanium_aluminide.2}"
+			]
+			dependencies: ["70A99C7913BF4762"]
+			icon: "gtceu:titanium_aluminide_ingot"
+			id: "528E25E0593CA89A"
+			rewards: [{
+				id: "49A8F66130C4B7CB"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.titanium_aluminide.subtitle}"
+			tasks: [
+				{
+					id: "1161A6684491887B"
+					item: "gtceu:titanium_aluminide_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.titanium_aluminide.title}"
+			x: 3.0d
+			y: 12.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.rheniloy.1}"
+				""
+				"{af9.quest.alloys.rheniloy.2}"
+			]
+			dependencies: ["528E25E0593CA89A"]
+			icon: "gtceu:rheniloy_ingot"
+			id: "3AF1C0AF111E6A86"
+			rewards: [{
+				id: "777133206E961C6E"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.rheniloy.subtitle}"
+			tasks: [
+				{
+					id: "61153D8736EE26E8"
+					item: "gtceu:rheniloy_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.rheniloy.title}"
+			x: 6.0d
+			y: 12.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.chronium_alloy.1}"
+				""
+				"{af9.quest.alloys.chronium_alloy.2}"
+			]
+			dependencies: ["70A99C7913BF4762"]
+			icon: "gtceu:chronium_alloy_ingot"
+			id: "7EA5DFC6AD75507A"
+			rewards: [{
+				id: "3026B63E32DC0BFF"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.chronium_alloy.subtitle}"
+			tasks: [
+				{
+					id: "0D994BEB0FAE4F49"
+					item: "gtceu:chronium_alloy_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.chronium_alloy.title}"
+			x: 3.0d
+			y: 15.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.triniar.1}"
+				""
+				"{af9.quest.alloys.triniar.2}"
+			]
+			dependencies: ["7EA5DFC6AD75507A"]
+			icon: "gtceu:triniar_ingot"
+			id: "244C1A2AFA509993"
+			rewards: [{
+				id: "61B9BF774EF109E4"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.triniar.subtitle}"
+			tasks: [
+				{
+					id: "7E3F797E4733609E"
+					item: "gtceu:triniar_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.triniar.title}"
+			x: 6.0d
+			y: 15.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.stellarium.1}"
+				""
+				"{af9.quest.alloys.stellarium.2}"
+			]
+			dependencies: ["244C1A2AFA509993"]
+			icon: "gtceu:stellarium_ingot"
+			id: "6349418A02736B58"
+			rewards: [{
+				id: "0C085FD4D4E4A0DF"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.stellarium.subtitle}"
+			tasks: [
+				{
+					id: "4DBE01ECBB03465B"
+					item: "gtceu:stellarium_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.stellarium.title}"
+			x: 9.0d
+			y: 15.0d
+		}
+		{
+			description: [
+				"{af9.quest.alloys.pulsium.1}"
+				""
+				"{af9.quest.alloys.pulsium.2}"
+			]
+			dependencies: ["6349418A02736B58"]
+			icon: "gtceu:pulsium_ingot"
+			id: "5ADC5E0F7E1E68C4"
+			rewards: [{
+				id: "0705001AB757808C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.alloys.pulsium.subtitle}"
+			tasks: [
+				{
+					id: "63251C8C9F958F08"
+					item: "gtceu:pulsium_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.alloys.pulsium.title}"
+			x: 12.0d
+			y: 15.0d
+		}
+	]
+	subtitle: ["{af9.quest.alloys.chapter.subtitle}"]
+	title: "{af9.quest.alloys.chapter.title}"
+}

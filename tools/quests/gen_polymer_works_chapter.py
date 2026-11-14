@@ -76,7 +76,9 @@ Q = [
       'HV, 480 EU/t, 300 ticks.'], 50),
     ('ppd', 9, 7, ['nitroaniline'], 'p-Phenylenediamine', 'The nitro group is reduced', it('para_phenylenediamine_dust'),
      ['One p-nitroaniline dust and 3,000 mB hydrogen over a not-consumed nickel dust give one p-phenylenediamine dust and 2,000 mB water. '
-      'EV, 1,920 EU/t, 400 ticks. The second half of the Kevlar chain starts from here.'], 75),
+      'EV, 1,920 EU/t, 400 ticks. The second half of the Kevlar chain starts from here.',
+      'A second route needs no nickel and no pressure: one p-nitroaniline dust, one zincarry dust (see Alloy Works) and 6,000 mB hydrochloric acid give '
+      'the diamine, four zinc chloride dust, 1,000 mB mercury and 2,000 mB water. HV, 480 EU/t, 300 ticks.'], 75),
     ('methylamine', 3, 10, ['intro'], 'Methylamine', 'Ammonia and methanol, dehydrated', fl('methylamine'),
      ['1,000 mB ammonia and 1,000 mB methanol (circuit 3): 1,000 mB methylamine gas and 1,000 mB water. MV, 120 EU/t, 200 ticks.'], 50),
     ('gbl', 3, 13, ['intro'], 'gamma-Butyrolactone', 'Maleic anhydride, hydrogenated', fl('gamma_butyrolactone'),
