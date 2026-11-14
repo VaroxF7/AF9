@@ -1,0 +1,781 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "rare_earth_works"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:neodymium_dust"
+	id: "5C28CAF592C1629E"
+	order_index: 24
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.rare.intro.1}"
+				""
+				"{af9.quest.rare.intro.2}"
+				""
+				"{af9.quest.rare.intro.3}"
+			]
+			icon: "gtceu:monazite_gem"
+			id: "08480CEF4992DDBC"
+			rewards: [{
+				id: "15F02A7A640DD336"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.rare.intro.subtitle}"
+			tasks: [
+				{
+					id: "6670FC3FAAA5466B"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.rare.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.butyraldehyde.1}"
+			]
+			dependencies: ["08480CEF4992DDBC"]
+			icon: "gtceu:butyraldehyde_bucket"
+			id: "3F0A9A8832FA2BA8"
+			rewards: [{
+				id: "6CF1102F7C356D29"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.butyraldehyde.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:butyraldehyde"
+					id: "7B5BD3366C423803"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.rare.butyraldehyde.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.ethylhexenal.1}"
+			]
+			dependencies: ["3F0A9A8832FA2BA8"]
+			icon: "gtceu:ethylhexenal_bucket"
+			id: "0A9E9C963BAD3E33"
+			rewards: [{
+				id: "2FB14DB8779F2C3F"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.ethylhexenal.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:ethylhexenal"
+					id: "0A675CE9E9AF9716"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.rare.ethylhexenal.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.ethylhexanol.1}"
+			]
+			dependencies: ["0A9E9C963BAD3E33"]
+			icon: "gtceu:two_ethylhexanol_bucket"
+			id: "33C673912D6BB136"
+			rewards: [{
+				id: "7E756368E077B5DF"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.ethylhexanol.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:two_ethylhexanol"
+					id: "055C42A1628F9B90"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.rare.ethylhexanol.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.d2ehpa.1}"
+				""
+				"{af9.quest.rare.d2ehpa.2}"
+			]
+			dependencies: ["33C673912D6BB136"]
+			icon: "gtceu:d2ehpa_bucket"
+			id: "725D711F8391FA82"
+			rewards: [{
+				id: "46F1063D8A2EDA3F"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.d2ehpa.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:d2ehpa"
+					id: "344B38694750CF4A"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.rare.d2ehpa.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.bastnasite.1}"
+			]
+			dependencies: ["08480CEF4992DDBC"]
+			icon: "gtceu:mixed_rare_earth_oxides_dust"
+			id: "3AC049ABE259EEDF"
+			rewards: [{
+				id: "3F49E416288A5367"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.bastnasite.subtitle}"
+			tasks: [
+				{
+					id: "3215A1607F617727"
+					item: "gtceu:mixed_rare_earth_oxides_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.bastnasite.title}"
+			x: 3.0d
+			y: 4.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.monazite.1}"
+				""
+				"{af9.quest.rare.monazite.2}"
+			]
+			dependencies: ["08480CEF4992DDBC"]
+			icon: "gtceu:rare_earth_hydroxide_cake_dust"
+			id: "1CAC345E76BCA207"
+			rewards: [{
+				id: "3EF10B8E49E45F39"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.monazite.subtitle}"
+			tasks: [
+				{
+					id: "44D22B3FA0D514FF"
+					item: "gtceu:rare_earth_hydroxide_cake_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.monazite.title}"
+			x: 3.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.liquor.1}"
+			]
+			dependencies: ["3AC049ABE259EEDF" "1CAC345E76BCA207"]
+			icon: "gtceu:mixed_re_chloride_liquor_bucket"
+			id: "64D5FEC18E1B8839"
+			rewards: [{
+				id: "60D55719A8015C93"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.liquor.subtitle}"
+			tasks: [
+				{
+					amount: 4000L
+					fluid: "gtceu:mixed_re_chloride_liquor"
+					id: "0C6251679E867E5D"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.rare.liquor.title}"
+			x: 6.0d
+			y: 5.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.split.1}"
+			]
+			dependencies: ["64D5FEC18E1B8839" "725D711F8391FA82"]
+			icon: "gtceu:light_re_chloride_bucket"
+			id: "469CBC7FBDA230EE"
+			rewards: [{
+				id: "70624E14C37E31FB"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.split.subtitle}"
+			tasks: [
+				{
+					amount: 2500L
+					fluid: "gtceu:light_re_chloride"
+					id: "47495DADBE6D2A0E"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.rare.split.title}"
+			x: 9.0d
+			y: 5.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.formate.1}"
+			]
+			dependencies: ["08480CEF4992DDBC"]
+			icon: "gtceu:sodium_formate_dust"
+			id: "32A24235D4F6C1F0"
+			rewards: [{
+				id: "4341AC5D2C7266BD"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.formate.subtitle}"
+			tasks: [
+				{
+					id: "62AFE420DA6CC009"
+					item: "gtceu:sodium_formate_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.formate.title}"
+			x: 12.0d
+			y: 4.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.oxalate.1}"
+			]
+			dependencies: ["32A24235D4F6C1F0"]
+			icon: "gtceu:sodium_oxalate_dust"
+			id: "1A29B1074D4AEFD6"
+			rewards: [{
+				id: "3071374540DDFF6B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.oxalate.subtitle}"
+			tasks: [
+				{
+					id: "72EA0FD5EF40F508"
+					item: "gtceu:sodium_oxalate_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.oxalate.title}"
+			x: 15.0d
+			y: 4.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.light_oxalate.1}"
+			]
+			dependencies: ["469CBC7FBDA230EE" "1A29B1074D4AEFD6"]
+			icon: "gtceu:light_re_oxalate_dust"
+			id: "7C289CED767E9B89"
+			rewards: [{
+				id: "719649A83BCCA4CD"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.light_oxalate.subtitle}"
+			tasks: [
+				{
+					id: "06DF0EEC88A25827"
+					item: "gtceu:light_re_oxalate_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.light_oxalate.title}"
+			x: 12.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.heavy_oxalate.1}"
+			]
+			dependencies: ["469CBC7FBDA230EE" "1A29B1074D4AEFD6"]
+			icon: "gtceu:heavy_re_oxalate_dust"
+			id: "1435DB0BF9FEE2DB"
+			rewards: [{
+				id: "5EDAE6E74FC5941B"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.heavy_oxalate.subtitle}"
+			tasks: [
+				{
+					id: "4C21661CF44BABD0"
+					item: "gtceu:heavy_re_oxalate_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.heavy_oxalate.title}"
+			x: 12.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.light_mix.1}"
+			]
+			dependencies: ["7C289CED767E9B89"]
+			icon: "gtceu:light_re_oxide_mix_dust"
+			id: "388E887A0F36A437"
+			rewards: [{
+				id: "7804798E52FB454C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.light_mix.subtitle}"
+			tasks: [
+				{
+					id: "4EA6D11B39BCD169"
+					item: "gtceu:light_re_oxide_mix_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.light_mix.title}"
+			x: 15.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.heavy_mix.1}"
+			]
+			dependencies: ["1435DB0BF9FEE2DB"]
+			icon: "gtceu:heavy_re_oxide_mix_dust"
+			id: "671D4CA71FF2267A"
+			rewards: [{
+				id: "108B408F6AA13D51"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.heavy_mix.subtitle}"
+			tasks: [
+				{
+					id: "5DCAEDF0F4BD69DB"
+					item: "gtceu:heavy_re_oxide_mix_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.heavy_mix.title}"
+			x: 15.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.casc_l1.1}"
+			]
+			dependencies: ["388E887A0F36A437"]
+			icon: "gtceu:lanthanum_oxide_dust"
+			id: "6985D9C1222E8B4B"
+			rewards: [{
+				id: "2DD5F30F96882190"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.casc_l1.subtitle}"
+			tasks: [
+				{
+					id: "3E465990FFF7AD02"
+					item: "gtceu:lanthanum_oxide_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.casc_l1.title}"
+			x: 18.0d
+			y: 6.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.casc_l2.1}"
+			]
+			dependencies: ["388E887A0F36A437"]
+			icon: "gtceu:neodymium_oxide_dust"
+			id: "529BF909E81C4771"
+			rewards: [{
+				id: "2891C59ED742AC2A"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.casc_l2.subtitle}"
+			tasks: [
+				{
+					id: "4A434EFCC81714E8"
+					item: "gtceu:neodymium_oxide_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.casc_l2.title}"
+			x: 18.0d
+			y: 8.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.casc_h1.1}"
+			]
+			dependencies: ["671D4CA71FF2267A"]
+			icon: "gtceu:europium_oxide_dust"
+			id: "65724CB154BEFE21"
+			rewards: [{
+				id: "6D648E4843762809"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.casc_h1.subtitle}"
+			tasks: [
+				{
+					id: "6F565925942E6622"
+					item: "gtceu:europium_oxide_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.casc_h1.title}"
+			x: 18.0d
+			y: 9.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.casc_h2.1}"
+			]
+			dependencies: ["671D4CA71FF2267A"]
+			icon: "gtceu:yttrium_oxide_dust"
+			id: "37281B4F867DC2F0"
+			rewards: [{
+				id: "07B43C2C2198346F"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.casc_h2.subtitle}"
+			tasks: [
+				{
+					id: "6DCEBECA7B87D35F"
+					item: "gtceu:yttrium_oxide_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.casc_h2.title}"
+			x: 18.0d
+			y: 11.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_lanthanum.1}"
+			]
+			dependencies: ["6985D9C1222E8B4B"]
+			icon: "gtceu:lanthanum_dust"
+			id: "465F97F4795E7320"
+			rewards: [{
+				id: "066A9A0CD286A4ED"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_lanthanum.subtitle}"
+			tasks: [
+				{
+					id: "240140C8FB0C23AA"
+					item: "gtceu:lanthanum_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_lanthanum.title}"
+			x: 21.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_cerium.1}"
+			]
+			dependencies: ["6985D9C1222E8B4B"]
+			icon: "gtceu:cerium_dust"
+			id: "3229C977F03365C5"
+			rewards: [{
+				id: "4283319B26ED36B0"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_cerium.subtitle}"
+			tasks: [
+				{
+					id: "5652A12270F8DD78"
+					item: "gtceu:cerium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_cerium.title}"
+			x: 21.0d
+			y: 6.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_praseodymium.1}"
+			]
+			dependencies: ["6985D9C1222E8B4B"]
+			icon: "gtceu:praseodymium_dust"
+			id: "0B50B3631B59B78C"
+			rewards: [{
+				id: "59342B36FAC9BD0F"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_praseodymium.subtitle}"
+			tasks: [
+				{
+					id: "10A8630A58F84597"
+					item: "gtceu:praseodymium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_praseodymium.title}"
+			x: 21.0d
+			y: 9.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_neodymium.1}"
+			]
+			dependencies: ["529BF909E81C4771"]
+			icon: "gtceu:neodymium_dust"
+			id: "339740BCBA7104B7"
+			rewards: [{
+				id: "6E2961B293493B59"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_neodymium.subtitle}"
+			tasks: [
+				{
+					id: "203F4A64ACA47442"
+					item: "gtceu:neodymium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_neodymium.title}"
+			x: 21.0d
+			y: 12.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_samarium.1}"
+			]
+			dependencies: ["529BF909E81C4771"]
+			icon: "gtceu:samarium_dust"
+			id: "28216A3B17C839A7"
+			rewards: [{
+				id: "48A09C967716F479"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_samarium.subtitle}"
+			tasks: [
+				{
+					id: "28FFF24C54775678"
+					item: "gtceu:samarium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_samarium.title}"
+			x: 21.0d
+			y: 15.0d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_europium.1}"
+			]
+			dependencies: ["65724CB154BEFE21"]
+			icon: "gtceu:europium_dust"
+			id: "1ACD24B6C3F76F8B"
+			rewards: [{
+				id: "1A32FD5DE4334A84"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_europium.subtitle}"
+			tasks: [
+				{
+					id: "1C10A94E14425023"
+					item: "gtceu:europium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_europium.title}"
+			x: 24.0d
+			y: 4.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_gadolinium.1}"
+			]
+			dependencies: ["65724CB154BEFE21"]
+			icon: "gtceu:gadolinium_dust"
+			id: "3DA13BA5D8B2E50A"
+			rewards: [{
+				id: "3A043EAC2D582668"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_gadolinium.subtitle}"
+			tasks: [
+				{
+					id: "16724BA730E645B7"
+					item: "gtceu:gadolinium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_gadolinium.title}"
+			x: 24.0d
+			y: 7.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_terbium.1}"
+			]
+			dependencies: ["65724CB154BEFE21"]
+			icon: "gtceu:terbium_dust"
+			id: "7B4F6F9094D3C9AE"
+			rewards: [{
+				id: "2800917CEB00321F"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_terbium.subtitle}"
+			tasks: [
+				{
+					id: "3CEFDB94B4AD73D0"
+					item: "gtceu:terbium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_terbium.title}"
+			x: 24.0d
+			y: 10.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_yttrium.1}"
+			]
+			dependencies: ["37281B4F867DC2F0"]
+			icon: "gtceu:yttrium_dust"
+			id: "10262D15E03796DA"
+			rewards: [{
+				id: "1D8C64C4D104209D"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_yttrium.subtitle}"
+			tasks: [
+				{
+					id: "23DE62C8DB24A7F7"
+					item: "gtceu:yttrium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_yttrium.title}"
+			x: 24.0d
+			y: 13.5d
+		}
+		{
+			description: [
+				"{af9.quest.rare.m_lutetium.1}"
+			]
+			dependencies: ["37281B4F867DC2F0"]
+			icon: "gtceu:lutetium_dust"
+			id: "0DCB52E9BDBA5F39"
+			rewards: [{
+				id: "7EE3229076EB5708"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.rare.m_lutetium.subtitle}"
+			tasks: [
+				{
+					id: "7BD301DF32B4BC7F"
+					item: "gtceu:lutetium_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.rare.m_lutetium.title}"
+			x: 24.0d
+			y: 16.5d
+		}
+	]
+	subtitle: ["{af9.quest.rare.chapter.subtitle}"]
+	title: "{af9.quest.rare.chapter.title}"
+}
