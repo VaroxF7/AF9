@@ -1683,18 +1683,6 @@ public final class GenMiner {
             Dsl.fail("af9:vm_end_bornite", e);
         }
         try {
-            Dsl.gt(out, "void_mining_end", "af9:vm_end_naquadah")
-                    .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
-                    .dimension("minecraft:the_end")
-                    .circuit(6)
-                    .EUt(8192, 1)
-                    .duration(1200)
-                    .chancedOutput("90x gtceu:raw_naquadah", 2000, 0)
-                    .save();
-        } catch (RuntimeException e) {
-            Dsl.fail("af9:vm_end_naquadah", e);
-        }
-        try {
             Dsl.gt(out, "void_mining_end_mk2", "af9:vm_end_magnetite_mk2")
                     .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
                     .dimension("minecraft:the_end")
@@ -1736,18 +1724,6 @@ public final class GenMiner {
                     .save();
         } catch (RuntimeException e) {
             Dsl.fail("af9:vm_end_bornite_mk2", e);
-        }
-        try {
-            Dsl.gt(out, "void_mining_end_mk2", "af9:vm_end_naquadah_mk2")
-                    .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
-                    .dimension("minecraft:the_end")
-                    .circuit(6)
-                    .EUt(8192, 2)
-                    .duration(600)
-                    .chancedOutput("180x gtceu:raw_naquadah", 2000, 0)
-                    .save();
-        } catch (RuntimeException e) {
-            Dsl.fail("af9:vm_end_naquadah_mk2", e);
         }
         try {
             Dsl.gt(out, "void_mining_end_mk3", "af9:vm_end_magnetite_mk3")
@@ -1794,18 +1770,6 @@ public final class GenMiner {
                     .save();
         } catch (RuntimeException e) {
             Dsl.fail("af9:vm_end_bornite_mk3", e);
-        }
-        try {
-            Dsl.gt(out, "void_mining_end_mk3", "af9:vm_end_naquadah_mk3")
-                    .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
-                    .dimension("minecraft:the_end")
-                    .circuit(6)
-                    .EUt(8192, 3)
-                    .duration(400)
-                    .chancedOutput("270x gtceu:raw_naquadah", 2000, 0)
-                    .save();
-        } catch (RuntimeException e) {
-            Dsl.fail("af9:vm_end_naquadah_mk3", e);
         }
         try {
             Dsl.gt(out, "void_mining_asteroids", "af9:vm_asteroids_brannerite")
@@ -1858,19 +1822,6 @@ public final class GenMiner {
                     .save();
         } catch (RuntimeException e) {
             Dsl.fail("af9:vm_asteroids_cooperite", e);
-        }
-        try {
-            Dsl.gt(out, "void_mining_asteroids", "af9:vm_asteroids_naquadah")
-                    .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
-                    .dimension("af9:asteroid_field")
-                    .dimension("af9:ceres")
-                    .circuit(5)
-                    .EUt(8192, 1)
-                    .duration(1200)
-                    .chancedOutput("140x gtceu:raw_naquadah", 2000, 0)
-                    .save();
-        } catch (RuntimeException e) {
-            Dsl.fail("af9:vm_asteroids_naquadah", e);
         }
         try {
             Dsl.gt(out, "void_mining_asteroids", "af9:vm_asteroids_platinum")
@@ -1964,19 +1915,6 @@ public final class GenMiner {
             Dsl.fail("af9:vm_asteroids_cooperite_mk2", e);
         }
         try {
-            Dsl.gt(out, "void_mining_asteroids_mk2", "af9:vm_asteroids_naquadah_mk2")
-                    .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
-                    .dimension("af9:asteroid_field")
-                    .dimension("af9:ceres")
-                    .circuit(5)
-                    .EUt(8192, 2)
-                    .duration(600)
-                    .chancedOutput("280x gtceu:raw_naquadah", 2000, 0)
-                    .save();
-        } catch (RuntimeException e) {
-            Dsl.fail("af9:vm_asteroids_naquadah_mk2", e);
-        }
-        try {
             Dsl.gt(out, "void_mining_asteroids_mk2", "af9:vm_asteroids_platinum_mk2")
                     .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
                     .dimension("af9:asteroid_field")
@@ -2066,19 +2004,6 @@ public final class GenMiner {
                     .save();
         } catch (RuntimeException e) {
             Dsl.fail("af9:vm_asteroids_cooperite_mk3", e);
-        }
-        try {
-            Dsl.gt(out, "void_mining_asteroids_mk3", "af9:vm_asteroids_naquadah_mk3")
-                    .inputFluids(Dsl.fluid("gtceu:drilling_fluid", 2000))
-                    .dimension("af9:asteroid_field")
-                    .dimension("af9:ceres")
-                    .circuit(5)
-                    .EUt(8192, 3)
-                    .duration(400)
-                    .chancedOutput("420x gtceu:raw_naquadah", 2000, 0)
-                    .save();
-        } catch (RuntimeException e) {
-            Dsl.fail("af9:vm_asteroids_naquadah_mk3", e);
         }
         try {
             Dsl.gt(out, "void_mining_asteroids_mk3", "af9:vm_asteroids_platinum_mk3")
