@@ -1,0 +1,172 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "naquadah_works"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:naquadah_dust"
+	id: "1746A827A2EF3C9E"
+	order_index: 25
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.naq.intro.1}"
+				""
+				"{af9.quest.naq.intro.2}"
+			]
+			icon: "gtceu:naquadah_dust"
+			id: "7C83920A07DD5C75"
+			rewards: [{
+				id: "4F4791F23B6E8D21"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.naq.intro.subtitle}"
+			tasks: [
+				{
+					id: "2B94503D418B91EF"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.naq.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.naq.star.1}"
+			]
+			dependencies: ["7C83920A07DD5C75"]
+			icon: "minecraft:nether_star"
+			id: "00435696409F3538"
+			rewards: [{
+				id: "7161B4B64F1E28F7"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.naq.star.subtitle}"
+			tasks: [
+				{
+					id: "7188808708AF9FCA"
+					item: "minecraft:nether_star"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.naq.star.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.naq.shard.1}"
+			]
+			dependencies: ["00435696409F3538"]
+			icon: "af9:nether_star_shard"
+			id: "014E66C8BEA270A0"
+			rewards: [{
+				id: "5A5B89CADA9F6B9C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.naq.shard.subtitle}"
+			tasks: [
+				{
+					id: "64C0AD7DF842D835"
+					item: "af9:nether_star_shard"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.naq.shard.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.naq.extractor.1}"
+				""
+				"{af9.quest.naq.extractor.2}"
+			]
+			dependencies: ["014E66C8BEA270A0"]
+			icon: "gtceu:naquadah_extractor"
+			id: "5E67A59909B1BBB6"
+			rewards: [{
+				id: "1779A86E63EF890F"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.naq.extractor.subtitle}"
+			tasks: [
+				{
+					id: "347354D98B532B63"
+					item: "gtceu:naquadah_extractor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.naq.extractor.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.naq.naquadah.1}"
+			]
+			dependencies: ["5E67A59909B1BBB6"]
+			icon: "gtceu:naquadah_dust"
+			id: "097BE5544CD2F087"
+			rewards: [{
+				id: "34BDD407F5082C4B"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.naq.naquadah.subtitle}"
+			tasks: [
+				{
+					id: "26AF23EBD3ADF831"
+					item: "gtceu:naquadah_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.naq.naquadah.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.naq.others.1}"
+			]
+			dependencies: ["7C83920A07DD5C75"]
+			icon: "gtceu:naquadah_dust"
+			id: "39E84210B24788A0"
+			rewards: [{
+				id: "640B1A900E3B5B0C"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.naq.others.subtitle}"
+			tasks: [
+				{
+					id: "62CA69ADF71BEAFA"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.naq.others.title}"
+			x: 9.0d
+			y: 3.0d
+		}
+	]
+	subtitle: ["{af9.quest.naq.chapter.subtitle}"]
+	title: "{af9.quest.naq.chapter.title}"
+}
