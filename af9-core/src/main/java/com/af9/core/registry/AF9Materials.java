@@ -1641,15 +1641,27 @@ public final class AF9Materials {
                 MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_FINE_WIRE);
         ebfAlloy("wolfram_invar", 0x8b8f96, "((Fe2Ni)6W)", 2300, GasTier.MID, GTValues.VA[GTValues.EV], 800,
                 MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_FRAME);
-        ebfAlloy("rheniloy", 0x4f6070, "(Ni6Re2TaW)", 3000, GasTier.MID, GTValues.VA[GTValues.EV], 1200,
-                MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_ROTOR, MaterialFlags.GENERATE_ROD);
+        // the single-crystal blade alloy: the strongest rotor of the pack (power 280, efficiency 200, 7,200 durability)
+        add(material("rheniloy")
+                .ingot().fluid()
+                .color(0x4f6070).iconSet(MaterialIconSet.METALLIC)
+                .flags(MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_ROTOR, MaterialFlags.GENERATE_ROD)
+                .rotorStats(280, 200, 7.0f, 7200)
+                .blastTemp(3000, GasTier.MID, GTValues.VA[GTValues.EV], 1200)
+                .formula("(Ni6Re2TaW)"));
         ebfAlloy("albeme", 0x9fd0c9, "(Al3Be2)", 1800, GasTier.MID, GTValues.VA[GTValues.EV], 700,
                 MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_FRAME);
         ebfAlloy("cobalt_molybdenum_supersteel", 0x5c6cae, "(Fe8Co2Mo)", 2600, GasTier.MID, GTValues.VA[GTValues.EV],
                 900, MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_ROD, MaterialFlags.GENERATE_GEAR,
                 MaterialFlags.GENERATE_BOLT_SCREW);
-        ebfAlloy("titanium_aluminide", 0xb8c2d0, "(TiAl)", 3200, GasTier.HIGH, GTValues.VA[GTValues.IV], 1100,
-                MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_ROTOR);
+        // light and hot-strong: a fast rotor that wears quickly (power 225, efficiency 185, 3,000 durability)
+        add(material("titanium_aluminide")
+                .ingot().fluid()
+                .color(0xb8c2d0).iconSet(MaterialIconSet.METALLIC)
+                .flags(MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_ROTOR)
+                .rotorStats(225, 185, 5.5f, 3000)
+                .blastTemp(3200, GasTier.HIGH, GTValues.VA[GTValues.IV], 1100)
+                .formula("(TiAl)"));
         ebfAlloy("hafnitinol", 0x7ad0c8, "(Ni4Ti4Hf)", 3500, GasTier.HIGH, GTValues.VA[GTValues.IV], 1200,
                 MaterialFlags.GENERATE_PLATE, MaterialFlags.GENERATE_FINE_WIRE);
 
