@@ -19,7 +19,7 @@ public final class GenWaterFiltration {
 
     private static void part0(Consumer<FinishedRecipe> out) {
         Dsl.json(out, "af9:water_filtration_plant", "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"SPS\",\"GCG\",\"SMS\"],\"key\":{\"S\":{\"tag\":\"forge:plates/stainless_steel\"},\"P\":{\"item\":\"gtceu:lv_electric_pump\"},\"G\":{\"item\":\"gtceu:tempered_glass\"},\"C\":{\"tag\":\"gtceu:circuits/mv\"},\"M\":{\"item\":\"gtceu:mv_machine_hull\"}},\"result\":{\"item\":\"gtceu:water_filtration_plant\"}}");
-        Dsl.json(out, "af9:water_filter_casing", "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"SBS\",\"BFB\",\"SBS\"],\"key\":{\"S\":{\"tag\":\"forge:plates/stainless_steel\"},\"B\":{\"item\":\"minecraft:iron_bars\"},\"F\":{\"item\":\"gtceu:fluid_filter\"}},\"result\":{\"item\":\"af9:water_filter_casing\",\"count\":2}}");
+        Dsl.json(out, "af9:water_filter_casing", "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"SBS\",\"BFB\",\"SBS\"],\"key\":{\"S\":{\"item\":\"gtceu:monel_plate\"},\"B\":{\"item\":\"minecraft:iron_bars\"},\"F\":{\"item\":\"gtceu:fluid_filter\"}},\"result\":{\"item\":\"af9:water_filter_casing\",\"count\":2}}");
         try {
             Dsl.gt(out, "water_filtration", "af9:river_water_filtration")
                     .notConsumable("gtceu:fluid_filter")

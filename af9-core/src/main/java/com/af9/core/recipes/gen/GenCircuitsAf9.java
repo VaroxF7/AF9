@@ -76,7 +76,7 @@ public final class GenCircuitsAf9 {
         }
         try {
             Dsl.gt(out, "assembler", "af9:photolithography_scanner")
-                    .itemInputs("gtceu:iv_machine_hull", "4x #gtceu:circuits/iv", "2x gtceu:iv_emitter", "2x gtceu:iv_sensor", "2x gtceu:iv_robot_arm", "4x gtceu:iv_electric_motor", "2x gtceu:iv_electric_pump", "8x gtceu:glass_lens", "8x gtceu:tungsten_steel_plate")
+                    .itemInputs("gtceu:iv_machine_hull", "4x #gtceu:circuits/iv", "2x gtceu:iv_emitter", "2x gtceu:iv_sensor", "2x gtceu:iv_robot_arm", "4x gtceu:iv_electric_motor", "2x gtceu:iv_electric_pump", "8x gtceu:glass_lens", "8x gtceu:wolfram_invar_plate")
                     .inputFluids(Dsl.fluid("gtceu:soldering_alloy", 1152))
                     .itemOutputs("gtceu:photolithography_scanner")
                     .duration(1200)

@@ -20,7 +20,7 @@ public final class GenPlanetarySatellite {
     private static void part0(Consumer<FinishedRecipe> out) {
         try {
             Dsl.gt(out, "assembler", "af9:satellite_casing")
-                    .itemInputs("gtceu:stable_machine_casing", "6x gtceu:enriched_naquadah_trinium_europium_duranide_ingot", "gtceu:hsss_frame")
+                    .itemInputs("gtceu:stable_machine_casing", "6x gtceu:enriched_naquadah_trinium_europium_duranide_ingot", "gtceu:albeme_frame")
                     .circuit(27)
                     .itemOutputs("2x af9:satellite_casing")
                     .duration(200)

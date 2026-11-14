@@ -42,9 +42,32 @@ Code: `AF9Materials.alloys()` (materials), `af9-core/src/main/java/com/af9/core/
 
 ## Not done yet (to decide)
 
-* **Uses**: no machine part or circuit takes these alloys yet; each needs a place in an existing recipe (the unlock column of the
-  proposal). Ask which to wire first.
+* **Uses** (2026-11-14): every alloy has a recipe that takes it, see the table below and the quest chapter Alloy Works
+  (`tools/quests/gen_alloy_works_chapter.py`). Heat-treatment steps are still not a recipe step.
 * **Heat treatment** (quench, temper, age) is not a recipe step; the process depth is in the chains, the hot ingots (blast above
   1,750 K) are cooled in the Vacuum Freezer by GT.
 * **Rhenium and hafnium** were bare elements in GT; `ensureMetal` gives them dust, ingot and an EBF melt (zirconium's way).
 * Numbers (yields, times, vein weight) are first guesses to tune with a prospector.
+
+## Where the alloys are used (2026-11-14)
+
+| Alloy | Used in |
+|---|---|
+| Duralumin | 4 rods in the Rocket Fins (`af9:rocket_fins`) |
+| Monel | the plates of the Water Filter Casing |
+| Vanadium Spring Steel | the 2 rods of the staged HV electric piston |
+| Cupro-Beryllium | 2 fine wires in each wireless energy / computation transmitter and receiver (LuV to UHV) |
+| Zincarry | the zinc-amalgam route to p-phenylenediamine (`af9:para_phenylenediamine_zinc_amalgam`, Polymer Works) |
+| Wolfram Invar | 8 plates in the Photolithography Scanner |
+| Rheniloy | 4 plates in the Hearth Pipe Casing; turbine rotor 280 / 200 / 7.0 / 7,200 |
+| Albeme | the frame of the Planetary Satellite Casing |
+| Cobalt-Molybdenum Supersteel | 8 plates in the Space Elevator Base Casing (and the optical quantum gravitational field generator) |
+| Titanium Aluminide | turbine rotor 225 / 185 / 5.5 / 3,000 |
+| Hafnitinol | 4 fine wires in each Space Mining Drone (Mk-I to Mk-IV) |
+| Chronium Alloy | the optical quantum gravitational field generator |
+| Triniar | 4 plates in the Space Elevator Motor Mk-IV |
+| Stellarium | forged into pulsium |
+| Pulsium | 4 plates in the Space Elevator Motor Mk-V |
+| Havar | 2 foils in each Collision Containment / Collision Shield Casing (Particle Accelerator) |
+| Stellite 1 | the plates of the Cutter Casing |
+| Stellite 12 | 2 plates in the Mining Black Plutonium and Mining Neutronium Casings |

@@ -31,7 +31,7 @@ final class AcceleratorRecipes {
         }
         try {
             Dsl.gt(out, "assembler", "af9:collision_containment_casing")
-                    .itemInputs("2x gtceu:stable_machine_casing", "4x gtceu:tungsten_steel_plate", "2x gtceu:niobium_titanium_plate")
+                    .itemInputs("2x gtceu:stable_machine_casing", "4x gtceu:tungsten_steel_plate", "2x gtceu:niobium_titanium_plate", "2x gtceu:havar_foil")
                     .itemOutputs("2x af9:collision_containment_casing")
                     .duration(200)
                     .EUt(32768)
@@ -41,7 +41,7 @@ final class AcceleratorRecipes {
         }
         try {
             Dsl.gt(out, "assembler", "af9:collision_shield_casing")
-                    .itemInputs("2x gtceu:stable_machine_casing", "4x gtceu:naquadah_alloy_plate", "2x gtceu:niobium_titanium_plate")
+                    .itemInputs("2x gtceu:stable_machine_casing", "4x gtceu:naquadah_alloy_plate", "2x gtceu:niobium_titanium_plate", "2x gtceu:havar_foil")
                     .itemOutputs("2x af9:collision_shield_casing")
                     .duration(200)
                     .EUt(32768)

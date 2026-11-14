@@ -100,7 +100,7 @@ public final class GenMiner {
         }
         try {
             Dsl.gt(out, "assembler", "af9:mining_black_plutonium_casing")
-                    .itemInputs("gtceu:stable_machine_casing", "4x gtceu:naquadah_alloy_plate", "2x gtceu:ev_electric_motor")
+                    .itemInputs("gtceu:stable_machine_casing", "4x gtceu:naquadah_alloy_plate", "2x gtceu:ev_electric_motor", "2x gtceu:stellite_12_plate")
                     .circuit(23)
                     .itemOutputs("af9:mining_black_plutonium_casing")
                     .duration(200)
@@ -133,7 +133,7 @@ public final class GenMiner {
         }
         try {
             Dsl.gt(out, "assembler", "af9:mining_neutronium_casing")
-                    .itemInputs("gtceu:stable_machine_casing", "4x gtceu:neutronium_plate", "2x gtceu:iv_electric_motor")
+                    .itemInputs("gtceu:stable_machine_casing", "4x gtceu:neutronium_plate", "2x gtceu:iv_electric_motor", "2x gtceu:stellite_12_plate")
                     .circuit(26)
                     .itemOutputs("af9:mining_neutronium_casing")
                     .duration(200)

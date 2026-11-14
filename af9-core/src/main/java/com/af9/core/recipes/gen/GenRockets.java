@@ -20,7 +20,7 @@ public final class GenRockets {
     private static void part0(Consumer<FinishedRecipe> out) {
         try {
             Dsl.gt(out, "assembler", "af9:rocket_fins")
-                    .itemInputs("4x gtceu:stainless_steel_plate", "4x gtceu:stainless_steel_rod")
+                    .itemInputs("4x gtceu:stainless_steel_plate", "4x gtceu:duralumin_rod")
                     .circuit(1)
                     .itemOutputs("4x ad_astra:rocket_fin")
                     .duration(200)

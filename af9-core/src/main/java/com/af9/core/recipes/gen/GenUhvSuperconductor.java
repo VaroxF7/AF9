@@ -31,7 +31,7 @@ public final class GenUhvSuperconductor {
         }
         try {
             Dsl.gt(out, "assembler", "af9:hearth_pipe_casing")
-                    .itemInputs("4x gtceu:tungsten_steel_plate", "2x gtceu:tungstensteel_pipe_casing", "gtceu:tungsten_steel_frame")
+                    .itemInputs("4x gtceu:rheniloy_plate", "2x gtceu:tungstensteel_pipe_casing", "gtceu:tungsten_steel_frame")
                     .circuit(1)
                     .itemOutputs("2x af9:hearth_pipe_casing")
                     .duration(200)

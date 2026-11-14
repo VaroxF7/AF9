@@ -228,7 +228,7 @@ public final class GenStagedAssembly {
         }
         try {
             Dsl.gt(out, "staged_assembly", "af9:staged_hv_piston")
-                    .itemInputs("gtceu:hv_electric_motor", "2x #forge:rods/stainless_steel", "2x gtceu:gold_single_cable", "3x #forge:plates/stainless_steel", "#forge:small_gears/stainless_steel")
+                    .itemInputs("gtceu:hv_electric_motor", "2x gtceu:vanadium_spring_steel_rod", "2x gtceu:gold_single_cable", "3x #forge:plates/stainless_steel", "#forge:small_gears/stainless_steel")
                     .addStaged(0, 0, 100, 3, 0, 100, 2, 0)
                     .itemOutputs("gtceu:hv_electric_piston")
                     .duration(200)

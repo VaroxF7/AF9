@@ -759,7 +759,7 @@ public final class GenSpaceElevator {
         }
         try {
             Dsl.gt(out, "assembler", "af9:space_mining_drone_mk1")
-                    .itemInputs("1x gtceu:uv_robot_arm", "2x gtceu:uv_sensor", "1x gtceu:uv_emitter", "4x #gtceu:circuits/uv", "4x gtceu:naquadah_alloy_plate")
+                    .itemInputs("1x gtceu:uv_robot_arm", "2x gtceu:uv_sensor", "1x gtceu:uv_emitter", "4x #gtceu:circuits/uv", "4x gtceu:naquadah_alloy_plate", "4x gtceu:fine_hafnitinol_wire")
                     .inputFluids(Dsl.fluid("gtceu:soldering_alloy", 576))
                     .itemOutputs("af9:space_mining_drone_mk1")
                     .duration(600)
@@ -770,7 +770,7 @@ public final class GenSpaceElevator {
         }
         try {
             Dsl.gt(out, "assembler", "af9:space_mining_drone_mk2")
-                    .itemInputs("1x gtceu:uv_robot_arm", "3x gtceu:uv_sensor", "1x gtceu:uv_emitter", "6x #gtceu:circuits/uv", "6x gtceu:osmiridium_plate")
+                    .itemInputs("1x gtceu:uv_robot_arm", "3x gtceu:uv_sensor", "1x gtceu:uv_emitter", "6x #gtceu:circuits/uv", "6x gtceu:osmiridium_plate", "4x gtceu:fine_hafnitinol_wire")
                     .inputFluids(Dsl.fluid("gtceu:soldering_alloy", 1152))
                     .itemOutputs("af9:space_mining_drone_mk2")
                     .duration(600)
@@ -781,7 +781,7 @@ public final class GenSpaceElevator {
         }
         try {
             Dsl.gt(out, "assembler", "af9:space_mining_drone_mk3")
-                    .itemInputs("2x gtceu:uv_robot_arm", "4x gtceu:uv_sensor", "2x gtceu:uv_emitter", "8x #gtceu:circuits/uv", "4x gtceu:tritanium_plate")
+                    .itemInputs("2x gtceu:uv_robot_arm", "4x gtceu:uv_sensor", "2x gtceu:uv_emitter", "8x #gtceu:circuits/uv", "4x gtceu:tritanium_plate", "4x gtceu:fine_hafnitinol_wire")
                     .inputFluids(Dsl.fluid("gtceu:soldering_alloy", 1728))
                     .itemOutputs("af9:space_mining_drone_mk3")
                     .duration(600)
@@ -792,7 +792,7 @@ public final class GenSpaceElevator {
         }
         try {
             Dsl.gt(out, "assembler", "af9:space_mining_drone_mk4")
-                    .itemInputs("4x gtceu:uv_robot_arm", "8x gtceu:uv_sensor", "4x gtceu:uv_emitter", "16x #gtceu:circuits/uv", "4x gtceu:neutronium_plate")
+                    .itemInputs("4x gtceu:uv_robot_arm", "8x gtceu:uv_sensor", "4x gtceu:uv_emitter", "16x #gtceu:circuits/uv", "4x gtceu:neutronium_plate", "4x gtceu:fine_hafnitinol_wire")
                     .inputFluids(Dsl.fluid("gtceu:soldering_alloy", 2304))
                     .itemOutputs("af9:space_mining_drone_mk4")
                     .duration(600)
@@ -814,7 +814,7 @@ public final class GenSpaceElevator {
         }
         try {
             Dsl.gt(out, "assembler", "af9:space_elevator_base_casing")
-                    .itemInputs("gtceu:naquadah_alloy_frame", "4x gtceu:naquadah_alloy_plate", "8x gtceu:tungsten_steel_plate")
+                    .itemInputs("gtceu:naquadah_alloy_frame", "4x gtceu:naquadah_alloy_plate", "8x gtceu:cobalt_molybdenum_supersteel_plate")
                     .circuit(1)
                     .itemOutputs("16x af9:space_elevator_base_casing")
                     .duration(200)
@@ -880,7 +880,7 @@ public final class GenSpaceElevator {
         }
         try {
             Dsl.gt(out, "assembler", "af9:space_elevator_motor_mk4")
-                    .itemInputs("4x af9:space_elevator_motor_mk3", "4x gtceu:uv_field_generator", "4x gtceu:neutronium_gear", "2x #gtceu:circuits/uhv")
+                    .itemInputs("4x af9:space_elevator_motor_mk3", "4x gtceu:uv_field_generator", "4x gtceu:neutronium_gear", "2x #gtceu:circuits/uhv", "4x gtceu:triniar_plate")
                     .inputFluids(Dsl.fluid("gtceu:soldering_alloy", 576))
                     .itemOutputs("4x af9:space_elevator_motor_mk4")
                     .duration(400)
@@ -891,7 +891,7 @@ public final class GenSpaceElevator {
         }
         try {
             Dsl.gt(out, "assembler", "af9:space_elevator_motor_mk5")
-                    .itemInputs("4x af9:space_elevator_motor_mk4", "2x gtceu:gravi_star", "4x gtceu:chromodynium_plate", "4x #gtceu:circuits/uhv")
+                    .itemInputs("4x af9:space_elevator_motor_mk4", "2x gtceu:gravi_star", "4x gtceu:chromodynium_plate", "4x #gtceu:circuits/uhv", "4x gtceu:pulsium_plate")
                     .inputFluids(Dsl.fluid("gtceu:soldering_alloy", 576))
                     .itemOutputs("4x af9:space_elevator_motor_mk5")
                     .duration(400)

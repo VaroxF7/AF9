@@ -18,7 +18,7 @@ public final class GenIndustrialCutter {
     }
 
     private static void part0(Consumer<FinishedRecipe> out) {
-        Dsl.json(out, "af9:cutter_casing", "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"PPP\",\"PFP\",\"PPP\"],\"key\":{\"P\":{\"item\":\"gtceu:tungsten_steel_plate\"},\"F\":{\"item\":\"gtceu:tungsten_steel_frame\"}},\"result\":{\"item\":\"af9:cutter_casing\",\"count\":2}}");
+        Dsl.json(out, "af9:cutter_casing", "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"PPP\",\"PFP\",\"PPP\"],\"key\":{\"P\":{\"item\":\"gtceu:stellite_1_plate\"},\"F\":{\"item\":\"gtceu:tungsten_steel_frame\"}},\"result\":{\"item\":\"af9:cutter_casing\",\"count\":2}}");
         Dsl.json(out, "af9:industrial_cutting_machine", "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"CMC\",\"RXR\",\"CMC\"],\"key\":{\"C\":{\"tag\":\"gtceu:circuits/luv\"},\"M\":{\"item\":\"gtceu:luv_electric_motor\"},\"R\":{\"item\":\"gtceu:luv_robot_arm\"},\"X\":{\"item\":\"af9:cutter_casing\"}},\"result\":{\"item\":\"gtceu:industrial_cutting_machine\"}}");
     }
 
