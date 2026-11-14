@@ -1,0 +1,170 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_xps"
+	group: "1DA67E79B40AB130"
+	icon: "af9:xps_processor"
+	id: "18C9837731935343"
+	order_index: 49
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.xps.intro.1}"
+			]
+			dependencies: ["7821006FC08AE414"]
+			icon: "af9:xps_processor"
+			id: "4B95DAE7AF56BD71"
+			rewards: [{
+				id: "25CF380FE5901389"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.xps.intro.subtitle}"
+			tasks: [
+				{
+					id: "719AF287304A7A7A"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.xps.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.xps.room.1}"
+			]
+			dependencies: ["4B95DAE7AF56BD71"]
+			icon: "gtceu:atmospheric_simulation_room"
+			id: "581F5F05C2726183"
+			rewards: [{
+				id: "6C6019B61ACC6FE7"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.xps.room.subtitle}"
+			tasks: [
+				{
+					id: "055319816634478E"
+					item: "gtceu:atmospheric_simulation_room"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.xps.room.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.xps.photonic.1}"
+			]
+			dependencies: ["4B95DAE7AF56BD71"]
+			icon: "af9:photonic_ic_wafer"
+			id: "663E1F09723675E0"
+			rewards: [{
+				id: "6FAD152221EFEA39"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.xps.photonic.subtitle}"
+			tasks: [
+				{
+					id: "651E78448693F956"
+					item: "af9:photonic_ic_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.xps.photonic.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.xps.spin.1}"
+			]
+			dependencies: ["663E1F09723675E0"]
+			icon: "af9:spin_logic_wafer"
+			id: "14E8B5A253527947"
+			rewards: [{
+				id: "73FD8656DFAA4970"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.xps.spin.subtitle}"
+			tasks: [
+				{
+					id: "49E61FA1CE10A9C1"
+					item: "af9:spin_logic_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.xps.spin.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.xps.xps.1}"
+			]
+			dependencies: ["581F5F05C2726183" "14E8B5A253527947"]
+			icon: "af9:xps_processor"
+			id: "4E94C9E6EB7FA112"
+			rewards: [{
+				id: "1D4DAD56EB078833"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.xps.xps.subtitle}"
+			tasks: [
+				{
+					id: "337467B33ED41362"
+					item: "af9:xps_processor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.xps.xps.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.xps.xps_mf.1}"
+			]
+			dependencies: ["4E94C9E6EB7FA112"]
+			icon: "af9:xps_processor_mainframe"
+			id: "0D9040135B154EAB"
+			rewards: [{
+				id: "21BD95AAD6130644"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.xps.xps_mf.subtitle}"
+			tasks: [
+				{
+					id: "293EEDB11F8BA594"
+					item: "af9:xps_processor_mainframe"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.xps.xps_mf.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.xps.chapter.subtitle}"]
+	title: "{af9.quest.path.xps.chapter.title}"
+}

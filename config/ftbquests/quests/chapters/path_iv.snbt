@@ -1,0 +1,222 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_iv"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:iv_machine_hull"
+	id: "0A1B3825269E2635"
+	order_index: 44
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.iv.intro.1}"
+			]
+			dependencies: ["42E840FCD8E1A390"]
+			icon: "gtceu:iv_machine_hull"
+			id: "7FCEB82AAAA73B42"
+			rewards: [{
+				id: "21A63ACC6A6717AE"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.iv.intro.subtitle}"
+			tasks: [
+				{
+					id: "4458CD5D8DB2EA2C"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.iv.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.iv.hull.1}"
+			]
+			dependencies: ["7FCEB82AAAA73B42"]
+			icon: "gtceu:iv_machine_hull"
+			id: "5DD50C0560F3232B"
+			rewards: [{
+				id: "0F726525B843D72A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.iv.hull.subtitle}"
+			tasks: [
+				{
+					id: "634395B9D8442B01"
+					item: "gtceu:iv_machine_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.iv.hull.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.iv.scanner.1}"
+			]
+			dependencies: ["5DD50C0560F3232B"]
+			icon: "gtceu:photolithography_scanner"
+			id: "25020EDD6DDADA19"
+			rewards: [{
+				id: "7AF2C920D7B3A013"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.iv.scanner.subtitle}"
+			tasks: [
+				{
+					id: "573EB6197264C76B"
+					item: "gtceu:photolithography_scanner"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.iv.scanner.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.iv.wafer.1}"
+			]
+			dependencies: ["25020EDD6DDADA19"]
+			icon: "af9:trinium_wafer"
+			id: "6F2492A74A8F75ED"
+			rewards: [{
+				id: "020DD99950EF8032"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.iv.wafer.subtitle}"
+			tasks: [
+				{
+					id: "22519845D782ED28"
+					item: "af9:trinium_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.iv.wafer.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.iv.edram.1}"
+			]
+			dependencies: ["6F2492A74A8F75ED"]
+			icon: "af9:edram_chip"
+			id: "1C0B012A443BA6BE"
+			rewards: [{
+				id: "53B650B98554C32F"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.iv.edram.subtitle}"
+			tasks: [
+				{
+					id: "1F12655AD56FCFE7"
+					item: "af9:edram_chip"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.iv.edram.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.iv.accelerator.1}"
+			]
+			dependencies: ["5DD50C0560F3232B"]
+			icon: "gtceu:particle_accelerator"
+			id: "1DBA0775C97ECE5E"
+			rewards: [{
+				id: "6B4E437632D0CFD1"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.iv.accelerator.subtitle}"
+			tasks: [
+				{
+					id: "00EA4085D82F72EB"
+					item: "gtceu:particle_accelerator"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.iv.accelerator.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.iv.rocket3.1}"
+			]
+			dependencies: ["5DD50C0560F3232B"]
+			icon: "af9:alumina_silicate_rocket_insulation"
+			id: "4E558273D98B2420"
+			rewards: [{
+				id: "3B0BBBC3BAC69439"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.iv.rocket3.subtitle}"
+			tasks: [
+				{
+					id: "507C28CB29268432"
+					item: "af9:alumina_silicate_rocket_insulation"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.iv.rocket3.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.iv.hafnium.1}"
+			]
+			dependencies: ["1DBA0775C97ECE5E"]
+			icon: "gtceu:inconel_718_ingot"
+			id: "5B83560D07F40B45"
+			rewards: [{
+				id: "3FFC4131D4EEFBBE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.iv.hafnium.subtitle}"
+			tasks: [
+				{
+					id: "755461300F8F0C9B"
+					item: "gtceu:inconel_718_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.iv.hafnium.title}"
+			x: 3.0d
+			y: 3.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.iv.chapter.subtitle}"]
+	title: "{af9.quest.path.iv.chapter.title}"
+}

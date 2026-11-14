@@ -293,7 +293,7 @@ Oil Regolith (asteroid pockets, ~7% of rock, falling sand-like block)
 | ZPM | Orbital Station (50 nm), Fusion Reactor Mk1 (Pu-241) | renewable ore; neutronium HASoC; TPU path |
 | UV–UHV | EUV 20/7 nm, high-NA, X-ray FEL 1 nm in orbit, Space Elevator | strange-matter / chromodynium nodes; endgame computation |
 
-Quest chapters track this order: MV → HV → EV → IV → LuV → ZPM → UV → UHV, plus
+The eleven **Path** chapters (`path_lv` to `path_nvm`, `tools/quests/gen_tier_path_chapters.py`) give the order to do the chapters in, tier by tier up to XPS and NVM. Quest chapters track this order: MV → HV → EV → IV → LuV → ZPM → UV → UHV, plus
 `photolithography`, `asteroid_fission`, `platinum_group`, `space_elevator`, `oil`, `circuits`.
 
 ---

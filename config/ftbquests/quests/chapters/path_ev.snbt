@@ -1,0 +1,222 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_ev"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:ev_machine_hull"
+	id: "593BC9B1D313BFED"
+	order_index: 43
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.ev.intro.1}"
+			]
+			dependencies: ["5B0A83EE4D170560"]
+			icon: "gtceu:ev_machine_hull"
+			id: "0E519A388BA4478D"
+			rewards: [{
+				id: "4C6D908AF1CBE459"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.ev.intro.subtitle}"
+			tasks: [
+				{
+					id: "0EB515D996613ACB"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.ev.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.ev.hull.1}"
+			]
+			dependencies: ["0E519A388BA4478D"]
+			icon: "gtceu:ev_machine_hull"
+			id: "1F853A2E0E51010F"
+			rewards: [{
+				id: "24B5FF321E5E6DBC"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.ev.hull.subtitle}"
+			tasks: [
+				{
+					id: "240C2305C612245C"
+					item: "gtceu:ev_machine_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.ev.hull.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.ev.wafer.1}"
+			]
+			dependencies: ["0E519A388BA4478D"]
+			icon: "gtceu:naquadah_wafer"
+			id: "6AFD730820B02303"
+			rewards: [{
+				id: "7D97BF933DDB4466"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.ev.wafer.subtitle}"
+			tasks: [
+				{
+					id: "753032C8A4884248"
+					item: "gtceu:naquadah_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.ev.wafer.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.ev.naquadah.1}"
+			]
+			dependencies: ["1F853A2E0E51010F"]
+			icon: "gtceu:naquadah_dust"
+			id: "3BC9B496CF0A656A"
+			rewards: [{
+				id: "67B9435830E664D7"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.ev.naquadah.subtitle}"
+			tasks: [
+				{
+					id: "11A817BB327BB316"
+					item: "gtceu:naquadah_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.ev.naquadah.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.ev.cryostat.1}"
+			]
+			dependencies: ["1F853A2E0E51010F"]
+			icon: "gtceu:supercooling_cryostat"
+			id: "3DE24F414A5BD46B"
+			rewards: [{
+				id: "23C14AD0FB0D2C6C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.ev.cryostat.subtitle}"
+			tasks: [
+				{
+					id: "6050C338AC804C0E"
+					item: "gtceu:supercooling_cryostat"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.ev.cryostat.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.ev.rocket.1}"
+			]
+			dependencies: ["6AFD730820B02303"]
+			icon: "af9:rocket_cone_tier_2"
+			id: "42E840FCD8E1A390"
+			rewards: [{
+				id: "4EF69D6360F1BF9E"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.ev.rocket.subtitle}"
+			tasks: [
+				{
+					id: "55087996AAFB96AA"
+					item: "af9:rocket_cone_tier_2"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.ev.rocket.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.ev.implosion.1}"
+			]
+			dependencies: ["3BC9B496CF0A656A"]
+			icon: "gtceu:large_electric_implosion_compressor"
+			id: "4870E2F072DA51BB"
+			rewards: [{
+				id: "0BA09B4EF2CF0AC3"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.ev.implosion.subtitle}"
+			tasks: [
+				{
+					id: "270B0CCBF42DF17D"
+					item: "gtceu:large_electric_implosion_compressor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.ev.implosion.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.ev.polymers.1}"
+			]
+			dependencies: ["1F853A2E0E51010F"]
+			icon: "gtceu:nylon_6_6_bucket"
+			id: "4AAC0DA8E2A47AE1"
+			rewards: [{
+				id: "06D7E17EF47992D1"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.ev.polymers.subtitle}"
+			tasks: [
+				{
+					id: "4A62864ECBA06E1D"
+					item: "gtceu:nylon_6_6_bucket"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.ev.polymers.title}"
+			x: 3.0d
+			y: 3.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.ev.chapter.subtitle}"]
+	title: "{af9.quest.path.ev.chapter.title}"
+}

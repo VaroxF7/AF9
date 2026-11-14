@@ -1,0 +1,170 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_luv"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:luv_machine_hull"
+	id: "55AE21156F45A834"
+	order_index: 45
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.luv.intro.1}"
+			]
+			dependencies: ["6F2492A74A8F75ED"]
+			icon: "gtceu:luv_machine_hull"
+			id: "6CFB8E86A8859B32"
+			rewards: [{
+				id: "3FB0BED1994762C4"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.luv.intro.subtitle}"
+			tasks: [
+				{
+					id: "70E9523C5FED4369"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.luv.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.luv.hull.1}"
+			]
+			dependencies: ["6CFB8E86A8859B32"]
+			icon: "gtceu:luv_machine_hull"
+			id: "1215EC307A42D57D"
+			rewards: [{
+				id: "56FF9BF9CF524331"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.luv.hull.subtitle}"
+			tasks: [
+				{
+					id: "37FCD0C9E7FE9EFD"
+					item: "gtceu:luv_machine_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.luv.hull.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.luv.wafer.1}"
+			]
+			dependencies: ["1215EC307A42D57D"]
+			icon: "af9:naquadria_wafer"
+			id: "3E818ACBBC6CE694"
+			rewards: [{
+				id: "3CFACADFA97A1971"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.luv.wafer.subtitle}"
+			tasks: [
+				{
+					id: "16354C1E77B44E71"
+					item: "af9:naquadria_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.luv.wafer.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.luv.vpu.1}"
+			]
+			dependencies: ["3E818ACBBC6CE694"]
+			icon: "af9:vpu_chip"
+			id: "651037B418AB7578"
+			rewards: [{
+				id: "7DB701BEA8D62078"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.luv.vpu.subtitle}"
+			tasks: [
+				{
+					id: "282E19ED41E4539E"
+					item: "af9:vpu_chip"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.luv.vpu.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.luv.wireless.1}"
+			]
+			dependencies: ["651037B418AB7578"]
+			icon: "gtceu:luv_wireless_energy_receiver"
+			id: "63394FFA7644E947"
+			rewards: [{
+				id: "3A988F2559676A4B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.luv.wireless.subtitle}"
+			tasks: [
+				{
+					id: "60C35B345FBBCC54"
+					item: "gtceu:luv_wireless_energy_receiver"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.luv.wireless.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.luv.neutronium_sat.1}"
+			]
+			dependencies: ["1215EC307A42D57D"]
+			icon: "gtceu:planetary_satellite"
+			id: "125CE1894B85883C"
+			rewards: [{
+				id: "68A381A129DA27CE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.luv.neutronium_sat.subtitle}"
+			tasks: [
+				{
+					id: "5D58F4FD0AB040E7"
+					item: "gtceu:planetary_satellite"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.luv.neutronium_sat.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.luv.chapter.subtitle}"]
+	title: "{af9.quest.path.luv.chapter.title}"
+}

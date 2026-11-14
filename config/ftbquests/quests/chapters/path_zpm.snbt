@@ -1,0 +1,196 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_zpm"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:zpm_machine_hull"
+	id: "66949B3B9BED65FC"
+	order_index: 46
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.zpm.intro.1}"
+			]
+			dependencies: ["63394FFA7644E947"]
+			icon: "gtceu:zpm_machine_hull"
+			id: "06CDB8166721BC47"
+			rewards: [{
+				id: "063C695DEBF62EFA"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.zpm.intro.subtitle}"
+			tasks: [
+				{
+					id: "3362EBA884AD8F23"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.zpm.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.zpm.hull.1}"
+			]
+			dependencies: ["06CDB8166721BC47"]
+			icon: "gtceu:zpm_machine_hull"
+			id: "4DDA5CA64084AB82"
+			rewards: [{
+				id: "7C8E3581CC56829C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.zpm.hull.subtitle}"
+			tasks: [
+				{
+					id: "6B29B42FBD97EDB2"
+					item: "gtceu:zpm_machine_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.zpm.hull.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.zpm.pu241.1}"
+			]
+			dependencies: ["06CDB8166721BC47"]
+			icon: "gtceu:plutonium_241_dust"
+			id: "7E300F643E8A354C"
+			rewards: [{
+				id: "6A7B5D52114634D7"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.zpm.pu241.subtitle}"
+			tasks: [
+				{
+					id: "254C8DC7383C83D1"
+					item: "gtceu:plutonium_241_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.zpm.pu241.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.zpm.fusion.1}"
+			]
+			dependencies: ["7E300F643E8A354C"]
+			icon: "gtceu:luv_fusion_reactor"
+			id: "5563D2543A6DBBC7"
+			rewards: [{
+				id: "2EEC365A3A790BEE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.zpm.fusion.subtitle}"
+			tasks: [
+				{
+					id: "5831F5512166A3E1"
+					item: "gtceu:luv_fusion_reactor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.zpm.fusion.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.zpm.orbital.1}"
+			]
+			dependencies: ["4DDA5CA64084AB82"]
+			icon: "gtceu:orbital_lithography_station"
+			id: "0A83F1FBD0B8368E"
+			rewards: [{
+				id: "5071D9FF6C5BC202"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.zpm.orbital.subtitle}"
+			tasks: [
+				{
+					id: "2BACEE1A94BC925F"
+					item: "gtceu:orbital_lithography_station"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.zpm.orbital.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.zpm.wafer.1}"
+			]
+			dependencies: ["0A83F1FBD0B8368E"]
+			icon: "gtceu:neutronium_wafer"
+			id: "7940F8E9EC25891A"
+			rewards: [{
+				id: "4BE8BDEE4CFC9CD6"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.zpm.wafer.subtitle}"
+			tasks: [
+				{
+					id: "5171A3F82C57CB3C"
+					item: "gtceu:neutronium_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.zpm.wafer.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.zpm.tpu.1}"
+			]
+			dependencies: ["7940F8E9EC25891A"]
+			icon: "af9:tpu_chip"
+			id: "25099BA271DCCE95"
+			rewards: [{
+				id: "4D7FA123FB41D0E1"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.zpm.tpu.subtitle}"
+			tasks: [
+				{
+					id: "45941A09B532D43D"
+					item: "af9:tpu_chip"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.zpm.tpu.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.zpm.chapter.subtitle}"]
+	title: "{af9.quest.path.zpm.chapter.title}"
+}

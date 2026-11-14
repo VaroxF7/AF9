@@ -1,0 +1,196 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_uv"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:uv_machine_hull"
+	id: "0B48426635035180"
+	order_index: 47
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.uv.intro.1}"
+			]
+			dependencies: ["7940F8E9EC25891A"]
+			icon: "gtceu:uv_machine_hull"
+			id: "62EB53BB0959847F"
+			rewards: [{
+				id: "6ECC7C92BB84D2B5"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.uv.intro.subtitle}"
+			tasks: [
+				{
+					id: "5F306E1EF4199075"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.uv.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uv.hull.1}"
+			]
+			dependencies: ["62EB53BB0959847F"]
+			icon: "gtceu:uv_machine_hull"
+			id: "06CA25A0E4980B65"
+			rewards: [{
+				id: "5DB2023498ADEBDC"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uv.hull.subtitle}"
+			tasks: [
+				{
+					id: "7431964FFCEC4AE8"
+					item: "gtceu:uv_machine_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uv.hull.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uv.elevator.1}"
+			]
+			dependencies: ["06CA25A0E4980B65"]
+			icon: "gtceu:space_elevator"
+			id: "0545EE74E74BAB8A"
+			rewards: [{
+				id: "2A80DD75625B76B6"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uv.elevator.subtitle}"
+			tasks: [
+				{
+					id: "33B77AF52F2D5590"
+					item: "gtceu:space_elevator"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uv.elevator.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uv.drone.1}"
+			]
+			dependencies: ["0545EE74E74BAB8A"]
+			icon: "af9:space_mining_drone_mk1"
+			id: "1C9D705B9BDD4C1D"
+			rewards: [{
+				id: "2B8A44FE3400EACE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uv.drone.subtitle}"
+			tasks: [
+				{
+					id: "6874DF2E816A1EB3"
+					item: "af9:space_mining_drone_mk1"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uv.drone.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uv.pumping.1}"
+			]
+			dependencies: ["0545EE74E74BAB8A"]
+			icon: "gtceu:space_pumping_module"
+			id: "71752AA29D6FC93E"
+			rewards: [{
+				id: "19879BB0AE1ACA48"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uv.pumping.subtitle}"
+			tasks: [
+				{
+					id: "1590074D5E31E08E"
+					item: "gtceu:space_pumping_module"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uv.pumping.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uv.wafer.1}"
+			]
+			dependencies: ["06CA25A0E4980B65"]
+			icon: "af9:transmuted_neutronium_wafer"
+			id: "5EE7FF98469760B6"
+			rewards: [{
+				id: "1ECB0A74750BE168"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uv.wafer.subtitle}"
+			tasks: [
+				{
+					id: "04D8A4EDC50BE937"
+					item: "af9:transmuted_neutronium_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uv.wafer.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uv.extractor.1}"
+			]
+			dependencies: ["06CA25A0E4980B65"]
+			icon: "gtceu:naquadah_extractor"
+			id: "0E8EE6E7E5B0D3B1"
+			rewards: [{
+				id: "543B3CEC4BA33861"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uv.extractor.subtitle}"
+			tasks: [
+				{
+					id: "0DC6CDB01C9AB43C"
+					item: "gtceu:naquadah_extractor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uv.extractor.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.uv.chapter.subtitle}"]
+	title: "{af9.quest.path.uv.chapter.title}"
+}

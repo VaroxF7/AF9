@@ -1,0 +1,170 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_uhv"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:uhv_machine_hull"
+	id: "42B9844892B26C1C"
+	order_index: 48
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.uhv.intro.1}"
+			]
+			dependencies: ["0545EE74E74BAB8A"]
+			icon: "gtceu:uhv_machine_hull"
+			id: "4A26993524408E96"
+			rewards: [{
+				id: "33C52DF86B7664F1"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.uhv.intro.subtitle}"
+			tasks: [
+				{
+					id: "5FB3974F8C04493B"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.uhv.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uhv.wafer7.1}"
+			]
+			dependencies: ["4A26993524408E96"]
+			icon: "af9:strange_matter_wafer"
+			id: "5989DD89BFEC313E"
+			rewards: [{
+				id: "1D58896123C2F0D0"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uhv.wafer7.subtitle}"
+			tasks: [
+				{
+					id: "5EE91ADB38C0206B"
+					item: "af9:strange_matter_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uhv.wafer7.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uhv.wafer1.1}"
+			]
+			dependencies: ["5989DD89BFEC313E"]
+			icon: "af9:chromodynium_wafer"
+			id: "7821006FC08AE414"
+			rewards: [{
+				id: "17BB49EBA2354544"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uhv.wafer1.subtitle}"
+			tasks: [
+				{
+					id: "3D710B9E8485C161"
+					item: "af9:chromodynium_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uhv.wafer1.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uhv.dtpf.1}"
+			]
+			dependencies: ["4A26993524408E96"]
+			icon: "gtceu:dtpf"
+			id: "6FE8AAAABE2CD9A2"
+			rewards: [{
+				id: "7BB70906D7FBFE32"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uhv.dtpf.subtitle}"
+			tasks: [
+				{
+					id: "79A309E396119FA4"
+					item: "gtceu:dtpf"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uhv.dtpf.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uhv.hearth.1}"
+			]
+			dependencies: ["4A26993524408E96"]
+			icon: "gtceu:sanguinite_hearth_furnace"
+			id: "79856B7E01417978"
+			rewards: [{
+				id: "0C9453ECCF0B7F4E"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uhv.hearth.subtitle}"
+			tasks: [
+				{
+					id: "35B9E7729FDEE01E"
+					item: "gtceu:sanguinite_hearth_furnace"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uhv.hearth.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.uhv.triniar.1}"
+			]
+			dependencies: ["6FE8AAAABE2CD9A2"]
+			icon: "gtceu:pulsium_ingot"
+			id: "33CB5B65DE22740D"
+			rewards: [{
+				id: "5F0461543040267A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uhv.triniar.subtitle}"
+			tasks: [
+				{
+					id: "1BFA8211A414D9EA"
+					item: "gtceu:pulsium_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uhv.triniar.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.uhv.chapter.subtitle}"]
+	title: "{af9.quest.path.uhv.chapter.title}"
+}

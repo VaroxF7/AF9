@@ -1,0 +1,248 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_hv"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:hv_machine_hull"
+	id: "78AA5E1AB44CC41B"
+	order_index: 42
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.hv.intro.1}"
+			]
+			dependencies: ["41EFDEF5E08F34C3"]
+			icon: "gtceu:hv_machine_hull"
+			id: "353ABAF2C5E2AE02"
+			rewards: [{
+				id: "5CBAC4E89EDFB068"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.hv.intro.subtitle}"
+			tasks: [
+				{
+					id: "0703AD356E980B72"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.hv.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.hull.1}"
+			]
+			dependencies: ["353ABAF2C5E2AE02"]
+			icon: "gtceu:hv_machine_hull"
+			id: "616039532E6CBC08"
+			rewards: [{
+				id: "2528446CA08698F1"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.hull.subtitle}"
+			tasks: [
+				{
+					id: "0DEFAFA8FFC758F9"
+					item: "gtceu:hv_machine_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.hull.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.arm.1}"
+			]
+			dependencies: ["616039532E6CBC08"]
+			icon: "gtceu:hv_robot_arm"
+			id: "4B600A7EE2D1532C"
+			rewards: [{
+				id: "141DEB9E36FC95E6"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.arm.subtitle}"
+			tasks: [
+				{
+					id: "04CC7646A7F0DDCA"
+					item: "gtceu:hv_robot_arm"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.arm.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.wafer.1}"
+			]
+			dependencies: ["353ABAF2C5E2AE02"]
+			icon: "gtceu:phosphorus_wafer"
+			id: "5B0A83EE4D170560"
+			rewards: [{
+				id: "133A0D554C41DD4F"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.wafer.subtitle}"
+			tasks: [
+				{
+					id: "3D16A75CCFBBF4B3"
+					item: "gtceu:phosphorus_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.wafer.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.asic.1}"
+			]
+			dependencies: ["5B0A83EE4D170560"]
+			icon: "af9:asic_chip"
+			id: "0EADBC9B622BE475"
+			rewards: [{
+				id: "3642325BACA2FB0F"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.asic.subtitle}"
+			tasks: [
+				{
+					id: "028B67FEEAA8FC67"
+					item: "af9:asic_chip"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.asic.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.ac.1}"
+			]
+			dependencies: ["616039532E6CBC08"]
+			icon: "gtceu:hv_air_conditioning_hatch"
+			id: "5E3E880BF12F75B9"
+			rewards: [{
+				id: "469146D2391758BB"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.ac.subtitle}"
+			tasks: [
+				{
+					id: "108E939FBF8F23EB"
+					item: "gtceu:hv_air_conditioning_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.ac.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.regolith.1}"
+			]
+			dependencies: ["353ABAF2C5E2AE02"]
+			icon: "af9:oil_regolith"
+			id: "4594178E4167503D"
+			rewards: [{
+				id: "53B52AF9C89FAD42"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.regolith.subtitle}"
+			tasks: [
+				{
+					id: "6A9E3176E7AAE1A6"
+					item: "af9:oil_regolith"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.regolith.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.fuel_rod.1}"
+			]
+			dependencies: ["4B600A7EE2D1532C"]
+			icon: "af9:fx_fuel_rod"
+			id: "14F4234B73547926"
+			rewards: [{
+				id: "34D9715E01CAFB7E"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.fuel_rod.subtitle}"
+			tasks: [
+				{
+					id: "4C2CAB97B82C7B95"
+					item: "af9:fx_fuel_rod"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.fuel_rod.title}"
+			x: 3.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.hv.pgm.1}"
+			]
+			dependencies: ["616039532E6CBC08"]
+			icon: "gtceu:platinum_ingot"
+			id: "4D57AEE34D974EAB"
+			rewards: [{
+				id: "0FA39AD949810FFE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.pgm.subtitle}"
+			tasks: [
+				{
+					id: "75D48ECFF41C0E2B"
+					item: "gtceu:platinum_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.pgm.title}"
+			x: 6.0d
+			y: 3.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.hv.chapter.subtitle}"]
+	title: "{af9.quest.path.hv.chapter.title}"
+}

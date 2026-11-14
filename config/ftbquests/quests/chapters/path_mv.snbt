@@ -1,0 +1,248 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_mv"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:mv_machine_hull"
+	id: "4311361218BDEBC8"
+	order_index: 41
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.mv.intro.1}"
+			]
+			dependencies: ["55DB5626611A5810"]
+			icon: "gtceu:mv_machine_hull"
+			id: "27D7FA4227FB5C6E"
+			rewards: [{
+				id: "51A18479030A8789"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.mv.intro.subtitle}"
+			tasks: [
+				{
+					id: "656804E2316BF839"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.mv.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.good_circuit.1}"
+			]
+			dependencies: ["27D7FA4227FB5C6E"]
+			icon: "gtceu:good_electronic_circuit"
+			id: "7781CE4500782F91"
+			rewards: [{
+				id: "00D98AE910EF08B8"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.good_circuit.subtitle}"
+			tasks: [
+				{
+					id: "149F8578FFAE9DE4"
+					item: "gtceu:good_electronic_circuit"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.good_circuit.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.hull.1}"
+			]
+			dependencies: ["27D7FA4227FB5C6E"]
+			icon: "gtceu:mv_machine_hull"
+			id: "449BC201FA903D04"
+			rewards: [{
+				id: "01ED77EA0C71C66C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.hull.subtitle}"
+			tasks: [
+				{
+					id: "5358E5469CFD6391"
+					item: "gtceu:mv_machine_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.hull.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.orb.1}"
+			]
+			dependencies: ["7781CE4500782F91"]
+			icon: "af9:energizing_orb_mk2"
+			id: "5C0924E4ABD098BA"
+			rewards: [{
+				id: "0A601B9289C566B9"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.orb.subtitle}"
+			tasks: [
+				{
+					id: "7F7856B6F18B3330"
+					item: "af9:energizing_orb_mk2"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.orb.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.reactor.1}"
+			]
+			dependencies: ["449BC201FA903D04"]
+			icon: "gtceu:mv_chemical_reactor"
+			id: "01545D5BBF4B257D"
+			rewards: [{
+				id: "43ED5F2C0AC27F73"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.reactor.subtitle}"
+			tasks: [
+				{
+					id: "3127F205A49DBAD5"
+					item: "gtceu:mv_chemical_reactor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.reactor.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.wafer.1}"
+			]
+			dependencies: ["01545D5BBF4B257D"]
+			icon: "gtceu:silicon_wafer"
+			id: "3B7ABD22A99510CB"
+			rewards: [{
+				id: "214A067AF26FA7E8"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.wafer.subtitle}"
+			tasks: [
+				{
+					id: "3D3C6F5AE0E69FFA"
+					item: "gtceu:silicon_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.wafer.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.coater.1}"
+			]
+			dependencies: ["3B7ABD22A99510CB"]
+			icon: "gtceu:wafer_coater"
+			id: "73DA343BE985F19E"
+			rewards: [{
+				id: "5892DFFAEA097BD9"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.coater.subtitle}"
+			tasks: [
+				{
+					id: "3063EDFB3B95FC48"
+					item: "gtceu:wafer_coater"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.coater.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.line.1}"
+			]
+			dependencies: ["73DA343BE985F19E"]
+			icon: "gtceu:photolithography_line"
+			id: "41EFDEF5E08F34C3"
+			rewards: [{
+				id: "7D5AB2FA87D0A002"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.line.subtitle}"
+			tasks: [
+				{
+					id: "1DAC290A83EE6890"
+					item: "gtceu:photolithography_line"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.line.title}"
+			x: 3.0d
+			y: 3.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.mv.cwu.1}"
+			]
+			dependencies: ["5C0924E4ABD098BA"]
+			icon: "gtceu:lv_cwu_server"
+			id: "538916931C4AABE5"
+			rewards: [{
+				id: "40F8E436A2F99A4C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.mv.cwu.subtitle}"
+			tasks: [
+				{
+					id: "4535D83B3C4EC4EC"
+					item: "gtceu:lv_cwu_server"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.mv.cwu.title}"
+			x: 6.0d
+			y: 3.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.mv.chapter.subtitle}"]
+	title: "{af9.quest.path.mv.chapter.title}"
+}

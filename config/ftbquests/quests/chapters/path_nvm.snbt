@@ -1,0 +1,144 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "path_nvm"
+	group: "1DA67E79B40AB130"
+	icon: "af9:nvm_processor"
+	id: "5D2EEECA13B4EA65"
+	order_index: 50
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.path.nvm.intro.1}"
+			]
+			dependencies: ["0D9040135B154EAB"]
+			icon: "af9:nvm_processor"
+			id: "5129A56D9FDE3885"
+			rewards: [{
+				id: "6107F0E42A3D53E7"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.path.nvm.intro.subtitle}"
+			tasks: [
+				{
+					id: "3C3F3696DA582ADA"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.path.nvm.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.nvm.memristor.1}"
+			]
+			dependencies: ["5129A56D9FDE3885"]
+			icon: "af9:memristor_wafer"
+			id: "00748E1986EC9BA0"
+			rewards: [{
+				id: "1D6C0550976F55DE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.nvm.memristor.subtitle}"
+			tasks: [
+				{
+					id: "1D4E9A2C835BB578"
+					item: "af9:memristor_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.nvm.memristor.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.nvm.qdot.1}"
+			]
+			dependencies: ["00748E1986EC9BA0"]
+			icon: "af9:quantum_dot_ic_wafer"
+			id: "4A16FE3613595817"
+			rewards: [{
+				id: "724983E790A2314D"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.nvm.qdot.subtitle}"
+			tasks: [
+				{
+					id: "195D480C5A292947"
+					item: "af9:quantum_dot_ic_wafer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.nvm.qdot.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.nvm.nvm.1}"
+			]
+			dependencies: ["4A16FE3613595817"]
+			icon: "af9:nvm_processor"
+			id: "2CEDB236F9A941BF"
+			rewards: [{
+				id: "3CCB3BA59E22FD4C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.nvm.nvm.subtitle}"
+			tasks: [
+				{
+					id: "5C55823B501F7BAC"
+					item: "af9:nvm_processor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.nvm.nvm.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.path.nvm.nvm_mf.1}"
+			]
+			dependencies: ["2CEDB236F9A941BF"]
+			icon: "af9:nvm_processor_mainframe"
+			id: "1DCDE6479097450F"
+			rewards: [{
+				id: "49E8AFAF72F228E8"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.nvm.nvm_mf.subtitle}"
+			tasks: [
+				{
+					id: "428A596CD2E438A8"
+					item: "af9:nvm_processor_mainframe"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.nvm.nvm_mf.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+	]
+	subtitle: ["{af9.quest.path.nvm.chapter.subtitle}"]
+	title: "{af9.quest.path.nvm.chapter.title}"
+}
