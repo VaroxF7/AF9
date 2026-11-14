@@ -1,0 +1,476 @@
+{
+	default_hide_dependency_lines: false
+	default_quest_shape: ""
+	filename: "polymer_works"
+	group: "1DA67E79B40AB130"
+	icon: "gtceu:kevlar_bucket"
+	id: "28784D3B1B86B02C"
+	order_index: 22
+	progression_mode: "flexible"
+	quest_links: [ ]
+	quests: [
+		{
+			description: [
+				"{af9.quest.polymer.intro.1}"
+				""
+				"{af9.quest.polymer.intro.2}"
+				""
+				"{af9.quest.polymer.intro.3}"
+			]
+			icon: "gtceu:kevlar_bucket"
+			id: "475235AC1B06A726"
+			rewards: [{
+				id: "7123D1E74A52CE0B"
+				type: "xp"
+				xp: 25
+			}]
+			shape: "gear"
+			size: 2.5d
+			subtitle: "{af9.quest.polymer.intro.subtitle}"
+			tasks: [
+				{
+					id: "0C9F3E9F04F2E9C2"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.polymer.intro.title}"
+			x: 0.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.cyclohexanone.1}"
+			]
+			dependencies: ["475235AC1B06A726"]
+			icon: "gtceu:cyclohexanone_bucket"
+			id: "37EF1BC885B0870B"
+			rewards: [{
+				id: "6AA5A3CCE64BE493"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.cyclohexanone.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:cyclohexanone"
+					id: "3105A1291F21F956"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.cyclohexanone.title}"
+			x: 3.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.adipic.1}"
+				""
+				"{af9.quest.polymer.adipic.2}"
+			]
+			dependencies: ["37EF1BC885B0870B"]
+			icon: "gtceu:adipic_acid_dust"
+			id: "3AF5C1CFA32D4A57"
+			rewards: [{
+				id: "038592C288CAC2C8"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.adipic.subtitle}"
+			tasks: [
+				{
+					id: "0F9C5359F421243E"
+					item: "gtceu:adipic_acid_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.polymer.adipic.title}"
+			x: 6.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.adiponitrile.1}"
+			]
+			dependencies: ["3AF5C1CFA32D4A57"]
+			icon: "gtceu:adiponitrile_bucket"
+			id: "313EF40ACE9A682D"
+			rewards: [{
+				id: "6A1F204F6B813FED"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.adiponitrile.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:adiponitrile"
+					id: "47277AAD6EDD7B97"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.adiponitrile.title}"
+			x: 9.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.hmda.1}"
+				""
+				"{af9.quest.polymer.hmda.2}"
+			]
+			dependencies: ["313EF40ACE9A682D"]
+			icon: "gtceu:hexamethylenediamine_dust"
+			id: "02249235BE56F270"
+			rewards: [{
+				id: "51C5F68BCB0B93EE"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.hmda.subtitle}"
+			tasks: [
+				{
+					id: "468D820BDC44183D"
+					item: "gtceu:hexamethylenediamine_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.polymer.hmda.title}"
+			x: 12.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.salt.1}"
+			]
+			dependencies: ["02249235BE56F270"]
+			icon: "gtceu:nylon_salt_dust"
+			id: "1CA4491565B662FE"
+			rewards: [{
+				id: "35D53E9E89572B0B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.salt.subtitle}"
+			tasks: [
+				{
+					id: "6F3252DE31135B59"
+					item: "gtceu:nylon_salt_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.polymer.salt.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.nylon.1}"
+				""
+				"{af9.quest.polymer.nylon.2}"
+			]
+			dependencies: ["1CA4491565B662FE"]
+			icon: "gtceu:nylon_6_6_bucket"
+			id: "249F24EECA285F6E"
+			rewards: [{
+				id: "0ADF36AAB03303C7"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.nylon.subtitle}"
+			tasks: [
+				{
+					amount: 288L
+					fluid: "gtceu:nylon_6_6"
+					id: "4C85C410E16A2340"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.nylon.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.xylene.1}"
+			]
+			dependencies: ["475235AC1B06A726"]
+			icon: "gtceu:para_xylene_bucket"
+			id: "0131B1C55F9031E9"
+			rewards: [{
+				id: "1AC5A666647420AD"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.xylene.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:para_xylene"
+					id: "4567D3594CB7843A"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.xylene.title}"
+			x: 3.0d
+			y: 4.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.terephthalic.1}"
+			]
+			dependencies: ["0131B1C55F9031E9"]
+			icon: "gtceu:terephthalic_acid_dust"
+			id: "609BA7678F8B5C6B"
+			rewards: [{
+				id: "1C4756A931EFE23A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.terephthalic.subtitle}"
+			tasks: [
+				{
+					id: "3FAA29FB3865B65B"
+					item: "gtceu:terephthalic_acid_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.polymer.terephthalic.title}"
+			x: 6.0d
+			y: 4.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.tpc.1}"
+			]
+			dependencies: ["609BA7678F8B5C6B"]
+			icon: "gtceu:terephthaloyl_chloride_dust"
+			id: "25DCE56F6F80CFE8"
+			rewards: [{
+				id: "4EE1CF33A0FD46AC"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.tpc.subtitle}"
+			tasks: [
+				{
+					id: "3BDAA19DE7FC0CDD"
+					item: "gtceu:terephthaloyl_chloride_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.polymer.tpc.title}"
+			x: 9.0d
+			y: 4.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.chloronitro.1}"
+			]
+			dependencies: ["475235AC1B06A726"]
+			icon: "gtceu:chloronitrobenzene_bucket"
+			id: "74C205954A755B0C"
+			rewards: [{
+				id: "54C4601728377862"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.chloronitro.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:chloronitrobenzene"
+					id: "57D59410734E086A"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.chloronitro.title}"
+			x: 3.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.nitroaniline.1}"
+			]
+			dependencies: ["74C205954A755B0C"]
+			icon: "gtceu:para_nitroaniline_dust"
+			id: "36E6C0F1B7B5BD72"
+			rewards: [{
+				id: "0244946D6AB8D7B7"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.nitroaniline.subtitle}"
+			tasks: [
+				{
+					id: "067D3EA767B7CFE7"
+					item: "gtceu:para_nitroaniline_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.polymer.nitroaniline.title}"
+			x: 6.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.ppd.1}"
+			]
+			dependencies: ["36E6C0F1B7B5BD72"]
+			icon: "gtceu:para_phenylenediamine_dust"
+			id: "5DDBD8C7D4A2AD25"
+			rewards: [{
+				id: "2A383E2F257D69A1"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.ppd.subtitle}"
+			tasks: [
+				{
+					id: "0C1EE3B2659DA0E0"
+					item: "gtceu:para_phenylenediamine_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.polymer.ppd.title}"
+			x: 9.0d
+			y: 7.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.methylamine.1}"
+			]
+			dependencies: ["475235AC1B06A726"]
+			icon: "gtceu:methylamine_bucket"
+			id: "0174131B3A3A7374"
+			rewards: [{
+				id: "6BC4DADCCFD1B20C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.methylamine.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:methylamine"
+					id: "052CFFA452C0F97E"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.methylamine.title}"
+			x: 3.0d
+			y: 10.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.gbl.1}"
+			]
+			dependencies: ["475235AC1B06A726"]
+			icon: "gtceu:gamma_butyrolactone_bucket"
+			id: "6BF004FD775D5654"
+			rewards: [{
+				id: "2E9FE8AAC11C4E61"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.gbl.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:gamma_butyrolactone"
+					id: "66D9A8FDBA0FD16A"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.gbl.title}"
+			x: 3.0d
+			y: 13.0d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.nmp.1}"
+			]
+			dependencies: ["0174131B3A3A7374" "6BF004FD775D5654"]
+			icon: "gtceu:n_methyl_2_pyrrolidone_bucket"
+			id: "7761FBE11A72F6CD"
+			rewards: [{
+				id: "4880648EAA04C60D"
+				type: "xp"
+				xp: 75
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.nmp.subtitle}"
+			tasks: [
+				{
+					amount: 1000L
+					fluid: "gtceu:n_methyl_2_pyrrolidone"
+					id: "0390AE07F7463635"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.nmp.title}"
+			x: 6.0d
+			y: 11.5d
+		}
+		{
+			description: [
+				"{af9.quest.polymer.kevlar.1}"
+				""
+				"{af9.quest.polymer.kevlar.2}"
+			]
+			dependencies: ["25DCE56F6F80CFE8" "5DDBD8C7D4A2AD25" "7761FBE11A72F6CD"]
+			icon: "gtceu:kevlar_bucket"
+			id: "7A8117692D170210"
+			rewards: [{
+				id: "44FE5747EC4ECEEF"
+				type: "xp"
+				xp: 150
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.polymer.kevlar.subtitle}"
+			tasks: [
+				{
+					amount: 288L
+					fluid: "gtceu:kevlar"
+					id: "746C057C64FA6AC2"
+					type: "fluid"
+				}
+			]
+			title: "{af9.quest.polymer.kevlar.title}"
+			x: 12.0d
+			y: 7.0d
+		}
+	]
+	subtitle: ["{af9.quest.polymer.chapter.subtitle}"]
+	title: "{af9.quest.polymer.chapter.title}"
+}
