@@ -30,7 +30,6 @@ public final class GenNaquadahExtractor {
         }
         try {
             Dsl.gt(out, "naquadah_extraction", "af9:naquadah/extraction")
-                    .circuit(1)
                     .itemInputs("2x af9:nether_star_shard")
                     .inputFluids(Dsl.fluid("gtceu:hydrogen", 4000))
                     .itemOutputs("2x gtceu:naquadah_dust")

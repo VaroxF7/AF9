@@ -925,5 +925,7 @@
     "material.gtceu.antimony_pentachloride": "Antimony Pentachloride",
     "material.gtceu.tetrachloroethane": "1,1,2,2-Tetrachloroethane",
     "material.gtceu.trichloroethylene": "Trichloroethylene",
-    "material.gtceu.chlorotrifluoroethane": "HCFC-133a (Chlorotrifluoroethane)"
+    "material.gtceu.chlorotrifluoroethane": "HCFC-133a (Chlorotrifluoroethane)",
+    "gtceu.naquadah_extraction.short": "EXTRACT",
+    "gtceu.naquadah_extraction.desc": "Nether Star Shards and hydrogen to naquadah"
 }

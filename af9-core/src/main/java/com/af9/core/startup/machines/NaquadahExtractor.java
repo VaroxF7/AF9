@@ -1,10 +1,10 @@
 package com.af9.core.startup.machines;
 
+import com.af9.core.machine.NaquadahExtractorMachine;
 import com.af9.core.startup.AF9Machines;
 
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
-import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
@@ -14,7 +14,8 @@ import com.gregtechceu.gtceu.common.data.GTRecipeModifiers;
  * AF9 - Naquadah Extractor: the only machine that makes naquadah from something other than rock. A Nether Star Shard
  * and hydrogen in a column of nichrome coils: the field round the tritanium column strips the star's matter down to
  * naquadah, a small amount per shard (2 shards + 4,000 mB hydrogen: 2 naquadah dust). A 3 x 3 x 5 tower of stable
- * titanium casings. Hatches go in the casings (maximums only). Recipes: recipes/gen/GenNaquadahExtractor.java.
+ * titanium casings. Hatches go in the casings (maximums only). Console: af9-core NaquadahExtractorMachine (the generic process
+ * console plus readouts of the shards and hydrogen). Recipes: recipes/gen/GenNaquadahExtractor.java.
  * Spec: docs/naquadah-extractor.md
  */
 public final class NaquadahExtractor {
@@ -22,7 +23,7 @@ public final class NaquadahExtractor {
     private NaquadahExtractor() {}
 
     public static void register() {
-        AF9Machines.multiblock("naquadah_extractor", holder -> new WorkableElectricMultiblockMachine(holder), b -> b
+        AF9Machines.multiblock("naquadah_extractor", holder -> new NaquadahExtractorMachine(holder), b -> b
                 .langValue("Naquadah Extractor")
                 .rotationState(RotationState.NON_Y_AXIS)
                 .recipeTypes(AF9Machines.type("naquadah_extraction"))

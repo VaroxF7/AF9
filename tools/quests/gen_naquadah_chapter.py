@@ -49,7 +49,7 @@ Q = [
       "up to two energy hatches, two item buses in and out, two fluid hatches in, a parallel hatch and a maintenance hatch.",
       "Craft: two IV circuits, an IV field generator, two IV emitters, an IV hull, two IV motors and an IV pump."], 100),
     ('naquadah', 12, 0, ['extractor'], 'Naquadah', 'Two shards and hydrogen', it('naquadah_dust'),
-     ["Two Nether Star Shards (and circuit 1) with 4,000 mB hydrogen give two naquadah dust. IV, 7,680 EU/t, 600 ticks. It is a small amount on purpose: "
+     ["Two Nether Star Shards with 4,000 mB hydrogen give two naquadah dust. IV, 7,680 EU/t, 600 ticks. It is a small amount on purpose: "
       "the void miner no longer gives naquadah and GT's veins are closed."], 100),
     ('others', 9, 3, ['intro'], 'The Other Ways', 'Elevator, dike and implosion', None,
      ["Three more sources remain. The Space Elevator's exotic asteroid (Mk-IV drone) holds naquadah veins; the upper Asteroid Field has a pure naquadah dike; "
