@@ -15,7 +15,6 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -61,16 +60,6 @@ public class RwgChunkGenerator extends ChunkGenerator {
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
     private static final BlockState DEEPSLATE = Blocks.DEEPSLATE.defaultBlockState();
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
-    private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
-    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
-    private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
-    private static final BlockState SAND = Blocks.SAND.defaultBlockState();
-    private static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
-    private static final BlockState RED_SAND = Blocks.RED_SAND.defaultBlockState();
-    private static final BlockState TERRACOTTA = Blocks.TERRACOTTA.defaultBlockState();
-    private static final BlockState SNOW_BLOCK = Blocks.SNOW_BLOCK.defaultBlockState();
-    private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
-    private static final BlockState BASALT = Blocks.BASALT.defaultBlockState();
     private static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
 
     private final RwgBiomeSource rwgBiomeSource;
@@ -212,74 +201,70 @@ public class RwgChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Rivers that run into a mountain range go underground: the surface channel ends at the foot of the range and the
-     * river continues at water level through a cave system (tunnel plus chambers) under the mountain, so no ravine is
-     * cut. Where the roof would break the surface (the range's foot) the tunnel opens as a cave mouth.
+     * The generator's blocks of one column of a chunk, so the column rules in {@link RwgColumns} (shared with Noviux SeedGen) can work on a real chunk.
      */
+    private static final class ChunkColumn implements RwgColumns.Column {
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        private ChunkAccess chunk;
+        private int lx;
+        private int lz;
+
+        ChunkColumn at(ChunkAccess chunk, int lx, int lz) {
+            this.chunk = chunk;
+            this.lx = lx;
+            this.lz = lz;
+            return this;
+        }
+
+        @Override
+        public BlockState get(int y) {
+            this.pos.set(this.lx, y, this.lz);
+            return this.chunk.getBlockState(this.pos);
+        }
+
+        @Override
+        public void set(int y, BlockState state) {
+            this.pos.set(this.lx, y, this.lz);
+            this.chunk.setBlockState(this.pos, state, false);
+        }
+    }
+
+    /** Rivers that run into a mountain range go underground (the rules are in {@link RwgColumns#carveMountainRiver}). */
     private void carveMountainRivers(ChunkAccess chunk) {
         NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        ChunkColumn column = new ChunkColumn();
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
                 if (RwgTerrain.mountainMask(noise, wx, wz) < 0.12f) continue;
-                float d = RwgTerrain.mountainRiverDistance(noise, wx, wz);
-                if (d >= 1.0f) continue;
-                int surfaceY = computeHeight(wx, wz, seaLevel);
-                float chamber = RwgTerrain.caveChamber(noise, wx, wz);
-                float s = (float) Math.sqrt(1.0f - d * d);
-                int floorY = seaLevel - 3;
-                int bottom = floorY - Math.round(1.5f * s);
-                int top = floorY + 2 + Math.round(s * (4.0f + chamber * 7.0f));
-                top = Math.min(top, surfaceY - 3);
-                if (top < floorY + 3) continue; // too shallow: the surface river handles this stretch
-                int waterTop = seaLevel - 1;
-                for (int y = bottom; y <= top; y++) {
-                    pos.set(lx, y, lz);
-                    BlockState cur = chunk.getBlockState(pos);
-                    if (cur.is(Blocks.BEDROCK)) continue;
-                    chunk.setBlockState(pos, y <= waterTop ? WATER : Blocks.AIR.defaultBlockState(), false);
-                }
+                if (RwgTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
+                RwgColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, computeHeight(wx, wz, seaLevel), seaLevel);
             }
         }
     }
 
-    /** Carves Tectonic-style underground rivers: water-filled channels with an air gap, well below the surface. */
+    /** Carves Tectonic-style underground rivers (the rules are in {@link RwgColumns#carveUndergroundRiver}). */
     private void carveUndergroundRivers(ChunkAccess chunk) {
         NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
-        int minCarveY = getMinY() + 8;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int minY = getMinY();
+        ChunkColumn column = new ChunkColumn();
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
-                float d = RwgTerrain.undergroundRiverDistance(noise, wx, wz);
-                if (d >= 1.0f) continue;
-                int surfaceY = computeHeight(wx, wz, seaLevel);
-                int floorY = RwgTerrain.undergroundRiverFloor(noise, wx, wz);
-                float s = (float) Math.sqrt(1.0f - d * d);
-                int bottom = floorY - Math.round(2.0f * s);
-                int ceiling = floorY + 2 + Math.round(5.0f * s);
-                // Stay well under the surface (and any ocean/river bed) and above the bedrock layer
-                if (bottom < minCarveY || ceiling > surfaceY - 6) continue;
-                int waterTop = floorY + 1;
-                for (int y = bottom; y <= ceiling; y++) {
-                    pos.set(lx, y, lz);
-                    BlockState cur = chunk.getBlockState(pos);
-                    if (cur.is(Blocks.BEDROCK)) continue;
-                    chunk.setBlockState(pos, y <= waterTop ? WATER : Blocks.AIR.defaultBlockState(), false);
-                }
+                if (RwgTerrain.undergroundRiverDistance(noise, wx, wz) >= 1.0f) continue;
+                RwgColumns.carveUndergroundRiver(column.at(chunk, lx, lz), noise, wx, wz, computeHeight(wx, wz, seaLevel), minY, seaLevel);
             }
         }
     }
@@ -290,15 +275,18 @@ public class RwgChunkGenerator extends ChunkGenerator {
             StructureManager structureManager,
             RandomState randomState,
             ChunkAccess chunk) {
-        rwgBiomeSource.initForSeed(level.getSeed());
+        buildSurface(level.getSeed(), chunk);
+    }
+
+    /** The surface step without a level, so a chunk can be built from just the seed (the rules are in {@link RwgColumns#paintSurface}). */
+    public void buildSurface(long seed, ChunkAccess chunk) {
+        rwgBiomeSource.initForSeed(seed);
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
         int minY = getMinY();
-
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
+        ChunkColumn column = new ChunkColumn();
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
@@ -307,202 +295,14 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz);
                 if (topY <= minY) continue;
 
-                Holder<Biome> biome = rwgBiomeSource.getBiomeAtBlock(wx, wz);
-                String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-
                 int selfH = topY - 1;
                 int hL = lx > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx - 1, lz) - 1 : computeHeight(wx - 1, wz, seaLevel);
                 int hR = lx < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx + 1, lz) - 1 : computeHeight(wx + 1, wz, seaLevel);
                 int hD = lz > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz - 1) - 1 : computeHeight(wx, wz - 1, seaLevel);
                 int hU = lz < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz + 1) - 1 : computeHeight(wx, wz + 1, seaLevel);
-                int maxDiff = Math.max(
-                        Math.max(Math.abs(selfH - hL), Math.abs(selfH - hR)),
-                        Math.max(Math.abs(selfH - hD), Math.abs(selfH - hU))
-                );
-                float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
-                boolean isVolcano = isNearVolcano(wx, wz) || biomeId.equals("biomesoplenty:volcano");
-
-                float canyonVal = RwgTerrain.canyonMask(noise, wx, wz);
-                if (!isVolcano && topY >= seaLevel - 1
-                        && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
-                    paintCanyon(chunk, noise, lx, lz, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal);
-                    continue;
-                }
-
-                BlockState topBlock = GRASS;
-                BlockState fillerBlock = DIRT;
-
-                if (isVolcano && topY > seaLevel + 18) {
-                    topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                    fillerBlock = BASALT;
-                } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
-                    topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                    fillerBlock = BASALT;
-                } else if (biomeId.startsWith("terralith:")) {
-                    String p = biomeId.substring("terralith:".length());
-                    if (p.equals("gravel_desert") || p.equals("gravel_beach")) {
-                        topBlock = GRAVEL;
-                        fillerBlock = GRAVEL;
-                    } else if (p.contains("desert") || p.contains("sands") || p.contains("oasis")
-                            || p.equals("sandstone_valley")) {
-                        topBlock = SAND;
-                        fillerBlock = SANDSTONE;
-                    } else if (p.contains("mesa") || p.contains("bryce") || p.contains("badlands")) {
-                        topBlock = p.startsWith("white") ? SAND : RED_SAND;
-                        fillerBlock = TERRACOTTA;
-                    } else if (p.equals("yellowstone") || p.contains("volcanic") || p.equals("basalt_cliffs")) {
-                        topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                        fillerBlock = BASALT;
-                    } else if (p.contains("glacial") || p.contains("frozen") || p.equals("snowy_shield")
-                            || p.equals("ice_marsh")) {
-                        topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
-                        fillerBlock = DIRT;
-                    } else if (p.contains("cliffs") || p.contains("spires") || p.contains("peaks")) {
-                        topBlock = maxDiff >= 2 ? STONE : GRAVEL;
-                        fillerBlock = STONE;
-                    } else if (p.contains("ashen") || p.equals("fractured_savanna")) {
-                        topBlock = Blocks.COARSE_DIRT.defaultBlockState();
-                        fillerBlock = DIRT;
-                    }
-                } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)
-                        || biomeId.equals("biomesoplenty:dune_beach")
-                        || biomeId.equals("biomesoplenty:lush_desert")) {
-                    topBlock = SAND;
-                    fillerBlock = SANDSTONE;
-                } else if (biome.is(Biomes.SNOWY_BEACH) || biomeId.equals("biomesoplenty:cold_desert")) {
-                    topBlock = topY > seaLevel + 4 && maxDiff < 2 ? SNOW_BLOCK : SAND;
-                    fillerBlock = SAND;
-                } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
-                    topBlock = RED_SAND;
-                    fillerBlock = TERRACOTTA;
-                } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS)
-                        || biomeId.equals("biomesoplenty:gravel_beach")
-                        || biomeId.equals("biomesoplenty:crag")) {
-                    topBlock = maxDiff >= 2 || topY > seaLevel + 12 ? STONE : GRAVEL;
-                    fillerBlock = STONE;
-                } else if (biomeId.equals("biomesoplenty:wasteland") || biomeId.equals("biomesoplenty:wasteland_steppe")) {
-                    topBlock = maxDiff >= 2 ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
-                    fillerBlock = DIRT;
-                } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
-                    float cirqueSnow = RwgMountains.cirqueOrGullyFactor(noise, wx, wz);
-                    if ((topY > 125 + detailNoise * 8.0f && maxDiff <= 2) || (cirqueSnow > 0.45f && maxDiff <= 2 && topY > 88)) {
-                        topBlock = SNOW_BLOCK;
-                        fillerBlock = STONE;
-                    } else {
-                        topBlock = maxDiff >= 3 ? Blocks.DEEPSLATE.defaultBlockState()
-                                : (detailNoise > 0.1f ? Blocks.ANDESITE.defaultBlockState() : STONE);
-                        fillerBlock = STONE;
-                    }
-                } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)
-                        || biomeId.startsWith("biomesoplenty:snowy_")
-                        || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
-                    topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
-                    fillerBlock = DIRT;
-                } else if (topY < seaLevel - 1) {
-                    topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
-                    fillerBlock = DIRT;
-                } else if (topY > seaLevel + 85 + detailNoise * 10.0f && maxDiff <= 2) {
-                    topBlock = SNOW_BLOCK;
-                    fillerBlock = STONE;
-                } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
-                    // Exposed rocky mountain faces: varied strata (andesite, stone, cobble, tuff, gravel scree)
-                    float strata = noise.noise2(wx * 0.055f, wz * 0.055f + topY * 0.14f);
-                    if (maxDiff == 2 && topY < 130 && detailNoise < -0.15f) {
-                        topBlock = GRAVEL;
-                    } else if (strata > 0.30f) {
-                        topBlock = Blocks.ANDESITE.defaultBlockState();
-                    } else if (strata < -0.35f) {
-                        topBlock = topY > 140 ? Blocks.DEEPSLATE.defaultBlockState() : Blocks.TUFF.defaultBlockState();
-                    } else {
-                        topBlock = STONE;
-                    }
-                    fillerBlock = STONE;
-                } else if (!biomeId.startsWith("minecraft:") && !biomeId.startsWith("terralith:") && !biomeId.startsWith("biomesoplenty:")) {
-                    String path = biomeId.contains(":") ? biomeId.substring(biomeId.indexOf(':') + 1) : biomeId;
-                    float baseTemp = biome.value().getBaseTemperature();
-                    if (biome.is(BiomeTags.IS_BADLANDS) || path.contains("badlands") || path.contains("mesa") || path.contains("canyon")) {
-                        topBlock = RED_SAND;
-                        fillerBlock = TERRACOTTA;
-                    } else if (biome.is(BiomeTags.IS_BEACH) || path.contains("desert") || path.contains("dunes")
-                            || path.contains("sands") || path.contains("oasis")
-                            || (baseTemp >= 1.5f && !biome.is(BiomeTags.IS_SAVANNA) && !biome.is(BiomeTags.IS_JUNGLE))) {
-                        topBlock = SAND;
-                        fillerBlock = SANDSTONE;
-                    } else if (path.contains("volcan") || path.contains("basalt") || path.contains("caldera")) {
-                        topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                        fillerBlock = BASALT;
-                    } else if (path.contains("ashen") || path.contains("wasteland")) {
-                        topBlock = maxDiff >= 2 ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
-                        fillerBlock = DIRT;
-                    } else if (baseTemp < 0.15f || path.contains("snow") || path.contains("frozen") || path.contains("glacial")
-                            || path.contains("ice") || path.contains("tundra") || path.contains("wintry")) {
-                        topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
-                        fillerBlock = DIRT;
-                    } else if ((biome.is(BiomeTags.IS_MOUNTAIN) || path.contains("crag") || path.contains("cliffs")
-                            || path.contains("peaks") || path.contains("spires")) && maxDiff >= 2) {
-                        topBlock = STONE;
-                        fillerBlock = STONE;
-                    }
-                }
-
-                // Replace top 4 blocks with surface/filler
-                int depth = 0;
-                for (int y = topY; y >= Math.max(minY + 1, topY - 4); y--) {
-                    pos.set(lx, y, lz);
-                    BlockState cur = chunk.getBlockState(pos);
-                    if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                        chunk.setBlockState(pos, depth == 0 ? topBlock : fillerBlock, false);
-                        depth++;
-                    }
-                }
+                RwgColumns.paintSurface(column.at(chunk, lx, lz), rwgBiomeSource, wx, wz, topY,
+                        RwgColumns.maxDiff(selfH, hL, hR, hD, hU), seaLevel, minY);
             }
-        }
-    }
-
-    private static final BlockState[] CANYON_BANDS = {
-            Blocks.TERRACOTTA.defaultBlockState(), Blocks.ORANGE_TERRACOTTA.defaultBlockState(),
-            Blocks.RED_SANDSTONE.defaultBlockState(), Blocks.RED_TERRACOTTA.defaultBlockState(),
-            Blocks.ORANGE_TERRACOTTA.defaultBlockState(), Blocks.BROWN_TERRACOTTA.defaultBlockState()
-    };
-
-    private static boolean isBadlandsBiome(Holder<Biome> biome) {
-        return biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS) || biome.is(Biomes.WOODED_BADLANDS);
-    }
-
-    /** Banded terracotta layer for a Y, after RWG2's CanyonColor. */
-    private static BlockState canyonBand(NoiseGenerator noise, int y) {
-        float n = 3.0f + noise.noise1(y / 5.0f) * 8.0f;
-        n = n < 0.0f ? 0.0f : n > 5.9f ? 5.9f : n;
-        return CANYON_BANDS[(int) n];
-    }
-
-    /**
-     * RWG2 SurfaceCanyon: cliffs and deep layers are banded terracotta; flat mesa tops and gorge floors get grass
-     * with the odd coarse-dirt patch. Edges fade depth so canyon walls never slice cleanly against stone hills.
-     */
-    private void paintCanyon(ChunkAccess chunk, NoiseGenerator noise, int lx, int lz, int wx, int wz, int topY,
-            int maxDiff, int seaLevel, int minY, float canyonVal) {
-        boolean cliff = maxDiff >= 2;
-        boolean patch = ((wx * 73856093) ^ (wz * 19349663)) % 5 == 0;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int maxPaintDepth = canyonVal >= 0.65f ? 48 : 8 + Math.round(Math.max(0.0f, canyonVal - 0.30f) * 40.0f);
-        int depth = 0;
-        for (int y = topY; y >= Math.max(minY + 1, Math.max(seaLevel - 2, topY - maxPaintDepth)); y--) {
-            pos.set(lx, y, lz);
-            BlockState cur = chunk.getBlockState(pos);
-            if (!(cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE))) continue;
-            BlockState out;
-            if (cliff || depth > 4) {
-                out = canyonBand(noise, y);
-            } else if (topY < seaLevel + 1) {
-                out = depth == 0 ? SAND : DIRT;
-            } else if (depth == 0) {
-                out = patch ? Blocks.COARSE_DIRT.defaultBlockState() : GRASS;
-            } else {
-                out = DIRT;
-            }
-            chunk.setBlockState(pos, out, false);
-            depth++;
         }
     }
 
@@ -531,7 +331,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
             int maxY = minY + getGenDepth() - 1;
             int seaLevel = getSeaLevel();
 
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            ChunkColumn column = new ChunkColumn();
             Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
             Heightmap worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
             Beardifier beardifier = Beardifier.forStructuresInChunk(structureManager, chunkPos);
@@ -540,7 +340,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 for (int lz = 0; lz < 16; lz++) {
                     int wx = minX + lx;
                     int wz = minZ + lz;
-                    int surfaceY = Math.max(minY + 5, Math.min(maxY - 4, computeHeight(wx, wz, seaLevel)));
+                    int surfaceY = RwgColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
 
                     // Apply vanilla Beardifier so structure foundations (e.g. villages) never float
                     int scanTop = Math.min(maxY - 4, surfaceY + 16);
@@ -550,30 +350,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
                         }
                     }
 
-                    // Bedrock floor
-                    for (int y = minY; y < minY + 5; y++) {
-                        boolean placeBedrock = y == minY || ((wx * 31 + wz * 17 + y * 13) & 3) == 0;
-                        if (placeBedrock) {
-                            pos.set(lx, y, lz);
-                            chunk.setBlockState(pos, BEDROCK, false);
-                        } else {
-                            pos.set(lx, y, lz);
-                            chunk.setBlockState(pos, DEEPSLATE, false);
-                        }
-                    }
-
-                    // Solid terrain
-                    for (int y = minY + 5; y <= surfaceY; y++) {
-                        pos.set(lx, y, lz);
-                        BlockState state = y < 0 ? DEEPSLATE : STONE;
-                        chunk.setBlockState(pos, state, false);
-                    }
-
-                    // Water fill up to seaLevel
-                    for (int y = surfaceY + 1; y <= seaLevel; y++) {
-                        pos.set(lx, y, lz);
-                        chunk.setBlockState(pos, WATER, false);
-                    }
+                    RwgColumns.fillTerrain(column.at(chunk, lx, lz), wx, wz, surfaceY, minY, seaLevel);
 
                     oceanFloor.update(lx, surfaceY, lz, STONE);
                     worldSurface.update(lx, Math.max(surfaceY, seaLevel), lz, surfaceY < seaLevel ? WATER : STONE);
@@ -816,30 +593,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
         }
     }
 
-    private boolean isNearVolcano(int wx, int wz) {
-        ContinentalNoise continents = rwgBiomeSource.getContinents();
-        if (continents == null) return false;
-        long packed = continents.getVolcanoCoordinates(
-                wx + Rwg2Config.landmassOffsetX,
-                wz + Rwg2Config.landmassOffsetZ);
-        if (packed == Long.MIN_VALUE) return false;
-        float vx = ContinentalNoise.unpackVolcanoX(packed);
-        float vz = ContinentalNoise.unpackVolcanoY(packed);
-        double dx = (wx + Rwg2Config.landmassOffsetX) - vx;
-        double dz = (wz + Rwg2Config.landmassOffsetZ) - vz;
-        return dx * dx + dz * dz < ContinentalNoise.VOLCANO_RADIUS * ContinentalNoise.VOLCANO_RADIUS;
-    }
-
     private int computeHeight(int wx, int wz, int seaLevel) {
-        return RwgTerrain.computeHeight(
-                rwgBiomeSource.getTerrainNoise(),
-                rwgBiomeSource.getContinents(),
-                wx,
-                wz,
-                seaLevel,
-                rwgBiomeSource.flatness(wx, wz),
-                rwgBiomeSource.getClimateTemp(wx, wz),
-                rwgBiomeSource.getClimateRain(wx, wz)
-        );
+        return RwgColumns.rawHeight(rwgBiomeSource, wx, wz, seaLevel);
     }
 }
