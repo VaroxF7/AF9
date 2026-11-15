@@ -251,8 +251,15 @@ public final class RwgColumns {
             return;
         }
 
+        // River beds and banks: the material follows the local climate (cold gravel and ice, temperate gravel and clay,
+        // warm sand and mud) and varies like a real river's, with Immersive Weathering's blocks where they fit
+        if (!isVolcano && topY <= seaLevel + 7 && topY >= seaLevel - 10 && paintRiver(col, noise, biomes, wx, wz, topY, seaLevel, minY)) {
+            return;
+        }
+
         BlockState topBlock = GRASS;
         BlockState fillerBlock = DIRT;
+        boolean rock = false; // paint a textured rock face (strata) instead of a plain surface layer
 
         if (isVolcano && topY > seaLevel + 18) {
             topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
@@ -302,6 +309,7 @@ public final class RwgColumns {
                 || biomeId.equals("biomesoplenty:crag")) {
             topBlock = maxDiff >= 2 || topY > seaLevel + 12 ? STONE : GRAVEL;
             fillerBlock = STONE;
+            rock = maxDiff >= 2 || topY > seaLevel + 12;
         } else if (biomeId.equals("biomesoplenty:wasteland") || biomeId.equals("biomesoplenty:wasteland_steppe")) {
             topBlock = maxDiff >= 2 ? GRAVEL : COARSE_DIRT;
             fillerBlock = DIRT;
@@ -314,6 +322,7 @@ public final class RwgColumns {
                 topBlock = maxDiff >= 3 ? DEEPSLATE
                         : (detailNoise > 0.1f ? Blocks.ANDESITE.defaultBlockState() : STONE);
                 fillerBlock = STONE;
+                rock = true;
             }
         } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)
                 || biomeId.startsWith("biomesoplenty:snowy_")
@@ -327,17 +336,21 @@ public final class RwgColumns {
             topBlock = SNOW_BLOCK;
             fillerBlock = STONE;
         } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
-            // Exposed rocky mountain faces: varied strata (andesite, stone, cobble, tuff, gravel scree)
-            float strata = noise.noise2(wx * 0.055f, wz * 0.055f + topY * 0.14f);
+            // Exposed rocky mountain faces: tilted strata of tuff, andesite, calcite, cobble, granite and (in warm,
+            // dry ranges) banded terracotta, painted down the face and not only on the top layer
+            rock = true;
             if (maxDiff == 2 && topY < 130 && detailNoise < -0.15f) {
+                rock = false;
                 topBlock = GRAVEL;
-            } else if (strata > 0.30f) {
-                topBlock = Blocks.ANDESITE.defaultBlockState();
-            } else if (strata < -0.35f) {
-                topBlock = topY > 140 ? DEEPSLATE : Blocks.TUFF.defaultBlockState();
-            } else {
-                topBlock = STONE;
+                fillerBlock = STONE;
             }
+        } else if (topY > seaLevel + 22 && maxDiff >= 2 && rockPatch(noise, wx, wz) > 0.12f) {
+            // Moderate slopes: grass breaks up into scree, bare patches and outcrops
+            topBlock = rockSurface(noise, wx, wz, topY, seaLevel);
+            fillerBlock = DIRT;
+        } else if (topY > seaLevel + 55 && alpineMix(noise, wx, wz, topY, seaLevel) > 0.5f) {
+            // Above the grass line: coarse dirt, gravel and bare rock mix in before the stone proper
+            topBlock = rockSurface(noise, wx, wz, topY, seaLevel);
             fillerBlock = STONE;
         } else if (!biomeId.startsWith("minecraft:") && !biomeId.startsWith("terralith:") && !biomeId.startsWith("biomesoplenty:")) {
             String path = biomeId.contains(":") ? biomeId.substring(biomeId.indexOf(':') + 1) : biomeId;
@@ -365,6 +378,11 @@ public final class RwgColumns {
                 topBlock = STONE;
                 fillerBlock = STONE;
             }
+        }
+
+        if (rock) {
+            paintRockFace(col, noise, wx, wz, topY, maxDiff, minY, seaLevel);
+            return;
         }
 
         // Replace top 4 blocks with surface/filler
@@ -411,6 +429,246 @@ public final class RwgColumns {
 
     private static BlockState snowLayer(int layers) {
         return Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, Math.max(1, Math.min(8, layers)));
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // Rivers: beds, banks and gravel bars. Pure functions of position and climate, shared with SeedGen.
+    // ------------------------------------------------------------------------------------------------------------
+
+    private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
+    private static final BlockState MUD = Blocks.MUD.defaultBlockState();
+    private static final BlockState PACKED_ICE = Blocks.PACKED_ICE.defaultBlockState();
+    private static final BlockState MOSS_BLOCK = Blocks.MOSS_BLOCK.defaultBlockState();
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, BlockState> IW_BLOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * An Immersive Weathering block by path, or {@code fallback} when the mod is absent (the real world and SeedGen
+     * resolve it from the same registry, so they agree either way).
+     */
+    private static BlockState iw(String path, BlockState fallback) {
+        BlockState cached = IW_BLOCKS.get(path);
+        if (cached != null) return cached;
+        BlockState resolved = fallback;
+        try {
+            net.minecraft.resources.ResourceLocation id = new net.minecraft.resources.ResourceLocation("immersive_weathering", path);
+            if (net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id)) {
+                resolved = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(id).defaultBlockState();
+            }
+        } catch (RuntimeException | LinkageError ignored) {
+            // registries not available (unit tests): keep the vanilla block
+        }
+        IW_BLOCKS.putIfAbsent(path, resolved);
+        return resolved;
+    }
+
+    /**
+     * Paints a river column: the bed under the water, gravel bars and islands, and the bank out to a few blocks from the
+     * water, all by climate. Returns false when the column is not part of a river (normal surface rules then apply).
+     */
+    private static boolean paintRiver(Column col, NoiseGenerator noise, RwgBiomeSource biomes, int wx, int wz, int topY, int seaLevel, int minY) {
+        if (RwgTerrain.mountainMask(noise, wx, wz) >= 0.25f) return false;
+        float t = RwgTerrain.riverEdgeT(noise, wx, wz);
+        if (t >= 2.6f) return false;
+
+        double[] climate = biomes.climateAt(wx, wz);
+        float temp = (float) climate[0];
+        float rain = (float) climate[1];
+        boolean frozen = temp < -0.40f;
+        boolean cold = temp < -0.22f;
+        boolean warm = temp > 0.30f;
+        boolean wet = rain > 0.22f;
+        boolean dry = rain < -0.15f;
+
+        float n1 = noise.noise2(wx * 0.16f + 3.0f, wz * 0.16f - 9.0f);      // fine speckle
+        float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);     // patches a few blocks across
+        float r = noise.noise2(wx * 0.37f + 17.0f, wz * 0.37f - 29.0f) * 0.5f + 0.5f; // 0..1 roll
+
+        BlockState top;
+        BlockState fill;
+        // topY is the water surface over a river; the ground is the first solid block below it
+        int ground = topY;
+        while (ground > minY + 1 && col.get(ground).is(Blocks.WATER)) ground--;
+        int above = ground - seaLevel; // height of the ground over the water line (negative under water)
+
+        if (above < 0) {
+            // --- river bed, under the water
+            int depth = seaLevel - ground;
+            if (cold) {
+                top = n1 > 0.45f ? Blocks.COBBLESTONE.defaultBlockState() : (n2 > 0.3f ? Blocks.ANDESITE.defaultBlockState() : GRAVEL);
+                fill = GRAVEL;
+            } else if (warm) {
+                if (n2 > 0.25f) top = CLAY;
+                else if (wet && n1 < -0.3f && depth >= 2) top = MUD;
+                else if (n2 < -0.35f) top = GRAVEL;
+                else top = dry ? RED_SAND : SAND;
+                fill = top == CLAY ? CLAY : SAND;
+            } else {
+                if (n2 > 0.2f) top = CLAY;
+                else if (n2 < -0.3f) top = SAND;
+                else if (n1 > 0.5f) top = noise.noise2(wx * 0.3f, wz * 0.3f) > 0.3f ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState();
+                else if (depth >= 3 && n1 < -0.35f) top = wet ? MUD : iw("silt", CLAY);
+                else top = GRAVEL;
+                fill = top == CLAY ? CLAY : GRAVEL;
+            }
+        } else {
+            // --- gravel bars, islands and banks above the water
+            float bankStrength = 1.0f - smoothstep(1.0f, 2.6f, t);
+            float edge = noise.noise2(wx * 0.21f + 3.0f, wz * 0.21f - 8.0f) * 0.5f + 0.5f;
+            if (t >= 1.0f && edge > bankStrength * 1.15f) return false; // the bank thins out into the ordinary surface
+            if (above > 3) return false;                                  // high ground stays as it is
+            if (t < 1.0f) {
+                // island / bar in the open channel
+                top = cold ? (n1 > 0.2f ? Blocks.COBBLESTONE.defaultBlockState() : GRAVEL) : (warm ? SAND : (n1 > 0.4f ? Blocks.COBBLESTONE.defaultBlockState() : GRAVEL));
+                fill = cold || !warm ? GRAVEL : SAND;
+            } else if (cold) {
+                if (frozen && t < 1.35f && above <= 1) top = PACKED_ICE;
+                else if (frozen && t > 1.9f) return false;                  // snow takes over away from the water
+                else if (r < 0.40f) top = GRAVEL;
+                else if (r < 0.65f) top = STONE;
+                else if (r < 0.85f) top = Blocks.COBBLESTONE.defaultBlockState();
+                else top = temp < -0.32f ? iw("snowy_cobblestone", Blocks.COBBLESTONE.defaultBlockState()) : Blocks.ANDESITE.defaultBlockState();
+                fill = top == PACKED_ICE ? GRAVEL : (top == STONE ? STONE : GRAVEL);
+            } else if (warm) {
+                if (r < 0.40f) top = dry ? RED_SAND : SAND;
+                else if (r < 0.70f) top = wet ? MUD : CLAY;
+                else if (r < 0.82f) top = CLAY;
+                else if (r < 0.92f) top = iw("sandy_dirt", COARSE_DIRT);
+                else top = GRAVEL;
+                fill = top == MUD ? MUD : (top == CLAY ? CLAY : SAND);
+            } else {
+                if (r < 0.30f) top = GRAVEL;
+                else if (r < 0.50f) top = wet ? MUD : CLAY;
+                else if (r < 0.62f) top = CLAY;
+                else if (r < 0.74f) top = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+                else if (r < 0.84f) top = COARSE_DIRT;
+                else if (r < 0.92f) top = iw("loam", DIRT);
+                else top = MOSS_BLOCK;
+                fill = top == CLAY ? CLAY : (top == MUD ? MUD : (top == GRAVEL ? GRAVEL : DIRT));
+            }
+        }
+
+        int depthIdx = 0;
+        for (int y = ground; y >= Math.max(minY + 1, ground - 4); y--) {
+            BlockState cur = col.get(y);
+            if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
+                col.set(y, depthIdx == 0 ? top : (depthIdx <= 2 ? fill : DIRT));
+                depthIdx++;
+            }
+        }
+        return true;
+    }
+
+    private static float smoothstep(float edge0, float edge1, float x) {
+        float s = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return s * s * (3.0f - 2.0f * s);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // Textured mountain rock. Everything here is a pure function of (noise, world position, y), so the real chunks and
+    // Noviux SeedGen paint exactly the same blocks.
+    // ------------------------------------------------------------------------------------------------------------
+
+    private static final BlockState ANDESITE = Blocks.ANDESITE.defaultBlockState();
+    private static final BlockState TUFF = Blocks.TUFF.defaultBlockState();
+    private static final BlockState CALCITE = Blocks.CALCITE.defaultBlockState();
+    private static final BlockState COBBLE = Blocks.COBBLESTONE.defaultBlockState();
+    private static final BlockState MOSSY_COBBLE = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+    private static final BlockState GRANITE = Blocks.GRANITE.defaultBlockState();
+    private static final BlockState DIORITE = Blocks.DIORITE.defaultBlockState();
+    private static final BlockState SMOOTH_BASALT = Blocks.SMOOTH_BASALT.defaultBlockState();
+    private static final BlockState BROWN_TERRACOTTA = Blocks.BROWN_TERRACOTTA.defaultBlockState();
+    private static final BlockState ORANGE_TERRACOTTA = Blocks.ORANGE_TERRACOTTA.defaultBlockState();
+    private static final BlockState LIGHT_GRAY_TERRACOTTA = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
+    private static final BlockState WHITE_TERRACOTTA = Blocks.WHITE_TERRACOTTA.defaultBlockState();
+    private static final BlockState RED_SANDSTONE = Blocks.RED_SANDSTONE.defaultBlockState();
+
+    // weighted palettes, each entry listed as many times as its weight (20 slots)
+    private static final BlockState[] ROCK_TEMPERATE = {
+            STONE, STONE, STONE, STONE, STONE, ANDESITE, ANDESITE, ANDESITE, ANDESITE, TUFF, TUFF, TUFF,
+            CALCITE, CALCITE, COBBLE, COBBLE, GRANITE, DIORITE, SMOOTH_BASALT, STONE};
+    private static final BlockState[] ROCK_COLD = {
+            STONE, STONE, STONE, ANDESITE, ANDESITE, ANDESITE, CALCITE, CALCITE, CALCITE, CALCITE, TUFF, TUFF,
+            DIORITE, DIORITE, SMOOTH_BASALT, SMOOTH_BASALT, STONE, STONE, COBBLE, ANDESITE};
+    private static final BlockState[] ROCK_WARM = {
+            TERRACOTTA, TERRACOTTA, TERRACOTTA, ORANGE_TERRACOTTA, ORANGE_TERRACOTTA, BROWN_TERRACOTTA,
+            BROWN_TERRACOTTA, LIGHT_GRAY_TERRACOTTA, LIGHT_GRAY_TERRACOTTA, WHITE_TERRACOTTA, RED_SANDSTONE,
+            STONE, STONE, ANDESITE, ANDESITE, TUFF, GRANITE, COBBLE, STONE, TERRACOTTA};
+
+    private static int bandHash(int band, int salt) {
+        int h = band * 0x27D4EB2F + salt * 0x165667B1;
+        h ^= h >>> 15;
+        h *= 0x2C1B3C6D;
+        h ^= h >>> 12;
+        return h & 0x7fffffff;
+    }
+
+    /** 0..1: how warm and dry the range is (sedimentary, terracotta-banded rock) against cool grey rock. */
+    private static float warmth(NoiseGenerator noise, int wx, int wz) {
+        float temp = noise.noise2(wx / 900.0f, wz / 900.0f);
+        float rain = noise.noise2((wx + 12345.0f) / 800.0f, (wz - 54321.0f) / 800.0f);
+        return Math.max(0.0f, Math.min(1.0f, (temp - 0.12f) * 3.0f)) * (rain < 0.15f ? 1.0f : 0.4f);
+    }
+
+    /** One block of textured rock at height y: tilted strata bands, with patches of cobble and scree cut across them. */
+    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel) {
+        // strata dip a little from place to place instead of lying perfectly flat
+        float dip = noise.noise2(wx * 0.011f + 7.0f, wz * 0.011f - 3.0f) * 11.0f
+                + noise.noise2(wx * 0.05f, wz * 0.05f) * 1.6f;
+        int band = (int) Math.floor((y + dip) / 3.4f);
+        float warm = warmth(noise, wx, wz);
+        BlockState[] palette = warm > 0.55f ? ROCK_WARM : (noise.noise2(wx / 700.0f + 31.0f, wz / 700.0f) < -0.3f ? ROCK_COLD : ROCK_TEMPERATE);
+        BlockState out = palette[bandHash(band, 17) % palette.length];
+        // thin light/dark seams between the thicker bands
+        int seam = bandHash(band, 91) % 11;
+        if (seam == 0) out = palette == ROCK_WARM ? WHITE_TERRACOTTA : CALCITE;
+        else if (seam == 1) out = palette == ROCK_WARM ? BROWN_TERRACOTTA : SMOOTH_BASALT;
+        // patches crossing the layers: cobble, mossy cobble low down, scree
+        float patch = noise.noise2(wx * 0.085f + y * 0.05f, wz * 0.085f - y * 0.05f);
+        if (patch > 0.50f) {
+            out = (y < seaLevel + 40 && warm < 0.3f && patch > 0.62f) ? MOSSY_COBBLE : COBBLE;
+        } else if (patch < -0.62f) {
+            out = GRAVEL;
+        }
+        // very high rock turns dark
+        if (y > seaLevel + 105 && bandHash(band, 5) % 4 == 0) out = Blocks.DEEPSLATE.defaultBlockState();
+        return out;
+    }
+
+    private static float rockPatch(NoiseGenerator noise, int wx, int wz) {
+        return noise.noise2(wx * 0.07f + 211.0f, wz * 0.07f - 97.0f);
+    }
+
+    /** 0..1: how far the grass line has given way to bare ground and rock at this height. */
+    private static float alpineMix(NoiseGenerator noise, int wx, int wz, int topY, int seaLevel) {
+        float a = (topY - (seaLevel + 55)) / 30.0f;
+        a = Math.max(0.0f, Math.min(1.0f, a));
+        return a * 0.75f + noise.noise2(wx * 0.06f - 40.0f, wz * 0.06f + 23.0f) * 0.45f;
+    }
+
+    /** A loose surface block for slopes and alpine ground: scree, coarse dirt, andesite, cobble outcrops. */
+    private static BlockState rockSurface(NoiseGenerator noise, int wx, int wz, int topY, int seaLevel) {
+        float n = noise.noise2(wx * 0.19f + 5.0f, wz * 0.19f - 61.0f);
+        if (n > 0.45f) return COBBLE;
+        if (n > 0.15f) return ANDESITE;
+        if (n > -0.15f) return GRAVEL;
+        if (n > -0.5f) return COARSE_DIRT;
+        return STONE;
+    }
+
+    /**
+     * Paints a textured rock face. Flat tops get the usual four layers; a cliff or steep slope is painted down as far as
+     * it is exposed (about twice its height step to the neighbours, up to 26 blocks) so the strata run down the face and
+     * the face is not plain stone under a thin skin.
+     */
+    private static void paintRockFace(Column col, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int minY, int seaLevel) {
+        int depthLimit = maxDiff >= 2 ? Math.min(26, 4 + maxDiff * 2) : 4;
+        for (int y = topY; y >= Math.max(minY + 1, topY - depthLimit); y--) {
+            BlockState cur = col.get(y);
+            if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
+                col.set(y, rockBlock(noise, wx, wz, y, seaLevel));
+            }
+        }
     }
 
     private static boolean isBadlandsBiome(Holder<Biome> biome) {

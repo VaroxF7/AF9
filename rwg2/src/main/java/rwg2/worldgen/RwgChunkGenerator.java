@@ -410,6 +410,9 @@ public class RwgChunkGenerator extends ChunkGenerator {
         // Custom RWG2 procedural trees & rocky forest outcrops
         RwgTrees.populateChunk(level, chunkPos, rwgBiomeSource, seaLevel, rand);
 
+        // Reeds, seagrass and lily pads along rivers
+        RwgRiverLife.populateChunk(level, chunkPos, rwgBiomeSource, seaLevel, rand);
+
         // Fallen logs on forest floors (after RTG's DecoFallenTree)
         RwgFallenTrees.populateChunk(level, chunkPos, rwgBiomeSource, seaLevel, rand);
 
