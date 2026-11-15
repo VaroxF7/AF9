@@ -294,11 +294,17 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 : StructureTerrainBlender.collectRegions(structureManager, chunkPos);
         ChunkColumn column = new ChunkColumn();
 
+        // Pass 1: read every column's height and slope off the heightmaps BEFORE anything is painted. Painting can
+        // add blocks above the ground (snow layers), which would otherwise leak into the neighbouring columns' slopes
+        // and make the real chunk differ from what SeedGen computes column by column.
+        int[] tops = new int[256];
+        int[] slopes = new int[256];
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
                 int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz);
+                tops[lx * 16 + lz] = topY;
                 if (topY <= minY) continue;
 
                 int selfH = topY - 1;
@@ -314,9 +320,19 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 boolean inStructureBlend = !structureRegions.isEmpty()
                         && StructureTerrainBlender.blendColumn(
                                 wx, wz, computeHeight(wx, wz, seaLevel), minY, maxY, structureRegions).blendWeight() > 0.15;
-                int slopeDiff = (inStructureBlend && maxDiff <= 3) ? 1 : maxDiff;
+                slopes[lx * 16 + lz] = (inStructureBlend && maxDiff <= 3) ? 1 : maxDiff;
+            }
+        }
+
+        // Pass 2: paint
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int topY = tops[lx * 16 + lz];
+                if (topY <= minY) continue;
+                int wx = minX + lx;
+                int wz = minZ + lz;
                 RwgColumns.paintSurface(column.at(chunk, lx, lz), rwgBiomeSource, rwgBiomeSource.getBiomeAtBlock(wx, wz), wx, wz, topY,
-                        slopeDiff, seaLevel, minY);
+                        slopes[lx * 16 + lz], seaLevel, minY);
             }
         }
     }
