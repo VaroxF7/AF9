@@ -98,6 +98,27 @@ public class RwgBiomeSource extends BiomeSource {
     private final List<Holder<Biome>> bopSavannaBiomes;
     private final List<Holder<Biome>> bopAridBiomes;
 
+    // Optional Terralith pools (empty if Terralith is not installed)
+    private final List<Holder<Biome>> terraSnow;
+    private final List<Holder<Biome>> terraCold;
+    private final List<Holder<Biome>> terraMountain;
+    private final List<Holder<Biome>> terraTemperate;
+    private final List<Holder<Biome>> terraSwamp;
+    private final List<Holder<Biome>> terraHotWet;
+    private final List<Holder<Biome>> terraSavanna;
+    private final List<Holder<Biome>> terraArid;
+    private final List<Holder<Biome>> terraVolcanic;
+
+    // BOP + Terralith pools, precomputed
+    private final List<Holder<Biome>> snowBoth;
+    private final List<Holder<Biome>> coldBoth;
+    private final List<Holder<Biome>> mountainBoth;
+    private final List<Holder<Biome>> temperateBoth;
+    private final List<Holder<Biome>> swampBoth;
+    private final List<Holder<Biome>> hotWetBoth;
+    private final List<Holder<Biome>> savannaBoth;
+    private final List<Holder<Biome>> aridBoth;
+
     private final List<Holder<Biome>> allBiomes;
 
     private volatile long activeSeed = Long.MIN_VALUE;
@@ -175,6 +196,37 @@ public class RwgBiomeSource extends BiomeSource {
         this.bopAridBiomes = collectBop(
                 "lush_desert", "wasteland", "wasteland_steppe");
 
+        this.terraSnow = collectMod("terralith", "glacial_chasm", "ice_marsh", "frozen_cliffs", "wintry_forest",
+                "wintry_lowlands", "siberian_grove", "siberian_taiga", "snowy_maple_forest", "snowy_shield",
+                "snowy_cherry_grove");
+        this.terraCold = collectMod("terralith", "cold_shrubland", "birch_taiga", "alpine_grove", "alpine_highlands",
+                "shield", "shield_clearing", "valley_clearing", "highlands", "forested_highlands",
+                "temperate_highlands", "steppe");
+        this.terraMountain = collectMod("terralith", "emerald_peaks", "painted_mountains", "scarlet_mountains",
+                "stony_spires", "windswept_spires", "haze_mountain", "granite_cliffs", "basalt_cliffs", "white_cliffs",
+                "yosemite_cliffs", "amethyst_canyon", "rocky_mountains", "mountain_steppe", "gravel_beach");
+        this.terraTemperate = collectMod("terralith", "blooming_valley", "blooming_plateau", "lavender_forest",
+                "lavender_valley", "lush_valley", "sakura_grove", "sakura_valley", "moonlight_grove",
+                "moonlight_valley", "shrubland", "yosemite_lowlands", "forested_highlands", "cloud_forest");
+        this.terraSwamp = collectMod("terralith", "orchid_swamp");
+        this.terraHotWet = collectMod("terralith", "amethyst_rainforest", "tropical_jungle", "rocky_jungle",
+                "jungle_mountains");
+        this.terraSavanna = collectMod("terralith", "ashen_savanna", "fractured_savanna", "savanna_slopes",
+                "hot_shrubland", "brushland", "rocky_shrubland", "arid_highlands", "savanna_badlands");
+        this.terraArid = collectMod("terralith", "ancient_sands", "gravel_desert", "desert_canyon", "desert_spires",
+                "lush_desert", "red_oasis", "desert_oasis", "sandstone_valley", "bryce_canyon", "warped_mesa",
+                "white_mesa");
+        this.terraVolcanic = collectMod("terralith", "yellowstone", "volcanic_peaks");
+
+        this.snowBoth = concat(bopSnowBiomes, terraSnow);
+        this.coldBoth = concat(bopColdBiomes, terraCold);
+        this.mountainBoth = concat(bopMountainBiomes, terraMountain);
+        this.temperateBoth = concat(bopTemperateBiomes, terraTemperate);
+        this.swampBoth = concat(bopSwampBiomes, terraSwamp);
+        this.hotWetBoth = concat(bopHotWetBiomes, terraHotWet);
+        this.savannaBoth = concat(bopSavannaBiomes, terraSavanna);
+        this.aridBoth = concat(bopAridBiomes, terraArid);
+
         Set<Holder<Biome>> unique = new LinkedHashSet<>(List.of(
                 ocean, deepOcean, frozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
                 snowyPlains, iceSpikes, snowyTaiga, taiga, oldGrowthPineTaiga,
@@ -195,6 +247,15 @@ public class RwgBiomeSource extends BiomeSource {
         unique.addAll(bopHotWetBiomes);
         unique.addAll(bopSavannaBiomes);
         unique.addAll(bopAridBiomes);
+        unique.addAll(terraSnow);
+        unique.addAll(terraCold);
+        unique.addAll(terraMountain);
+        unique.addAll(terraTemperate);
+        unique.addAll(terraSwamp);
+        unique.addAll(terraHotWet);
+        unique.addAll(terraSavanna);
+        unique.addAll(terraArid);
+        unique.addAll(terraVolcanic);
         this.allBiomes = List.copyOf(unique);
     }
 
@@ -203,11 +264,40 @@ public class RwgBiomeSource extends BiomeSource {
     }
 
     private Optional<Holder<Biome>> getBop(String id) {
-        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation("biomesoplenty", id));
+        return getMod("biomesoplenty", id);
+    }
+
+    private Optional<Holder<Biome>> getMod(String namespace, String id) {
+        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(namespace, id));
         if (!availableBiomeKeys.contains(key)) {
             return Optional.empty();
         }
         return biomeRegistry.get(key).filter(Holder.Reference::isBound).map(ref -> ref);
+    }
+
+    private List<Holder<Biome>> collectMod(String namespace, String... ids) {
+        List<Holder<Biome>> list = new ArrayList<>();
+        for (String id : ids) {
+            getMod(namespace, id).ifPresent(list::add);
+        }
+        return List.copyOf(list);
+    }
+
+    private static List<Holder<Biome>> concat(List<Holder<Biome>> a, List<Holder<Biome>> b) {
+        List<Holder<Biome>> list = new ArrayList<>(a);
+        for (Holder<Biome> h : b) {
+            if (!list.contains(h)) list.add(h);
+        }
+        return List.copyOf(list);
+    }
+
+    /** Picks the biome pool for a climate band, honouring the BOP and Terralith toggles. */
+    private static List<Holder<Biome>> pool(boolean bop, boolean terra, List<Holder<Biome>> bopList,
+            List<Holder<Biome>> terraList, List<Holder<Biome>> both) {
+        if (bop && terra) return both;
+        if (bop) return bopList;
+        if (terra) return terraList;
+        return List.of();
     }
 
     private List<Holder<Biome>> collectBop(String... ids) {
@@ -282,6 +372,15 @@ public class RwgBiomeSource extends BiomeSource {
     public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
         ensureInitialized();
         boolean useBop = Rwg2Config.enableBiomesOPlentyIntegration;
+        boolean useTerra = Rwg2Config.enableTerralithIntegration;
+        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
+        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
+        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
+        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
+        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
+        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
+        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
+        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
         double bx = blockX + Rwg2Config.biomeOffsetX;
         double bz = blockZ + Rwg2Config.biomeOffsetZ;
 
@@ -337,8 +436,8 @@ public class RwgBiomeSource extends BiomeSource {
         // Mountain ridges from OpenSimplex
         float ridge = RwgTerrain.mountainMask(terrainNoise, blockX, blockZ);
         if (ridge > 0.3f && detail > 0.2) {
-            if (useBop && !bopMountainBiomes.isEmpty() && subDetail > 0.35 && temp >= -0.25) {
-                return pickFrom(bopMountainBiomes, subDetail);
+            if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.25) {
+                return pickFrom(mountainPool, subDetail);
             }
             if (temp < -0.2) return jaggedPeaks;
             return detail > 0.65 ? stonyPeaks : windsweptHills;
@@ -346,8 +445,8 @@ public class RwgBiomeSource extends BiomeSource {
 
         // Snow / Polar
         if (temp < -0.38) {
-            if (useBop && !bopSnowBiomes.isEmpty() && subDetail > 0.30) {
-                return pickFrom(bopSnowBiomes, detail);
+            if (!snowPool.isEmpty() && subDetail > 0.30) {
+                return pickFrom(snowPool, detail);
             }
             if (detail > 0.78) return iceSpikes;
             if (rain > 0.1) return snowyTaiga;
@@ -356,8 +455,8 @@ public class RwgBiomeSource extends BiomeSource {
 
         // Cold / Boreal
         if (temp < -0.05) {
-            if (useBop && !bopColdBiomes.isEmpty() && subDetail > 0.25) {
-                return pickFrom(bopColdBiomes, detail);
+            if (!coldPool.isEmpty() && subDetail > 0.25) {
+                return pickFrom(coldPool, detail);
             }
             if (rain > 0.25) return oldGrowthPineTaiga;
             if (rain > -0.15) return taiga;
@@ -367,13 +466,13 @@ public class RwgBiomeSource extends BiomeSource {
         // Temperate
         if (temp < 0.32) {
             if (rain > 0.42) {
-                if (useBop && !bopSwampBiomes.isEmpty() && subDetail > 0.25) {
-                    return pickFrom(bopSwampBiomes, detail);
+                if (!swampPool.isEmpty() && subDetail > 0.25) {
+                    return pickFrom(swampPool, detail);
                 }
                 return swamp;
             }
-            if (useBop && !bopTemperateBiomes.isEmpty() && subDetail > 0.22) {
-                return pickFrom(bopTemperateBiomes, detail);
+            if (!temperatePool.isEmpty() && subDetail > 0.22) {
+                return pickFrom(temperatePool, detail);
             }
             if (rain > 0.15) {
                 if (detail > 0.68) return darkForest;
@@ -384,23 +483,23 @@ public class RwgBiomeSource extends BiomeSource {
 
         // Hot / Wet
         if (rain > 0.35) {
-            if (useBop && !bopHotWetBiomes.isEmpty() && subDetail > 0.25) {
-                return pickFrom(bopHotWetBiomes, detail);
+            if (!hotWetPool.isEmpty() && subDetail > 0.25) {
+                return pickFrom(hotWetPool, detail);
             }
             return detail > 0.6 ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
         }
 
         // Hot / Savanna
         if (rain > -0.05) {
-            if (useBop && !bopSavannaBiomes.isEmpty() && subDetail > 0.25) {
-                return pickFrom(bopSavannaBiomes, detail);
+            if (!savannaPool.isEmpty() && subDetail > 0.25) {
+                return pickFrom(savannaPool, detail);
             }
             return detail > 0.72 ? windsweptSavanna : savanna;
         }
 
         // Arid
-        if (useBop && !bopAridBiomes.isEmpty() && subDetail > 0.30) {
-            return pickFrom(bopAridBiomes, detail);
+        if (!aridPool.isEmpty() && subDetail > 0.30) {
+            return pickFrom(aridPool, detail);
         }
         if (detail > 0.68) {
             return detail > 0.84 ? erodedBadlands : badlands;
