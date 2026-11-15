@@ -169,6 +169,8 @@ public final class NoviuxOptions {
                                 me.cortex.voxy.seedgen.voxy.SeedFill.stop();
                             }
                         }, c -> me.cortex.voxy.seedgen.voxy.SeedFill.stillWorking()))
+                .add(tick("SeedGen: progress indicator", "Shows a line at the top of the screen with the chunks SeedGen has done, how many are planned and chunks per second while it generates, like Distant Horizons does. Hidden when idle.",
+                        (c, v) -> c.seedgenIndicator = v, c -> c.seedgenIndicator))
                 .add(slider("SeedGen radius", "Radius of the seed fill around you, in chunks.", 16, 1024, 16, " chunks",
                         (c, v) -> { var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get(); cfg.fillRadius = v; cfg.save(); },
                         c -> Math.max(16, Math.min(1024, me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().fillRadius))))
