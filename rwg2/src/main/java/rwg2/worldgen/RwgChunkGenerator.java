@@ -211,7 +211,11 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 } else if (topY < seaLevel - 1) {
                     topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
                     fillerBlock = DIRT;
+                } else if (topY > seaLevel + 95 && maxDiff < 2) {
+                    topBlock = SNOW_BLOCK;
+                    fillerBlock = DIRT;
                 } else if (maxDiff >= 3 || (topY > 95 && maxDiff >= 2) || topY > 145 + detailNoise * 6.0f) {
+                    // Only real cliffs, screes and high ground go bare; slopes keep their grass
                     topBlock = STONE;
                     fillerBlock = STONE;
                 }
@@ -540,64 +544,6 @@ public class RwgChunkGenerator extends ChunkGenerator {
     }
 
     private int computeHeight(int wx, int wz, int seaLevel) {
-        NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
-        ContinentalNoise continents = rwgBiomeSource.getContinents();
-
-        // Multi-octave realistic terrain (kept >= seaLevel + 2 on land so continents don't flood)
-        float n1 = (noise.noise2(wx * 0.0018f, wz * 0.0018f) + 1.0f) * 0.5f * 24.0f; // 0..24
-        float n2 = noise.noise2(wx * 0.0065f, wz * 0.0065f) * 6.0f;
-        float n3 = noise.noise2(wx * 0.022f, wz * 0.022f) * 2.0f;
-
-        // Mountain ridge factor
-        float ridgeRaw = 1.0f - Math.abs(noise.noise2(wx * 0.00105f, wz * 0.00105f));
-        float mountainFactor = Math.max(0.0f, (ridgeRaw - 0.58f) / 0.42f);
-        mountainFactor = mountainFactor * mountainFactor;
-        float mountainHeight = mountainFactor * (68.0f + noise.noise2(wx * 0.008f, wz * 0.008f) * 18.0f);
-
-        // River valley carving
-        float riverRaw = Math.abs(noise.noise2((wx + 4096) * 0.0014f, (wz - 4096) * 0.0014f));
-        float riverBlend = Math.min(1.0f, riverRaw / 0.06f);
-        riverBlend = riverBlend * riverBlend * (3.0f - 2.0f * riverBlend);
-
-        float landHeight = seaLevel + 3.0f + n1 + Math.max(-1.0f, n2) + n3 + mountainHeight;
-
-        if (continents != null) {
-            int lx = wx + Rwg2Config.landmassOffsetX;
-            int lz = wz + Rwg2Config.landmassOffsetZ;
-            float coastDist = continents.getValue(lx, lz);
-            if (coastDist < 0.0f) {
-                float oceanDepth = Math.min(28.0f, (-coastDist) * 0.14f);
-                return Math.round(seaLevel - 2.0f - oceanDepth + n2 * 0.25f);
-            }
-            if (coastDist < 96.0f) {
-                float t = coastDist / 96.0f;
-                t = t * t * (3.0f - 2.0f * t);
-                float shoreHeight = seaLevel + 0.5f + n3 * 0.35f;
-                landHeight = shoreHeight * (1.0f - t) + landHeight * t;
-            }
-
-            // Carve river AFTER coastal blending so rivers flow into the ocean instead of being dammed
-            landHeight = (seaLevel - 3.0f) * (1.0f - riverBlend) + landHeight * riverBlend;
-
-            // Volcano cone if near volcano center
-            long packed = continents.getVolcanoCoordinates(lx, lz);
-            if (packed != Long.MIN_VALUE) {
-                float vx = ContinentalNoise.unpackVolcanoX(packed);
-                float vz = ContinentalNoise.unpackVolcanoY(packed);
-                double dist = Math.hypot(lx - vx, lz - vz);
-                if (dist < ContinentalNoise.VOLCANO_RADIUS) {
-                    double norm = 1.0 - (dist / ContinentalNoise.VOLCANO_RADIUS);
-                    float cone = (float) (norm * norm * 85.0);
-                    if (dist < 14.0) {
-                        cone -= (float) ((14.0 - dist) * 1.4);
-                    }
-                    landHeight = Math.max(landHeight, seaLevel + 10.0f + cone);
-                }
-            }
-        } else {
-            landHeight = (seaLevel - 3.0f) * (1.0f - riverBlend) + landHeight * riverBlend;
-        }
-
-        return Math.round(landHeight);
+        return RwgTerrain.computeHeight(rwgBiomeSource.getTerrainNoise(), rwgBiomeSource.getContinents(), wx, wz, seaLevel);
     }
 }
