@@ -329,6 +329,11 @@ public class RwgBiomeSource extends BiomeSource {
             }
         }
 
+        // Narrow rivers (never inside mountain ranges, see RwgTerrain.riverChannel)
+        if (continental && RwgTerrain.riverChannel(terrainNoise, blockX, blockZ) > 0.5f) {
+            return temp < -0.38 ? frozenRiver : river;
+        }
+
         // Mountain ridges from OpenSimplex
         float ridge = RwgTerrain.mountainMask(terrainNoise, blockX, blockZ);
         if (ridge > 0.3f && detail > 0.2) {
