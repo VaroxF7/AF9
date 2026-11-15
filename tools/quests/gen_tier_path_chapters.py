@@ -103,6 +103,8 @@ T['hv'] = ('Path: HV', 'gtceu:hv_machine_hull', [
      ['AF9\'s own chips are printed like GT\'s; the ASIC is on the 200 nm phosphorus substrate, 8 dies a wafer.'], ['wafer']),
     ('ac', 'Air Conditioning', 'Cooling for the line', item('gtceu:hv_air_conditioning_hatch'),
      ['A hatch carries cooling units away from a print (MV 1, HV 2, EV 4, IV 8). Its tank is filled from a fluid input hatch switched to Auxiliary (screwdriver) and the refrigerant is used up while it cools: ammonia at MV, isobutane at HV and better ones above. See Etchants and Refrigerants.'], ['hull']),
+    ('board', 'The Plastic Circuit Board', 'Lapis and annealed bronze', item('gtceu:plastic_printed_circuit_board'),
+     ['GT\'s iron(III) chloride route of the plastic circuit board is replaced: the pack\'s counterpart of that etchant is Lapis Butene-II-Sulfonate (leach lapis, burn the sulfide, sulfonate butene: the Oil and Content chapters), and the foil is annealed bronze (bronze and nitrogen in the EBF) instead of copper. The redstone etchant route with copper foil stays: see Etchants and Refrigerants.'], ['hull']),
     ('regolith', 'Oil Regolith', 'Sand soaked in oil', item('af9:oil_regolith'),
      ['Overworld oil is gone. Oil Regolith, a falling sand-like rock in asteroid pockets, is centrifuged, treated with sulfuric acid and distilled. The Oil chapter has the whole chain.'], None),
     ('fuel_rod', 'Fission Fuel', 'The first rod', item('af9:fx_fuel_rod'),
@@ -198,6 +200,8 @@ T['uhv'] = ('Path: UHV', 'gtceu:uhv_machine_hull', [
      ['A 43 x 13 x 11 forge hall that forges strange matter and chromodynium plasma back into matter. It runs only while its magnetic field is held.'], None),
     ('hearth', 'The Sanguinite Hearth', '6,000 K', item('gtceu:sanguinite_hearth_furnace'),
      ['Melts the UHV superconductor and the hearth alloys. The pipe casing is rheniloy.'], None),
+    ('smps', 'Star Matter Plasma Steel', 'A steel only the forge makes', item('gtceu:star_matter_plasma_steel_plate'),
+     ['The Plasma Forge makes star matter plasma steel plasma, the plasma transformer turns it into plates. It is the structural metal of the XPS and NVM end of the ladder: it has no recipe that takes it yet, the XPS and NVM chapters will.'], ['dtpf']),
     ('triniar', 'The Space Alloys', 'Triniar and pulsium', item('gtceu:pulsium_ingot'),
      ['Triniar is hearth-melted, pulsium is forged in the Plasma Forge from stellarium. They go into the top elevator motors.'], ['dtpf']),
 ], 'wafer1')

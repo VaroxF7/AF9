@@ -166,6 +166,32 @@
 		}
 		{
 			description: [
+				"{af9.quest.path.hv.board.1}"
+			]
+			dependencies: ["616039532E6CBC08"]
+			icon: "gtceu:plastic_printed_circuit_board"
+			id: "668F49A7166ACE45"
+			rewards: [{
+				id: "4A257B0654FE3761"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.hv.board.subtitle}"
+			tasks: [
+				{
+					id: "0D6E3F06A5D844AB"
+					item: "gtceu:plastic_printed_circuit_board"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.hv.board.title}"
+			x: 18.0d
+			y: 0.0d
+		}
+		{
+			description: [
 				"{af9.quest.path.hv.regolith.1}"
 			]
 			dependencies: ["353ABAF2C5E2AE02"]
@@ -187,8 +213,8 @@
 				}
 			]
 			title: "{af9.quest.path.hv.regolith.title}"
-			x: 18.0d
-			y: 0.0d
+			x: 3.0d
+			y: 3.0d
 		}
 		{
 			description: [
@@ -213,7 +239,7 @@
 				}
 			]
 			title: "{af9.quest.path.hv.fuel_rod.title}"
-			x: 3.0d
+			x: 6.0d
 			y: 3.0d
 		}
 		{
@@ -239,7 +265,7 @@
 				}
 			]
 			title: "{af9.quest.path.hv.pgm.title}"
-			x: 6.0d
+			x: 9.0d
 			y: 3.0d
 		}
 	]

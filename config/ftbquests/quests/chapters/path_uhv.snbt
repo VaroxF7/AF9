@@ -140,6 +140,32 @@
 		}
 		{
 			description: [
+				"{af9.quest.path.uhv.smps.1}"
+			]
+			dependencies: ["6FE8AAAABE2CD9A2"]
+			icon: "gtceu:star_matter_plasma_steel_plate"
+			id: "467473A188EEA504"
+			rewards: [{
+				id: "43A9B27154BB30D9"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.5d
+			subtitle: "{af9.quest.path.uhv.smps.subtitle}"
+			tasks: [
+				{
+					id: "6E4886B47F082C49"
+					item: "gtceu:star_matter_plasma_steel_plate"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.path.uhv.smps.title}"
+			x: 15.0d
+			y: 0.0d
+		}
+		{
+			description: [
 				"{af9.quest.path.uhv.triniar.1}"
 			]
 			dependencies: ["6FE8AAAABE2CD9A2"]
@@ -161,7 +187,7 @@
 				}
 			]
 			title: "{af9.quest.path.uhv.triniar.title}"
-			x: 15.0d
+			x: 18.0d
 			y: 0.0d
 		}
 	]
