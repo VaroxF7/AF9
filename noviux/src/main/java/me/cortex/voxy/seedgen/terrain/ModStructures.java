@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 import me.cortex.voxy.seedgen.VoxySeedGen;
-import me.cortex.voxy.seedgen.sample.SeedColumnSampler;
+import me.cortex.voxy.seedgen.sample.ColumnSampler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -245,7 +245,7 @@ public final class ModStructures {
          this.sets = sets;
       }
 
-      void collect(SeedColumnSampler sampler, int originX, int originZ, int widthInBlocks, List<ModStructures.Placement> out) {
+      void collect(ColumnSampler sampler, int originX, int originZ, int widthInBlocks, List<ModStructures.Placement> out) {
          for(ModStructures.Set set : this.sets) {
             int reach = set.reach;
             int minChunkX = originX - reach >> 4;
@@ -283,7 +283,7 @@ public final class ModStructures {
 
       }
 
-      private void consider(SeedColumnSampler sampler, ModStructures.Set set, int chunkX, int chunkZ, int originX, int originZ, int widthInBlocks, List<ModStructures.Placement> out) {
+      private void consider(ColumnSampler sampler, ModStructures.Set set, int chunkX, int chunkZ, int originX, int originZ, int widthInBlocks, List<ModStructures.Placement> out) {
          if (out.size() < 8192) {
             long key = key(set.index, chunkX, chunkZ);
             ModStructures.Placement[] placements = (ModStructures.Placement[])this.solved.get(key);
@@ -329,7 +329,7 @@ public final class ModStructures {
          return (long)set << 56 | ((long)chunkX & 268435455L) << 28 | (long)chunkZ & 268435455L;
       }
 
-      private ModStructures.Placement[] solve(SeedColumnSampler sampler, ModStructures.Set set, ChunkPos chunk) {
+      private ModStructures.Placement[] solve(ColumnSampler sampler, ModStructures.Set set, ChunkPos chunk) {
          StructurePlacement placement = ((StructureSet)set.holder.value()).placement();
 
          try {
@@ -420,7 +420,7 @@ public final class ModStructures {
          return start.isValid() ? start : null;
       }
 
-      private ModStructures.Placement drawn(SeedColumnSampler sampler, StructurePiece piece) {
+      private ModStructures.Placement drawn(ColumnSampler sampler, StructurePiece piece) {
          if (piece instanceof PoolElementStructurePiece pool) {
             StructurePoolElement poolElement = pool.getElement();
             if (poolElement instanceof SinglePoolElement single) {
@@ -438,7 +438,7 @@ public final class ModStructures {
          return this.built(sampler, piece);
       }
 
-      private ModStructures.Placement built(SeedColumnSampler sampler, StructurePiece piece) {
+      private ModStructures.Placement built(ColumnSampler sampler, StructurePiece piece) {
          BoundingBox box = piece.getBoundingBox();
          ChunkPos chunk = new ChunkPos(box.minX() >> 4, box.minZ() >> 4);
          BlockPos corner = new BlockPos(box.minX(), box.minY(), box.minZ());

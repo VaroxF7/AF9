@@ -1,6 +1,8 @@
 package me.cortex.voxy.seedgen.terrain;
 
 import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.sample.ColumnSampler;
+import me.cortex.voxy.seedgen.sample.SampleQuality;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
@@ -22,9 +24,9 @@ import rwg2.worldgen.RwgTerrain;
 /**
  * SeedGen terrain for worlds made by rwg2 (our Realistic World Gen 2 port): the height, biome, surface and water of every column are computed by calling
  * rwg2's own code (RwgTerrain.computeHeight, RwgBiomeSource, the same surface rules as RwgChunkGenerator.buildSurface) from the seed, on the client, without a server.
- * Only loaded when the rwg2 mod is present (it is a compile time dependency only). Trees, caves and structures are not drawn.
+ * Only loaded when the rwg2 mod is present (it is a compile time dependency only). Draws terrain, trees, foliage, and structures across LODs.
  */
-public final class Rwg2Terrain implements TileGenerator {
+public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
     private static final BlockState DEEPSLATE = Blocks.DEEPSLATE.defaultBlockState();
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
@@ -53,8 +55,11 @@ public final class Rwg2Terrain implements TileGenerator {
     private final int seaLevel;
     private final ThreadLocal<ColumnSpans> columns;
     private final ThreadLocal<TreeCover.Canopy> canopies = ThreadLocal.withInitial(TreeCover.Canopy::new);
+    private final StructureCover.Sites structureSites = new StructureCover.Sites();
+    private final ThreadLocal<StructureCover> structureCovers;
+    private final ThreadLocal<int[]> structureBases = ThreadLocal.withInitial(() -> new int[1]);
 
-    private Rwg2Terrain(long seed, RwgBiomeSource biomes, int minY, int height, int seaLevel) {
+    private Rwg2Terrain(long seed, RwgBiomeSource biomes, int minY, int height, int seaLevel, ModStructures.World modStructures) {
         this.seed = seed;
         this.biomes = biomes;
         this.minY = minY;
@@ -63,18 +68,30 @@ public final class Rwg2Terrain implements TileGenerator {
         int worldHeight = height;
         this.columns = ThreadLocal.withInitial(() -> new ColumnSpans(0, 15, worldHeight));
         this.scratch = ThreadLocal.withInitial(() -> new BlockState[worldHeight]);
+        this.structureCovers = ThreadLocal.withInitial(() -> new StructureCover(this, seed, minY, seaLevel, this.structureSites, modStructures));
     }
 
     /** @param continental the biome source's own flag from level.dat (default true) */
-    public static Rwg2Terrain create(long seed, boolean continental, RegistryAccess access, Holder<NoiseGeneratorSettings> settings, int minY, int height, int seaLevel) {
+    public static Rwg2Terrain create(long seed, boolean continental, RegistryAccess access, Holder<NoiseGeneratorSettings> settings, int minY, int height, int seaLevel, WorldBasis basis) {
         HolderLookup.RegistryLookup<Biome> lookup = access.lookupOrThrow(Registries.BIOME);
         RwgBiomeSource source = new RwgBiomeSource(lookup, continental);
         source.initForSeed(seed);
         //trees: SeedGen reads every biome's own tree definitions (BiomeTrees) and places them like the other SeedGen terrains; a plain noise generator over rwg2's biome source stands in for the ChunkGenerator it asks about (no level, nothing server side)
         ChunkGenerator standIn = new NoiseBasedChunkGenerator(source, settings);
         BiomeTrees.read(access, source.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
+        ModStructures.World modStructures = basis == null ? null : ModStructures.read(basis, standIn);
         VoxySeedGen.LOGGER.info("Voxy SeedGen: rwg2 terrain from seed {} (continental {}, y {}..{}, sea level {})", seed, continental, minY, minY + height, seaLevel);
-        return new Rwg2Terrain(seed, source, minY, height, seaLevel);
+        return new Rwg2Terrain(seed, source, minY, height, seaLevel, modStructures);
+    }
+
+    @Override
+    public int surfaceHeight(int x, int z, SampleQuality quality, int stride) {
+        return this.rawHeight(this.biomes.getTerrainNoise(), this.biomes.getContinents(), x, z);
+    }
+
+    @Override
+    public Holder<Biome> biome(int x, int y, int z) {
+        return this.biomes.getBiomeAtBlock(x, z);
     }
 
     public long seed() { return this.seed; }
@@ -86,13 +103,20 @@ public final class Rwg2Terrain implements TileGenerator {
             throw new IllegalArgumentException("A tile must cover whole chunks, not " + width + " blocks from " + originX + ", " + originZ);
         }
         ColumnSpans column = this.columns.get();
+        StructureCover structures = this.structureCovers.get();
+        int[] structureBase = this.structureBases.get();
+        if (settings.structures() && stride <= 8) {
+            structures.beginSection(originX, originZ, width, true);
+        } else {
+            structures.clear();
+        }
         if (stride > 16) {
             for (int x = 0; x < width; x += stride) {
                 for (int z = 0; z < width; z += stride) {
                     int worldX = originX + x;
                     int worldZ = originZ + z;
                     column.clear();
-                    this.build(column, worldX, worldZ, stride, settings);
+                    this.build(column, worldX, worldZ, stride, settings, structures, structureBase);
                     sink.column(worldX, worldZ, stride, column);
                 }
             }
@@ -108,7 +132,7 @@ public final class Rwg2Terrain implements TileGenerator {
                             int worldX = (chunkX << 4) + x;
                             int worldZ = (chunkZ << 4) + z;
                             column.clear();
-                            this.build(column, worldX, worldZ, stride, settings);
+                            this.build(column, worldX, worldZ, stride, settings, structures, structureBase);
                             sink.column(worldX, worldZ, stride, column);
                         }
                     }
@@ -121,14 +145,14 @@ public final class Rwg2Terrain implements TileGenerator {
 
     // -------------------------------------------------------------- column
 
-    private static final TreeCover.Rule FALLBACK_SPRUCE = TreeCover.Rule.single(11.0, TreeSpecies.SPRUCE);
-    private static final TreeCover.Rule FALLBACK_TAIGA_SPARSE = TreeCover.Rule.single(4.5, TreeSpecies.SPRUCE);
-    private static final TreeCover.Rule FALLBACK_OAK = TreeCover.Rule.single(9.5, TreeSpecies.OAK);
-    private static final TreeCover.Rule FALLBACK_DARK_OAK = TreeCover.Rule.single(12.0, TreeSpecies.DARK_OAK);
-    private static final TreeCover.Rule FALLBACK_BIRCH = TreeCover.Rule.single(9.5, TreeSpecies.BIRCH);
-    private static final TreeCover.Rule FALLBACK_ACACIA = TreeCover.Rule.single(3.0, TreeSpecies.ACACIA);
-    private static final TreeCover.Rule FALLBACK_JUNGLE = TreeCover.Rule.single(12.0, TreeSpecies.MEGA_JUNGLE);
-    private static final TreeCover.Rule FALLBACK_PLAINS = TreeCover.Rule.single(1.8, TreeSpecies.OAK);
+    private static final TreeCover.Rule FALLBACK_SPRUCE = TreeCover.Rule.single(3.2, TreeSpecies.SPRUCE);
+    private static final TreeCover.Rule FALLBACK_TAIGA_SPARSE = TreeCover.Rule.single(1.2, TreeSpecies.SPRUCE);
+    private static final TreeCover.Rule FALLBACK_OAK = TreeCover.Rule.single(2.8, TreeSpecies.OAK);
+    private static final TreeCover.Rule FALLBACK_DARK_OAK = TreeCover.Rule.single(4.0, TreeSpecies.DARK_OAK);
+    private static final TreeCover.Rule FALLBACK_BIRCH = TreeCover.Rule.single(2.8, TreeSpecies.BIRCH);
+    private static final TreeCover.Rule FALLBACK_ACACIA = TreeCover.Rule.single(0.9, TreeSpecies.ACACIA);
+    private static final TreeCover.Rule FALLBACK_JUNGLE = TreeCover.Rule.single(4.5, TreeSpecies.MEGA_JUNGLE);
+    private static final TreeCover.Rule FALLBACK_PLAINS = TreeCover.Rule.single(0.25, TreeSpecies.OAK);
 
     private int rawHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz) {
         return RwgTerrain.computeHeight(
@@ -171,7 +195,7 @@ public final class Rwg2Terrain implements TileGenerator {
     /** the block states of one column bottom to top, indexed by y - minY (heights are relative like in every other SeedGen column builder) */
     private ThreadLocal<BlockState[]> scratch;
 
-    private void build(ColumnSpans column, int wx, int wz, int stride, TerrainSettings settings) {
+    private void build(ColumnSpans column, int wx, int wz, int stride, TerrainSettings settings, StructureCover structures, int[] structureBase) {
         ContinentalNoise continents = this.biomes.getContinents();
         NoiseGenerator noise = this.biomes.getTerrainNoise();
         int sea = this.seaLevel;
@@ -322,9 +346,31 @@ public final class Rwg2Terrain implements TileGenerator {
                 }
             }
         }
+        TreeTemplate.Column standing = structures.isEmpty() ? null : structures.coverAt(wx, wz, surfaceY - minY, structureBase);
+        if (standing != null) {
+            top = this.addStructure(column, standing, structureBase[0], top, height, biome);
+        }
         if (top < height) {
             column.add(top, height, AIR, biome, 0, 15);
         }
+    }
+
+    private int addStructure(ColumnSpans column, TreeTemplate.Column standing, int base, int top, int worldHeight, Holder<Biome> biome) {
+        int cursor = top;
+        for (TreeTemplate.Span span : standing.spans()) {
+            int bottom = base + span.bottom();
+            int spanTop = Math.min(worldHeight - 1, base + span.top());
+            if (spanTop > cursor) {
+                if (bottom > cursor) {
+                    column.add(cursor, bottom, AIR, biome, 0, 15);
+                    cursor = bottom;
+                }
+                BlockState state = span.state();
+                column.add(cursor, spanTop, state, biome, state.getLightEmission(), 15);
+                cursor = spanTop;
+            }
+        }
+        return cursor;
     }
 
     private static boolean isTreeGround(BlockState state) {

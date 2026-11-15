@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntSupplier;
+import me.cortex.voxy.seedgen.sample.ColumnSampler;
 import me.cortex.voxy.seedgen.sample.SampleQuality;
-import me.cortex.voxy.seedgen.sample.SeedColumnSampler;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,7 +17,7 @@ public final class StructureCover {
    public static final int NO_GROUND = Integer.MIN_VALUE;
    private static final int MAX_SITES = 16;
    private static final StructureCover.Placement[] NOTHING = new StructureCover.Placement[0];
-   private final SeedColumnSampler sampler;
+   private final ColumnSampler sampler;
    private final long seed;
    private final int minY;
    private final int seaLevel;
@@ -45,7 +45,7 @@ public final class StructureCover {
    private int gridDepth;
    private final List<IntArrayList> cells = new ArrayList();
 
-   public StructureCover(SeedColumnSampler sampler, long seed, int minY, int seaLevel, StructureCover.Sites sites, ModStructures.World mods) {
+   public StructureCover(ColumnSampler sampler, long seed, int minY, int seaLevel, StructureCover.Sites sites, ModStructures.World mods) {
       this.sampler = sampler;
       this.seed = seed;
       this.minY = minY;

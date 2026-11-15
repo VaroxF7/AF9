@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.sample.SampleQuality;
-import me.cortex.voxy.seedgen.sample.SeedColumnSampler;
+import me.cortex.voxy.seedgen.sample.ColumnSampler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
@@ -25,7 +25,7 @@ public final class PaintedChunks {
    private PaintedChunks() {
    }
 
-   static TreeGrower.Terrain terrain(SeedColumnSampler sampler, int seaLevel) {
+   static TreeGrower.Terrain terrain(ColumnSampler sampler, int seaLevel) {
       return new PaintedChunks.Terrain(sampler, seaLevel, false);
    }
 
@@ -48,12 +48,12 @@ public final class PaintedChunks {
       private static final BlockState STONE = Blocks.STONE.defaultBlockState();
       private static final BlockState WATER = Blocks.WATER.defaultBlockState();
       private static final BlockState AIR = Blocks.AIR.defaultBlockState();
-      private final SeedColumnSampler sampler;
+      private final ColumnSampler sampler;
       private final int seaLevel;
       private final boolean floating;
       private final Long2IntOpenHashMap heights = new Long2IntOpenHashMap();
 
-      Terrain(SeedColumnSampler sampler, int seaLevel, boolean floating) {
+      Terrain(ColumnSampler sampler, int seaLevel, boolean floating) {
          this.sampler = sampler;
          this.seaLevel = seaLevel;
          this.floating = floating;
@@ -121,7 +121,7 @@ public final class PaintedChunks {
          this.seed = seed;
       }
 
-      TreeTemplate at(SeedColumnSampler sampler, int chunkX, int chunkZ) {
+      TreeTemplate at(ColumnSampler sampler, int chunkX, int chunkZ) {
          long key = (long)chunkX << 32 | (long)chunkZ & 4294967295L;
          Optional<TreeTemplate> known = (Optional)this.painted.get(key);
          if (known != null) {
@@ -154,7 +154,7 @@ public final class PaintedChunks {
          }
       }
 
-      private Holder<Biome> middleBiome(SeedColumnSampler sampler, int chunkX, int chunkZ) {
+      private Holder<Biome> middleBiome(ColumnSampler sampler, int chunkX, int chunkZ) {
          int middleX = (chunkX << 4) + 8;
          int middleZ = (chunkZ << 4) + 8;
          int middleY = this.floating ? Math.max(sampler.floatingSurfaceHeight(middleX, middleZ), this.minY) : Math.max(sampler.surfaceHeight(middleX, middleZ, SampleQuality.STANDARD, 1), this.seaLevel);
@@ -188,7 +188,7 @@ public final class PaintedChunks {
          this.painted.put(key, known);
       }
 
-      private TreeTemplate paint(SeedColumnSampler sampler, List<Holder<PlacedFeature>> features, int chunkX, int chunkZ) {
+      private TreeTemplate paint(ColumnSampler sampler, List<Holder<PlacedFeature>> features, int chunkX, int chunkZ) {
          TreeGrower.Grown grown = TreeGrower.paint(features, new PaintedChunks.Terrain(sampler, this.seaLevel, this.floating), this.world, (posx) -> sampler.biome(posx.getX(), posx.getY(), posx.getZ()), this.seed, chunkX, chunkZ);
          if (grown.isEmpty()) {
             return PaintedChunks.NOTHING;
