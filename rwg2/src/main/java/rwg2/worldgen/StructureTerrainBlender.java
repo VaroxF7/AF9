@@ -340,6 +340,57 @@ public final class StructureTerrainBlender {
         return true;
     }
 
+    /**
+     * Checks that an entire structure footprint (such as a Woodland Mansion, which builds its own
+     * cobblestone foundation down to solid blocks) sits above {@code seaLevel} with total terrain
+     * relief at most {@code maxRelief} blocks, preventing giant cliff/river-spanning walls.
+     */
+    public static boolean isFootprintFlatDryGround(
+            int minX,
+            int maxX,
+            int minZ,
+            int maxZ,
+            IntBinaryOperator heightSampler,
+            int seaLevel,
+            int step,
+            int maxRelief) {
+        if (maxX < minX || maxZ < minZ || step <= 0) {
+            return false;
+        }
+        int minH = Integer.MAX_VALUE;
+        int maxH = Integer.MIN_VALUE;
+        for (int x = minX; x <= maxX; x += step) {
+            for (int z = minZ; z <= maxZ; z += step) {
+                int h = heightSampler.applyAsInt(x, z);
+                if (h < seaLevel + 1) {
+                    return false;
+                }
+                if (h < minH) minH = h;
+                if (h > maxH) maxH = h;
+                if (maxH - minH > maxRelief) {
+                    return false;
+                }
+            }
+            int edgeH = heightSampler.applyAsInt(x, maxZ);
+            if (edgeH < seaLevel + 1) return false;
+            if (edgeH < minH) minH = edgeH;
+            if (edgeH > maxH) maxH = edgeH;
+            if (maxH - minH > maxRelief) return false;
+        }
+        for (int z = minZ; z <= maxZ; z += step) {
+            int edgeH = heightSampler.applyAsInt(maxX, z);
+            if (edgeH < seaLevel + 1) return false;
+            if (edgeH < minH) minH = edgeH;
+            if (edgeH > maxH) maxH = edgeH;
+            if (maxH - minH > maxRelief) return false;
+        }
+        int cornerH = heightSampler.applyAsInt(maxX, maxZ);
+        if (cornerH < seaLevel + 1) return false;
+        if (cornerH < minH) minH = cornerH;
+        if (cornerH > maxH) maxH = cornerH;
+        return maxH - minH <= maxRelief;
+    }
+
     private static AdjustmentMode toMode(TerrainAdjustment adj) {
         if (adj == null) {
             return AdjustmentMode.NONE;

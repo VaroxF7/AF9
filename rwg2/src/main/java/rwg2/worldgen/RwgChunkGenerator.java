@@ -36,6 +36,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -538,6 +539,9 @@ public class RwgChunkGenerator extends ChunkGenerator {
                     && (id.getPath().equals("pillager_outpost")
                     || id.getPath().contains("pillager_outpost")
                     || id.getPath().endsWith("_outpost"));
+            boolean isMansion = id != null
+                    && (id.getPath().equals("mansion")
+                    || id.getPath().contains("mansion"));
 
             if (isMineshaft && !Rwg2Config.generateMineshafts) {
                 chunk.setStartForStructure(structure, StructureStart.INVALID_START);
@@ -552,6 +556,10 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 if (!isSuitableGroundForOutpost(centerX, centerZ, seaLevel)
                         || !StructureTerrainBlender.areOutpostPiecesGrounded(
                                 start, (x, z) -> computeHeight(x, z, seaLevel), seaLevel)) {
+                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                }
+            } else if (isMansion) {
+                if (!isSuitableGroundForMansion(start, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
                 }
             }
@@ -570,6 +578,33 @@ public class RwgChunkGenerator extends ChunkGenerator {
             return baseH;
         }
         return StructureTerrainBlender.blendColumn(wx, wz, baseH, minY, maxY, structureRegions).surfaceY();
+    }
+
+    private boolean isSuitableGroundForMansion(StructureStart start, int seaLevel) {
+        BoundingBox box = start.getBoundingBox();
+        int minX = box.minX() - 8;
+        int maxX = box.maxX() + 8;
+        int minZ = box.minZ() - 8;
+        int maxZ = box.maxZ() + 8;
+
+        ContinentalNoise continents = rwgBiomeSource.getContinents();
+        if (continents != null) {
+            for (int x = minX; x <= maxX; x += 16) {
+                for (int z = minZ; z <= maxZ; z += 16) {
+                    float coastDist = continents.getValue(
+                            x + Rwg2Config.landmassOffsetX,
+                            z + Rwg2Config.landmassOffsetZ);
+                    if (coastDist < 32.0f) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return StructureTerrainBlender.isFootprintFlatDryGround(
+                minX, maxX, minZ, maxZ,
+                (x, z) -> computeHeight(x, z, seaLevel),
+                seaLevel, 8, 12);
     }
 
     private boolean isSuitableGroundForOutpost(int centerX, int centerZ, int seaLevel) {

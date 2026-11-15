@@ -119,4 +119,18 @@ class StructureTerrainBlenderTest {
         IntBinaryOperator sheerCliff = (x, z) -> x <= 5 ? 74 : 58;
         assertFalse(StructureTerrainBlender.arePieceBoundsGrounded(validOutpost, sheerCliff, 62));
     }
+
+    @Test
+    void mansionFootprintCheckRejectsRiversAndSteepCliffs() {
+        IntBinaryOperator gentleForest = (x, z) -> 70 + (Math.abs(x) + Math.abs(z)) / 18;
+        assertTrue(StructureTerrainBlender.isFootprintFlatDryGround(-32, 32, -32, 32, gentleForest, 62, 8, 12));
+
+        // Narrow river channel cutting across one side of a 64x64 mansion footprint
+        IntBinaryOperator riverGorge = (x, z) -> (x >= 10 && x <= 22) ? 58 : 74;
+        assertFalse(StructureTerrainBlender.isFootprintFlatDryGround(-32, 32, -32, 32, riverGorge, 62, 8, 12));
+
+        // Steep 24-block drop on dry hillside (would create a massive cobblestone wall)
+        IntBinaryOperator steepSlope = (x, z) -> x < 0 ? 96 : 72;
+        assertFalse(StructureTerrainBlender.isFootprintFlatDryGround(-32, 32, -32, 32, steepSlope, 62, 8, 12));
+    }
 }
