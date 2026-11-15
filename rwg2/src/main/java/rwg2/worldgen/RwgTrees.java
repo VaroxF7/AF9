@@ -3,6 +3,7 @@ package rwg2.worldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -73,10 +74,10 @@ public final class RwgTrees {
 
         float grove = noise.noise2(centerX / 135.0f + 51.0f, centerZ / 135.0f - 87.0f);
         float cluster = noise.noise2(centerX / 30.0f - 13.0f, centerZ / 30.0f + 41.0f);
-        float clearing = smooth(-0.30f, 0.45f, grove * 0.65f + cluster * 0.35f);
-        float effectiveDensity = baseDensity * (0.25f + 1.15f * clearing);
+        float clearing = smooth(-0.15f, 0.55f, grove * 0.65f + cluster * 0.35f);
+        float effectiveDensity = baseDensity * (0.15f + 0.75f * clearing);
 
-        int attempts = Math.round(2.0f + effectiveDensity * 14.0f);
+        int attempts = Math.round(1.0f + effectiveDensity * 6.0f);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int i = 0; i < attempts; i++) {
@@ -105,6 +106,11 @@ public final class RwgTrees {
             pos.set(tx, ty - 1, tz);
             BlockState ground = level.getBlockState(pos);
             if (!isTreeGround(ground)) {
+                continue;
+            }
+
+            // Guarantee traversable spacing between trunks (3-4 blocks clearance)
+            if (hasNearbyTrunk(level, chunkPos, tx, ty, tz, 3, pos)) {
                 continue;
             }
 
@@ -217,6 +223,24 @@ public final class RwgTrees {
         );
     }
 
+    private static boolean hasNearbyTrunk(
+            WorldGenLevel level, ChunkPos center, int tx, int ty, int tz, int radius, BlockPos.MutableBlockPos pos
+    ) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius + 1) continue;
+                if (!inRegion(center, tx + dx, tz + dz)) continue;
+                for (int dy = 0; dy <= 3; dy++) {
+                    pos.set(tx + dx, ty + dy, tz + dz);
+                    if (level.getBlockState(pos).is(BlockTags.LOGS)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean isTreeGround(BlockState state) {
         return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT)
                 || state.is(Blocks.PODZOL) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.MOSS_BLOCK)
@@ -296,7 +320,7 @@ public final class RwgTrees {
             setLog(level, center, x, y + dy, z, log, pos);
         }
 
-        int crownStart = 3 + rand.nextInt(2);
+        int crownStart = 4 + rand.nextInt(3);
         int maxR = 3 + (height > 18 ? 1 : 0);
         for (int dy = crownStart; dy <= height + 2; dy++) {
             float t = (float) (dy - crownStart) / Math.max(1, (height + 2 - crownStart));
