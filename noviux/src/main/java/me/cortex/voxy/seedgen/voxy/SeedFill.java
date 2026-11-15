@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -20,6 +21,7 @@ import me.cortex.voxy.seedgen.SeedSource;
 import me.cortex.voxy.seedgen.config.VoxySeedGenConfig;
 import me.cortex.voxy.seedgen.net.SeedSharing;
 import me.cortex.voxy.seedgen.sample.BenchProfile;
+import me.cortex.voxy.seedgen.terrain.RealChunkPipeline;
 import me.cortex.voxy.seedgen.terrain.SeedTerrain;
 import me.cortex.voxy.seedgen.terrain.TerrainSettings;
 import me.cortex.voxy.seedgen.terrain.TileGenerator;
@@ -29,6 +31,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -82,6 +85,8 @@ public final class SeedFill {
    private int fpsWorst;
    private long seed;
    private int saidRadius = -1;
+   private volatile ServerLevel realServerLevel;
+   private volatile RealChunkPipeline realPipeline;
 
    private SeedFill(Minecraft client, VoxyInstance voxy, WorldIdentifier world, ResourceKey<Level> dimension, int centerChunkX, int centerChunkZ, int radius, int viewDistance, int threads, VoxySeedGenConfig config) {
       this.client = client;
@@ -99,7 +104,8 @@ public final class SeedFill {
       this.detailByDistance = config.detailByDistance;
       this.continuous = config.continuous;
       this.debug = config.debug;
-      this.progress = FillProgress.resume(new FillProgress.Key(String.valueOf(world), dimension.location().toString(), String.valueOf(this.settings), this.detailByDistance, this.continuous, this.continuous ? 0 : centerChunkX, this.continuous ? 0 : centerChunkZ));
+      String settingsKey = SeedSource.canRunRealChunks(dimension) ? (this.settings + "|real-v1") : String.valueOf(this.settings);
+      this.progress = FillProgress.resume(new FillProgress.Key(String.valueOf(world), dimension.location().toString(), settingsKey, this.detailByDistance, this.continuous, this.continuous ? 0 : centerChunkX, this.continuous ? 0 : centerChunkZ));
       this.written = this.progress.written;
       this.sweptCircle = this.progress.swept >= radius;
    }
@@ -111,7 +117,8 @@ public final class SeedFill {
    public static Component start(int radius, int threads, boolean announce) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null && client.player != null) {
-         String altered = SeedSource.usesRwg2(client.level) ? null : alteringMods();
+         boolean realChunks = SeedSource.canRunRealChunks(client.level.dimension());
+         String altered = (realChunks || SeedSource.usesRwg2(client.level)) ? null : alteringMods();
          if (altered != null && !VoxySeedGenConfig.get().allowAlteredWorldgen) {
             return error("This pack changes world generation in code (" + altered + "), which SeedGen cannot reproduce from the seed (it would build wrong heights and biomes and overwrite real LODs). Not started. To run it anyway: /voxy seedgen allowmods");
          }
@@ -252,12 +259,17 @@ public final class SeedFill {
 
       try {
          try {
-            //client side only: the seed and generator type come from level.dat (or a typed seed), the worldgen data from the client's own resource packs; nothing is asked of a server
+            ServerLevel sl = SeedSource.serverLevelFor(this.dimension);
             TileGenerator terrain = SeedSource.terrainFor(this.dimension);
 
             if (terrain == null) {
                this.tell(error("Can't build " + String.valueOf(this.dimension.location()) + " from its seed." + (SeedSource.lastError != null ? " (" + SeedSource.lastError + ")" : "")));
                return;
+            }
+
+            if (sl != null) {
+               this.realServerLevel = sl;
+               this.realPipeline = new RealChunkPipeline(sl, this.threads, () -> this.stopRequested);
             }
 
             engine = this.voxy.getOrCreate(this.world, true);
@@ -270,8 +282,11 @@ public final class SeedFill {
             long[] tiles = this.sweptCircle ? NO_TILES : this.tileOrder();
             this.plannedTiles = tiles.length;
             this.startedAt = System.nanoTime();
-            this.seed = terrain.seed();
-            VoxySeedGen.LOGGER.info("Voxy SeedGen fill started in {} of seed {}: radius {} {} chunk {}, {}, {} tiles, {} threads, view distance {} left to real chunks, full detail within {}, {}", new Object[]{this.dimension.location(), this.seed, this.radius, this.continuous ? "kept up around you, from" : "around", this.centerChunkX, this.centerChunkZ, tiles.length, this.threads, this.viewDistance, this.detailByDistance ? "Voxy's levels (block detail to " + Math.round(LodLevels.reachOf(0)) + " blocks)" : "block detail everywhere", this.settings});
+            this.seed = sl != null ? sl.getSeed() : terrain.seed();
+            String modeDesc = this.realPipeline != null
+                    ? "real 1:1 chunks at block detail everywhere"
+                    : (this.detailByDistance ? "Voxy's levels (block detail to " + Math.round(LodLevels.reachOf(0)) + " blocks)" : "block detail everywhere");
+            VoxySeedGen.LOGGER.info("Voxy SeedGen fill started in {} of seed {}: radius {} {} chunk {}, {}, {} tiles, {} threads, view distance {} left to real chunks, full detail within {}, {}", new Object[]{this.dimension.location(), this.seed, this.radius, this.continuous ? "kept up around you, from" : "around", this.centerChunkX, this.centerChunkZ, tiles.length, this.threads, this.viewDistance, modeDesc, this.settings});
             if (this.sweptCircle) {
                VoxySeedGen.LOGGER.info("Voxy SeedGen is taking up what was already filled in {}: its circle was walked to {} chunks, so this goes straight to keeping up", this.dimension.location(), this.progress.swept);
             }
@@ -310,6 +325,15 @@ public final class SeedFill {
          }
 
       } finally {
+         if (this.realPipeline != null) {
+            try {
+               this.realPipeline.close();
+            } catch (Throwable ignored) {
+            }
+            this.realPipeline = null;
+         }
+         this.realServerLevel = null;
+
          if (engine != null) {
             engine.releaseRef();
          }
@@ -378,8 +402,14 @@ public final class SeedFill {
    }
 
    private void work(TileGenerator terrain, WorldEngine engine, long[] tiles, AtomicInteger next, int batch, boolean refining) {
-      VoxyChunkWriter writer = new VoxyChunkWriter(engine, terrain.minY(), terrain.maxY(), this::waitForVoxy, this.stats);
-      LadderWriter ladder = new LadderWriter(engine, terrain.minY(), terrain.maxY(), this.stats, true, this::waitForVoxy);
+      RealChunkPipeline pipeline = this.realPipeline;
+      ServerLevel serverLevel = this.realServerLevel;
+      boolean useReal = pipeline != null && serverLevel != null;
+
+      VoxyChunkWriter writer = useReal ? null : new VoxyChunkWriter(engine, terrain.minY(), terrain.maxY(), this::waitForVoxy, this.stats);
+      LadderWriter ladder = useReal ? null : new LadderWriter(engine, terrain.minY(), terrain.maxY(), this.stats, true, this::waitForVoxy);
+      int checkMinY = useReal ? serverLevel.getMinBuildHeight() : terrain.minY();
+      int checkMaxY = useReal ? serverLevel.getMaxBuildHeight() - 1 : terrain.maxY();
 
       try {
          int from;
@@ -393,9 +423,9 @@ public final class SeedFill {
                   int tileZ = (int)tile;
                   int chunkX = tileX * 8;
                   int chunkZ = tileZ * 8;
-                  int finest = this.detailByDistance ? this.finestLevelFor(chunkX, chunkZ) : 0;
+                  int finest = useReal ? 0 : (this.detailByDistance ? this.finestLevelFor(chunkX, chunkZ) : 0);
                   Integer wanted = (Integer)this.demanded.get(tile);
-                  if (wanted != null) {
+                  if (!useReal && wanted != null) {
                      finest = Math.min(finest, wanted);
                   }
 
@@ -405,12 +435,17 @@ public final class SeedFill {
                   } else {
                      long tileStartedAt = System.nanoTime();
                      long inView = this.chunksInView(chunkX, chunkZ);
-                     long skipped = ExistingChunks.find(engine, tileX, tileZ, terrain.minY(), terrain.maxY(), inView);
+                     long skipped = ExistingChunks.find(engine, tileX, tileZ, checkMinY, checkMaxY, inView);
                      this.stats.chunksSkipped.add((long)Long.bitCount(inView));
                      this.stats.chunksKept.add((long)Long.bitCount(skipped & ~inView));
                      int built = 64 - Long.bitCount(skipped);
-                     if (built > 0 && !this.writeTile(terrain, tileX, tileZ, skipped, built, finest, coarsest, writer, ladder)) {
-                        this.stats.voidTiles.increment();
+                     if (built > 0) {
+                        boolean wrote = useReal
+                                ? RealChunkVoxelizer.writeTile(pipeline, serverLevel, engine, this.stats, this::waitForVoxy, tileX, tileZ, skipped)
+                                : this.writeTile(terrain, tileX, tileZ, skipped, built, finest, coarsest, writer, ladder);
+                        if (!wrote) {
+                           this.stats.voidTiles.increment();
+                        }
                      }
 
                      if (built > 0) {
@@ -435,8 +470,12 @@ public final class SeedFill {
                   }
                }
 
-               ladder.endPass();
+               if (ladder != null) {
+                  ladder.endPass();
+               }
             }
+         } catch (CancellationException ignored) {
+            // Normal exit when stopRequested is set during world closing or /voxy seedgen stop.
          } catch (Throwable var34) {
             if (this.failure == null) {
                this.failure = var34;
@@ -446,7 +485,9 @@ public final class SeedFill {
             VoxySeedGen.LOGGER.error("Voxy SeedGen fill worker failed", var34);
          }
       } finally {
-         ladder.endPass();
+         if (ladder != null) {
+            ladder.endPass();
+         }
          if (THREAD_TIMES.isCurrentThreadCpuTimeSupported()) {
             this.stats.cpuNanos.add(THREAD_TIMES.getCurrentThreadCpuTime());
          }
