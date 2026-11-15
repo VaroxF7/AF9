@@ -29,8 +29,11 @@ Crafting: each hatch has its assembler recipe with 144 mB soldering alloy (200 t
 1,000 mB of the tier's refrigerant in the fluid slot instead: MV ammonia (R-717), HV isobutane (R-600a, the oil chain's alkylation cut),
 EV R-22, IV R-134a. The hatch item is the same either way.
 
-In the machine the hatch is a fluid hatch for refrigerants (tank 500 mB x 2^tier: MV 2,000 ... IV 16,000; pipes, buckets and its
-screen fill it). While a print is cooled it uses up **2 mB per cooling unit and second**. A hatch is worth its tier's cooling units
+In the machine the hatch holds a refrigerant tank (500 mB x 2^tier: MV 2,000 ... IV 16,000) that **nothing fills directly** (no pipe, no
+bucket, its screen only shows it). The machine tops it up from the **fluid input hatches of its structure that are in Auxiliary mode**:
+put a fluid input hatch in the Line or Scanner, right-click it with a screwdriver (Primary <-> Auxiliary, a message says which), and feed
+that hatch the refrigerant with a pipe or a bucket. An Auxiliary fluid hatch feeds no recipe; the machine moves refrigerant from it to the
+hatches every half second, working or not, so the tanks are full when a print starts. While a print is cooled it uses up **2 mB per cooling unit and second**. A hatch is worth its tier's cooling units
 (MV 1, HV 2, EV 4, IV 8) times the refrigerant's factor, rounded:
 
 | refrigerant | factor | MV | HV | EV | IV |

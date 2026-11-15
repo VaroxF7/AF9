@@ -6,12 +6,19 @@ import com.af9.core.thermal.IHeatEmitter;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.gui.GuiTextures;
+import com.gregtechceu.gtceu.api.gui.widget.TankWidget;
+import com.gregtechceu.gtceu.api.machine.feature.IAuxiliaryFluidPart;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
 
+import com.lowdragmc.lowdraglib.gui.widget.ImageWidget;
+import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
+import com.lowdragmc.lowdraglib.gui.widget.Widget;
+import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
 
 import net.minecraft.core.BlockPos;
@@ -29,8 +36,9 @@ import org.jetbrains.annotations.Nullable;
  * print runs ({@link #drawFor}), and every cooling unit it removes leaves the room again as warm air from its front
  * ({@link IHeatEmitter}: the hook for the Temperature Update).
  *
- * <p><b>The cooling loop.</b> The hatch is a fluid hatch for a {@link Refrigerant}: pipes, buckets and the screen fill its
- * tank (500 mB x 2^tier: MV 2,000 to IV 16,000), and while a print is being cooled it uses the refrigerant up,
+ * <p><b>The cooling loop.</b> The hatch holds a {@link Refrigerant} in a tank (500 mB x 2^tier: MV 2,000 to IV 16,000) that
+ * nothing fills directly: the machine tops it up from the <b>fluid input hatches in Auxiliary mode</b> (screwdriver) of its
+ * structure ({@link #refillFrom}), and while a print is being cooled the hatch uses the refrigerant up,
  * {@link #CONSUMPTION_PER_UNIT_SECOND} mB per cooling unit and second. A hatch is worth {@link #unitsFor} units (1 at MV,
  * doubling per tier) times its refrigerant's {@link Refrigerant#factor} (ammonia 1, isobutane 1.25, R-22 1.5, R-134a
  * 2), rounded; with an empty tank it is worth none, and a print whose hatch runs dry mid-run counts as a lapse of the
@@ -86,11 +94,66 @@ public class AirConditioningHatchPartMachine extends FluidHatchPartMachine imple
         return MANAGED_FIELD_HOLDER;
     }
 
-    /** The tank: refrigerants only, and no recipe reads it (handler IO none, capability IO in: pipes fill it). */
+    /** The tank: refrigerants only, no recipe reads it and nothing outside fills it (handler and capability IO none). */
     @Override
     protected NotifiableFluidTank createTank(int initialCapacity, int slots, Object... args) {
-        return new NotifiableFluidTank(this, 1, getTankCapacity(initialCapacity, getTier()), IO.NONE, IO.IN)
+        return new NotifiableFluidTank(this, 1, getTankCapacity(initialCapacity, getTier()), IO.NONE, IO.NONE)
                 .setFilter(stack -> Refrigerant.of(stack) != null);
+    }
+
+    /** The hatch is the consumer of the loop, never a source: it has no Auxiliary mode. */
+    @Override
+    protected boolean supportsAuxiliary() {
+        return false;
+    }
+
+    /** No pulling from tanks next to it: the machine feeds it. */
+    @Override
+    protected void updateTankSubscription() {}
+
+    @Override
+    protected void updateTankSubscription(Direction newFacing) {}
+
+    /**
+     * Takes refrigerant from an Auxiliary fluid input hatch until this tank is full (or the source holds no refrigerant
+     * of the kind already inside). Returns the mB moved.
+     */
+    public int refillFrom(IAuxiliaryFluidPart source) {
+        if (!source.isAuxiliaryFluidInput()) return 0;
+        int moved = 0;
+        for (var storage : source.getAuxiliaryTank().getStorages()) {
+            FluidStack offer = storage.getFluid();
+            if (offer.isEmpty() || Refrigerant.of(offer) == null) continue;
+            FluidStack mine = tank.getFluidInTank(0);
+            if (!mine.isEmpty() && !mine.isFluidEqual(offer)) continue;
+            int space = tank.getTankCapacity(0) - (mine.isEmpty() ? 0 : mine.getAmount());
+            int amount = Math.min(space, offer.getAmount());
+            if (amount <= 0) continue;
+            FluidStack take = storage.drain(amount, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            if (take.isEmpty()) continue;
+            moved += tank.fillInternal(take, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        }
+        return moved;
+    }
+
+    /** The screen shows the tank and the units it is worth: nothing can be put in by hand. */
+    @Override
+    public Widget createUIWidget() {
+        var group = new WidgetGroup(0, 0, 89, 63);
+        group.addWidget(new ImageWidget(4, 4, 81, 55, GuiTextures.DISPLAY));
+        group.addWidget(new TankWidget(tank.getStorages()[0], 67, 22, 18, 18, false, false)
+                .setShowAmount(true).setDrawHoverTips(true).setBackground(GuiTextures.FLUID_SLOT));
+        group.addWidget(new LabelWidget(8, 8, () -> getRefrigerantAmount() + " mB"));
+        group.addWidget(new LabelWidget(8, 18, () -> {
+            Refrigerant r = getRefrigerant();
+            return r == null ? net.minecraft.network.chat.Component.translatable("af9.air_conditioning_hatch.empty").getString() :
+                    r.name() + " x" + r.factor;
+        }));
+        group.addWidget(new LabelWidget(8, 28, () -> getCoolingUnits() + " CU"));
+        group.addWidget(new LabelWidget(8, 38, () -> net.minecraft.network.chat.Component
+                .translatable("af9.air_conditioning_hatch.feed").getString()));
+        group.setBackground(GuiTextures.BACKGROUND_INVERSE);
+        return group;
     }
 
     /** No circuit slot: nothing here is a recipe input. */
@@ -158,7 +221,7 @@ public class AirConditioningHatchPartMachine extends FluidHatchPartMachine imple
     public boolean drainRefrigerant(int ticks) {
         int amount = consumptionFor(ticks);
         if (amount <= 0) return false;
-        // drainInternal: the tank's capability is input-only (pipes fill it, nothing drains it from outside)
+        // drainInternal: the tank has no capability at all
         FluidStack taken = tank.drainInternal(amount, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
         return !taken.isEmpty() && taken.getAmount() >= amount;
     }

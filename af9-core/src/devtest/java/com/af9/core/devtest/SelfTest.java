@@ -111,11 +111,11 @@ public final class SelfTest {
             hatch.tank.drainInternal(1_000_000, IFluidHandler.FluidAction.EXECUTE);
             check(hatch.getCoolingUnits() == 0, names[t] + " empty hatch is worth 0 units");
             check(!hatch.drainRefrigerant(10), names[t] + " empty hatch cannot be drained");
-            check(hatch.tank.fill(fluid("minecraft:water", 1000), IFluidHandler.FluidAction.EXECUTE) == 0,
+            check(hatch.tank.fillInternal(fluid("minecraft:water", 1000), IFluidHandler.FluidAction.EXECUTE) == 0,
                     names[t] + " tank refuses water");
             for (int r = 0; r < 4; r++) {
                 hatch.tank.drainInternal(1_000_000, IFluidHandler.FluidAction.EXECUTE);
-                int filled = hatch.tank.fill(fluid(refrigerants[r], 1000), IFluidHandler.FluidAction.EXECUTE);
+                int filled = hatch.tank.fillInternal(fluid(refrigerants[r], 1000), IFluidHandler.FluidAction.EXECUTE);
                 check(filled == 1000, names[t] + " tank takes " + refrigerants[r] + " (" + filled + ")");
                 check(hatch.getCoolingUnits() == expected[t][r],
                         names[t] + " + " + refrigerants[r] + " = " + hatch.getCoolingUnits() + " units, expected " + expected[t][r]);
@@ -124,14 +124,34 @@ public final class SelfTest {
                         names[t] + " + " + refrigerants[r] + " used " + per + " mB in 10 ticks, left " + hatch.getRefrigerantAmount());
             }
             // a pipe or a hopper fills it through the capability on the sides
+            // nothing fills it from outside: a pipe or a hopper finds no way in
             var cap = hatch.getFluidHandlerCap(Direction.NORTH, false);
-            check(cap != null, names[t] + " hatch exposes a fluid handler");
+            check(cap == null || cap.fill(fluid("gtceu:ammonia", 1000), IFluidHandler.FluidAction.EXECUTE) == 0,
+                    names[t] + " hatch refuses to be filled through its capability");
+            check(!hatch.isAuxiliaryFluidInput(), names[t] + " hatch has no Auxiliary mode");
+            // the machine fills it from a fluid input hatch in Auxiliary mode
+            MetaMachine srcMachine = place(level, pos.offset(t * 2, 0, 2), "iv_input_hatch");
+            check(srcMachine instanceof FluidHatchPartMachine, names[t] + " source is a fluid input hatch: " + srcMachine);
+            if (srcMachine instanceof FluidHatchPartMachine src) {
+                hatch.tank.drainInternal(1_000_000, IFluidHandler.FluidAction.EXECUTE);
+                src.tank.drainInternal(1_000_000, IFluidHandler.FluidAction.EXECUTE);
+                src.tank.fill(fluid(refrigerants[t], 1000), IFluidHandler.FluidAction.EXECUTE);
+                src.setAuxiliary(false);
+                check(hatch.refillFrom(src) == 0, names[t] + " a Primary fluid hatch feeds nothing");
+                src.setAuxiliary(true);
+                check(src.isAuxiliaryFluidInput() && src.getRecipeHandlers().isEmpty(), names[t] + " Auxiliary hatch is no recipe input");
+                int moved = hatch.refillFrom(src);
+                check(moved == 1000 && src.tank.getFluidInTank(0).isEmpty() && hatch.getRefrigerantAmount() == 1000,
+                        names[t] + " Auxiliary hatch fed " + moved + " mB, hatch holds " + hatch.getRefrigerantAmount());
+                check(hatch.getCoolingUnits() == expected[t][t], names[t] + " fed hatch is worth " + hatch.getCoolingUnits() + " units");
+                src.setAuxiliary(false);
+            }
             check(hatch.getRecipeHandlers().stream().noneMatch(h -> h.isValid(IO.IN)),
                     names[t] + " tank is no recipe input");
             check(!hatch.swapIO(), names[t] + " cannot be swapped to an export hatch");
             // runs dry: the interval is not covered, the tank is emptied, the cooling has lapsed
             hatch.tank.drainInternal(1_000_000, IFluidHandler.FluidAction.EXECUTE);
-            hatch.tank.fill(fluid("gtceu:ammonia", 1), IFluidHandler.FluidAction.EXECUTE);
+            hatch.tank.fillInternal(fluid("gtceu:ammonia", 1), IFluidHandler.FluidAction.EXECUTE);
             check(!hatch.drainRefrigerant(20), names[t] + " nearly empty hatch lapses");
         }
     }

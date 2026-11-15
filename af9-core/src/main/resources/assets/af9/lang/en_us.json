@@ -556,10 +556,10 @@
     "af9.jade.cooling": "Air cooling %s/%s CU%s",
     "af9.jade.cooling_lapsed": "Air cooling lost its power",
     "af9.jade.tuning": "OPC %s",
-    "af9.scanner.hint.15": "Not enough air cooling: add Air Conditioning Hatches and fill them with refrigerant (the CU must reach the node's heat load).",
+    "af9.scanner.hint.15": "Not enough air cooling: add Air Conditioning Hatches and refrigerant (a fluid input hatch in Auxiliary mode feeds them; the CU must reach the node's heat load).",
     "af9.air_conditioning_hatch.tooltip.0": "Cools a Photolithography Line or Scanner with air and a refrigerant.",
     "af9.air_conditioning_hatch.tooltip.1": "1 cooling unit at MV, doubling per tier, times its refrigerant: ammonia 1, isobutane 1.25, R-22 1.5, R-134a 2. A print needs 1 (350 nm) to 16 (65 nm) units; two hatches fit.",
-    "af9.air_conditioning_hatch.tooltip.2": "Fill its tank with a refrigerant (pipe, bucket or screen): it uses 2 mB per unit and second while a print runs, and an empty hatch cools nothing. Draws a quarter of an amp of its tier. Every doubling above the heat load: prints 10% faster, 20% fewer broken wafers.",
+    "af9.air_conditioning_hatch.tooltip.2": "Nothing fills it directly: put a fluid input hatch into the machine, switch it to Auxiliary with a screwdriver, and fill that hatch with refrigerant (pipe or bucket); the machine tops the hatch up from it. It uses 2 mB per unit and second while a print runs, an empty hatch cools nothing. Draws a quarter of an amp of its tier. Every doubling above the heat load: prints 10% faster, 20% fewer broken wafers.",
     "af9.air_conditioning_hatch.tooltip.3": "The warm air leaves from the front: keep it clear.",
     "af9.wafer_coater.tooltip.0": "The spin-coat track in front of the lithography machines: HMDS prime, bottom anti-reflective coat, resist, topcoat, soft bake.",
     "af9.wafer_coater.tooltip.1": "A blank wafer goes in, the coated wafer of its node comes out; the Line, Scanner and Orbital Station print only coated wafers.",
@@ -1676,5 +1676,9 @@
     "af9.naquadah_extractor.console.need_shards": "Needs %s more Nether Star Shards",
     "af9.naquadah_extractor.console.need_hydrogen": "Needs %s mB more hydrogen",
     "af9.naquadah_extractor.console.ready": "Ready: 2 shards make 2 naquadah",
-    "af9.naquadah_extractor.console.gate": "Needs %s EU/t (IV)"
+    "af9.naquadah_extractor.console.gate": "Needs %s EU/t (IV)",
+    "af9.fluid.hatch_aux": "Fluid hatch: Auxiliary (feeds the machine's own needs, runs no recipe)",
+    "af9.fluid.hatch_primary": "Fluid hatch: Primary (feeds the recipes)",
+    "af9.air_conditioning_hatch.empty": "EMPTY",
+    "af9.air_conditioning_hatch.feed": "Fed from an Auxiliary fluid hatch"
 }

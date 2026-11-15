@@ -42,6 +42,12 @@ public class CoolantHatchPartMachine extends FluidHatchPartMachine {
         return super.createTank(initialCapacity, slots, args).setFilter(this::accepts);
     }
 
+    /** A coolant hatch feeds recipes only: no Auxiliary mode. */
+    @Override
+    protected boolean supportsAuxiliary() {
+        return false;
+    }
+
     /** Supercooled fluids only. */
     private boolean accepts(FluidStack stack) {
         return isCoolant(stack);

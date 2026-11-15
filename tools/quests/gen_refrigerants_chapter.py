@@ -76,7 +76,8 @@ Q = [
     # ---- the hatches
     ('hatch_mv', 3, 13, ['intro'], 'MV Air Conditioning Hatch', 'A refrigerant tank in the wall', it('mv_air_conditioning_hatch'),
      ["Two recipes: 144 mB soldering alloy (200 ticks), or the faster one with 1,000 mB ammonia (100 ticks).",
-      "In the machine the hatch is a tank for refrigerants: pipes, buckets and its screen fill it. While a print is cooled it uses up two millibuckets per cooling unit and second, "
+      "In the machine the hatch is a refrigerant tank that nothing fills directly. Put a fluid input hatch into the machine, switch it to Auxiliary with a screwdriver and feed that hatch the refrigerant by pipe or bucket: "
+      "the machine tops the hatches up from it. While a print is cooled a hatch uses up two millibuckets per cooling unit and second, "
       "and an empty hatch cools nothing. If it runs dry mid-print the cooling has lapsed and the print breaks twice as often. Ammonia gives the tier's own units: one at MV."], 50),
     ('hatch_hv', 6, 13, ['hatch_mv'], 'HV Air Conditioning Hatch', 'Isobutane cools a quarter better', it('hv_air_conditioning_hatch'),
      ["Faster recipe: 1,000 mB isobutane, from the oil chain's alkylation cut. As a refrigerant it is worth 1.25 times the units: an HV hatch gives three instead of two."], 50),

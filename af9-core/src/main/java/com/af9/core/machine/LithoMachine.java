@@ -284,6 +284,7 @@ public abstract class LithoMachine extends WorkableElectricMultiblockMachine
     /** Everything the machine does besides the recipe, each tick: vacuum, cooling, OPC. */
     private void tickProcess() {
         updateVacuum();
+        refillCooling();
         updateCooling();
         updateOpc();
         updateTotalComputation();
@@ -620,6 +621,23 @@ public abstract class LithoMachine extends WorkableElectricMultiblockMachine
             if (part instanceof AirConditioningHatchPartMachine hatch) draw += hatch.getDraw();
         }
         return draw * VACUUM_INTERVAL;
+    }
+
+    /**
+     * The cooling loop's feed: every interval the Air Conditioning Hatches take refrigerant from the fluid input hatches
+     * of the structure that are in Auxiliary mode (screwdriver), working or not, so the tanks are full when a print starts.
+     */
+    private void refillCooling() {
+        if (getOffsetTimer() % VACUUM_INTERVAL != 0 || !isFormed()) return;
+        for (IMultiPart part : getParts()) {
+            if (!(part instanceof AirConditioningHatchPartMachine hatch)) continue;
+            for (IMultiPart source : getParts()) {
+                if (source instanceof com.gregtechceu.gtceu.api.machine.feature.IAuxiliaryFluidPart aux &&
+                        hatch.refillFrom(aux) > 0) {
+                    break;
+                }
+            }
+        }
     }
 
     /**
