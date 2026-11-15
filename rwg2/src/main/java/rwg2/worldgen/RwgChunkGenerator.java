@@ -607,6 +607,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
     }
 
     private int computeHeight(int wx, int wz, int seaLevel) {
-        return RwgTerrain.computeHeight(rwgBiomeSource.getTerrainNoise(), rwgBiomeSource.getContinents(), wx, wz, seaLevel);
+        return RwgTerrain.computeHeight(rwgBiomeSource.getTerrainNoise(), rwgBiomeSource.getContinents(), wx, wz, seaLevel,
+                rwgBiomeSource.flatness(wx, wz));
     }
 }
