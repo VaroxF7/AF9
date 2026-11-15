@@ -614,19 +614,21 @@ public class RwgBiomeSource extends BiomeSource {
         double bz = blockZ + Rwg2Config.biomeOffsetZ;
 
         double scale = Math.max(0.25, Rwg2Config.biomeSizeMultiplier);
-        // Two-scale domain warp + edge dither so biome boundaries meander organically instead of forming straight lines
-        double warpMacroX = climateNoise.noise2((float) (bx / (340.0 * scale) + 17.3), (float) (bz / (340.0 * scale) - 41.7)) * (135.0 * scale);
-        double warpMacroZ = climateNoise.noise2((float) (bx / (340.0 * scale) - 89.1), (float) (bz / (340.0 * scale) + 63.2)) * (135.0 * scale);
-        double warpMicroX = climateNoise.noise2((float) (bx / 48.0 + 301.0), (float) (bz / 48.0 - 117.0)) * 26.0;
-        double warpMicroZ = climateNoise.noise2((float) (bx / 48.0 - 219.0), (float) (bz / 48.0 + 409.0)) * 26.0;
+        // Gentle domain warp + subtle edge dither so biome boundaries meander without folding temperature bands
+        double warpMacroX = climateNoise.noise2((float) (bx / (520.0 * scale) + 17.3), (float) (bz / (520.0 * scale) - 41.7)) * (75.0 * scale);
+        double warpMacroZ = climateNoise.noise2((float) (bx / (520.0 * scale) - 89.1), (float) (bz / (520.0 * scale) + 63.2)) * (75.0 * scale);
+        double warpMicroX = climateNoise.noise2((float) (bx / 64.0 + 301.0), (float) (bz / 64.0 - 117.0)) * 10.0;
+        double warpMicroZ = climateNoise.noise2((float) (bx / 64.0 - 219.0), (float) (bz / 64.0 + 409.0)) * 10.0;
         double wbx = bx + warpMacroX + warpMicroX;
         double wbz = bz + warpMacroZ + warpMicroZ;
 
-        double ditherTemp = climateNoise.noise2((float) (bx / 26.0 + 511.0), (float) (bz / 26.0 - 277.0)) * 0.045;
-        double ditherRain = climateNoise.noise2((float) (bx / 26.0 - 619.0), (float) (bz / 26.0 + 183.0)) * 0.045;
+        double ditherTemp = climateNoise.noise2((float) (bx / 32.0 + 511.0), (float) (bz / 32.0 - 277.0)) * 0.022;
+        double ditherRain = climateNoise.noise2((float) (bx / 32.0 - 619.0), (float) (bz / 32.0 + 183.0)) * 0.035;
 
-        double temp = climateNoise.noise2((float) (wbx / (850.0 * scale)), (float) (wbz / (850.0 * scale))) + ditherTemp;
-        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (750.0 * scale)), (float) ((wbz - 54321.0) / (750.0 * scale))) + ditherRain;
+        double tempMacro = climateNoise.noise2((float) (wbx / (1250.0 * scale)), (float) (wbz / (1250.0 * scale)));
+        double tempMid = climateNoise.noise2((float) ((wbx + 713.0) / (460.0 * scale)), (float) ((wbz - 391.0) / (460.0 * scale)));
+        double temp = tempMacro * 0.78 + tempMid * 0.22 + ditherTemp;
+        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (850.0 * scale)), (float) ((wbz - 54321.0) / (850.0 * scale))) + ditherRain;
         return new double[] {temp, rain, wbx, wbz};
     }
 
@@ -694,8 +696,8 @@ public class RwgBiomeSource extends BiomeSource {
             return temp < -0.38 ? frozenRiver : river;
         }
 
-        // Canyon regions (terracotta mesas cut by gorges), same mask the heightfield uses
-        if (continental && temp > -0.2 && RwgTerrain.canyonMask(terrainNoise, blockX, blockZ) > 0.5f) {
+        // Canyon regions (terracotta mesas cut by gorges), restricted to warm/hot climates
+        if (continental && temp >= 0.25 && RwgTerrain.canyonMask(terrainNoise, blockX, blockZ) > 0.5f) {
             if (detail > 0.82) return erodedBadlands;
             return rain > 0.05 ? woodedBadlands : badlands;
         }
@@ -704,10 +706,10 @@ public class RwgBiomeSource extends BiomeSource {
         float ridge = RwgTerrain.mountainMask(terrainNoise, blockX, blockZ);
         if (ridge > 0.30f && detail > 0.15) {
             RwgMountains.Archetype arch = RwgMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
-            if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.25) {
+            if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22) {
                 return pickFrom(mountainPool, subDetail);
             }
-            if (arch == RwgMountains.Archetype.GLACIAL_SPIRES || temp < -0.20) {
+            if (arch == RwgMountains.Archetype.GLACIAL_SPIRES || temp < -0.22) {
                 return jaggedPeaks;
             }
             if (arch == RwgMountains.Archetype.PYRAMIDAL_ARETES || arch == RwgMountains.Archetype.ESCARPMENT_MESA) {
@@ -716,8 +718,8 @@ public class RwgBiomeSource extends BiomeSource {
             return detail > 0.55 ? stonyPeaks : windsweptHills;
         }
 
-        // Snow / Polar
-        if (temp < -0.38) {
+        // Snow / Polar (temp < -0.40)
+        if (temp < -0.40) {
             if (!snowPool.isEmpty() && subDetail > 0.30) {
                 return pickFrom(snowPool, detail);
             }
@@ -726,8 +728,8 @@ public class RwgBiomeSource extends BiomeSource {
             return snowyPlains;
         }
 
-        // Cold / Boreal
-        if (temp < -0.05) {
+        // Cold / Boreal (-0.40 .. -0.15)
+        if (temp < -0.15) {
             if (!coldPool.isEmpty() && subDetail > 0.25) {
                 return pickFrom(coldPool, detail);
             }
@@ -736,8 +738,8 @@ public class RwgBiomeSource extends BiomeSource {
             return detail > 0.5 ? meadow : plains;
         }
 
-        // Temperate
-        if (temp < 0.32) {
+        // Cool / Temperate (-0.15 .. 0.14)
+        if (temp < 0.14) {
             if (rain > 0.42) {
                 if (!swampPool.isEmpty() && subDetail > 0.25) {
                     return pickFrom(swampPool, detail);
@@ -754,7 +756,27 @@ public class RwgBiomeSource extends BiomeSource {
             return detail > 0.7 ? sunflowerPlains : plains;
         }
 
-        // Hot / Wet
+        // Warm transition band (0.14 .. 0.38): bridges Temperate -> Hot without sudden jumps
+        if (temp < 0.38) {
+            if (rain > 0.38) {
+                return detail > 0.55 ? sparseJungle : forest;
+            }
+            if (rain > -0.05) {
+                if (temp > 0.26 && !savannaPool.isEmpty() && subDetail > 0.45) {
+                    return pickFrom(savannaPool, detail);
+                }
+                if (!temperatePool.isEmpty() && subDetail > 0.35) {
+                    return pickFrom(temperatePool, detail);
+                }
+                return detail > 0.55 ? sunflowerPlains : (detail > 0.25 ? forest : plains);
+            }
+            if (temp > 0.28) {
+                return detail > 0.60 ? savanna : sunflowerPlains;
+            }
+            return detail > 0.5 ? sunflowerPlains : plains;
+        }
+
+        // Hot (>= 0.38)
         if (rain > 0.35) {
             if (!hotWetPool.isEmpty() && subDetail > 0.25) {
                 return pickFrom(hotWetPool, detail);
@@ -770,7 +792,7 @@ public class RwgBiomeSource extends BiomeSource {
             return detail > 0.72 ? windsweptSavanna : savanna;
         }
 
-        // Arid
+        // Hot / Arid
         if (!aridPool.isEmpty() && subDetail > 0.30) {
             return pickFrom(aridPool, detail);
         }
