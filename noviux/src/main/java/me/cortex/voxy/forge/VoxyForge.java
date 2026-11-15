@@ -18,6 +18,7 @@ public final class VoxyForge {
             Autotest.register();
             MinecraftForge.EVENT_BUS.register(NoviuxCommands.class);
             MinecraftForge.EVENT_BUS.register(NoviuxDebugText.class);
+            MinecraftForge.EVENT_BUS.register(SeedGenHud.class);
             //FarFeeder is the optional pregenerator (Noviux page, OFF by default, explicit exception to "never touch the server" approved by Janne 2026-11-14):
             //registered, but every handler returns immediately while the option is off, so with it off the server is not touched at all.
             //Janne 2026-11-14: the server must not generate chunks, only chunks the player loads are recorded: FarFeeder is no longer registered

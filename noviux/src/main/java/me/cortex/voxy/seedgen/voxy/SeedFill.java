@@ -186,6 +186,16 @@ public final class SeedFill {
       return endFill();
    }
 
+   /** progress for the HUD indicator: {chunks done, chunks planned for this pass}, null when no fill exists */
+   public static long[] hudProgress() {
+      SeedFill fill = (SeedFill)RUNNING.get();
+      if (fill == null) {
+         return null;
+      } else {
+         return new long[]{fill.stats.tiles.sum() * 8L * 8L, (long)fill.plannedTiles * 8L * 8L};
+      }
+   }
+
    public static boolean stillWorking() {
       SeedFill fill = (SeedFill)RUNNING.get();
       if (fill == null) {

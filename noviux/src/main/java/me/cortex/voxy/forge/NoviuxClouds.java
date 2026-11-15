@@ -100,6 +100,7 @@ public final class NoviuxClouds {
             layout(location = 4) uniform mat4 uInvVPLod;   //inverse(LOD projection * view)
             layout(location = 5) uniform vec4 uLod;        //lod size / screen size (xy), use lod depth (z), reverse z (w)
             layout(location = 6) uniform vec4 uLod2;       //zero to one depth (x)
+            layout(location = 7) uniform vec3 uOrg;        //where the eye really is, relative to the camera position: view bobbing moves the eye, the world (and so the clouds) must move with it
             layout(binding = 0) uniform sampler2D uClouds;
             layout(binding = 1) uniform sampler2D uMainDepth;
             layout(binding = 2) uniform sampler2D uLodDepth;
@@ -123,7 +124,7 @@ public final class NoviuxClouds {
                 float dm = texelFetch(uMainDepth, ivec2(gl_FragCoord.xy), 0).r;
                 if (dm < 1.0) {
                     vec4 p = uInvVP * vec4(ndc, dm * 2.0 - 1.0, 1.0);
-                    scene = length(p.xyz / p.w);
+                    scene = length(p.xyz / p.w - uOrg);
                 }
                 if (uLod.z > 0.5) {
                     float dl = texelFetch(uLodDepth, ivec2(gl_FragCoord.xy * uLod.xy), 0).r;
@@ -131,12 +132,12 @@ public final class NoviuxClouds {
                     if (!empty) {
                         float z = uLod2.x > 0.5 ? dl : dl * 2.0 - 1.0;
                         vec4 p = uInvVPLod * vec4(ndc, z, 1.0);
-                        scene = min(scene, length(p.xyz / p.w));
+                        scene = min(scene, length(p.xyz / p.w - uOrg));
                     }
                 }
 
-                float yb = uCloud.x - uCam.y;
-                float yt = uCloud.y - uCam.y;
+                float yb = uCloud.x - (uCam.y + uOrg.y);
+                float yt = uCloud.y - (uCam.y + uOrg.y);
                 float t0, t1;
                 if (abs(dir.y) < 1.0e-5) {
                     if (yb > 0.0 || yt < 0.0) discard;
@@ -152,7 +153,7 @@ public final class NoviuxClouds {
 
                 //walk the 12 block cells the ray crosses inside the layer
                 vec3 start = dir * t0;
-                vec2 q = (uCam.xz + start.xz + vec2(uCam.w, 0.0)) / 12.0 + vec2(0.0, 0.33);
+                vec2 q = (uCam.xz + uOrg.xz + start.xz + vec2(uCam.w, 0.0)) / 12.0 + vec2(0.0, 0.33);
                 vec2 d = dir.xz / 12.0;
                 ivec2 c = ivec2(floor(q));
                 ivec2 stp = ivec2(d.x >= 0.0 ? 1 : -1, d.y >= 0.0 ? 1 : -1);
@@ -250,6 +251,10 @@ public final class NoviuxClouds {
             GL20C.glUniformMatrix4fv(4, false, m);
             GL20C.glUniform4f(5, haveLod ? (float) lodW / target.width : 1f, haveLod ? (float) lodH / target.height : 1f, haveLod ? 1f : 0f, lodReverse ? 1f : 0f);
             GL20C.glUniform4f(6, lodZeroOne ? 1f : 0f, 0, 0, 0);
+            {//the eye position relative to the camera: with view bobbing the view matrix carries a translation, the terrain is drawn with it, so the clouds have to be too
+                var eye = new Matrix4f(view).invert().getTranslation(new org.joml.Vector3f());
+                GL20C.glUniform3f(7, eye.x, eye.y, eye.z);
+            }
             GL45C.glBindSampler(0, 0);
             GL45C.glBindSampler(1, 0);
             GL45C.glBindSampler(2, 0);
