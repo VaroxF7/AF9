@@ -10,8 +10,8 @@ import rwg2.util.NoiseGenerator;
  * <p>Terrain is built the way GT:NH's RWG2 builds it: a large-scale mountain mask selects ranges, and inside a
  * range the height is made of ridged noise at several scales (so peaks, shoulders and spurs differ), on top of
  * rolling hills whose roughness itself varies across the map, so flat plains sit next to hilly country.
- * Rivers are narrow, meander through a domain warp and only gently lower the surrounding ground; they fade out
- * inside mountain ranges so they never carve a ravine through them.
+ * Rivers meander through multi-scale domain warps with gradient-normalized channel widths, gentle valley
+ * shoulders, and mountain-range parting so rivers never carve sheer vertical gorges through peaks.
  */
 public final class RwgTerrain {
 
@@ -37,7 +37,14 @@ public final class RwgTerrain {
 
     /** 0..1, how much a column belongs to a mountain range (shared with the biome source). */
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
-        return RwgMountains.mountainMask(n, wx, wz);
+        float raw = RwgMountains.mountainMask(n, wx, wz);
+        if (raw <= 0.0f) {
+            return 0.0f;
+        }
+        // Part mountain ranges naturally along river corridors so rivers flow through wide valleys
+        // instead of slicing vertical gorges through peaks.
+        float riverCorridor = 1.0f - smooth(22.0f, 145.0f, riverBlockDistance(n, wx, wz));
+        return raw * (1.0f - riverCorridor);
     }
 
     /**
@@ -78,28 +85,40 @@ public final class RwgTerrain {
         return lerp(h, seaLevel - 2.5f, channel);
     }
 
-    /**
-     * Distance-like value to the nearest river centreline: 0 on the centreline, grows linearly (about 1 per 150
-     * blocks of noise gradient, so 0.02 is roughly 3 blocks).
-     */
-    private static float riverDistance(NoiseGenerator n, int wx, int wz) {
-        float rx = warpX(n, wx, wz, 0.0021f, 90.0f);
-        float rz = warpZ(n, wx, wz, 0.0021f, 90.0f);
-        return Math.abs(n.noise2((rx + 4096) * 0.0032f, (rz - 4096) * 0.0032f));
+    private static float riverField(NoiseGenerator n, float wx, float wz) {
+        float rx = wx
+                + n.noise2(wx * 0.00055f + 11.3f, wz * 0.00055f - 7.1f) * 210.0f
+                + n.noise2(wx * 0.0017f - 3.7f, wz * 0.0017f + 19.2f) * 65.0f;
+        float rz = wz
+                + n.noise2(wx * 0.00055f - 23.1f, wz * 0.00055f + 14.8f) * 210.0f
+                + n.noise2(wx * 0.0017f + 8.9f, wz * 0.0017f - 12.4f) * 65.0f;
+        return n.noise2((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
     }
 
-    private static float riverChannelWidth(NoiseGenerator n, int wx, int wz) {
-        return 0.032f + 0.014f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
+    /** Approximate true horizontal distance in blocks to the nearest river centreline (gradient-normalized). */
+    private static float riverBlockDistance(NoiseGenerator n, int wx, int wz) {
+        float v = riverField(n, wx, wz);
+        float vx1 = riverField(n, wx + 6.0f, wz);
+        float vx0 = riverField(n, wx - 6.0f, wz);
+        float vz1 = riverField(n, wx, wz + 6.0f);
+        float vz0 = riverField(n, wx, wz - 6.0f);
+        float gx = (vx1 - vx0) / 12.0f;
+        float gz = (vz1 - vz0) / 12.0f;
+        float grad = (float) Math.hypot(gx, gz);
+        return Math.abs(v) / Math.max(0.00055f, grad);
+    }
+
+    /** Half-width of the water channel in blocks (~6.5 to ~11.5 blocks). */
+    private static float riverHalfWidth(NoiseGenerator n, int wx, int wz) {
+        return 6.5f + 5.0f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
     }
 
     /**
-     * 0..1: 1 where a narrow river channel runs (and the surface should be water), 0 elsewhere. Used by the biome
+     * 0..1: 1 where a river channel runs (and the surface should be water), 0 elsewhere. Used by the biome
      * source to place the river biome and by the surface builder.
      */
     public static float riverChannel(NoiseGenerator n, int wx, int wz) {
-        float d = riverDistance(n, wx, wz);
-        float width = riverChannelWidth(n, wx, wz);
-        return d < width ? 1.0f : 0.0f;
+        return riverBlockDistance(n, wx, wz) < riverHalfWidth(n, wx, wz) ? 1.0f : 0.0f;
     }
 
     /** Underground river field: <1 inside a channel (value = normalised distance from the centreline). */
@@ -178,12 +197,12 @@ public final class RwgTerrain {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }
 
-        // Rivers: valley first (gentle and wide so gorges through mountains and canyons form clean junctions), channel second
-        float riverD = riverDistance(noise, wx, wz);
-        float valley = 1.0f - smooth(0.03f, 0.22f, riverD);
-        float channelWidth = riverChannelWidth(noise, wx, wz);
-        float bank = 1.0f - smooth(channelWidth * 0.75f, channelWidth * 1.45f, riverD);
-        float riverBed = seaLevel - 2.5f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.0f;
+        // Rivers: wide gentle valley floodplain first, then sloped banks into the curved riverbed
+        float riverD = riverBlockDistance(noise, wx, wz);
+        float channelWidth = riverHalfWidth(noise, wx, wz);
+        float valley = 1.0f - smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
+        float bank = 1.0f - smooth(channelWidth * 0.70f, channelWidth * 1.85f, riverD);
+        float riverBed = seaLevel - 2.5f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.5f;
 
         if (continents != null) {
             int lx = wx + Rwg2Config.landmassOffsetX;
@@ -225,12 +244,12 @@ public final class RwgTerrain {
     }
 
     private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel) {
-        // Valley: pull high ground towards the water line, so the banks slope instead of dropping off a cliff
+        // Valley: ease valley walls gradually toward the floodplain without abrupt cliffs
         if (valley > 0.0f) {
-            float shoulder = seaLevel + 1.0f + Math.max(0.0f, landHeight - seaLevel) * 0.15f;
+            float shoulder = seaLevel + 1.5f + Math.max(0.0f, landHeight - seaLevel) * 0.18f;
             landHeight = lerp(landHeight, Math.min(landHeight, shoulder), valley);
         }
-        // Channel: narrow bed a couple of blocks under the water line
+        // Channel: gently sloped banks down into the riverbed
         if (bank > 0.0f) {
             landHeight = lerp(landHeight, riverBed, bank);
         }
