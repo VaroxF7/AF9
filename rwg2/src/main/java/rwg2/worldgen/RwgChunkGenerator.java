@@ -102,6 +102,9 @@ public class RwgChunkGenerator extends ChunkGenerator {
             ChunkAccess chunk,
             GenerationStep.Carving carving) {
         rwgBiomeSource.initForSeed(seed);
+        if (carving == GenerationStep.Carving.AIR) {
+            carveUndergroundRivers(chunk);
+        }
         if (Rwg2Config.generateCaves) {
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
 
@@ -129,6 +132,40 @@ public class RwgChunkGenerator extends ChunkGenerator {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /** Carves Tectonic-style underground rivers: water-filled channels with an air gap, well below the surface. */
+    private void carveUndergroundRivers(ChunkAccess chunk) {
+        NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
+        ChunkPos chunkPos = chunk.getPos();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        int minCarveY = getMinY() + 8;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int wx = minX + lx;
+                int wz = minZ + lz;
+                float d = RwgTerrain.undergroundRiverDistance(noise, wx, wz);
+                if (d >= 1.0f) continue;
+                int surfaceY = computeHeight(wx, wz, seaLevel);
+                int floorY = RwgTerrain.undergroundRiverFloor(noise, wx, wz);
+                float s = (float) Math.sqrt(1.0f - d * d);
+                int bottom = floorY - Math.round(2.0f * s);
+                int ceiling = floorY + 2 + Math.round(5.0f * s);
+                // Stay well under the surface (and any ocean/river bed) and above the bedrock layer
+                if (bottom < minCarveY || ceiling > surfaceY - 6) continue;
+                int waterTop = floorY + 1;
+                for (int y = bottom; y <= ceiling; y++) {
+                    pos.set(lx, y, lz);
+                    BlockState cur = chunk.getBlockState(pos);
+                    if (cur.is(Blocks.BEDROCK)) continue;
+                    chunk.setBlockState(pos, y <= waterTop ? WATER : Blocks.AIR.defaultBlockState(), false);
                 }
             }
         }
