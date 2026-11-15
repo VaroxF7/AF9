@@ -251,6 +251,12 @@ public final class RwgColumns {
             return;
         }
 
+        // River beds and banks: the material follows the local climate (cold gravel and ice, temperate gravel and clay,
+        // warm sand and mud) and varies like a real river's, with Immersive Weathering's blocks where they fit
+        if (!isVolcano && topY <= seaLevel + 7 && topY >= seaLevel - 10 && paintRiver(col, noise, biomes, wx, wz, topY, seaLevel, minY)) {
+            return;
+        }
+
         BlockState topBlock = GRASS;
         BlockState fillerBlock = DIRT;
 
@@ -376,6 +382,139 @@ public final class RwgColumns {
                 depth++;
             }
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // Rivers: beds, banks and gravel bars. Pure functions of position and climate, shared with SeedGen.
+    // ------------------------------------------------------------------------------------------------------------
+
+    private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
+    private static final BlockState MUD = Blocks.MUD.defaultBlockState();
+    private static final BlockState PACKED_ICE = Blocks.PACKED_ICE.defaultBlockState();
+    private static final BlockState MOSS_BLOCK = Blocks.MOSS_BLOCK.defaultBlockState();
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, BlockState> IW_BLOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * An Immersive Weathering block by path, or {@code fallback} when the mod is absent (the real world and SeedGen
+     * resolve it from the same registry, so they agree either way).
+     */
+    private static BlockState iw(String path, BlockState fallback) {
+        BlockState cached = IW_BLOCKS.get(path);
+        if (cached != null) return cached;
+        BlockState resolved = fallback;
+        try {
+            net.minecraft.resources.ResourceLocation id = new net.minecraft.resources.ResourceLocation("immersive_weathering", path);
+            if (net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id)) {
+                resolved = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(id).defaultBlockState();
+            }
+        } catch (RuntimeException | LinkageError ignored) {
+            // registries not available (unit tests): keep the vanilla block
+        }
+        IW_BLOCKS.putIfAbsent(path, resolved);
+        return resolved;
+    }
+
+    /**
+     * Paints a river column: the bed under the water, gravel bars and islands, and the bank out to a few blocks from the
+     * water, all by climate. Returns false when the column is not part of a river (normal surface rules then apply).
+     */
+    private static boolean paintRiver(Column col, NoiseGenerator noise, RwgBiomeSource biomes, int wx, int wz, int topY, int seaLevel, int minY) {
+        if (RwgTerrain.mountainMask(noise, wx, wz) >= 0.25f) return false;
+        float t = RwgTerrain.riverEdgeT(noise, wx, wz);
+        if (t >= 2.6f) return false;
+
+        double[] climate = biomes.climateAt(wx, wz);
+        float temp = (float) climate[0];
+        float rain = (float) climate[1];
+        boolean frozen = temp < -0.40f;
+        boolean cold = temp < -0.22f;
+        boolean warm = temp > 0.30f;
+        boolean wet = rain > 0.22f;
+        boolean dry = rain < -0.15f;
+
+        float n1 = noise.noise2(wx * 0.16f + 3.0f, wz * 0.16f - 9.0f);      // fine speckle
+        float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);     // patches a few blocks across
+        float r = noise.noise2(wx * 0.37f + 17.0f, wz * 0.37f - 29.0f) * 0.5f + 0.5f; // 0..1 roll
+
+        BlockState top;
+        BlockState fill;
+        // topY is the water surface over a river; the ground is the first solid block below it
+        int ground = topY;
+        while (ground > minY + 1 && col.get(ground).is(Blocks.WATER)) ground--;
+        int above = ground - seaLevel; // height of the ground over the water line (negative under water)
+
+        if (above < 0) {
+            // --- river bed, under the water
+            int depth = seaLevel - ground;
+            if (cold) {
+                top = n1 > 0.45f ? Blocks.COBBLESTONE.defaultBlockState() : (n2 > 0.3f ? Blocks.ANDESITE.defaultBlockState() : GRAVEL);
+                fill = GRAVEL;
+            } else if (warm) {
+                if (n2 > 0.25f) top = CLAY;
+                else if (wet && n1 < -0.3f && depth >= 2) top = MUD;
+                else if (n2 < -0.35f) top = GRAVEL;
+                else top = dry ? RED_SAND : SAND;
+                fill = top == CLAY ? CLAY : SAND;
+            } else {
+                if (n2 > 0.2f) top = CLAY;
+                else if (n2 < -0.3f) top = SAND;
+                else if (n1 > 0.5f) top = noise.noise2(wx * 0.3f, wz * 0.3f) > 0.3f ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState();
+                else if (depth >= 3 && n1 < -0.35f) top = wet ? MUD : iw("silt", CLAY);
+                else top = GRAVEL;
+                fill = top == CLAY ? CLAY : GRAVEL;
+            }
+        } else {
+            // --- gravel bars, islands and banks above the water
+            float bankStrength = 1.0f - smoothstep(1.0f, 2.6f, t);
+            float edge = noise.noise2(wx * 0.21f + 3.0f, wz * 0.21f - 8.0f) * 0.5f + 0.5f;
+            if (t >= 1.0f && edge > bankStrength * 1.15f) return false; // the bank thins out into the ordinary surface
+            if (above > 3) return false;                                  // high ground stays as it is
+            if (t < 1.0f) {
+                // island / bar in the open channel
+                top = cold ? (n1 > 0.2f ? Blocks.COBBLESTONE.defaultBlockState() : GRAVEL) : (warm ? SAND : (n1 > 0.4f ? Blocks.COBBLESTONE.defaultBlockState() : GRAVEL));
+                fill = cold || !warm ? GRAVEL : SAND;
+            } else if (cold) {
+                if (frozen && t < 1.35f && above <= 1) top = PACKED_ICE;
+                else if (frozen && t > 1.9f) return false;                  // snow takes over away from the water
+                else if (r < 0.40f) top = GRAVEL;
+                else if (r < 0.65f) top = STONE;
+                else if (r < 0.85f) top = Blocks.COBBLESTONE.defaultBlockState();
+                else top = temp < -0.32f ? iw("snowy_cobblestone", Blocks.COBBLESTONE.defaultBlockState()) : Blocks.ANDESITE.defaultBlockState();
+                fill = top == PACKED_ICE ? GRAVEL : (top == STONE ? STONE : GRAVEL);
+            } else if (warm) {
+                if (r < 0.40f) top = dry ? RED_SAND : SAND;
+                else if (r < 0.70f) top = wet ? MUD : CLAY;
+                else if (r < 0.82f) top = CLAY;
+                else if (r < 0.92f) top = iw("sandy_dirt", COARSE_DIRT);
+                else top = GRAVEL;
+                fill = top == MUD ? MUD : (top == CLAY ? CLAY : SAND);
+            } else {
+                if (r < 0.30f) top = GRAVEL;
+                else if (r < 0.50f) top = wet ? MUD : CLAY;
+                else if (r < 0.62f) top = CLAY;
+                else if (r < 0.74f) top = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+                else if (r < 0.84f) top = COARSE_DIRT;
+                else if (r < 0.92f) top = iw("loam", DIRT);
+                else top = MOSS_BLOCK;
+                fill = top == CLAY ? CLAY : (top == MUD ? MUD : (top == GRAVEL ? GRAVEL : DIRT));
+            }
+        }
+
+        int depthIdx = 0;
+        for (int y = ground; y >= Math.max(minY + 1, ground - 4); y--) {
+            BlockState cur = col.get(y);
+            if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
+                col.set(y, depthIdx == 0 ? top : (depthIdx <= 2 ? fill : DIRT));
+                depthIdx++;
+            }
+        }
+        return true;
+    }
+
+    private static float smoothstep(float edge0, float edge1, float x) {
+        float s = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return s * s * (3.0f - 2.0f * s);
     }
 
     private static boolean isBadlandsBiome(Holder<Biome> biome) {

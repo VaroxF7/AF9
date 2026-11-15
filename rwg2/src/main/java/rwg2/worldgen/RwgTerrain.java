@@ -92,6 +92,9 @@ public final class RwgTerrain {
         float rz = wz
                 + n.noise2(wx * 0.00055f - 23.1f, wz * 0.00055f + 14.8f) * 210.0f
                 + n.noise2(wx * 0.0017f + 8.9f, wz * 0.0017f - 12.4f) * 65.0f;
+        // Meanders and kinks on top of the long sweeps, so the course is a winding, uneven line and not a smooth curve
+        rx += n.noise2(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 30.0f + n.noise2(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 7.0f;
+        rz += n.noise2(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 30.0f + n.noise2(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 7.0f;
         return n.noise2((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
     }
 
@@ -105,12 +108,28 @@ public final class RwgTerrain {
         float gx = (vx1 - vx0) / 12.0f;
         float gz = (vz1 - vz0) / 12.0f;
         float grad = (float) Math.hypot(gx, gz);
-        return Math.abs(v) / Math.max(0.00055f, grad);
+        float d = Math.abs(v) / Math.max(0.00055f, grad);
+        // Ragged banks: the water's edge wanders by a couple of blocks instead of following a clean curve
+        d += n.noise2(wx / 9.0f + 61.0f, wz / 9.0f - 23.0f) * 2.4f + n.noise2(wx / 3.7f - 8.0f, wz / 3.7f + 44.0f) * 0.9f;
+        return Math.max(0.0f, d);
     }
 
-    /** Half-width of the water channel in blocks (~6.5 to ~11.5 blocks). */
+    /** 0..1: how much a river opens into a pool here (wide, slow water with gravel islands). */
+    public static float riverPool(NoiseGenerator n, int wx, int wz) {
+        return smooth(0.5f, 0.8f, n.noise2(wx / 90.0f + 5.0f, wz / 90.0f + 31.0f) * 0.5f + 0.5f);
+    }
+
+    /** Distance to the river centreline in units of the local half-width: below 1 is open water, 1 to about 2.5 is bank. */
+    public static float riverEdgeT(NoiseGenerator n, int wx, int wz) {
+        return riverBlockDistance(n, wx, wz) / riverHalfWidth(n, wx, wz);
+    }
+
+    /** Half-width of the water channel in blocks: about 3 to 8 in a normal reach, up to ~13 in a pool. */
     private static float riverHalfWidth(NoiseGenerator n, int wx, int wz) {
-        return 6.5f + 5.0f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
+        float base = 4.8f + 3.6f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
+        // narrows and widens every few dozen blocks, and swells into pools
+        float along = 0.6f + 0.85f * (n.noise2(wx / 38.0f + 13.0f, wz / 38.0f - 71.0f) * 0.5f + 0.5f);
+        return base * along + riverPool(n, wx, wz) * 5.5f;
     }
 
     /**
@@ -217,7 +236,13 @@ public final class RwgTerrain {
         float channelWidth = riverHalfWidth(noise, wx, wz);
         float valley = 1.0f - smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
         float bank = 1.0f - smooth(channelWidth * 0.70f, channelWidth * 1.85f, riverD);
-        float riverBed = seaLevel - 2.5f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.5f;
+        // Bed depth varies: shallow fords and deep runs, deepest along the centre
+        float bedDepthN = noise.noise2(wx / 55.0f + 23.0f, wz / 55.0f - 61.0f) * 0.5f + 0.5f;
+        float riverBed = seaLevel - 1.2f - bedDepthN * 2.6f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.4f;
+        // Gravel islands rise in the pools
+        float island = riverPool(noise, wx, wz) * smooth(0.52f, 0.70f, noise.noise2(wx / 17.0f + 77.0f, wz / 17.0f - 13.0f) * 0.5f + 0.5f)
+                * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD));
+        riverBed = lerp(riverBed, seaLevel + 1.3f, island);
 
         if (continents != null) {
             int lx = wx + Rwg2Config.landmassOffsetX;

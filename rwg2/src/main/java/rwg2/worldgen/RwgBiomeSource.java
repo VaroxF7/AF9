@@ -591,18 +591,13 @@ public class RwgBiomeSource extends BiomeSource {
         return null;
     }
 
-    public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
+    /**
+     * The climate the biome selection uses at a block: {temperature, rain, warped x, warped z}, each roughly in -1..1
+     * (temperature below about -0.4 is snow, above about 0.3 is hot). Public so surface rules (river beds and banks)
+     * follow exactly the climate the biomes follow.
+     */
+    public double[] climateAt(int blockX, int blockZ) {
         ensureInitialized();
-        boolean useBop = Rwg2Config.enableBiomesOPlentyIntegration;
-        boolean useTerra = Rwg2Config.enableTerralithIntegration;
-        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
-        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
-        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
-        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
-        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
-        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
-        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
-        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
         double bx = blockX + Rwg2Config.biomeOffsetX;
         double bz = blockZ + Rwg2Config.biomeOffsetZ;
 
@@ -620,6 +615,27 @@ public class RwgBiomeSource extends BiomeSource {
 
         double temp = climateNoise.noise2((float) (wbx / (850.0 * scale)), (float) (wbz / (850.0 * scale))) + ditherTemp;
         double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (750.0 * scale)), (float) ((wbz - 54321.0) / (750.0 * scale))) + ditherRain;
+        return new double[] {temp, rain, wbx, wbz};
+    }
+
+    public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
+        ensureInitialized();
+        boolean useBop = Rwg2Config.enableBiomesOPlentyIntegration;
+        boolean useTerra = Rwg2Config.enableTerralithIntegration;
+        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
+        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
+        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
+        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
+        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
+        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
+        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
+        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
+        double[] climate = climateAt(blockX, blockZ);
+        double scale = Math.max(0.25, Rwg2Config.biomeSizeMultiplier);
+        double wbx = climate[2];
+        double wbz = climate[3];
+        double temp = climate[0];
+        double rain = climate[1];
         double detail = clamp01(biomeCell.noise(wbx / (190.0 * scale), wbz / (190.0 * scale), 1.0));
         double subDetail = clamp01((climateNoise.noise2((float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
 
