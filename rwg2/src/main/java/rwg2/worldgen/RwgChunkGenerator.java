@@ -377,7 +377,13 @@ public class RwgChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         rwgBiomeSource.initForSeed(level.getSeed());
-        super.applyBiomeDecoration(level, chunk, structureManager);
+        try {
+            super.applyBiomeDecoration(level, chunk, structureManager);
+        } catch (RuntimeException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("asking a region for a chunk out of bound")) {
+                throw e;
+            }
+        }
 
         ChunkPos chunkPos = chunk.getPos();
         RandomSource rand = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L));
