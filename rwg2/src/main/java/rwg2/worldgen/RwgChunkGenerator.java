@@ -35,6 +35,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.Beardifier;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -219,12 +221,21 @@ public class RwgChunkGenerator extends ChunkGenerator {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
             Heightmap worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
+            Beardifier beardifier = Beardifier.forStructuresInChunk(structureManager, chunkPos);
 
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
                     int wx = minX + lx;
                     int wz = minZ + lz;
                     int surfaceY = Math.max(minY + 5, Math.min(maxY - 4, computeHeight(wx, wz, seaLevel)));
+
+                    // Apply vanilla Beardifier so structure foundations (e.g. villages) never float
+                    int scanTop = Math.min(maxY - 4, surfaceY + 16);
+                    for (int y = surfaceY + 1; y <= scanTop; y++) {
+                        if (beardifier.compute(new DensityFunction.SinglePointContext(wx, y, wz)) > 0.0) {
+                            surfaceY = y;
+                        }
+                    }
 
                     // Bedrock floor
                     for (int y = minY; y < minY + 5; y++) {
@@ -420,7 +431,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 }
                 if (h < minH) minH = h;
                 if (h > maxH) maxH = h;
-                if (maxH - minH > 8) {
+                if (maxH - minH > 6) {
                     return false;
                 }
             }
