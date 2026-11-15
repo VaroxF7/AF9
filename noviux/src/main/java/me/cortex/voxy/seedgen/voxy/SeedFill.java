@@ -16,21 +16,19 @@ import me.cortex.voxy.commonImpl.VoxyCommon;
 import me.cortex.voxy.commonImpl.VoxyInstance;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
 import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.SeedSource;
 import me.cortex.voxy.seedgen.config.VoxySeedGenConfig;
 import me.cortex.voxy.seedgen.net.SeedSharing;
 import me.cortex.voxy.seedgen.sample.BenchProfile;
-import me.cortex.voxy.seedgen.terrain.RealChunkTileGenerator;
 import me.cortex.voxy.seedgen.terrain.SeedTerrain;
 import me.cortex.voxy.seedgen.terrain.TerrainSettings;
 import me.cortex.voxy.seedgen.terrain.TileGenerator;
 import me.cortex.voxy.seedgen.terrain.WorldBasis;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -113,12 +111,11 @@ public final class SeedFill {
    public static Component start(int radius, int threads, boolean announce) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null && client.player != null) {
-         ServerLevel hosted = hostedServerLevel(client.level.dimension());
-         String altered = alteringMods();
-         if (hosted == null && altered != null && !VoxySeedGenConfig.get().allowAlteredWorldgen) {
-            return error("This pack changes world generation in code (" + altered + "), which client-only SeedGen cannot see on a remote server. Not started. To run it anyway: /voxy seedgen allowmods");
+         String altered = SeedSource.usesRwg2(client.level) ? null : alteringMods();
+         if (altered != null && !VoxySeedGenConfig.get().allowAlteredWorldgen) {
+            return error("This pack changes world generation in code (" + altered + "), which SeedGen cannot reproduce from the seed (it would build wrong heights and biomes and overwrite real LODs). Not started. To run it anyway: /voxy seedgen allowmods");
          }
-         if (hosted == null && SeedSharing.sharedBasis(client.level.dimension()) == null) {
+         if (!SeedSource.canBuild(client.level.dimension())) {
             return error("Noviux SeedGen does not know the seed of this world. In single player it is read from the world's level.dat; otherwise type it with: /voxy seedgen seed <seed>");
          } else {
             VoxyInstance voxy = VoxyCommon.getInstance();
@@ -158,7 +155,7 @@ public final class SeedFill {
    /** mods that change terrain or biome placement through code, not data: SeedGen only knows vanilla and data-driven worldgen */
    private static String alteringMods() {
       StringBuilder found = new StringBuilder();
-      for (String id : new String[]{"terrablender", "tectonic", "lithostitched", "regions_unexplored", "william_wythers_overhauled_overworld", "biolith", "rwg2"}) {
+      for (String id : new String[]{"terrablender", "tectonic", "regions_unexplored", "william_wythers_overhauled_overworld", "biolith"}) {
          if (net.minecraftforge.fml.ModList.get().isLoaded(id)) {
             if (found.length() > 0) found.append(", ");
             found.append(id);
@@ -167,21 +164,6 @@ public final class SeedFill {
       return found.length() == 0 ? null : found.toString();
    }
 
-   private static String featureAlteringMods() {
-      StringBuilder found = new StringBuilder();
-      for (String id : new String[]{"dynamictrees", "biomesoplenty"}) {
-         if (net.minecraftforge.fml.ModList.get().isLoaded(id)) {
-            if (found.length() > 0) found.append(", ");
-            found.append(id);
-         }
-      }
-      return found.length() == 0 ? null : found.toString();
-   }
-
-   private static ServerLevel hostedServerLevel(ResourceKey<Level> dimension) {
-      IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
-      return server == null ? null : server.getLevel(dimension);
-   }
 
    public static boolean stop() {
       VoxySeedGenConfig config = VoxySeedGenConfig.get();
@@ -270,30 +252,8 @@ public final class SeedFill {
 
       try {
          try {
-            TileGenerator terrain = null;
-            ServerLevel hosted = hostedServerLevel(this.dimension);
-            if (hosted != null) {
-               boolean customGenerator = !(hosted.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator);
-               String altered = alteringMods();
-               String featureMods = featureAlteringMods();
-               if (!customGenerator && altered == null && featureMods == null) {
-                  terrain = SeedTerrain.createOrNull(hosted);
-               }
-               if (terrain == null) {
-                  terrain = new RealChunkTileGenerator(hosted);
-                  VoxySeedGen.LOGGER.info("Voxy SeedGen: using real ChunkGenerator ({}) for {} (altered={}, features={})",
-                          hosted.getChunkSource().getGenerator().getClass().getSimpleName(),
-                          this.dimension.location(), altered, featureMods);
-               }
-            } else {
-               WorldBasis typed = SeedSharing.sharedBasis(this.dimension);
-               if (typed == null) {
-                  this.tell(error("The world closed before the fill could start."));
-                  return;
-               }
-
-               terrain = SeedTerrain.createOrNull(typed);
-            }
+            //client side only: the seed and generator type come from level.dat (or a typed seed), the worldgen data from the client's own resource packs; nothing is asked of a server
+            TileGenerator terrain = SeedSource.terrainFor(this.dimension);
 
             if (terrain == null) {
                this.tell(error("Can't build " + String.valueOf(this.dimension.location()) + " from its seed."));

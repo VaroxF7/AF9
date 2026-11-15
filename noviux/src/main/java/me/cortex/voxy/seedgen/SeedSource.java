@@ -75,6 +75,68 @@ public final class SeedSource {
         return fallback;
     }
 
+    /** the generator tag of the dimension in level.dat (type, settings, biome_source), null when unknown */
+    private static CompoundTag generatorOf(ResourceKey<Level> dimension) {
+        CompoundTag data = levelData();
+        if (data == null || !data.contains("WorldGenSettings", Tag.TAG_COMPOUND)) return null;
+        CompoundTag dims = data.getCompound("WorldGenSettings").getCompound("dimensions");
+        CompoundTag dim = dims.getCompound(dimension.location().toString());
+        return dim.contains("generator", Tag.TAG_COMPOUND) ? dim.getCompound("generator") : null;
+    }
+
+    private static boolean isRwg2(ResourceKey<Level> dimension) {
+        CompoundTag generator = generatorOf(dimension);
+        return generator != null && generator.getString("type").startsWith("rwg2:") && net.minecraftforge.fml.ModList.get().isLoaded("rwg2");
+    }
+
+    public static boolean usesRwg2(net.minecraft.world.level.Level level) {
+        return level != null && isRwg2(level.dimension());
+    }
+
+    /** true when a terrain predictor can be built for this dimension (a known seed and either vanilla/data-driven worldgen or rwg2) */
+    public static boolean canBuild(ResourceKey<Level> dimension) {
+        if (currentSeed() == null) return false;
+        return isRwg2(dimension) || basisFor(dimension) != null;
+    }
+
+    /** the terrain predictor for the dimension, built entirely on the client (nothing is asked of a server) */
+    public static me.cortex.voxy.seedgen.terrain.TileGenerator terrainFor(ResourceKey<Level> dimension) {
+        Long seed = currentSeed();
+        if (seed == null) return null;
+        if (isRwg2(dimension)) {
+            try {
+                CompoundTag generator = generatorOf(dimension);
+                boolean continental = true;
+                if (generator.contains("biome_source", Tag.TAG_COMPOUND) && generator.getCompound("biome_source").contains("continental")) {
+                    continental = generator.getCompound("biome_source").getBoolean("continental");
+                }
+                var level = Minecraft.getInstance().level;
+                if (level == null) return null;
+                int minY = level.getMinBuildHeight();
+                int height = level.getHeight();
+                int sea = 63;
+                var settingsId = ResourceLocation.tryParse(generator.getString("settings"));
+                if (settingsId != null) {
+                    var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+                    if (reg.isPresent()) {
+                        var settings = reg.get().get(settingsId);
+                        if (settings != null) {
+                            minY = settings.noiseSettings().minY();
+                            height = settings.noiseSettings().height();
+                            sea = settings.seaLevel();
+                        }
+                    }
+                }
+                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), minY, height, sea);
+            } catch (LinkageError | RuntimeException e) {
+                VoxySeedGen.LOGGER.warn("Could not build the rwg2 terrain: {}", e.toString());
+                return null;
+            }
+        }
+        WorldBasis basis = basisFor(dimension);
+        return basis == null ? null : me.cortex.voxy.seedgen.terrain.SeedTerrain.createOrNull(basis);
+    }
+
     public static WorldBasis basisFor(ResourceKey<Level> dimension) {
         Long seed = currentSeed();
         if (seed == null) return null;
