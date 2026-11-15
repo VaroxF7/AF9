@@ -138,6 +138,22 @@ public final class RwgTerrain {
         float landHeight = seaLevel + 4.0f + baseline * lerp(1.0f, 0.35f, flat)
                 + hills * lerp(0.45f, 1.45f, roughness) * lerp(1.0f, 0.4f, flat);
 
+        // Fine terracing of open land: gentle two-block steps, strongest on flat ground
+        float flatness = 1.0f - smooth(0.2f, 0.9f, roughness);
+        float terr = (landHeight - seaLevel) / 2.0f;
+        float tFrac = terr - (float) Math.floor(terr);
+        float stepped = ((float) Math.floor(terr) + smooth(0.25f, 0.75f, tFrac)) * 2.0f + seaLevel;
+        landHeight = lerp(landHeight, stepped, 0.45f * flatness * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
+
+        // Many small ponds in low open ground
+        float pondNoise = noise.noise2(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
+                + noise.noise2(wx / 19.0f - 53.0f, wz / 19.0f + 29.0f) * 0.12f;
+        float pond = smooth(0.50f, 0.68f, pondNoise) * (1.0f - smooth(seaLevel + 6.0f, seaLevel + 13.0f, landHeight));
+        if (pond > 0.0f) {
+            float basin = seaLevel - 2.0f - pond * 1.5f;
+            landHeight = lerp(landHeight, Math.min(landHeight, basin), pond);
+        }
+
         // Mountain ranges: ridged noise at several scales, terraced a little so ledges and shoulders form
         float mountains = mountainMask(noise, wx, wz);
         if (mountains > 0.0f) {
