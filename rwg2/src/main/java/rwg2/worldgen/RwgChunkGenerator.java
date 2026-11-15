@@ -104,6 +104,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
         rwgBiomeSource.initForSeed(seed);
         if (carving == GenerationStep.Carving.AIR) {
             carveUndergroundRivers(chunk);
+            carveRiverMouths(chunk, seed);
         }
         if (Rwg2Config.generateCaves) {
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
@@ -130,6 +131,77 @@ public class RwgChunkGenerator extends ChunkGenerator {
                             if (chunk.getBlockState(pos).isAir()) {
                                 chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static final int MOUTH_CELL = 112;
+    private static final int MOUTH_MAX_RADIUS = 8;
+
+    /** Hash for deterministic per-cell randomness (shared by every chunk touching the cell). */
+    private static long mix(long a, long b, long seed) {
+        long h = a * 0x9E3779B97F4A7C15L ^ b * 0xC2B2AE3D27D4EB4FL ^ seed;
+        h ^= h >>> 31;
+        h *= 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 29;
+        return h;
+    }
+
+    /**
+     * Cave mouths: now and then a funnel-shaped sinkhole opens from a hillside down onto an underground river, so
+     * the river can be seen and entered from the surface. Cells are world-aligned and decided by hash, so chunks
+     * agree with each other and there are no seams.
+     */
+    private void carveRiverMouths(ChunkAccess chunk, long seed) {
+        NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
+        ChunkPos cp = chunk.getPos();
+        int minX = cp.getMinBlockX();
+        int minZ = cp.getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        int cellX0 = Math.floorDiv(minX - MOUTH_MAX_RADIUS, MOUTH_CELL);
+        int cellX1 = Math.floorDiv(minX + 15 + MOUTH_MAX_RADIUS, MOUTH_CELL);
+        int cellZ0 = Math.floorDiv(minZ - MOUTH_MAX_RADIUS, MOUTH_CELL);
+        int cellZ1 = Math.floorDiv(minZ + 15 + MOUTH_MAX_RADIUS, MOUTH_CELL);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int cx = cellX0; cx <= cellX1; cx++) {
+            for (int cz = cellZ0; cz <= cellZ1; cz++) {
+                long h = mix(cx, cz, seed);
+                if ((h & 3) != 0) continue; // roughly one cell in four tries
+                // First hashed candidate lying on an underground river and on dry high ground
+                int mx = 0, mz = 0, surf = 0, floorY = 0;
+                boolean found = false;
+                for (int i = 0; i < 10 && !found; i++) {
+                    long hh = mix(cx * 31L + i, cz * 17L - i, seed ^ 0x5DEECE66DL);
+                    int px = cx * MOUTH_CELL + (int) ((hh >>> 8) & 0x7F) % MOUTH_CELL;
+                    int pz = cz * MOUTH_CELL + (int) ((hh >>> 24) & 0x7F) % MOUTH_CELL;
+                    if (RwgTerrain.undergroundRiverDistance(noise, px, pz) > 0.35f) continue;
+                    int sy = computeHeight(px, pz, seaLevel);
+                    int fy = RwgTerrain.undergroundRiverFloor(noise, px, pz);
+                    if (sy < seaLevel + 4 || sy - fy > 90 || sy - fy < 14) continue;
+                    mx = px; mz = pz; surf = sy; floorY = fy; found = true;
+                }
+                if (!found) continue;
+                int bottom = floorY + 2;
+                int height = surf - bottom;
+                for (int dx = -MOUTH_MAX_RADIUS; dx <= MOUTH_MAX_RADIUS; dx++) {
+                    for (int dz = -MOUTH_MAX_RADIUS; dz <= MOUTH_MAX_RADIUS; dz++) {
+                        int wx = mx + dx;
+                        int wz = mz + dz;
+                        if (wx < minX || wx > minX + 15 || wz < minZ || wz > minZ + 15) continue;
+                        double dist = Math.sqrt(dx * dx + dz * dz);
+                        int colSurf = computeHeight(wx, wz, seaLevel);
+                        for (int y = bottom; y <= Math.min(colSurf, surf + 3); y++) {
+                            double t = (y - bottom) / (double) Math.max(1, height);
+                            double radius = 3.0 + 5.0 * t * t + 0.9 * Math.sin(y * 0.7 + mx * 0.3);
+                            if (dist > radius) continue;
+                            pos.set(wx - minX, y, wz - minZ);
+                            BlockState cur = chunk.getBlockState(pos);
+                            if (cur.is(Blocks.BEDROCK) || cur.getFluidState().isSource()) continue;
+                            chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
                         }
                     }
                 }
