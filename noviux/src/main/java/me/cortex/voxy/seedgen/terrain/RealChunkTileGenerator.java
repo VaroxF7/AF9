@@ -53,6 +53,7 @@ public final class RealChunkTileGenerator implements TileGenerator {
     private final BlockState defaultBlock;
     private final BlockState defaultFluid;
     private final ThreadLocal<ColumnSpans> columns;
+    private final ThreadLocal<TreeCover.Canopy> canopies;
 
     public RealChunkTileGenerator(ServerLevel level) {
         this.level = level;
@@ -72,6 +73,16 @@ public final class RealChunkTileGenerator implements TileGenerator {
                 : (this.isEnd ? Blocks.END_STONE.defaultBlockState() : Blocks.STONE.defaultBlockState());
         this.defaultFluid = this.isNether ? Blocks.LAVA.defaultBlockState() : Blocks.WATER.defaultBlockState();
         this.columns = ThreadLocal.withInitial(() -> new ColumnSpans(0, 15, this.height));
+        this.canopies = ThreadLocal.withInitial(TreeCover.Canopy::new);
+        BiomeTrees.read(
+                level.registryAccess(),
+                this.biomeSource.possibleBiomes(),
+                this.minY,
+                this.maxY,
+                this.isEnd ? 64 : this.seaLevel + 8,
+                this.generator,
+                level
+        );
     }
 
     @Override
@@ -99,18 +110,19 @@ public final class RealChunkTileGenerator implements TileGenerator {
         }
 
         if (stride == 1) {
-            return this.buildProtoChunkTile(originX, originZ, width, stride, sink);
+            return this.buildProtoChunkTile(originX, originZ, width, stride, settings, sink);
         }
-        return this.buildCoarseColumnTile(originX, originZ, width, stride, sink);
+        return this.buildCoarseColumnTile(originX, originZ, width, stride, settings, sink);
     }
 
-    private boolean buildProtoChunkTile(int originX, int originZ, int width, int stride, SeedTerrain.ColumnSink sink) {
+    private boolean buildProtoChunkTile(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink) {
         int chunksPerSide = width >> 4;
         int baseChunkX = originX >> 4;
         int baseChunkZ = originZ >> 4;
 
         boolean anyWanted = false;
         ColumnSpans column = this.columns.get();
+        TreeCover.Canopy canopy = this.canopies.get();
         for (int dz = 0; dz < chunksPerSide; dz++) {
             for (int dx = 0; dx < chunksPerSide; dx++) {
                 int chunkX = baseChunkX + dx;
@@ -124,7 +136,7 @@ public final class RealChunkTileGenerator implements TileGenerator {
                 int chunkWorldZ = chunkZ << 4;
                 for (int lz = 0; lz < 16; lz += stride) {
                     for (int lx = 0; lx < 16; lx += stride) {
-                        this.emitProtoColumn(chunk, lx, lz, chunkWorldX + lx, chunkWorldZ + lz, stride, column, sink);
+                        this.emitProtoColumn(chunk, lx, lz, chunkWorldX + lx, chunkWorldZ + lz, stride, settings, column, canopy, sink);
                     }
                 }
                 sink.chunkFinished(chunkX, chunkZ);
@@ -146,33 +158,76 @@ public final class RealChunkTileGenerator implements TileGenerator {
         return chunk;
     }
 
-    private void emitProtoColumn(ProtoChunk chunk, int lx, int lz, int worldX, int worldZ, int stride, ColumnSpans column, SeedTerrain.ColumnSink sink) {
+    private void emitProtoColumn(
+            ProtoChunk chunk,
+            int lx,
+            int lz,
+            int worldX,
+            int worldZ,
+            int stride,
+            TerrainSettings settings,
+            ColumnSpans column,
+            TreeCover.Canopy canopy,
+            SeedTerrain.ColumnSink sink
+    ) {
         column.clear();
         LevelChunkSection[] sections = chunk.getSections();
         BlockState air = Blocks.AIR.defaultBlockState();
+        int qx = lx >> 2;
+        int qz = lz >> 2;
 
-        // Find highest opaque block (relative to minY) for sky light calculation
+        // Find highest opaque block, highest solid block, and highest fluid block (relative to minY)
         int highestOpaqueRel = -1;
-        for (int secIdx = sections.length - 1; secIdx >= 0 && highestOpaqueRel < 0; secIdx--) {
+        int topSolidRel = -1;
+        int topFluidRel = -1;
+        BlockState surfaceBlock = air;
+        Holder<Biome> surfaceBiome = null;
+        for (int secIdx = sections.length - 1; secIdx >= 0; secIdx--) {
             LevelChunkSection section = sections[secIdx];
             if (section == null || section.hasOnlyAir()) continue;
             int secBaseRel = secIdx << 4;
-            for (int ly = 15; ly >= 0; ly--) {
+            if (secBaseRel >= this.height) continue;
+            int maxLy = Math.min(15, this.height - 1 - secBaseRel);
+            for (int ly = maxLy; ly >= 0; ly--) {
                 BlockState s = section.getBlockState(lx, ly, lz);
-                if (!s.isAir() && s.canOcclude()) {
-                    highestOpaqueRel = secBaseRel + ly;
+                if (s.isAir()) continue;
+                int relY = secBaseRel + ly;
+                if (highestOpaqueRel < 0 && s.canOcclude()) {
+                    highestOpaqueRel = relY;
+                }
+                if (s.getFluidState().isEmpty()) {
+                    if (topSolidRel < 0) {
+                        topSolidRel = relY;
+                        surfaceBlock = s;
+                        surfaceBiome = section.getNoiseBiome(qx, ly >> 2, qz);
+                    }
+                } else if (topFluidRel < relY) {
+                    topFluidRel = relY;
+                }
+                if (highestOpaqueRel >= 0 && topSolidRel >= 0) {
                     break;
                 }
             }
+            if (highestOpaqueRel >= 0 && topSolidRel >= 0) {
+                break;
+            }
         }
 
-        int qx = lx >> 2;
-        int qz = lz >> 2;
+        int groundEnd = Math.max(topSolidRel, topFluidRel) + 1;
+        if (surfaceBiome == null) {
+            surfaceBiome = this.biomeSource.getNoiseBiome(
+                    QuartPos.fromBlock(worldX),
+                    QuartPos.fromBlock(this.minY + Math.max(0, groundEnd - 1)),
+                    QuartPos.fromBlock(worldZ),
+                    this.randomState.sampler()
+            );
+        }
+
         for (int secIdx = 0; secIdx < sections.length; secIdx++) {
-            LevelChunkSection section = sections[secIdx];
             int secBaseRel = secIdx << 4;
-            int secTopRel = Math.min(this.height, secBaseRel + 16);
-            if (secBaseRel >= this.height) break;
+            if (secBaseRel >= groundEnd || secBaseRel >= this.height) break;
+            LevelChunkSection section = sections[secIdx];
+            int secTopRel = Math.min(groundEnd, Math.min(this.height, secBaseRel + 16));
 
             if (section == null || section.hasOnlyAir()) {
                 Holder<Biome> biome = section != null ? section.getNoiseBiome(qx, 0, qz) : null;
@@ -190,9 +245,9 @@ public final class RealChunkTileGenerator implements TileGenerator {
                 continue;
             }
 
-            for (int ly = 0; ly < 16; ly++) {
+            int limitLy = secTopRel - secBaseRel;
+            for (int ly = 0; ly < limitLy; ly++) {
                 int relY = secBaseRel + ly;
-                if (relY >= this.height) break;
                 BlockState state = section.getBlockState(lx, ly, lz);
                 Holder<Biome> biome = section.getNoiseBiome(qx, ly >> 2, qz);
                 int blockLight = state.getLightEmission();
@@ -201,12 +256,37 @@ public final class RealChunkTileGenerator implements TileGenerator {
             }
         }
 
+        int top = Math.max(0, groundEnd);
+        if (topSolidRel >= 0 && topFluidRel <= topSolidRel) {
+            if (settings.trees()) {
+                TreeCover.Rule rule = BiomeTrees.ruleFor(surfaceBiome);
+                if (rule != null && TreeCover.sample(this.seed, worldX, worldZ, top, rule, null, canopy, false)) {
+                    top = this.addTrees(column, canopy, top, this.height, surfaceBiome, air);
+                }
+            }
+            if (settings.foliage() && stride == 1 && top == groundEnd && top < this.height) {
+                BlockState[] plant = FoliageCover.at(this.seed, worldX, this.minY + top, worldZ, surfaceBlock, BiomeTrees.foliageFor(surfaceBiome));
+                if (plant != null) {
+                    for (BlockState state : plant) {
+                        if (top >= this.height) break;
+                        column.add(top, top + 1, state, surfaceBiome, state.getLightEmission(), 15);
+                        top++;
+                    }
+                }
+            }
+        }
+
+        if (top < this.height) {
+            column.add(top, this.height, air, surfaceBiome, 0, 15);
+        }
+
         sink.column(worldX, worldZ, stride, column);
     }
 
-    private boolean buildCoarseColumnTile(int originX, int originZ, int width, int stride, SeedTerrain.ColumnSink sink) {
+    private boolean buildCoarseColumnTile(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink) {
         boolean any = false;
         ColumnSpans column = this.columns.get();
+        TreeCover.Canopy canopy = this.canopies.get();
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos biomePos = new BlockPos.MutableBlockPos();
 
@@ -226,7 +306,7 @@ public final class RealChunkTileGenerator implements TileGenerator {
                     int chunkWorldX = cx << 4;
                     for (int lz = 0; lz < 16; lz += stride) {
                         for (int lx = 0; lx < 16; lx += stride) {
-                            this.emitCoarseColumn(chunkWorldX + lx, chunkWorldZ + lz, stride, column, air, biomePos, sink);
+                            this.emitCoarseColumn(chunkWorldX + lx, chunkWorldZ + lz, stride, settings, column, canopy, air, biomePos, sink);
                         }
                     }
                     sink.chunkFinished(cx, cz);
@@ -238,13 +318,23 @@ public final class RealChunkTileGenerator implements TileGenerator {
         for (int worldZ = originZ; worldZ < originZ + width; worldZ += stride) {
             for (int worldX = originX; worldX < originX + width; worldX += stride) {
                 any = true;
-                this.emitCoarseColumn(worldX, worldZ, stride, column, air, biomePos, sink);
+                this.emitCoarseColumn(worldX, worldZ, stride, settings, column, canopy, air, biomePos, sink);
             }
         }
         return any;
     }
 
-    private void emitCoarseColumn(int worldX, int worldZ, int stride, ColumnSpans column, BlockState air, BlockPos.MutableBlockPos biomePos, SeedTerrain.ColumnSink sink) {
+    private void emitCoarseColumn(
+            int worldX,
+            int worldZ,
+            int stride,
+            TerrainSettings settings,
+            ColumnSpans column,
+            TreeCover.Canopy canopy,
+            BlockState air,
+            BlockPos.MutableBlockPos biomePos,
+            SeedTerrain.ColumnSink sink
+    ) {
         column.clear();
 
         NoiseColumn noiseCol = this.generator.getBaseColumn(worldX, worldZ, this.level, this.randomState);
@@ -306,11 +396,69 @@ public final class RealChunkTileGenerator implements TileGenerator {
             column.add(solidTopRel, fluidTopRel, this.defaultFluid, biome, this.defaultFluid.getLightEmission(), 15);
         }
 
-        if (fluidTopRel < this.height) {
-            column.add(fluidTopRel, this.height, air, biome, 0, 15);
+        int top = fluidTopRel;
+        if (settings.trees() && solidTopRel > 0 && fluidTopRel <= solidTopRel) {
+            TreeCover.Rule rule = BiomeTrees.ruleFor(biome);
+            if (rule != null && TreeCover.sample(this.seed, worldX, worldZ, top, rule, null, canopy, false)) {
+                top = this.addTrees(column, canopy, top, this.height, biome, air);
+            }
+        }
+
+        if (top < this.height) {
+            column.add(top, this.height, air, biome, 0, 15);
         }
 
         sink.column(worldX, worldZ, stride, column);
+    }
+
+    private int addTrees(ColumnSpans column, TreeCover.Canopy canopy, int top, int worldHeight, Holder<Biome> biome, BlockState air) {
+        if (canopy.template != null) {
+            return this.addCapturedTree(column, canopy, top, worldHeight, biome, air);
+        }
+        int leafTop = Math.min(canopy.leafTop, worldHeight - 2);
+        if (leafTop <= top) {
+            return top;
+        }
+        TreeShape species = canopy.species;
+        int cursor = top;
+        if (species == TreeSpecies.BAMBOO) {
+            BambooStalks.add(column, top, leafTop, biome);
+            return leafTop;
+        }
+        if (canopy.trunk) {
+            int trunkTop = Math.min(canopy.trunkTop, leafTop);
+            if (trunkTop > top) {
+                BlockState log = species.log();
+                column.add(top, trunkTop, log, biome, log.getLightEmission(), 15);
+                cursor = trunkTop;
+            }
+        }
+        int leafBottom = Math.max(cursor, Math.min(canopy.leafBottom, leafTop - 1));
+        if (leafBottom > cursor) {
+            column.add(cursor, leafBottom, air, biome, 0, 15);
+            cursor = leafBottom;
+        }
+        BlockState leaves = species.leaves();
+        column.add(cursor, leafTop, leaves, biome, leaves.getLightEmission(), 15);
+        return leafTop;
+    }
+
+    private int addCapturedTree(ColumnSpans column, TreeCover.Canopy canopy, int top, int worldHeight, Holder<Biome> biome, BlockState air) {
+        int cursor = top;
+        for (TreeTemplate.Span span : canopy.template.spans()) {
+            int bottom = canopy.templateBase + span.bottom();
+            int spanTop = Math.min(worldHeight - 1, canopy.templateBase + span.top());
+            if (spanTop > cursor) {
+                if (bottom > cursor) {
+                    column.add(cursor, bottom, air, biome, 0, 15);
+                    cursor = bottom;
+                }
+                BlockState state = span.state();
+                column.add(cursor, spanTop, state, biome, state.getLightEmission(), 15);
+                cursor = spanTop;
+            }
+        }
+        return cursor;
     }
 
     private BlockState surfaceBlockFor(Holder<Biome> biome, int surfaceY, BlockPos pos) {
