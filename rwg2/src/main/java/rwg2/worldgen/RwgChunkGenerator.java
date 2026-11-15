@@ -1,6 +1,7 @@
 package rwg2.worldgen;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
@@ -9,10 +10,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.SectionPos;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -33,6 +36,8 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 import rwg2.config.Rwg2Config;
@@ -355,8 +360,72 @@ public class RwgChunkGenerator extends ChunkGenerator {
             StructureManager structureManager,
             ChunkAccess chunk,
             StructureTemplateManager templateManager) {
-        // Respect Rwg2Config structure toggles if both are enabled, otherwise delegate
         super.createStructures(registries, structureState, structureManager, chunk, templateManager);
+
+        Registry<Structure> structureRegistry = registries.registryOrThrow(Registries.STRUCTURE);
+        Map<Structure, StructureStart> starts = chunk.getAllStarts();
+        if (starts.isEmpty()) return;
+
+        int seaLevel = getSeaLevel();
+        ChunkPos chunkPos = chunk.getPos();
+        int centerX = chunkPos.getMiddleBlockX();
+        int centerZ = chunkPos.getMiddleBlockZ();
+
+        for (Map.Entry<Structure, StructureStart> entry : List.copyOf(starts.entrySet())) {
+            Structure structure = entry.getKey();
+            StructureStart start = entry.getValue();
+            if (start == null || !start.isValid()) continue;
+
+            Holder<Structure> holder = structureRegistry.wrapAsHolder(structure);
+            ResourceLocation id = structureRegistry.getKey(structure);
+            boolean isVillage = holder.is(StructureTags.VILLAGE)
+                    || (id != null && id.getPath().contains("village"));
+            boolean isMineshaft = holder.is(StructureTags.MINESHAFT)
+                    || (id != null && id.getPath().contains("mineshaft"));
+
+            if (isMineshaft && !Rwg2Config.generateMineshafts) {
+                chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                continue;
+            }
+
+            if (isVillage) {
+                if (!Rwg2Config.generateVillages || !isFlatDryGroundForVillage(centerX, centerZ, seaLevel)) {
+                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                }
+            }
+        }
+    }
+
+    private boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
+        ContinentalNoise continents = rwgBiomeSource.getContinents();
+        int minH = Integer.MAX_VALUE;
+        int maxH = Integer.MIN_VALUE;
+
+        // Sample a 5x5 grid covering a 96x96 area around the village origin
+        for (int dx = -48; dx <= 48; dx += 24) {
+            for (int dz = -48; dz <= 48; dz += 24) {
+                int sx = centerX + dx;
+                int sz = centerZ + dz;
+                if (continents != null) {
+                    float coastDist = continents.getValue(
+                            sx + Rwg2Config.landmassOffsetX,
+                            sz + Rwg2Config.landmassOffsetZ);
+                    if (coastDist < 48.0f) {
+                        return false;
+                    }
+                }
+                int h = computeHeight(sx, sz, seaLevel);
+                if (h < seaLevel + 2) {
+                    return false;
+                }
+                if (h < minH) minH = h;
+                if (h > maxH) maxH = h;
+                if (maxH - minH > 8) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     @Override
@@ -371,7 +440,11 @@ public class RwgChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types types, LevelHeightAccessor level, RandomState randomState) {
-        return computeHeight(x, z, getSeaLevel());
+        int surfaceY = computeHeight(x, z, getSeaLevel());
+        if (types == Heightmap.Types.WORLD_SURFACE_WG || types == Heightmap.Types.WORLD_SURFACE) {
+            return Math.max(surfaceY, getSeaLevel());
+        }
+        return surfaceY;
     }
 
     @Override
