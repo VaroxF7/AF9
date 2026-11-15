@@ -9,15 +9,15 @@ import me.cortex.voxy.common.world.WorldEngine;
 import me.cortex.voxy.common.world.WorldSection;
 import me.cortex.voxy.common.world.other.Mapper;
 import me.cortex.voxy.seedgen.VoxySeedGen;
-import me.cortex.voxy.seedgen.terrain.SeedTerrain;
 import me.cortex.voxy.seedgen.terrain.TerrainSettings;
+import me.cortex.voxy.seedgen.terrain.TileGenerator;
 
 final class CoarseFill {
    private static final int PER_THREAD = 256;
    private final LongOpenHashSet written = new LongOpenHashSet();
    private int readTo;
    private int readGeneration = -1;
-   private final SeedTerrain terrain;
+   private final TileGenerator terrain;
    private final WorldEngine engine;
    private final FillStats stats;
    private final Runnable waitForVoxy;
@@ -53,7 +53,7 @@ final class CoarseFill {
       }
    }
 
-   CoarseFill(SeedTerrain terrain, WorldEngine engine, FillStats stats, Runnable waitForVoxy) {
+   CoarseFill(TileGenerator terrain, WorldEngine engine, FillStats stats, Runnable waitForVoxy) {
       this.terrain = terrain;
       this.engine = engine;
       this.stats = stats;
