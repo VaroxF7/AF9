@@ -75,6 +75,7 @@ public class RwgBiomeSource extends BiomeSource {
     private final Holder<Biome> desert;
     private final Holder<Biome> badlands;
     private final Holder<Biome> erodedBadlands;
+    private final Holder<Biome> woodedBadlands;
     private final Holder<Biome> jungle;
     private final Holder<Biome> sparseJungle;
     private final Holder<Biome> swamp;
@@ -160,6 +161,7 @@ public class RwgBiomeSource extends BiomeSource {
         this.desert = get(Biomes.DESERT);
         this.badlands = get(Biomes.BADLANDS);
         this.erodedBadlands = get(Biomes.ERODED_BADLANDS);
+        this.woodedBadlands = get(Biomes.WOODED_BADLANDS);
         this.jungle = get(Biomes.JUNGLE);
         this.sparseJungle = get(Biomes.SPARSE_JUNGLE);
         this.swamp = get(Biomes.SWAMP);
@@ -230,7 +232,7 @@ public class RwgBiomeSource extends BiomeSource {
                 ocean, deepOcean, frozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
                 snowyPlains, iceSpikes, snowyTaiga, taiga, oldGrowthPineTaiga,
                 plains, sunflowerPlains, meadow, forest, birchForest, darkForest,
-                savanna, windsweptSavanna, desert, badlands, erodedBadlands,
+                savanna, windsweptSavanna, desert, badlands, erodedBadlands, woodedBadlands,
                 jungle, sparseJungle, swamp, mangroveSwamp,
                 jaggedPeaks, stonyPeaks, windsweptHills
         ));
@@ -431,6 +433,12 @@ public class RwgBiomeSource extends BiomeSource {
         // Narrow rivers (never inside mountain ranges, see RwgTerrain.riverChannel)
         if (continental && RwgTerrain.riverChannel(terrainNoise, blockX, blockZ) > 0.5f) {
             return temp < -0.38 ? frozenRiver : river;
+        }
+
+        // Canyon regions (terracotta mesas cut by gorges), same mask the heightfield uses
+        if (continental && temp > -0.2 && RwgTerrain.canyonMask(terrainNoise, blockX, blockZ) > 0.5f) {
+            if (detail > 0.82) return erodedBadlands;
+            return rain > 0.05 ? woodedBadlands : badlands;
         }
 
         // Mountain ridges from OpenSimplex
