@@ -129,26 +129,25 @@ public final class SeedSource {
                     lastError = "client level is null";
                     return null;
                 }
+                net.minecraft.core.RegistryAccess access = me.cortex.voxy.seedgen.terrain.ClientWorldgen.get();
+                if (access == null) access = level.registryAccess();
                 int minY = level.getMinBuildHeight();
                 int height = level.getHeight();
                 int sea = 63;
                 net.minecraft.core.Holder<net.minecraft.world.level.levelgen.NoiseGeneratorSettings> noise = null;
                 var settingsId = ResourceLocation.tryParse(generator.contains("settings") ? generator.getString("settings") : "minecraft:overworld");
-                if (settingsId != null) {
-                    var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
-                    if (reg.isPresent()) {
-                        var settings = reg.get().get(settingsId);
-                        if (settings != null) {
-                            noise = reg.get().getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.NOISE_SETTINGS, settingsId)).orElse(null);
-                            minY = settings.noiseSettings().minY();
-                            height = settings.noiseSettings().height();
-                            sea = settings.seaLevel();
-                        }
+                var reg = access.registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+                if (settingsId != null && reg.isPresent()) {
+                    var settings = reg.get().get(settingsId);
+                    if (settings != null) {
+                        noise = reg.get().getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.NOISE_SETTINGS, settingsId)).orElse(null);
+                        minY = settings.noiseSettings().minY();
+                        height = settings.noiseSettings().height();
+                        sea = settings.seaLevel();
                     }
                 }
-                if (noise == null) {
-                    var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
-                    if (reg.isPresent()) noise = reg.get().getHolder(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD).orElse(null);
+                if (noise == null && reg.isPresent()) {
+                    noise = reg.get().getHolder(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD).orElse(null);
                 }
                 if (noise == null) {
                     lastError = "noise settings holder is null";
@@ -160,7 +159,7 @@ public final class SeedSource {
                 } catch (Throwable t) {
                     LOG.warn("Could not build WorldBasis for rwg2 structures: {}", t.toString());
                 }
-                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), noise, minY, height, sea, basis);
+                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, access, noise, minY, height, sea, basis);
             } catch (Throwable e) {
                 lastError = e.toString();
                 LOG.error("Could not build the rwg2 terrain", e);
