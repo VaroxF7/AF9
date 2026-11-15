@@ -10,6 +10,9 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import rwg2.util.ContinentalNoise;
 import rwg2.util.NoiseGenerator;
 import rwg2.worldgen.RwgBiomeSource;
@@ -48,6 +51,7 @@ public final class Rwg2Terrain implements TileGenerator {
     private final int maxY;
     private final int seaLevel;
     private final ThreadLocal<ColumnSpans> columns;
+    private final ThreadLocal<TreeCover.Canopy> canopies = ThreadLocal.withInitial(TreeCover.Canopy::new);
 
     private Rwg2Terrain(long seed, RwgBiomeSource biomes, int minY, int height, int seaLevel) {
         this.seed = seed;
@@ -61,10 +65,13 @@ public final class Rwg2Terrain implements TileGenerator {
     }
 
     /** @param continental the biome source's own flag from level.dat (default true) */
-    public static Rwg2Terrain create(long seed, boolean continental, RegistryAccess access, int minY, int height, int seaLevel) {
+    public static Rwg2Terrain create(long seed, boolean continental, RegistryAccess access, Holder<NoiseGeneratorSettings> settings, int minY, int height, int seaLevel) {
         HolderLookup.RegistryLookup<Biome> lookup = access.lookupOrThrow(Registries.BIOME);
         RwgBiomeSource source = new RwgBiomeSource(lookup, continental);
         source.initForSeed(seed);
+        //trees: SeedGen reads every biome's own tree definitions (BiomeTrees) and places them like the other SeedGen terrains; a plain noise generator over rwg2's biome source stands in for the ChunkGenerator it asks about (no level, nothing server side)
+        ChunkGenerator standIn = new NoiseBasedChunkGenerator(source, settings);
+        BiomeTrees.read(access, source.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
         VoxySeedGen.LOGGER.info("Voxy SeedGen: rwg2 terrain from seed {} (continental {}, y {}..{}, sea level {})", seed, continental, minY, minY + height, seaLevel);
         return new Rwg2Terrain(seed, source, minY, height, seaLevel);
     }
@@ -84,7 +91,7 @@ public final class Rwg2Terrain implements TileGenerator {
                     int worldX = originX + x;
                     int worldZ = originZ + z;
                     column.clear();
-                    this.build(column, worldX, worldZ);
+                    this.build(column, worldX, worldZ, stride, settings);
                     sink.column(worldX, worldZ, stride, column);
                 }
             }
@@ -100,7 +107,7 @@ public final class Rwg2Terrain implements TileGenerator {
                             int worldX = (chunkX << 4) + x;
                             int worldZ = (chunkZ << 4) + z;
                             column.clear();
-                            this.build(column, worldX, worldZ);
+                            this.build(column, worldX, worldZ, stride, settings);
                             sink.column(worldX, worldZ, stride, column);
                         }
                     }
@@ -145,7 +152,7 @@ public final class Rwg2Terrain implements TileGenerator {
     /** the block states of one column bottom to top, indexed by y - minY (heights are relative like in every other SeedGen column builder) */
     private ThreadLocal<BlockState[]> scratch;
 
-    private void build(ColumnSpans column, int wx, int wz) {
+    private void build(ColumnSpans column, int wx, int wz, int stride, TerrainSettings settings) {
         ContinentalNoise continents = this.biomes.getContinents();
         NoiseGenerator noise = this.biomes.getTerrainNoise();
         int sea = this.seaLevel;
@@ -259,16 +266,87 @@ public final class Rwg2Terrain implements TileGenerator {
 
         // spans, merged by ColumnSpans when neighbours are equal; lights as in the other column builders
         int waterTopRel = sea - minY + 1;
+        int groundEnd = Math.max(surfaceY, sea) - minY + 1;
         BlockState runState = states[0];
         int runStart = 0;
-        for (int i = 1; i <= height; i++) {
-            BlockState s = i == height ? null : states[i];
+        for (int i = 1; i <= groundEnd; i++) {
+            BlockState s = i == groundEnd ? null : states[i];
             if (s != runState) {
                 this.addRun(column, runStart, i, runState, biome, waterTopRel, surfaceY - minY);
                 runStart = i;
                 runState = s;
             }
         }
+
+        // trees and ground cover on dry land, from SeedGen's own per biome definitions
+        int top = groundEnd;
+        if (surfaceY >= sea) {
+            if (settings.trees()) {
+                TreeCover.Rule rule = BiomeTrees.ruleFor(biome);
+                TreeCover.Canopy canopy = this.canopies.get();
+                if (rule != null && TreeCover.sample(this.seed, wx, wz, top, rule, null, canopy, false)) {
+                    top = this.addTrees(column, canopy, top, height, biome);
+                }
+            }
+            if (settings.foliage() && stride == 1 && top == groundEnd && top < height) {
+                BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
+                BlockState[] plant = FoliageCover.at(this.seed, wx, minY + top, wz, surfaceBlock, BiomeTrees.foliageFor(biome));
+                if (plant != null) {
+                    for (BlockState state : plant) {
+                        if (top >= height) break;
+                        column.add(top, top + 1, state, biome, state.getLightEmission(), 15);
+                        top++;
+                    }
+                }
+            }
+        }
+        if (top < height) {
+            column.add(top, height, AIR, biome, 0, 15);
+        }
+    }
+
+    private int addTrees(ColumnSpans column, TreeCover.Canopy canopy, int top, int worldHeight, Holder<Biome> biome) {
+        if (canopy.template != null) {
+            int cursor = top;
+            for (TreeTemplate.Span span : canopy.template.spans()) {
+                int bottom = canopy.templateBase + span.bottom();
+                int spanTop = Math.min(worldHeight - 1, canopy.templateBase + span.top());
+                if (spanTop > cursor) {
+                    if (bottom > cursor) {
+                        column.add(cursor, bottom, AIR, biome, 0, 15);
+                        cursor = bottom;
+                    }
+                    BlockState state = span.state();
+                    column.add(cursor, spanTop, state, biome, state.getLightEmission(), 15);
+                    cursor = spanTop;
+                }
+            }
+            return cursor;
+        }
+        int leafTop = Math.min(canopy.leafTop, worldHeight - 2);
+        if (leafTop <= top) return top;
+        TreeShape species = canopy.species;
+        int cursor = top;
+        if (species == TreeSpecies.BAMBOO) {
+            BambooStalks.add(column, top, leafTop, biome);
+            return leafTop;
+        }
+        if (canopy.trunk) {
+            int trunkTop = Math.min(canopy.trunkTop, leafTop);
+            if (trunkTop > top) {
+                BlockState log = species.log();
+                column.add(top, trunkTop, log, biome, log.getLightEmission(), 15);
+                cursor = trunkTop;
+            }
+        }
+        int leafBottom = Math.max(cursor, Math.min(canopy.leafBottom, leafTop - 1));
+        if (leafBottom > cursor) {
+            column.add(cursor, leafBottom, AIR, biome, 0, 15);
+            cursor = leafBottom;
+        }
+        BlockState leaves = species.leaves();
+        column.add(cursor, leafTop, leaves, biome, leaves.getLightEmission(), 15);
+        return leafTop;
     }
 
     private void addRun(ColumnSpans column, int bottom, int top, BlockState state, Holder<Biome> biome, int waterTopRel, int surfaceRel) {

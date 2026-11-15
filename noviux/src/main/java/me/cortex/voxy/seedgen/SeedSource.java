@@ -123,19 +123,26 @@ public final class SeedSource {
                 int minY = level.getMinBuildHeight();
                 int height = level.getHeight();
                 int sea = 63;
+                net.minecraft.core.Holder<net.minecraft.world.level.levelgen.NoiseGeneratorSettings> noise = null;
                 var settingsId = ResourceLocation.tryParse(generator.contains("settings") ? generator.getString("settings") : "minecraft:overworld");
                 if (settingsId != null) {
                     var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
                     if (reg.isPresent()) {
                         var settings = reg.get().get(settingsId);
                         if (settings != null) {
+                            noise = reg.get().getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.NOISE_SETTINGS, settingsId)).orElse(null);
                             minY = settings.noiseSettings().minY();
                             height = settings.noiseSettings().height();
                             sea = settings.seaLevel();
                         }
                     }
                 }
-                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), minY, height, sea);
+                if (noise == null) {
+                    var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+                    if (reg.isPresent()) noise = reg.get().getHolder(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD).orElse(null);
+                }
+                if (noise == null) return null;
+                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), noise, minY, height, sea);
             } catch (LinkageError | RuntimeException e) {
                 VoxySeedGen.LOGGER.warn("Could not build the rwg2 terrain: {}", e.toString());
                 return null;
