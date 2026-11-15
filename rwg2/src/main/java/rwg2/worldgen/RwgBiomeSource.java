@@ -1,6 +1,7 @@
 package rwg2.worldgen;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -12,6 +13,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
@@ -42,6 +44,7 @@ public class RwgBiomeSource extends BiomeSource {
     private static final float SHALLOW_OCEAN_WIDTH = 300f;
 
     private final HolderGetter<Biome> biomeRegistry;
+    private final Set<ResourceKey<Biome>> availableBiomeKeys;
     private final boolean continental;
 
     // Resolved vanilla biome holders
@@ -103,6 +106,10 @@ public class RwgBiomeSource extends BiomeSource {
 
     public RwgBiomeSource(HolderGetter<Biome> biomeRegistry, boolean continental) {
         this.biomeRegistry = biomeRegistry;
+        this.availableBiomeKeys = new HashSet<>();
+        if (biomeRegistry instanceof HolderLookup.RegistryLookup<Biome> lookup) {
+            lookup.listElementIds().forEach(this.availableBiomeKeys::add);
+        }
         this.continental = continental;
 
         this.ocean = get(Biomes.OCEAN);
@@ -195,7 +202,10 @@ public class RwgBiomeSource extends BiomeSource {
 
     private Optional<Holder<Biome>> getBop(String id) {
         ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation("biomesoplenty", id));
-        return biomeRegistry.get(key).map(ref -> ref);
+        if (!availableBiomeKeys.contains(key)) {
+            return Optional.empty();
+        }
+        return biomeRegistry.get(key).filter(Holder.Reference::isBound).map(ref -> ref);
     }
 
     private List<Holder<Biome>> collectBop(String... ids) {
