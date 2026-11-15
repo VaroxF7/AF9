@@ -1,7 +1,9 @@
 # Lapis Butene-II-Sulfonate and Annealed Bronze
 
 Janne's request (2026-10-18). Code: `AF9Materials.lapisSulfonate()` / `annealedBronze()`, `lapis_sulfonate.js`, `annealed_bronze.js`.
-Janne writes the recipes that use both. Lapis Butene-II-Sulfonate is the pack's counterpart of GT's iron(III) chloride.
+Lapis Butene-II-Sulfonate is the pack's counterpart of GT's iron(III) chloride, and annealed bronze is the foil of the plastic circuit board: since 2026-11-15
+the plastic circuit board's iron(III) chloride recipe is replaced by `af9:chemical_reactor/plastic_circuit_board_lapis` (`Patches.circuitLapis`): plastic board,
+6 annealed bronze foil and 250 mB Lapis Butene-II-Sulfonate (GT's amounts, LV, 600 ticks). The redstone etchant route with copper foil is unchanged (docs/refrigerants.md).
 
 ## Lapis Butene-II-Sulfonate (all HV, chemical reactor)
 

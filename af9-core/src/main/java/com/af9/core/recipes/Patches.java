@@ -31,6 +31,7 @@ public final class Patches {
     public static void register() {
         Removals.transform(Patches::chipUses);
         Removals.transform(Patches::circuitEtching);
+        Removals.transform(Patches::circuitLapis);
         Removals.transform(Patches::neutroniumFusion);
         Removals.transform(Patches::chargedImplosion);
         Removals.transform(Patches::dissolverEmptyInputs);
@@ -107,6 +108,61 @@ public final class Patches {
                 map.remove(id);
                 map.put(new ResourceLocation("af9:chemical_reactor/" + board + "_circuit_board_redstone_etching"), recipe);
             }
+        }
+    }
+
+    // ---- the lapis route of the plastic circuit board: Lapis Butene-II-Sulfonate for iron(III) chloride, annealed bronze foil for copper ----
+
+    /**
+     * GT etches the plastic circuit board in sodium persulfate (which {@link #circuitEtching} replaces) or in iron(III)
+     * chloride. The pack's counterpart of the iron(III) chloride is Lapis Butene-II-Sulfonate, and the board's foil is
+     * annealed bronze: that recipe becomes {@code af9:chemical_reactor/plastic_circuit_board_lapis}, GT's iron(III)
+     * chloride one is gone. (Docs: lapis-sulfonate.md.)
+     */
+    private static void circuitLapis(Map<ResourceLocation, JsonElement> map) {
+        ResourceLocation id = new ResourceLocation("gtceu:chemical_reactor/plastic_circuit_board_iron3");
+        JsonObject recipe = obj(map.get(id));
+        if (recipe == null) return;
+        recipe = recipe.deepCopy();
+        boolean fluid = false;
+        boolean foil = false;
+        JsonObject inputs = obj(recipe.get("inputs"));
+        if (inputs != null && inputs.has("fluid")) {
+            for (JsonElement slot : inputs.getAsJsonArray("fluid")) {
+                JsonObject content = obj(obj(slot).get("content"));
+                if (content == null || !content.has("value")) continue;
+                for (JsonElement ve : content.getAsJsonArray("value")) {
+                    JsonObject v = ve.getAsJsonObject();
+                    String tag = v.has("tag") ? v.get("tag").getAsString() : null;
+                    String name = v.has("fluid") ? v.get("fluid").getAsString() : null;
+                    String which = tag != null ? tag : name;
+                    if (which != null && which.contains("iron_iii_chloride")) {
+                        v.remove("tag");
+                        v.addProperty("fluid", "gtceu:lapis_butene_ii_sulfonate");
+                        fluid = true;
+                    }
+                }
+            }
+        }
+        if (inputs != null && inputs.has("item")) {
+            JsonArray items = inputs.getAsJsonArray("item");
+            for (int i = 0; i < items.size(); i++) {
+                String text = items.get(i).toString();
+                if (text.contains("foils/copper") || text.contains("copper_foil")) {
+                    int count = 6;
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"count\":(\\d+)").matcher(text);
+                    if (m.find()) count = Integer.parseInt(m.group(1));
+                    JsonObject content = Dsl.itemInputContent(count + "x gtceu:annealed_bronze_foil");
+                    if (content != null) {
+                        items.set(i, content);
+                        foil = true;
+                    }
+                }
+            }
+        }
+        if (fluid && foil) {
+            map.remove(id);
+            map.put(new ResourceLocation("af9:chemical_reactor/plastic_circuit_board_lapis"), recipe);
         }
     }
 

@@ -67,7 +67,38 @@ public final class SelfTest {
             fail("extractor test threw " + t);
             LOG.error("extractor", t);
         }
+        try {
+            recipes(event.getServer());
+        } catch (Throwable t) {
+            fail("recipe test threw " + t);
+            LOG.error("recipes", t);
+        }
         LOG.info("AF9 SELFTEST DONE failures={}", failures);
+    }
+
+    /** The plastic circuit board's lapis route (Patches.circuitLapis): annealed bronze foil and Lapis Butene-II-Sulfonate. */
+    private static void recipes(net.minecraft.server.MinecraftServer server) {
+        var manager = server.getRecipeManager();
+        var lapis = manager.byKey(new ResourceLocation("af9", "chemical_reactor/plastic_circuit_board_lapis"));
+        check(lapis.isPresent(), "the plastic circuit board has a lapis recipe");
+        check(manager.byKey(new ResourceLocation("gtceu", "chemical_reactor/plastic_circuit_board_iron3")).isEmpty(),
+                "GT's iron(III) chloride plastic board recipe is gone");
+        if (lapis.isEmpty() || !(lapis.get() instanceof com.gregtechceu.gtceu.api.recipe.GTRecipe recipe)) return;
+        StringBuilder in = new StringBuilder();
+        for (var content : recipe.inputs.getOrDefault(com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability.CAP, java.util.List.of())) {
+            if (content.content instanceof net.minecraft.world.item.crafting.Ingredient ing && ing.getItems().length > 0) {
+                in.append(ForgeRegistries.ITEMS.getKey(ing.getItems()[0].getItem())).append('x').append(ing.getItems()[0].getCount()).append(' ');
+            }
+        }
+        for (var content : recipe.inputs.getOrDefault(com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability.CAP, java.util.List.of())) {
+            if (content.content instanceof com.gregtechceu.gtceu.api.recipe.ingredient.FluidIngredient ing && ing.getStacks().length > 0) {
+                in.append(ForgeRegistries.FLUIDS.getKey(ing.getStacks()[0].getFluid())).append('x').append(ing.getAmount()).append(' ');
+            }
+        }
+        LOG.info("AF9 SELFTEST lapis board inputs: {}", in);
+        check(in.toString().contains("gtceu:annealed_bronze_foil") && in.toString().contains("gtceu:lapis_butene_ii_sulfonate") &&
+                !in.toString().contains("copper_foil") && !in.toString().contains("iron_iii_chloride"),
+                "its inputs are annealed bronze foil and lapis sulfonate: " + in);
     }
 
     private static void check(boolean ok, String what) {
