@@ -5,6 +5,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -120,8 +121,26 @@ public final class Rwg2Terrain implements TileGenerator {
 
     // -------------------------------------------------------------- column
 
+    private static final TreeCover.Rule FALLBACK_SPRUCE = TreeCover.Rule.single(11.0, TreeSpecies.SPRUCE);
+    private static final TreeCover.Rule FALLBACK_TAIGA_SPARSE = TreeCover.Rule.single(4.5, TreeSpecies.SPRUCE);
+    private static final TreeCover.Rule FALLBACK_OAK = TreeCover.Rule.single(9.5, TreeSpecies.OAK);
+    private static final TreeCover.Rule FALLBACK_DARK_OAK = TreeCover.Rule.single(12.0, TreeSpecies.DARK_OAK);
+    private static final TreeCover.Rule FALLBACK_BIRCH = TreeCover.Rule.single(9.5, TreeSpecies.BIRCH);
+    private static final TreeCover.Rule FALLBACK_ACACIA = TreeCover.Rule.single(3.0, TreeSpecies.ACACIA);
+    private static final TreeCover.Rule FALLBACK_JUNGLE = TreeCover.Rule.single(12.0, TreeSpecies.MEGA_JUNGLE);
+    private static final TreeCover.Rule FALLBACK_PLAINS = TreeCover.Rule.single(1.8, TreeSpecies.OAK);
+
     private int rawHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz) {
-        return RwgTerrain.computeHeight(noise, continents, wx, wz, this.seaLevel, this.biomes.flatness(wx, wz));
+        return RwgTerrain.computeHeight(
+                noise,
+                continents,
+                wx,
+                wz,
+                this.seaLevel,
+                this.biomes.flatness(wx, wz),
+                this.biomes.getClimateTemp(wx, wz),
+                this.biomes.getClimateRain(wx, wz)
+        );
     }
 
     private boolean isNearVolcano(ContinentalNoise continents, int wx, int wz) {
@@ -278,18 +297,21 @@ public final class Rwg2Terrain implements TileGenerator {
             }
         }
 
-        // trees and ground cover on dry land, from SeedGen's own per biome definitions
+        // trees and ground cover on dry land, from SeedGen's own per biome definitions (with DynamicTrees/mod fallback)
         int top = groundEnd;
         if (surfaceY >= sea) {
-            if (settings.trees()) {
+            BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
+            if (settings.trees() && surfaceY < 154 && isTreeGround(surfaceBlock)) {
                 TreeCover.Rule rule = BiomeTrees.ruleFor(biome);
+                if (rule == null) {
+                    rule = fallbackTreeRule(biome, biomeId);
+                }
                 TreeCover.Canopy canopy = this.canopies.get();
                 if (rule != null && TreeCover.sample(this.seed, wx, wz, top, rule, null, canopy, false)) {
                     top = this.addTrees(column, canopy, top, height, biome);
                 }
             }
             if (settings.foliage() && stride == 1 && top == groundEnd && top < height) {
-                BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
                 BlockState[] plant = FoliageCover.at(this.seed, wx, minY + top, wz, surfaceBlock, BiomeTrees.foliageFor(biome));
                 if (plant != null) {
                     for (BlockState state : plant) {
@@ -303,6 +325,45 @@ public final class Rwg2Terrain implements TileGenerator {
         if (top < height) {
             column.add(top, height, AIR, biome, 0, 15);
         }
+    }
+
+    private static boolean isTreeGround(BlockState state) {
+        return state == GRASS || state == DIRT || state == COARSE_DIRT || state == SNOW_BLOCK
+                || state.is(Blocks.PODZOL) || state.is(Blocks.MOSS_BLOCK);
+    }
+
+    private static TreeCover.Rule fallbackTreeRule(Holder<Biome> biome, String id) {
+        if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)
+                || biome.is(BiomeTags.IS_BEACH) || biome.is(Biomes.DESERT)
+                || biome.is(Biomes.ICE_SPIKES) || biome.is(Biomes.STONY_SHORE)
+                || id.contains("desert") || id.contains("glacier") || id.contains("wasteland")) {
+            return null;
+        }
+        if (biome.is(BiomeTags.IS_JUNGLE) || id.contains("jungle") || id.contains("rainforest")) {
+            return FALLBACK_JUNGLE;
+        }
+        if (biome.is(BiomeTags.IS_SAVANNA) || id.contains("savanna") || id.contains("outback")) {
+            return FALLBACK_ACACIA;
+        }
+        if (biome.is(Biomes.DARK_FOREST) || id.contains("dark_") || id.contains("ominous")) {
+            return FALLBACK_DARK_OAK;
+        }
+        if (biome.is(Biomes.BIRCH_FOREST) || biome.is(Biomes.OLD_GROWTH_BIRCH_FOREST) || id.contains("birch")) {
+            return FALLBACK_BIRCH;
+        }
+        if (biome.is(BiomeTags.IS_TAIGA) || biome.is(Biomes.SNOWY_TAIGA)
+                || id.contains("taiga") || id.contains("pine") || id.contains("spruce") || id.contains("redwood")) {
+            return FALLBACK_SPRUCE;
+        }
+        if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.WINDSWEPT_HILLS)
+                || biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)
+                || id.contains("alpine") || id.contains("highland")) {
+            return FALLBACK_TAIGA_SPARSE;
+        }
+        if (biome.is(BiomeTags.IS_FOREST) || id.contains("forest") || id.contains("woods") || id.contains("grove")) {
+            return FALLBACK_OAK;
+        }
+        return FALLBACK_PLAINS;
     }
 
     private int addTrees(ColumnSpans column, TreeCover.Canopy canopy, int top, int worldHeight, Holder<Biome> biome) {
