@@ -79,7 +79,14 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
         //trees: SeedGen reads every biome's own tree definitions (BiomeTrees) and places them like the other SeedGen terrains; a plain noise generator over rwg2's biome source stands in for the ChunkGenerator it asks about (no level, nothing server side)
         ChunkGenerator standIn = new NoiseBasedChunkGenerator(source, settings);
         BiomeTrees.read(access, source.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
-        ModStructures.World modStructures = basis == null ? null : ModStructures.read(basis, standIn);
+        ModStructures.World modStructures = null;
+        if (basis != null) {
+            try {
+                modStructures = ModStructures.read(basis, standIn);
+            } catch (Throwable t) {
+                VoxySeedGen.LOGGER.warn("Voxy SeedGen: could not read modded structures for rwg2 ({})", t.toString());
+            }
+        }
         VoxySeedGen.LOGGER.info("Voxy SeedGen: rwg2 terrain from seed {} (continental {}, y {}..{}, sea level {})", seed, continental, minY, minY + height, seaLevel);
         return new Rwg2Terrain(seed, source, minY, height, seaLevel, modStructures);
     }

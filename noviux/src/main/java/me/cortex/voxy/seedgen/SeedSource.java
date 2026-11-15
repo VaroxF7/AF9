@@ -142,9 +142,15 @@ public final class SeedSource {
                     if (reg.isPresent()) noise = reg.get().getHolder(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD).orElse(null);
                 }
                 if (noise == null) return null;
-                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), noise, minY, height, sea, basisFor(dimension));
-            } catch (LinkageError | RuntimeException e) {
-                VoxySeedGen.LOGGER.warn("Could not build the rwg2 terrain: {}", e.toString());
+                WorldBasis basis = null;
+                try {
+                    basis = basisFor(dimension);
+                } catch (Throwable t) {
+                    VoxySeedGen.LOGGER.warn("Could not build WorldBasis for rwg2 structures (vanilla structures will still render): {}", t.toString());
+                }
+                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), noise, minY, height, sea, basis);
+            } catch (Throwable e) {
+                VoxySeedGen.LOGGER.error("Could not build the rwg2 terrain", e);
                 return null;
             }
         }
