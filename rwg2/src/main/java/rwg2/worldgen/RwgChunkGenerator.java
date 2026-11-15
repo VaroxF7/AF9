@@ -281,8 +281,9 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
                 boolean isVolcano = isNearVolcano(wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
+                float canyonVal = RwgTerrain.canyonMask(noise, wx, wz);
                 if (!isVolcano && topY >= seaLevel - 1
-                        && (RwgTerrain.canyonMask(noise, wx, wz) > 0.5f || isBadlandsBiome(biome))) {
+                        && (canyonVal + detailNoise * 0.18f > 0.42f || (isBadlandsBiome(biome) && detailNoise > -0.45f))) {
                     paintCanyon(chunk, noise, lx, lz, wx, wz, topY, maxDiff, seaLevel, minY);
                     continue;
                 }
