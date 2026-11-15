@@ -42,6 +42,40 @@ public final class RwgTerrain {
     }
 
     /**
+     * 0..1: how much a column belongs to a canyon region (stepped terracotta mesas cut by winding gorges, after RWG2's
+     * TerrainCanyon). Excludes mountain ranges, so the two never fight.
+     */
+    public static float canyonMask(NoiseGenerator n, int wx, int wz) {
+        float region = smooth(0.32f, 0.52f, n.noise2(wx / 900.0f + 300.0f, wz / 900.0f - 700.0f));
+        return region * (1.0f - smooth(0.05f, 0.30f, mountainMask(n, wx, wz)));
+    }
+
+    /** Canyon height above sea level for a column: terraced mesas separated by gorges, with a river on the floor. */
+    private static float canyonHeight(NoiseGenerator n, int wx, int wz, int seaLevel) {
+        float fx = warpX(n, wx, wz, 0.0016f, 60.0f);
+        float fz = warpZ(n, wx, wz, 0.0016f, 60.0f);
+        // q: 0 along winding gorge floors, 1 on the mesa tops (about 40 blocks of wall in between)
+        float q = Math.min(1.0f, Math.abs(n.noise2((fx + 2000.0f) / 260.0f, (fz - 900.0f) / 260.0f)) * 3.2f);
+        float r = Math.max(-6.0f, Math.min(6.0f, n.noise2(wx / 70.0f, wz / 70.0f) * 50.0f));
+        float b = (14.0f + r) * q;
+        float hn = n.noise2(wx / 12.0f, wz / 12.0f) * 0.5f;
+        if (b > 0.0f) {
+            b += hn * Math.min(b, 6.0f);
+        }
+        float total = 0.0f;
+        float[] steps = {4.0f, 10.0f, 15.5f};
+        for (float s : steps) {
+            if (b > s && q > 0.55f + s * 0.012f + hn * 0.2f) {
+                total += Math.min(b - s, 0.5f) * 13.0f;
+            }
+        }
+        float h = seaLevel + 6.0f + b + total;
+        // Winding river on the gorge floor
+        float channel = 1.0f - smooth(0.04f, 0.10f, q);
+        return lerp(h, seaLevel - 2.0f, channel);
+    }
+
+    /**
      * Distance-like value to the nearest river centreline: 0 on the centreline, grows linearly (about 1 per 150
      * blocks of noise gradient, so 0.02 is roughly 3 blocks).
      */
@@ -58,7 +92,7 @@ public final class RwgTerrain {
     public static float riverChannel(NoiseGenerator n, int wx, int wz) {
         float d = riverDistance(n, wx, wz);
         float mountains = mountainMask(n, wx, wz);
-        float allowed = 1.0f - smooth(0.04f, 0.28f, mountains);
+        float allowed = (1.0f - smooth(0.04f, 0.28f, mountains)) * (1.0f - canyonMask(n, wx, wz));
         float width = 0.020f + 0.012f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
         return (d < width ? 1.0f : 0.0f) * (allowed > 0.5f ? 1.0f : 0.0f);
     }
@@ -125,9 +159,15 @@ public final class RwgTerrain {
             landHeight += massif;
         }
 
+        // Canyon regions replace the rolling land, blended at their edges
+        float canyon = canyonMask(noise, wx, wz);
+        if (canyon > 0.0f) {
+            landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
+        }
+
         // Rivers: valley first (gentle and wide), channel second (narrow)
         float riverD = riverDistance(noise, wx, wz);
-        float allowed = 1.0f - smooth(0.04f, 0.28f, mountains);
+        float allowed = (1.0f - smooth(0.04f, 0.28f, mountains)) * (1.0f - canyon);
         float valley = (1.0f - smooth(0.02f, 0.13f, riverD)) * allowed;
         float channelWidth = 0.020f + 0.012f * (noise.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
         float bank = (1.0f - smooth(channelWidth * 0.55f, channelWidth * 1.25f, riverD)) * allowed;

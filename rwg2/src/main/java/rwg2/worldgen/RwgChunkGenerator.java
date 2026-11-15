@@ -209,6 +209,12 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
                 boolean isVolcano = isNearVolcano(wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
+                if (!isVolcano && topY >= seaLevel - 1
+                        && (RwgTerrain.canyonMask(noise, wx, wz) > 0.5f || isBadlandsBiome(biome))) {
+                    paintCanyon(chunk, noise, lx, lz, wx, wz, topY, maxDiff, seaLevel, minY);
+                    continue;
+                }
+
                 BlockState topBlock = GRASS;
                 BlockState fillerBlock = DIRT;
 
@@ -294,6 +300,52 @@ public class RwgChunkGenerator extends ChunkGenerator {
                     }
                 }
             }
+        }
+    }
+
+    private static final BlockState[] CANYON_BANDS = {
+            Blocks.WHITE_TERRACOTTA.defaultBlockState(), Blocks.ORANGE_TERRACOTTA.defaultBlockState(),
+            Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState(), Blocks.RED_TERRACOTTA.defaultBlockState(),
+            Blocks.ORANGE_TERRACOTTA.defaultBlockState(), Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState()
+    };
+
+    private static boolean isBadlandsBiome(Holder<Biome> biome) {
+        return biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS) || biome.is(Biomes.WOODED_BADLANDS);
+    }
+
+    /** Banded terracotta layer for a Y, after RWG2's CanyonColor. */
+    private static BlockState canyonBand(NoiseGenerator noise, int y) {
+        float n = 3.0f + noise.noise1(y / 5.0f) * 8.0f;
+        n = n < 0.0f ? 0.0f : n > 5.9f ? 5.9f : n;
+        return CANYON_BANDS[(int) n];
+    }
+
+    /**
+     * RWG2 SurfaceCanyon: cliffs and deep layers are banded terracotta; flat mesa tops and gorge floors get grass
+     * with the odd coarse-dirt patch.
+     */
+    private void paintCanyon(ChunkAccess chunk, NoiseGenerator noise, int lx, int lz, int wx, int wz, int topY,
+            int maxDiff, int seaLevel, int minY) {
+        boolean cliff = maxDiff >= 2;
+        boolean patch = ((wx * 73856093) ^ (wz * 19349663)) % 5 == 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int depth = 0;
+        for (int y = topY; y >= Math.max(minY + 1, Math.max(seaLevel - 2, topY - 48)); y--) {
+            pos.set(lx, y, lz);
+            BlockState cur = chunk.getBlockState(pos);
+            if (!(cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE))) continue;
+            BlockState out;
+            if (cliff || depth > 4) {
+                out = canyonBand(noise, y);
+            } else if (topY < seaLevel + 1) {
+                out = depth == 0 ? SAND : DIRT;
+            } else if (depth == 0) {
+                out = patch ? Blocks.COARSE_DIRT.defaultBlockState() : GRASS;
+            } else {
+                out = DIRT;
+            }
+            chunk.setBlockState(pos, out, false);
+            depth++;
         }
     }
 
