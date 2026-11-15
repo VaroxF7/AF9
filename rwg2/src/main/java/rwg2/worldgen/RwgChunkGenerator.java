@@ -208,6 +208,32 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
                     topBlock = slope > 0.4f ? BASALT : GRAVEL;
                     fillerBlock = BASALT;
+                } else if (biomeId.startsWith("terralith:")) {
+                    String p = biomeId.substring("terralith:".length());
+                    if (p.equals("gravel_desert") || p.equals("gravel_beach")) {
+                        topBlock = GRAVEL;
+                        fillerBlock = GRAVEL;
+                    } else if (p.contains("desert") || p.contains("sands") || p.contains("oasis")
+                            || p.equals("sandstone_valley")) {
+                        topBlock = SAND;
+                        fillerBlock = SANDSTONE;
+                    } else if (p.contains("mesa") || p.contains("bryce") || p.contains("badlands")) {
+                        topBlock = p.startsWith("white") ? SAND : RED_SAND;
+                        fillerBlock = TERRACOTTA;
+                    } else if (p.equals("yellowstone") || p.contains("volcanic") || p.equals("basalt_cliffs")) {
+                        topBlock = slope > 0.4f ? BASALT : GRAVEL;
+                        fillerBlock = BASALT;
+                    } else if (p.contains("glacial") || p.contains("frozen") || p.equals("snowy_shield")
+                            || p.equals("ice_marsh")) {
+                        topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
+                        fillerBlock = DIRT;
+                    } else if (p.contains("cliffs") || p.contains("spires") || p.contains("peaks")) {
+                        topBlock = slope > 0.3f ? STONE : GRAVEL;
+                        fillerBlock = STONE;
+                    } else if (p.contains("ashen") || p.equals("fractured_savanna")) {
+                        topBlock = Blocks.COARSE_DIRT.defaultBlockState();
+                        fillerBlock = DIRT;
+                    }
                 } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)
                         || biomeId.equals("biomesoplenty:dune_beach")
                         || biomeId.equals("biomesoplenty:lush_desert")) {
