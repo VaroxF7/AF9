@@ -582,7 +582,8 @@ public final class SeedFill {
       try {
          this.keepUpInner(terrain, engine);
       } finally {
-         rings.join();
+         rings.interrupt();
+         rings.join(2000L);
       }
 
    }

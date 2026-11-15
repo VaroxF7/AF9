@@ -255,27 +255,30 @@ public abstract class VoxyInstance {
                     }
                     //Dont lock in the loopy thing, this should basicly never happen if it does something horrific happened
                     this.activeWorldLock.unlockWrite(stamp);
-                    while (world.isWorldUsed()) {
+                    long waitDeadline = System.nanoTime() + 10_000_000_000L;
+                    while (world.isWorldUsed() && System.nanoTime() < waitDeadline) {
                         try {
                             //noinspection BusyWait
                             Thread.sleep(10);
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            Thread.currentThread().interrupt();
+                            break;
                         }
                     }
                     stamp = this.activeWorldLock.writeLock();
                 }
-                //Free the world
-                world.free();
+                if (!world.isWorldUsed()) {
+                    //Free the world
+                    world.free();
+                } else {
+                    Logger.error("Timed out waiting for world references to release during shutdown; skipping world.free() to avoid hanging the render thread");
+                }
             }
             this.activeWorlds.clear();
         }
 
         try {this.threadPool.shutdown();} catch (Exception e) {Logger.error(e);}
 
-        if (!this.activeWorlds.isEmpty()) {
-            throw new IllegalStateException("Not all worlds shutdown");
-        }
         Logger.info("Instance shutdown");
         this.activeWorldLock.unlockWrite(stamp);
     }

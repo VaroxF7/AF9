@@ -81,6 +81,7 @@ public final class ClientHooks {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         try {
+            me.cortex.voxy.seedgen.voxy.WorldClosing.closing();
             RenderHolder.INSTANCE.voxy$shutdownRenderer();
             RenderHolder.INSTANCE.voxy$setWorld(null);
             LOADED.clear();
@@ -89,12 +90,15 @@ public final class ClientHooks {
             if (ClientSessionEvents.inSession) ClientSessionEvents.sessionEnd();
         } catch (Throwable t) {
             Logger.error("Voxy session end failed", t);
+        } finally {
+            me.cortex.voxy.seedgen.voxy.WorldClosing.closed();
         }
     }
 
     @SubscribeEvent
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel().isClientSide() && event.getLevel() instanceof net.minecraft.world.level.Level level) {
+            me.cortex.voxy.seedgen.voxy.WorldClosing.opened();
             LOADED.clear();
             LOAD_TIME.clear();
             PENDING.clear();
