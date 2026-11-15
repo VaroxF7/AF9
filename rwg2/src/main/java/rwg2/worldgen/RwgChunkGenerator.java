@@ -231,14 +231,14 @@ public class RwgChunkGenerator extends ChunkGenerator {
                         topBlock = p.startsWith("white") ? SAND : RED_SAND;
                         fillerBlock = TERRACOTTA;
                     } else if (p.equals("yellowstone") || p.contains("volcanic") || p.equals("basalt_cliffs")) {
-                        topBlock = slope > 0.4f ? BASALT : GRAVEL;
+                        topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
                         fillerBlock = BASALT;
                     } else if (p.contains("glacial") || p.contains("frozen") || p.equals("snowy_shield")
                             || p.equals("ice_marsh")) {
                         topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
                         fillerBlock = DIRT;
                     } else if (p.contains("cliffs") || p.contains("spires") || p.contains("peaks")) {
-                        topBlock = slope > 0.3f ? STONE : GRAVEL;
+                        topBlock = maxDiff >= 2 ? STONE : GRAVEL;
                         fillerBlock = STONE;
                     } else if (p.contains("ashen") || p.equals("fractured_savanna")) {
                         topBlock = Blocks.COARSE_DIRT.defaultBlockState();
