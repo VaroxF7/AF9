@@ -295,11 +295,20 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
             } else if (topY < sea - 1) {
                 topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
                 fillerBlock = DIRT;
-            } else if (topY > sea + 95 && maxDiff < 2) {
+            } else if (topY > sea + 85 + detailNoise * 10.0f && maxDiff <= 2) {
                 topBlock = SNOW_BLOCK;
-                fillerBlock = DIRT;
-            } else if (maxDiff >= 3 || (topY > 95 && maxDiff >= 2) || topY > 145 + detailNoise * 6.0f) {
-                topBlock = STONE;
+                fillerBlock = STONE;
+            } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
+                float strata = noise.noise2(wx * 0.055f, wz * 0.055f + topY * 0.14f);
+                if (maxDiff == 2 && topY < 130 && detailNoise < -0.15f) {
+                    topBlock = GRAVEL;
+                } else if (strata > 0.30f) {
+                    topBlock = Blocks.ANDESITE.defaultBlockState();
+                } else if (strata < -0.35f) {
+                    topBlock = topY > 140 ? DEEPSLATE : Blocks.TUFF.defaultBlockState();
+                } else {
+                    topBlock = STONE;
+                }
                 fillerBlock = STONE;
             } else if (!biomeId.startsWith("minecraft:") && !biomeId.startsWith("terralith:") && !biomeId.startsWith("biomesoplenty:")) {
                 String path = biomeId.contains(":") ? biomeId.substring(biomeId.indexOf(':') + 1) : biomeId;
