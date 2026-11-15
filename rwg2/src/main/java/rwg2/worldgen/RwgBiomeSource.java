@@ -426,11 +426,33 @@ public class RwgBiomeSource extends BiomeSource {
 
     private Optional<Holder<Biome>> getMod(String namespace, String id) {
         ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(namespace, id));
+        if (availableBiomeKeys.isEmpty()) {
+            // The registry handed to us at world-load time is a plain HolderGetter that cannot be listed, which used to
+            // leave every BOP pool empty (log: "biomesoplenty 0, registry 0"). BOP is a required dependency, so resolve
+            // its biomes by their known ids instead; unbound holders are fine, they bind when the registry freezes.
+            if ("biomesoplenty".equals(namespace) && KNOWN_BOP_BIOMES.contains(id)
+                    && net.minecraftforge.fml.ModList.get() != null && net.minecraftforge.fml.ModList.get().isLoaded("biomesoplenty")) {
+                return biomeRegistry.get(key).map(ref -> ref);
+            }
+            return Optional.empty();
+        }
         if (!availableBiomeKeys.contains(key)) {
             return Optional.empty();
         }
         return biomeRegistry.get(key).filter(Holder.Reference::isBound).map(ref -> ref);
     }
+
+    /** every biome id in Biomes O' Plenty 19.0.0.x (a list of names, not BOP content), used when the registry cannot be listed */
+    private static final Set<String> KNOWN_BOP_BIOMES = Set.of(
+            "aspen_glade", "auroral_garden", "bayou", "bog", "cold_desert", "coniferous_forest", "crag", "dead_forest",
+            "dryland", "dune_beach", "field", "fir_clearing", "floodplain", "forested_field", "fungal_jungle", "grassland",
+            "gravel_beach", "highland", "jacaranda_glade", "jade_cliffs", "lavender_field", "lush_desert", "lush_savanna",
+            "maple_woods", "marsh", "mediterranean_forest", "moor", "muskeg", "mystic_grove", "old_growth_dead_forest",
+            "old_growth_woodland", "ominous_woods", "orchard", "origin_valley", "overgrown_greens", "pasture", "prairie",
+            "pumpkin_patch", "rainforest", "redwood_forest", "rocky_rainforest", "rocky_shrubland", "scrubland",
+            "seasonal_forest", "shrubland", "snowblossom_grove", "snowy_coniferous_forest", "snowy_fir_clearing",
+            "snowy_maple_woods", "tropics", "tundra", "undergrowth", "volcanic_plains", "volcano", "wasteland",
+            "wasteland_steppe", "wetland", "wintry_origin_valley", "woodland");
 
     private List<Holder<Biome>> collectMod(String namespace, String... ids) {
         List<Holder<Biome>> list = new ArrayList<>();
