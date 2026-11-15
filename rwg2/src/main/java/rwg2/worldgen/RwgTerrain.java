@@ -42,10 +42,14 @@ public final class RwgTerrain {
 
     /**
      * 0..1: how much a column belongs to a canyon region (stepped terracotta mesas cut by winding gorges, after RWG2's
-     * TerrainCanyon). Excludes mountain ranges, so the two never fight.
+     * TerrainCanyon). Domain-warped so boundaries meander naturally instead of forming straight lines.
      */
     public static float canyonMask(NoiseGenerator n, int wx, int wz) {
-        float region = smooth(0.32f, 0.52f, n.noise2(wx / 900.0f + 300.0f, wz / 900.0f - 700.0f));
+        float cx = warpX(n, wx, wz, 0.0022f, 160.0f);
+        float cz = warpZ(n, wx, wz, 0.0022f, 160.0f);
+        cx += n.noise2(wx * 0.018f + 19.0f, wz * 0.018f - 43.0f) * 28.0f;
+        cz += n.noise2(wx * 0.018f - 71.0f, wz * 0.018f + 91.0f) * 28.0f;
+        float region = smooth(0.30f, 0.54f, n.noise2(cx / 900.0f + 300.0f, cz / 900.0f - 700.0f));
         return region * (1.0f - smooth(0.05f, 0.30f, mountainMask(n, wx, wz)));
     }
 
@@ -70,8 +74,8 @@ public final class RwgTerrain {
         }
         float h = seaLevel + 6.0f + b + total;
         // Winding river on the gorge floor
-        float channel = 1.0f - smooth(0.04f, 0.10f, q);
-        return lerp(h, seaLevel - 2.0f, channel);
+        float channel = 1.0f - smooth(0.06f, 0.13f, q);
+        return lerp(h, seaLevel - 2.5f, channel);
     }
 
     /**
