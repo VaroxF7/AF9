@@ -284,6 +284,9 @@ public class RwgBiomeSource extends BiomeSource {
                     return;
                 }
                 ResourceLocation loc = holder.key().location();
+                if (EXCLUDED_BIOMES.contains(loc.toString())) {
+                    return;
+                }
                 String ns = loc.getNamespace();
                 if ("minecraft".equals(ns) || "biomesoplenty".equals(ns) || "terralith".equals(ns)) {
                     return;
@@ -424,7 +427,16 @@ public class RwgBiomeSource extends BiomeSource {
         return getMod("biomesoplenty", id);
     }
 
+    /** Biomes the pack does not want Novigen to place (Janne's removal list); add ids as "namespace:path". */
+    private static final Set<String> EXCLUDED_BIOMES = Set.of(
+            "biomesoplenty:origin_valley",
+            "biomesoplenty:bayou",
+            "biomesoplenty:lush_savanna");
+
     private Optional<Holder<Biome>> getMod(String namespace, String id) {
+        if (EXCLUDED_BIOMES.contains(namespace + ":" + id)) {
+            return Optional.empty();
+        }
         ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(namespace, id));
         if (availableBiomeKeys.isEmpty()) {
             // The registry handed to us at world-load time is a plain HolderGetter that cannot be listed, which used to
