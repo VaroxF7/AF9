@@ -288,7 +288,7 @@ public class RwgBiomeSource extends BiomeSource {
         double scale = Math.max(0.25, Rwg2Config.biomeSizeMultiplier);
         double temp = climateNoise.noise2((float) (bx / (850.0 * scale)), (float) (bz / (850.0 * scale)));
         double rain = climateNoise.noise2((float) ((bx + 12345.0) / (750.0 * scale)), (float) ((bz - 54321.0) / (750.0 * scale)));
-        double detail = clamp01(biomeCell.noise(bx / (190.0 * scale), bz / (480.0 * scale), 1.0));
+        double detail = clamp01(biomeCell.noise(bx / (190.0 * scale), bz / (190.0 * scale), 1.0));
         double subDetail = clamp01((climateNoise.noise2((float) (bx / (170.0 * scale)), (float) (bz / (170.0 * scale))) + 1.0) * 0.5);
 
         if (continental && continents != null) {
