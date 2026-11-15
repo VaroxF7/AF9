@@ -376,6 +376,41 @@ public final class RwgColumns {
                 depth++;
             }
         }
+
+        if (topBlock == SNOW_BLOCK && topY >= seaLevel && depth > 0) {
+            smoothSnow(col, biomes, wx, wz, topY, seaLevel);
+        }
+    }
+
+    /**
+     * Rounds off a snow cover. Full snow blocks leave one-block steps wherever the ground changes height by one, which
+     * reads as stepped terraces. Instead the snow surface follows a smoothed height (the column weighted against its
+     * four neighbours) in eighths of a block: where the neighbours are higher the column gets a snow layer on top, where
+     * they are lower its top block becomes a thinner layer, so peaks and snowfields come out softly rounded.
+     * Written for rwg2 from the idea of layered snow; it uses only rwg2's own heightfield, so SeedGen paints the same.
+     */
+    private static void smoothSnow(Column col, RwgBiomeSource biomes, int wx, int wz, int topY, int seaLevel) {
+        int hl = Math.max(seaLevel, rawHeight(biomes, wx - 1, wz, seaLevel));
+        int hr = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz, seaLevel));
+        int hd = Math.max(seaLevel, rawHeight(biomes, wx, wz - 1, seaLevel));
+        int hu = Math.max(seaLevel, rawHeight(biomes, wx, wz + 1, seaLevel));
+        float smoothed = (2.0f * topY + hl + hr + hd + hu) / 6.0f;
+        float visualTop = smoothed + 1.0f; // a full block at height h reaches y = h + 1
+        if (visualTop >= topY + 1.0f) {
+            int layers = Math.round((visualTop - (topY + 1.0f)) * 8.0f);
+            if (layers >= 1 && col.get(topY + 1).isAir()) {
+                col.set(topY + 1, layers >= 8 ? SNOW_BLOCK : snowLayer(layers));
+            }
+        } else {
+            int layers = Math.round((visualTop - topY) * 8.0f);
+            if (layers >= 1 && layers < 8) {
+                col.set(topY, snowLayer(layers));
+            }
+        }
+    }
+
+    private static BlockState snowLayer(int layers) {
+        return Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, Math.max(1, Math.min(8, layers)));
     }
 
     private static boolean isBadlandsBiome(Holder<Biome> biome) {
