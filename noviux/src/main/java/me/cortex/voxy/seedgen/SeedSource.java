@@ -75,6 +75,83 @@ public final class SeedSource {
         return fallback;
     }
 
+    /** the generator tag of the dimension in level.dat (type, settings, biome_source), null when unknown */
+    private static CompoundTag generatorOf(ResourceKey<Level> dimension) {
+        CompoundTag data = levelData();
+        if (data == null || !data.contains("WorldGenSettings", Tag.TAG_COMPOUND)) return null;
+        CompoundTag dims = data.getCompound("WorldGenSettings").getCompound("dimensions");
+        CompoundTag dim = dims.getCompound(dimension.location().toString());
+        return dim.contains("generator", Tag.TAG_COMPOUND) ? dim.getCompound("generator") : null;
+    }
+
+    /**
+     * rwg2 runs on both sides, so it works in single player and on servers: in single player the generator type comes from level.dat; on a server the client
+     * cannot see it, so an overworld counts as rwg2 whenever the rwg2 mod is installed on the client too (the pack that joins such a server has it) and the
+     * seed was typed (/voxy seedgen seed). rwg2's settings (rwg2-common.toml) must match the server's, they are read from the client's own copy.
+     */
+    private static boolean isRwg2(ResourceKey<Level> dimension) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("rwg2")) return false;
+        CompoundTag generator = generatorOf(dimension);
+        if (generator != null) return generator.getString("type").startsWith("rwg2:");
+        return dimension.equals(Level.OVERWORLD) && typedSeed != null;
+    }
+
+    public static boolean usesRwg2(net.minecraft.world.level.Level level) {
+        return level != null && isRwg2(level.dimension());
+    }
+
+    /** true when a terrain predictor can be built for this dimension (a known seed and either vanilla/data-driven worldgen or rwg2) */
+    public static boolean canBuild(ResourceKey<Level> dimension) {
+        if (currentSeed() == null) return false;
+        return isRwg2(dimension) || basisFor(dimension) != null;
+    }
+
+    /** the terrain predictor for the dimension, built entirely on the client (nothing is asked of a server) */
+    public static me.cortex.voxy.seedgen.terrain.TileGenerator terrainFor(ResourceKey<Level> dimension) {
+        Long seed = currentSeed();
+        if (seed == null) return null;
+        if (isRwg2(dimension)) {
+            try {
+                CompoundTag generator = generatorOf(dimension);
+                if (generator == null) generator = new CompoundTag();
+                boolean continental = true;
+                if (generator.contains("biome_source", Tag.TAG_COMPOUND) && generator.getCompound("biome_source").contains("continental")) {
+                    continental = generator.getCompound("biome_source").getBoolean("continental");
+                }
+                var level = Minecraft.getInstance().level;
+                if (level == null) return null;
+                int minY = level.getMinBuildHeight();
+                int height = level.getHeight();
+                int sea = 63;
+                net.minecraft.core.Holder<net.minecraft.world.level.levelgen.NoiseGeneratorSettings> noise = null;
+                var settingsId = ResourceLocation.tryParse(generator.contains("settings") ? generator.getString("settings") : "minecraft:overworld");
+                if (settingsId != null) {
+                    var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+                    if (reg.isPresent()) {
+                        var settings = reg.get().get(settingsId);
+                        if (settings != null) {
+                            noise = reg.get().getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.NOISE_SETTINGS, settingsId)).orElse(null);
+                            minY = settings.noiseSettings().minY();
+                            height = settings.noiseSettings().height();
+                            sea = settings.seaLevel();
+                        }
+                    }
+                }
+                if (noise == null) {
+                    var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+                    if (reg.isPresent()) noise = reg.get().getHolder(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD).orElse(null);
+                }
+                if (noise == null) return null;
+                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), noise, minY, height, sea);
+            } catch (LinkageError | RuntimeException e) {
+                VoxySeedGen.LOGGER.warn("Could not build the rwg2 terrain: {}", e.toString());
+                return null;
+            }
+        }
+        WorldBasis basis = basisFor(dimension);
+        return basis == null ? null : me.cortex.voxy.seedgen.terrain.SeedTerrain.createOrNull(basis);
+    }
+
     public static WorldBasis basisFor(ResourceKey<Level> dimension) {
         Long seed = currentSeed();
         if (seed == null) return null;
