@@ -387,10 +387,21 @@ public class RwgBiomeSource extends BiomeSource {
         double bz = blockZ + Rwg2Config.biomeOffsetZ;
 
         double scale = Math.max(0.25, Rwg2Config.biomeSizeMultiplier);
-        double temp = climateNoise.noise2((float) (bx / (850.0 * scale)), (float) (bz / (850.0 * scale)));
-        double rain = climateNoise.noise2((float) ((bx + 12345.0) / (750.0 * scale)), (float) ((bz - 54321.0) / (750.0 * scale)));
-        double detail = clamp01(biomeCell.noise(bx / (190.0 * scale), bz / (190.0 * scale), 1.0));
-        double subDetail = clamp01((climateNoise.noise2((float) (bx / (170.0 * scale)), (float) (bz / (170.0 * scale))) + 1.0) * 0.5);
+        // Two-scale domain warp + edge dither so biome boundaries meander organically instead of forming straight lines
+        double warpMacroX = climateNoise.noise2((float) (bx / (340.0 * scale) + 17.3), (float) (bz / (340.0 * scale) - 41.7)) * (135.0 * scale);
+        double warpMacroZ = climateNoise.noise2((float) (bx / (340.0 * scale) - 89.1), (float) (bz / (340.0 * scale) + 63.2)) * (135.0 * scale);
+        double warpMicroX = climateNoise.noise2((float) (bx / 48.0 + 301.0), (float) (bz / 48.0 - 117.0)) * 26.0;
+        double warpMicroZ = climateNoise.noise2((float) (bx / 48.0 - 219.0), (float) (bz / 48.0 + 409.0)) * 26.0;
+        double wbx = bx + warpMacroX + warpMicroX;
+        double wbz = bz + warpMacroZ + warpMicroZ;
+
+        double ditherTemp = climateNoise.noise2((float) (bx / 26.0 + 511.0), (float) (bz / 26.0 - 277.0)) * 0.045;
+        double ditherRain = climateNoise.noise2((float) (bx / 26.0 - 619.0), (float) (bz / 26.0 + 183.0)) * 0.045;
+
+        double temp = climateNoise.noise2((float) (wbx / (850.0 * scale)), (float) (wbz / (850.0 * scale))) + ditherTemp;
+        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (750.0 * scale)), (float) ((wbz - 54321.0) / (750.0 * scale))) + ditherRain;
+        double detail = clamp01(biomeCell.noise(wbx / (190.0 * scale), wbz / (190.0 * scale), 1.0));
+        double subDetail = clamp01((climateNoise.noise2((float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
 
         if (continental && continents != null) {
             int lx = blockX + Rwg2Config.landmassOffsetX;
@@ -441,14 +452,20 @@ public class RwgBiomeSource extends BiomeSource {
             return rain > 0.05 ? woodedBadlands : badlands;
         }
 
-        // Mountain ridges from OpenSimplex
+        // Mountain ridges from RwgMountains
         float ridge = RwgTerrain.mountainMask(terrainNoise, blockX, blockZ);
-        if (ridge > 0.3f && detail > 0.2) {
+        if (ridge > 0.30f && detail > 0.15) {
+            RwgMountains.Archetype arch = RwgMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.25) {
                 return pickFrom(mountainPool, subDetail);
             }
-            if (temp < -0.2) return jaggedPeaks;
-            return detail > 0.65 ? stonyPeaks : windsweptHills;
+            if (arch == RwgMountains.Archetype.GLACIAL_SPIRES || temp < -0.20) {
+                return jaggedPeaks;
+            }
+            if (arch == RwgMountains.Archetype.PYRAMIDAL_ARETES || arch == RwgMountains.Archetype.ESCARPMENT_MESA) {
+                return stonyPeaks;
+            }
+            return detail > 0.55 ? stonyPeaks : windsweptHills;
         }
 
         // Snow / Polar
@@ -556,6 +573,26 @@ public class RwgBiomeSource extends BiomeSource {
         float c = flatAtGrid(gx, gz + 1);
         float d = flatAtGrid(gx + 1, gz + 1);
         return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
+    }
+
+    public double getClimateTemp(int blockX, int blockZ) {
+        ensureInitialized();
+        double bx = blockX + Rwg2Config.biomeOffsetX;
+        double bz = blockZ + Rwg2Config.biomeOffsetZ;
+        double scale = Math.max(0.25, Rwg2Config.biomeSizeMultiplier);
+        double warpX = climateNoise.noise2((float) (bx / (340.0 * scale) + 17.3), (float) (bz / (340.0 * scale) - 41.7)) * (135.0 * scale);
+        double warpZ = climateNoise.noise2((float) (bx / (340.0 * scale) - 89.1), (float) (bz / (340.0 * scale) + 63.2)) * (135.0 * scale);
+        return climateNoise.noise2((float) ((bx + warpX) / (850.0 * scale)), (float) ((bz + warpZ) / (850.0 * scale)));
+    }
+
+    public double getClimateRain(int blockX, int blockZ) {
+        ensureInitialized();
+        double bx = blockX + Rwg2Config.biomeOffsetX;
+        double bz = blockZ + Rwg2Config.biomeOffsetZ;
+        double scale = Math.max(0.25, Rwg2Config.biomeSizeMultiplier);
+        double warpX = climateNoise.noise2((float) (bx / (340.0 * scale) + 17.3), (float) (bz / (340.0 * scale) - 41.7)) * (135.0 * scale);
+        double warpZ = climateNoise.noise2((float) (bx / (340.0 * scale) - 89.1), (float) (bz / (340.0 * scale) + 63.2)) * (135.0 * scale);
+        return climateNoise.noise2((float) ((bx + warpX + 12345.0) / (750.0 * scale)), (float) ((bz + warpZ - 54321.0) / (750.0 * scale)));
     }
 
     private static Holder<Biome> pickFrom(List<Holder<Biome>> pool, double t) {

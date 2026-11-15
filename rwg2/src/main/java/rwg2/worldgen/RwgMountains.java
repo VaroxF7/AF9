@@ -1,0 +1,176 @@
+package rwg2.worldgen;
+
+import rwg2.util.NoiseGenerator;
+
+/**
+ * Procedural mountain-range heightfield inspired by alpine massifs, glacial spires &amp; cirques,
+ * pyramidal arêtes, stepped escarpment plateaus, and asymmetric fault-scarp ridges.
+ *
+ * <p>Every range is uniquely shaped by multi-scale domain warping and regional geological style
+ * noise blended with local climate so different biomes favor different mountain forms without
+ * ever repeating a fixed template.
+ */
+public final class RwgMountains {
+
+    private RwgMountains() {}
+
+    public enum Archetype {
+        ALPINE_MASSIF,
+        GLACIAL_SPIRES,
+        PYRAMIDAL_ARETES,
+        ESCARPMENT_MESA,
+        FAULT_SCARP
+    }
+
+    private static float smooth(float edge0, float edge1, float x) {
+        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    private static float lerp(float a, float b, float t) {
+        return a + (b - a) * t;
+    }
+
+    private static float clamp01(float x) {
+        return Math.max(0.0f, Math.min(1.0f, x));
+    }
+
+    private static float ridged(NoiseGenerator n, float x, float z) {
+        return 1.0f - Math.abs(n.noise2(x, z));
+    }
+
+    /**
+     * 0..1 mountain-range envelope shared with {@link RwgBiomeSource} and {@link RwgTerrain}.
+     * Uses warped multi-scale ridged noise so ranges meander organically with wide foothill aprons.
+     */
+    public static float mountainMask(NoiseGenerator n, int wx, int wz) {
+        float wx1 = wx + n.noise2(wx * 0.00095f + 311.0f, wz * 0.00095f - 197.0f) * 180.0f;
+        float wz1 = wz + n.noise2(wx * 0.00095f - 523.0f, wz * 0.00095f + 743.0f) * 180.0f;
+        float primary = ridged(n, wx1 / 620.0f, wz1 / 620.0f);
+        float secondary = ridged(n, wx1 / 310.0f + 41.0f, wz1 / 310.0f - 83.0f);
+        float combined = primary * 0.78f + secondary * 0.22f;
+        return smooth(0.60f, 0.92f, combined);
+    }
+
+    /**
+     * Selects the dominant local geological archetype based on regional style noise and climate.
+     * Used by surface painting to match rock/snow behavior to the mountain type.
+     */
+    public static Archetype dominantArchetype(NoiseGenerator n, int wx, int wz, double temp, double rain) {
+        float style = n.noise2(wx / 1400.0f + 19.0f, wz / 1400.0f - 73.0f);
+        if (temp < -0.22) {
+            return style > -0.15f ? Archetype.GLACIAL_SPIRES : Archetype.PYRAMIDAL_ARETES;
+        }
+        if (temp > 0.32 && rain < 0.05) {
+            return style > 0.10f ? Archetype.ESCARPMENT_MESA : Archetype.FAULT_SCARP;
+        }
+        if (style < -0.35f) {
+            return Archetype.FAULT_SCARP;
+        }
+        if (style < 0.05f) {
+            return Archetype.ALPINE_MASSIF;
+        }
+        if (style < 0.45f) {
+            return Archetype.PYRAMIDAL_ARETES;
+        }
+        return rain < 0.0 ? Archetype.ESCARPMENT_MESA : Archetype.GLACIAL_SPIRES;
+    }
+
+    /**
+     * Computes additional mountain elevation above the rolling base terrain.
+     */
+    public static float mountainElevation(
+            NoiseGenerator n,
+            int wx,
+            int wz,
+            float mountains,
+            float flat,
+            double temp,
+            double rain
+    ) {
+        if (mountains <= 0.0f) {
+            return 0.0f;
+        }
+
+        // Multi-scale domain warp unique to each range
+        float fx = wx + n.noise2(wx * 0.0014f + 713.0f, wz * 0.0014f - 291.0f) * 135.0f;
+        float fz = wz + n.noise2(wx * 0.0014f - 1337.0f, wz * 0.0014f + 4021.0f) * 135.0f;
+        float gx = fx + n.noise2(wx * 0.0055f + 97.0f, wz * 0.0055f + 211.0f) * 28.0f;
+        float gz = fz + n.noise2(wx * 0.0055f - 313.0f, wz * 0.0055f - 89.0f) * 28.0f;
+
+        // Core ridged octaves
+        float r1 = ridged(n, fx / 195.0f, fz / 195.0f);
+        float r2 = ridged(n, gx / 88.0f + 55.0f, gz / 88.0f - 23.0f);
+        float r3 = ridged(n, gx / 38.0f - 7.0f, gz / 38.0f + 19.0f);
+        float flutes = ridged(n, gx / 17.0f + 131.0f, gz / 17.0f - 67.0f);
+
+        // Erosion gullies radiating down flanks
+        float gully = Math.abs(n.noise2(gx / 28.0f + 401.0f, gz / 28.0f - 277.0f));
+        float gullyCarve = (1.0f - smooth(0.0f, 0.35f, gully)) * 0.18f;
+
+        // 1. Alpine Massif: strong central crest + buttresses + carved gullies
+        float alpineShape = (r1 * r1 * 0.56f + r2 * r2 * 0.28f * (0.35f + r1) + r3 * r3 * 0.11f + flutes * 0.05f);
+        alpineShape = Math.max(0.0f, alpineShape - gullyCarve * (1.0f - r1 * 0.5f));
+
+        // 2. Glacial Spires & Cirque: towering fluted vertical spires + high snow cirque bowls
+        float spirePeak = (float) Math.pow(clamp01(r1 * 0.68f + r2 * 0.32f), 1.95)
+                + flutes * flutes * 0.13f * smooth(0.35f, 0.85f, r1);
+        float cirqueRaw = clamp01(0.5f + 0.5f * n.noise2(fx / 150.0f - 210.0f, fz / 150.0f + 330.0f));
+        float cirqueBowl = smooth(0.52f, 0.88f, cirqueRaw) * smooth(0.25f, 0.70f, mountains) * (1.0f - r1 * 0.55f);
+        float spireShape = Math.max(0.12f, spirePeak - cirqueBowl * 0.38f);
+
+        // 3. Pyramidal Horn & Aretes: sharp intersecting ridge spines
+        float arete = Math.min(r1, r2) * 0.55f + (r1 * r2) * 0.45f;
+        float hornShape = (float) Math.pow(clamp01(arete * 0.78f + r3 * 0.22f), 1.35)
+                + flutes * 0.06f - gullyCarve * 0.65f;
+        hornShape = Math.max(0.0f, hornShape);
+
+        // 4. Escarpment & Mesa Massif: stepped/flat-topped rock walls with fluted cliffs
+        float rawMesa = clamp01(r1 * 0.65f + r2 * 0.25f + r3 * 0.10f);
+        float mesaSteps = 3.5f;
+        float scaledMesa = rawMesa * mesaSteps;
+        float floorMesa = (float) Math.floor(scaledMesa);
+        float fracMesa = scaledMesa - floorMesa;
+        float steppedMesa = (floorMesa + smooth(0.18f, 0.52f, fracMesa)) / mesaSteps;
+        float mesaShape = lerp(rawMesa, steppedMesa, 0.72f) + flutes * 0.05f * (1.0f - fracMesa);
+
+        // 5. Fault Scarp Ridge: asymmetric back-slope vs sheer jagged drop-off
+        float dirAngle = n.noise2(wx / 1100.0f + 88.0f, wz / 1100.0f - 44.0f) * 3.14159f;
+        float dx = (float) Math.cos(dirAngle);
+        float dz = (float) Math.sin(dirAngle);
+        float asym = n.noise2((fx + dx * 28.0f) / 180.0f, (fz + dz * 28.0f) / 180.0f)
+                - n.noise2((fx - dx * 28.0f) / 180.0f, (fz - dz * 28.0f) / 180.0f);
+        float scarpDrop = smooth(-0.10f, 0.35f, asym);
+        float faultShape = lerp(alpineShape * 0.75f, Math.max(0.0f, r1 * 0.70f + r2 * 0.22f - scarpDrop * 0.48f), 0.85f)
+                + flutes * 0.07f * scarpDrop;
+
+        // Blend archetypes smoothly by regional style noise and climate
+        float style = clamp01(0.5f + 0.5f * n.noise2(wx / 1400.0f + 19.0f, wz / 1400.0f - 73.0f));
+        float coldBias = smooth(-0.05f, -0.40f, (float) temp);
+        float aridBias = smooth(0.15f, 0.50f, (float) temp) * (1.0f - smooth(-0.10f, 0.25f, (float) rain));
+
+        float tempBlend = lerp(alpineShape, hornShape, smooth(0.20f, 0.60f, style));
+        tempBlend = lerp(tempBlend, faultShape, smooth(0.65f, 0.92f, style));
+        float coldBlend = lerp(hornShape, spireShape, 0.65f + 0.35f * style);
+        float aridBlend = lerp(mesaShape, faultShape, smooth(0.45f, 0.85f, style));
+
+        float shape = lerp(tempBlend, coldBlend, coldBias);
+        shape = lerp(shape, aridBlend, aridBias);
+
+        // Tall, monumental mountain relief (65..145 blocks above foothills)
+        float rangeHeight = 68.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 76.0f;
+        float m = (float) Math.pow(mountains, 1.18);
+        return m * (0.20f + 0.80f * shape) * rangeHeight * (1.0f - 0.78f * flat);
+    }
+
+    /**
+     * 0..1 hint for snow/scree accumulation in gullies and glacial cirques.
+     */
+    public static float cirqueOrGullyFactor(NoiseGenerator n, int wx, int wz) {
+        float fx = wx + n.noise2(wx * 0.0014f + 713.0f, wz * 0.0014f - 291.0f) * 135.0f;
+        float fz = wz + n.noise2(wx * 0.0014f - 1337.0f, wz * 0.0014f + 4021.0f) * 135.0f;
+        float cirqueRaw = clamp01(0.5f + 0.5f * n.noise2(fx / 150.0f - 210.0f, fz / 150.0f + 330.0f));
+        float gully = 1.0f - smooth(0.0f, 0.30f, Math.abs(n.noise2(fx / 28.0f + 401.0f, fz / 28.0f - 277.0f)));
+        return clamp01(smooth(0.50f, 0.85f, cirqueRaw) * 0.65f + gully * 0.55f);
+    }
+}
