@@ -1,0 +1,507 @@
+package rwg2.worldgen;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import rwg2.util.NoiseGenerator;
+
+/**
+ * Custom procedural tree &amp; rocky forest-floor generator for RWG2.
+ *
+ * <p>Places multi-scale trees (tall conifers, grand spreading oaks, tall birches, gnarled alpine pines,
+ * flat-topped acacias, and jungle giants) using grove/clearing noise, riparian moisture, slope, and
+ * alpine treeline elevation so forests cluster naturally instead of scattering uniformly.
+ */
+public final class RwgTrees {
+
+    private RwgTrees() {}
+
+    private enum TreeKind {
+        TALL_SPRUCE,
+        ALPINE_PINE,
+        GRAND_OAK,
+        DARK_OAK,
+        TALL_BIRCH,
+        ACACIA,
+        JUNGLE_GIANT
+    }
+
+    private static float clamp01(float x) {
+        return Math.max(0.0f, Math.min(1.0f, x));
+    }
+
+    private static float smooth(float edge0, float edge1, float x) {
+        float t = clamp01((x - edge0) / (edge1 - edge0));
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    public static void populateChunk(
+            WorldGenLevel level,
+            ChunkPos chunkPos,
+            RwgBiomeSource biomeSource,
+            int seaLevel,
+            RandomSource rand
+    ) {
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        NoiseGenerator noise = biomeSource.getTerrainNoise();
+
+        // Determine regional grove density around chunk center
+        int centerX = minX + 8;
+        int centerZ = minZ + 8;
+        Holder<Biome> centerBiome = biomeSource.getBiomeAtBlock(centerX, centerZ);
+        float baseDensity = biomeTreeDensity(centerBiome);
+
+        // Riparian boost near river channels
+        float riverProx = RwgTerrain.riverChannel(noise, centerX, centerZ);
+        if (riverProx > 0.1f) {
+            baseDensity = Math.max(baseDensity, 0.55f);
+        }
+
+        if (baseDensity <= 0.01f) {
+            return;
+        }
+
+        float grove = noise.noise2(centerX / 135.0f + 51.0f, centerZ / 135.0f - 87.0f);
+        float cluster = noise.noise2(centerX / 30.0f - 13.0f, centerZ / 30.0f + 41.0f);
+        float clearing = smooth(-0.30f, 0.45f, grove * 0.65f + cluster * 0.35f);
+        float effectiveDensity = baseDensity * (0.25f + 1.15f * clearing);
+
+        int attempts = Math.round(2.0f + effectiveDensity * 14.0f);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int i = 0; i < attempts; i++) {
+            int tx = minX + rand.nextInt(16);
+            int tz = minZ + rand.nextInt(16);
+            int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx, tz);
+            if (ty <= seaLevel + 1 || ty >= level.getMaxBuildHeight() - 28) {
+                continue;
+            }
+
+            // Treeline attenuation on high mountains
+            float treeline = 1.0f - smooth(122.0f, 156.0f, ty);
+            if (treeline <= 0.02f || rand.nextFloat() > treeline) {
+                continue;
+            }
+
+            // Slope check inside safe neighbor range
+            int slope = localSlope(level, tx, tz, ty);
+            if (slope >= 4) {
+                continue;
+            }
+            if (slope >= 2 && rand.nextFloat() > 0.45f) {
+                continue;
+            }
+
+            pos.set(tx, ty - 1, tz);
+            BlockState ground = level.getBlockState(pos);
+            if (!isTreeGround(ground)) {
+                continue;
+            }
+
+            Holder<Biome> biome = biomeSource.getBiomeAtBlock(tx, tz);
+            float localDens = biomeTreeDensity(biome);
+            if (localDens <= 0.01f) {
+                continue;
+            }
+
+            TreeKind kind = pickTreeKind(biome, ty, slope, rand);
+            if (kind == null) {
+                continue;
+            }
+
+            placeTree(level, chunkPos, tx, ty, tz, kind, rand, pos);
+        }
+
+        // Rocky forest-floor outcrops & mossy boulders on wooded hills
+        if (effectiveDensity > 0.25f && rand.nextFloat() < 0.70f) {
+            int rockCount = 1 + rand.nextInt(3);
+            for (int r = 0; r < rockCount; r++) {
+                int rx = minX + 2 + rand.nextInt(12);
+                int rz = minZ + 2 + rand.nextInt(12);
+                int ry = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, rx, rz);
+                if (ry > seaLevel + 1 && ry < 145) {
+                    pos.set(rx, ry - 1, rz);
+                    BlockState ground = level.getBlockState(pos);
+                    if (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)
+                            || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.MOSS_BLOCK)) {
+                        placeRockyOutcrop(level, chunkPos, rx, ry, rz, rand, pos);
+                    }
+                }
+            }
+        }
+    }
+
+    private static float biomeTreeDensity(Holder<Biome> biome) {
+        String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)
+                || biome.is(BiomeTags.IS_BEACH) || biome.is(Biomes.DESERT)
+                || biome.is(Biomes.ICE_SPIKES) || biome.is(Biomes.STONY_SHORE)
+                || id.contains("desert") || id.contains("glacier") || id.contains("wasteland")) {
+            return 0.0f;
+        }
+        if (biome.is(Biomes.DARK_FOREST) || biome.is(Biomes.OLD_GROWTH_PINE_TAIGA)
+                || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA) || biome.is(BiomeTags.IS_JUNGLE)
+                || id.contains("redwood") || id.contains("rainforest") || id.contains("mystic_grove")) {
+            return 1.0f;
+        }
+        if (biome.is(BiomeTags.IS_TAIGA) || biome.is(BiomeTags.IS_FOREST)
+                || id.contains("forest") || id.contains("woods") || id.contains("taiga")
+                || id.contains("grove") || id.contains("orchard")) {
+            return 0.85f;
+        }
+        if (biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.WINDSWEPT_FOREST)
+                || biome.is(Biomes.MEADOW) || biome.is(Biomes.RIVER) || biome.is(Biomes.SWAMP)
+                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")) {
+            return 0.45f;
+        }
+        if (biome.is(BiomeTags.IS_SAVANNA) || biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS)
+                || id.contains("steppe") || id.contains("prairie") || id.contains("meadow")) {
+            return 0.22f;
+        }
+        if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
+            return 0.14f;
+        }
+        return 0.30f;
+    }
+
+    private static TreeKind pickTreeKind(Holder<Biome> biome, int y, int slope, RandomSource rand) {
+        String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (y > 118 || slope >= 2) {
+            return rand.nextFloat() < 0.55f ? TreeKind.ALPINE_PINE : TreeKind.TALL_SPRUCE;
+        }
+        if (biome.is(BiomeTags.IS_JUNGLE) || id.contains("jungle") || id.contains("rainforest")) {
+            return rand.nextFloat() < 0.7f ? TreeKind.JUNGLE_GIANT : TreeKind.GRAND_OAK;
+        }
+        if (biome.is(BiomeTags.IS_SAVANNA) || id.contains("savanna") || id.contains("outback")) {
+            return TreeKind.ACACIA;
+        }
+        if (biome.is(Biomes.DARK_FOREST) || id.contains("dark_") || id.contains("ominous")) {
+            return rand.nextFloat() < 0.75f ? TreeKind.DARK_OAK : TreeKind.GRAND_OAK;
+        }
+        if (biome.is(Biomes.BIRCH_FOREST) || biome.is(Biomes.OLD_GROWTH_BIRCH_FOREST) || id.contains("birch")) {
+            return rand.nextFloat() < 0.8f ? TreeKind.TALL_BIRCH : TreeKind.GRAND_OAK;
+        }
+        if (biome.is(BiomeTags.IS_TAIGA) || biome.is(Biomes.SNOWY_TAIGA) || biome.is(Biomes.SNOWY_PLAINS)
+                || biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.STONY_PEAKS)
+                || id.contains("taiga") || id.contains("pine") || id.contains("spruce")
+                || id.contains("redwood") || id.contains("alpine") || id.contains("conifer")) {
+            return rand.nextFloat() < 0.80f ? TreeKind.TALL_SPRUCE : TreeKind.ALPINE_PINE;
+        }
+        if (biome.is(BiomeTags.IS_FOREST) || id.contains("forest") || id.contains("woods")) {
+            float r = rand.nextFloat();
+            if (r < 0.45f) return TreeKind.GRAND_OAK;
+            if (r < 0.75f) return TreeKind.TALL_BIRCH;
+            return TreeKind.TALL_SPRUCE;
+        }
+        return rand.nextFloat() < 0.65f ? TreeKind.GRAND_OAK : TreeKind.TALL_SPRUCE;
+    }
+
+    private static int localSlope(WorldGenLevel level, int x, int z, int y) {
+        int hL = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x - 1, z);
+        int hR = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + 1, z);
+        int hD = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z - 1);
+        int hU = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z + 1);
+        return Math.max(
+                Math.max(Math.abs(y - hL), Math.abs(y - hR)),
+                Math.max(Math.abs(y - hD), Math.abs(y - hU))
+        );
+    }
+
+    private static boolean isTreeGround(BlockState state) {
+        return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT)
+                || state.is(Blocks.PODZOL) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.MOSS_BLOCK)
+                || state.is(Blocks.SNOW_BLOCK);
+    }
+
+    private static boolean inRegion(ChunkPos center, int x, int z) {
+        int cx = x >> 4;
+        int cz = z >> 4;
+        return Math.abs(cx - center.x) <= 1 && Math.abs(cz - center.z) <= 1;
+    }
+
+    private static void setLog(WorldGenLevel level, ChunkPos center, int x, int y, int z, BlockState log, BlockPos.MutableBlockPos pos) {
+        if (!inRegion(center, x, z) || y < level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 1) return;
+        pos.set(x, y, z);
+        BlockState cur = level.getBlockState(pos);
+        if (cur.isAir() || cur.canBeReplaced() || cur.getBlock() instanceof LeavesBlock || cur.is(Blocks.SNOW)) {
+            level.setBlock(pos, log, 2);
+        }
+    }
+
+    private static void setLeaf(WorldGenLevel level, ChunkPos center, int x, int y, int z, BlockState leaf, BlockPos.MutableBlockPos pos) {
+        if (!inRegion(center, x, z) || y < level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 1) return;
+        pos.set(x, y, z);
+        BlockState cur = level.getBlockState(pos);
+        if (cur.isAir() || cur.is(Blocks.SNOW) || cur.is(Blocks.GRASS) || cur.is(Blocks.TALL_GRASS)) {
+            level.setBlock(pos, leaf, 2);
+        }
+    }
+
+    private static BlockState persistent(BlockState leaves) {
+        return leaves.hasProperty(LeavesBlock.PERSISTENT) ? leaves.setValue(LeavesBlock.PERSISTENT, true) : leaves;
+    }
+
+    private static void placeTree(
+            WorldGenLevel level,
+            ChunkPos center,
+            int x,
+            int y,
+            int z,
+            TreeKind kind,
+            RandomSource rand,
+            BlockPos.MutableBlockPos pos
+    ) {
+        switch (kind) {
+            case TALL_SPRUCE -> placeTallSpruce(level, center, x, y, z, rand, pos);
+            case ALPINE_PINE -> placeAlpinePine(level, center, x, y, z, rand, pos);
+            case GRAND_OAK -> placeBroadleaf(level, center, x, y, z, Blocks.OAK_LOG.defaultBlockState(),
+                    persistent(Blocks.OAK_LEAVES.defaultBlockState()), 10 + rand.nextInt(7), 4, rand, pos);
+            case DARK_OAK -> placeBroadleaf(level, center, x, y, z, Blocks.DARK_OAK_LOG.defaultBlockState(),
+                    persistent(Blocks.DARK_OAK_LEAVES.defaultBlockState()), 11 + rand.nextInt(6), 5, rand, pos);
+            case TALL_BIRCH -> placeTallBirch(level, center, x, y, z, rand, pos);
+            case ACACIA -> placeAcacia(level, center, x, y, z, rand, pos);
+            case JUNGLE_GIANT -> placeBroadleaf(level, center, x, y, z, Blocks.JUNGLE_LOG.defaultBlockState(),
+                    persistent(Blocks.JUNGLE_LEAVES.defaultBlockState()), 16 + rand.nextInt(9), 6, rand, pos);
+        }
+    }
+
+    private static void placeTallSpruce(
+            WorldGenLevel level, ChunkPos center, int x, int y, int z, RandomSource rand, BlockPos.MutableBlockPos pos
+    ) {
+        BlockState log = Blocks.SPRUCE_LOG.defaultBlockState();
+        BlockState leaves = persistent(Blocks.SPRUCE_LEAVES.defaultBlockState());
+        int height = 13 + rand.nextInt(10);
+
+        // Flared roots on uneven terrain
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx == 0 || dz == 0) && (dx != 0 || dz != 0) && rand.nextFloat() < 0.65f) {
+                    setLog(level, center, x + dx, y, z + dz, log, pos);
+                    setLog(level, center, x + dx, y - 1, z + dz, log, pos);
+                }
+            }
+        }
+
+        for (int dy = 0; dy < height; dy++) {
+            setLog(level, center, x, y + dy, z, log, pos);
+        }
+
+        int crownStart = 3 + rand.nextInt(2);
+        int maxR = 3 + (height > 18 ? 1 : 0);
+        for (int dy = crownStart; dy <= height + 2; dy++) {
+            float t = (float) (dy - crownStart) / Math.max(1, (height + 2 - crownStart));
+            int layerMod = (dy - crownStart) % 2;
+            int radius = Math.max(0, Math.round((1.0f - t) * maxR) - (layerMod == 1 && t < 0.7f ? 1 : 0));
+            if (dy >= height + 1) radius = 0;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (dx == 0 && dz == 0 && dy < height) continue;
+                    int d2 = dx * dx + dz * dz;
+                    if (d2 <= radius * radius + 1 && !(Math.abs(dx) == radius && Math.abs(dz) == radius && radius >= 2)) {
+                        setLeaf(level, center, x + dx, y + dy, z + dz, leaves, pos);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void placeAlpinePine(
+            WorldGenLevel level, ChunkPos center, int x, int y, int z, RandomSource rand, BlockPos.MutableBlockPos pos
+    ) {
+        BlockState log = Blocks.SPRUCE_LOG.defaultBlockState();
+        BlockState leaves = persistent(Blocks.SPRUCE_LEAVES.defaultBlockState());
+        int height = 7 + rand.nextInt(5);
+        int leanX = rand.nextInt(3) - 1;
+        int leanZ = rand.nextInt(3) - 1;
+        int cx = x;
+        int cz = z;
+
+        for (int dy = 0; dy < height; dy++) {
+            if (dy > 2 && dy % 3 == 0) {
+                cx += leanX;
+                cz += leanZ;
+            }
+            setLog(level, center, cx, y + dy, cz, log, pos);
+            if (dy >= 3 && dy % 2 == 1) {
+                int r = dy >= height - 2 ? 1 : 2;
+                placeLeafBlob(level, center, cx, y + dy, cz, r, 1, leaves, rand, pos);
+            }
+        }
+        placeLeafBlob(level, center, cx, y + height, cz, 1, 1, leaves, rand, pos);
+    }
+
+    private static void placeTallBirch(
+            WorldGenLevel level, ChunkPos center, int x, int y, int z, RandomSource rand, BlockPos.MutableBlockPos pos
+    ) {
+        BlockState log = Blocks.BIRCH_LOG.defaultBlockState();
+        BlockState leaves = persistent(Blocks.BIRCH_LEAVES.defaultBlockState());
+        int height = 10 + rand.nextInt(6);
+        int cx = x;
+        int cz = z;
+        int bendX = rand.nextFloat() < 0.5f ? 1 : -1;
+        int bendZ = rand.nextFloat() < 0.5f ? 1 : -1;
+
+        for (int dy = 0; dy < height; dy++) {
+            if (dy > 4 && dy % 4 == 0 && rand.nextFloat() < 0.6f) {
+                cx += bendX;
+                if (rand.nextBoolean()) cz += bendZ;
+            }
+            setLog(level, center, cx, y + dy, cz, log, pos);
+            if (dy >= height - 4 && dy < height - 1) {
+                placeLeafBlob(level, center, cx, y + dy, cz, 2, 1, leaves, rand, pos);
+            }
+        }
+        placeLeafBlob(level, center, cx, y + height, cz, 2, 2, leaves, rand, pos);
+    }
+
+    private static void placeBroadleaf(
+            WorldGenLevel level,
+            ChunkPos center,
+            int x,
+            int y,
+            int z,
+            BlockState log,
+            BlockState leaves,
+            int height,
+            int canopyRadius,
+            RandomSource rand,
+            BlockPos.MutableBlockPos pos
+    ) {
+        // Root buttresses
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && rand.nextFloat() < 0.55f) {
+                    setLog(level, center, x + dx, y, z + dz, log, pos);
+                    setLog(level, center, x + dx, y - 1, z + dz, log, pos);
+                }
+            }
+        }
+
+        int trunkTop = Math.max(4, height - 3);
+        for (int dy = 0; dy < trunkTop; dy++) {
+            setLog(level, center, x, y + dy, z, log, pos);
+            if (height >= 14 && dy < trunkTop - 2) {
+                setLog(level, center, x + 1, y + dy, z, log, pos);
+            }
+        }
+
+        // Main branches radiating out into layered leaf lobes
+        int branches = 3 + rand.nextInt(3);
+        for (int b = 0; b < branches; b++) {
+            double angle = (Math.PI * 2.0 * b) / branches + rand.nextDouble() * 0.6;
+            int len = 2 + rand.nextInt(Math.max(2, canopyRadius - 1));
+            int startY = y + Math.max(3, trunkTop - 2 - rand.nextInt(3));
+            int bx = x;
+            int by = startY;
+            int bz = z;
+            for (int step = 1; step <= len; step++) {
+                bx = x + (int) Math.round(Math.cos(angle) * step);
+                bz = z + (int) Math.round(Math.sin(angle) * step);
+                by = startY + (step + 1) / 2;
+                setLog(level, center, bx, by, bz, log, pos);
+            }
+            placeLeafBlob(level, center, bx, by + 1, bz, Math.max(2, canopyRadius - 1), 2, leaves, rand, pos);
+        }
+
+        // Central crown
+        placeLeafBlob(level, center, x, y + height - 2, z, canopyRadius, 2, leaves, rand, pos);
+    }
+
+    private static void placeAcacia(
+            WorldGenLevel level, ChunkPos center, int x, int y, int z, RandomSource rand, BlockPos.MutableBlockPos pos
+    ) {
+        BlockState log = Blocks.ACACIA_LOG.defaultBlockState();
+        BlockState leaves = persistent(Blocks.ACACIA_LEAVES.defaultBlockState());
+        int height = 8 + rand.nextInt(5);
+        int cx = x;
+        int cz = z;
+        int dirX = rand.nextBoolean() ? 1 : -1;
+        int dirZ = rand.nextBoolean() ? 1 : -1;
+
+        for (int dy = 0; dy < height; dy++) {
+            if (dy >= 3 && dy % 2 == 0) {
+                cx += dirX;
+                if (rand.nextBoolean()) cz += dirZ;
+            }
+            setLog(level, center, cx, y + dy, cz, log, pos);
+        }
+        placeFlatDisk(level, center, cx, y + height, cz, 3, leaves, rand, pos);
+        placeFlatDisk(level, center, cx, y + height + 1, cz, 2, leaves, rand, pos);
+
+        // Secondary fork
+        int fx = cx - dirX * 2;
+        int fz = cz + dirZ * 2;
+        int fy = y + height - 2;
+        setLog(level, center, (cx + fx) / 2, fy - 1, (cz + fz) / 2, log, pos);
+        setLog(level, center, fx, fy, fz, log, pos);
+        placeFlatDisk(level, center, fx, fy + 1, fz, 2, leaves, rand, pos);
+    }
+
+    private static void placeLeafBlob(
+            WorldGenLevel level, ChunkPos center, int cx, int cy, int cz, int radius, int halfHeight,
+            BlockState leaves, RandomSource rand, BlockPos.MutableBlockPos pos
+    ) {
+        for (int dy = -halfHeight; dy <= halfHeight; dy++) {
+            float ry = (float) dy / Math.max(1.0f, halfHeight + 0.5f);
+            float r = radius * (1.0f - ry * ry * 0.45f);
+            int ir = (int) Math.ceil(r);
+            for (int dx = -ir; dx <= ir; dx++) {
+                for (int dz = -ir; dz <= ir; dz++) {
+                    double dist = Math.sqrt(dx * dx + dz * dz);
+                    if (dist <= r - 0.15 || (dist <= r + 0.35 && rand.nextFloat() < 0.45f)) {
+                        setLeaf(level, center, cx + dx, cy + dy, cz + dz, leaves, pos);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void placeFlatDisk(
+            WorldGenLevel level, ChunkPos center, int cx, int cy, int cz, int radius,
+            BlockState leaves, RandomSource rand, BlockPos.MutableBlockPos pos
+    ) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                int d2 = dx * dx + dz * dz;
+                if (d2 <= radius * radius || (d2 <= radius * radius + 1 && rand.nextFloat() < 0.5f)) {
+                    setLeaf(level, center, cx + dx, cy, cz + dz, leaves, pos);
+                }
+            }
+        }
+    }
+
+    private static void placeRockyOutcrop(
+            WorldGenLevel level, ChunkPos center, int x, int y, int z, RandomSource rand, BlockPos.MutableBlockPos pos
+    ) {
+        int rx = 1 + rand.nextInt(2);
+        int rz = 1 + rand.nextInt(2);
+        int h = 1 + rand.nextInt(2);
+        for (int dx = -rx; dx <= rx; dx++) {
+            for (int dz = -rz; dz <= rz; dz++) {
+                if (dx * dx + dz * dz > rx * rz + 1) continue;
+                for (int dy = -1; dy <= h - (Math.abs(dx) + Math.abs(dz) > 1 ? 1 : 0); dy++) {
+                    if (!inRegion(center, x + dx, z + dz)) continue;
+                    pos.set(x + dx, y + dy, z + dz);
+                    BlockState cur = level.getBlockState(pos);
+                    if (cur.isAir() || cur.canBeReplaced() || cur.is(Blocks.GRASS_BLOCK) || cur.is(Blocks.DIRT)) {
+                        float roll = rand.nextFloat();
+                        BlockState rock = roll < 0.35f ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
+                                : (roll < 0.65f ? Blocks.ANDESITE.defaultBlockState()
+                                : Blocks.COBBLESTONE.defaultBlockState());
+                        level.setBlock(pos, rock, 2);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -342,8 +342,15 @@ public class RwgChunkGenerator extends ChunkGenerator {
                     topBlock = maxDiff >= 2 ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
                     fillerBlock = DIRT;
                 } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
-                    topBlock = topY > 110 || maxDiff < 2 ? SNOW_BLOCK : STONE;
-                    fillerBlock = STONE;
+                    float cirqueSnow = RwgMountains.cirqueOrGullyFactor(noise, wx, wz);
+                    if ((topY > 125 + detailNoise * 8.0f && maxDiff <= 2) || (cirqueSnow > 0.45f && maxDiff <= 2 && topY > 88)) {
+                        topBlock = SNOW_BLOCK;
+                        fillerBlock = STONE;
+                    } else {
+                        topBlock = maxDiff >= 3 ? Blocks.DEEPSLATE.defaultBlockState()
+                                : (detailNoise > 0.1f ? Blocks.ANDESITE.defaultBlockState() : STONE);
+                        fillerBlock = STONE;
+                    }
                 } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)
                         || biomeId.startsWith("biomesoplenty:snowy_")
                         || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
@@ -352,12 +359,21 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 } else if (topY < seaLevel - 1) {
                     topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
                     fillerBlock = DIRT;
-                } else if (topY > seaLevel + 95 && maxDiff < 2) {
+                } else if (topY > seaLevel + 85 + detailNoise * 10.0f && maxDiff <= 2) {
                     topBlock = SNOW_BLOCK;
-                    fillerBlock = DIRT;
-                } else if (maxDiff >= 3 || (topY > 95 && maxDiff >= 2) || topY > 145 + detailNoise * 6.0f) {
-                    // Only real cliffs, screes and high ground go bare; slopes keep their grass
-                    topBlock = STONE;
+                    fillerBlock = STONE;
+                } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
+                    // Exposed rocky mountain faces: varied strata (andesite, stone, cobble, tuff, gravel scree)
+                    float strata = noise.noise2(wx * 0.055f, wz * 0.055f + topY * 0.14f);
+                    if (maxDiff == 2 && topY < 130 && detailNoise < -0.15f) {
+                        topBlock = GRAVEL;
+                    } else if (strata > 0.30f) {
+                        topBlock = Blocks.ANDESITE.defaultBlockState();
+                    } else if (strata < -0.35f) {
+                        topBlock = topY > 140 ? Blocks.DEEPSLATE.defaultBlockState() : Blocks.TUFF.defaultBlockState();
+                    } else {
+                        topBlock = STONE;
+                    }
                     fillerBlock = STONE;
                 }
 
@@ -514,6 +530,9 @@ public class RwgChunkGenerator extends ChunkGenerator {
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
+
+        // Custom RWG2 procedural trees & rocky forest outcrops
+        RwgTrees.populateChunk(level, chunkPos, rwgBiomeSource, seaLevel, rand);
 
         // Cobblestone boulders (GT:NH 2.9 SettingsConfig.enableCobblestoneBoulders)
         if (Rwg2Config.enableCobblestoneBoulders && rand.nextInt(14) == 0) {
@@ -737,7 +756,15 @@ public class RwgChunkGenerator extends ChunkGenerator {
     }
 
     private int computeHeight(int wx, int wz, int seaLevel) {
-        return RwgTerrain.computeHeight(rwgBiomeSource.getTerrainNoise(), rwgBiomeSource.getContinents(), wx, wz, seaLevel,
-                rwgBiomeSource.flatness(wx, wz));
+        return RwgTerrain.computeHeight(
+                rwgBiomeSource.getTerrainNoise(),
+                rwgBiomeSource.getContinents(),
+                wx,
+                wz,
+                seaLevel,
+                rwgBiomeSource.flatness(wx, wz),
+                rwgBiomeSource.getClimateTemp(wx, wz),
+                rwgBiomeSource.getClimateRain(wx, wz)
+        );
     }
 }
