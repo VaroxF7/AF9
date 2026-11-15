@@ -191,15 +191,14 @@ public class RwgBiomeSource extends BiomeSource {
         this.bopHotWetBiomes = collectBop(
                 "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle");
         this.bopSavannaBiomes = collectBop(
-                "lush_savanna", "mediterranean_forest", "scrubland", "rocky_shrubland",
-                "shrubland", "dryland");
+                "lush_savanna", "mediterranean_forest", "dryland", "prairie", "grassland");
         this.bopAridBiomes = collectBop(
                 "lush_desert", "wasteland", "wasteland_steppe");
 
         this.terraSnow = collectMod("terralith", "glacial_chasm", "ice_marsh", "frozen_cliffs", "wintry_forest",
                 "wintry_lowlands", "siberian_grove", "siberian_taiga", "snowy_maple_forest", "snowy_shield",
                 "snowy_cherry_grove");
-        this.terraCold = collectMod("terralith", "cold_shrubland", "birch_taiga", "alpine_grove", "alpine_highlands",
+        this.terraCold = collectMod("terralith", "birch_taiga", "alpine_grove", "alpine_highlands",
                 "shield", "shield_clearing", "valley_clearing", "highlands", "forested_highlands",
                 "temperate_highlands", "steppe");
         this.terraMountain = collectMod("terralith", "emerald_peaks", "painted_mountains", "scarlet_mountains",
@@ -207,12 +206,12 @@ public class RwgBiomeSource extends BiomeSource {
                 "yosemite_cliffs", "amethyst_canyon", "rocky_mountains", "mountain_steppe", "gravel_beach");
         this.terraTemperate = collectMod("terralith", "blooming_valley", "blooming_plateau", "lavender_forest",
                 "lavender_valley", "lush_valley", "sakura_grove", "sakura_valley", "moonlight_grove",
-                "moonlight_valley", "shrubland", "yosemite_lowlands", "forested_highlands", "cloud_forest");
+                "moonlight_valley", "yosemite_lowlands", "forested_highlands", "cloud_forest");
         this.terraSwamp = collectMod("terralith", "orchid_swamp");
         this.terraHotWet = collectMod("terralith", "amethyst_rainforest", "tropical_jungle", "rocky_jungle",
                 "jungle_mountains");
         this.terraSavanna = collectMod("terralith", "ashen_savanna", "fractured_savanna", "savanna_slopes",
-                "hot_shrubland", "brushland", "rocky_shrubland", "arid_highlands", "savanna_badlands");
+                "arid_highlands", "savanna_badlands");
         this.terraArid = collectMod("terralith", "ancient_sands", "gravel_desert", "desert_canyon", "desert_spires",
                 "lush_desert", "red_oasis", "desert_oasis", "sandstone_valley", "bryce_canyon", "warped_mesa",
                 "white_mesa");
