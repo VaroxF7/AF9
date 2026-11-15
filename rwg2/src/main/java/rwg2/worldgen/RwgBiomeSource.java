@@ -121,6 +121,11 @@ public class RwgBiomeSource extends BiomeSource {
     private final List<Holder<Biome>> savannaBoth;
     private final List<Holder<Biome>> aridBoth;
 
+    private final Holder<Biome> lushCaves;
+    private final Holder<Biome> dripstoneCaves;
+    private final Holder<Biome> deepDark;
+    private final List<Holder<Biome>> terraCaves;
+
     private final List<Holder<Biome>> allBiomes;
 
     private volatile long activeSeed = Long.MIN_VALUE;
@@ -230,6 +235,13 @@ public class RwgBiomeSource extends BiomeSource {
         List<Holder<Biome>> aridList = new ArrayList<>(concat(bopAridBiomes, terraArid));
         List<Holder<Biome>> volcanicList = new ArrayList<>(terraVolcanic);
 
+        this.lushCaves = get(Biomes.LUSH_CAVES);
+        this.dripstoneCaves = get(Biomes.DRIPSTONE_CAVES);
+        this.deepDark = get(Biomes.DEEP_DARK);
+        this.terraCaves = collectMod("terralith", "cave/andesite_caves", "cave/diorite_caves", "cave/granite_caves",
+                "cave/tuff_caves", "cave/desert_caves", "cave/fungal_caves", "cave/ice_caves", "cave/crystal_caves",
+                "cave/thermal_caves", "cave/underground_jungle", "cave/infested_caves", "cave/frostfire_caves");
+
         Set<Holder<Biome>> unique = new LinkedHashSet<>(List.of(
                 ocean, deepOcean, frozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
                 snowyPlains, iceSpikes, snowyTaiga, taiga, oldGrowthPineTaiga,
@@ -251,6 +263,10 @@ public class RwgBiomeSource extends BiomeSource {
         unique.addAll(savannaList);
         unique.addAll(aridList);
         unique.addAll(volcanicList);
+        unique.add(lushCaves);
+        unique.add(dripstoneCaves);
+        unique.add(deepDark);
+        unique.addAll(terraCaves);
 
         // Auto-discover any other overworld surface biomes from installed terrain/biome mods
         // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks).
@@ -396,6 +412,7 @@ public class RwgBiomeSource extends BiomeSource {
             this.climateNoise = new PerlinNoise(seed ^ 0xBF58476D1CE4E5B9L);
             this.biomeCell = new CellNoise(seed ^ 0x94D049BB133111EBL, (short) 0);
             this.flatCache.clear();
+            this.surfaceCache.clear();
             this.activeSeed = seed;
         }
     }
@@ -438,7 +455,48 @@ public class RwgBiomeSource extends BiomeSource {
         ensureInitialized();
         int blockX = quartX << 2;
         int blockZ = quartZ << 2;
+        Holder<Biome> cave = caveBiomeAt(blockX, quartY << 2, blockZ);
+        if (cave != null) return cave;
         return getBiomeAtBlock(blockX, blockZ);
+    }
+
+    private static final int CAVE_SEA_LEVEL = 63;
+    private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private int surfaceAt(int blockX, int blockZ) {
+        long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
+        Integer cached = surfaceCache.get(key);
+        if (cached != null) return cached;
+        int h = RwgTerrain.computeHeight(terrainNoise, continents, blockX, blockZ, CAVE_SEA_LEVEL, 0.0f);
+        if (surfaceCache.size() > 300_000) surfaceCache.clear();
+        surfaceCache.put(key, h);
+        return h;
+    }
+
+    /**
+     * Underground biomes (lush caves, dripstone caves, deep dark, Terralith caves) in noise patches well below the
+     * surface, so their features (moss, azalea, dripstone, Immersive Weathering's lush-cave moss and loam) generate.
+     * Returns null when the position is not in a cave biome.
+     */
+    public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
+        if (blockY > 50) return null;
+        ensureInitialized();
+        int surf = surfaceAt(blockX, blockZ);
+        if (surf < CAVE_SEA_LEVEL - 1 || blockY > surf - 16) return null;
+        float n = climateNoise.noise3(blockX / 110.0f + 71.0f, blockY / 52.0f, blockZ / 110.0f - 33.0f);
+        if (blockY < -50) {
+            float d = climateNoise.noise3(blockX / 90.0f - 400.0f, blockY / 30.0f, blockZ / 90.0f + 150.0f);
+            if (d > 0.5f) return deepDark;
+        }
+        if (Rwg2Config.enableTerralithIntegration && !terraCaves.isEmpty()) {
+            float m = climateNoise.noise3(blockX / 120.0f + 900.0f, blockY / 60.0f, blockZ / 120.0f - 600.0f);
+            if (m > 0.52f) {
+                return pickFrom(terraCaves, clamp01((climateNoise.noise3(blockX / 200.0f, 0.5f, blockZ / 200.0f) + 1.0) * 0.5));
+            }
+        }
+        if (n > 0.48f) return lushCaves;
+        if (n < -0.48f) return dripstoneCaves;
+        return null;
     }
 
     public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
