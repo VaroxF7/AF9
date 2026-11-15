@@ -198,6 +198,7 @@ public final class RealChunkTileGenerator implements TileGenerator {
                         this.emitProtoColumn(chunk, lx, lz, chunkWorldX + lx, chunkWorldZ + lz, stride, column, sink);
                     }
                 }
+                sink.chunkFinished(baseChunkX + dx, baseChunkZ + dz);
             }
         }
         return true;
@@ -281,82 +282,107 @@ public final class RealChunkTileGenerator implements TileGenerator {
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos biomePos = new BlockPos.MutableBlockPos();
 
-        for (int worldZ = originZ; worldZ < originZ + width; worldZ += stride) {
-            for (int worldX = originX; worldX < originX + width; worldX += stride) {
-                if (stride <= 16 && !sink.wantsChunk(worldX >> 4, worldZ >> 4)) {
-                    continue;
-                }
-                any = true;
-                column.clear();
-
-                NoiseColumn noiseCol = this.generator.getBaseColumn(worldX, worldZ, this.level, this.randomState);
-                int hintSurface = this.generator.getBaseHeight(worldX, worldZ, Heightmap.Types.WORLD_SURFACE_WG, this.level, this.randomState);
-                int topSolidY = this.minY - 1;
-                int topFluidY = this.minY - 1;
-
-                int scanStart = Math.min(this.maxY - 1, Math.max(hintSurface + 8, this.seaLevel + 2));
-                if (hintSurface <= this.minY) {
-                    scanStart = this.maxY - 1;
-                }
-
-                for (int y = scanStart; y >= this.minY; y--) {
-                    BlockState s = noiseCol.getBlock(y);
-                    if (!s.isAir()) {
-                        if (s.getFluidState().isEmpty()) {
-                            topSolidY = y;
-                            break;
-                        } else if (topFluidY < y) {
-                            topFluidY = y;
+        if (stride <= 16) {
+            int chunksPerSide = width >> 4;
+            int baseChunkX = originX >> 4;
+            int baseChunkZ = originZ >> 4;
+            for (int dz = 0; dz < chunksPerSide; dz++) {
+                int cz = baseChunkZ + dz;
+                int chunkWorldZ = cz << 4;
+                for (int dx = 0; dx < chunksPerSide; dx++) {
+                    int cx = baseChunkX + dx;
+                    if (!sink.wantsChunk(cx, cz)) {
+                        continue;
+                    }
+                    any = true;
+                    int chunkWorldX = cx << 4;
+                    for (int lz = 0; lz < 16; lz += stride) {
+                        for (int lx = 0; lx < 16; lx += stride) {
+                            this.emitCoarseColumn(chunkWorldX + lx, chunkWorldZ + lz, stride, column, air, biomePos, sink);
                         }
                     }
+                    sink.chunkFinished(cx, cz);
                 }
+            }
+            return any;
+        }
 
-                // Fallback if a custom ChunkGenerator implements getBaseHeight but returns an empty getBaseColumn
-                boolean synthFromHeight = topSolidY < this.minY && hintSurface > this.minY;
-                if (synthFromHeight) {
-                    topSolidY = Math.min(this.maxY - 1, hintSurface - 1);
-                    if (topSolidY < this.seaLevel && !this.isEnd) {
-                        topFluidY = this.seaLevel;
-                    }
-                }
-
-                int surfaceY = Math.max(topSolidY, topFluidY);
-                Holder<Biome> biome = this.biomeSource.getNoiseBiome(
-                        QuartPos.fromBlock(worldX),
-                        QuartPos.fromBlock(Math.max(this.minY, surfaceY)),
-                        QuartPos.fromBlock(worldZ),
-                        this.randomState.sampler()
-                );
-
-                if (surfaceY < this.minY) {
-                    column.add(0, this.height, air, biome, 0, 15);
-                    sink.column(worldX, worldZ, stride, column);
-                    continue;
-                }
-
-                int solidTopRel = topSolidY >= this.minY ? (topSolidY - this.minY + 1) : 0;
-                int fluidTopRel = topFluidY > topSolidY ? (topFluidY - this.minY + 1) : solidTopRel;
-
-                if (solidTopRel > 0) {
-                    BlockState topBlock = this.surfaceBlockFor(biome, topSolidY, biomePos.set(worldX, topSolidY, worldZ));
-                    if (solidTopRel > 1) {
-                        column.add(0, solidTopRel - 1, this.defaultBlock, biome, 0, 0);
-                    }
-                    column.add(solidTopRel - 1, solidTopRel, topBlock, biome, topBlock.getLightEmission(), topFluidY > topSolidY ? 0 : 15);
-                }
-
-                if (fluidTopRel > solidTopRel) {
-                    column.add(solidTopRel, fluidTopRel, this.defaultFluid, biome, this.defaultFluid.getLightEmission(), 15);
-                }
-
-                if (fluidTopRel < this.height) {
-                    column.add(fluidTopRel, this.height, air, biome, 0, 15);
-                }
-
-                sink.column(worldX, worldZ, stride, column);
+        for (int worldZ = originZ; worldZ < originZ + width; worldZ += stride) {
+            for (int worldX = originX; worldX < originX + width; worldX += stride) {
+                any = true;
+                this.emitCoarseColumn(worldX, worldZ, stride, column, air, biomePos, sink);
             }
         }
         return any;
+    }
+
+    private void emitCoarseColumn(int worldX, int worldZ, int stride, ColumnSpans column, BlockState air, BlockPos.MutableBlockPos biomePos, SeedTerrain.ColumnSink sink) {
+        column.clear();
+
+        NoiseColumn noiseCol = this.generator.getBaseColumn(worldX, worldZ, this.level, this.randomState);
+        int hintSurface = this.generator.getBaseHeight(worldX, worldZ, Heightmap.Types.WORLD_SURFACE_WG, this.level, this.randomState);
+        int topSolidY = this.minY - 1;
+        int topFluidY = this.minY - 1;
+
+        int scanStart = Math.min(this.maxY - 1, Math.max(hintSurface + 8, this.seaLevel + 2));
+        if (hintSurface <= this.minY) {
+            scanStart = this.maxY - 1;
+        }
+
+        for (int y = scanStart; y >= this.minY; y--) {
+            BlockState s = noiseCol.getBlock(y);
+            if (!s.isAir()) {
+                if (s.getFluidState().isEmpty()) {
+                    topSolidY = y;
+                    break;
+                } else if (topFluidY < y) {
+                    topFluidY = y;
+                }
+            }
+        }
+
+        // Fallback if a custom ChunkGenerator implements getBaseHeight but returns an empty getBaseColumn
+        if (topSolidY < this.minY && hintSurface > this.minY) {
+            topSolidY = Math.min(this.maxY - 1, hintSurface - 1);
+            if (topSolidY < this.seaLevel && !this.isEnd) {
+                topFluidY = this.seaLevel;
+            }
+        }
+
+        int surfaceY = Math.max(topSolidY, topFluidY);
+        Holder<Biome> biome = this.biomeSource.getNoiseBiome(
+                QuartPos.fromBlock(worldX),
+                QuartPos.fromBlock(Math.max(this.minY, surfaceY)),
+                QuartPos.fromBlock(worldZ),
+                this.randomState.sampler()
+        );
+
+        if (surfaceY < this.minY) {
+            column.add(0, this.height, air, biome, 0, 15);
+            sink.column(worldX, worldZ, stride, column);
+            return;
+        }
+
+        int solidTopRel = topSolidY >= this.minY ? (topSolidY - this.minY + 1) : 0;
+        int fluidTopRel = topFluidY > topSolidY ? (topFluidY - this.minY + 1) : solidTopRel;
+
+        if (solidTopRel > 0) {
+            BlockState topBlock = this.surfaceBlockFor(biome, topSolidY, biomePos.set(worldX, topSolidY, worldZ));
+            if (solidTopRel > 1) {
+                column.add(0, solidTopRel - 1, this.defaultBlock, biome, 0, 0);
+            }
+            column.add(solidTopRel - 1, solidTopRel, topBlock, biome, topBlock.getLightEmission(), topFluidY > topSolidY ? 0 : 15);
+        }
+
+        if (fluidTopRel > solidTopRel) {
+            column.add(solidTopRel, fluidTopRel, this.defaultFluid, biome, this.defaultFluid.getLightEmission(), 15);
+        }
+
+        if (fluidTopRel < this.height) {
+            column.add(fluidTopRel, this.height, air, biome, 0, 15);
+        }
+
+        sink.column(worldX, worldZ, stride, column);
     }
 
     private BlockState surfaceBlockFor(Holder<Biome> biome, int surfaceY, BlockPos pos) {
