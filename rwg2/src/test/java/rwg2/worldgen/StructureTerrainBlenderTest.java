@@ -1,0 +1,122 @@
+package rwg2.worldgen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.function.IntBinaryOperator;
+
+import org.junit.jupiter.api.Test;
+
+import rwg2.worldgen.StructureTerrainBlender.AdjustmentMode;
+import rwg2.worldgen.StructureTerrainBlender.BlendResult;
+import rwg2.worldgen.StructureTerrainBlender.FootprintRegion;
+
+class StructureTerrainBlenderTest {
+
+    @Test
+    void downhillOutpostBlendsSmoothlyWithRoundedCornersAndNoMonolithWalls() {
+        List<FootprintRegion> regions = List.of(
+                new FootprintRegion(0, 15, 100, 130, 0, 15, 101, AdjustmentMode.BEARD_THIN, false)
+        );
+
+        // Directly under tower footprint stays pinned at groundY - 1 = 100
+        BlendResult center = StructureTerrainBlender.blendColumn(8, 8, 86, -64, 319, regions);
+        assertEquals(100, center.surfaceY());
+        assertEquals(1.0, center.blendWeight(), 1e-6);
+
+        // Outside the east wall on a 14-block dropoff: smoothly ramps down without a vertical cliff
+        int prevY = center.surfaceY();
+        int maxStep = 0;
+        for (int wx = 16; wx <= 30; wx++) {
+            BlendResult res = StructureTerrainBlender.blendColumn(wx, 8, 86, -64, 319, regions);
+            int step = Math.abs(prevY - res.surfaceY());
+            if (step > maxStep) {
+                maxStep = step;
+            }
+            assertTrue(res.surfaceY() <= prevY, "Downhill skirt should descend monotonically at x=" + wx);
+            prevY = res.surfaceY();
+        }
+        assertTrue(maxStep <= 3, "Expected smooth hillside slope without sheer cliffs, got maxStep=" + maxStep);
+
+        // Verify circular/Euclidean corners: at (dx=9, dz=9), dist=12.73 >= 11.8 so untouched (not a square box)
+        BlendResult farCorner = StructureTerrainBlender.blendColumn(24, 24, 86, -64, 319, regions);
+        assertEquals(86, farCorner.surfaceY());
+        assertEquals(0.0, farCorner.blendWeight(), 1e-6);
+
+        // Verify old 11-block outer wall bug is gone: at dx=10, terrain has blended almost completely back to 86
+        BlendResult outerMargin = StructureTerrainBlender.blendColumn(25, 8, 86, -64, 319, regions);
+        assertTrue(outerMargin.surfaceY() < 90, "Outer 10-block margin should taper down, got " + outerMargin.surfaceY());
+    }
+
+    @Test
+    void multiPieceHillsideOutpostBridgesSmoothlyAcrossDifferentElevations() {
+        // Watchtower lower at y=148, uphill feature_targets higher at y=156, separated by a 10-block hillside gap
+        List<FootprintRegion> regions = List.of(
+                new FootprintRegion(0, 15, 149, 179, 0, 15, 149, AdjustmentMode.BEARD_THIN, false),
+                new FootprintRegion(-14, -11, 157, 160, 2, 8, 157, AdjustmentMode.BEARD_THIN, false)
+        );
+        IntBinaryOperator slopeHeight = (wx, wz) -> (int) Math.round(148.0 - wx * 0.55);
+
+        assertEquals(156, StructureTerrainBlender.blendColumn(-12, 5, slopeHeight.applyAsInt(-12, 5), -64, 319, regions).surfaceY());
+        assertEquals(148, StructureTerrainBlender.blendColumn(5, 5, slopeHeight.applyAsInt(5, 5), -64, 319, regions).surfaceY());
+
+        int prev = StructureTerrainBlender.blendColumn(-26, 5, slopeHeight.applyAsInt(-26, 5), -64, 319, regions).surfaceY();
+        int maxStep = 0;
+        for (int wx = -25; wx <= 28; wx++) {
+            int cur = StructureTerrainBlender.blendColumn(wx, 5, slopeHeight.applyAsInt(wx, 5), -64, 319, regions).surfaceY();
+            maxStep = Math.max(maxStep, Math.abs(cur - prev));
+            prev = cur;
+        }
+        assertTrue(maxStep <= 3, "Cross-section across hillside outpost should stay walkable/smooth, maxStep=" + maxStep);
+    }
+
+    @Test
+    void subterraneanStructuresNeverCarveSurfaceCraters() {
+        List<FootprintRegion> regions = List.of(
+                new FootprintRegion(-20, 20, -51, -20, -20, 20, -51, AdjustmentMode.BEARD_BOX, false),
+                new FootprintRegion(-12, 12, -10, 18, -12, 12, -10, AdjustmentMode.BURY, false)
+        );
+        for (int x = -32; x <= 32; x += 4) {
+            for (int z = -32; z <= 32; z += 4) {
+                BlendResult res = StructureTerrainBlender.blendColumn(x, z, 70, -64, 319, regions);
+                assertEquals(70, res.surfaceY(), "Underground structure must never alter overworld surface");
+                assertEquals(0.0, res.blendWeight(), 1e-6);
+            }
+        }
+    }
+
+    @Test
+    void influenceVanishesStrictlyBefore12BlockChunkReferenceMargin() {
+        List<FootprintRegion> regions = List.of(
+                new FootprintRegion(0, 15, 90, 110, 0, 15, 91, AdjustmentMode.BEARD_THIN, false)
+        );
+        // At wx = 27 (dx = 12), StructureStart's 12-block chunk margin ends -> blend must already be 0
+        BlendResult boundary = StructureTerrainBlender.blendColumn(27, 8, 72, -64, 319, regions);
+        assertEquals(72, boundary.surfaceY());
+        assertEquals(0.0, boundary.blendWeight(), 1e-6);
+    }
+
+    @Test
+    void outpostPieceGroundingAllowsGentleHillsAndRejectsRiversOrCliffs() {
+        List<FootprintRegion> validOutpost = List.of(
+                new FootprintRegion(0, 15, 72, 102, 0, 15, 72, AdjustmentMode.BEARD_THIN, false),
+                new FootprintRegion(20, 26, 75, 79, 4, 10, 75, AdjustmentMode.BEARD_THIN, false)
+        );
+        IntBinaryOperator gentleHill = (x, z) -> 68 + Math.max(0, Math.min(8, x / 3));
+        assertTrue(StructureTerrainBlender.arePieceBoundsGrounded(validOutpost, gentleHill, 62));
+
+        // Peripheral cage submerged in river channel
+        List<FootprintRegion> riverSubmerged = List.of(
+                new FootprintRegion(0, 15, 65, 95, 0, 15, 65, AdjustmentMode.BEARD_THIN, false),
+                new FootprintRegion(20, 26, 61, 65, 4, 10, 61, AdjustmentMode.BEARD_THIN, false)
+        );
+        IntBinaryOperator riverBank = (x, z) -> x >= 18 ? 58 : 65;
+        assertFalse(StructureTerrainBlender.arePieceBoundsGrounded(riverSubmerged, riverBank, 62));
+
+        // Sheer mountain cliff hanging one piece high above drop
+        IntBinaryOperator sheerCliff = (x, z) -> x <= 5 ? 74 : 58;
+        assertFalse(StructureTerrainBlender.arePieceBoundsGrounded(validOutpost, sheerCliff, 62));
+    }
+}

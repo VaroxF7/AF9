@@ -35,8 +35,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.Beardifier;
-import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -275,17 +273,25 @@ public class RwgChunkGenerator extends ChunkGenerator {
             StructureManager structureManager,
             RandomState randomState,
             ChunkAccess chunk) {
-        buildSurface(level.getSeed(), chunk);
+        buildSurface(level.getSeed(), structureManager, chunk);
     }
 
     /** The surface step without a level, so a chunk can be built from just the seed (the rules are in {@link RwgColumns#paintSurface}). */
     public void buildSurface(long seed, ChunkAccess chunk) {
+        buildSurface(seed, null, chunk);
+    }
+
+    private void buildSurface(long seed, StructureManager structureManager, ChunkAccess chunk) {
         rwgBiomeSource.initForSeed(seed);
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
         int minY = getMinY();
+        int maxY = minY + getGenDepth() - 1;
+        List<StructureTerrainBlender.FootprintRegion> structureRegions = structureManager == null
+                ? List.of()
+                : StructureTerrainBlender.collectRegions(structureManager, chunkPos);
         ChunkColumn column = new ChunkColumn();
 
         for (int lx = 0; lx < 16; lx++) {
@@ -296,12 +302,21 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 if (topY <= minY) continue;
 
                 int selfH = topY - 1;
-                int hL = lx > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx - 1, lz) - 1 : computeHeight(wx - 1, wz, seaLevel);
-                int hR = lx < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx + 1, lz) - 1 : computeHeight(wx + 1, wz, seaLevel);
-                int hD = lz > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz - 1) - 1 : computeHeight(wx, wz - 1, seaLevel);
-                int hU = lz < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz + 1) - 1 : computeHeight(wx, wz + 1, seaLevel);
+                int hL = lx > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx - 1, lz) - 1
+                        : effectiveNeighborHeight(wx - 1, wz, minY, maxY, seaLevel, structureRegions);
+                int hR = lx < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx + 1, lz) - 1
+                        : effectiveNeighborHeight(wx + 1, wz, minY, maxY, seaLevel, structureRegions);
+                int hD = lz > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz - 1) - 1
+                        : effectiveNeighborHeight(wx, wz - 1, minY, maxY, seaLevel, structureRegions);
+                int hU = lz < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz + 1) - 1
+                        : effectiveNeighborHeight(wx, wz + 1, minY, maxY, seaLevel, structureRegions);
+                int maxDiff = RwgColumns.maxDiff(selfH, hL, hR, hD, hU);
+                boolean inStructureBlend = !structureRegions.isEmpty()
+                        && StructureTerrainBlender.blendColumn(
+                                wx, wz, computeHeight(wx, wz, seaLevel), minY, maxY, structureRegions).blendWeight() > 0.15;
+                int slopeDiff = (inStructureBlend && maxDiff <= 3) ? 1 : maxDiff;
                 RwgColumns.paintSurface(column.at(chunk, lx, lz), rwgBiomeSource, rwgBiomeSource.getBiomeAtBlock(wx, wz), wx, wz, topY,
-                        RwgColumns.maxDiff(selfH, hL, hR, hD, hU), seaLevel, minY);
+                        slopeDiff, seaLevel, minY);
             }
         }
     }
@@ -334,7 +349,8 @@ public class RwgChunkGenerator extends ChunkGenerator {
             ChunkColumn column = new ChunkColumn();
             Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
             Heightmap worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
-            Beardifier beardifier = Beardifier.forStructuresInChunk(structureManager, chunkPos);
+            List<StructureTerrainBlender.FootprintRegion> structureRegions =
+                    StructureTerrainBlender.collectRegions(structureManager, chunkPos);
 
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
@@ -342,12 +358,10 @@ public class RwgChunkGenerator extends ChunkGenerator {
                     int wz = minZ + lz;
                     int surfaceY = RwgColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
 
-                    // Apply vanilla Beardifier so structure foundations (e.g. villages) never float
-                    int scanTop = Math.min(maxY - 4, surfaceY + 16);
-                    for (int y = surfaceY + 1; y <= scanTop; y++) {
-                        if (beardifier.compute(new DensityFunction.SinglePointContext(wx, y, wz)) > 0.0) {
-                            surfaceY = y;
-                        }
+                    // Smoothly blend structure foundations & hillside skirts without creating rectangular monoliths
+                    if (!structureRegions.isEmpty()) {
+                        surfaceY = StructureTerrainBlender.blendColumn(
+                                wx, wz, surfaceY, minY, maxY, structureRegions).surfaceY();
                     }
 
                     RwgColumns.fillTerrain(column.at(chunk, lx, lz), wx, wz, surfaceY, minY, seaLevel);
@@ -498,6 +512,10 @@ public class RwgChunkGenerator extends ChunkGenerator {
                     || (id != null && id.getPath().contains("village"));
             boolean isMineshaft = holder.is(StructureTags.MINESHAFT)
                     || (id != null && id.getPath().contains("mineshaft"));
+            boolean isOutpost = id != null
+                    && (id.getPath().equals("pillager_outpost")
+                    || id.getPath().contains("pillager_outpost")
+                    || id.getPath().endsWith("_outpost"));
 
             if (isMineshaft && !Rwg2Config.generateMineshafts) {
                 chunk.setStartForStructure(structure, StructureStart.INVALID_START);
@@ -508,8 +526,69 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 if (!Rwg2Config.generateVillages || !isFlatDryGroundForVillage(centerX, centerZ, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
                 }
+            } else if (isOutpost) {
+                if (!isSuitableGroundForOutpost(centerX, centerZ, seaLevel)
+                        || !StructureTerrainBlender.areOutpostPiecesGrounded(
+                                start, (x, z) -> computeHeight(x, z, seaLevel), seaLevel)) {
+                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                }
             }
         }
+    }
+
+    private int effectiveNeighborHeight(
+            int wx,
+            int wz,
+            int minY,
+            int maxY,
+            int seaLevel,
+            List<StructureTerrainBlender.FootprintRegion> structureRegions) {
+        int baseH = Math.max(minY + 5, Math.min(maxY - 4, computeHeight(wx, wz, seaLevel)));
+        if (structureRegions.isEmpty()) {
+            return baseH;
+        }
+        return StructureTerrainBlender.blendColumn(wx, wz, baseH, minY, maxY, structureRegions).surfaceY();
+    }
+
+    private boolean isSuitableGroundForOutpost(int centerX, int centerZ, int seaLevel) {
+        ContinentalNoise continents = rwgBiomeSource.getContinents();
+        int coreMinH = Integer.MAX_VALUE;
+        int coreMaxH = Integer.MIN_VALUE;
+        int fullMinH = Integer.MAX_VALUE;
+        int fullMaxH = Integer.MIN_VALUE;
+
+        // Allow hills and mountain plateaus, but keep outposts out of rivers, oceans, and sheer cliffs.
+        for (int dx = -20; dx <= 20; dx += 10) {
+            for (int dz = -20; dz <= 20; dz += 10) {
+                int sx = centerX + dx;
+                int sz = centerZ + dz;
+                if (continents != null) {
+                    float coastDist = continents.getValue(
+                            sx + Rwg2Config.landmassOffsetX,
+                            sz + Rwg2Config.landmassOffsetZ);
+                    if (coastDist < 24.0f) {
+                        return false;
+                    }
+                }
+                int h = computeHeight(sx, sz, seaLevel);
+                if (h < seaLevel + 1) {
+                    return false;
+                }
+                if (h < fullMinH) fullMinH = h;
+                if (h > fullMaxH) fullMaxH = h;
+                if (fullMaxH - fullMinH > 16) {
+                    return false;
+                }
+                if (Math.abs(dx) <= 10 && Math.abs(dz) <= 10) {
+                    if (h < coreMinH) coreMinH = h;
+                    if (h > coreMaxH) coreMaxH = h;
+                    if (coreMaxH - coreMinH > 9) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
