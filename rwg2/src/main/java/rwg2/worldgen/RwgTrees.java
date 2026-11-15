@@ -154,7 +154,7 @@ public final class RwgTrees {
         }
     }
 
-    private static float biomeTreeDensity(Holder<Biome> biome) {
+    static float biomeTreeDensity(Holder<Biome> biome) {
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)
                 || biome.is(BiomeTags.IS_BEACH) || biome.is(Biomes.DESERT)

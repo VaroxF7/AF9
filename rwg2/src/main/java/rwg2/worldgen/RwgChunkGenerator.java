@@ -603,6 +603,9 @@ public class RwgChunkGenerator extends ChunkGenerator {
         // Custom RWG2 procedural trees & rocky forest outcrops
         RwgTrees.populateChunk(level, chunkPos, rwgBiomeSource, seaLevel, rand);
 
+        // Fallen logs on forest floors (after RTG's DecoFallenTree)
+        RwgFallenTrees.populateChunk(level, chunkPos, rwgBiomeSource, seaLevel, rand);
+
         // Cobblestone boulders (GT:NH 2.9 SettingsConfig.enableCobblestoneBoulders)
         if (Rwg2Config.enableCobblestoneBoulders && rand.nextInt(14) == 0) {
             int bx = minX + 4 + rand.nextInt(8);
