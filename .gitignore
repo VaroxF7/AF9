@@ -58,3 +58,7 @@ keys.txt
 kubejs/assets/ponderjs_generated/lang/en_us.json
 TrashSlotSaveState.json
 __pycache__/
+# Noviux build outputs
+noviux/build/
+noviux/.gradle/
+noviux/*.log

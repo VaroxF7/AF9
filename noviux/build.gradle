@@ -1,0 +1,65 @@
+plugins {
+    id 'net.neoforged.moddev.legacyforge' version '2.0.91'
+}
+
+version = project.findProperty('mod_version')
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+legacyForge {
+    accessTransformers = [file('src/main/resources/META-INF/accesstransformer.cfg')]
+    version = project.minecraft_version + '-' + project.forge_version
+    parchment {
+        mappingsVersion = project.mapping_version
+        minecraftVersion = project.minecraft_version
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+    runs {
+        client { client() }
+    }
+}
+
+// Pure-Java LOD core (no Minecraft types) is unit-tested without a game.
+configurations { shade; implementation.extendsFrom shade }
+dependencies {
+    shade 'org.rocksdb:rocksdbjni:9.7.3'
+    shade 'com.github.luben:zstd-jni:1.5.6-6'
+    shade 'org.lz4:lz4-java:1.8.0'
+    shade 'org.tukaani:xz:1.10'
+    shade 'org.xerial:sqlite-jdbc:3.49.1.0'
+    compileOnly files('../instances/af9-lod-test/mods/embeddium-0.3.31+mc1.20.1.jar')
+    compileOnly files('../neovis-ci/neovis-mc1.20.1-1.8.0.1-neovis.2.jar')
+    compileOnly 'org.jetbrains:annotations:24.1.0'
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+}
+tasks.test { useJUnitPlatform() }
+
+processResources {
+    var props = [mod_id: mod_id, mod_name: mod_name, mod_author: mod_author, mod_license: mod_license,
+                 forge_version: forge_version, minecraft_version: minecraft_version, version: version]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') { expand props }
+}
+
+jar {
+    manifest { attributes('MixinConfigs': 'voxy.mixins.json,voxy.iris.mixins.json') }
+    from { configurations.shade.collect { it.isDirectory() ? it : zipTree(it) } } {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/MANIFEST.MF', 'module-info.class'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','5000','-Xdiags:compact'] }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

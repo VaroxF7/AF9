@@ -1,0 +1,87 @@
+package me.cortex.voxy.seedgen;
+
+import me.cortex.voxy.seedgen.terrain.WorldBasis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.LevelResource;
+
+import java.io.File;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Where the world seed comes from without asking a server to do anything: a seed typed with the seedgen seed command, or the seed stored in the
+ * level.dat of the single player world that is open (a file read on the calling thread; only the world folder path is taken from the integrated
+ * server object, nothing is ticked, queued or changed on it).
+ */
+public final class SeedSource {
+    private SeedSource() {}
+
+    private static volatile Long typedSeed;
+    private static final Map<ResourceKey<Level>, WorldBasis> CACHE = new ConcurrentHashMap<>();
+    private static volatile Object cacheOwner;
+
+    public static void typeSeed(long seed) {
+        typedSeed = seed;
+        CACHE.clear();
+    }
+
+    public static void forget() {
+        typedSeed = null;
+        CACHE.clear();
+    }
+
+    public static Long currentSeed() {
+        Long typed = typedSeed;
+        if (typed != null) return typed;
+        CompoundTag data = levelData();
+        if (data == null) return null;
+        CompoundTag gen = data.contains("WorldGenSettings", Tag.TAG_COMPOUND) ? data.getCompound("WorldGenSettings") : null;
+        if (gen != null && gen.contains("seed", Tag.TAG_LONG)) return gen.getLong("seed");
+        return null;
+    }
+
+    private static CompoundTag levelData() {
+        try {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            if (server == null) return null;
+            File dat = server.getWorldPath(LevelResource.LEVEL_DATA_FILE).toFile();
+            if (!dat.isFile()) return null;
+            CompoundTag root = NbtIo.readCompressed(dat);
+            return root.contains("Data", Tag.TAG_COMPOUND) ? root.getCompound("Data") : null;
+        } catch (Exception e) {
+            VoxySeedGen.LOGGER.warn("Could not read level.dat: {}", e.toString());
+            return null;
+        }
+    }
+
+    /** the noise settings the dimension of the open single player world uses (overworld, amplified, large_biomes, ...), vanilla's default when unknown */
+    private static ResourceLocation settingsOf(ResourceKey<Level> dimension) {
+        ResourceLocation fallback = dimension.equals(Level.NETHER) ? new ResourceLocation("nether") : dimension.equals(Level.END) ? new ResourceLocation("end") : new ResourceLocation("overworld");
+        CompoundTag data = levelData();
+        if (data == null || !data.contains("WorldGenSettings", Tag.TAG_COMPOUND)) return fallback;
+        CompoundTag dims = data.getCompound("WorldGenSettings").getCompound("dimensions");
+        CompoundTag dim = dims.getCompound(dimension.location().toString());
+        CompoundTag generator = dim.getCompound("generator");
+        if (generator.contains("settings", Tag.TAG_STRING)) {
+            ResourceLocation id = ResourceLocation.tryParse(generator.getString("settings"));
+            if (id != null) return id;
+        }
+        return fallback;
+    }
+
+    public static WorldBasis basisFor(ResourceKey<Level> dimension) {
+        Long seed = currentSeed();
+        if (seed == null) return null;
+        var cached = CACHE.get(dimension);
+        if (cached != null && cached.seed() == seed) return cached;
+        WorldBasis basis = WorldBasis.fromSeed(dimension, seed, settingsOf(dimension));
+        if (basis != null) CACHE.put(dimension, basis);
+        return basis;
+    }
+}
