@@ -300,7 +300,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 int hR = lx < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx + 1, lz) - 1 : computeHeight(wx + 1, wz, seaLevel);
                 int hD = lz > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz - 1) - 1 : computeHeight(wx, wz - 1, seaLevel);
                 int hU = lz < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz + 1) - 1 : computeHeight(wx, wz + 1, seaLevel);
-                RwgColumns.paintSurface(column.at(chunk, lx, lz), rwgBiomeSource, wx, wz, topY,
+                RwgColumns.paintSurface(column.at(chunk, lx, lz), rwgBiomeSource, rwgBiomeSource.getBiomeAtBlock(wx, wz), wx, wz, topY,
                         RwgColumns.maxDiff(selfH, hL, hR, hD, hU), seaLevel, minY);
             }
         }

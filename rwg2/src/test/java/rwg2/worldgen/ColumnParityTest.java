@@ -157,7 +157,7 @@ class ColumnParityTest {
                     for (int lz = 0; lz < 16; lz++) {
                         int wx = (cx << 4) + lx;
                         int wz = (cz << 4) + lz;
-                        RwgColumns.buildColumn(source, wx, wz, MIN_Y, HEIGHT, SEA, built);
+                        RwgColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
                         columns++;
                         boolean bad = false;
                         BlockState top = null;

@@ -81,10 +81,12 @@ public final class RwgColumns {
      * nothing but the biome source: this is what Noviux SeedGen calls for every LOD column, so it needs no chunk, level or server. Structures'
      * foundations, the carvers and the features (trees, grass, ores) come after and are not part of it.
      *
+     * @param biome  the biome at the column, or null to ask the biome source
      * @param states receives the column, index {@code y - minY}, {@code height} entries
+     * @param maxDiffOut when not null, element 0 receives the biggest step to a neighbouring column that the surface rules saw (a slope measure)
      * @return the column's solid surface height (after the height clamp)
      */
-    public static int buildColumn(RwgBiomeSource biomes, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states) {
+    public static int buildColumn(RwgBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut) {
         int maxY = minY + height - 1;
         for (int i = 0; i < height; i++) states[i] = AIR;
         ArrayColumn col = new ArrayColumn(states, minY);
@@ -100,7 +102,9 @@ public final class RwgColumns {
         int hR = (wx & 15) < 15 ? topY(clampSurface(rawHeight(biomes, wx + 1, wz, seaLevel), minY, maxY), seaLevel) - 1 : rawHeight(biomes, wx + 1, wz, seaLevel);
         int hD = (wz & 15) > 0 ? topY(clampSurface(rawHeight(biomes, wx, wz - 1, seaLevel), minY, maxY), seaLevel) - 1 : rawHeight(biomes, wx, wz - 1, seaLevel);
         int hU = (wz & 15) < 15 ? topY(clampSurface(rawHeight(biomes, wx, wz + 1, seaLevel), minY, maxY), seaLevel) - 1 : rawHeight(biomes, wx, wz + 1, seaLevel);
-        paintSurface(col, biomes, wx, wz, topY, maxDiff(selfH, hL, hR, hD, hU), seaLevel, minY);
+        int maxDiff = maxDiff(selfH, hL, hR, hD, hU);
+        paintSurface(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, topY, maxDiff, seaLevel, minY);
+        if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
     }
 
@@ -228,13 +232,13 @@ public final class RwgColumns {
      * Replaces the top blocks of one column with the surface the biome and the slope ask for (grass on plains, sand in deserts, scree and snow on
      * peaks, banded terracotta in canyons, and so on).
      *
+     * @param biome   the biome at the column ({@code biomes.getBiomeAtBlock(wx, wz)}; passed in so a caller that has it already does not pay for it twice)
      * @param topY    {@link #topY}
      * @param maxDiff {@link #maxDiff}
      */
-    public static void paintSurface(Column col, RwgBiomeSource biomes, int wx, int wz, int topY, int maxDiff, int seaLevel, int minY) {
+    public static void paintSurface(Column col, RwgBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int topY, int maxDiff, int seaLevel, int minY) {
         if (topY <= minY) return;
         NoiseGenerator noise = biomes.getTerrainNoise();
-        Holder<Biome> biome = biomes.getBiomeAtBlock(wx, wz);
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
 
         float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
