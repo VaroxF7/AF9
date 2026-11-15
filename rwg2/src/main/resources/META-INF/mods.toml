@@ -30,3 +30,19 @@ description='''${mod_description}'''
     versionRange="[1.0,)"
     ordering="AFTER"
     side="BOTH"
+
+# Biomes O' Plenty supplies the pack's biomes; Novigen owns terrain height and biome placement. BOP is an outside mod
+# (its licence is All Rights Reserved, so nothing of it is bundled here) and must load before rwg2.
+[[dependencies.${mod_id}]]
+    modId="biomesoplenty"
+    mandatory=true
+    versionRange="[19.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="terrablender"
+    mandatory=false
+    versionRange="[3.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
