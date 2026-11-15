@@ -88,10 +88,6 @@ public final class RwgTerrain {
         return Math.abs(n.noise2((rx + 4096) * 0.0032f, (rz - 4096) * 0.0032f));
     }
 
-    private static float riverAllowed(float canyon) {
-        return 1.0f - canyon;
-    }
-
     private static float riverChannelWidth(NoiseGenerator n, int wx, int wz) {
         return 0.032f + 0.014f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
     }
@@ -102,9 +98,8 @@ public final class RwgTerrain {
      */
     public static float riverChannel(NoiseGenerator n, int wx, int wz) {
         float d = riverDistance(n, wx, wz);
-        float allowed = riverAllowed(canyonMask(n, wx, wz));
         float width = riverChannelWidth(n, wx, wz);
-        return (d < width ? 1.0f : 0.0f) * (allowed > 0.5f ? 1.0f : 0.0f);
+        return d < width ? 1.0f : 0.0f;
     }
 
     /** Underground river field: <1 inside a channel (value = normalised distance from the centreline). */
@@ -183,12 +178,11 @@ public final class RwgTerrain {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }
 
-        // Rivers: valley first (gentle and wide so gorges through mountains slope), channel second (guaranteed below seaLevel across core width)
+        // Rivers: valley first (gentle and wide so gorges through mountains and canyons form clean junctions), channel second
         float riverD = riverDistance(noise, wx, wz);
-        float allowed = riverAllowed(canyon);
-        float valley = (1.0f - smooth(0.03f, 0.22f, riverD)) * allowed;
+        float valley = 1.0f - smooth(0.03f, 0.22f, riverD);
         float channelWidth = riverChannelWidth(noise, wx, wz);
-        float bank = (1.0f - smooth(channelWidth * 0.75f, channelWidth * 1.45f, riverD)) * smooth(0.35f, 0.65f, allowed);
+        float bank = 1.0f - smooth(channelWidth * 0.75f, channelWidth * 1.45f, riverD);
         float riverBed = seaLevel - 2.5f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.0f;
 
         if (continents != null) {
