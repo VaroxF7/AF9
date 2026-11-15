@@ -84,8 +84,8 @@ public final class RwgTrees {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int i = 0; i < attempts; i++) {
-            int tx = minX + rand.nextInt(16);
-            int tz = minZ + rand.nextInt(16);
+            int tx = minX + 3 + rand.nextInt(10);
+            int tz = minZ + 3 + rand.nextInt(10);
             int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx, tz);
             if (ty <= seaLevel + 1 || ty >= level.getMaxBuildHeight() - 28) {
                 continue;
