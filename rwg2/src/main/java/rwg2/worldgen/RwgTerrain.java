@@ -85,6 +85,10 @@ public final class RwgTerrain {
         return Math.abs(n.noise2((rx + 4096) * 0.0032f, (rz - 4096) * 0.0032f));
     }
 
+    private static float riverAllowed(float mountains, float canyon) {
+        return (1.0f - smooth(0.55f, 0.90f, mountains)) * (1.0f - canyon);
+    }
+
     /**
      * 0..1: 1 where a narrow river channel runs (and the surface should be water), 0 elsewhere. Used by the biome
      * source to place the river biome and by the surface builder.
@@ -92,7 +96,7 @@ public final class RwgTerrain {
     public static float riverChannel(NoiseGenerator n, int wx, int wz) {
         float d = riverDistance(n, wx, wz);
         float mountains = mountainMask(n, wx, wz);
-        float allowed = (1.0f - smooth(0.04f, 0.28f, mountains)) * (1.0f - canyonMask(n, wx, wz));
+        float allowed = riverAllowed(mountains, canyonMask(n, wx, wz));
         float width = 0.020f + 0.012f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
         return (d < width ? 1.0f : 0.0f) * (allowed > 0.5f ? 1.0f : 0.0f);
     }
@@ -183,8 +187,8 @@ public final class RwgTerrain {
 
         // Rivers: valley first (gentle and wide), channel second (narrow)
         float riverD = riverDistance(noise, wx, wz);
-        float allowed = (1.0f - smooth(0.04f, 0.28f, mountains)) * (1.0f - canyon);
-        float valley = (1.0f - smooth(0.02f, 0.13f, riverD)) * allowed;
+        float allowed = riverAllowed(mountains, canyon);
+        float valley = (1.0f - smooth(0.02f, 0.16f, riverD)) * allowed;
         float channelWidth = 0.020f + 0.012f * (noise.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
         float bank = (1.0f - smooth(channelWidth * 0.55f, channelWidth * 1.25f, riverD)) * allowed;
         float riverBed = seaLevel - 2.0f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.0f;
@@ -231,7 +235,7 @@ public final class RwgTerrain {
     private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel) {
         // Valley: pull high ground towards the water line, so the banks slope instead of dropping off a cliff
         if (valley > 0.0f) {
-            float shoulder = seaLevel + 1.5f + Math.max(0.0f, landHeight - seaLevel) * 0.30f;
+            float shoulder = seaLevel + 1.0f + Math.max(0.0f, landHeight - seaLevel) * 0.15f;
             landHeight = lerp(landHeight, Math.min(landHeight, shoulder), valley);
         }
         // Channel: narrow bed a couple of blocks under the water line
