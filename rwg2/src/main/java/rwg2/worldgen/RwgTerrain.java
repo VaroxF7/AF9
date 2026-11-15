@@ -49,8 +49,8 @@ public final class RwgTerrain {
         float cz = warpZ(n, wx, wz, 0.0022f, 160.0f);
         cx += n.noise2(wx * 0.018f + 19.0f, wz * 0.018f - 43.0f) * 28.0f;
         cz += n.noise2(wx * 0.018f - 71.0f, wz * 0.018f + 91.0f) * 28.0f;
-        float region = smooth(0.30f, 0.54f, n.noise2(cx / 900.0f + 300.0f, cz / 900.0f - 700.0f));
-        return region * (1.0f - smooth(0.05f, 0.30f, mountainMask(n, wx, wz)));
+        float region = smooth(0.24f, 0.62f, n.noise2(cx / 900.0f + 300.0f, cz / 900.0f - 700.0f));
+        return region * (1.0f - smooth(0.02f, 0.45f, mountainMask(n, wx, wz)));
     }
 
     /** Canyon height above sea level for a column: terraced mesas separated by gorges, with a river on the floor. */
