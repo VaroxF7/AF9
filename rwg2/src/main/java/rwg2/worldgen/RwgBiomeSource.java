@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -25,6 +26,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import org.slf4j.Logger;
 
 import rwg2.config.Rwg2Config;
 import rwg2.util.CellNoise;
@@ -44,6 +46,7 @@ public class RwgBiomeSource extends BiomeSource {
             Codec.BOOL.optionalFieldOf("continental", true).forGetter(s -> s.continental)
     ).apply(instance, RwgBiomeSource::new));
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final float SHALLOW_OCEAN_WIDTH = 300f;
 
     private final HolderGetter<Biome> biomeRegistry;
@@ -344,6 +347,73 @@ public class RwgBiomeSource extends BiomeSource {
         this.savannaBoth = List.copyOf(savannaList);
         this.aridBoth = List.copyOf(aridList);
         this.allBiomes = List.copyOf(unique);
+        LOGGER.info("RWG2 biome source built on thread '{}': {}", Thread.currentThread().getName(), describe());
+    }
+
+    /**
+     * A short digest of everything the biome and height placement depends on besides the seed: which biomes each climate pool holds and in which order,
+     * and the settings that steer the placement. Two biome sources with the same digest place the same biome and the same flatness at every block.
+     * The real world and Noviux SeedGen log it when they build their source; if the two differ, the far LODs cannot match.
+     */
+    public String fingerprint() {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(poolText().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return String.format("%08x", crc.getValue());
+    }
+
+    private String poolText() {
+        StringBuilder sb = new StringBuilder();
+        appendPool(sb, "snow", snowBoth);
+        appendPool(sb, "cold", coldBoth);
+        appendPool(sb, "mountain", mountainBoth);
+        appendPool(sb, "temperate", temperateBoth);
+        appendPool(sb, "swamp", swampBoth);
+        appendPool(sb, "hotwet", hotWetBoth);
+        appendPool(sb, "savanna", savannaBoth);
+        appendPool(sb, "arid", aridBoth);
+        appendPool(sb, "bopSnow", bopSnowBiomes);
+        appendPool(sb, "bopCold", bopColdBiomes);
+        appendPool(sb, "bopMountain", bopMountainBiomes);
+        appendPool(sb, "bopTemperate", bopTemperateBiomes);
+        appendPool(sb, "bopSwamp", bopSwampBiomes);
+        appendPool(sb, "bopHotWet", bopHotWetBiomes);
+        appendPool(sb, "bopSavanna", bopSavannaBiomes);
+        appendPool(sb, "bopArid", bopAridBiomes);
+        appendPool(sb, "terraSnow", terraSnow);
+        appendPool(sb, "terraCold", terraCold);
+        appendPool(sb, "terraMountain", terraMountain);
+        appendPool(sb, "terraTemperate", terraTemperate);
+        appendPool(sb, "terraSwamp", terraSwamp);
+        appendPool(sb, "terraHotWet", terraHotWet);
+        appendPool(sb, "terraSavanna", terraSavanna);
+        appendPool(sb, "terraArid", terraArid);
+        appendPool(sb, "terraVolcanic", terraVolcanic);
+        appendPool(sb, "caves", terraCaves);
+        sb.append("bop=").append(bopVolcano.isPresent()).append(bopVolcanicPlains.isPresent()).append(bopDuneBeach.isPresent()).append(bopGravelBeach.isPresent());
+        sb.append(";continental=").append(continental);
+        sb.append(";useBop=").append(Rwg2Config.enableBiomesOPlentyIntegration).append(";useTerra=").append(Rwg2Config.enableTerralithIntegration);
+        sb.append(";size=").append(Rwg2Config.biomeSizeMultiplier).append(";offsets=").append(Rwg2Config.biomeOffsetX).append(',').append(Rwg2Config.biomeOffsetZ)
+                .append(',').append(Rwg2Config.landmassOffsetX).append(',').append(Rwg2Config.landmassOffsetZ);
+        return sb.toString();
+    }
+
+    private static void appendPool(StringBuilder sb, String name, List<Holder<Biome>> pool) {
+        sb.append(name).append('[');
+        for (Holder<Biome> h : pool) {
+            sb.append(h.unwrapKey().map(k -> k.location().toString()).orElse("?")).append(',');
+        }
+        sb.append("];");
+    }
+
+    /** one line for the log: the digest and how many biomes each pool holds */
+    public String describe() {
+        return "fingerprint " + fingerprint() + ", " + allBiomes.size() + " biomes (snow " + snowBoth.size() + ", cold " + coldBoth.size()
+                + ", mountain " + mountainBoth.size() + ", temperate " + temperateBoth.size() + ", swamp " + swampBoth.size()
+                + ", hot/wet " + hotWetBoth.size() + ", savanna " + savannaBoth.size() + ", arid " + aridBoth.size()
+                + ", terralith " + (terraSnow.size() + terraCold.size() + terraMountain.size() + terraTemperate.size() + terraSwamp.size() + terraHotWet.size()
+                + terraSavanna.size() + terraArid.size() + terraVolcanic.size()) + ", biomesoplenty " + (bopSnowBiomes.size() + bopColdBiomes.size()
+                + bopMountainBiomes.size() + bopTemperateBiomes.size() + bopSwampBiomes.size() + bopHotWetBiomes.size() + bopSavannaBiomes.size()
+                + bopAridBiomes.size()) + ", registry " + availableBiomeKeys.size() + ", continental " + continental + ")";
     }
 
     private Holder<Biome> get(ResourceKey<Biome> key) {
