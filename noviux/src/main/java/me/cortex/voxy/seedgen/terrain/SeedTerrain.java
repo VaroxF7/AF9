@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
-public final class SeedTerrain {
+public final class SeedTerrain implements TileGenerator {
    public static final int MAX_STRIDE = 32768;
    private static final int STRUCTURE_STRIDE_LIMIT = 8;
    private static final int PAINT_STRIDE_LIMIT = 4;
