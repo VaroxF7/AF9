@@ -26,7 +26,7 @@ public final class RwgTrees {
 
     private RwgTrees() {}
 
-    private enum TreeKind {
+    enum TreeKind {
         TALL_SPRUCE,
         ALPINE_PINE,
         GRAND_OAK,
@@ -125,7 +125,11 @@ public final class RwgTrees {
                 continue;
             }
 
-            placeTree(level, chunkPos, tx, ty, tz, kind, rand, pos);
+            if (RwgDynamicTrees.isAvailable()) {
+                RwgDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, ty, tz, ground, kind, rand);
+            } else {
+                placeTree(level, chunkPos, tx, ty, tz, kind, rand, pos);
+            }
         }
 
         // Rocky forest-floor outcrops & mossy boulders on wooded hills
@@ -232,7 +236,8 @@ public final class RwgTrees {
                 if (!inRegion(center, tx + dx, tz + dz)) continue;
                 for (int dy = 0; dy <= 3; dy++) {
                     pos.set(tx + dx, ty + dy, tz + dz);
-                    if (level.getBlockState(pos).is(BlockTags.LOGS)) {
+                    BlockState s = level.getBlockState(pos);
+                    if (s.is(BlockTags.LOGS) || s.getBlock().getClass().getName().contains("BranchBlock")) {
                         return true;
                     }
                 }
