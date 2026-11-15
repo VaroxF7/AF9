@@ -89,6 +89,10 @@ public final class RwgTerrain {
         return (1.0f - smooth(0.55f, 0.90f, mountains)) * (1.0f - canyon);
     }
 
+    private static float riverChannelWidth(NoiseGenerator n, int wx, int wz) {
+        return 0.032f + 0.014f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
+    }
+
     /**
      * 0..1: 1 where a narrow river channel runs (and the surface should be water), 0 elsewhere. Used by the biome
      * source to place the river biome and by the surface builder.
@@ -97,7 +101,7 @@ public final class RwgTerrain {
         float d = riverDistance(n, wx, wz);
         float mountains = mountainMask(n, wx, wz);
         float allowed = riverAllowed(mountains, canyonMask(n, wx, wz));
-        float width = 0.020f + 0.012f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
+        float width = riverChannelWidth(n, wx, wz);
         return (d < width ? 1.0f : 0.0f) * (allowed > 0.5f ? 1.0f : 0.0f);
     }
 
@@ -185,13 +189,13 @@ public final class RwgTerrain {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }
 
-        // Rivers: valley first (gentle and wide), channel second (narrow)
+        // Rivers: valley first (gentle and wide), channel second (guaranteed below seaLevel across core width)
         float riverD = riverDistance(noise, wx, wz);
         float allowed = riverAllowed(mountains, canyon);
-        float valley = (1.0f - smooth(0.02f, 0.16f, riverD)) * allowed;
-        float channelWidth = 0.020f + 0.012f * (noise.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
-        float bank = (1.0f - smooth(channelWidth * 0.55f, channelWidth * 1.25f, riverD)) * allowed;
-        float riverBed = seaLevel - 2.0f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.0f;
+        float valley = (1.0f - smooth(0.03f, 0.16f, riverD)) * allowed;
+        float channelWidth = riverChannelWidth(noise, wx, wz);
+        float bank = (1.0f - smooth(channelWidth * 0.75f, channelWidth * 1.45f, riverD)) * smooth(0.35f, 0.65f, allowed);
+        float riverBed = seaLevel - 2.5f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.0f;
 
         if (continents != null) {
             int lx = wx + Rwg2Config.landmassOffsetX;
