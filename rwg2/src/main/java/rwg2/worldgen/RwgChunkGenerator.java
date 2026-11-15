@@ -104,6 +104,33 @@ public class RwgChunkGenerator extends ChunkGenerator {
         rwgBiomeSource.initForSeed(seed);
         if (Rwg2Config.generateCaves) {
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
+
+            // Prevent vanilla carvers from punching air holes through ocean water or the ocean floor
+            ChunkPos chunkPos = chunk.getPos();
+            int minX = chunkPos.getMinBlockX();
+            int minZ = chunkPos.getMinBlockZ();
+            int seaLevel = getSeaLevel();
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    int surfaceY = computeHeight(minX + lx, minZ + lz, seaLevel);
+                    if (surfaceY < seaLevel) {
+                        for (int y = surfaceY + 1; y <= seaLevel; y++) {
+                            pos.set(lx, y, lz);
+                            if (chunk.getBlockState(pos).isAir()) {
+                                chunk.setBlockState(pos, WATER, false);
+                            }
+                        }
+                        for (int y = Math.max(getMinY() + 5, surfaceY - 1); y <= surfaceY; y++) {
+                            pos.set(lx, y, lz);
+                            if (chunk.getBlockState(pos).isAir()) {
+                                chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
