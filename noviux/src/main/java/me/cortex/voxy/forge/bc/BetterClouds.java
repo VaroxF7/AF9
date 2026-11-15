@@ -379,7 +379,6 @@ public final class BetterClouds {
             TEMP.m13(0);
             TEMP.m03(0);
             ROT_PROJ.mul(TEMP);
-            Matrix4f viewRot = new Matrix4f(TEMP);//rotation only, the translation per ring follows in the coverage pass
 
             if (fboW != target.width || fboH != target.height || fbo == 0) buildFramebuffer(target.width, target.height);
 
@@ -439,8 +438,9 @@ public final class BetterClouds {
                 if (!generator.canRender()) continue;
                 float ringScale = 1 << ring;
                 double roX = generator.renderOriginX(camX), roZ = generator.renderOriginZ(camZ);
-                MV.set(viewRot).translate((float) roX, (float) (cloudsHeight - camY), (float) roZ);
-                MV.m33(1);
+                //the full view matrix including its translation: with view bobbing the vanilla world is drawn as R*(p-cam) + t (t = the bob offset in view space), the clouds used
+                // R*(p-cam) only and so did not move with the world when the player walked (they seemed to bob against the terrain)
+                MV.set(viewMat).translate((float) roX, (float) (cloudsHeight - camY), (float) roZ);
                 MV.get(M16);
                 GL20C.glUniformMatrix4fv(loc(coverageProgram, "u_mv_matrix"), false, M16);
                 GL20C.glUniform3f(loc(coverageProgram, "u_origin_offset"), (float) -roX, (float) (camY - cloudsHeight), (float) -roZ);
