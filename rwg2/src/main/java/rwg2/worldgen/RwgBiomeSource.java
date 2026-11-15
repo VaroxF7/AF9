@@ -255,7 +255,9 @@ public class RwgBiomeSource extends BiomeSource {
         // Auto-discover any other overworld surface biomes from installed terrain/biome mods
         // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks)
         if (biomeRegistry instanceof HolderLookup.RegistryLookup<Biome> lookup) {
-            lookup.listElements().forEach(holder -> {
+            lookup.listElements()
+                    .sorted(java.util.Comparator.comparing(h -> h.key().location().toString()))
+                    .forEach(holder -> {
                 if (!holder.isBound() || unique.contains(holder)) {
                     return;
                 }
