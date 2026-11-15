@@ -84,9 +84,16 @@ public final class SeedSource {
         return dim.contains("generator", Tag.TAG_COMPOUND) ? dim.getCompound("generator") : null;
     }
 
+    /**
+     * rwg2 runs on both sides, so it works in single player and on servers: in single player the generator type comes from level.dat; on a server the client
+     * cannot see it, so an overworld counts as rwg2 whenever the rwg2 mod is installed on the client too (the pack that joins such a server has it) and the
+     * seed was typed (/voxy seedgen seed). rwg2's settings (rwg2-common.toml) must match the server's, they are read from the client's own copy.
+     */
     private static boolean isRwg2(ResourceKey<Level> dimension) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("rwg2")) return false;
         CompoundTag generator = generatorOf(dimension);
-        return generator != null && generator.getString("type").startsWith("rwg2:") && net.minecraftforge.fml.ModList.get().isLoaded("rwg2");
+        if (generator != null) return generator.getString("type").startsWith("rwg2:");
+        return dimension.equals(Level.OVERWORLD) && typedSeed != null;
     }
 
     public static boolean usesRwg2(net.minecraft.world.level.Level level) {
@@ -106,6 +113,7 @@ public final class SeedSource {
         if (isRwg2(dimension)) {
             try {
                 CompoundTag generator = generatorOf(dimension);
+                if (generator == null) generator = new CompoundTag();
                 boolean continental = true;
                 if (generator.contains("biome_source", Tag.TAG_COMPOUND) && generator.getCompound("biome_source").contains("continental")) {
                     continental = generator.getCompound("biome_source").getBoolean("continental");
@@ -115,7 +123,7 @@ public final class SeedSource {
                 int minY = level.getMinBuildHeight();
                 int height = level.getHeight();
                 int sea = 63;
-                var settingsId = ResourceLocation.tryParse(generator.getString("settings"));
+                var settingsId = ResourceLocation.tryParse(generator.contains("settings") ? generator.getString("settings") : "minecraft:overworld");
                 if (settingsId != null) {
                     var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
                     if (reg.isPresent()) {
