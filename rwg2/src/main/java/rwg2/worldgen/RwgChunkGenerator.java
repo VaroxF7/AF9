@@ -159,17 +159,27 @@ public class RwgChunkGenerator extends ChunkGenerator {
 
                 Holder<Biome> biome = rwgBiomeSource.getBiomeAtBlock(wx, wz);
                 String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-                float slope = Math.abs(noise.noise2(wx * 0.04f, wz * 0.04f));
+
+                int selfH = topY - 1;
+                int hL = lx > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx - 1, lz) - 1 : computeHeight(wx - 1, wz, seaLevel);
+                int hR = lx < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx + 1, lz) - 1 : computeHeight(wx + 1, wz, seaLevel);
+                int hD = lz > 0 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz - 1) - 1 : computeHeight(wx, wz - 1, seaLevel);
+                int hU = lz < 15 ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz + 1) - 1 : computeHeight(wx, wz + 1, seaLevel);
+                int maxDiff = Math.max(
+                        Math.max(Math.abs(selfH - hL), Math.abs(selfH - hR)),
+                        Math.max(Math.abs(selfH - hD), Math.abs(selfH - hU))
+                );
+                float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
                 boolean isVolcano = isNearVolcano(wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
                 BlockState topBlock = GRASS;
                 BlockState fillerBlock = DIRT;
 
                 if (isVolcano && topY > seaLevel + 18) {
-                    topBlock = slope > 0.45f ? BASALT : GRAVEL;
+                    topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
                     fillerBlock = BASALT;
                 } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
-                    topBlock = slope > 0.4f ? BASALT : GRAVEL;
+                    topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
                     fillerBlock = BASALT;
                 } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)
                         || biomeId.equals("biomesoplenty:dune_beach")
@@ -177,7 +187,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
                     topBlock = SAND;
                     fillerBlock = SANDSTONE;
                 } else if (biome.is(Biomes.SNOWY_BEACH) || biomeId.equals("biomesoplenty:cold_desert")) {
-                    topBlock = topY > seaLevel + 4 && slope < 0.35f ? SNOW_BLOCK : SAND;
+                    topBlock = topY > seaLevel + 4 && maxDiff < 2 ? SNOW_BLOCK : SAND;
                     fillerBlock = SAND;
                 } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
                     topBlock = RED_SAND;
@@ -185,13 +195,13 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS)
                         || biomeId.equals("biomesoplenty:gravel_beach")
                         || biomeId.equals("biomesoplenty:crag")) {
-                    topBlock = slope > 0.35f ? STONE : GRAVEL;
+                    topBlock = maxDiff >= 2 || topY > seaLevel + 12 ? STONE : GRAVEL;
                     fillerBlock = STONE;
                 } else if (biomeId.equals("biomesoplenty:wasteland") || biomeId.equals("biomesoplenty:wasteland_steppe")) {
-                    topBlock = slope > 0.35f ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
+                    topBlock = maxDiff >= 2 ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
                     fillerBlock = DIRT;
                 } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
-                    topBlock = topY > 110 || slope < 0.4f ? SNOW_BLOCK : STONE;
+                    topBlock = topY > 110 || maxDiff < 2 ? SNOW_BLOCK : STONE;
                     fillerBlock = STONE;
                 } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)
                         || biomeId.startsWith("biomesoplenty:snowy_")
@@ -199,25 +209,15 @@ public class RwgChunkGenerator extends ChunkGenerator {
                     topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
                     fillerBlock = DIRT;
                 } else if (topY < seaLevel - 1) {
-                    topBlock = slope > 0.3f ? GRAVEL : SAND;
+                    topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
                     fillerBlock = DIRT;
-                } else if (topY > seaLevel + 8) {
-                    // Real steepness from the heightfield: only cliffs and screes go bare, slopes keep their grass
-                    int hE = computeHeight(wx + 2, wz, seaLevel);
-                    int hW = computeHeight(wx - 2, wz, seaLevel);
-                    int hN = computeHeight(wx, wz - 2, seaLevel);
-                    int hS = computeHeight(wx, wz + 2, seaLevel);
-                    int steep = Math.max(Math.abs(hE - hW), Math.abs(hN - hS));
-                    if (topY > seaLevel + 95 && steep < 6) {
-                        topBlock = SNOW_BLOCK;
-                        fillerBlock = DIRT;
-                    } else if (steep >= 7) {
-                        topBlock = STONE;
-                        fillerBlock = STONE;
-                    } else if (steep >= 5) {
-                        topBlock = slope > 0.2f ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
-                        fillerBlock = DIRT;
-                    }
+                } else if (topY > seaLevel + 95 && maxDiff < 2) {
+                    topBlock = SNOW_BLOCK;
+                    fillerBlock = DIRT;
+                } else if (maxDiff >= 3 || (topY > 95 && maxDiff >= 2) || topY > 145 + detailNoise * 6.0f) {
+                    // Only real cliffs, screes and high ground go bare; slopes keep their grass
+                    topBlock = STONE;
+                    fillerBlock = STONE;
                 }
 
                 // Replace top 4 blocks with surface/filler
