@@ -212,25 +212,36 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
             }
         }
 
-        // trees and ground cover on dry land, matching RwgTrees clearing/slope/treeline rules
+        // trees and ground cover on dry land, matching RwgTrees clearing/slope/treeline/density rules
         int top = groundEnd;
         if (surfaceY >= sea) {
             BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
-            if (settings.trees() && surfaceY < 154 && maxDiff < 4 && isTreeGround(surfaceBlock)) {
-                float grove = noise.noise2(wx / 135.0f + 51.0f, wz / 135.0f - 87.0f);
-                float cluster = noise.noise2(wx / 30.0f - 13.0f, wz / 30.0f + 41.0f);
-                float clearingT = Mth.clamp(((grove * 0.65f + cluster * 0.35f) + 0.05f) / 0.65f, 0.0f, 1.0f);
-                float clearing = clearingT * clearingT * (3.0f - 2.0f * clearingT);
-                if (clearing > 0.12f) {
-                    TreeCover.Rule rule = BiomeTrees.ruleFor(biome);
-                    if (rule == null) {
-                        rule = fallbackTreeRule(biome, biomeId);
-                    } else if (rule.treesPerChunk() > 4.5) {
-                        rule = new TreeCover.Rule(4.5, rule.species(), rule.cumulative(), rule.maxReach(), rule.lowest(), rule.highest());
-                    }
-                    TreeCover.Canopy canopy = this.canopies.get();
-                    if (rule != null && TreeCover.sample(this.seed, wx, wz, top, rule, null, canopy, false)) {
-                        top = this.addTrees(column, canopy, top, height, biome);
+            if (settings.trees() && surfaceY < 156 && maxDiff < 4 && isTreeGround(surfaceBlock)) {
+                double baseDensity = rwgBiomeTreeDensity(biome, biomeId);
+                if (baseDensity > 0.005) {
+                    float grove = noise.noise2(wx / 135.0f + 51.0f, wz / 135.0f - 87.0f);
+                    float cluster = noise.noise2(wx / 30.0f - 13.0f, wz / 30.0f + 41.0f);
+                    float clearingT = Mth.clamp(((grove * 0.65f + cluster * 0.35f) + 0.05f) / 0.65f, 0.0f, 1.0f);
+                    float clearing = clearingT * clearingT * (3.0f - 2.0f * clearingT);
+                    double treelineT = Mth.clamp((surfaceY - 122.0) / (156.0 - 122.0), 0.0, 1.0);
+                    double treeline = 1.0 - treelineT * treelineT * (3.0 - 2.0 * treelineT);
+                    double slopeFactor = maxDiff >= 2 ? 0.45 : 1.0;
+                    double effectiveTreesPerChunk = baseDensity * 4.5 * (0.05 + 0.95 * clearing) * treeline * slopeFactor;
+                    if (clearing > 0.12f && effectiveTreesPerChunk > 0.01) {
+                        TreeCover.Rule rule = BiomeTrees.ruleFor(biome);
+                        if (rule == null) {
+                            rule = fallbackTreeRule(biome, biomeId);
+                        }
+                        if (rule != null) {
+                            double capped = Math.min(rule.treesPerChunk(), effectiveTreesPerChunk);
+                            if (capped > 0.01) {
+                                rule = new TreeCover.Rule(capped, rule.species(), rule.cumulative(), rule.maxReach(), rule.lowest(), rule.highest());
+                                TreeCover.Canopy canopy = this.canopies.get();
+                                if (TreeCover.sample(this.seed, wx, wz, top, rule, null, canopy, false)) {
+                                    top = this.addTrees(column, canopy, top, height, biome);
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -275,6 +286,44 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
     private static boolean isTreeGround(BlockState state) {
         return state == GRASS || state == DIRT || state == COARSE_DIRT || state == SNOW_BLOCK
                 || state.is(Blocks.PODZOL) || state.is(Blocks.MOSS_BLOCK);
+    }
+
+    /** Matches {@code RwgTrees.biomeTreeDensity} so LODs never hallucinate forests in sparse or treeless biomes. */
+    private static double rwgBiomeTreeDensity(Holder<Biome> biome, String id) {
+        if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)
+                || biome.is(BiomeTags.IS_BEACH) || biome.is(Biomes.DESERT)
+                || biome.is(Biomes.ICE_SPIKES) || biome.is(Biomes.STONY_SHORE)
+                || id.contains("desert") || id.contains("glacier") || id.contains("wasteland")) {
+            return 0.0;
+        }
+        if (biome.is(Biomes.DARK_FOREST) || biome.is(Biomes.OLD_GROWTH_PINE_TAIGA)
+                || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA) || biome.is(BiomeTags.IS_JUNGLE)
+                || id.contains("redwood") || id.contains("rainforest") || id.contains("mystic_grove")) {
+            return 0.65;
+        }
+        if (biome.is(BiomeTags.IS_TAIGA) || biome.is(BiomeTags.IS_FOREST)
+                || id.contains("forest") || id.contains("woods") || id.contains("taiga")
+                || id.contains("grove") || id.contains("orchard")) {
+            return 0.42;
+        }
+        if (biome.is(Biomes.WINDSWEPT_FOREST) || biome.is(Biomes.SWAMP)) {
+            return 0.22;
+        }
+        if (biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.RIVER)
+                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")) {
+            return 0.08;
+        }
+        if (biome.is(BiomeTags.IS_SAVANNA) || biome.is(Biomes.MEADOW)
+                || id.contains("steppe") || id.contains("prairie") || id.contains("meadow")) {
+            return 0.05;
+        }
+        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS) || biome.is(Biomes.SNOWY_PLAINS)) {
+            return 0.02;
+        }
+        if (biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
+            return 0.01;
+        }
+        return 0.10;
     }
 
     private static TreeCover.Rule fallbackTreeRule(Holder<Biome> biome, String id) {
