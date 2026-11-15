@@ -15,6 +15,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -376,6 +377,32 @@ public class RwgChunkGenerator extends ChunkGenerator {
                         topBlock = STONE;
                     }
                     fillerBlock = STONE;
+                } else if (!biomeId.startsWith("minecraft:") && !biomeId.startsWith("terralith:") && !biomeId.startsWith("biomesoplenty:")) {
+                    String path = biomeId.contains(":") ? biomeId.substring(biomeId.indexOf(':') + 1) : biomeId;
+                    float baseTemp = biome.value().getBaseTemperature();
+                    if (biome.is(BiomeTags.IS_BADLANDS) || path.contains("badlands") || path.contains("mesa") || path.contains("canyon")) {
+                        topBlock = RED_SAND;
+                        fillerBlock = TERRACOTTA;
+                    } else if (biome.is(BiomeTags.IS_BEACH) || path.contains("desert") || path.contains("dunes")
+                            || path.contains("sands") || path.contains("oasis")
+                            || (baseTemp >= 1.5f && !biome.is(BiomeTags.IS_SAVANNA) && !biome.is(BiomeTags.IS_JUNGLE))) {
+                        topBlock = SAND;
+                        fillerBlock = SANDSTONE;
+                    } else if (path.contains("volcan") || path.contains("basalt") || path.contains("caldera")) {
+                        topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
+                        fillerBlock = BASALT;
+                    } else if (path.contains("ashen") || path.contains("wasteland")) {
+                        topBlock = maxDiff >= 2 ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
+                        fillerBlock = DIRT;
+                    } else if (baseTemp < 0.15f || path.contains("snow") || path.contains("frozen") || path.contains("glacial")
+                            || path.contains("ice") || path.contains("tundra") || path.contains("wintry")) {
+                        topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
+                        fillerBlock = DIRT;
+                    } else if ((biome.is(BiomeTags.IS_MOUNTAIN) || path.contains("crag") || path.contains("cliffs")
+                            || path.contains("peaks") || path.contains("spires")) && maxDiff >= 2) {
+                        topBlock = STONE;
+                        fillerBlock = STONE;
+                    }
                 }
 
                 // Replace top 4 blocks with surface/filler
