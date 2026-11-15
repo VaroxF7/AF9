@@ -55,3 +55,4 @@ GTCEu release), `-Paf9RequireFork` fails the build where the fork is missing.
 
 Export the patches of an existing fork checkout with `git format-patch v.7.2.0-1.20.1..HEAD -o gtceu-fork/patches/`.
 * `0032` Cleanroom: a door opening or closing no longer checks the whole structure again (`IMultiController.isStructureAffectedBy`), the pattern is kept until the size or facing changes, and the hazard zone check runs once a second instead of every tick.
+* `0034` Auxiliary fluid hatches: fluid input hatches have the Primary / Auxiliary modes of the energy hatches (`IAuxiliaryFluidPart`, screwdriver); an Auxiliary hatch feeds no recipe, the machine draws on its fluid (AF9's Air Conditioning Hatches take their refrigerant from it, [docs/refrigerants.md](../docs/refrigerants.md)).

@@ -1,0 +1,138 @@
+From d4c8304fea631eb8bb43df1b6d1ab4f54f56a3b7 Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Sun, 15 Nov 2026 10:35:32 +0100
+Subject: [PATCH 33/33] Auxiliary fluid hatches: fluid input hatches switch
+ between Primary and Auxiliary with a screwdriver (IAuxiliaryFluidPart); an
+ Auxiliary hatch feeds no recipe (7.5.3-af9.34)
+
+---
+ gradle.properties                             |  2 +-
+ .../machine/feature/IAuxiliaryFluidPart.java  | 16 ++++++
+ .../part/FluidHatchPartMachine.java           | 54 ++++++++++++++++++-
+ 3 files changed, 70 insertions(+), 2 deletions(-)
+ create mode 100644 src/main/java/com/gregtechceu/gtceu/api/machine/feature/IAuxiliaryFluidPart.java
+
+diff --git a/gradle.properties b/gradle.properties
+index 86b6286..efa84ab 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -6,7 +6,7 @@ org.gradle.caching = true
+ # Mod Info
+ mod_id = gtceu
+ mod_name = GregTech
+-mod_version = 7.5.3-af9.33
++mod_version = 7.5.3-af9.34
+ mod_description = GregTech CE Unofficial, ported from 1.12.2
+ mod_license = LGPL-3.0 license
+ mod_url = https://github.com/GregTechCEu/GregTech-Modern/
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/machine/feature/IAuxiliaryFluidPart.java b/src/main/java/com/gregtechceu/gtceu/api/machine/feature/IAuxiliaryFluidPart.java
+new file mode 100644
+index 0000000..838efcc
+--- /dev/null
++++ b/src/main/java/com/gregtechceu/gtceu/api/machine/feature/IAuxiliaryFluidPart.java
+@@ -0,0 +1,16 @@
++package com.gregtechceu.gtceu.api.machine.feature;
++
++import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
++
++/**
++ * AF9: a fluid input part that can be switched to Auxiliary (GT's fluid input hatches). An Auxiliary hatch feeds no recipe;
++ * a multiblock that has needs of its own for a fluid takes it from the tanks of such parts.
++ */
++public interface IAuxiliaryFluidPart {
++
++    /** Whether the part is an input set to Auxiliary. */
++    boolean isAuxiliaryFluidInput();
++
++    /** The tank the auxiliary fluid is drawn from. */
++    NotifiableFluidTank getAuxiliaryTank();
++}
+diff --git a/src/main/java/com/gregtechceu/gtceu/common/machine/multiblock/part/FluidHatchPartMachine.java b/src/main/java/com/gregtechceu/gtceu/common/machine/multiblock/part/FluidHatchPartMachine.java
+index 03aa105..c91ebaf 100644
+--- a/src/main/java/com/gregtechceu/gtceu/common/machine/multiblock/part/FluidHatchPartMachine.java
++++ b/src/main/java/com/gregtechceu/gtceu/common/machine/multiblock/part/FluidHatchPartMachine.java
+@@ -55,7 +55,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
+ 
+ @ParametersAreNonnullByDefault
+ @MethodsReturnNonnullByDefault
+-public class FluidHatchPartMachine extends TieredIOPartMachine implements IMachineLife, IHasCircuitSlot, IPaintable {
++public class FluidHatchPartMachine extends TieredIOPartMachine implements IMachineLife, IHasCircuitSlot, IPaintable,
++                                    com.gregtechceu.gtceu.api.machine.feature.IAuxiliaryFluidPart {
+ 
+     protected static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(FluidHatchPartMachine.class,
+             TieredIOPartMachine.MANAGED_FIELD_HOLDER);
+@@ -66,6 +67,15 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMachi
+ 
+     @Persisted
+     public final NotifiableFluidTank tank;
++    /**
++     * AF9: the hatch's mode. Primary (the default) feeds the recipes of the machine it is in; Auxiliary (an input hatch,
++     * switched with a screwdriver) feeds no recipe: the machine draws on its fluid for its own needs (the Air
++     * Conditioning Hatches take their refrigerant from it).
++     */
++    @Getter
++    @Persisted
++    @DescSynced
++    protected boolean auxiliary;
+     private final int slots;
+     @Nullable
+     protected TickableSubscription autoIOSubs;
+@@ -99,6 +109,40 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMachi
+         return MANAGED_FIELD_HOLDER;
+     }
+ 
++    /** Whether this hatch can be switched to Auxiliary (the hatches of AF9 that are no input of a recipe say no). */
++    protected boolean supportsAuxiliary() {
++        return true;
++    }
++
++    public void setAuxiliary(boolean auxiliary) {
++        if (this.auxiliary == auxiliary) return;
++        this.auxiliary = auxiliary;
++        if (!isRemote()) {
++            for (IMultiController controller : new java.util.ArrayList<>(getControllers())) {
++                if (controller instanceof com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine workable) {
++                    workable.rebuildRecipeHandlers();
++                }
++            }
++        }
++    }
++
++    /** Whether this is an input hatch set to Auxiliary. */
++    @Override
++    public boolean isAuxiliaryFluidInput() {
++        return auxiliary && io == IO.IN && supportsAuxiliary();
++    }
++
++    @Override
++    public NotifiableFluidTank getAuxiliaryTank() {
++        return tank;
++    }
++
++    /** An auxiliary hatch is no recipe input: the recipes do not see it. */
++    @Override
++    public java.util.List<com.gregtechceu.gtceu.api.machine.trait.RecipeHandlerList> getRecipeHandlers() {
++        return isAuxiliaryFluidInput() ? java.util.List.of() : super.getRecipeHandlers();
++    }
++
+     protected NotifiableFluidTank createTank(int initialCapacity, int slots, Object... args) {
+         return new NotifiableFluidTank(this, slots, getTankCapacity(initialCapacity, getTier()), io);
+     }
+@@ -232,6 +276,14 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMachi
+     @Override
+     protected InteractionResult onScrewdriverClick(Player playerIn, InteractionHand hand, Direction gridSide,
+                                                    BlockHitResult hitResult) {
++        if (supportsAuxiliary() && io == IO.IN && !playerIn.isShiftKeyDown()) {
++            if (!isRemote()) {
++                setAuxiliary(!auxiliary);
++                playerIn.displayClientMessage(Component.translatable(auxiliary ? "af9.fluid.hatch_aux" :
++                        "af9.fluid.hatch_primary"), true);
++            }
++            return InteractionResult.sidedSuccess(isRemote());
++        }
+         InteractionResult superResult = super.onScrewdriverClick(playerIn, hand, gridSide, hitResult);
+         if (superResult != InteractionResult.PASS) return superResult;
+         if (io == IO.BOTH) return InteractionResult.PASS;
+-- 
+2.54.0.windows.1
+
