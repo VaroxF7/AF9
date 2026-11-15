@@ -188,7 +188,7 @@ public class RwgBiomeSource extends BiomeSource {
                 "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
                 "snowblossom_grove", "wintry_origin_valley", "auroral_garden");
         this.bopColdBiomes = collectBop(
-                "coniferous_forest", "fir_clearing", "tundra", "cold_desert",
+                "coniferous_forest", "fir_clearing", "tundra",
                 "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest");
         this.bopMountainBiomes = collectBop(
                 "crag", "jade_cliffs", "highland");
