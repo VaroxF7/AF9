@@ -509,4 +509,81 @@ public final class ClientChunkTerrain implements TileGenerator {
         }
         return Blocks.GRASS_BLOCK.defaultBlockState();
     }
+
+    // ------------------------------------------------------------------ self check
+
+    /** height of the highest solid, non vegetation block (relative to nothing: absolute y), or min-1 when none; fluids reported separately */
+    private int[] terrainAndFluidTop(net.minecraft.world.level.chunk.ChunkAccess chunk, int lx, int lz) {
+        int terrain = this.minY - 1;
+        int fluid = this.minY - 1;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = this.maxY - 1; y >= this.minY; y--) {
+            pos.set(lx, y, lz);
+            BlockState s = chunk.getBlockState(pos);
+            if (s.isAir()) continue;
+            if (!s.getFluidState().isEmpty()) {
+                if (fluid < this.minY) fluid = y;
+                continue;
+            }
+            if (s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.tags.BlockTags.LOGS) || !s.canOcclude()) continue;
+            terrain = y;
+            break;
+        }
+        return new int[]{terrain, fluid};
+    }
+
+    /**
+     * Compares what this generator builds with the chunks the client really has (the real world's terrain): per column the terrain height and fluid top, the biome
+     * at the surface and the surface block. Returns a report; also logged. Run on a worker thread, reads the client's chunks.
+     */
+    public String verify(net.minecraft.client.multiplayer.ClientLevel real, int centerChunkX, int centerChunkZ, int radius) {
+        long columns = 0, heightExact = 0, heightWithin2 = 0, fluidExact = 0, biomeSame = 0, surfaceSame = 0;
+        long absSum = 0;
+        int maxDiff = 0;
+        int chunksUsed = 0;
+        StringBuilder worst = new StringBuilder();
+        int samples = 0;
+        for (int dz = -radius; dz <= radius; dz++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                int cx = centerChunkX + dx, cz = centerChunkZ + dz;
+                net.minecraft.world.level.chunk.ChunkAccess realChunk = real.getChunk(cx, cz, ChunkStatus.FULL, false);
+                if (realChunk == null) continue;
+                ProtoChunk gen = this.generateSurfaceChunk(cx, cz);
+                chunksUsed++;
+                for (int lz = 0; lz < 16; lz += 2) {
+                    for (int lx = 0; lx < 16; lx += 2) {
+                        int[] r = this.terrainAndFluidTop(realChunk, lx, lz);
+                        int[] g = this.terrainAndFluidTop(gen, lx, lz);
+                        columns++;
+                        int diff = Math.abs(r[0] - g[0]);
+                        absSum += diff;
+                        if (diff == 0) heightExact++;
+                        if (diff <= 2) heightWithin2++;
+                        if (diff > maxDiff) maxDiff = diff;
+                        if (r[1] == g[1]) fluidExact++;
+                        int sy = Math.max(r[0], this.minY);
+                        BlockPos bp = new BlockPos(lx, sy, lz);
+                        Holder<Biome> rb = realChunk.getNoiseBiome(lx >> 2, sy >> 2, lz >> 2);
+                        Holder<Biome> gb = gen.getNoiseBiome(lx >> 2, sy >> 2, lz >> 2);
+                        if (rb.is(gb.unwrapKey().orElse(null))) biomeSame++;
+                        BlockState rs = realChunk.getBlockState(bp);
+                        BlockState gs = gen.getBlockState(new BlockPos(lx, Math.max(g[0], this.minY), lz));
+                        if (rs.getBlock() == gs.getBlock()) surfaceSame++;
+                        if (diff > 3 && samples < 8) {
+                            samples++;
+                            worst.append(String.format("  block (%d,%d): real terrain y=%d fluid=%d %s %s | generated y=%d fluid=%d %s %s%n",
+                                    (cx << 4) + lx, (cz << 4) + lz, r[0], r[1], rb.unwrapKey().map(k -> k.location().toString()).orElse("?"), rs.getBlock().getDescriptionId(),
+                                    g[0], g[1], gb.unwrapKey().map(k -> k.location().toString()).orElse("?"), gs.getBlock().getDescriptionId()));
+                        }
+                    }
+                }
+            }
+        }
+        if (columns == 0) return "SeedGen verify: no loaded real chunks within " + radius + " chunks of " + centerChunkX + ", " + centerChunkZ;
+        String report = String.format("SeedGen verify (seed %d, %d chunks, %d columns): terrain height exact %.1f%%, within 2 blocks %.1f%%, mean |diff| %.2f, max |diff| %d; fluid top same %.1f%%; surface biome same %.1f%%; surface block same %.1f%%%n%s",
+                this.seed, chunksUsed, columns, 100.0 * heightExact / columns, 100.0 * heightWithin2 / columns, (double) absSum / columns, maxDiff,
+                100.0 * fluidExact / columns, 100.0 * biomeSame / columns, 100.0 * surfaceSame / columns, worst);
+        me.cortex.voxy.seedgen.VoxySeedGen.LOGGER.info(report);
+        return report;
+    }
 }

@@ -73,6 +73,10 @@ public final class NoviuxCommands {
                         .executes(c -> seedgenStart(c, me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().fillRadius))
                         .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(16, 1874999))
                                 .executes(c -> seedgenStart(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
+                .then(Commands.literal("verify")
+                        .executes(c -> seedgenVerify(c, 6))
+                        .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 12))
+                                .executes(c -> seedgenVerify(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("stop").executes(NoviuxCommands::seedgenStop))
                 .then(Commands.literal("status").executes(c -> { say(c, me.cortex.voxy.seedgen.voxy.SeedFill.status().getString()); return 0; }))
                 .then(Commands.literal("seed")
@@ -123,6 +127,28 @@ public final class NoviuxCommands {
         var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
         var result = me.cortex.voxy.seedgen.voxy.SeedFill.start(radius, cfg.threads);
         say(ctx, result.getString());
+        return 0;
+    }
+
+    /** compares SeedGen's client side generator with the chunks the client really has around the player and reports how well they match */
+    private static int seedgenVerify(CommandContext<CommandSourceStack> ctx, int radius) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return fail(ctx, "Join a world first");
+        var terrain = me.cortex.voxy.seedgen.SeedSource.terrainFor(mc.level.dimension());
+        if (!(terrain instanceof me.cortex.voxy.seedgen.terrain.ClientChunkTerrain cct)) {
+            return fail(ctx, "SeedGen is not using the client side chunk generator here (" + (terrain == null ? "none" : terrain.getClass().getSimpleName()) + ")");
+        }
+        int cx = mc.player.getBlockX() >> 4, cz = mc.player.getBlockZ() >> 4;
+        var level = mc.level;
+        say(ctx, "SeedGen verify started (" + radius + " chunks around you), the report comes to the chat and the log");
+        var t = new Thread(() -> {
+            String report = cct.verify(level, cx, cz, radius);
+            mc.execute(() -> {
+                if (mc.player != null) for (String line : report.split("\n")) mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(line), false);
+            });
+        }, "SeedGen verify");
+        t.setDaemon(true);
+        t.start();
         return 0;
     }
 
