@@ -19,6 +19,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
@@ -219,14 +220,15 @@ public class RwgBiomeSource extends BiomeSource {
                 "white_mesa");
         this.terraVolcanic = collectMod("terralith", "yellowstone", "volcanic_peaks");
 
-        this.snowBoth = concat(bopSnowBiomes, terraSnow);
-        this.coldBoth = concat(bopColdBiomes, terraCold);
-        this.mountainBoth = concat(bopMountainBiomes, terraMountain);
-        this.temperateBoth = concat(bopTemperateBiomes, terraTemperate);
-        this.swampBoth = concat(bopSwampBiomes, terraSwamp);
-        this.hotWetBoth = concat(bopHotWetBiomes, terraHotWet);
-        this.savannaBoth = concat(bopSavannaBiomes, terraSavanna);
-        this.aridBoth = concat(bopAridBiomes, terraArid);
+        List<Holder<Biome>> snowList = new ArrayList<>(concat(bopSnowBiomes, terraSnow));
+        List<Holder<Biome>> coldList = new ArrayList<>(concat(bopColdBiomes, terraCold));
+        List<Holder<Biome>> mountainList = new ArrayList<>(concat(bopMountainBiomes, terraMountain));
+        List<Holder<Biome>> temperateList = new ArrayList<>(concat(bopTemperateBiomes, terraTemperate));
+        List<Holder<Biome>> swampList = new ArrayList<>(concat(bopSwampBiomes, terraSwamp));
+        List<Holder<Biome>> hotWetList = new ArrayList<>(concat(bopHotWetBiomes, terraHotWet));
+        List<Holder<Biome>> savannaList = new ArrayList<>(concat(bopSavannaBiomes, terraSavanna));
+        List<Holder<Biome>> aridList = new ArrayList<>(concat(bopAridBiomes, terraArid));
+        List<Holder<Biome>> volcanicList = new ArrayList<>(terraVolcanic);
 
         Set<Holder<Biome>> unique = new LinkedHashSet<>(List.of(
                 ocean, deepOcean, frozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
@@ -240,23 +242,93 @@ public class RwgBiomeSource extends BiomeSource {
         bopVolcanicPlains.ifPresent(unique::add);
         bopDuneBeach.ifPresent(unique::add);
         bopGravelBeach.ifPresent(unique::add);
-        unique.addAll(bopSnowBiomes);
-        unique.addAll(bopColdBiomes);
-        unique.addAll(bopMountainBiomes);
-        unique.addAll(bopTemperateBiomes);
-        unique.addAll(bopSwampBiomes);
-        unique.addAll(bopHotWetBiomes);
-        unique.addAll(bopSavannaBiomes);
-        unique.addAll(bopAridBiomes);
-        unique.addAll(terraSnow);
-        unique.addAll(terraCold);
-        unique.addAll(terraMountain);
-        unique.addAll(terraTemperate);
-        unique.addAll(terraSwamp);
-        unique.addAll(terraHotWet);
-        unique.addAll(terraSavanna);
-        unique.addAll(terraArid);
-        unique.addAll(terraVolcanic);
+        unique.addAll(snowList);
+        unique.addAll(coldList);
+        unique.addAll(mountainList);
+        unique.addAll(temperateList);
+        unique.addAll(swampList);
+        unique.addAll(hotWetList);
+        unique.addAll(savannaList);
+        unique.addAll(aridList);
+        unique.addAll(volcanicList);
+
+        // Auto-discover any other overworld surface biomes from installed terrain/biome mods
+        // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks)
+        if (biomeRegistry instanceof HolderLookup.RegistryLookup<Biome> lookup) {
+            lookup.listElements().forEach(holder -> {
+                if (!holder.isBound() || unique.contains(holder)) {
+                    return;
+                }
+                if (holder.is(BiomeTags.IS_NETHER) || holder.is(BiomeTags.IS_END)
+                        || holder.is(BiomeTags.IS_OCEAN) || holder.is(BiomeTags.IS_DEEP_OCEAN)
+                        || holder.is(BiomeTags.IS_RIVER) || holder.is(BiomeTags.IS_BEACH)) {
+                    return;
+                }
+                ResourceLocation loc = holder.key().location();
+                String ns = loc.getNamespace();
+                if ("minecraft".equals(ns) || "biomesoplenty".equals(ns) || "terralith".equals(ns)) {
+                    return;
+                }
+                String path = loc.getPath();
+                if (path.contains("cave") || path.contains("caverns") || path.contains("deep_dark")
+                        || path.contains("dripstone") || path.contains("void") || path.contains("abyss")
+                        || path.contains("underdark") || path.contains("subterranean")
+                        || path.contains("nether") || path.contains("_end") || path.contains("end_")) {
+                    return;
+                }
+                unique.add(holder);
+                float temp = holder.value().getBaseTemperature();
+                float rain = holder.value().getModifiedClimateSettings().downfall();
+                if (path.contains("volcan") || path.contains("caldera") || path.contains("magma")) {
+                    volcanicList.add(holder);
+                } else if (holder.is(BiomeTags.IS_MOUNTAIN) || path.contains("peak") || path.contains("crag")
+                        || path.contains("cliff") || path.contains("spire") || path.contains("mountain")
+                        || path.contains("ridge")) {
+                    if (temp < 0.15f) {
+                        snowList.add(holder);
+                    } else {
+                        mountainList.add(holder);
+                    }
+                } else if (holder.is(BiomeTags.IS_BADLANDS) || path.contains("desert") || path.contains("dune")
+                        || path.contains("badlands") || path.contains("mesa") || path.contains("canyon")
+                        || path.contains("wasteland") || path.contains("oasis") || path.contains("arid")
+                        || (temp >= 1.5f && rain < 0.25f)) {
+                    aridList.add(holder);
+                } else if (holder.is(BiomeTags.IS_JUNGLE) || path.contains("jungle") || path.contains("rainforest")
+                        || path.contains("tropic") || path.contains("bamboo")
+                        || (temp >= 0.95f && rain >= 0.7f)) {
+                    hotWetList.add(holder);
+                } else if (holder.is(BiomeTags.IS_SAVANNA) || path.contains("savanna") || path.contains("outback")
+                        || path.contains("baobab") || path.contains("steppe") || path.contains("chaparral")
+                        || (temp >= 1.0f && rain < 0.5f)) {
+                    savannaList.add(holder);
+                } else if (path.contains("swamp") || path.contains("marsh") || path.contains("bog")
+                        || path.contains("bayou") || path.contains("fen") || path.contains("mire")
+                        || path.contains("wetland") || path.contains("mangrove") || path.contains("floodplain")) {
+                    swampList.add(holder);
+                } else if (temp < 0.15f || path.contains("snow") || path.contains("frozen") || path.contains("ice")
+                        || path.contains("glacial") || path.contains("tundra") || path.contains("wintry")
+                        || path.contains("arctic") || path.contains("frost")) {
+                    snowList.add(holder);
+                } else if (holder.is(BiomeTags.IS_TAIGA) || temp < 0.45f || path.contains("taiga")
+                        || path.contains("pine") || path.contains("spruce") || path.contains("alpine")
+                        || path.contains("boreal") || path.contains("redwood") || path.contains("fir")
+                        || path.contains("conifer") || path.contains("cold")) {
+                    coldList.add(holder);
+                } else {
+                    temperateList.add(holder);
+                }
+            });
+        }
+
+        this.snowBoth = List.copyOf(snowList);
+        this.coldBoth = List.copyOf(coldList);
+        this.mountainBoth = List.copyOf(mountainList);
+        this.temperateBoth = List.copyOf(temperateList);
+        this.swampBoth = List.copyOf(swampList);
+        this.hotWetBoth = List.copyOf(hotWetList);
+        this.savannaBoth = List.copyOf(savannaList);
+        this.aridBoth = List.copyOf(aridList);
         this.allBiomes = List.copyOf(unique);
     }
 
@@ -545,12 +617,27 @@ public class RwgBiomeSource extends BiomeSource {
             "terralith:orchid_swamp", "terralith:lush_desert", "terralith:red_oasis");
     private final java.util.concurrent.ConcurrentHashMap<Long, Float> flatCache = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static boolean isFlatBiome(Holder<Biome> b) {
+        return b.unwrapKey().map(k -> {
+            String full = k.location().toString();
+            if (FLAT_IDS.contains(full)) return true;
+            String p = k.location().getPath();
+            if (p.contains("mountain") || p.contains("peak") || p.contains("cliff") || p.contains("hill")
+                    || p.contains("ridge") || p.contains("highland") || p.contains("crag")) {
+                return false;
+            }
+            return p.contains("plains") || p.contains("meadow") || p.contains("valley") || p.contains("clearing")
+                    || p.contains("steppe") || p.contains("prairie") || p.contains("marsh") || p.contains("swamp")
+                    || p.contains("lowlands") || p.contains("basin") || p.contains("oasis") || p.contains("flat");
+        }).orElse(false);
+    }
+
     private float flatAtGrid(int gx, int gz) {
         long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
         Float cached = flatCache.get(key);
         if (cached != null) return cached;
         Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
-        float f = b.unwrapKey().map(k -> FLAT_IDS.contains(k.location().toString())).orElse(false) ? 1.0f : 0.0f;
+        float f = isFlatBiome(b) ? 1.0f : 0.0f;
         if (flatCache.size() > 400_000) flatCache.clear();
         flatCache.put(key, f);
         return f;
