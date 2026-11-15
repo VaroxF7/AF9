@@ -36,6 +36,38 @@ public final class SeedSource {
         CACHE.clear();
     }
 
+    /** the world's own datapacks folder (single player), null on a server */
+    public static java.nio.file.Path worldDatapackDir() {
+        try {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            return server == null ? null : server.getWorldPath(LevelResource.DATAPACK_DIR);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** identifies the world for caches that depend on its datapacks */
+    public static String worldKey() {
+        try {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            return server == null ? "remote" : server.getWorldPath(LevelResource.ROOT).toString();
+        } catch (RuntimeException e) {
+            return "unknown";
+        }
+    }
+
+    /** the datapack ids the single player world has enabled (level.dat DataPacks.Enabled), null when unknown */
+    public static java.util.List<String> enabledDataPacks() {
+        CompoundTag data = levelData();
+        if (data == null || !data.contains("DataPacks", Tag.TAG_COMPOUND)) return null;
+        CompoundTag packs = data.getCompound("DataPacks");
+        if (!packs.contains("Enabled", Tag.TAG_LIST)) return null;
+        var list = packs.getList("Enabled", Tag.TAG_STRING);
+        var out = new java.util.ArrayList<String>();
+        for (int i = 0; i < list.size(); i++) out.add(list.getString(i));
+        return out;
+    }
+
     public static Long currentSeed() {
         Long typed = typedSeed;
         if (typed != null) return typed;
