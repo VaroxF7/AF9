@@ -62,22 +62,25 @@ public final class RwgTrees {
         Holder<Biome> centerBiome = biomeSource.getBiomeAtBlock(centerX, centerZ);
         float baseDensity = biomeTreeDensity(centerBiome);
 
-        // Riparian boost near river channels
-        float riverProx = RwgTerrain.riverChannel(noise, centerX, centerZ);
-        if (riverProx > 0.1f) {
-            baseDensity = Math.max(baseDensity, 0.55f);
+        // Modest riparian boost along river banks in biomes that can support trees
+        if (baseDensity >= 0.04f) {
+            float riverProx = RwgTerrain.riverChannel(noise, centerX, centerZ);
+            if (riverProx > 0.15f) {
+                baseDensity = Math.min(0.75f, baseDensity + 0.08f);
+            }
         }
 
-        if (baseDensity <= 0.01f) {
+        if (baseDensity <= 0.005f) {
             return;
         }
 
         float grove = noise.noise2(centerX / 135.0f + 51.0f, centerZ / 135.0f - 87.0f);
         float cluster = noise.noise2(centerX / 30.0f - 13.0f, centerZ / 30.0f + 41.0f);
-        float clearing = smooth(-0.15f, 0.55f, grove * 0.65f + cluster * 0.35f);
-        float effectiveDensity = baseDensity * (0.15f + 0.75f * clearing);
+        float clearing = smooth(-0.05f, 0.60f, grove * 0.65f + cluster * 0.35f);
+        float effectiveDensity = baseDensity * (0.05f + 0.95f * clearing);
 
-        int attempts = Math.round(1.0f + effectiveDensity * 6.0f);
+        float expectedTrees = effectiveDensity * 4.5f;
+        int attempts = (int) expectedTrees + (rand.nextFloat() < (expectedTrees - (int) expectedTrees) ? 1 : 0);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int i = 0; i < attempts; i++) {
@@ -109,8 +112,8 @@ public final class RwgTrees {
                 continue;
             }
 
-            // Guarantee traversable spacing between trunks (3-4 blocks clearance)
-            if (hasNearbyTrunk(level, chunkPos, tx, ty, tz, 3, pos)) {
+            // Guarantee traversable spacing between trunks (5 blocks clearance for DynamicTrees canopies)
+            if (hasNearbyTrunk(level, chunkPos, tx, ty, tz, 5, pos)) {
                 continue;
             }
 
@@ -162,26 +165,31 @@ public final class RwgTrees {
         if (biome.is(Biomes.DARK_FOREST) || biome.is(Biomes.OLD_GROWTH_PINE_TAIGA)
                 || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA) || biome.is(BiomeTags.IS_JUNGLE)
                 || id.contains("redwood") || id.contains("rainforest") || id.contains("mystic_grove")) {
-            return 1.0f;
+            return 0.65f;
         }
         if (biome.is(BiomeTags.IS_TAIGA) || biome.is(BiomeTags.IS_FOREST)
                 || id.contains("forest") || id.contains("woods") || id.contains("taiga")
                 || id.contains("grove") || id.contains("orchard")) {
-            return 0.85f;
+            return 0.42f;
         }
-        if (biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.WINDSWEPT_FOREST)
-                || biome.is(Biomes.MEADOW) || biome.is(Biomes.RIVER) || biome.is(Biomes.SWAMP)
-                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")) {
-            return 0.45f;
-        }
-        if (biome.is(BiomeTags.IS_SAVANNA) || biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS)
-                || id.contains("steppe") || id.contains("prairie") || id.contains("meadow")) {
+        if (biome.is(Biomes.WINDSWEPT_FOREST) || biome.is(Biomes.SWAMP)) {
             return 0.22f;
         }
-        if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
-            return 0.14f;
+        if (biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.RIVER)
+                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")) {
+            return 0.08f;
         }
-        return 0.30f;
+        if (biome.is(BiomeTags.IS_SAVANNA) || biome.is(Biomes.MEADOW)
+                || id.contains("steppe") || id.contains("prairie") || id.contains("meadow")) {
+            return 0.05f;
+        }
+        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS) || biome.is(Biomes.SNOWY_PLAINS)) {
+            return 0.02f;
+        }
+        if (biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
+            return 0.01f;
+        }
+        return 0.10f;
     }
 
     private static TreeKind pickTreeKind(Holder<Biome> biome, int y, int slope, RandomSource rand) {

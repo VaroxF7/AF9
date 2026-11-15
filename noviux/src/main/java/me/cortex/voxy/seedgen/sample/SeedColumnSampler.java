@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.SurfaceSystem;
 
-public final class SeedColumnSampler {
+public final class SeedColumnSampler implements ColumnSampler {
    private final SeedHeightSampler terrainHeights;
    private final SeedHeightSampler fullHeights;
    private final LodNoiseContext context;
