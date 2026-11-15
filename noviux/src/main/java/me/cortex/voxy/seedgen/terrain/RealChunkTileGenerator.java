@@ -1,7 +1,5 @@
 package me.cortex.voxy.seedgen.terrain;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -20,7 +18,6 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -40,13 +37,6 @@ import net.minecraft.world.level.levelgen.blending.Blender;
  * modded chunks instead of vanilla-only approximations.
  */
 public final class RealChunkTileGenerator implements TileGenerator {
-    private static final EnumSet<Heightmap.Types> DECORATION_HEIGHTMAPS = EnumSet.of(
-            Heightmap.Types.WORLD_SURFACE_WG,
-            Heightmap.Types.OCEAN_FLOOR_WG,
-            Heightmap.Types.MOTION_BLOCKING,
-            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
-    );
-
     private final ServerLevel level;
     private final ChunkGenerator generator;
     private final BiomeSource biomeSource;
@@ -108,100 +98,39 @@ public final class RealChunkTileGenerator implements TileGenerator {
             throw new IllegalArgumentException("Invalid stride: " + stride);
         }
 
-        if (stride <= 2) {
-            return this.buildProtoChunkTile(originX, originZ, width, stride, settings, sink);
+        if (stride == 1) {
+            return this.buildProtoChunkTile(originX, originZ, width, stride, sink);
         }
         return this.buildCoarseColumnTile(originX, originZ, width, stride, sink);
     }
 
-    private boolean buildProtoChunkTile(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink) {
+    private boolean buildProtoChunkTile(int originX, int originZ, int width, int stride, SeedTerrain.ColumnSink sink) {
         int chunksPerSide = width >> 4;
         int baseChunkX = originX >> 4;
         int baseChunkZ = originZ >> 4;
 
         boolean anyWanted = false;
-        boolean[][] wanted = new boolean[chunksPerSide][chunksPerSide];
-        for (int dz = 0; dz < chunksPerSide; dz++) {
-            for (int dx = 0; dx < chunksPerSide; dx++) {
-                boolean w = sink.wantsChunk(baseChunkX + dx, baseChunkZ + dz);
-                wanted[dz][dx] = w;
-                if (w) {
-                    anyWanted = true;
-                }
-            }
-        }
-        if (!anyWanted) {
-            return false;
-        }
-
-        boolean doFeatures = stride == 1 && (settings.trees() || settings.foliage());
-        int pad = doFeatures ? 1 : 0;
-        int gridSide = chunksPerSide + pad * 2;
-        ProtoChunk[][] grid = new ProtoChunk[gridSide][gridSide];
-
-        // Determine which chunks in the padded grid actually need SURFACE generation
-        boolean[][] needed = new boolean[gridSide][gridSide];
-        for (int dz = 0; dz < chunksPerSide; dz++) {
-            for (int dx = 0; dx < chunksPerSide; dx++) {
-                if (!wanted[dz][dx]) continue;
-                if (doFeatures) {
-                    for (int oz = -1; oz <= 1; oz++) {
-                        for (int ox = -1; ox <= 1; ox++) {
-                            needed[dz + pad + oz][dx + pad + ox] = true;
-                        }
-                    }
-                } else {
-                    needed[dz + pad][dx + pad] = true;
-                }
-            }
-        }
-
-        for (int gz = 0; gz < gridSide; gz++) {
-            for (int gx = 0; gx < gridSide; gx++) {
-                if (needed[gz][gx]) {
-                    grid[gz][gx] = this.generateSurfaceChunk(baseChunkX + gx - pad, baseChunkZ + gz - pad);
-                }
-            }
-        }
-
-        if (doFeatures) {
-            for (int dz = 0; dz < chunksPerSide; dz++) {
-                for (int dx = 0; dx < chunksPerSide; dx++) {
-                    if (!wanted[dz][dx]) continue;
-                    int gx = dx + pad;
-                    int gz = dz + pad;
-                    List<ChunkAccess> regionChunks = new ArrayList<>(9);
-                    for (int oz = -1; oz <= 1; oz++) {
-                        for (int ox = -1; ox <= 1; ox++) {
-                            regionChunks.add(grid[gz + oz][gx + ox]);
-                        }
-                    }
-                    WorldGenRegion region = new WorldGenRegion(this.level, regionChunks, ChunkStatus.FEATURES, 1);
-                    try {
-                        this.generator.applyBiomeDecoration(region, grid[gz][gx], this.structureManager);
-                    } catch (Throwable ignored) {
-                        // Fall back to SURFACE terrain if a modded feature requires wider region or server-thread-only state.
-                    }
-                }
-            }
-        }
-
         ColumnSpans column = this.columns.get();
         for (int dz = 0; dz < chunksPerSide; dz++) {
             for (int dx = 0; dx < chunksPerSide; dx++) {
-                if (!wanted[dz][dx]) continue;
-                ProtoChunk chunk = grid[dz + pad][dx + pad];
-                int chunkWorldX = (baseChunkX + dx) << 4;
-                int chunkWorldZ = (baseChunkZ + dz) << 4;
+                int chunkX = baseChunkX + dx;
+                int chunkZ = baseChunkZ + dz;
+                if (!sink.wantsChunk(chunkX, chunkZ)) {
+                    continue;
+                }
+                anyWanted = true;
+                ProtoChunk chunk = this.generateSurfaceChunk(chunkX, chunkZ);
+                int chunkWorldX = chunkX << 4;
+                int chunkWorldZ = chunkZ << 4;
                 for (int lz = 0; lz < 16; lz += stride) {
                     for (int lx = 0; lx < 16; lx += stride) {
                         this.emitProtoColumn(chunk, lx, lz, chunkWorldX + lx, chunkWorldZ + lz, stride, column, sink);
                     }
                 }
-                sink.chunkFinished(baseChunkX + dx, baseChunkZ + dz);
+                sink.chunkFinished(chunkX, chunkZ);
             }
         }
-        return true;
+        return anyWanted;
     }
 
     private ProtoChunk generateSurfaceChunk(int chunkX, int chunkZ) {
@@ -214,7 +143,6 @@ public final class RealChunkTileGenerator implements TileGenerator {
         } catch (Throwable ignored) {
             // Keep noise terrain if a mod's surface builder needs neighbor chunks.
         }
-        Heightmap.primeHeightmaps(chunk, DECORATION_HEIGHTMAPS);
         return chunk;
     }
 
