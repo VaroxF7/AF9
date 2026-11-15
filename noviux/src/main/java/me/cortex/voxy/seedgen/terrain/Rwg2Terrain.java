@@ -235,7 +235,8 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
         float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
         boolean isVolcano = this.isNearVolcano(continents, wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
-        if (!isVolcano && topY >= sea - 1 && (RwgTerrain.canyonMask(noise, wx, wz) > 0.5f || isBadlandsBiome(biome))) {
+        float canyonVal = RwgTerrain.canyonMask(noise, wx, wz);
+        if (!isVolcano && topY >= sea - 1 && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
             this.paintCanyon(states, noise, wx, wz, topY, maxDiff, sea, minY);
         } else {
             BlockState topBlock = GRASS;
@@ -354,18 +355,26 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
             }
         }
 
-        // trees and ground cover on dry land, from SeedGen's own per biome definitions (with DynamicTrees/mod fallback)
+        // trees and ground cover on dry land, matching RwgTrees clearing/slope/treeline rules
         int top = groundEnd;
         if (surfaceY >= sea) {
             BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
-            if (settings.trees() && surfaceY < 154 && isTreeGround(surfaceBlock)) {
-                TreeCover.Rule rule = BiomeTrees.ruleFor(biome);
-                if (rule == null) {
-                    rule = fallbackTreeRule(biome, biomeId);
-                }
-                TreeCover.Canopy canopy = this.canopies.get();
-                if (rule != null && TreeCover.sample(this.seed, wx, wz, top, rule, null, canopy, false)) {
-                    top = this.addTrees(column, canopy, top, height, biome);
+            if (settings.trees() && surfaceY < 154 && maxDiff < 4 && isTreeGround(surfaceBlock)) {
+                float grove = noise.noise2(wx / 135.0f + 51.0f, wz / 135.0f - 87.0f);
+                float cluster = noise.noise2(wx / 30.0f - 13.0f, wz / 30.0f + 41.0f);
+                float clearingT = Mth.clamp(((grove * 0.65f + cluster * 0.35f) + 0.05f) / 0.65f, 0.0f, 1.0f);
+                float clearing = clearingT * clearingT * (3.0f - 2.0f * clearingT);
+                if (clearing > 0.12f) {
+                    TreeCover.Rule rule = BiomeTrees.ruleFor(biome);
+                    if (rule == null) {
+                        rule = fallbackTreeRule(biome, biomeId);
+                    } else if (rule.treesPerChunk() > 4.5) {
+                        rule = new TreeCover.Rule(4.5, rule.species(), rule.cumulative(), rule.maxReach(), rule.lowest(), rule.highest());
+                    }
+                    TreeCover.Canopy canopy = this.canopies.get();
+                    if (rule != null && TreeCover.sample(this.seed, wx, wz, top, rule, null, canopy, false)) {
+                        top = this.addTrees(column, canopy, top, height, biome);
+                    }
                 }
             }
             if (settings.foliage() && stride == 1 && top == groundEnd && top < height) {
