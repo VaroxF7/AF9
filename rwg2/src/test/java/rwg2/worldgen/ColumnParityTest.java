@@ -187,4 +187,55 @@ class ColumnParityTest {
         assertEquals(0, badBlocks, "SeedGen columns differ from real chunk columns: " + badColumns + " of " + columns + " columns, " + kinds + " " + samples);
         assertTrue(topBlocks.size() > 6, "the sample should cover many surfaces, saw " + topBlocks);
     }
+
+    /**
+     * The same real chunks against the ground SeedGen built before it called {@link RwgColumns} (its own copy of the rules, {@link LegacySeedGenGround}): not a
+     * pass/fail check of today's code but the measurement of how far that copy was from the world, and a check that this test can see a difference at all.
+     */
+    @Test
+    void theOldSeedGenCopyOfTheRulesWasFarFromTheRealChunks() {
+        long[] seeds = {1L, 42L, -7777L, 0xDEADBEEFCAFEL, 987654321987L, 31337L};
+        BlockState[] built = new BlockState[HEIGHT];
+        long columns = 0;
+        long badColumns = 0;
+        long badTop = 0;
+        TreeMap<String, Integer> topPairs = new TreeMap<>();
+        for (long seed : seeds) {
+            source.initForSeed(seed);
+            Random pick = new Random(seed);
+            for (int n = 0; n < 220; n++) {
+                int span = n < 40 ? 40 : 2500;
+                int cx = pick.nextInt(span * 2) - span;
+                int cz = pick.nextInt(span * 2) - span;
+                ProtoChunk chunk = realChunk(seed, cx, cz);
+                for (int lx = 0; lx < 16; lx++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        int wx = (cx << 4) + lx;
+                        int wz = (cz << 4) + lz;
+                        LegacySeedGenGround.build(source, wx, wz, MIN_Y, HEIGHT, SEA, built);
+                        columns++;
+                        boolean bad = false;
+                        BlockState realTop = null;
+                        BlockState oldTop = null;
+                        for (int i = HEIGHT - 1; i >= 0; i--) {
+                            BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, MIN_Y + i, wz));
+                            if (real != built[i]) bad = true;
+                            if (realTop == null && !real.isAir() && !real.is(net.minecraft.world.level.block.Blocks.WATER)) realTop = real;
+                            if (oldTop == null && !built[i].isAir() && !built[i].is(net.minecraft.world.level.block.Blocks.WATER)) oldTop = built[i];
+                        }
+                        if (bad) badColumns++;
+                        if (realTop != oldTop) {
+                            badTop++;
+                            topPairs.merge(realTop.getBlock().getDescriptionId() + " (real) -> " + oldTop.getBlock().getDescriptionId() + " (old SeedGen)", 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("PARITY OLD SEEDGEN columns " + columns + ", any block differs in " + badColumns + " (" + String.format("%.1f", 100.0 * badColumns / columns)
+                + "%), the surface block differs in " + badTop + " (" + String.format("%.1f", 100.0 * badTop / columns) + "%)");
+        topPairs.entrySet().stream().sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed()).limit(12)
+                .forEach(e -> System.out.println("PARITY OLD SEEDGEN surface " + e.getValue() + "  " + e.getKey()));
+        assertTrue(badColumns > 0, "the measurement should see the old copy differ from the real chunks");
+    }
 }
