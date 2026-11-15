@@ -18,10 +18,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 import rwg2.config.Rwg2Config;
 import rwg2.util.CellNoise;
@@ -238,7 +240,9 @@ public class RwgBiomeSource extends BiomeSource {
 
     private void ensureInitialized() {
         if (this.terrainNoise == null) {
-            initForSeed(0L);
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            long seed = server != null ? server.getWorldData().worldGenOptions().seed() : 0L;
+            initForSeed(seed);
         }
     }
 
