@@ -330,8 +330,8 @@ public class RwgBiomeSource extends BiomeSource {
         }
 
         // Mountain ridges from OpenSimplex
-        float ridge = 1.0f - Math.abs(terrainNoise.noise2((float) (bx / 950.0), (float) (bz / 950.0)));
-        if (ridge > 0.86f && detail > 0.35) {
+        float ridge = RwgTerrain.mountainMask(terrainNoise, blockX, blockZ);
+        if (ridge > 0.3f && detail > 0.2) {
             if (useBop && !bopMountainBiomes.isEmpty() && subDetail > 0.35 && temp >= -0.25) {
                 return pickFrom(bopMountainBiomes, subDetail);
             }
