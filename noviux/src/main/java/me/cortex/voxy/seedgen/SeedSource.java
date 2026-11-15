@@ -1,5 +1,6 @@
 package me.cortex.voxy.seedgen;
 
+import me.cortex.voxy.seedgen.terrain.GeneratorColumnAdapter;
 import me.cortex.voxy.seedgen.terrain.WorldBasis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
@@ -7,6 +8,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -102,16 +104,36 @@ public final class SeedSource {
         return level != null && isRwg2(level.dimension());
     }
 
-    /** true when a terrain predictor can be built for this dimension (a known seed and either vanilla/data-driven worldgen or rwg2) */
+    /** Returns the integrated {@link ServerLevel} for {@code dimension} in singleplayer, or {@code null} in multiplayer. */
+    public static ServerLevel serverLevelFor(ResourceKey<Level> dimension) {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || dimension == null) {
+            return null;
+        }
+        var server = client.getSingleplayerServer();
+        return server != null ? server.getLevel(dimension) : null;
+    }
+
+    /** True when ephemeral real-chunk generation is available via an integrated {@link ServerLevel}. */
+    public static boolean canRunRealChunks(ResourceKey<Level> dimension) {
+        return serverLevelFor(dimension) != null;
+    }
+
+    /** true when a terrain predictor or real-chunk pipeline can be built for this dimension */
     public static boolean canBuild(ResourceKey<Level> dimension) {
+        if (canRunRealChunks(dimension)) return true;
         if (currentSeed() == null) return false;
         return isRwg2(dimension) || basisFor(dimension) != null;
     }
 
-    /** the terrain predictor for the dimension, built entirely on the client (nothing is asked of a server) */
+    /** the terrain predictor for the dimension (used for coarse far rings and multiplayer client-only fills) */
     public static me.cortex.voxy.seedgen.terrain.TileGenerator terrainFor(ResourceKey<Level> dimension) {
         lastError = null;
+        ServerLevel serverLevel = serverLevelFor(dimension);
         Long seed = currentSeed();
+        if (seed == null && serverLevel != null) {
+            seed = serverLevel.getSeed();
+        }
         if (seed == null) {
             lastError = "currentSeed is null";
             return null;
@@ -126,8 +148,7 @@ public final class SeedSource {
                 }
                 var level = Minecraft.getInstance().level;
                 if (level == null) {
-                    lastError = "client level is null";
-                    return null;
+                    return serverLevel != null ? new GeneratorColumnAdapter(serverLevel) : null;
                 }
                 net.minecraft.core.RegistryAccess access = me.cortex.voxy.seedgen.terrain.ClientWorldgen.get();
                 if (access == null) access = level.registryAccess();
@@ -150,6 +171,9 @@ public final class SeedSource {
                     noise = reg.get().getHolder(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD).orElse(null);
                 }
                 if (noise == null) {
+                    if (serverLevel != null) {
+                        return new GeneratorColumnAdapter(serverLevel);
+                    }
                     lastError = "noise settings holder is null";
                     return null;
                 }
@@ -161,6 +185,10 @@ public final class SeedSource {
                 }
                 return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, access, noise, minY, height, sea, basis);
             } catch (Throwable e) {
+                if (serverLevel != null) {
+                    LOG.warn("Falling back to GeneratorColumnAdapter for rwg2 coarse rings: {}", e.toString());
+                    return new GeneratorColumnAdapter(serverLevel);
+                }
                 lastError = e.toString();
                 LOG.error("Could not build the rwg2 terrain", e);
                 return null;
@@ -168,11 +196,19 @@ public final class SeedSource {
         }
         WorldBasis basis = basisFor(dimension);
         if (basis == null) {
+            if (serverLevel != null) {
+                return new GeneratorColumnAdapter(serverLevel);
+            }
             lastError = "basisFor(" + dimension.location() + ") is null (isRwg2=false)";
             return null;
         }
         me.cortex.voxy.seedgen.terrain.TileGenerator st = me.cortex.voxy.seedgen.terrain.SeedTerrain.createOrNull(basis);
-        if (st == null) lastError = "SeedTerrain.createOrNull returned null";
+        if (st == null) {
+            if (serverLevel != null) {
+                return new GeneratorColumnAdapter(serverLevel);
+            }
+            lastError = "SeedTerrain.createOrNull returned null";
+        }
         return st;
     }
 
