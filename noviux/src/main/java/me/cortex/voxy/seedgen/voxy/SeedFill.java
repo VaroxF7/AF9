@@ -256,7 +256,7 @@ public final class SeedFill {
             TileGenerator terrain = SeedSource.terrainFor(this.dimension);
 
             if (terrain == null) {
-               this.tell(error("Can't build " + String.valueOf(this.dimension.location()) + " from its seed."));
+               this.tell(error("Can't build " + String.valueOf(this.dimension.location()) + " from its seed." + (SeedSource.lastError != null ? " (" + SeedSource.lastError + ")" : "")));
                return;
             }
 

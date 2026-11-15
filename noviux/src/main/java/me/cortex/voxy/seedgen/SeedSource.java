@@ -23,6 +23,8 @@ public final class SeedSource {
     private SeedSource() {}
 
     private static volatile Long typedSeed;
+    public static volatile String lastError;
+    private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger(SeedSource.class);
     private static final Map<ResourceKey<Level>, WorldBasis> CACHE = new ConcurrentHashMap<>();
     private static volatile Object cacheOwner;
 
@@ -108,8 +110,12 @@ public final class SeedSource {
 
     /** the terrain predictor for the dimension, built entirely on the client (nothing is asked of a server) */
     public static me.cortex.voxy.seedgen.terrain.TileGenerator terrainFor(ResourceKey<Level> dimension) {
+        lastError = null;
         Long seed = currentSeed();
-        if (seed == null) return null;
+        if (seed == null) {
+            lastError = "currentSeed is null";
+            return null;
+        }
         if (isRwg2(dimension)) {
             try {
                 CompoundTag generator = generatorOf(dimension);
@@ -119,7 +125,10 @@ public final class SeedSource {
                     continental = generator.getCompound("biome_source").getBoolean("continental");
                 }
                 var level = Minecraft.getInstance().level;
-                if (level == null) return null;
+                if (level == null) {
+                    lastError = "client level is null";
+                    return null;
+                }
                 int minY = level.getMinBuildHeight();
                 int height = level.getHeight();
                 int sea = 63;
@@ -141,21 +150,31 @@ public final class SeedSource {
                     var reg = level.registryAccess().registry(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
                     if (reg.isPresent()) noise = reg.get().getHolder(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD).orElse(null);
                 }
-                if (noise == null) return null;
+                if (noise == null) {
+                    lastError = "noise settings holder is null";
+                    return null;
+                }
                 WorldBasis basis = null;
                 try {
                     basis = basisFor(dimension);
                 } catch (Throwable t) {
-                    VoxySeedGen.LOGGER.warn("Could not build WorldBasis for rwg2 structures (vanilla structures will still render): {}", t.toString());
+                    LOG.warn("Could not build WorldBasis for rwg2 structures: {}", t.toString());
                 }
                 return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, level.registryAccess(), noise, minY, height, sea, basis);
             } catch (Throwable e) {
-                VoxySeedGen.LOGGER.error("Could not build the rwg2 terrain", e);
+                lastError = e.toString();
+                LOG.error("Could not build the rwg2 terrain", e);
                 return null;
             }
         }
         WorldBasis basis = basisFor(dimension);
-        return basis == null ? null : me.cortex.voxy.seedgen.terrain.SeedTerrain.createOrNull(basis);
+        if (basis == null) {
+            lastError = "basisFor(" + dimension.location() + ") is null (isRwg2=false)";
+            return null;
+        }
+        me.cortex.voxy.seedgen.terrain.TileGenerator st = me.cortex.voxy.seedgen.terrain.SeedTerrain.createOrNull(basis);
+        if (st == null) lastError = "SeedTerrain.createOrNull returned null";
+        return st;
     }
 
     public static WorldBasis basisFor(ResourceKey<Level> dimension) {
