@@ -124,8 +124,9 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 if (topY <= minY) continue;
 
                 Holder<Biome> biome = rwgBiomeSource.getBiomeAtBlock(wx, wz);
+                String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
                 float slope = Math.abs(noise.noise2(wx * 0.04f, wz * 0.04f));
-                boolean isVolcano = isNearVolcano(wx, wz);
+                boolean isVolcano = isNearVolcano(wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
                 BlockState topBlock = GRASS;
                 BlockState fillerBlock = DIRT;
@@ -133,22 +134,34 @@ public class RwgChunkGenerator extends ChunkGenerator {
                 if (isVolcano && topY > seaLevel + 18) {
                     topBlock = slope > 0.45f ? BASALT : GRAVEL;
                     fillerBlock = BASALT;
-                } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)) {
+                } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
+                    topBlock = slope > 0.4f ? BASALT : GRAVEL;
+                    fillerBlock = BASALT;
+                } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)
+                        || biomeId.equals("biomesoplenty:dune_beach")
+                        || biomeId.equals("biomesoplenty:lush_desert")) {
                     topBlock = SAND;
                     fillerBlock = SANDSTONE;
-                } else if (biome.is(Biomes.SNOWY_BEACH)) {
-                    topBlock = SAND;
+                } else if (biome.is(Biomes.SNOWY_BEACH) || biomeId.equals("biomesoplenty:cold_desert")) {
+                    topBlock = topY > seaLevel + 4 && slope < 0.35f ? SNOW_BLOCK : SAND;
                     fillerBlock = SAND;
                 } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
                     topBlock = RED_SAND;
                     fillerBlock = TERRACOTTA;
-                } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS)) {
+                } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS)
+                        || biomeId.equals("biomesoplenty:gravel_beach")
+                        || biomeId.equals("biomesoplenty:crag")) {
                     topBlock = slope > 0.35f ? STONE : GRAVEL;
                     fillerBlock = STONE;
+                } else if (biomeId.equals("biomesoplenty:wasteland") || biomeId.equals("biomesoplenty:wasteland_steppe")) {
+                    topBlock = slope > 0.35f ? GRAVEL : Blocks.COARSE_DIRT.defaultBlockState();
+                    fillerBlock = DIRT;
                 } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
                     topBlock = topY > 110 || slope < 0.4f ? SNOW_BLOCK : STONE;
                     fillerBlock = STONE;
-                } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)) {
+                } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)
+                        || biomeId.startsWith("biomesoplenty:snowy_")
+                        || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
                     topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
                     fillerBlock = DIRT;
                 } else if (topY < seaLevel - 1) {

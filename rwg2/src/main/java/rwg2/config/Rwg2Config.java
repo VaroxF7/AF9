@@ -33,6 +33,7 @@ public final class Rwg2Config {
     public static boolean generateUndergroundLakes = true;
     public static boolean generateUndergroundLavaLakes = true;
     public static boolean generateVillages = true;
+    public static boolean enableBiomesOPlentyIntegration = true;
 
     // --- Continental RWG ---
     public static float minimumContinentWidth = 2700f;
@@ -83,6 +84,7 @@ public final class Rwg2Config {
     private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
     private static final ForgeConfigSpec.BooleanValue CFG_LAVA_LAKES;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGES;
+    private static final ForgeConfigSpec.BooleanValue CFG_BOP_INTEGRATION;
 
     private static final ForgeConfigSpec.DoubleValue CFG_MIN_CONT_WIDTH;
     private static final ForgeConfigSpec.DoubleValue CFG_MAX_CONT_WIDTH;
@@ -136,6 +138,8 @@ public final class Rwg2Config {
         CFG_WATER_LAKES = b.comment("Generate Underground Water Lakes.").define("generateUndergroundLakes", true);
         CFG_LAVA_LAKES = b.comment("Generate Underground Lava Lakes.").define("generateUndergroundLavaLakes", true);
         CFG_VILLAGES = b.comment("Generate Villages.").define("generateVillages", true);
+        CFG_BOP_INTEGRATION = b.comment("Place Biomes O' Plenty biomes on top of RWG2's terrain layer when BOP is installed.")
+                .worldRestart().define("enableBiomesOPlentyIntegration", true);
         b.pop();
 
         b.comment("Continent, ocean and island geometry used by the RWG2 Smooth world type.").push("continental_rwg");
@@ -254,6 +258,10 @@ public final class Rwg2Config {
                 "Enables village structure generation.",
                 Rwg2Category.SETTINGS, true, false,
                 () -> generateVillages, v -> generateVillages = v);
+        addBool("enableBiomesOPlentyIntegration", "Biomes O' Plenty Integration",
+                "Uses Biomes O' Plenty biomes on top of RWG2's terrain layer when BOP is installed.",
+                Rwg2Category.SETTINGS, true, true,
+                () -> enableBiomesOPlentyIntegration, v -> enableBiomesOPlentyIntegration = v);
 
         // Continental
         addFloat("minimumContinentWidth", "Minimum Continent Width",
@@ -436,6 +444,7 @@ public final class Rwg2Config {
         generateUndergroundLakes = CFG_WATER_LAKES.get();
         generateUndergroundLavaLakes = CFG_LAVA_LAKES.get();
         generateVillages = CFG_VILLAGES.get();
+        enableBiomesOPlentyIntegration = CFG_BOP_INTEGRATION.get();
 
         minimumContinentWidth = CFG_MIN_CONT_WIDTH.get().floatValue();
         maximumContinentWidth = CFG_MAX_CONT_WIDTH.get().floatValue();
@@ -482,6 +491,7 @@ public final class Rwg2Config {
         CFG_WATER_LAKES.set(generateUndergroundLakes);
         CFG_LAVA_LAKES.set(generateUndergroundLavaLakes);
         CFG_VILLAGES.set(generateVillages);
+        CFG_BOP_INTEGRATION.set(enableBiomesOPlentyIntegration);
 
         CFG_MIN_CONT_WIDTH.set((double) minimumContinentWidth);
         CFG_MAX_CONT_WIDTH.set((double) maximumContinentWidth);

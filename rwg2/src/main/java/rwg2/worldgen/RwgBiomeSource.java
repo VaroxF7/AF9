@@ -1,7 +1,10 @@
 package rwg2.worldgen;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import com.mojang.serialization.Codec;
@@ -12,6 +15,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
@@ -26,7 +30,7 @@ import rwg2.util.PerlinNoise;
 
 /**
  * 1.20.1 BiomeSource implementing RWG2's continental distance field, islands,
- * volcanoes, and biome placement mapped to vanilla 1.20.1 biomes.
+ * volcanoes, and biome placement mapped to vanilla 1.20.1 and Biomes O' Plenty biomes.
  */
 public class RwgBiomeSource extends BiomeSource {
 
@@ -36,7 +40,6 @@ public class RwgBiomeSource extends BiomeSource {
     ).apply(instance, RwgBiomeSource::new));
 
     private static final float SHALLOW_OCEAN_WIDTH = 300f;
-    private static final float LITTORAL_WIDTH = 432f;
 
     private final HolderGetter<Biome> biomeRegistry;
     private final boolean continental;
@@ -74,6 +77,21 @@ public class RwgBiomeSource extends BiomeSource {
     private final Holder<Biome> jaggedPeaks;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
+
+    // Optional Biomes O' Plenty holders (empty if BOP is not installed)
+    private final Optional<Holder<Biome>> bopVolcano;
+    private final Optional<Holder<Biome>> bopVolcanicPlains;
+    private final Optional<Holder<Biome>> bopDuneBeach;
+    private final Optional<Holder<Biome>> bopGravelBeach;
+
+    private final List<Holder<Biome>> bopSnowBiomes;
+    private final List<Holder<Biome>> bopColdBiomes;
+    private final List<Holder<Biome>> bopMountainBiomes;
+    private final List<Holder<Biome>> bopTemperateBiomes;
+    private final List<Holder<Biome>> bopSwampBiomes;
+    private final List<Holder<Biome>> bopHotWetBiomes;
+    private final List<Holder<Biome>> bopSavannaBiomes;
+    private final List<Holder<Biome>> bopAridBiomes;
 
     private final List<Holder<Biome>> allBiomes;
 
@@ -120,18 +138,72 @@ public class RwgBiomeSource extends BiomeSource {
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
-        this.allBiomes = List.of(
+        this.bopVolcano = getBop("volcano");
+        this.bopVolcanicPlains = getBop("volcanic_plains");
+        this.bopDuneBeach = getBop("dune_beach");
+        this.bopGravelBeach = getBop("gravel_beach");
+
+        this.bopSnowBiomes = collectBop(
+                "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
+                "snowblossom_grove", "wintry_origin_valley", "auroral_garden");
+        this.bopColdBiomes = collectBop(
+                "coniferous_forest", "fir_clearing", "tundra", "cold_desert",
+                "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest");
+        this.bopMountainBiomes = collectBop(
+                "crag", "jade_cliffs", "highland");
+        this.bopTemperateBiomes = collectBop(
+                "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
+                "mystic_grove", "old_growth_woodland", "orchard", "origin_valley",
+                "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
+                "ominous_woods", "dead_forest", "old_growth_dead_forest");
+        this.bopSwampBiomes = collectBop(
+                "bayou", "marsh", "wetland", "floodplain");
+        this.bopHotWetBiomes = collectBop(
+                "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle");
+        this.bopSavannaBiomes = collectBop(
+                "lush_savanna", "mediterranean_forest", "scrubland", "rocky_shrubland",
+                "shrubland", "dryland");
+        this.bopAridBiomes = collectBop(
+                "lush_desert", "wasteland", "wasteland_steppe");
+
+        Set<Holder<Biome>> unique = new LinkedHashSet<>(List.of(
                 ocean, deepOcean, frozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
                 snowyPlains, iceSpikes, snowyTaiga, taiga, oldGrowthPineTaiga,
                 plains, sunflowerPlains, meadow, forest, birchForest, darkForest,
                 savanna, windsweptSavanna, desert, badlands, erodedBadlands,
                 jungle, sparseJungle, swamp, mangroveSwamp,
                 jaggedPeaks, stonyPeaks, windsweptHills
-        );
+        ));
+        bopVolcano.ifPresent(unique::add);
+        bopVolcanicPlains.ifPresent(unique::add);
+        bopDuneBeach.ifPresent(unique::add);
+        bopGravelBeach.ifPresent(unique::add);
+        unique.addAll(bopSnowBiomes);
+        unique.addAll(bopColdBiomes);
+        unique.addAll(bopMountainBiomes);
+        unique.addAll(bopTemperateBiomes);
+        unique.addAll(bopSwampBiomes);
+        unique.addAll(bopHotWetBiomes);
+        unique.addAll(bopSavannaBiomes);
+        unique.addAll(bopAridBiomes);
+        this.allBiomes = List.copyOf(unique);
     }
 
     private Holder<Biome> get(ResourceKey<Biome> key) {
         return biomeRegistry.getOrThrow(key);
+    }
+
+    private Optional<Holder<Biome>> getBop(String id) {
+        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation("biomesoplenty", id));
+        return biomeRegistry.get(key).map(ref -> ref);
+    }
+
+    private List<Holder<Biome>> collectBop(String... ids) {
+        List<Holder<Biome>> list = new ArrayList<>();
+        for (String id : ids) {
+            getBop(id).ifPresent(list::add);
+        }
+        return List.copyOf(list);
     }
 
     public boolean isContinental() {
@@ -195,27 +267,50 @@ public class RwgBiomeSource extends BiomeSource {
 
     public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
         ensureInitialized();
+        boolean useBop = Rwg2Config.enableBiomesOPlentyIntegration;
         double bx = blockX + Rwg2Config.biomeOffsetX;
         double bz = blockZ + Rwg2Config.biomeOffsetZ;
 
         double scale = Math.max(0.25, Rwg2Config.biomeSizeMultiplier);
         double temp = climateNoise.noise2((float) (bx / (1800.0 * scale)), (float) (bz / (1800.0 * scale)));
         double rain = climateNoise.noise2((float) ((bx + 12345.0) / (1600.0 * scale)), (float) ((bz - 54321.0) / (1600.0 * scale)));
-        double detail = biomeCell.noise(bx / (480.0 * scale), bz / (480.0 * scale), 1.0);
+        double detail = clamp01(biomeCell.noise(bx / (480.0 * scale), bz / (480.0 * scale), 1.0));
+        double subDetail = clamp01((climateNoise.noise2((float) (bx / (420.0 * scale)), (float) (bz / (420.0 * scale))) + 1.0) * 0.5);
 
         if (continental && continents != null) {
-            double lx = blockX + Rwg2Config.landmassOffsetX;
-            double lz = blockZ + Rwg2Config.landmassOffsetZ;
-            float coastDist = continents.getValue((int) Math.floor(lx), (int) Math.floor(lz));
+            int lx = blockX + Rwg2Config.landmassOffsetX;
+            int lz = blockZ + Rwg2Config.landmassOffsetZ;
+            float coastDist = continents.getValue(lx, lz);
             if (coastDist < 0.0f) {
                 if (coastDist < -SHALLOW_OCEAN_WIDTH) {
                     return temp < -0.42 ? frozenOcean : deepOcean;
                 }
                 return temp < -0.45 ? frozenOcean : ocean;
             }
-            if (coastDist < 28.0) {
+
+            // Volcanoes on continents and large islands
+            long packed = continents.getVolcanoCoordinates(lx, lz);
+            if (packed != Long.MIN_VALUE) {
+                float vx = ContinentalNoise.unpackVolcanoX(packed);
+                float vz = ContinentalNoise.unpackVolcanoY(packed);
+                double dist = Math.hypot(lx - vx, lz - vz);
+                if (dist < ContinentalNoise.VOLCANO_RADIUS * 0.65) {
+                    if (useBop && bopVolcano.isPresent()) return bopVolcano.get();
+                    return stonyPeaks;
+                }
+                if (dist < ContinentalNoise.VOLCANO_RADIUS && useBop && bopVolcanicPlains.isPresent()) {
+                    return bopVolcanicPlains.get();
+                }
+            }
+
+            if (coastDist < 28.0f) {
                 if (temp < -0.35) return snowyBeach;
-                if (detail > 0.65) return stonyShore;
+                if (detail > 0.65) {
+                    return useBop && bopGravelBeach.isPresent() && subDetail > 0.4 ? bopGravelBeach.get() : stonyShore;
+                }
+                if (useBop && bopDuneBeach.isPresent() && subDetail > 0.55) {
+                    return bopDuneBeach.get();
+                }
                 return beach;
             }
         }
@@ -223,42 +318,83 @@ public class RwgBiomeSource extends BiomeSource {
         // Mountain ridges from OpenSimplex
         float ridge = 1.0f - Math.abs(terrainNoise.noise2((float) (bx / 950.0), (float) (bz / 950.0)));
         if (ridge > 0.86f && detail > 0.35) {
+            if (useBop && !bopMountainBiomes.isEmpty() && subDetail > 0.35 && temp >= -0.25) {
+                return pickFrom(bopMountainBiomes, subDetail);
+            }
             if (temp < -0.2) return jaggedPeaks;
             return detail > 0.65 ? stonyPeaks : windsweptHills;
         }
 
         // Snow / Polar
         if (temp < -0.38) {
+            if (useBop && !bopSnowBiomes.isEmpty() && subDetail > 0.30) {
+                return pickFrom(bopSnowBiomes, detail);
+            }
             if (detail > 0.78) return iceSpikes;
             if (rain > 0.1) return snowyTaiga;
             return snowyPlains;
         }
+
         // Cold / Boreal
         if (temp < -0.05) {
+            if (useBop && !bopColdBiomes.isEmpty() && subDetail > 0.25) {
+                return pickFrom(bopColdBiomes, detail);
+            }
             if (rain > 0.25) return oldGrowthPineTaiga;
             if (rain > -0.15) return taiga;
             return detail > 0.5 ? meadow : plains;
         }
+
         // Temperate
         if (temp < 0.32) {
-            if (rain > 0.42) return swamp;
+            if (rain > 0.42) {
+                if (useBop && !bopSwampBiomes.isEmpty() && subDetail > 0.25) {
+                    return pickFrom(bopSwampBiomes, detail);
+                }
+                return swamp;
+            }
+            if (useBop && !bopTemperateBiomes.isEmpty() && subDetail > 0.22) {
+                return pickFrom(bopTemperateBiomes, detail);
+            }
             if (rain > 0.15) {
                 if (detail > 0.68) return darkForest;
                 return detail > 0.35 ? birchForest : forest;
             }
             return detail > 0.7 ? sunflowerPlains : plains;
         }
+
         // Hot / Wet
         if (rain > 0.35) {
+            if (useBop && !bopHotWetBiomes.isEmpty() && subDetail > 0.25) {
+                return pickFrom(bopHotWetBiomes, detail);
+            }
             return detail > 0.6 ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
         }
+
+        // Hot / Savanna
         if (rain > -0.05) {
+            if (useBop && !bopSavannaBiomes.isEmpty() && subDetail > 0.25) {
+                return pickFrom(bopSavannaBiomes, detail);
+            }
             return detail > 0.72 ? windsweptSavanna : savanna;
         }
+
         // Arid
+        if (useBop && !bopAridBiomes.isEmpty() && subDetail > 0.30) {
+            return pickFrom(bopAridBiomes, detail);
+        }
         if (detail > 0.68) {
             return detail > 0.84 ? erodedBadlands : badlands;
         }
         return desert;
+    }
+
+    private static Holder<Biome> pickFrom(List<Holder<Biome>> pool, double t) {
+        int idx = Math.min(pool.size() - 1, Math.max(0, (int) Math.floor(t * pool.size())));
+        return pool.get(idx);
+    }
+
+    private static double clamp01(double v) {
+        return Math.max(0.0, Math.min(0.999999, v));
     }
 }
