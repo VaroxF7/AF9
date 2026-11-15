@@ -46,6 +46,10 @@ public final class VanillaCull {
         int rd = mc.options.getEffectiveRenderDistance() - 1;
         if (rd < 2) return 0f;
         double maxR = rd * 16.0;
+        //high above the ground Embeddium stops drawing the terrain far below (its distance culling counts the vertical distance too) while those columns are still loaded and
+        // "ready": culling their LOD here left a hole with the sky showing through. Past this height the cull is off and the exact section mask (VisibleSections) decides alone.
+        int surface = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, (int) Math.floor(cam.x), (int) Math.floor(cam.z));
+        if (cam.y - surface > maxR - 48.0) return 0f;
         int ccx = (int) Math.floor(cam.x) >> 4, ccz = (int) Math.floor(cam.z) >> 4;
         long nowTick = mc.level.getGameTime();
         double r = maxR;
