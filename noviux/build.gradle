@@ -36,8 +36,8 @@ dependencies {
     shade 'org.lz4:lz4-java:1.8.0'
     shade 'org.tukaani:xz:1.10'
     shade 'org.xerial:sqlite-jdbc:3.49.1.0'
-    compileOnly files('../instances/af9-lod-test/mods/embeddium-0.3.31+mc1.20.1.jar')
-    compileOnly files('../neovis-ci/neovis-mc1.20.1-1.8.0.1-neovis.2.jar')
+    compileOnly files(findProperty('embeddiumJar') ?: '../instances/af9-lod-test/mods/embeddium-0.3.31+mc1.20.1.jar')
+    compileOnly files(findProperty('neovisJar') ?: '../neovis-ci/neovis-mc1.20.1-1.8.0.1-neovis.2.jar')
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'org.jspecify:jspecify:1.0.0'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
