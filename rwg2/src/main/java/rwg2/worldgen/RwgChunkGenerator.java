@@ -105,6 +105,7 @@ public class RwgChunkGenerator extends ChunkGenerator {
         rwgBiomeSource.initForSeed(seed);
         if (carving == GenerationStep.Carving.AIR) {
             carveUndergroundRivers(chunk);
+            carveMountainRivers(chunk);
             carveRiverMouths(chunk, seed);
         }
         if (Rwg2Config.generateCaves) {
@@ -205,6 +206,45 @@ public class RwgChunkGenerator extends ChunkGenerator {
                             chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Rivers that run into a mountain range go underground: the surface channel ends at the foot of the range and the
+     * river continues at water level through a cave system (tunnel plus chambers) under the mountain, so no ravine is
+     * cut. Where the roof would break the surface (the range's foot) the tunnel opens as a cave mouth.
+     */
+    private void carveMountainRivers(ChunkAccess chunk) {
+        NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
+        ChunkPos chunkPos = chunk.getPos();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int wx = minX + lx;
+                int wz = minZ + lz;
+                if (RwgTerrain.mountainMask(noise, wx, wz) < 0.12f) continue;
+                float d = RwgTerrain.mountainRiverDistance(noise, wx, wz);
+                if (d >= 1.0f) continue;
+                int surfaceY = computeHeight(wx, wz, seaLevel);
+                float chamber = RwgTerrain.caveChamber(noise, wx, wz);
+                float s = (float) Math.sqrt(1.0f - d * d);
+                int floorY = seaLevel - 3;
+                int bottom = floorY - Math.round(1.5f * s);
+                int top = floorY + 2 + Math.round(s * (4.0f + chamber * 7.0f));
+                top = Math.min(top, surfaceY - 3);
+                if (top < floorY + 3) continue; // too shallow: the surface river handles this stretch
+                int waterTop = seaLevel - 1;
+                for (int y = bottom; y <= top; y++) {
+                    pos.set(lx, y, lz);
+                    BlockState cur = chunk.getBlockState(pos);
+                    if (cur.is(Blocks.BEDROCK)) continue;
+                    chunk.setBlockState(pos, y <= waterTop ? WATER : Blocks.AIR.defaultBlockState(), false);
                 }
             }
         }

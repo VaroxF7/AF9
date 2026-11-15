@@ -99,7 +99,23 @@ public final class RwgTerrain {
     public static float riverChannel(NoiseGenerator n, int wx, int wz) {
         float d = riverDistance(n, wx, wz);
         float width = riverChannelWidth(n, wx, wz);
+        if (mountainMask(n, wx, wz) > 0.25f) return 0.0f;
         return d < width ? 1.0f : 0.0f;
+    }
+
+    /**
+     * Mountain cave river: the surface river's centreline continued through a mountain range. Returns the normalised
+     * distance from the centreline (below 1 inside the tunnel, widened where {@link #caveChamber} opens a chamber).
+     */
+    public static float mountainRiverDistance(NoiseGenerator n, int wx, int wz) {
+        float width = riverChannelWidth(n, wx, wz) * 1.05f;
+        float wm = 1.0f + caveChamber(n, wx, wz) * 1.0f;
+        return riverDistance(n, wx, wz) / (width * wm);
+    }
+
+    /** 0..1: how much the mountain river cave opens into a chamber here (wider, taller, lower-roofed pillars). */
+    public static float caveChamber(NoiseGenerator n, int wx, int wz) {
+        return smooth(0.15f, 0.75f, n.noise2(wx / 64.0f + 211.0f, wz / 64.0f - 389.0f) * 0.5f + 0.5f);
     }
 
     /** Underground river field: <1 inside a channel (value = normalised distance from the centreline). */
@@ -180,9 +196,11 @@ public final class RwgTerrain {
 
         // Rivers: valley first (gentle and wide so gorges through mountains and canyons form clean junctions), channel second
         float riverD = riverDistance(noise, wx, wz);
-        float valley = 1.0f - smooth(0.03f, 0.22f, riverD);
+        // Surface rivers end at the foot of a mountain range; the carvers continue them underground
+        float surfaceAllowed = 1.0f - smooth(0.10f, 0.35f, mountains);
+        float valley = (1.0f - smooth(0.03f, 0.22f, riverD)) * surfaceAllowed;
         float channelWidth = riverChannelWidth(noise, wx, wz);
-        float bank = 1.0f - smooth(channelWidth * 0.75f, channelWidth * 1.45f, riverD);
+        float bank = (1.0f - smooth(channelWidth * 0.75f, channelWidth * 1.45f, riverD)) * surfaceAllowed;
         float riverBed = seaLevel - 2.5f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.0f;
 
         if (continents != null) {
