@@ -1,4 +1,4 @@
-[15Nov.2026 18:23:50.891] [Test worker/DEBUG] [io.netty.util.internal.logging.InternalLoggerFactory/]: Using SLF4J as the default logging framework
-[15Nov.2026 18:23:50.896] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.level: simple
-[15Nov.2026 18:23:50.897] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.targetRecords: 4
-[15Nov.2026 18:23:54.917] [Test worker/INFO] [rwg2.worldgen.RwgBiomeSource/]: RWG2 biome source built on thread 'Test worker': fingerprint 32897ecc, 177 biomes (snow 17, cold 21, mountain 20, temperate 31, swamp 7, hot/wet 10, savanna 13, arid 17, terralith 69, biomesoplenty 53, registry 206, continental true)
+[15Nov.2026 18:43:52.366] [Test worker/DEBUG] [io.netty.util.internal.logging.InternalLoggerFactory/]: Using SLF4J as the default logging framework
+[15Nov.2026 18:43:52.374] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.level: simple
+[15Nov.2026 18:43:52.374] [Test worker/DEBUG] [io.netty.util.ResourceLeakDetector/]: -Dio.netty.leakDetection.targetRecords: 4
+[15Nov.2026 18:43:58.143] [Test worker/INFO] [rwg2.worldgen.RwgBiomeSource/]: RWG2 biome source built on thread 'Test worker': fingerprint 32897ecc, 177 biomes (snow 17, cold 21, mountain 20, temperate 31, swamp 7, hot/wet 10, savanna 13, arid 17, terralith 69, biomesoplenty 53, registry 206, continental true)
