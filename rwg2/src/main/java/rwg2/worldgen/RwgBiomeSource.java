@@ -324,6 +324,7 @@ public class RwgBiomeSource extends BiomeSource {
             this.terrainNoise = new OpenSimplexNoise(seed ^ 0x9E3779B97F4A7C15L);
             this.climateNoise = new PerlinNoise(seed ^ 0xBF58476D1CE4E5B9L);
             this.biomeCell = new CellNoise(seed ^ 0x94D049BB133111EBL, (short) 0);
+            this.flatCache.clear();
             this.activeSeed = seed;
         }
     }
@@ -505,6 +506,49 @@ public class RwgBiomeSource extends BiomeSource {
             return detail > 0.84 ? erodedBadlands : badlands;
         }
         return desert;
+    }
+
+    private static final int FLAT_GRID = 32;
+    private static final Set<String> FLAT_IDS = Set.of(
+            "minecraft:plains", "minecraft:sunflower_plains", "minecraft:savanna", "minecraft:desert",
+            "minecraft:swamp", "minecraft:meadow", "minecraft:snowy_plains", "minecraft:beach",
+            "terralith:shrubland", "terralith:hot_shrubland", "terralith:cold_shrubland", "terralith:brushland",
+            "terralith:steppe", "terralith:valley_clearing", "terralith:shield_clearing", "terralith:lavender_valley",
+            "terralith:sakura_valley", "terralith:moonlight_valley", "terralith:lush_valley",
+            "terralith:blooming_valley", "terralith:ashen_savanna", "terralith:desert_oasis",
+            "terralith:sandstone_valley", "terralith:ancient_sands", "terralith:gravel_desert",
+            "terralith:yosemite_lowlands", "terralith:wintry_lowlands", "terralith:ice_marsh",
+            "terralith:orchid_swamp", "terralith:lush_desert", "terralith:red_oasis");
+    private final java.util.concurrent.ConcurrentHashMap<Long, Float> flatCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private float flatAtGrid(int gx, int gz) {
+        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        Float cached = flatCache.get(key);
+        if (cached != null) return cached;
+        Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
+        float f = b.unwrapKey().map(k -> FLAT_IDS.contains(k.location().toString())).orElse(false) ? 1.0f : 0.0f;
+        if (flatCache.size() > 400_000) flatCache.clear();
+        flatCache.put(key, f);
+        return f;
+    }
+
+    /**
+     * 0..1 flatness requested by the biome layer: bilinear over a coarse biome grid, so flat biomes (Terralith's
+     * shrublands, valleys and so on) fade into RWG2's rolling terrain instead of forming a hard edge.
+     */
+    public float flatness(int wx, int wz) {
+        if (!Rwg2Config.enableTerralithIntegration) return 0.0f;
+        int gx = Math.floorDiv(wx, FLAT_GRID);
+        int gz = Math.floorDiv(wz, FLAT_GRID);
+        float fx = (wx - gx * FLAT_GRID) / (float) FLAT_GRID;
+        float fz = (wz - gz * FLAT_GRID) / (float) FLAT_GRID;
+        fx = fx * fx * (3.0f - 2.0f * fx);
+        fz = fz * fz * (3.0f - 2.0f * fz);
+        float a = flatAtGrid(gx, gz);
+        float b = flatAtGrid(gx + 1, gz);
+        float c = flatAtGrid(gx, gz + 1);
+        float d = flatAtGrid(gx + 1, gz + 1);
+        return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
     }
 
     private static Holder<Biome> pickFrom(List<Holder<Biome>> pool, double t) {

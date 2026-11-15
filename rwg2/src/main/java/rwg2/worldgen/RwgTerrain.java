@@ -79,12 +79,21 @@ public final class RwgTerrain {
 
     /** Computes the terrain surface height of a column. */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, 0.0f);
+    }
+
+    /**
+     * @param flat 0..1 flatness requested by the biome layer (smoothly interpolated, so there are no seams):
+     *             flat biomes such as Terralith's shrublands and valleys damp the hills and the swell
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
 
         // Roughness mask: 0 = open plains, 1 = broken hill country
-        float roughness = smooth(-0.35f, 0.45f, noise.noise2(wx / 900.0f + 17.0f, wz / 900.0f - 91.0f));
+        float roughness = smooth(-0.35f, 0.45f, noise.noise2(wx / 900.0f + 17.0f, wz / 900.0f - 91.0f)) * (1.0f - flat);
 
         // Rolling hills (fBm over three scales)
         float hills = noise.noise2(fx / 340.0f, fz / 340.0f) * 12.0f
@@ -92,7 +101,8 @@ public final class RwgTerrain {
                 + noise.noise2(fx / 41.0f, fz / 41.0f) * 2.2f
                 + noise.noise2(fx / 14.0f, fz / 14.0f) * 0.7f;
         float baseline = (noise.noise2(wx / 1500.0f, wz / 1500.0f) + 1.0f) * 0.5f * 14.0f; // 0..14 broad swell
-        float landHeight = seaLevel + 4.0f + baseline + hills * lerp(0.45f, 1.45f, roughness);
+        float landHeight = seaLevel + 4.0f + baseline * lerp(1.0f, 0.35f, flat)
+                + hills * lerp(0.45f, 1.45f, roughness) * lerp(1.0f, 0.4f, flat);
 
         // Mountain ranges: ridged noise at several scales, terraced a little so ledges and shoulders form
         float mountains = mountainMask(noise, wx, wz);
@@ -106,7 +116,7 @@ public final class RwgTerrain {
             float shape = r1 * 0.58f + r2 * 0.26f * (0.4f + r1) + r3 * 0.06f * r1;
             float peak = 28.0f + (noise.noise2(wx / 600.0f - 4.0f, wz / 600.0f + 8.0f) * 0.5f + 0.5f) * 40.0f;
             float m = (float) Math.pow(mountains, 1.35);
-            float massif = m * (0.30f + 0.70f * shape) * (peak + 18.0f);
+            float massif = m * (0.30f + 0.70f * shape) * (peak + 18.0f) * (1.0f - 0.8f * flat);
             // Faint terracing of the high parts
             float terrace = massif * 0.35f;
             float step = 5.0f;
