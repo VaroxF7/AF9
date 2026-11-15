@@ -62,3 +62,10 @@ __pycache__/
 noviux/build/
 noviux/.gradle/
 noviux/*.log
+
+# RWG2 build outputs
+rwg2/build/
+rwg2/.gradle/
+rwg2/run/
+rwg2/run-data/
+rwg2/*.log

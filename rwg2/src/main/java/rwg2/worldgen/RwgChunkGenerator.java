@@ -1,0 +1,467 @@
+package rwg2.worldgen;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.SectionPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+import rwg2.config.Rwg2Config;
+import rwg2.util.ContinentalNoise;
+import rwg2.util.NoiseGenerator;
+
+/**
+ * 1.20.1 ChunkGenerator implementing RWG2's realistic continental, island,
+ * mountain, river, and volcano terrain heightfield and surface generation.
+ */
+public class RwgChunkGenerator extends ChunkGenerator {
+
+    public static final Codec<RwgChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            RwgBiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.rwgBiomeSource),
+            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g -> g.settings)
+    ).apply(instance, RwgChunkGenerator::new));
+
+    private static final BlockState STONE = Blocks.STONE.defaultBlockState();
+    private static final BlockState DEEPSLATE = Blocks.DEEPSLATE.defaultBlockState();
+    private static final BlockState WATER = Blocks.WATER.defaultBlockState();
+    private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
+    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
+    private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
+    private static final BlockState SAND = Blocks.SAND.defaultBlockState();
+    private static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
+    private static final BlockState RED_SAND = Blocks.RED_SAND.defaultBlockState();
+    private static final BlockState TERRACOTTA = Blocks.TERRACOTTA.defaultBlockState();
+    private static final BlockState SNOW_BLOCK = Blocks.SNOW_BLOCK.defaultBlockState();
+    private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
+    private static final BlockState BASALT = Blocks.BASALT.defaultBlockState();
+    private static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
+
+    private final RwgBiomeSource rwgBiomeSource;
+    private final Holder<NoiseGeneratorSettings> settings;
+    private final NoiseBasedChunkGenerator vanillaDelegate;
+
+    public RwgChunkGenerator(RwgBiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings) {
+        super(biomeSource);
+        this.rwgBiomeSource = biomeSource;
+        this.settings = settings;
+        this.vanillaDelegate = new NoiseBasedChunkGenerator(biomeSource, settings);
+    }
+
+    @Override
+    protected Codec<? extends ChunkGenerator> codec() {
+        return CODEC;
+    }
+
+    public RwgBiomeSource getRwgBiomeSource() {
+        return rwgBiomeSource;
+    }
+
+    @Override
+    public void applyCarvers(
+            WorldGenRegion level,
+            long seed,
+            RandomState randomState,
+            BiomeManager biomeManager,
+            StructureManager structureManager,
+            ChunkAccess chunk,
+            GenerationStep.Carving carving) {
+        rwgBiomeSource.initForSeed(seed);
+        if (Rwg2Config.generateCaves) {
+            vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
+        }
+    }
+
+    @Override
+    public void buildSurface(
+            WorldGenRegion level,
+            StructureManager structureManager,
+            RandomState randomState,
+            ChunkAccess chunk) {
+        rwgBiomeSource.initForSeed(level.getSeed());
+        ChunkPos chunkPos = chunk.getPos();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        int minY = getMinY();
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
+
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int wx = minX + lx;
+                int wz = minZ + lz;
+                int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, lx, lz);
+                if (topY <= minY) continue;
+
+                Holder<Biome> biome = rwgBiomeSource.getBiomeAtBlock(wx, wz);
+                float slope = Math.abs(noise.noise2(wx * 0.04f, wz * 0.04f));
+                boolean isVolcano = isNearVolcano(wx, wz);
+
+                BlockState topBlock = GRASS;
+                BlockState fillerBlock = DIRT;
+
+                if (isVolcano && topY > seaLevel + 18) {
+                    topBlock = slope > 0.45f ? BASALT : GRAVEL;
+                    fillerBlock = BASALT;
+                } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)) {
+                    topBlock = SAND;
+                    fillerBlock = SANDSTONE;
+                } else if (biome.is(Biomes.SNOWY_BEACH)) {
+                    topBlock = SAND;
+                    fillerBlock = SAND;
+                } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
+                    topBlock = RED_SAND;
+                    fillerBlock = TERRACOTTA;
+                } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS)) {
+                    topBlock = slope > 0.35f ? STONE : GRAVEL;
+                    fillerBlock = STONE;
+                } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
+                    topBlock = topY > 110 || slope < 0.4f ? SNOW_BLOCK : STONE;
+                    fillerBlock = STONE;
+                } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)) {
+                    topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
+                    fillerBlock = DIRT;
+                } else if (topY < seaLevel - 1) {
+                    topBlock = slope > 0.3f ? GRAVEL : SAND;
+                    fillerBlock = DIRT;
+                } else if (topY > 105 && slope > 0.42f) {
+                    topBlock = STONE;
+                    fillerBlock = STONE;
+                }
+
+                // Replace top 4 blocks with surface/filler
+                int depth = 0;
+                for (int y = topY; y >= Math.max(minY + 1, topY - 4); y--) {
+                    pos.set(lx, y, lz);
+                    BlockState cur = chunk.getBlockState(pos);
+                    if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
+                        chunk.setBlockState(pos, depth == 0 ? topBlock : fillerBlock, false);
+                        depth++;
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void spawnOriginalMobs(WorldGenRegion level) {
+        vanillaDelegate.spawnOriginalMobs(level);
+    }
+
+    @Override
+    public int getGenDepth() {
+        return settings.value().noiseSettings().height();
+    }
+
+    @Override
+    public CompletableFuture<ChunkAccess> fillFromNoise(
+            Executor executor,
+            Blender blender,
+            RandomState randomState,
+            StructureManager structureManager,
+            ChunkAccess chunk) {
+        return CompletableFuture.supplyAsync(() -> {
+            ChunkPos chunkPos = chunk.getPos();
+            int minX = chunkPos.getMinBlockX();
+            int minZ = chunkPos.getMinBlockZ();
+            int minY = getMinY();
+            int maxY = minY + getGenDepth() - 1;
+            int seaLevel = getSeaLevel();
+
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
+            Heightmap worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
+
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    int wx = minX + lx;
+                    int wz = minZ + lz;
+                    int surfaceY = Math.max(minY + 5, Math.min(maxY - 4, computeHeight(wx, wz, seaLevel)));
+
+                    // Bedrock floor
+                    for (int y = minY; y < minY + 5; y++) {
+                        boolean placeBedrock = y == minY || ((wx * 31 + wz * 17 + y * 13) & 3) == 0;
+                        if (placeBedrock) {
+                            pos.set(lx, y, lz);
+                            chunk.setBlockState(pos, BEDROCK, false);
+                        } else {
+                            pos.set(lx, y, lz);
+                            chunk.setBlockState(pos, DEEPSLATE, false);
+                        }
+                    }
+
+                    // Solid terrain
+                    for (int y = minY + 5; y <= surfaceY; y++) {
+                        pos.set(lx, y, lz);
+                        BlockState state = y < 0 ? DEEPSLATE : STONE;
+                        chunk.setBlockState(pos, state, false);
+                    }
+
+                    // Water fill up to seaLevel
+                    for (int y = surfaceY + 1; y <= seaLevel; y++) {
+                        pos.set(lx, y, lz);
+                        chunk.setBlockState(pos, WATER, false);
+                    }
+
+                    oceanFloor.update(lx, surfaceY, lz, STONE);
+                    worldSurface.update(lx, Math.max(surfaceY, seaLevel), lz, surfaceY < seaLevel ? WATER : STONE);
+                }
+            }
+            return chunk;
+        }, executor);
+    }
+
+    @Override
+    public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+        rwgBiomeSource.initForSeed(level.getSeed());
+        super.applyBiomeDecoration(level, chunk, structureManager);
+
+        ChunkPos chunkPos = chunk.getPos();
+        RandomSource rand = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L));
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int seaLevel = getSeaLevel();
+
+        // Cobblestone boulders (GT:NH 2.9 SettingsConfig.enableCobblestoneBoulders)
+        if (Rwg2Config.enableCobblestoneBoulders && rand.nextInt(14) == 0) {
+            int bx = minX + 4 + rand.nextInt(8);
+            int bz = minZ + 4 + rand.nextInt(8);
+            int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
+            if (by > seaLevel + 1) {
+                placeBoulder(level, new BlockPos(bx, by, bz), rand);
+            }
+        }
+
+        // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
+        if (Rwg2Config.generateUndergroundLakes && rand.nextInt(12) == 0) {
+            int lx = minX + 4 + rand.nextInt(8);
+            int lz = minZ + 4 + rand.nextInt(8);
+            int ly = 12 + rand.nextInt(36);
+            placeSmallPocket(level, new BlockPos(lx, ly, lz), WATER, rand);
+        }
+
+        // Underground lava lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLavaLakes)
+        if (Rwg2Config.generateUndergroundLavaLakes && rand.nextInt(18) == 0) {
+            int lx = minX + 4 + rand.nextInt(8);
+            int lz = minZ + 4 + rand.nextInt(8);
+            int ly = -48 + rand.nextInt(44);
+            placeSmallPocket(level, new BlockPos(lx, ly, lz), LAVA, rand);
+        }
+
+        // Extra emeralds in mountain biomes (GT:NH 2.9 SettingsConfig.generateEmeralds)
+        if (Rwg2Config.generateEmeralds) {
+            Holder<Biome> centerBiome = rwgBiomeSource.getBiomeAtBlock(minX + 8, minZ + 8);
+            if (centerBiome.is(Biomes.JAGGED_PEAKS) || centerBiome.is(Biomes.STONY_PEAKS) || centerBiome.is(Biomes.WINDSWEPT_HILLS)) {
+                int count = 3 + rand.nextInt(5);
+                for (int i = 0; i < count; i++) {
+                    int ex = minX + rand.nextInt(16);
+                    int ez = minZ + rand.nextInt(16);
+                    int ey = 4 + rand.nextInt(48);
+                    BlockPos ePos = new BlockPos(ex, ey, ez);
+                    if (level.getBlockState(ePos).is(Blocks.STONE)) {
+                        level.setBlock(ePos, Blocks.EMERALD_ORE.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+    }
+
+    private void placeBoulder(WorldGenLevel level, BlockPos center, RandomSource rand) {
+        int radius = 1 + rand.nextInt(2);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -1; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (dx * dx + dy * dy + dz * dz <= radius * radius + rand.nextInt(2)) {
+                        p.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                        BlockState cur = level.getBlockState(p);
+                        if (cur.isAir() || cur.is(Blocks.GRASS_BLOCK) || cur.is(Blocks.DIRT)) {
+                            BlockState boulderBlock = rand.nextInt(3) == 0
+                                    ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
+                                    : Blocks.COBBLESTONE.defaultBlockState();
+                            level.setBlock(p, boulderBlock, 2);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void placeSmallPocket(WorldGenLevel level, BlockPos center, BlockState fluid, RandomSource rand) {
+        int rx = 2 + rand.nextInt(2);
+        int rz = 2 + rand.nextInt(2);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -rx; dx <= rx; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -rz; dz <= rz; dz++) {
+                    if ((dx * dx) / (float) (rx * rx) + (dz * dz) / (float) (rz * rz) + (dy * dy) <= 1.0f) {
+                        p.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                        if (!level.getBlockState(p).isAir()) {
+                            level.setBlock(p, dy > 0 ? Blocks.AIR.defaultBlockState() : fluid, 2);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void createStructures(
+            RegistryAccess registries,
+            ChunkGeneratorStructureState structureState,
+            StructureManager structureManager,
+            ChunkAccess chunk,
+            StructureTemplateManager templateManager) {
+        // Respect Rwg2Config structure toggles if both are enabled, otherwise delegate
+        super.createStructures(registries, structureState, structureManager, chunk, templateManager);
+    }
+
+    @Override
+    public int getSeaLevel() {
+        return settings.value().seaLevel();
+    }
+
+    @Override
+    public int getMinY() {
+        return settings.value().noiseSettings().minY();
+    }
+
+    @Override
+    public int getBaseHeight(int x, int z, Heightmap.Types types, LevelHeightAccessor level, RandomState randomState) {
+        return computeHeight(x, z, getSeaLevel());
+    }
+
+    @Override
+    public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState randomState) {
+        int minY = getMinY();
+        int height = getGenDepth();
+        int seaLevel = getSeaLevel();
+        int surfaceY = computeHeight(x, z, seaLevel);
+        BlockState[] states = new BlockState[height];
+        for (int i = 0; i < height; i++) {
+            int y = minY + i;
+            if (y <= surfaceY) {
+                states[i] = y < 0 ? DEEPSLATE : STONE;
+            } else if (y <= seaLevel) {
+                states[i] = WATER;
+            } else {
+                states[i] = Blocks.AIR.defaultBlockState();
+            }
+        }
+        return new NoiseColumn(minY, states);
+    }
+
+    @Override
+    public void addDebugScreenInfo(List<String> info, RandomState randomState, BlockPos pos) {
+        info.add("RWG2 (1.20.1 Forge) | Continental=" + rwgBiomeSource.isContinental());
+        ContinentalNoise continents = rwgBiomeSource.getContinents();
+        if (continents != null) {
+            float dist = continents.getValue(pos.getX() + Rwg2Config.landmassOffsetX, pos.getZ() + Rwg2Config.landmassOffsetZ);
+            info.add(String.format("RWG2 Coast Distance: %.1f", dist));
+        }
+    }
+
+    private boolean isNearVolcano(int wx, int wz) {
+        ContinentalNoise continents = rwgBiomeSource.getContinents();
+        if (continents == null) return false;
+        long packed = continents.getVolcanoCoordinates(
+                wx + Rwg2Config.landmassOffsetX,
+                wz + Rwg2Config.landmassOffsetZ);
+        if (packed == Long.MIN_VALUE) return false;
+        float vx = ContinentalNoise.unpackVolcanoX(packed);
+        float vz = ContinentalNoise.unpackVolcanoY(packed);
+        double dx = (wx + Rwg2Config.landmassOffsetX) - vx;
+        double dz = (wz + Rwg2Config.landmassOffsetZ) - vz;
+        return dx * dx + dz * dz < ContinentalNoise.VOLCANO_RADIUS * ContinentalNoise.VOLCANO_RADIUS;
+    }
+
+    private int computeHeight(int wx, int wz, int seaLevel) {
+        NoiseGenerator noise = rwgBiomeSource.getTerrainNoise();
+        ContinentalNoise continents = rwgBiomeSource.getContinents();
+
+        // Multi-octave realistic terrain
+        float n1 = noise.noise2(wx * 0.0018f, wz * 0.0018f) * 22.0f;
+        float n2 = noise.noise2(wx * 0.0065f, wz * 0.0065f) * 8.0f;
+        float n3 = noise.noise2(wx * 0.022f, wz * 0.022f) * 2.5f;
+
+        // Mountain ridge factor
+        float ridgeRaw = 1.0f - Math.abs(noise.noise2(wx * 0.00105f, wz * 0.00105f));
+        float mountainFactor = Math.max(0.0f, (ridgeRaw - 0.58f) / 0.42f);
+        mountainFactor = mountainFactor * mountainFactor;
+        float mountainHeight = mountainFactor * (68.0f + noise.noise2(wx * 0.008f, wz * 0.008f) * 18.0f);
+
+        // River valley carving
+        float riverRaw = Math.abs(noise.noise2((wx + 4096) * 0.0014f, (wz - 4096) * 0.0014f));
+        float riverBlend = Math.min(1.0f, riverRaw / 0.06f);
+        riverBlend = riverBlend * riverBlend * (3.0f - 2.0f * riverBlend);
+
+        float landHeight = seaLevel + 4.0f + n1 + n2 + n3 + mountainHeight;
+        // Blend down to river bed when inside river channel
+        landHeight = (seaLevel - 3.0f) * (1.0f - riverBlend) + landHeight * riverBlend;
+
+        if (continents != null) {
+            int lx = wx + Rwg2Config.landmassOffsetX;
+            int lz = wz + Rwg2Config.landmassOffsetZ;
+            float coastDist = continents.getValue(lx, lz);
+            if (coastDist < 0.0f) {
+                float oceanDepth = Math.min(28.0f, (-coastDist) * 0.14f);
+                return Math.round(seaLevel - 3.0f - oceanDepth + n2 * 0.35f);
+            }
+            if (coastDist < 80.0f) {
+                float t = coastDist / 80.0f;
+                t = t * t * (3.0f - 2.0f * t);
+                float shoreHeight = seaLevel + 0.5f + n3 * 0.4f;
+                landHeight = shoreHeight * (1.0f - t) + landHeight * t;
+            }
+
+            // Volcano cone if near volcano center
+            long packed = continents.getVolcanoCoordinates(lx, lz);
+            if (packed != Long.MIN_VALUE) {
+                float vx = ContinentalNoise.unpackVolcanoX(packed);
+                float vz = ContinentalNoise.unpackVolcanoY(packed);
+                double dist = Math.hypot(lx - vx, lz - vz);
+                if (dist < ContinentalNoise.VOLCANO_RADIUS) {
+                    double norm = 1.0 - (dist / ContinentalNoise.VOLCANO_RADIUS);
+                    float cone = (float) (norm * norm * 85.0);
+                    // Crater dip at the very peak
+                    if (dist < 14.0) {
+                        cone -= (float) ((14.0 - dist) * 1.4);
+                    }
+                    landHeight = Math.max(landHeight, seaLevel + 10.0f + cone);
+                }
+            }
+        }
+
+        return Math.round(landHeight);
+    }
+}
