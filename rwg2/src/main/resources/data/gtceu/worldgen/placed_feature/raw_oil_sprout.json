@@ -1,0 +1,9 @@
+{
+  "feature": "gtceu:raw_oil_sprout",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 2147483647
+    }
+  ]
+}
