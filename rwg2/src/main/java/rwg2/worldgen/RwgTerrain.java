@@ -121,6 +121,21 @@ public final class RwgTerrain {
         return riverBlockDistance(n, wx, wz) < riverHalfWidth(n, wx, wz) ? 1.0f : 0.0f;
     }
 
+    /**
+     * Mountain cave river: the surface river's centreline continued through a mountain range. Returns the normalised
+     * distance from the centreline (below 1 inside the tunnel, widened where {@link #caveChamber} opens a chamber).
+     */
+    public static float mountainRiverDistance(NoiseGenerator n, int wx, int wz) {
+        float width = riverHalfWidth(n, wx, wz) * 1.05f;
+        float wm = 1.0f + caveChamber(n, wx, wz) * 1.0f;
+        return riverBlockDistance(n, wx, wz) / (width * wm);
+    }
+
+    /** 0..1: how much the mountain river cave opens into a chamber here (wider, taller, lower-roofed pillars). */
+    public static float caveChamber(NoiseGenerator n, int wx, int wz) {
+        return smooth(0.15f, 0.75f, n.noise2(wx / 64.0f + 211.0f, wz / 64.0f - 389.0f) * 0.5f + 0.5f);
+    }
+
     /** Underground river field: <1 inside a channel (value = normalised distance from the centreline). */
     public static float undergroundRiverDistance(NoiseGenerator n, int wx, int wz) {
         float rx = warpX(n, wx, wz, 0.0034f, 140.0f);

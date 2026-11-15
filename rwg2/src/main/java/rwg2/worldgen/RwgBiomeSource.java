@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -25,6 +26,7 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraftforge.server.ServerLifecycleHooks;
+import org.slf4j.Logger;
 
 import rwg2.config.Rwg2Config;
 import rwg2.util.CellNoise;
@@ -44,6 +46,7 @@ public class RwgBiomeSource extends BiomeSource {
             Codec.BOOL.optionalFieldOf("continental", true).forGetter(s -> s.continental)
     ).apply(instance, RwgBiomeSource::new));
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final float SHALLOW_OCEAN_WIDTH = 300f;
 
     private final HolderGetter<Biome> biomeRegistry;
@@ -120,6 +123,11 @@ public class RwgBiomeSource extends BiomeSource {
     private final List<Holder<Biome>> hotWetBoth;
     private final List<Holder<Biome>> savannaBoth;
     private final List<Holder<Biome>> aridBoth;
+
+    private final Holder<Biome> lushCaves;
+    private final Holder<Biome> dripstoneCaves;
+    private final Holder<Biome> deepDark;
+    private final List<Holder<Biome>> terraCaves;
 
     private final List<Holder<Biome>> allBiomes;
 
@@ -230,6 +238,13 @@ public class RwgBiomeSource extends BiomeSource {
         List<Holder<Biome>> aridList = new ArrayList<>(concat(bopAridBiomes, terraArid));
         List<Holder<Biome>> volcanicList = new ArrayList<>(terraVolcanic);
 
+        this.lushCaves = get(Biomes.LUSH_CAVES);
+        this.dripstoneCaves = get(Biomes.DRIPSTONE_CAVES);
+        this.deepDark = get(Biomes.DEEP_DARK);
+        this.terraCaves = collectMod("terralith", "cave/andesite_caves", "cave/diorite_caves", "cave/granite_caves",
+                "cave/tuff_caves", "cave/desert_caves", "cave/fungal_caves", "cave/ice_caves", "cave/crystal_caves",
+                "cave/thermal_caves", "cave/underground_jungle", "cave/infested_caves", "cave/frostfire_caves");
+
         Set<Holder<Biome>> unique = new LinkedHashSet<>(List.of(
                 ocean, deepOcean, frozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
                 snowyPlains, iceSpikes, snowyTaiga, taiga, oldGrowthPineTaiga,
@@ -251,6 +266,10 @@ public class RwgBiomeSource extends BiomeSource {
         unique.addAll(savannaList);
         unique.addAll(aridList);
         unique.addAll(volcanicList);
+        unique.add(lushCaves);
+        unique.add(dripstoneCaves);
+        unique.add(deepDark);
+        unique.addAll(terraCaves);
 
         // Auto-discover any other overworld surface biomes from installed terrain/biome mods
         // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks).
@@ -328,6 +347,73 @@ public class RwgBiomeSource extends BiomeSource {
         this.savannaBoth = List.copyOf(savannaList);
         this.aridBoth = List.copyOf(aridList);
         this.allBiomes = List.copyOf(unique);
+        LOGGER.info("RWG2 biome source built on thread '{}': {}", Thread.currentThread().getName(), describe());
+    }
+
+    /**
+     * A short digest of everything the biome and height placement depends on besides the seed: which biomes each climate pool holds and in which order,
+     * and the settings that steer the placement. Two biome sources with the same digest place the same biome and the same flatness at every block.
+     * The real world and Noviux SeedGen log it when they build their source; if the two differ, the far LODs cannot match.
+     */
+    public String fingerprint() {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(poolText().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return String.format("%08x", crc.getValue());
+    }
+
+    private String poolText() {
+        StringBuilder sb = new StringBuilder();
+        appendPool(sb, "snow", snowBoth);
+        appendPool(sb, "cold", coldBoth);
+        appendPool(sb, "mountain", mountainBoth);
+        appendPool(sb, "temperate", temperateBoth);
+        appendPool(sb, "swamp", swampBoth);
+        appendPool(sb, "hotwet", hotWetBoth);
+        appendPool(sb, "savanna", savannaBoth);
+        appendPool(sb, "arid", aridBoth);
+        appendPool(sb, "bopSnow", bopSnowBiomes);
+        appendPool(sb, "bopCold", bopColdBiomes);
+        appendPool(sb, "bopMountain", bopMountainBiomes);
+        appendPool(sb, "bopTemperate", bopTemperateBiomes);
+        appendPool(sb, "bopSwamp", bopSwampBiomes);
+        appendPool(sb, "bopHotWet", bopHotWetBiomes);
+        appendPool(sb, "bopSavanna", bopSavannaBiomes);
+        appendPool(sb, "bopArid", bopAridBiomes);
+        appendPool(sb, "terraSnow", terraSnow);
+        appendPool(sb, "terraCold", terraCold);
+        appendPool(sb, "terraMountain", terraMountain);
+        appendPool(sb, "terraTemperate", terraTemperate);
+        appendPool(sb, "terraSwamp", terraSwamp);
+        appendPool(sb, "terraHotWet", terraHotWet);
+        appendPool(sb, "terraSavanna", terraSavanna);
+        appendPool(sb, "terraArid", terraArid);
+        appendPool(sb, "terraVolcanic", terraVolcanic);
+        appendPool(sb, "caves", terraCaves);
+        sb.append("bop=").append(bopVolcano.isPresent()).append(bopVolcanicPlains.isPresent()).append(bopDuneBeach.isPresent()).append(bopGravelBeach.isPresent());
+        sb.append(";continental=").append(continental);
+        sb.append(";useBop=").append(Rwg2Config.enableBiomesOPlentyIntegration).append(";useTerra=").append(Rwg2Config.enableTerralithIntegration);
+        sb.append(";size=").append(Rwg2Config.biomeSizeMultiplier).append(";offsets=").append(Rwg2Config.biomeOffsetX).append(',').append(Rwg2Config.biomeOffsetZ)
+                .append(',').append(Rwg2Config.landmassOffsetX).append(',').append(Rwg2Config.landmassOffsetZ);
+        return sb.toString();
+    }
+
+    private static void appendPool(StringBuilder sb, String name, List<Holder<Biome>> pool) {
+        sb.append(name).append('[');
+        for (Holder<Biome> h : pool) {
+            sb.append(h.unwrapKey().map(k -> k.location().toString()).orElse("?")).append(',');
+        }
+        sb.append("];");
+    }
+
+    /** one line for the log: the digest and how many biomes each pool holds */
+    public String describe() {
+        return "fingerprint " + fingerprint() + ", " + allBiomes.size() + " biomes (snow " + snowBoth.size() + ", cold " + coldBoth.size()
+                + ", mountain " + mountainBoth.size() + ", temperate " + temperateBoth.size() + ", swamp " + swampBoth.size()
+                + ", hot/wet " + hotWetBoth.size() + ", savanna " + savannaBoth.size() + ", arid " + aridBoth.size()
+                + ", terralith " + (terraSnow.size() + terraCold.size() + terraMountain.size() + terraTemperate.size() + terraSwamp.size() + terraHotWet.size()
+                + terraSavanna.size() + terraArid.size() + terraVolcanic.size()) + ", biomesoplenty " + (bopSnowBiomes.size() + bopColdBiomes.size()
+                + bopMountainBiomes.size() + bopTemperateBiomes.size() + bopSwampBiomes.size() + bopHotWetBiomes.size() + bopSavannaBiomes.size()
+                + bopAridBiomes.size()) + ", registry " + availableBiomeKeys.size() + ", continental " + continental + ")";
     }
 
     private Holder<Biome> get(ResourceKey<Biome> key) {
@@ -396,6 +482,7 @@ public class RwgBiomeSource extends BiomeSource {
             this.climateNoise = new PerlinNoise(seed ^ 0xBF58476D1CE4E5B9L);
             this.biomeCell = new CellNoise(seed ^ 0x94D049BB133111EBL, (short) 0);
             this.flatCache.clear();
+            this.surfaceCache.clear();
             this.activeSeed = seed;
         }
     }
@@ -438,7 +525,48 @@ public class RwgBiomeSource extends BiomeSource {
         ensureInitialized();
         int blockX = quartX << 2;
         int blockZ = quartZ << 2;
+        Holder<Biome> cave = caveBiomeAt(blockX, quartY << 2, blockZ);
+        if (cave != null) return cave;
         return getBiomeAtBlock(blockX, blockZ);
+    }
+
+    private static final int CAVE_SEA_LEVEL = 63;
+    private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private int surfaceAt(int blockX, int blockZ) {
+        long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
+        Integer cached = surfaceCache.get(key);
+        if (cached != null) return cached;
+        int h = RwgTerrain.computeHeight(terrainNoise, continents, blockX, blockZ, CAVE_SEA_LEVEL, 0.0f);
+        if (surfaceCache.size() > 300_000) surfaceCache.clear();
+        surfaceCache.put(key, h);
+        return h;
+    }
+
+    /**
+     * Underground biomes (lush caves, dripstone caves, deep dark, Terralith caves) in noise patches well below the
+     * surface, so their features (moss, azalea, dripstone, Immersive Weathering's lush-cave moss and loam) generate.
+     * Returns null when the position is not in a cave biome.
+     */
+    public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
+        if (blockY > 50) return null;
+        ensureInitialized();
+        int surf = surfaceAt(blockX, blockZ);
+        if (surf < CAVE_SEA_LEVEL - 1 || blockY > surf - 16) return null;
+        float n = climateNoise.noise3(blockX / 110.0f + 71.0f, blockY / 52.0f, blockZ / 110.0f - 33.0f);
+        if (blockY < -50) {
+            float d = climateNoise.noise3(blockX / 90.0f - 400.0f, blockY / 30.0f, blockZ / 90.0f + 150.0f);
+            if (d > 0.5f) return deepDark;
+        }
+        if (Rwg2Config.enableTerralithIntegration && !terraCaves.isEmpty()) {
+            float m = climateNoise.noise3(blockX / 120.0f + 900.0f, blockY / 60.0f, blockZ / 120.0f - 600.0f);
+            if (m > 0.52f) {
+                return pickFrom(terraCaves, clamp01((climateNoise.noise3(blockX / 200.0f, 0.5f, blockZ / 200.0f) + 1.0) * 0.5));
+            }
+        }
+        if (n > 0.48f) return lushCaves;
+        if (n < -0.48f) return dripstoneCaves;
+        return null;
     }
 
     public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {

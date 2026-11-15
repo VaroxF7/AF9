@@ -4,7 +4,6 @@ import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.sample.ColumnSampler;
 import me.cortex.voxy.seedgen.sample.SampleQuality;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BiomeTags;
@@ -16,10 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import rwg2.util.ContinentalNoise;
 import rwg2.util.NoiseGenerator;
 import rwg2.worldgen.RwgBiomeSource;
-import rwg2.worldgen.RwgTerrain;
+import rwg2.worldgen.RwgColumns;
 
 /**
  * SeedGen terrain for worlds made by rwg2 (our Realistic World Gen 2 port): the height, biome, surface and water of every column are computed by calling
@@ -27,26 +25,12 @@ import rwg2.worldgen.RwgTerrain;
  * Only loaded when the rwg2 mod is present (it is a compile time dependency only). Draws terrain, trees, foliage, and structures across LODs.
  */
 public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
-    private static final BlockState STONE = Blocks.STONE.defaultBlockState();
-    private static final BlockState DEEPSLATE = Blocks.DEEPSLATE.defaultBlockState();
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
-    private static final BlockState BEDROCK = Blocks.BEDROCK.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
     private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
-    private static final BlockState SAND = Blocks.SAND.defaultBlockState();
-    private static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
-    private static final BlockState RED_SAND = Blocks.RED_SAND.defaultBlockState();
-    private static final BlockState TERRACOTTA = Blocks.TERRACOTTA.defaultBlockState();
     private static final BlockState SNOW_BLOCK = Blocks.SNOW_BLOCK.defaultBlockState();
-    private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
-    private static final BlockState BASALT = Blocks.BASALT.defaultBlockState();
     private static final BlockState COARSE_DIRT = Blocks.COARSE_DIRT.defaultBlockState();
-    private static final BlockState[] CANYON_BANDS = {
-            Blocks.WHITE_TERRACOTTA.defaultBlockState(), Blocks.ORANGE_TERRACOTTA.defaultBlockState(),
-            Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState(), Blocks.RED_TERRACOTTA.defaultBlockState(),
-            Blocks.ORANGE_TERRACOTTA.defaultBlockState(), Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState()
-    };
 
     private final long seed;
     private final RwgBiomeSource biomes;
@@ -58,6 +42,7 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
     private final StructureCover.Sites structureSites = new StructureCover.Sites();
     private final ThreadLocal<StructureCover> structureCovers;
     private final ThreadLocal<int[]> structureBases = ThreadLocal.withInitial(() -> new int[1]);
+    private final ThreadLocal<int[]> slopes = ThreadLocal.withInitial(() -> new int[1]);
 
     private Rwg2Terrain(long seed, RwgBiomeSource biomes, int minY, int height, int seaLevel, ModStructures.World modStructures) {
         this.seed = seed;
@@ -71,14 +56,24 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
         this.structureCovers = ThreadLocal.withInitial(() -> new StructureCover(this, seed, minY, seaLevel, this.structureSites, modStructures));
     }
 
-    /** @param continental the biome source's own flag from level.dat (default true) */
-    public static Rwg2Terrain create(long seed, boolean continental, RegistryAccess access, Holder<NoiseGeneratorSettings> settings, int minY, int height, int seaLevel, WorldBasis basis) {
-        HolderLookup.RegistryLookup<Biome> lookup = access.lookupOrThrow(Registries.BIOME);
-        RwgBiomeSource source = new RwgBiomeSource(lookup, continental);
+    /**
+     * @param continental the biome source's own flag from level.dat (default true)
+     * @param worldAccess the registries the client got from the server it plays on: its biome registry is the server's own (every biome the world has, whatever
+     *                    mods or data packs added it), so the biome source built on it picks the same biome from the same pools in the same order as the real generator
+     * @param dataAccess  the client's own copy of the worldgen data (ClientWorldgen); the server does not send biome features, which the tree and structure
+     *                    definitions are read from
+     */
+    public static Rwg2Terrain create(long seed, boolean continental, RegistryAccess worldAccess, RegistryAccess dataAccess, Holder<NoiseGeneratorSettings> settings, int minY, int height, int seaLevel, WorldBasis basis) {
+        RwgBiomeSource source = new RwgBiomeSource(worldAccess.lookupOrThrow(Registries.BIOME), continental);
         source.initForSeed(seed);
-        //trees: SeedGen reads every biome's own tree definitions (BiomeTrees) and places them like the other SeedGen terrains; a plain noise generator over rwg2's biome source stands in for the ChunkGenerator it asks about (no level, nothing server side)
-        ChunkGenerator standIn = new NoiseBasedChunkGenerator(source, settings);
-        BiomeTrees.read(access, source.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
+        //trees: SeedGen reads every biome's own tree definitions (BiomeTrees) and places them like the other SeedGen terrains; a plain noise generator stands in for the ChunkGenerator it asks about (no level, nothing server side)
+        RwgBiomeSource dataSource = new RwgBiomeSource(dataAccess.lookupOrThrow(Registries.BIOME), continental);
+        dataSource.initForSeed(seed);
+        if (!dataSource.fingerprint().equals(source.fingerprint())) {
+            VoxySeedGen.LOGGER.warn("Voxy SeedGen: the client's own worldgen data and the world's biome registry give different rwg2 biome pools ({} against {}); the world's is used for placing biomes", dataSource.describe(), source.describe());
+        }
+        ChunkGenerator standIn = new NoiseBasedChunkGenerator(dataSource, settings);
+        BiomeTrees.read(dataAccess, dataSource.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
         ModStructures.World modStructures = null;
         if (basis != null) {
             try {
@@ -87,19 +82,36 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
                 VoxySeedGen.LOGGER.warn("Voxy SeedGen: could not read modded structures for rwg2 ({})", t.toString());
             }
         }
-        VoxySeedGen.LOGGER.info("Voxy SeedGen: rwg2 terrain from seed {} (continental {}, y {}..{}, sea level {})", seed, continental, minY, minY + height, seaLevel);
+        VoxySeedGen.LOGGER.info("Voxy SeedGen: rwg2 terrain from seed {} (continental {}, y {}..{}, sea level {}), biome pools: {}", seed, continental, minY, minY + height, seaLevel, source.describe());
         return new Rwg2Terrain(seed, source, minY, height, seaLevel, modStructures);
     }
 
     @Override
     public int surfaceHeight(int x, int z, SampleQuality quality, int stride) {
-        return this.rawHeight(this.biomes.getTerrainNoise(), this.biomes.getContinents(), x, z);
+        return this.rawHeight(x, z);
     }
 
     @Override
     public Holder<Biome> biome(int x, int y, int z) {
         return this.biomes.getBiomeAtBlock(x, z);
     }
+
+    /**
+     * The ground this column has in a real rwg2 chunk right after generation (terrain, sea and surface rules, no trees or features), index {@code y - minY};
+     * what {@code /voxy seedgen verify} compares with the real chunks.
+     *
+     * @return the solid surface height
+     */
+    public int ground(int wx, int wz, BlockState[] states) {
+        return RwgColumns.buildColumn(this.biomes, null, wx, wz, this.minY, this.maxY - this.minY, this.seaLevel, states, null);
+    }
+
+    /** the digest of the biome pools this terrain places biomes with, to be compared with the one the real world logs ({@code RwgBiomeSource#fingerprint}) */
+    public String biomeFingerprint() { return this.biomes.fingerprint(); }
+
+    public String biomeDescription() { return this.biomes.describe(); }
+
+    public int seaLevel() { return this.seaLevel; }
 
     public long seed() { return this.seed; }
     public int minY() { return this.minY; }
@@ -161,38 +173,8 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
     private static final TreeCover.Rule FALLBACK_JUNGLE = TreeCover.Rule.single(4.5, TreeSpecies.MEGA_JUNGLE);
     private static final TreeCover.Rule FALLBACK_PLAINS = TreeCover.Rule.single(0.25, TreeSpecies.OAK);
 
-    private int rawHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz) {
-        return RwgTerrain.computeHeight(
-                noise,
-                continents,
-                wx,
-                wz,
-                this.seaLevel,
-                this.biomes.flatness(wx, wz),
-                this.biomes.getClimateTemp(wx, wz),
-                this.biomes.getClimateRain(wx, wz)
-        );
-    }
-
-    private boolean isNearVolcano(ContinentalNoise continents, int wx, int wz) {
-        if (continents == null) return false;
-        long packed = continents.getVolcanoCoordinates(wx + rwg2.config.Rwg2Config.landmassOffsetX, wz + rwg2.config.Rwg2Config.landmassOffsetZ);
-        if (packed == Long.MIN_VALUE) return false;
-        float vx = ContinentalNoise.unpackVolcanoX(packed);
-        float vz = ContinentalNoise.unpackVolcanoY(packed);
-        double dx = (wx + rwg2.config.Rwg2Config.landmassOffsetX) - vx;
-        double dz = (wz + rwg2.config.Rwg2Config.landmassOffsetZ) - vz;
-        return dx * dx + dz * dz < ContinentalNoise.VOLCANO_RADIUS * ContinentalNoise.VOLCANO_RADIUS;
-    }
-
-    private static boolean isBadlandsBiome(Holder<Biome> biome) {
-        return biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS) || biome.is(Biomes.WOODED_BADLANDS);
-    }
-
-    private static BlockState canyonBand(NoiseGenerator noise, int y) {
-        float n = 3.0f + noise.noise1(y / 5.0f) * 8.0f;
-        n = n < 0.0f ? 0.0f : n > 5.9f ? 5.9f : n;
-        return CANYON_BANDS[(int) n];
+    private int rawHeight(int wx, int wz) {
+        return RwgColumns.rawHeight(this.biomes, wx, wz, this.seaLevel);
     }
 
     private static int skyLightUnderWater(int depth) {
@@ -203,152 +185,18 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
     private ThreadLocal<BlockState[]> scratch;
 
     private void build(ColumnSpans column, int wx, int wz, int stride, TerrainSettings settings, StructureCover structures, int[] structureBase) {
-        ContinentalNoise continents = this.biomes.getContinents();
         NoiseGenerator noise = this.biomes.getTerrainNoise();
         int sea = this.seaLevel;
         int minY = this.minY;
-        int maxYInclusive = this.maxY - 1;
         Holder<Biome> biome = this.biomes.getBiomeAtBlock(wx, wz);
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
 
-        int surfaceY = Math.max(minY + 5, Math.min(maxYInclusive - 4, this.rawHeight(noise, continents, wx, wz)));
+        // the ground: rwg2's own column build (terrain, sea, surface rules) is called, not copied, so the LODs get exactly what the real chunks get
         int height = this.maxY - minY;
         BlockState[] states = this.scratch.get();
-        for (int i = 0; i < height; i++) states[i] = AIR;
-
-        // bedrock floor, stone, water (rwg2 fillFromNoise)
-        for (int y = minY; y < minY + 5; y++) {
-            boolean bedrock = y == minY || ((wx * 31 + wz * 17 + y * 13) & 3) == 0;
-            states[y - minY] = bedrock ? BEDROCK : DEEPSLATE;
-        }
-        for (int y = minY + 5; y <= surfaceY; y++) states[y - minY] = y < 0 ? DEEPSLATE : STONE;
-        for (int y = surfaceY + 1; y <= sea; y++) states[y - minY] = WATER;
-
-        // surface (rwg2 buildSurface): topY is the first free y above the world surface
-        int topY = Math.max(surfaceY, sea) + 1;
-        int selfH = topY - 1;
-        int hL = (wx & 15) > 0 ? Math.max(this.rawHeight(noise, continents, wx - 1, wz), sea) : this.rawHeight(noise, continents, wx - 1, wz);
-        int hR = (wx & 15) < 15 ? Math.max(this.rawHeight(noise, continents, wx + 1, wz), sea) : this.rawHeight(noise, continents, wx + 1, wz);
-        int hD = (wz & 15) > 0 ? Math.max(this.rawHeight(noise, continents, wx, wz - 1), sea) : this.rawHeight(noise, continents, wx, wz - 1);
-        int hU = (wz & 15) < 15 ? Math.max(this.rawHeight(noise, continents, wx, wz + 1), sea) : this.rawHeight(noise, continents, wx, wz + 1);
-        int maxDiff = Math.max(Math.max(Math.abs(selfH - hL), Math.abs(selfH - hR)), Math.max(Math.abs(selfH - hD), Math.abs(selfH - hU)));
-        float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
-        boolean isVolcano = this.isNearVolcano(continents, wx, wz) || biomeId.equals("biomesoplenty:volcano");
-
-        float canyonVal = RwgTerrain.canyonMask(noise, wx, wz);
-        if (!isVolcano && topY >= sea - 1 && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
-            this.paintCanyon(states, noise, wx, wz, topY, maxDiff, sea, minY);
-        } else {
-            BlockState topBlock = GRASS;
-            BlockState fillerBlock = DIRT;
-            if (isVolcano && topY > sea + 18) {
-                topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                fillerBlock = BASALT;
-            } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
-                topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                fillerBlock = BASALT;
-            } else if (biomeId.startsWith("terralith:")) {
-                String p = biomeId.substring("terralith:".length());
-                if (p.equals("gravel_desert") || p.equals("gravel_beach")) {
-                    topBlock = GRAVEL;
-                    fillerBlock = GRAVEL;
-                } else if (p.contains("desert") || p.contains("sands") || p.contains("oasis") || p.equals("sandstone_valley")) {
-                    topBlock = SAND;
-                    fillerBlock = SANDSTONE;
-                } else if (p.contains("mesa") || p.contains("bryce") || p.contains("badlands")) {
-                    topBlock = p.startsWith("white") ? SAND : RED_SAND;
-                    fillerBlock = TERRACOTTA;
-                } else if (p.equals("yellowstone") || p.contains("volcanic") || p.equals("basalt_cliffs")) {
-                    topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                    fillerBlock = BASALT;
-                } else if (p.contains("glacial") || p.contains("frozen") || p.equals("snowy_shield") || p.equals("ice_marsh")) {
-                    topBlock = topY >= sea ? SNOW_BLOCK : GRAVEL;
-                    fillerBlock = DIRT;
-                } else if (p.contains("cliffs") || p.contains("spires") || p.contains("peaks")) {
-                    topBlock = maxDiff >= 2 ? STONE : GRAVEL;
-                    fillerBlock = STONE;
-                } else if (p.contains("ashen") || p.equals("fractured_savanna")) {
-                    topBlock = COARSE_DIRT;
-                    fillerBlock = DIRT;
-                }
-            } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH) || biomeId.equals("biomesoplenty:dune_beach") || biomeId.equals("biomesoplenty:lush_desert")) {
-                topBlock = SAND;
-                fillerBlock = SANDSTONE;
-            } else if (biome.is(Biomes.SNOWY_BEACH) || biomeId.equals("biomesoplenty:cold_desert")) {
-                topBlock = topY > sea + 4 && maxDiff < 2 ? SNOW_BLOCK : SAND;
-                fillerBlock = SAND;
-            } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
-                topBlock = RED_SAND;
-                fillerBlock = TERRACOTTA;
-            } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS) || biomeId.equals("biomesoplenty:gravel_beach") || biomeId.equals("biomesoplenty:crag")) {
-                topBlock = maxDiff >= 2 || topY > sea + 12 ? STONE : GRAVEL;
-                fillerBlock = STONE;
-            } else if (biomeId.equals("biomesoplenty:wasteland") || biomeId.equals("biomesoplenty:wasteland_steppe")) {
-                topBlock = maxDiff >= 2 ? GRAVEL : COARSE_DIRT;
-                fillerBlock = DIRT;
-            } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
-                topBlock = topY > 110 || maxDiff < 2 ? SNOW_BLOCK : STONE;
-                fillerBlock = STONE;
-            } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA) || biomeId.startsWith("biomesoplenty:snowy_") || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
-                topBlock = topY >= sea ? SNOW_BLOCK : GRAVEL;
-                fillerBlock = DIRT;
-            } else if (topY < sea - 1) {
-                topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
-                fillerBlock = DIRT;
-            } else if (topY > sea + 85 + detailNoise * 10.0f && maxDiff <= 2) {
-                topBlock = SNOW_BLOCK;
-                fillerBlock = STONE;
-            } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
-                float strata = noise.noise2(wx * 0.055f, wz * 0.055f + topY * 0.14f);
-                if (maxDiff == 2 && topY < 130 && detailNoise < -0.15f) {
-                    topBlock = GRAVEL;
-                } else if (strata > 0.30f) {
-                    topBlock = Blocks.ANDESITE.defaultBlockState();
-                } else if (strata < -0.35f) {
-                    topBlock = topY > 140 ? DEEPSLATE : Blocks.TUFF.defaultBlockState();
-                } else {
-                    topBlock = STONE;
-                }
-                fillerBlock = STONE;
-            } else if (!biomeId.startsWith("minecraft:") && !biomeId.startsWith("terralith:") && !biomeId.startsWith("biomesoplenty:")) {
-                String path = biomeId.contains(":") ? biomeId.substring(biomeId.indexOf(':') + 1) : biomeId;
-                float baseTemp = biome.value().getBaseTemperature();
-                if (biome.is(BiomeTags.IS_BADLANDS) || path.contains("badlands") || path.contains("mesa") || path.contains("canyon")) {
-                    topBlock = RED_SAND;
-                    fillerBlock = TERRACOTTA;
-                } else if (biome.is(BiomeTags.IS_BEACH) || path.contains("desert") || path.contains("dunes")
-                        || path.contains("sands") || path.contains("oasis")
-                        || (baseTemp >= 1.5f && !biome.is(BiomeTags.IS_SAVANNA) && !biome.is(BiomeTags.IS_JUNGLE))) {
-                    topBlock = SAND;
-                    fillerBlock = SANDSTONE;
-                } else if (path.contains("volcan") || path.contains("basalt") || path.contains("caldera")) {
-                    topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
-                    fillerBlock = BASALT;
-                } else if (path.contains("ashen") || path.contains("wasteland")) {
-                    topBlock = maxDiff >= 2 ? GRAVEL : COARSE_DIRT;
-                    fillerBlock = DIRT;
-                } else if (baseTemp < 0.15f || path.contains("snow") || path.contains("frozen") || path.contains("glacial")
-                        || path.contains("ice") || path.contains("tundra") || path.contains("wintry")) {
-                    topBlock = topY >= sea ? SNOW_BLOCK : GRAVEL;
-                    fillerBlock = DIRT;
-                } else if ((biome.is(BiomeTags.IS_MOUNTAIN) || path.contains("crag") || path.contains("cliffs")
-                        || path.contains("peaks") || path.contains("spires")) && maxDiff >= 2) {
-                    topBlock = STONE;
-                    fillerBlock = STONE;
-                }
-            }
-
-            int depth = 0;
-            for (int y = topY; y >= Math.max(minY + 1, topY - 4); y--) {
-                int idx = y - minY;
-                if (idx < 0 || idx >= height) continue;
-                BlockState cur = states[idx];
-                if (cur == STONE || cur == DEEPSLATE) {
-                    states[idx] = depth == 0 ? topBlock : fillerBlock;
-                    depth++;
-                }
-            }
-        }
+        int[] slope = this.slopes.get();
+        int surfaceY = RwgColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope);
+        int maxDiff = slope[0];
 
         // spans, merged by ColumnSpans when neighbours are equal; lights as in the other column builders
         int waterTopRel = sea - minY + 1;
@@ -526,25 +374,6 @@ public final class Rwg2Terrain implements TileGenerator, ColumnSampler {
             } else {
                 column.add(bottom, top, state, biome, 0);
             }
-        }
-    }
-
-    private void paintCanyon(BlockState[] states, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int sea, int minY) {
-        boolean cliff = maxDiff >= 2;
-        boolean patch = ((wx * 73856093) ^ (wz * 19349663)) % 5 == 0;
-        int depth = 0;
-        for (int y = topY; y >= Math.max(minY + 1, Math.max(sea - 2, topY - 48)); y--) {
-            int idx = y - minY;
-            if (idx < 0 || idx >= states.length) continue;
-            BlockState cur = states[idx];
-            if (!(cur == STONE || cur == DEEPSLATE)) continue;
-            BlockState out;
-            if (cliff || depth > 4) out = canyonBand(noise, y);
-            else if (topY < sea + 1) out = depth == 0 ? SAND : DIRT;
-            else if (depth == 0) out = patch ? COARSE_DIRT : GRASS;
-            else out = DIRT;
-            states[idx] = out;
-            depth++;
         }
     }
 }

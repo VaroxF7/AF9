@@ -82,6 +82,10 @@ public final class NoviuxCommands {
                                     say(c, "Noviux SeedGen: using the typed seed");
                                     return 0;
                                 })))
+                .then(Commands.literal("verify")
+                        .executes(c -> seedgenVerify(c, 8))
+                        .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 32))
+                                .executes(c -> seedgenVerify(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("allowmods").executes(c -> {
                     var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
                     cfg.allowAlteredWorldgen = true;
@@ -123,6 +127,14 @@ public final class NoviuxCommands {
         var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
         var result = me.cortex.voxy.seedgen.voxy.SeedFill.start(radius, cfg.threads);
         say(ctx, result.getString());
+        return 0;
+    }
+
+    /** compares the ground SeedGen builds with the chunks the client has loaded around the player; the full report is in the log and in noviux-seedgen-verify.txt */
+    private static int seedgenVerify(CommandContext<CommandSourceStack> ctx, int radius) {
+        var lines = me.cortex.voxy.seedgen.SeedGenVerify.runAndRecord(radius);
+        for (int i = 0; i < Math.min(lines.size(), 6); i++) say(ctx, lines.get(i));
+        if (lines.size() > 6) say(ctx, "... the rest (" + (lines.size() - 6) + " lines) is in noviux-seedgen-verify.txt in the game folder");
         return 0;
     }
 

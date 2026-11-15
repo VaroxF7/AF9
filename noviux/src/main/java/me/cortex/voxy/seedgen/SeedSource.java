@@ -150,8 +150,10 @@ public final class SeedSource {
                 if (level == null) {
                     return serverLevel != null ? new GeneratorColumnAdapter(serverLevel) : null;
                 }
+                // biomes are placed from the registry the server synced (its own biome list); settings and biome features come from the client's own copy of the worldgen data
+                net.minecraft.core.RegistryAccess worldAccess = level.registryAccess();
                 net.minecraft.core.RegistryAccess access = me.cortex.voxy.seedgen.terrain.ClientWorldgen.get();
-                if (access == null) access = level.registryAccess();
+                if (access == null) access = worldAccess;
                 int minY = level.getMinBuildHeight();
                 int height = level.getHeight();
                 int sea = 63;
@@ -183,7 +185,7 @@ public final class SeedSource {
                 } catch (Throwable t) {
                     LOG.warn("Could not build WorldBasis for rwg2 structures: {}", t.toString());
                 }
-                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, access, noise, minY, height, sea, basis);
+                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, worldAccess, access, noise, minY, height, sea, basis);
             } catch (Throwable e) {
                 if (serverLevel != null) {
                     LOG.warn("Falling back to GeneratorColumnAdapter for rwg2 coarse rings: {}", e.toString());
