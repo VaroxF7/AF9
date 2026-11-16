@@ -710,7 +710,8 @@ public class NovigenBiomeSource extends BiomeSource {
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22) {
                 return pickByClimate(mountainPool, temp, rain, subDetail);
             }
-            if (arch == NovigenMountains.Archetype.GLACIAL_SPIRES || temp < -0.22) {
+            // jagged (snowy) peaks only in cold climates; a glacial-spire shape in a warm climate must not put snow biomes next to desert
+            if (temp < -0.22) {
                 return jaggedPeaks;
             }
             if (arch == NovigenMountains.Archetype.PYRAMIDAL_ARETES || arch == NovigenMountains.Archetype.ESCARPMENT_MESA) {
