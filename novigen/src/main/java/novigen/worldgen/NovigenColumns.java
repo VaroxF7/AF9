@@ -601,67 +601,48 @@ public final class NovigenColumns {
         while (ground > minY + 1 && col.get(ground).is(Blocks.WATER)) ground--;
         int above = ground - seaLevel; // height of the ground over the water line (negative under water)
 
+        // One calm palette per climate, chosen by low-frequency patches (no fine speckle, no stone mixed in)
+        float patch = noise.noise2(wx * 0.02f + 41.0f, wz * 0.02f - 17.0f);
         if (above < 0) {
-            // --- river bed, under the water
+            // --- river bed, under the water: gravel and sand, a little clay
             int depth = seaLevel - ground;
             if (cold) {
-                top = n1 > 0.45f ? Blocks.COBBLESTONE.defaultBlockState() : (n2 > 0.3f ? Blocks.ANDESITE.defaultBlockState() : GRAVEL);
-                fill = GRAVEL;
+                top = GRAVEL;
             } else if (warm) {
-                if (n2 > 0.25f) top = CLAY;
-                else if (wet && n1 < -0.3f && depth >= 2) top = MUD;
-                else if (n2 < -0.35f) top = GRAVEL;
-                else top = dry ? RED_SAND : SAND;
-                fill = top == CLAY ? CLAY : SAND;
+                top = patch > 0.35f ? CLAY : (dry ? RED_SAND : SAND);
             } else {
-                if (n2 > 0.2f) top = CLAY;
-                else if (n2 < -0.3f) top = SAND;
-                else if (n1 > 0.5f) top = noise.noise2(wx * 0.3f, wz * 0.3f) > 0.3f ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState();
-                else if (depth >= 3 && n1 < -0.35f) top = wet ? MUD : iw("silt", CLAY);
-                else top = GRAVEL;
-                fill = top == CLAY ? CLAY : GRAVEL;
+                top = patch > 0.4f ? CLAY : (patch < -0.1f ? SAND : GRAVEL);
             }
+            if (wet && depth >= 2 && n2 < -0.45f && !cold) top = MUD;
+            fill = top == CLAY ? CLAY : (top == SAND || top == RED_SAND ? SAND : GRAVEL);
         } else {
             // --- gravel bars, islands and banks above the water
             float bankStrength = 1.0f - smoothstep(1.0f, 2.6f, t);
-            float edge = noise.noise2(wx * 0.21f + 3.0f, wz * 0.21f - 8.0f) * 0.5f + 0.5f;
+            float edge = noise.noise2(wx * 0.06f + 3.0f, wz * 0.06f - 8.0f) * 0.5f + 0.5f;
             if (t >= 1.0f && edge > bankStrength * 1.15f) return false; // the bank thins out into the ordinary surface
             if (above > 3) return false;                                  // high ground stays as it is
             if (t < 1.0f) {
-                // island / bar in the open channel
-                top = cold ? (n1 > 0.2f ? Blocks.COBBLESTONE.defaultBlockState() : GRAVEL) : (warm ? SAND : (n1 > 0.4f ? Blocks.COBBLESTONE.defaultBlockState() : GRAVEL));
-                fill = cold || !warm ? GRAVEL : SAND;
+                top = warm ? SAND : GRAVEL;                               // island / bar in the open channel
             } else if (cold) {
                 if (frozen && t < 1.35f && above <= 1) top = PACKED_ICE;
-                else if (frozen && t > 1.9f) return false;                  // snow takes over away from the water
-                else if (r < 0.40f) top = GRAVEL;
-                else if (r < 0.65f) top = STONE;
-                else if (r < 0.85f) top = Blocks.COBBLESTONE.defaultBlockState();
-                else top = temp < -0.32f ? iw("snowy_cobblestone", Blocks.COBBLESTONE.defaultBlockState()) : Blocks.ANDESITE.defaultBlockState();
-                fill = top == PACKED_ICE ? GRAVEL : (top == STONE ? STONE : GRAVEL);
-            } else if (warm) {
-                if (r < 0.40f) top = dry ? RED_SAND : SAND;
-                else if (r < 0.70f) top = wet ? MUD : CLAY;
-                else if (r < 0.82f) top = CLAY;
-                else if (r < 0.92f) top = iw("sandy_dirt", COARSE_DIRT);
+                else if (frozen && t > 1.9f) return false;                // snow takes over away from the water
                 else top = GRAVEL;
-                fill = top == MUD ? MUD : (top == CLAY ? CLAY : SAND);
+            } else if (warm) {
+                top = t < 1.6f ? (dry ? RED_SAND : SAND) : (patch > 0.3f ? CLAY : (dry ? RED_SAND : SAND));
             } else {
-                if (r < 0.30f) top = GRAVEL;
-                else if (r < 0.50f) top = wet ? MUD : CLAY;
-                else if (r < 0.62f) top = CLAY;
-                else if (r < 0.74f) top = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
-                else if (r < 0.84f) top = COARSE_DIRT;
-                else if (r < 0.92f) top = iw("loam", DIRT);
-                else top = MOSS_BLOCK;
-                fill = top == CLAY ? CLAY : (top == MUD ? MUD : (top == GRAVEL ? GRAVEL : DIRT));
+                // gravel at the water, sand and a little clay or mud further out, then the grass takes over
+                if (t < 1.3f) top = patch < -0.2f ? SAND : GRAVEL;
+                else if (patch > 0.35f) top = wet ? MUD : CLAY;
+                else top = patch < -0.05f ? SAND : GRAVEL;
             }
+            fill = top == PACKED_ICE ? GRAVEL : (top == CLAY ? CLAY : (top == MUD ? MUD : (top == SAND || top == RED_SAND ? SAND : GRAVEL)));
         }
 
         int depthIdx = 0;
         for (int y = ground; y >= Math.max(minY + 1, ground - 4); y--) {
             BlockState cur = col.get(y);
-            if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
+            if (cur.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || cur.is(Blocks.CALCITE) || cur.is(Blocks.TUFF)
+                    || cur.is(net.minecraft.tags.BlockTags.DIRT) || cur.is(Blocks.GRASS_BLOCK)) {
                 col.set(y, depthIdx == 0 ? top : (depthIdx <= 2 ? fill : DIRT));
                 depthIdx++;
             }
