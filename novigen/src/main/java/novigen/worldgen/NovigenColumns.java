@@ -108,17 +108,21 @@ public final class NovigenColumns {
         return surfaceY;
     }
 
+    private static final java.util.concurrent.ConcurrentHashMap<Holder<Biome>, String> BIOME_IDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The registry name of a biome as a string ("" when it has none), built once per biome and not once per column. */
+    public static String biomeId(Holder<Biome> biome) {
+        String id = BIOME_IDS.get(biome);
+        if (id == null) {
+            id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+            BIOME_IDS.putIfAbsent(biome, id);
+        }
+        return id;
+    }
+
     /** {@link NovigenTerrain#computeHeight} with the inputs the generator gives it (the biome layer's flatness and climate). */
     public static int rawHeight(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
-        return NovigenTerrain.computeHeight(
-                biomes.getTerrainNoise(),
-                biomes.getContinents(),
-                wx,
-                wz,
-                seaLevel,
-                biomes.flatness(wx, wz),
-                biomes.getClimateTemp(wx, wz),
-                biomes.getClimateRain(wx, wz));
+        return biomes.heightAt(wx, wz, seaLevel); // the same call as before, memoised per thread
     }
 
     // ------------------------------------------------------------------ terrain (fillFromNoise)
@@ -244,7 +248,7 @@ public final class NovigenColumns {
         if (topY <= minY) return;
         NoiseGenerator noise = biomes.getTerrainNoise();
         biome = blendedSurfaceBiome(biomes, noise, biome, wx, wz);
-        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        String biomeId = biomeId(biome);
 
         float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
         boolean isVolcano = isNearVolcano(biomes.getContinents(), wx, wz) || biomeId.equals("biomesoplenty:volcano");
