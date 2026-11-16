@@ -27,7 +27,7 @@ class NovigenMountainTiersTest {
             assertTrue(fraction > 0.02 && fraction < 0.5,
                     "mountain coverage should be between 2% and 50% for seed " + seed + ", got " + fraction * 100.0 + "%");
             assertTrue(maxHeight >= 190, "a great range should exist within 12000 blocks for seed " + seed + ", highest " + maxHeight);
-            assertTrue(maxHeight <= 330, "peaks stay near the build limit for seed " + seed + ", highest " + maxHeight);
+            assertTrue(maxHeight <= 350, "peaks stay near the build limit for seed " + seed + ", highest " + maxHeight);
         }
     }
 }

@@ -193,7 +193,7 @@ public final class NovigenMountains {
         float midScale = 1.0f - 0.4f * smooth(0.25f, 0.8f, highM);
         float total = shapeElevation(n, wx, wz, midM, flat, temp, rain, 1.0f, 68.0f, 76.0f) * midScale;
         if (highM > 0.04f) {
-            total += shapeElevation(n, wx, wz, (float) Math.pow(highM, 1.25), flat, temp, rain, 1.8f, 90.0f, 60.0f);
+            total += shapeElevation(n, wx, wz, (float) Math.pow(highM, 1.25), flat, temp, rain, 1.8f, 80.0f, 55.0f);
         }
         return total;
     }
