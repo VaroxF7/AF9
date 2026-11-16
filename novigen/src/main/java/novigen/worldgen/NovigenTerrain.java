@@ -248,7 +248,7 @@ public final class NovigenTerrain {
         float island = riverPool(noise, wx, wz) * smooth(0.52f, 0.70f, noise.noise2(wx / 17.0f + 77.0f, wz / 17.0f - 13.0f) * 0.5f + 0.5f)
                 * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD)) * 0.6f;
         riverBed = lerp(riverBed, seaLevel + 1.3f, island);
-        float bank = riverD < channelWidth * 6.0f ? 1.0f : 0.0f;
+        float bank = riverD < Math.max(channelWidth * 8.0f, channelWidth + 36.0f) ? 1.0f : 0.0f;
 
         if (continents != null) {
             int lx = wx + NovigenConfig.landmassOffsetX;
@@ -319,10 +319,13 @@ public final class NovigenTerrain {
         }
         float shore = seaLevel + 0.4f;
         if (riverD < channelWidth) {
-            // flat bed, rising to the shore level over the last fifth of the channel
-            return lerp(riverBed, shore, smooth(channelWidth * 0.78f, channelWidth, riverD));
+            // flat bed, rising gently to the shore level over the outer third of the channel
+            return lerp(riverBed, shore, smooth(channelWidth * 0.66f, channelWidth, riverD));
         }
-        // flat shore at the water's edge, then a long smooth slope up to the land
-        return lerp(shore, landHeight, smooth(channelWidth, channelWidth * 6.0f, riverD));
+        // one continuous gentle slope from the water's edge up to the surrounding land (no flat terrace, no step)
+        float reach = Math.max(channelWidth * 8.0f, channelWidth + 36.0f);
+        float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / (reach - channelWidth)));
+        u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
+        return lerp(shore, landHeight, u);
     }
 }
