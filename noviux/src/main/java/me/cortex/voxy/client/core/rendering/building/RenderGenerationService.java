@@ -355,6 +355,7 @@ public class RenderGenerationService {
             this.lastChangedTime = System.currentTimeMillis();
         }
         debug.add("RSSQ/TFC: " + this.taskQueueCount.get() + "/" + MESH_FAILED_COUNTER.get());//render section service queue, Task Fail Counter
+        if (SealedCavities.ENABLED) debug.add(SealedCavities.statsLine());
 
     }
 
