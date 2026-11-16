@@ -446,27 +446,27 @@ public final class NovigenColumns {
     }
 
     /**
-     * Snow on bare mountain rock above (and just below) the snow line: layers of snow on ledges and flat tops, snow
-     * clinging to the gentler faces, more of it in gullies and cirques, thinning out into the rock below the line.
+     * Snow on bare mountain rock above (and just below) the snow line, as accumulation and not a blanket: it collects in
+     * hollows (neighbours higher), on ledges and flat tops and in gullies and cirques, thicker the deeper the hollow, and
+     * leaves steep faces and convex ridges bare, so the rock shows through the way it does on real mountains.
      * Pure function of position and the biome source, so SeedGen paints the same.
      */
     private static void dustRockSnow(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int seaLevel, float detailNoise) {
-        if (topY <= seaLevel + 40) return;
+        if (topY <= seaLevel + 40 || maxDiff > 2) return; // steep faces stay bare
         int line = snowLine(biomes, wx, wz, seaLevel, detailNoise);
-        float over = Math.max(0.0f, Math.min(1.0f, (topY - (line - 18)) / 18.0f));
+        float over = Math.max(0.0f, Math.min(1.0f, (topY - (line - 18)) / 30.0f));
         if (over <= 0.0f) return;
-        float patch = noise.noise2(wx * 0.09f + 301.0f, wz * 0.09f - 157.0f) * 0.5f + 0.5f;
+        // hollow (+) or ridge (-): how far the four neighbours sit above this column
+        int nb = rawHeight(biomes, wx - 1, wz, seaLevel) + rawHeight(biomes, wx + 1, wz, seaLevel)
+                + rawHeight(biomes, wx, wz - 1, seaLevel) + rawHeight(biomes, wx, wz + 1, seaLevel);
+        float hollow = Math.max(-1.0f, Math.min(2.5f, nb / 4.0f - topY));
+        float patch = noise.noise2(wx * 0.07f + 301.0f, wz * 0.07f - 157.0f) * 0.5f + 0.5f;
         float gully = NovigenMountains.cirqueOrGullyFactor(noise, wx, wz);
-        float cover = over * 0.8f + gully * 0.25f + (patch - 0.5f) * 0.7f;
-        if (cover < 0.45f) return;
-        if (maxDiff <= 3 && cover > 0.55f) {
-            // a proper snow cover: a snow block on top, rounded off with layers like every other snowfield
-            col.set(topY, SNOW_BLOCK);
-            smoothSnow(col, biomes, wx, wz, topY, seaLevel);
-        } else if (maxDiff <= 1) {
-            int layers = Math.max(1, Math.min(5, 1 + (int) ((cover - 0.45f) * 9.0f)));
-            if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
-        }
+        float flatBonus = maxDiff <= 1 ? 0.3f : 0.0f;
+        float accum = over * 0.55f + hollow * 0.4f + flatBonus + gully * 0.2f + (patch - 0.5f) * 0.5f - maxDiff * 0.12f;
+        if (accum < 0.6f) return;
+        int layers = Math.max(1, Math.min(6, 1 + Math.round((accum - 0.6f) * 6.0f + Math.max(0.0f, hollow) * 1.2f)));
+        if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
     }
 
     /** The floor under open water: sand in the shallows, clay and gravel patches, gravel in the deep. Pure function of position. */
