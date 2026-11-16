@@ -441,34 +441,42 @@ public final class NovigenColumns {
     }
 
     /**
-     * Rounds off a snow cover. Full snow blocks leave one-block steps wherever the ground changes height by one, which
-     * reads as stepped terraces. Instead the snow surface follows a smoothed height (the column weighted against its
-     * four neighbours) in eighths of a block: where the neighbours are higher the column gets a snow layer on top, where
-     * they are lower its top block becomes a thinner layer, so peaks and snowfields come out softly rounded.
-     * Written for novigen from the idea of layered snow; it uses only novigen's own heightfield, so SeedGen paints the same.
+     * Terralith's smooth snow, evaluated per column. Terralith (its snowy biomes) places snow layers on top of a snow
+     * surface in three passes, by distance to a higher column: next to a higher column (orthogonal) 6-7 layers (weights
+     * 5:4); no higher orthogonal neighbour, none lower, but a higher one diagonally or two blocks away: 4-5 layers; a flat
+     * spot with no higher column within two blocks, none lower, but one three blocks away orthogonally: 2-3 layers.
+     * A column at the top of a step, in a pit, or far from any step gets no layer. Terralith runs its passes as random
+     * feature attempts on the placed blocks; this is the same rule as a pure function of the heightfield (the random
+     * layer count is a position hash), so SeedGen paints the same snow. Rule read from Terralith's data pack
+     * (snowy/layer/first, second, third); the code is novigen's own.
      */
     private static void smoothSnow(Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel) {
-        int hl = Math.max(seaLevel, rawHeight(biomes, wx - 1, wz, seaLevel));
-        int hr = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz, seaLevel));
-        int hd = Math.max(seaLevel, rawHeight(biomes, wx, wz - 1, seaLevel));
-        int hu = Math.max(seaLevel, rawHeight(biomes, wx, wz + 1, seaLevel));
-        int c1 = Math.max(seaLevel, rawHeight(biomes, wx - 1, wz - 1, seaLevel));
-        int c2 = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz - 1, seaLevel));
-        int c3 = Math.max(seaLevel, rawHeight(biomes, wx - 1, wz + 1, seaLevel));
-        int c4 = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz + 1, seaLevel));
-        // 3x3 kernel (centre 4, edges 2, corners 1): a broader smoothing than four neighbours, so peaks and ridges round off
-        float smoothed = (4.0f * topY + 2.0f * (hl + hr + hd + hu) + (c1 + c2 + c3 + c4)) / 16.0f;
-        float visualTop = smoothed + 1.0f; // a full block at height h reaches y = h + 1
-        if (visualTop >= topY + 1.0f) {
-            int layers = Math.round((visualTop - (topY + 1.0f)) * 8.0f);
-            if (layers >= 1 && col.get(topY + 1).isAir()) {
-                col.set(topY + 1, layers >= 8 ? SNOW_BLOCK : snowLayer(layers));
-            }
-        } else {
-            int layers = Math.round((visualTop - topY) * 8.0f);
-            if (layers >= 1 && layers < 8) {
-                col.set(topY, snowLayer(layers));
-            }
+        if (!col.get(topY + 1).isAir()) return;
+        int hl = rawHeight(biomes, wx - 1, wz, seaLevel);
+        int hr = rawHeight(biomes, wx + 1, wz, seaLevel);
+        int hd = rawHeight(biomes, wx, wz - 1, seaLevel);
+        int hu = rawHeight(biomes, wx, wz + 1, seaLevel);
+        int h = bandHash(wx * 31 + wz, 733);
+        if (hl > topY || hr > topY || hd > topY || hu > topY) { // first pass: beside a higher column
+            col.set(topY + 1, snowLayer(h % 9 < 5 ? 6 : 7));
+            return;
+        }
+        if (hl < topY || hr < topY || hd < topY || hu < topY) return; // a pit next to it: no layer
+        int c1 = rawHeight(biomes, wx - 1, wz - 1, seaLevel);
+        int c2 = rawHeight(biomes, wx + 1, wz - 1, seaLevel);
+        int c3 = rawHeight(biomes, wx - 1, wz + 1, seaLevel);
+        int c4 = rawHeight(biomes, wx + 1, wz + 1, seaLevel);
+        int l2 = rawHeight(biomes, wx - 2, wz, seaLevel);
+        int r2 = rawHeight(biomes, wx + 2, wz, seaLevel);
+        int d2 = rawHeight(biomes, wx, wz - 2, seaLevel);
+        int u2 = rawHeight(biomes, wx, wz + 2, seaLevel);
+        if (c1 > topY || c2 > topY || c3 > topY || c4 > topY || l2 > topY || r2 > topY || d2 > topY || u2 > topY) {
+            col.set(topY + 1, snowLayer(h % 2 == 0 ? 4 : 5)); // second pass
+            return;
+        }
+        if (rawHeight(biomes, wx - 3, wz, seaLevel) > topY || rawHeight(biomes, wx + 3, wz, seaLevel) > topY
+                || rawHeight(biomes, wx, wz - 3, seaLevel) > topY || rawHeight(biomes, wx, wz + 3, seaLevel) > topY) {
+            col.set(topY + 1, snowLayer(h % 7 < 4 ? 2 : 3)); // third pass
         }
     }
 
