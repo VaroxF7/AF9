@@ -336,7 +336,7 @@ public final class NovigenColumns {
         } else if (topY < seaLevel - 1) {
             topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
             fillerBlock = DIRT;
-        } else if (topY > seaLevel + 85 + detailNoise * 10.0f && maxDiff <= 2) {
+        } else if (topY > seaLevel + 40 && topY > snowLine(biomes, wx, wz, seaLevel, detailNoise) && maxDiff <= 2) {
             topBlock = SNOW_BLOCK;
             fillerBlock = STONE;
         } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
@@ -385,7 +385,8 @@ public final class NovigenColumns {
         }
 
         if (rock) {
-            paintRockFace(col, noise, wx, wz, topY, maxDiff, minY, seaLevel);
+            paintRockFace(col, biomes, noise, wx, wz, topY, maxDiff, minY, seaLevel);
+            dustRockSnow(col, biomes, noise, wx, wz, topY, maxDiff, seaLevel, detailNoise);
             return;
         }
 
@@ -401,6 +402,38 @@ public final class NovigenColumns {
 
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && depth > 0) {
             smoothSnow(col, biomes, wx, wz, topY, seaLevel);
+        }
+    }
+
+    /**
+     * Height of the permanent snow line at a column: about 84 blocks above sea level in a temperate range, 20 to 40
+     * blocks lower where the climate is cold and higher where it is warm, with a little noise so the line wanders.
+     */
+    private static int snowLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, float detailNoise) {
+        double temp = biomes.climateAt(wx, wz)[0];
+        float t = (float) Math.max(-0.6, Math.min(0.8, temp));
+        return seaLevel + 84 + Math.round(t * 36.0f) + Math.round(detailNoise * 8.0f);
+    }
+
+    /**
+     * Snow on bare mountain rock above (and just below) the snow line: layers of snow on ledges and flat tops, snow
+     * clinging to the gentler faces, more of it in gullies and cirques, thinning out into the rock below the line.
+     * Pure function of position and the biome source, so SeedGen paints the same.
+     */
+    private static void dustRockSnow(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int seaLevel, float detailNoise) {
+        if (topY <= seaLevel + 40) return;
+        int line = snowLine(biomes, wx, wz, seaLevel, detailNoise);
+        float over = Math.max(0.0f, Math.min(1.0f, (topY - (line - 18)) / 18.0f));
+        if (over <= 0.0f) return;
+        float patch = noise.noise2(wx * 0.09f + 301.0f, wz * 0.09f - 157.0f) * 0.5f + 0.5f;
+        float gully = NovigenMountains.cirqueOrGullyFactor(noise, wx, wz);
+        float cover = over * 0.8f + gully * 0.25f + (patch - 0.5f) * 0.7f;
+        if (cover < 0.45f) return;
+        if (maxDiff <= 1) {
+            int layers = Math.max(1, Math.min(5, 1 + (int) ((cover - 0.45f) * 9.0f)));
+            if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
+        } else if (maxDiff <= 3 && cover > 0.72f) {
+            col.set(topY, SNOW_BLOCK);
         }
     }
 
@@ -616,6 +649,15 @@ public final class NovigenColumns {
 
     /** One block of textured rock at height y: tilted strata bands, with patches of cobble and scree cut across them. */
     static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel) {
+        return rockBlock(noise, wx, wz, y, seaLevel, 0.0f, false);
+    }
+
+    /**
+     * {@link #rockBlock} with baked-in shading: {@code shade} above 0.4 (a crevice, neighbours higher) and weathering
+     * streaks give darker rock, below -0.4 (a ridge or buttress edge) lighter rock, the way light and wear read on a
+     * real rock face.
+     */
+    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel, float shade, boolean streak) {
         // strata dip a little from place to place instead of lying perfectly flat
         float dip = noise.noise2(wx * 0.011f + 7.0f, wz * 0.011f - 3.0f) * 11.0f
                 + noise.noise2(wx * 0.05f, wz * 0.05f) * 1.6f;
@@ -634,9 +676,24 @@ public final class NovigenColumns {
         } else if (patch < -0.62f) {
             out = GRAVEL;
         }
+        if (shade > 0.4f || streak) out = darkerRock(out, bandHash(band, 53));
+        else if (shade < -0.4f) out = lighterRock(out, bandHash(band, 71));
         // very high rock turns dark
         if (y > seaLevel + 105 && bandHash(band, 5) % 4 == 0) out = Blocks.DEEPSLATE.defaultBlockState();
         return out;
+    }
+
+    private static BlockState darkerRock(BlockState s, int h) {
+        if (s == WHITE_TERRACOTTA || s == LIGHT_GRAY_TERRACOTTA || s == ORANGE_TERRACOTTA || s == TERRACOTTA) return BROWN_TERRACOTTA;
+        if (s == BROWN_TERRACOTTA || s == RED_SANDSTONE || s == GRAVEL || s == MOSSY_COBBLE) return s;
+        if ((h & 1) == 0) return TUFF;
+        return h % 3 == 0 ? DEEPSLATE : SMOOTH_BASALT;
+    }
+
+    private static BlockState lighterRock(BlockState s, int h) {
+        if (s == BROWN_TERRACOTTA || s == TERRACOTTA || s == ORANGE_TERRACOTTA) return LIGHT_GRAY_TERRACOTTA;
+        if (s == WHITE_TERRACOTTA || s == LIGHT_GRAY_TERRACOTTA || s == RED_SANDSTONE || s == GRAVEL || s == MOSSY_COBBLE) return s;
+        return (h & 1) == 0 ? CALCITE : DIORITE;
     }
 
     private static float rockPatch(NoiseGenerator noise, int wx, int wz) {
@@ -665,12 +722,17 @@ public final class NovigenColumns {
      * it is exposed (about twice its height step to the neighbours, up to 26 blocks) so the strata run down the face and
      * the face is not plain stone under a thin skin.
      */
-    private static void paintRockFace(Column col, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int minY, int seaLevel) {
+    private static void paintRockFace(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int minY, int seaLevel) {
         int depthLimit = maxDiff >= 2 ? Math.min(26, 4 + maxDiff * 2) : 4;
+        // shading: how far the four neighbours sit above (a crevice, dark) or below (a ridge edge, light) this column
+        int nb = rawHeight(biomes, wx - 1, wz, seaLevel) + rawHeight(biomes, wx + 1, wz, seaLevel)
+                + rawHeight(biomes, wx, wz - 1, seaLevel) + rawHeight(biomes, wx, wz + 1, seaLevel);
+        float shade = Math.max(-1.0f, Math.min(1.0f, (nb / 4.0f - topY) / 2.5f));
+        boolean streak = maxDiff >= 2 && noise.noise2(wx * 0.33f + 91.0f, wz * 0.33f - 17.0f) > 0.62f;
         for (int y = topY; y >= Math.max(minY + 1, topY - depthLimit); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, rockBlock(noise, wx, wz, y, seaLevel));
+                col.set(y, rockBlock(noise, wx, wz, y, seaLevel, shade, streak));
             }
         }
     }
