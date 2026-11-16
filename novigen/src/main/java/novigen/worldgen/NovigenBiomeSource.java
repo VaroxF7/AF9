@@ -432,7 +432,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private static final Set<String> EXCLUDED_BIOMES = Set.of(
             "biomesoplenty:origin_valley",
             "biomesoplenty:bayou",
-            "biomesoplenty:lush_savanna");
+            "biomesoplenty:lush_savanna",
+            "biomesoplenty:undergrowth");
 
     private Optional<Holder<Biome>> getMod(String namespace, String id) {
         if (EXCLUDED_BIOMES.contains(namespace + ":" + id)) {
