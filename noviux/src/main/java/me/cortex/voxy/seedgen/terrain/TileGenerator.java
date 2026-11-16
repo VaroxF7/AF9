@@ -2,7 +2,7 @@ package me.cortex.voxy.seedgen.terrain;
 
 /**
  * Common tile-building interface for the analytic SeedGen ({@link SeedTerrain}) and the
- * rwg2 from-the-seed predictor ({@link Rwg2Terrain}). Both are client side only.
+ * novigen from-the-seed predictor ({@link NovigenSeedTerrain}). Both are client side only.
  */
 public interface TileGenerator {
     long seed();

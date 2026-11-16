@@ -118,7 +118,7 @@ public final class SeedFill {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null && client.player != null) {
          boolean realChunks = SeedSource.canRunRealChunks(client.level.dimension());
-         String altered = (realChunks || SeedSource.usesRwg2(client.level)) ? null : alteringMods();
+         String altered = (realChunks || SeedSource.usesNovigen(client.level)) ? null : alteringMods();
          if (altered != null && !VoxySeedGenConfig.get().allowAlteredWorldgen) {
             return error("This pack changes world generation in code (" + altered + "), which SeedGen cannot reproduce from the seed (it would build wrong heights and biomes and overwrite real LODs). Not started. To run it anyway: /voxy seedgen allowmods");
          }

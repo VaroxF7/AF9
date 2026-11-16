@@ -1,0 +1,126 @@
+package novigen;
+
+import com.mojang.serialization.Codec;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.ConfigScreenHandler;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+import novigen.api.NovigenApi;
+import novigen.client.gui.NovigenSettingsScreen;
+import novigen.command.SpeedCommand;
+import novigen.config.NovigenConfig;
+import novigen.worldgen.NovigenBiomeSource;
+import novigen.worldgen.NovigenChunkGenerator;
+
+@Mod(NovigenApi.MOD_ID)
+public class NovigenMod {
+
+    public static final DeferredRegister<Codec<? extends BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, NovigenApi.MOD_ID);
+
+    public static final DeferredRegister<Codec<? extends ChunkGenerator>> CHUNK_GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, NovigenApi.MOD_ID);
+
+    public static final RegistryObject<Codec<NovigenBiomeSource>> NOVIGEN_BIOME_SOURCE =
+            BIOME_SOURCES.register("novigen", () -> NovigenBiomeSource.CODEC);
+
+    public static final RegistryObject<Codec<NovigenChunkGenerator>> NOVIGEN_CHUNK_GENERATOR =
+            CHUNK_GENERATORS.register("novigen", () -> NovigenChunkGenerator.CODEC);
+
+    /**
+     * Legacy registry names. Novigen was called rwg2 until the rename; worlds saved before it still name the chunk generator
+     * and biome source "rwg2:rwg2" in level.dat, so the old ids stay registered as aliases of the same codecs.
+     */
+    private static final String LEGACY_NAMESPACE = "rwg2";
+
+    public static final DeferredRegister<Codec<? extends BiomeSource>> LEGACY_BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, LEGACY_NAMESPACE);
+
+    public static final DeferredRegister<Codec<? extends ChunkGenerator>> LEGACY_CHUNK_GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, LEGACY_NAMESPACE);
+
+    static {
+        LEGACY_BIOME_SOURCES.register("rwg2", () -> NovigenBiomeSource.CODEC);
+        LEGACY_CHUNK_GENERATORS.register("rwg2", () -> NovigenChunkGenerator.CODEC);
+    }
+
+    public NovigenMod() {
+        migrateLegacyConfig();
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, NovigenConfig.COMMON_SPEC, "novigen-common.toml");
+        modBus.addListener(this::onConfigLoad);
+        modBus.addListener(this::onConfigReload);
+
+        BIOME_SOURCES.register(modBus);
+        CHUNK_GENERATORS.register(modBus);
+        LEGACY_BIOME_SOURCES.register(modBus);
+        LEGACY_CHUNK_GENERATORS.register(modBus);
+
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                ModLoadingContext.get().registerExtensionPoint(
+                        ConfigScreenHandler.ConfigScreenFactory.class,
+                        () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new NovigenSettingsScreen(parent))
+                ));
+
+        MinecraftForge.EVENT_BUS.addListener(this::onLevelLoad);
+        MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
+    }
+
+    private void onConfigLoad(ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == NovigenConfig.COMMON_SPEC) {
+            NovigenConfig.loadFromSpec();
+        }
+    }
+
+    private void onConfigReload(ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == NovigenConfig.COMMON_SPEC) {
+            NovigenConfig.loadFromSpec();
+        }
+    }
+
+    private void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            if (serverLevel.getChunkSource().getGenerator() instanceof NovigenChunkGenerator novigenGen) {
+                novigenGen.getNovigenBiomeSource().initForSeed(serverLevel.getSeed());
+            }
+        }
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        if (NovigenConfig.enableFlightSpeedCommand) {
+            SpeedCommand.register(event.getDispatcher());
+        }
+    }
+
+    /** Copies the pre-rename rwg2-common.toml to novigen-common.toml once, so existing settings carry over. */
+    private static void migrateLegacyConfig() {
+        try {
+            java.nio.file.Path dir = net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get();
+            java.nio.file.Path legacy = dir.resolve("rwg2-common.toml");
+            java.nio.file.Path current = dir.resolve("novigen-common.toml");
+            if (java.nio.file.Files.exists(legacy) && !java.nio.file.Files.exists(current)) {
+                String text = java.nio.file.Files.readString(legacy).replace("continental_rwg", "continental_novigen");
+                java.nio.file.Files.writeString(current, text);
+            }
+        } catch (Exception e) {
+            // best effort: fall back to defaults
+        }
+    }
+}

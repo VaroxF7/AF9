@@ -1,0 +1,241 @@
+package novigen.worldgen;
+
+import com.mojang.serialization.Lifecycle;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.BiomeSpecialEffects;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import novigen.config.NovigenConfig;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.TreeMap;
+import java.util.function.Predicate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The far LODs (Noviux SeedGen) must show what the real chunks are, so this test generates real chunks with {@link NovigenChunkGenerator} (fillFromNoise and
+ * buildSurface on a ProtoChunk) and compares every block of every column with {@link NovigenColumns#buildColumn}, which is what SeedGen calls. Many seeds,
+ * chunks spread over the whole map (oceans, rivers, mountains, canyons, volcanoes), a biome registry with Terralith/BOP style and unknown modded biomes in it.
+ */
+class ColumnParityTest {
+    private static final int MIN_Y = -64;
+    private static final int HEIGHT = 384;
+    private static final int SEA = 63;
+
+    private static Registry<Biome> biomeRegistry;
+    private static NovigenBiomeSource source;
+    private static NovigenChunkGenerator generator;
+
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        NovigenConfig.generateCaves = false;
+        biomeRegistry = moddedBiomes();
+        source = new NovigenBiomeSource(biomeRegistry.asLookup(), true);
+        generator = new NovigenChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()));
+    }
+
+    /** vanilla's biomes plus stand-ins for Terralith and BOP (their ids, so the surface rules by id are exercised) and some unknown modded ones */
+    private static Registry<Biome> moddedBiomes() {
+        HolderLookup.RegistryLookup<Biome> vanilla = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME);
+        MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
+        vanilla.listElements().forEach(h -> registry.register(h.key(), h.value(), Lifecycle.stable()));
+        String[] terralith = {"glacial_chasm", "ice_marsh", "frozen_cliffs", "wintry_forest", "wintry_lowlands", "siberian_grove", "siberian_taiga",
+                "snowy_maple_forest", "snowy_shield", "snowy_cherry_grove", "birch_taiga", "alpine_grove", "alpine_highlands", "shield", "shield_clearing",
+                "valley_clearing", "highlands", "forested_highlands", "temperate_highlands", "steppe", "emerald_peaks", "painted_mountains", "scarlet_mountains",
+                "stony_spires", "windswept_spires", "haze_mountain", "granite_cliffs", "basalt_cliffs", "white_cliffs", "yosemite_cliffs", "amethyst_canyon",
+                "rocky_mountains", "mountain_steppe", "gravel_beach", "blooming_valley", "blooming_plateau", "lavender_forest", "lavender_valley", "lush_valley",
+                "sakura_grove", "sakura_valley", "moonlight_grove", "moonlight_valley", "yosemite_lowlands", "cloud_forest", "orchid_swamp", "amethyst_rainforest",
+                "tropical_jungle", "rocky_jungle", "jungle_mountains", "ashen_savanna", "fractured_savanna", "savanna_slopes", "arid_highlands", "savanna_badlands",
+                "ancient_sands", "gravel_desert", "desert_canyon", "desert_spires", "lush_desert", "red_oasis", "desert_oasis", "sandstone_valley", "bryce_canyon",
+                "warped_mesa", "white_mesa", "yellowstone", "volcanic_peaks", "cave/andesite_caves", "cave/crystal_caves", "cave/thermal_caves"};
+        for (int i = 0; i < terralith.length; i++) {
+            add(registry, "terralith", terralith[i], 0.05f + (i % 17) * 0.1f, 0.1f + (i % 9) * 0.1f);
+        }
+        String[] bop = {"volcano", "volcanic_plains", "dune_beach", "gravel_beach", "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
+                "snowblossom_grove", "wintry_origin_valley", "auroral_garden", "coniferous_forest", "fir_clearing", "tundra", "cold_desert", "muskeg", "bog",
+                "highland", "moor", "maple_woods", "redwood_forest", "crag", "jade_cliffs", "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
+                "mystic_grove", "old_growth_woodland", "orchard", "origin_valley", "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
+                "ominous_woods", "dead_forest", "old_growth_dead_forest", "bayou", "marsh", "wetland", "floodplain", "rainforest", "rocky_rainforest", "tropics",
+                "overgrown_greens", "fungal_jungle", "lush_savanna", "mediterranean_forest", "dryland", "lush_desert", "wasteland", "wasteland_steppe"};
+        for (int i = 0; i < bop.length; i++) {
+            add(registry, "biomesoplenty", bop[i], 0.1f + (i % 13) * 0.12f, 0.05f + (i % 7) * 0.15f);
+        }
+        String[] other = {"ember_peaks", "glacial_fen", "red_dunes", "blue_jungle", "ash_wasteland", "pine_ridge", "sunny_meadow", "salt_flats", "dark_bog",
+                "frost_crag", "magma_caldera", "cloud_steppe", "obsidian_cliffs", "mossy_hollow", "coral_oasis", "old_forest", "birch_clearing"};
+        for (int i = 0; i < other.length; i++) {
+            add(registry, "unknownmod", other[i], 0.0f + (i % 11) * 0.17f, 0.0f + (i % 5) * 0.22f);
+        }
+        registry.freeze();
+        return registry;
+    }
+
+    private static void add(MappedRegistry<Biome> registry, String ns, String path, float temperature, float downfall) {
+        Biome biome = new Biome.BiomeBuilder()
+                .hasPrecipitation(true)
+                .temperature(temperature)
+                .downfall(downfall)
+                .specialEffects(new BiomeSpecialEffects.Builder().waterColor(4159204).waterFogColor(329011).fogColor(12638463).skyColor(7907327).build())
+                .mobSpawnSettings(MobSpawnSettings.EMPTY)
+                .generationSettings(BiomeGenerationSettings.EMPTY)
+                .build();
+        registry.register(ResourceKey.create(Registries.BIOME, new ResourceLocation(ns, path)), biome, Lifecycle.stable());
+    }
+
+    /** a structure manager that knows no structures: no foundations to raise the ground */
+    private static StructureManager noStructures() {
+        return new StructureManager(null, null, null) {
+            @Override
+            public List<StructureStart> startsForStructure(ChunkPos pos, Predicate<Structure> filter) {
+                return List.of();
+            }
+
+            @Override
+            public List<StructureStart> startsForStructure(SectionPos pos, Structure structure) {
+                return List.of();
+            }
+        };
+    }
+
+    private static ProtoChunk realChunk(long seed, int cx, int cz) {
+        ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
+        generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+        generator.buildSurface(seed, chunk);
+        return chunk;
+    }
+
+    @Test
+    void columnsOfRealChunksEqualTheColumnsSeedGenBuilds() {
+        long[] seeds = {1L, 42L, -7777L, 0xDEADBEEFCAFEL, 987654321987L, 31337L};
+        int chunksPerSeed = 220;
+        BlockState[] built = new BlockState[HEIGHT];
+        long columns = 0;
+        long badColumns = 0;
+        long badBlocks = 0;
+        TreeMap<String, Integer> kinds = new TreeMap<>();
+        List<String> samples = new ArrayList<>();
+        TreeMap<String, Integer> topBlocks = new TreeMap<>();
+
+        for (long seed : seeds) {
+            source.initForSeed(seed);
+            Random pick = new Random(seed);
+            for (int n = 0; n < chunksPerSeed; n++) {
+                // spread over a 40 000 block square, with a share of chunks close to spawn
+                int span = n < 40 ? 40 : 2500;
+                int cx = pick.nextInt(span * 2) - span;
+                int cz = pick.nextInt(span * 2) - span;
+                ProtoChunk chunk = realChunk(seed, cx, cz);
+                for (int lx = 0; lx < 16; lx++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        int wx = (cx << 4) + lx;
+                        int wz = (cz << 4) + lz;
+                        NovigenColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
+                        columns++;
+                        boolean bad = false;
+                        BlockState top = null;
+                        for (int i = 0; i < HEIGHT; i++) {
+                            BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, MIN_Y + i, wz));
+                            if (!real.isAir() && !real.is(net.minecraft.world.level.block.Blocks.WATER)) top = real;
+                            if (real != built[i]) {
+                                bad = true;
+                                badBlocks++;
+                                String kind = real.getBlock().getDescriptionId() + " vs " + built[i].getBlock().getDescriptionId();
+                                kinds.merge(kind, 1, Integer::sum);
+                                if (samples.size() < 12) {
+                                    samples.add("seed " + seed + " x " + wx + " y " + (MIN_Y + i) + " z " + wz + ": real " + real + " seedgen " + built[i]);
+                                }
+                            }
+                        }
+                        if (top != null) topBlocks.merge(top.getBlock().getDescriptionId(), 1, Integer::sum);
+                        if (bad) badColumns++;
+                    }
+                }
+            }
+        }
+        System.out.println("PARITY columns " + columns + " mismatching columns " + badColumns + " mismatching blocks " + badBlocks);
+        System.out.println("PARITY top blocks seen " + topBlocks);
+        if (!kinds.isEmpty()) System.out.println("PARITY mismatch kinds " + kinds);
+        samples.forEach(s -> System.out.println("PARITY sample " + s));
+        assertEquals(0, badBlocks, "SeedGen columns differ from real chunk columns: " + badColumns + " of " + columns + " columns, " + kinds + " " + samples);
+        assertTrue(topBlocks.size() > 6, "the sample should cover many surfaces, saw " + topBlocks);
+    }
+
+    /**
+     * The same real chunks against the ground SeedGen built before it called {@link NovigenColumns} (its own copy of the rules, {@link LegacySeedGenGround}): not a
+     * pass/fail check of today's code but the measurement of how far that copy was from the world, and a check that this test can see a difference at all.
+     */
+    @Test
+    void theOldSeedGenCopyOfTheRulesWasFarFromTheRealChunks() {
+        long[] seeds = {1L, 42L, -7777L, 0xDEADBEEFCAFEL, 987654321987L, 31337L};
+        BlockState[] built = new BlockState[HEIGHT];
+        long columns = 0;
+        long badColumns = 0;
+        long badTop = 0;
+        TreeMap<String, Integer> topPairs = new TreeMap<>();
+        for (long seed : seeds) {
+            source.initForSeed(seed);
+            Random pick = new Random(seed);
+            for (int n = 0; n < 220; n++) {
+                int span = n < 40 ? 40 : 2500;
+                int cx = pick.nextInt(span * 2) - span;
+                int cz = pick.nextInt(span * 2) - span;
+                ProtoChunk chunk = realChunk(seed, cx, cz);
+                for (int lx = 0; lx < 16; lx++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        int wx = (cx << 4) + lx;
+                        int wz = (cz << 4) + lz;
+                        LegacySeedGenGround.build(source, wx, wz, MIN_Y, HEIGHT, SEA, built);
+                        columns++;
+                        boolean bad = false;
+                        BlockState realTop = null;
+                        BlockState oldTop = null;
+                        for (int i = HEIGHT - 1; i >= 0; i--) {
+                            BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, MIN_Y + i, wz));
+                            if (real != built[i]) bad = true;
+                            if (realTop == null && !real.isAir() && !real.is(net.minecraft.world.level.block.Blocks.WATER)) realTop = real;
+                            if (oldTop == null && !built[i].isAir() && !built[i].is(net.minecraft.world.level.block.Blocks.WATER)) oldTop = built[i];
+                        }
+                        if (bad) badColumns++;
+                        if (realTop != oldTop) {
+                            badTop++;
+                            topPairs.merge(realTop.getBlock().getDescriptionId() + " (real) -> " + oldTop.getBlock().getDescriptionId() + " (old SeedGen)", 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("PARITY OLD SEEDGEN columns " + columns + ", any block differs in " + badColumns + " (" + String.format("%.1f", 100.0 * badColumns / columns)
+                + "%), the surface block differs in " + badTop + " (" + String.format("%.1f", 100.0 * badTop / columns) + "%)");
+        topPairs.entrySet().stream().sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed()).limit(12)
+                .forEach(e -> System.out.println("PARITY OLD SEEDGEN surface " + e.getValue() + "  " + e.getKey()));
+        assertTrue(badColumns > 0, "the measurement should see the old copy differ from the real chunks");
+    }
+}
