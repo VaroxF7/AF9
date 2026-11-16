@@ -128,7 +128,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
     }
 
-    private static final int MOUTH_CELL = 112;
+    private static final int MOUTH_CELL = 64;
     private static final int MOUTH_MAX_RADIUS = 8;
 
     /** Hash for deterministic per-cell randomness (shared by every chunk touching the cell). */
@@ -160,11 +160,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         for (int cx = cellX0; cx <= cellX1; cx++) {
             for (int cz = cellZ0; cz <= cellZ1; cz++) {
                 long h = mix(cx, cz, seed);
-                if ((h & 3) != 0) continue; // roughly one cell in four tries
+                if ((h & 7) == 0) continue; // seven cells in eight try to open a mouth (the rivers sit deep, so entrances must be common)
                 // First hashed candidate lying on an underground river and on dry high ground
                 int mx = 0, mz = 0, surf = 0, floorY = 0;
                 boolean found = false;
-                for (int i = 0; i < 10 && !found; i++) {
+                for (int i = 0; i < 24 && !found; i++) {
                     long hh = mix(cx * 31L + i, cz * 17L - i, seed ^ 0x5DEECE66DL);
                     int px = cx * MOUTH_CELL + (int) ((hh >>> 8) & 0x7F) % MOUTH_CELL;
                     int pz = cz * MOUTH_CELL + (int) ((hh >>> 24) & 0x7F) % MOUTH_CELL;

@@ -160,7 +160,7 @@ public final class NovigenTerrain {
         float rx = warpX(n, wx, wz, 0.0034f, 140.0f);
         float rz = warpZ(n, wx, wz, 0.0034f, 140.0f);
         float v = Math.abs(n.noise2((rx - 9000) * 0.0036f, (rz + 6500) * 0.0036f));
-        return v / 0.030f;
+        return v / 0.045f;
     }
 
     /** Floor Y of the underground river at this column. */
