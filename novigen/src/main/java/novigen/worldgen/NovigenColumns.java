@@ -151,23 +151,27 @@ public final class NovigenColumns {
 
     // ------------------------------------------------------------------ carvers
 
-    /** Carves Tectonic-style underground rivers: water-filled channels with an air gap, well below the surface. */
-    public static void carveUndergroundRiver(Column col, NoiseGenerator noise, int wx, int wz, int surfaceY, int minY, int seaLevel) {
+    /** Carves Tectonic-style underground rivers: water-filled channels with an air gap, well below the surface.
+     * @return how many blocks were carved (0 when the column is not part of a river or too shallow) */
+    public static int carveUndergroundRiver(Column col, NoiseGenerator noise, int wx, int wz, int surfaceY, int minY, int seaLevel) {
         int minCarveY = minY + 8;
         float d = NovigenTerrain.undergroundRiverDistance(noise, wx, wz);
-        if (d >= 1.0f) return;
+        if (d >= 1.0f) return 0;
         int floorY = NovigenTerrain.undergroundRiverFloor(noise, wx, wz);
         float s = (float) Math.sqrt(1.0f - d * d);
         int bottom = floorY - Math.round(2.0f * s);
         int ceiling = floorY + 2 + Math.round(5.0f * s);
         // Stay well under the surface (and any ocean/river bed) and above the bedrock layer
-        if (bottom < minCarveY || ceiling > surfaceY - 6) return;
+        if (bottom < minCarveY || ceiling > surfaceY - 6) return 0;
         int waterTop = floorY + 1;
+        int carved = 0;
         for (int y = bottom; y <= ceiling; y++) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.BEDROCK)) continue;
             col.set(y, y <= waterTop ? WATER : AIR);
+            carved++;
         }
+        return carved;
     }
 
     /**

@@ -196,13 +196,14 @@ public class NovigenBiomeSource extends BiomeSource {
                 "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
                 "mystic_grove", "old_growth_woodland", "orchard", "origin_valley",
                 "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
-                "ominous_woods", "dead_forest", "old_growth_dead_forest");
+                "ominous_woods", "dead_forest", "old_growth_dead_forest", "jacaranda_glade", "undergrowth");
         this.bopSwampBiomes = collectBop(
                 "bayou", "marsh", "wetland", "floodplain");
         this.bopHotWetBiomes = collectBop(
                 "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle");
         this.bopSavannaBiomes = collectBop(
-                "lush_savanna", "mediterranean_forest", "dryland", "prairie", "grassland");
+                "lush_savanna", "mediterranean_forest", "dryland", "prairie", "grassland",
+                "shrubland", "scrubland", "rocky_shrubland");
         this.bopAridBiomes = collectBop(
                 "lush_desert", "wasteland", "wasteland_steppe");
 
@@ -707,7 +708,7 @@ public class NovigenBiomeSource extends BiomeSource {
         if (ridge > 0.30f && detail > 0.15) {
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22) {
-                return pickFrom(mountainPool, subDetail);
+                return pickByClimate(mountainPool, temp, rain, subDetail);
             }
             if (arch == NovigenMountains.Archetype.GLACIAL_SPIRES || temp < -0.22) {
                 return jaggedPeaks;
@@ -721,7 +722,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Snow / Polar (temp < -0.40)
         if (temp < -0.40) {
             if (!snowPool.isEmpty() && subDetail > 0.30) {
-                return pickFrom(snowPool, detail);
+                return pickByClimate(snowPool, temp, rain, detail);
             }
             if (detail > 0.78) return iceSpikes;
             if (rain > 0.1) return snowyTaiga;
@@ -731,7 +732,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Cold / Boreal (-0.40 .. -0.15)
         if (temp < -0.15) {
             if (!coldPool.isEmpty() && subDetail > 0.25) {
-                return pickFrom(coldPool, detail);
+                return pickByClimate(coldPool, temp, rain, detail);
             }
             if (rain > 0.25) return oldGrowthPineTaiga;
             if (rain > -0.15) return taiga;
@@ -742,12 +743,12 @@ public class NovigenBiomeSource extends BiomeSource {
         if (temp < 0.14) {
             if (rain > 0.42) {
                 if (!swampPool.isEmpty() && subDetail > 0.25) {
-                    return pickFrom(swampPool, detail);
+                    return pickByClimate(swampPool, temp, rain, detail);
                 }
                 return swamp;
             }
             if (!temperatePool.isEmpty() && subDetail > 0.22) {
-                return pickFrom(temperatePool, detail);
+                return pickByClimate(temperatePool, temp, rain, detail);
             }
             if (rain > 0.15) {
                 if (detail > 0.68) return darkForest;
@@ -763,10 +764,10 @@ public class NovigenBiomeSource extends BiomeSource {
             }
             if (rain > -0.05) {
                 if (temp > 0.26 && !savannaPool.isEmpty() && subDetail > 0.45) {
-                    return pickFrom(savannaPool, detail);
+                    return pickByClimate(savannaPool, temp, rain, detail);
                 }
                 if (!temperatePool.isEmpty() && subDetail > 0.35) {
-                    return pickFrom(temperatePool, detail);
+                    return pickByClimate(temperatePool, temp, rain, detail);
                 }
                 return detail > 0.55 ? sunflowerPlains : (detail > 0.25 ? forest : plains);
             }
@@ -779,7 +780,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Hot (>= 0.38)
         if (rain > 0.35) {
             if (!hotWetPool.isEmpty() && subDetail > 0.25) {
-                return pickFrom(hotWetPool, detail);
+                return pickByClimate(hotWetPool, temp, rain, detail);
             }
             return detail > 0.6 ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
         }
@@ -787,14 +788,14 @@ public class NovigenBiomeSource extends BiomeSource {
         // Hot / Savanna
         if (rain > -0.05) {
             if (!savannaPool.isEmpty() && subDetail > 0.25) {
-                return pickFrom(savannaPool, detail);
+                return pickByClimate(savannaPool, temp, rain, detail);
             }
             return detail > 0.72 ? windsweptSavanna : savanna;
         }
 
         // Hot / Arid
         if (!aridPool.isEmpty() && subDetail > 0.30) {
-            return pickFrom(aridPool, detail);
+            return pickByClimate(aridPool, temp, rain, detail);
         }
         if (detail > 0.68) {
             return detail > 0.84 ? erodedBadlands : badlands;
@@ -860,24 +861,81 @@ public class NovigenBiomeSource extends BiomeSource {
         return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
     }
 
+    /** Temperature the biome layer uses at a block (same value {@link #climateAt} feeds the biome selection, so terrain shape and snow follow the biomes). */
     public double getClimateTemp(int blockX, int blockZ) {
-        ensureInitialized();
-        double bx = blockX + NovigenConfig.biomeOffsetX;
-        double bz = blockZ + NovigenConfig.biomeOffsetZ;
-        double scale = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
-        double warpX = climateNoise.noise2((float) (bx / (340.0 * scale) + 17.3), (float) (bz / (340.0 * scale) - 41.7)) * (135.0 * scale);
-        double warpZ = climateNoise.noise2((float) (bx / (340.0 * scale) - 89.1), (float) (bz / (340.0 * scale) + 63.2)) * (135.0 * scale);
-        return climateNoise.noise2((float) ((bx + warpX) / (850.0 * scale)), (float) ((bz + warpZ) / (850.0 * scale)));
+        return climateAt(blockX, blockZ)[0];
     }
 
     public double getClimateRain(int blockX, int blockZ) {
-        ensureInitialized();
-        double bx = blockX + NovigenConfig.biomeOffsetX;
-        double bz = blockZ + NovigenConfig.biomeOffsetZ;
-        double scale = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
-        double warpX = climateNoise.noise2((float) (bx / (340.0 * scale) + 17.3), (float) (bz / (340.0 * scale) - 41.7)) * (135.0 * scale);
-        double warpZ = climateNoise.noise2((float) (bx / (340.0 * scale) - 89.1), (float) (bz / (340.0 * scale) + 63.2)) * (135.0 * scale);
-        return climateNoise.noise2((float) ((bx + warpX + 12345.0) / (750.0 * scale)), (float) ((bz + warpZ - 54321.0) / (750.0 * scale)));
+        return climateAt(blockX, blockZ)[1];
+    }
+
+    /**
+     * Where each Biomes O' Plenty biome belongs on the climate axes the placement uses: {temperature, rain}, both roughly in -1..1 like
+     * {@link #climateAt} (below -0.40 snow, -0.40..-0.15 cold, -0.15..0.14 cool, 0.14..0.38 warm, above that hot). Biomes missing here
+     * (other mods) are treated as fitting anywhere in the pool they were sorted into.
+     */
+    private static final java.util.Map<String, float[]> BIOME_CLIMATE = new java.util.HashMap<>();
+    private static void clim(String id, float temp, float rain) {
+        BIOME_CLIMATE.put("biomesoplenty:" + id, new float[] {temp, rain});
+    }
+    static {
+        clim("snowy_coniferous_forest", -0.60f, 0.30f); clim("snowy_fir_clearing", -0.60f, 0.10f);
+        clim("snowy_maple_woods", -0.55f, 0.20f); clim("snowblossom_grove", -0.65f, 0.30f);
+        clim("wintry_origin_valley", -0.60f, 0.10f); clim("auroral_garden", -0.70f, 0.10f);
+        clim("coniferous_forest", -0.28f, 0.30f); clim("fir_clearing", -0.28f, 0.00f);
+        clim("tundra", -0.35f, -0.20f); clim("muskeg", -0.30f, 0.50f); clim("bog", -0.22f, 0.55f);
+        clim("highland", -0.20f, -0.10f); clim("moor", -0.22f, 0.20f); clim("maple_woods", -0.18f, 0.30f);
+        clim("redwood_forest", -0.15f, 0.40f); clim("crag", -0.10f, 0.00f); clim("jade_cliffs", 0.10f, 0.10f);
+        clim("aspen_glade", -0.05f, 0.20f); clim("field", 0.00f, 0.00f); clim("forested_field", 0.00f, 0.20f);
+        clim("grassland", 0.05f, -0.10f); clim("prairie", 0.12f, -0.10f); clim("lavender_field", 0.10f, 0.00f);
+        clim("mystic_grove", 0.00f, 0.30f); clim("old_growth_woodland", 0.00f, 0.35f); clim("orchard", 0.05f, 0.15f);
+        clim("pasture", 0.00f, -0.05f); clim("pumpkin_patch", 0.05f, 0.10f); clim("seasonal_forest", 0.00f, 0.20f);
+        clim("woodland", 0.00f, 0.15f); clim("ominous_woods", -0.05f, 0.30f); clim("dead_forest", 0.05f, -0.10f);
+        clim("old_growth_dead_forest", 0.05f, 0.00f); clim("jacaranda_glade", 0.10f, 0.20f); clim("undergrowth", 0.08f, 0.40f);
+        clim("marsh", 0.10f, 0.60f); clim("wetland", 0.05f, 0.60f); clim("floodplain", 0.10f, 0.60f);
+        clim("rainforest", 0.50f, 0.60f); clim("rocky_rainforest", 0.50f, 0.50f); clim("tropics", 0.65f, 0.70f);
+        clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
+        clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
+        clim("scrubland", 0.35f, -0.15f); clim("rocky_shrubland", 0.38f, -0.15f);
+        clim("lush_desert", 0.55f, -0.30f); clim("wasteland", 0.65f, -0.50f); clim("wasteland_steppe", 0.55f, -0.40f);
+    }
+
+    private static final float PICK_TEMP_WINDOW = 0.22f;
+    private static final float PICK_RAIN_WINDOW = 0.60f;
+
+    private static boolean fitsClimate(Holder<Biome> h, double temp, double rain) {
+        float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null);
+        return c == null || (Math.abs(c[0] - temp) <= PICK_TEMP_WINDOW && Math.abs(c[1] - rain) <= PICK_RAIN_WINDOW);
+    }
+
+    /**
+     * Picks from a pool only among the biomes whose own temperature (and rain) matches the local climate, so snowy biomes sit at the cold
+     * end and desert biomes at the hot end with a gradual run of in-between biomes. If none fits, the closest one wins.
+     */
+    private static Holder<Biome> pickByClimate(List<Holder<Biome>> pool, double temp, double rain, double t) {
+        int fit = 0;
+        for (Holder<Biome> h : pool) {
+            if (fitsClimate(h, temp, rain)) fit++;
+        }
+        if (fit == 0) {
+            Holder<Biome> best = pool.get(0);
+            double bestD = Double.MAX_VALUE;
+            for (Holder<Biome> h : pool) {
+                float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null);
+                double d = c == null ? 0.0 : Math.abs(c[0] - temp) + 0.3 * Math.abs(c[1] - rain);
+                if (d < bestD) {
+                    bestD = d;
+                    best = h;
+                }
+            }
+            return best;
+        }
+        int want = Math.min(fit - 1, Math.max(0, (int) Math.floor(t * fit)));
+        for (Holder<Biome> h : pool) {
+            if (fitsClimate(h, temp, rain) && want-- == 0) return h;
+        }
+        return pool.get(0);
     }
 
     private static Holder<Biome> pickFrom(List<Holder<Biome>> pool, double t) {

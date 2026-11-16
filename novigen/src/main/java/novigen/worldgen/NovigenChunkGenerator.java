@@ -248,6 +248,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger RIVER_LOGS = new java.util.concurrent.atomic.AtomicInteger();
+
     /** Carves Tectonic-style underground rivers (the rules are in {@link NovigenColumns#carveUndergroundRiver}). */
     private void carveUndergroundRivers(ChunkAccess chunk) {
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
@@ -257,14 +259,22 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int seaLevel = getSeaLevel();
         int minY = getMinY();
         ChunkColumn column = new ChunkColumn();
+        int fieldColumns = 0;
+        int carved = 0;
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
                 if (NovigenTerrain.undergroundRiverDistance(noise, wx, wz) >= 1.0f) continue;
-                NovigenColumns.carveUndergroundRiver(column.at(chunk, lx, lz), noise, wx, wz, computeHeight(wx, wz, seaLevel), minY, seaLevel);
+                fieldColumns++;
+                carved += NovigenColumns.carveUndergroundRiver(column.at(chunk, lx, lz), noise, wx, wz, computeHeight(wx, wz, seaLevel), minY, seaLevel);
             }
+        }
+        // Diagnostic: the first few chunks that touch the river field say in the log whether anything was carved
+        if (fieldColumns > 0 && RIVER_LOGS.getAndIncrement() < 8) {
+            org.apache.logging.log4j.LogManager.getLogger("Novigen").info("Underground river at chunk {}: {} field columns, {} blocks carved (minY {}, sea level {})",
+                    chunkPos, fieldColumns, carved, minY, seaLevel);
         }
     }
 
