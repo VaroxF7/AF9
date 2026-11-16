@@ -111,10 +111,6 @@ public final class SeedFill {
    public static Component start(int radius, int threads, boolean announce) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null && client.player != null) {
-         String altered = SeedSource.usesRwg2(client.level) ? null : alteringMods();
-         if (altered != null && !VoxySeedGenConfig.get().allowAlteredWorldgen) {
-            return error("This pack changes world generation in code (" + altered + "), which SeedGen cannot reproduce from the seed (it would build wrong heights and biomes and overwrite real LODs). Not started. To run it anyway: /voxy seedgen allowmods");
-         }
          if (!SeedSource.canBuild(client.level.dimension())) {
             return error("Noviux SeedGen does not know the seed of this world. In single player it is read from the world's level.dat; otherwise type it with: /voxy seedgen seed <seed>");
          } else {
@@ -254,6 +250,14 @@ public final class SeedFill {
          try {
             //client side only: the seed and generator type come from level.dat (or a typed seed), the worldgen data from the client's own resource packs; nothing is asked of a server
             TileGenerator terrain = SeedSource.terrainFor(this.dimension);
+            if (terrain != null && SeedSource.isAnalytic(terrain)) {
+               //the analytic predictor only knows vanilla and data-driven worldgen: in a pack whose worldgen is changed in code it would build wrong terrain
+               String altered = alteringMods();
+               if (altered != null && !VoxySeedGenConfig.get().allowAlteredWorldgen) {
+                  this.tell(error("This pack changes world generation in code (" + altered + ") and SeedGen could not run the world's own generator on the client, so the analytic fallback would build wrong terrain. Not started. To run it anyway: /voxy seedgen allowmods"));
+                  return;
+               }
+            }
 
             if (terrain == null) {
                this.tell(error("Can't build " + String.valueOf(this.dimension.location()) + " from its seed."));

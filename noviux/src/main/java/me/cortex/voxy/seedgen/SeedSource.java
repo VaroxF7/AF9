@@ -36,6 +36,38 @@ public final class SeedSource {
         CACHE.clear();
     }
 
+    /** the world's own datapacks folder (single player), null on a server */
+    public static java.nio.file.Path worldDatapackDir() {
+        try {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            return server == null ? null : server.getWorldPath(LevelResource.DATAPACK_DIR);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** identifies the world for caches that depend on its datapacks */
+    public static String worldKey() {
+        try {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            return server == null ? "remote" : server.getWorldPath(LevelResource.ROOT).toString();
+        } catch (RuntimeException e) {
+            return "unknown";
+        }
+    }
+
+    /** the datapack ids the single player world has enabled (level.dat DataPacks.Enabled), null when unknown */
+    public static java.util.List<String> enabledDataPacks() {
+        CompoundTag data = levelData();
+        if (data == null || !data.contains("DataPacks", Tag.TAG_COMPOUND)) return null;
+        CompoundTag packs = data.getCompound("DataPacks");
+        if (!packs.contains("Enabled", Tag.TAG_LIST)) return null;
+        var list = packs.getList("Enabled", Tag.TAG_STRING);
+        var out = new java.util.ArrayList<String>();
+        for (int i = 0; i < list.size(); i++) out.add(list.getString(i));
+        return out;
+    }
+
     public static Long currentSeed() {
         Long typed = typedSeed;
         if (typed != null) return typed;
@@ -148,8 +180,46 @@ public final class SeedSource {
                 return null;
             }
         }
+        //any other world: run the world's real ChunkGenerator on a private client side copy (picks up TerraBlender, Tectonic, Terralith, BOP and every other mod that hooks worldgen)
+        var generic = clientChunkTerrain(dimension, seed);
+        if (generic != null) return generic;
         WorldBasis basis = basisFor(dimension);
         return basis == null ? null : me.cortex.voxy.seedgen.terrain.SeedTerrain.createOrNull(basis);
+    }
+
+    /** true when terrainFor fell back to SeedGen's analytic vanilla predictor (which cannot follow code-altering worldgen mods) */
+    public static boolean isAnalytic(me.cortex.voxy.seedgen.terrain.TileGenerator terrain) {
+        return terrain instanceof me.cortex.voxy.seedgen.terrain.SeedTerrain;
+    }
+
+    private static me.cortex.voxy.seedgen.terrain.TileGenerator clientChunkTerrain(ResourceKey<Level> dimension, long seed) {
+        try {
+            var access = me.cortex.voxy.seedgen.terrain.ClientWorldgen.get();
+            if (access == null) return null;
+            net.minecraft.world.level.chunk.ChunkGenerator generator = null;
+            CompoundTag tag = generatorOf(dimension);
+            if (tag != null) {
+                var parsed = net.minecraft.world.level.chunk.ChunkGenerator.CODEC.parse(net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, access), tag);
+                generator = parsed.result().orElse(null);
+            }
+            if (generator == null) {
+                var stems = me.cortex.voxy.seedgen.terrain.ClientWorldgen.dimensions();
+                if (stems != null) {
+                    var stem = stems.get(ResourceKey.create(net.minecraft.core.registries.Registries.LEVEL_STEM, dimension.location()));
+                    if (stem != null) generator = stem.generator();
+                }
+            }
+            if (!(generator instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise)) return null;
+            var settings = noise.generatorSettings().value();
+            var randomState = net.minecraft.world.level.levelgen.RandomState.create(settings, access.lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), seed);
+            int minY = settings.noiseSettings().minY();
+            int height = settings.noiseSettings().height();
+            VoxySeedGen.LOGGER.info("Voxy SeedGen: running the world's own {} on the client for {} (seed {}, y {}..{}, sea level {})", generator.getClass().getSimpleName(), dimension.location(), seed, minY, minY + height, generator.getSeaLevel());
+            return new me.cortex.voxy.seedgen.terrain.ClientChunkTerrain(seed, generator, randomState, access, dimension, minY, height);
+        } catch (LinkageError | RuntimeException e) {
+            VoxySeedGen.LOGGER.warn("Could not build the client side chunk generator: {}", e.toString());
+            return null;
+        }
     }
 
     public static WorldBasis basisFor(ResourceKey<Level> dimension) {

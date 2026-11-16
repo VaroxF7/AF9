@@ -44,6 +44,7 @@ public final class ClientWorldgen {
    private static volatile Registry<LevelStem> stems;
    private static volatile RegistryAccess.Frozen loaded;
    private static volatile boolean tried;
+   private static volatile String loadedKey = "";
    private static volatile boolean fellBack;
    private static volatile List<String> packNames = List.of();
    private static final boolean LAND_ONLY = Boolean.getBoolean("voxyseedgen.landOnly");
@@ -53,6 +54,20 @@ public final class ClientWorldgen {
    }
 
    public static RegistryAccess.Frozen get() {
+      //the datapacks differ per world: load again when the world changed
+      String key = me.cortex.voxy.seedgen.SeedSource.worldKey();
+      if (!key.equals(loadedKey)) {
+         synchronized(ClientWorldgen.class) {
+            if (!key.equals(loadedKey)) {
+               loadedKey = key;
+               loaded = null;
+               stems = null;
+               tried = false;
+               fellBack = false;
+            }
+         }
+      }
+
       RegistryAccess.Frozen known = loaded;
       if (known == null && !tried) {
          synchronized(ClientWorldgen.class) {
@@ -121,11 +136,41 @@ public final class ClientWorldgen {
       long startedAt = System.nanoTime();
 
       try {
-         PackRepository packs = new PackRepository(new RepositorySource[]{new ServerPacksSource()});
-         packs.reload();
-         packs.setSelected(packs.getAvailableIds());
-         List<PackResources> opened = new ArrayList(packs.openAllSelected());
-         int modPacks = withMods ? addModData(opened) : 0;
+         PackRepository packs;
+         int modPacks = 0;
+         List<PackResources> opened;
+         if (withMods) {
+            //the same pack repository a server builds: vanilla, the world's own datapacks folder, and every pack that mods add through AddPackFindersEvent
+            //(Tectonic's generated pack, the mods' data, ...), selected like the world selected them (level.dat), so the registries match the real world's
+            Path datapackDir = me.cortex.voxy.seedgen.SeedSource.worldDatapackDir();
+            if (datapackDir == null) {
+               datapackDir = Services.platform().gameDir().resolve(PACK_FOLDER + "-world");
+               Files.createDirectories(datapackDir);
+            }
+            packs = ServerPacksSource.createPackRepository(datapackDir);
+            packs.reload();
+            List<String> enabled = me.cortex.voxy.seedgen.SeedSource.enabledDataPacks();
+            if (enabled == null) {
+               packs.setSelected(packs.getAvailableIds());
+            } else {
+               List<String> known = new ArrayList();
+               for (String id : enabled) {
+                  if (packs.getAvailableIds().contains(id)) known.add(id);
+               }
+               packs.setSelected(known);
+            }
+            opened = new ArrayList(packs.openAllSelected());
+            boolean haveModPacks = packs.getSelectedIds().stream().anyMatch((id) -> id.startsWith("mod:"));
+            VoxySeedGen.LOGGER.info("Voxy SeedGen selected data packs like the world does: {}", packs.getSelectedIds());
+            if (!haveModPacks) {
+               modPacks = addModData(opened);
+            }
+         } else {
+            packs = new PackRepository(new RepositorySource[]{new ServerPacksSource()});
+            packs.reload();
+            packs.setSelected(packs.getAvailableIds());
+            opened = new ArrayList(packs.openAllSelected());
+         }
          List<String> names = new ArrayList();
          int dataPacks = addLooseData(opened, names);
          packNames = List.copyOf(names);

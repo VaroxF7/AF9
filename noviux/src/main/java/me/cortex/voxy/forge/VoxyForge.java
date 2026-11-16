@@ -16,6 +16,7 @@ public final class VoxyForge {
             FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent e) ->
                     e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> { ClientHooks.RELOAD_PENDING = true; me.cortex.voxy.forge.bc.BetterClouds.invalidate(); }));
             Autotest.register();
+            SeedGenSelfCheck.register();
             MinecraftForge.EVENT_BUS.register(NoviuxCommands.class);
             MinecraftForge.EVENT_BUS.register(NoviuxDebugText.class);
             //FarFeeder is the optional pregenerator (Noviux page, OFF by default, explicit exception to "never touch the server" approved by Janne 2026-11-14):
