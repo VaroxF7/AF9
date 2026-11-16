@@ -43,6 +43,7 @@ public class RenderDataFactory {
     private final int[] opaqueMasks = new int[32*32];
     private final int[] nonOpaqueMasks = new int[32*32];
     private final int[] fluidMasks = new int[32*32];//Used to separately mesh fluids, allowing for fluid + blockstate
+    private final int[] sealedMasks = new int[32*32];//scratch for SealedCavities
     /** neighbor sections whose border layers are in neighboringFaces this build (bit 8 = +y) */
     private int acquiredNeighborMsk;
 
@@ -1787,6 +1788,30 @@ public class RenderDataFactory {
     }
 
     //section is already acquired and gets released by the parent
+    /**
+     * Sealed cavities (non-opaque cells fully enclosed by opaque cells inside this section, see SealedCavities) cannot be seen from anywhere, so they are
+     * turned into solid cells for the mesher: faces between opaque cells and the cavity vanish and the cavity's own contents are not meshed. Cells that
+     * touch the section border are never sealed, so the neighbour handling below is unaffected and the picture is identical.
+     */
+    private void hideSealedCavities() {
+        if (!SealedCavities.ENABLED) return;
+        SealedCavities.MESHES.incrementAndGet();
+        final int[] sealed = this.sealedMasks;
+        if (!SealedCavities.find(this.opaqueMasks, sealed)) return;
+        SealedCavities.MESHES_WITH_CAVITY.incrementAndGet();
+        long cells = 0;
+        for (int i = 0; i < 32 * 32; i++) cells += Integer.bitCount(sealed[i]);
+        SealedCavities.CAVITY_CELLS.addAndGet(cells);
+        SealedCavities.HIDDEN_FACES.addAndGet(SealedCavities.countHiddenFaces(this.opaqueMasks, sealed));
+        for (int i = 0; i < 32 * 32; i++) {
+            int s = sealed[i];
+            if (s == 0) continue;
+            this.opaqueMasks[i] |= s;
+            this.nonOpaqueMasks[i] &= ~s;
+            this.fluidMasks[i] &= ~s;
+        }
+    }
+
     public BuiltSection generateMesh(WorldSection section) {
         //TODO: FIXME: because of the exceptions that are thrown when aquiring modelId
         // this can result in the state of all block meshes and well _everything_ from being incorrect
@@ -1839,6 +1864,7 @@ public class RenderDataFactory {
         }
         int neighborMsk = neighborMskAndFlags&0b11_11_11;
         int flags = neighborMskAndFlags>>>6;
+        this.hideSealedCavities();
         if (CHECK_NEIGHBOR_FACE_OCCLUSION) {
             this.acquireNeighborData(section, neighborMsk);
         }
