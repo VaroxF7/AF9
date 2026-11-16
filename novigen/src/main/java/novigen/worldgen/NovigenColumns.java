@@ -243,6 +243,7 @@ public final class NovigenColumns {
     public static void paintSurface(Column col, NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int topY, int maxDiff, int seaLevel, int minY) {
         if (topY <= minY) return;
         NoiseGenerator noise = biomes.getTerrainNoise();
+        biome = blendedSurfaceBiome(biomes, noise, biome, wx, wz);
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
 
         float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
@@ -428,6 +429,23 @@ public final class NovigenColumns {
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
             smoothSnow(col, biomes, wx, wz, topY, seaLevel);
         }
+    }
+
+    /** How far (blocks) the surface material of one biome reaches into its neighbour: borders dither over about twice this. */
+    private static final float SURFACE_BLEND = 12.0f;
+
+    /**
+     * The biome whose surface rules paint this column. Each column reads the biome at a point nudged by fine noise (up to about
+     * {@link #SURFACE_BLEND} blocks), so where two biomes meet their ground (grass, stone, sand, snow...) mixes in tufts and patches over
+     * roughly 20 blocks instead of ending on a straight line. Only the ground material is blended; the real biome (and so its colours,
+     * mobs and plants) is unchanged. Pure function of position and the biome source, so SeedGen paints the same.
+     */
+    static Holder<Biome> blendedSurfaceBiome(NovigenBiomeSource biomes, NoiseGenerator noise, Holder<Biome> biome, int wx, int wz) {
+        float jx = noise.noise2(wx * 0.11f + 71.0f, wz * 0.11f - 13.0f) * 0.75f * SURFACE_BLEND
+                + noise.noise2(wx * 0.31f - 5.0f, wz * 0.31f + 29.0f) * 0.35f * SURFACE_BLEND;
+        float jz = noise.noise2(wx * 0.11f - 47.0f, wz * 0.11f + 83.0f) * 0.75f * SURFACE_BLEND
+                + noise.noise2(wx * 0.31f + 17.0f, wz * 0.31f - 61.0f) * 0.35f * SURFACE_BLEND;
+        return biomes.getBiomeAtBlock(wx + Math.round(jx), wz + Math.round(jz));
     }
 
     /**

@@ -568,6 +568,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         return true;
     }
 
+    /** Most height difference (blocks) allowed across the 96x96 area around a village origin; Novigen's rolling terrain rarely stays within 6. */
+    private static final int VILLAGE_MAX_RELIEF = 14;
+
     private boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
         ContinentalNoise continents = novigenBiomeSource.getContinents();
         int minH = Integer.MAX_VALUE;
@@ -582,7 +585,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     float coastDist = continents.getValue(
                             sx + NovigenConfig.landmassOffsetX,
                             sz + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 48.0f) {
+                    if (coastDist < 32.0f) {
                         return false;
                     }
                 }
@@ -592,7 +595,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
                 if (h < minH) minH = h;
                 if (h > maxH) maxH = h;
-                if (maxH - minH > 6) {
+                if (maxH - minH > VILLAGE_MAX_RELIEF) {
                     return false;
                 }
             }
