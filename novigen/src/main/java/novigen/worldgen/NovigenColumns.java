@@ -343,7 +343,7 @@ public final class NovigenColumns {
             fillerBlock = DIRT;
         } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
             float cirqueSnow = NovigenMountains.cirqueOrGullyFactor(noise, wx, wz);
-            if ((topY > 125 + detailNoise * 8.0f && maxDiff <= 2) || (cirqueSnow > 0.45f && maxDiff <= 2 && topY > 88)) {
+            if ((topY > 125 + detailNoise * 8.0f && snowHolds(biomes, wx, wz, seaLevel, maxDiff)) || (cirqueSnow > 0.45f && topY > 88 && snowHolds(biomes, wx, wz, seaLevel, maxDiff))) {
                 topBlock = SNOW_BLOCK;
                 fillerBlock = STONE;
             } else {
@@ -360,7 +360,7 @@ public final class NovigenColumns {
         } else if (topY < seaLevel - 1) {
             topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
             fillerBlock = DIRT;
-        } else if (topY > seaLevel + 40 && topY > snowLine(biomes, wx, wz, seaLevel, detailNoise) && maxDiff <= 2) {
+        } else if (topY > seaLevel + 40 && topY > snowLine(biomes, wx, wz, seaLevel, detailNoise) && snowHolds(biomes, wx, wz, seaLevel, maxDiff)) {
             topBlock = SNOW_BLOCK;
             fillerBlock = STONE;
         } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
@@ -541,6 +541,15 @@ public final class NovigenColumns {
         int dx = rawHeight(biomes, wx + 3, wz, seaLevel) - rawHeight(biomes, wx - 3, wz, seaLevel);
         int dz = rawHeight(biomes, wx, wz + 3, seaLevel) - rawHeight(biomes, wx, wz - 3, seaLevel);
         return (float) Math.sqrt((double) dx * dx + (double) dz * dz) / 6.0f;
+    }
+
+    /**
+     * Whether snow lies on a column. The one-block step measure flips between 2 and 3 along a steep diagonal, which left a checker of
+     * bare dark rock among the snow; the slope over a 7 block span does not flip, so a steep face is either all snow or all rock.
+     */
+    private static boolean snowHolds(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, int maxDiff) {
+        if (maxDiff <= 1) return true;
+        return broadGradient(biomes, wx, wz, seaLevel) <= 1.6f;
     }
 
     private static BlockState snowLayer(int layers) {
