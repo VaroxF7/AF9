@@ -92,9 +92,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             GenerationStep.Carving carving) {
         novigenBiomeSource.initForSeed(seed);
         if (carving == GenerationStep.Carving.AIR) {
-            carveUndergroundRivers(chunk);
             carveMountainRivers(chunk);
-            carveRiverMouths(chunk, seed);
         }
         if (NovigenConfig.generateCaves) {
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
@@ -128,80 +126,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
     }
 
-    private static final int MOUTH_CELL = 64;
-    private static final int MOUTH_MAX_RADIUS = 8;
-
-    /** Hash for deterministic per-cell randomness (shared by every chunk touching the cell). */
-    private static long mix(long a, long b, long seed) {
-        long h = a * 0x9E3779B97F4A7C15L ^ b * 0xC2B2AE3D27D4EB4FL ^ seed;
-        h ^= h >>> 31;
-        h *= 0xBF58476D1CE4E5B9L;
-        h ^= h >>> 29;
-        return h;
-    }
-
-    /**
-     * Cave mouths: now and then a funnel-shaped sinkhole opens from a hillside down onto an underground river, so
-     * the river can be seen and entered from the surface. Cells are world-aligned and decided by hash, so chunks
-     * agree with each other and there are no seams.
-     */
-    private void carveRiverMouths(ChunkAccess chunk, long seed) {
-        NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
-        ChunkPos cp = chunk.getPos();
-        int minX = cp.getMinBlockX();
-        int minZ = cp.getMinBlockZ();
-        int seaLevel = getSeaLevel();
-        int cellX0 = Math.floorDiv(minX - MOUTH_MAX_RADIUS, MOUTH_CELL);
-        int cellX1 = Math.floorDiv(minX + 15 + MOUTH_MAX_RADIUS, MOUTH_CELL);
-        int cellZ0 = Math.floorDiv(minZ - MOUTH_MAX_RADIUS, MOUTH_CELL);
-        int cellZ1 = Math.floorDiv(minZ + 15 + MOUTH_MAX_RADIUS, MOUTH_CELL);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
-        for (int cx = cellX0; cx <= cellX1; cx++) {
-            for (int cz = cellZ0; cz <= cellZ1; cz++) {
-                long h = mix(cx, cz, seed);
-                if ((h & 7) == 0) continue; // seven cells in eight try to open a mouth (the rivers sit deep, so entrances must be common)
-                // First hashed candidate lying on an underground river and on dry high ground
-                int mx = 0, mz = 0, surf = 0, floorY = 0;
-                boolean found = false;
-                for (int i = 0; i < 24 && !found; i++) {
-                    long hh = mix(cx * 31L + i, cz * 17L - i, seed ^ 0x5DEECE66DL);
-                    int px = cx * MOUTH_CELL + (int) ((hh >>> 8) & 0x7F) % MOUTH_CELL;
-                    int pz = cz * MOUTH_CELL + (int) ((hh >>> 24) & 0x7F) % MOUTH_CELL;
-                    if (NovigenTerrain.undergroundRiverDistance(noise, px, pz) > 0.35f) continue;
-                    int sy = computeHeight(px, pz, seaLevel);
-                    int fy = NovigenTerrain.undergroundRiverFloor(noise, px, pz);
-                    if (sy < seaLevel + 4 || sy - fy > 90 || sy - fy < 14) continue;
-                    mx = px; mz = pz; surf = sy; floorY = fy; found = true;
-                }
-                if (!found) continue;
-                int bottom = floorY + 2;
-                int height = surf - bottom;
-                for (int dx = -MOUTH_MAX_RADIUS; dx <= MOUTH_MAX_RADIUS; dx++) {
-                    for (int dz = -MOUTH_MAX_RADIUS; dz <= MOUTH_MAX_RADIUS; dz++) {
-                        int wx = mx + dx;
-                        int wz = mz + dz;
-                        if (wx < minX || wx > minX + 15 || wz < minZ || wz > minZ + 15) continue;
-                        double dist = Math.sqrt(dx * dx + dz * dz);
-                        int colSurf = computeHeight(wx, wz, seaLevel);
-                        for (int y = bottom; y <= Math.min(colSurf, surf + 3); y++) {
-                            double t = (y - bottom) / (double) Math.max(1, height);
-                            double radius = 3.0 + 5.0 * t * t + 0.9 * Math.sin(y * 0.7 + mx * 0.3);
-                            if (dist > radius) continue;
-                            pos.set(wx - minX, y, wz - minZ);
-                            BlockState cur = chunk.getBlockState(pos);
-                            if (cur.is(Blocks.BEDROCK) || cur.getFluidState().isSource()) continue;
-                            chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * The generator's blocks of one column of a chunk, so the column rules in {@link NovigenColumns} (shared with Noviux SeedGen) can work on a real chunk.
-     */
     private static final class ChunkColumn implements NovigenColumns.Column {
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         private ChunkAccess chunk;
@@ -245,36 +169,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 if (NovigenTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
                 NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, computeHeight(wx, wz, seaLevel), seaLevel);
             }
-        }
-    }
-
-    private static final java.util.concurrent.atomic.AtomicInteger RIVER_LOGS = new java.util.concurrent.atomic.AtomicInteger();
-
-    /** Carves Tectonic-style underground rivers (the rules are in {@link NovigenColumns#carveUndergroundRiver}). */
-    private void carveUndergroundRivers(ChunkAccess chunk) {
-        NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
-        ChunkPos chunkPos = chunk.getPos();
-        int minX = chunkPos.getMinBlockX();
-        int minZ = chunkPos.getMinBlockZ();
-        int seaLevel = getSeaLevel();
-        int minY = getMinY();
-        ChunkColumn column = new ChunkColumn();
-        int fieldColumns = 0;
-        int carved = 0;
-
-        for (int lx = 0; lx < 16; lx++) {
-            for (int lz = 0; lz < 16; lz++) {
-                int wx = minX + lx;
-                int wz = minZ + lz;
-                if (NovigenTerrain.undergroundRiverDistance(noise, wx, wz) >= 1.0f) continue;
-                fieldColumns++;
-                carved += NovigenColumns.carveUndergroundRiver(column.at(chunk, lx, lz), noise, wx, wz, computeHeight(wx, wz, seaLevel), minY, seaLevel);
-            }
-        }
-        // Diagnostic: the first few chunks that touch the river field say in the log whether anything was carved
-        if (fieldColumns > 0 && RIVER_LOGS.getAndIncrement() < 8) {
-            org.apache.logging.log4j.LogManager.getLogger("Novigen").info("Underground river at chunk {}: {} field columns, {} blocks carved (minY {}, sea level {})",
-                    chunkPos, fieldColumns, carved, minY, seaLevel);
         }
     }
 
