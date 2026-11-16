@@ -1,6 +1,6 @@
 package me.cortex.voxy.seedgen;
 
-import me.cortex.voxy.seedgen.terrain.Rwg2Terrain;
+import me.cortex.voxy.seedgen.terrain.NovigenSeedTerrain;
 import me.cortex.voxy.seedgen.terrain.TileGenerator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -72,8 +72,8 @@ public final class SeedGenVerify {
             lines.add("Could not build the SeedGen terrain: " + t);
             return lines;
         }
-        if (!(generator instanceof Rwg2Terrain terrain)) {
-            lines.add("SeedGen does not use the rwg2 terrain in this dimension (it uses " + (generator == null ? "nothing: " + SeedSource.lastError : generator.getClass().getSimpleName()) + "), nothing to compare.");
+        if (!(generator instanceof NovigenSeedTerrain terrain)) {
+            lines.add("SeedGen does not use the novigen terrain in this dimension (it uses " + (generator == null ? "nothing: " + SeedSource.lastError : generator.getClass().getSimpleName()) + "), nothing to compare.");
             return lines;
         }
 
@@ -250,10 +250,10 @@ public final class SeedGenVerify {
                 return out;
             }
             var serverLevel = server.getLevel(level.dimension());
-            if (serverLevel != null && serverLevel.getChunkSource().getGenerator() instanceof rwg2.worldgen.RwgChunkGenerator rwg) {
-                out.add("  real biome source:    " + rwg.getRwgBiomeSource().describe());
+            if (serverLevel != null && serverLevel.getChunkSource().getGenerator() instanceof novigen.worldgen.NovigenChunkGenerator novigen) {
+                out.add("  real biome source:    " + novigen.getNovigenBiomeSource().describe());
             } else {
-                out.add("  real biome source: the dimension's generator is not rwg2");
+                out.add("  real biome source: the dimension's generator is not novigen");
             }
         } catch (Throwable t) {
             out.add("  real biome source: could not read (" + t + ")");

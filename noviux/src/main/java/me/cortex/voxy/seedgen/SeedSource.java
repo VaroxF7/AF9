@@ -89,19 +89,23 @@ public final class SeedSource {
     }
 
     /**
-     * rwg2 runs on both sides, so it works in single player and on servers: in single player the generator type comes from level.dat; on a server the client
-     * cannot see it, so an overworld counts as rwg2 whenever the rwg2 mod is installed on the client too (the pack that joins such a server has it) and the
-     * seed was typed (/voxy seedgen seed). rwg2's settings (rwg2-common.toml) must match the server's, they are read from the client's own copy.
+     * novigen runs on both sides, so it works in single player and on servers: in single player the generator type comes from level.dat; on a server the client
+     * cannot see it, so an overworld counts as novigen whenever the novigen mod is installed on the client too (the pack that joins such a server has it) and the
+     * seed was typed (/voxy seedgen seed). novigen's settings (novigen-common.toml) must match the server's, they are read from the client's own copy.
      */
-    private static boolean isRwg2(ResourceKey<Level> dimension) {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("rwg2")) return false;
+    private static boolean isNovigen(ResourceKey<Level> dimension) {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("novigen")) return false;
         CompoundTag generator = generatorOf(dimension);
-        if (generator != null) return generator.getString("type").startsWith("rwg2:");
+        if (generator != null) {
+            String type = generator.getString("type");
+            // "rwg2:" = worlds saved before the rename to Novigen
+            return type.startsWith("novigen:") || type.startsWith("rwg2:");
+        }
         return dimension.equals(Level.OVERWORLD) && typedSeed != null;
     }
 
-    public static boolean usesRwg2(net.minecraft.world.level.Level level) {
-        return level != null && isRwg2(level.dimension());
+    public static boolean usesNovigen(net.minecraft.world.level.Level level) {
+        return level != null && isNovigen(level.dimension());
     }
 
     /** Returns the integrated {@link ServerLevel} for {@code dimension} in singleplayer, or {@code null} in multiplayer. */
@@ -123,7 +127,7 @@ public final class SeedSource {
     public static boolean canBuild(ResourceKey<Level> dimension) {
         if (canRunRealChunks(dimension)) return true;
         if (currentSeed() == null) return false;
-        return isRwg2(dimension) || basisFor(dimension) != null;
+        return isNovigen(dimension) || basisFor(dimension) != null;
     }
 
     /** the terrain predictor for the dimension (used for coarse far rings and multiplayer client-only fills) */
@@ -138,7 +142,7 @@ public final class SeedSource {
             lastError = "currentSeed is null";
             return null;
         }
-        if (isRwg2(dimension)) {
+        if (isNovigen(dimension)) {
             try {
                 CompoundTag generator = generatorOf(dimension);
                 if (generator == null) generator = new CompoundTag();
@@ -183,16 +187,16 @@ public final class SeedSource {
                 try {
                     basis = basisFor(dimension);
                 } catch (Throwable t) {
-                    LOG.warn("Could not build WorldBasis for rwg2 structures: {}", t.toString());
+                    LOG.warn("Could not build WorldBasis for novigen structures: {}", t.toString());
                 }
-                return me.cortex.voxy.seedgen.terrain.Rwg2Terrain.create(seed, continental, worldAccess, access, noise, minY, height, sea, basis);
+                return me.cortex.voxy.seedgen.terrain.NovigenSeedTerrain.create(seed, continental, worldAccess, access, noise, minY, height, sea, basis);
             } catch (Throwable e) {
                 if (serverLevel != null) {
-                    LOG.warn("Falling back to GeneratorColumnAdapter for rwg2 coarse rings: {}", e.toString());
+                    LOG.warn("Falling back to GeneratorColumnAdapter for novigen coarse rings: {}", e.toString());
                     return new GeneratorColumnAdapter(serverLevel);
                 }
                 lastError = e.toString();
-                LOG.error("Could not build the rwg2 terrain", e);
+                LOG.error("Could not build the novigen terrain", e);
                 return null;
             }
         }
@@ -201,7 +205,7 @@ public final class SeedSource {
             if (serverLevel != null) {
                 return new GeneratorColumnAdapter(serverLevel);
             }
-            lastError = "basisFor(" + dimension.location() + ") is null (isRwg2=false)";
+            lastError = "basisFor(" + dimension.location() + ") is null (isNovigen=false)";
             return null;
         }
         me.cortex.voxy.seedgen.terrain.TileGenerator st = me.cortex.voxy.seedgen.terrain.SeedTerrain.createOrNull(basis);

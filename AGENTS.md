@@ -13,10 +13,10 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
 
 ## 2. Build & Verification Rules
 - **Always build & run tests before committing Java mod changes**:
-  - Run `.\gradlew.bat build --no-daemon` in the modified subproject (`rwg2/`, `noviux/`, `af9-core/`, `gtceu-fork/`).
+  - Run `.\gradlew.bat build --no-daemon` in the modified subproject (`novigen/`, `noviux/`, `af9-core/`, `gtceu-fork/`).
   - Never report a build or test as passing unless it was executed after the final edit.
 - **Auto-deploy built jars to the active CurseForge test instance**:
-  - Copy the newly built mod `.jar` from `build/libs/` into the active CurseForge instance's `mods/` folder (e.g., `C:\Users\mihae\curseforge\minecraft\Instances\Noviux LOD Test\mods\` or `RWG2 1.20.1\mods\`) and remove the superseded older jar of the same mod to avoid duplicates.
+  - Copy the newly built mod `.jar` from `build/libs/` into the active CurseForge instance's `mods/` folder (e.g., `C:\Users\mihae\curseforge\minecraft\Instances\Noviux LOD Test\mods\` or `Novigen 1.20.1\mods\`) and remove the superseded older jar of the same mod to avoid duplicates.
 - **Crash & error diagnostics**:
   - When the user reports a crash or modpack error, immediately inspect the instance's `logs/latest.log` and newest file in `crash-reports/`.
 
@@ -28,7 +28,7 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
   - Pass `-PembeddiumJar="<instance>\mods\embeddium-0.3.31+mc1.20.1.jar"` and `-PneovisJar="<instance>\mods\neovis-mc1.20.1-1.8.0.1-neovis.2.jar"`.
 
 ## 4. Subprojects & Restrictions
-- `rwg2/` — 1.20.1 Forge port of GT:NH 2.9 Realistic World Gen 2.
+- `novigen/` — Novigen, the pack's only terrain generator (1.20.1 Forge; derived from GT:NH 2.9 Realistic World Gen 2). Formerly called RWG2/rwg2.
 - `noviux/` — Voxy + SeedGen Forge 1.20.1 port (**private repo only**: see `noviux/README-PRIVATE-ONLY.md`; do not copy or redistribute `noviux/` source into public repositories).
 - `af9-core/` — Core modpack mod.
 - `gtceu-fork/` — GregTech CEu fork.

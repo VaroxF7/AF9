@@ -1,0 +1,55 @@
+name: Build Novigen
+
+# Builds the novigen world generator and runs its tests, among them the one that generates real chunks and compares every column with the columns
+# Noviux SeedGen builds for the far LODs (novigen/src/test/java/novigen/worldgen/ColumnParityTest.java). The numbers are printed in the job log ("PARITY ...").
+on:
+  push:
+    branches:
+      - main
+      - 'claude/**'
+    paths:
+      - 'novigen/**'
+      - '.github/workflows/build-novigen.yml'
+  pull_request:
+    paths:
+      - 'novigen/**'
+      - '.github/workflows/build-novigen.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: novigen
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace
+
+      - name: Upload the jar
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novigen
+          path: novigen/build/libs/novigen-*.jar
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novigen-test-report
+          path: novigen/build/reports/tests

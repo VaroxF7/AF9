@@ -1,7 +1,7 @@
 name: Build Noviux
 
 # Compiles Noviux (the client-only far terrain mod) so that changes to SeedGen can be checked without the game.
-# Noviux compiles against three other jars, none of which is committed: rwg2 (built here from this repo), Neovis (built here from its branch) and
+# Noviux compiles against three other jars, none of which is committed: novigen (built here from this repo), Neovis (built here from its branch) and
 # Embeddium (downloaded from the Modrinth maven). The jar this job produces is only a compile check; it is not published.
 on:
   push:
@@ -35,8 +35,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build rwg2 (compile dependency of Noviux)
-        working-directory: rwg2
+      - name: Build novigen (compile dependency of Noviux)
+        working-directory: novigen
         run: |
           chmod +x gradlew
           ./gradlew jar --no-daemon -x test
@@ -59,11 +59,11 @@ jobs:
         working-directory: noviux
         run: |
           chmod +x gradlew
-          RWG2=$(ls "$GITHUB_WORKSPACE"/rwg2/build/libs/rwg2-*.jar | grep -vE -- '-(sources|dev)\.jar$' | head -1)
+          NOVIGEN=$(ls "$GITHUB_WORKSPACE"/novigen/build/libs/novigen-*.jar | grep -vE -- '-(sources|dev)\.jar$' | head -1)
           NEOVIS=$(ls "$GITHUB_WORKSPACE"/neovis-src/neovis/build/libs/*.jar | grep -vE -- '-(sources|dev|shadow|dev-shadow)\.jar$' | head -1)
-          echo "rwg2=$RWG2 neovis=$NEOVIS"
+          echo "novigen=$NOVIGEN neovis=$NEOVIS"
           ./gradlew build --no-daemon --stacktrace \
-            -Prwg2Jar="$RWG2" -PneovisJar="$NEOVIS" -PembeddiumJar="$GITHUB_WORKSPACE/deps/embeddium-0.3.31+mc1.20.1.jar"
+            -PnovigenJar="$NOVIGEN" -PneovisJar="$NEOVIS" -PembeddiumJar="$GITHUB_WORKSPACE/deps/embeddium-0.3.31+mc1.20.1.jar"
 
       - name: Upload test report
         if: always()

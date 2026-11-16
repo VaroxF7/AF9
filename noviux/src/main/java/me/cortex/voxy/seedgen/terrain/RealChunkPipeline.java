@@ -58,7 +58,7 @@ import java.util.function.Consumer;
  * without touching disk saves, {@code PoiManager}, {@code StructureCheck}, entity spawns, or server tick queues.
  *
  * <p>Guarantees deadlock-free parallelism across arbitrary terrain/biome/structure/feature mods
- * (Vanilla, RWG2, Tectonic, Biomes O' Plenty, Lithostitched, DynamicTrees, GTCEu, C2ME, etc.) via:
+ * (Vanilla, Novigen, Tectonic, Biomes O' Plenty, Lithostitched, DynamicTrees, GTCEu, C2ME, etc.) via:
  * <ul>
  *   <li>Strict acyclic stage dependencies computed from {@link ChunkStatus#getDistance} and {@link ChunkStatus#getStatusAroundFullChunk}.</li>
  *   <li>A two-tier bounded cache: lightweight {@link BoundedStartCache} for outer-ring structure starts,

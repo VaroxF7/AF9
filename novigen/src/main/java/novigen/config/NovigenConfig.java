@@ -1,0 +1,555 @@
+package novigen.config;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/**
+ * ForgeConfigSpec-backed configuration containing all Novigen defaults (from GT:NH 2.9 Realistic World Gen 2),
+ * plus live static fields for fast worldgen access and SettingEntry metadata for the UI.
+ */
+public final class NovigenConfig {
+
+    private static final String WORLDGEN_WARNING =
+            "Changing this after creating a world causes borders between old and new chunks.";
+    private static final String OFFSET_WARNING =
+            "Expert migration setting. Change only before generating new chunks. Positive values sample the generator "
+                    + "at larger coordinates, moving the corresponding map features toward negative coordinates.";
+
+    public static final ForgeConfigSpec COMMON_SPEC;
+    private static final List<SettingEntry<?>> ALL_ENTRIES = new ArrayList<>();
+    private static final Map<NovigenCategory, List<SettingEntry<?>>> BY_CATEGORY = new EnumMap<>(NovigenCategory.class);
+
+    // --- Settings / Features ---
+    public static boolean enableCobblestoneBoulders = true;
+    public static boolean enableFlightSpeedCommand = true;
+    public static boolean generateCaves = true;
+    public static boolean generateEmeralds = true;
+    public static boolean generateMineshafts = true;
+    public static boolean generateUndergroundLakes = true;
+    public static boolean generateUndergroundLavaLakes = true;
+    public static boolean generateVillages = true;
+    public static boolean enableBiomesOPlentyIntegration = true;
+    public static boolean enableTerralithIntegration = true;
+
+    // --- Continental Novigen ---
+    public static float minimumContinentWidth = 2700f;
+    public static float maximumContinentWidth = 2700f;
+    public static float averageOceanWidth = 100f;
+    public static float minimumOceanWidth = 50f;
+    public static float maximumOceanFraction = 0.4f;
+    public static float minimumIslandWidth = 300f;
+    public static float maximumIslandWidth = 600f;
+    public static float islandPlacementChance = 0.30f;
+    public static float largeIslandVolcanoChance = 0.15f;
+    public static float averageLandmarksPerTypeAndContinent = 0.25f;
+    public static float biomeSizeMultiplier = 2.0f;
+    public static boolean perContinentTaintedLand = true;
+    public static float averageTaintedLandPerContinent = 0.75f;
+
+    // --- Climate Bands ---
+    public static boolean climateBandsEnabled = false;
+    public static float snowWidth = 6000f;
+    public static float coldWidth = 6000f;
+    public static float hotWidth = 12000f;
+    public static float humidityWidth = 6000f;
+    public static float blendWidth = 4000f;
+    public static float warpStrength = 1500f;
+    public static float driftStrength = 6000f;
+    public static float driftScale = 16000f;
+
+    // --- Landmark Decorations ---
+    public static float twilightForestPortalChance = 0.25f;
+    public static float twilightForestPortalUnlitChance = 0.5f;
+    public static int twilightForestPortalMinimumSpawnDistance = 3500;
+
+    // --- Migration Offsets ---
+    public static int biomeOffsetX = 0;
+    public static int biomeOffsetZ = 0;
+    public static int landmassOffsetX = 0;
+    public static int landmassOffsetZ = 0;
+
+    // --- Debug ---
+    public static boolean enableWorldgenDiagnostics = false;
+
+    // Backing ForgeConfigSpec values
+    private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
+    private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
+    private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
+    private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
+    private static final ForgeConfigSpec.BooleanValue CFG_MINESHAFTS;
+    private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
+    private static final ForgeConfigSpec.BooleanValue CFG_LAVA_LAKES;
+    private static final ForgeConfigSpec.BooleanValue CFG_VILLAGES;
+    private static final ForgeConfigSpec.BooleanValue CFG_BOP_INTEGRATION;
+    private static final ForgeConfigSpec.BooleanValue CFG_TERRALITH_INTEGRATION;
+
+    private static final ForgeConfigSpec.DoubleValue CFG_MIN_CONT_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_MAX_CONT_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_AVG_OCEAN_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_MIN_OCEAN_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_MAX_OCEAN_FRAC;
+    private static final ForgeConfigSpec.DoubleValue CFG_MIN_ISLAND_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_MAX_ISLAND_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_ISLAND_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue CFG_ISLAND_VOLCANO_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue CFG_AVG_LANDMARKS;
+    private static final ForgeConfigSpec.DoubleValue CFG_BIOME_SIZE_MULT;
+    private static final ForgeConfigSpec.BooleanValue CFG_PER_CONT_TAINT;
+    private static final ForgeConfigSpec.DoubleValue CFG_AVG_TAINT;
+
+    private static final ForgeConfigSpec.BooleanValue CFG_CLIMATE_ENABLED;
+    private static final ForgeConfigSpec.DoubleValue CFG_SNOW_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_COLD_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_HOT_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_HUMIDITY_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_BLEND_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_WARP_STRENGTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_DRIFT_STRENGTH;
+    private static final ForgeConfigSpec.DoubleValue CFG_DRIFT_SCALE;
+
+    private static final ForgeConfigSpec.DoubleValue CFG_TF_PORTAL_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue CFG_TF_UNLIT_CHANCE;
+    private static final ForgeConfigSpec.IntValue CFG_TF_MIN_DIST;
+
+    private static final ForgeConfigSpec.IntValue CFG_BIOME_OFFSET_X;
+    private static final ForgeConfigSpec.IntValue CFG_BIOME_OFFSET_Z;
+    private static final ForgeConfigSpec.IntValue CFG_LANDMASS_OFFSET_X;
+    private static final ForgeConfigSpec.IntValue CFG_LANDMASS_OFFSET_Z;
+
+    private static final ForgeConfigSpec.BooleanValue CFG_WORLDGEN_DIAG;
+
+    static {
+        for (NovigenCategory cat : NovigenCategory.values()) {
+            BY_CATEGORY.put(cat, new ArrayList<>());
+        }
+
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+
+        b.comment("Feature toggles read while chunks generate.").push("settings");
+        CFG_BOULDERS = b.comment("Generate Cobblestone Boulders on the surface.").define("enableCobblestoneBoulders", true);
+        CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
+                .worldRestart().define("enableFlightSpeedCommand", true);
+        CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
+        CFG_EMERALDS = b.comment("Generate Emeralds in mountain biomes.").define("generateEmeralds", true);
+        CFG_MINESHAFTS = b.comment("Generate Mineshafts.").define("generateMineshafts", true);
+        CFG_WATER_LAKES = b.comment("Generate Underground Water Lakes.").define("generateUndergroundLakes", true);
+        CFG_LAVA_LAKES = b.comment("Generate Underground Lava Lakes.").define("generateUndergroundLavaLakes", true);
+        CFG_VILLAGES = b.comment("Generate Villages.").define("generateVillages", true);
+        CFG_BOP_INTEGRATION = b.comment("Place Biomes O' Plenty biomes on top of Novigen's terrain layer when BOP is installed.")
+                .worldRestart().define("enableBiomesOPlentyIntegration", true);
+        CFG_TERRALITH_INTEGRATION = b.comment("Place Terralith biomes on top of Novigen's terrain layer when Terralith is installed.")
+                .worldRestart().define("enableTerralithIntegration", true);
+        b.pop();
+
+        b.comment("Continent, ocean and island geometry used by the Novigen Smooth world type.").push("continental_novigen");
+        CFG_MIN_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("minimumContinentWidth", 2700.0, 1.0, 100000.0);
+        CFG_MAX_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("maximumContinentWidth", 2700.0, 1.0, 100000.0);
+        CFG_AVG_OCEAN_WIDTH = b.comment("Average ocean band width in blocks; continent plus ocean width sets the Voronoi radius. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("averageOceanWidth", 100.0, 1.0, 100000.0);
+        CFG_MIN_OCEAN_WIDTH = b.comment("Minimum total water gap in blocks between two maximum-sized continents. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("minimumOceanWidth", 50.0, 0.0, 100000.0);
+        CFG_MAX_OCEAN_FRAC = b.comment("Approximate upper limit on the fraction of the world covered by ocean. 1.0 disables the limit. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("maximumOceanFraction", 0.4, 0.0, 1.0);
+        CFG_MIN_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("minimumIslandWidth", 300.0, 1.0, 100000.0);
+        CFG_MAX_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("maximumIslandWidth", 600.0, 1.0, 100000.0);
+        CFG_ISLAND_CHANCE = b.comment("Chance to retain an island after valid island seeds have been identified. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("islandPlacementChance", 0.30, 0.0, 1.0);
+        CFG_ISLAND_VOLCANO_CHANCE = b.comment("Chance for a large island to contain a volcano. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("largeIslandVolcanoChance", 0.15, 0.0, 1.0);
+        CFG_AVG_LANDMARKS = b.comment("Approximate average number of each enabled landmark type per continent. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("averageLandmarksPerTypeAndContinent", 0.25, 0.0, 100.0);
+        CFG_BIOME_SIZE_MULT = b.comment("Scales biome extent by this factor, conceptually similar to vanilla Large Biomes. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("biomeSizeMultiplier", 2.0, 0.25, 10.0);
+        CFG_PER_CONT_TAINT = b.comment("Seeds Tainted Land from a per-continent budget instead of the shared small-biome field. " + WORLDGEN_WARNING)
+                .worldRestart().define("perContinentTaintedLand", true);
+        CFG_AVG_TAINT = b.comment("Average Tainted Land patches per continent when per-continent seeding is enabled. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("averageTaintedLandPerContinent", 0.75, 0.0, 16.0);
+        b.pop();
+
+        b.comment("Optional north-south temperature and east-west humidity climate bands (disabled by default).").push("climate_bands");
+        CFG_CLIMATE_ENABLED = b.comment("Uses climate bands instead of random climate placement. " + WORLDGEN_WARNING)
+                .worldRestart().define("enabled", false);
+        CFG_SNOW_WIDTH = b.comment("North-south width of snow band in blocks. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("snowWidth", 6000.0, 256.0, 1000000.0);
+        CFG_COLD_WIDTH = b.comment("North-south width of cold band in blocks. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("coldWidth", 6000.0, 256.0, 1000000.0);
+        CFG_HOT_WIDTH = b.comment("North-south width of hot/wet band in blocks. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("hotWidth", 12000.0, 256.0, 1000000.0);
+        CFG_HUMIDITY_WIDTH = b.comment("East-west width of alternating dry/wet bands in blocks. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("humidityWidth", 6000.0, 256.0, 1000000.0);
+        CFG_BLEND_WIDTH = b.comment("Width of boundary blend zone in blocks. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("blendWidth", 4000.0, 0.0, 100000.0);
+        CFG_WARP_STRENGTH = b.comment("Maximum boundary waviness displacement in blocks. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("warpStrength", 1500.0, 0.0, 100000.0);
+        CFG_DRIFT_STRENGTH = b.comment("Maximum large-scale band drift in blocks. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("driftStrength", 6000.0, 0.0, 100000.0);
+        CFG_DRIFT_SCALE = b.comment("Approximate distance in blocks over which band drift changes. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("driftScale", 16000.0, 256.0, 1000000.0);
+        b.pop();
+
+        b.comment("Centerpieces placed on top of Novigen's landmark pillars.").push("landmark_decorations");
+        CFG_TF_PORTAL_CHANCE = b.comment("Chance for an eligible river junction landmark to carry a Twilight Forest portal.")
+                .defineInRange("twilightForestPortalChance", 0.25, 0.0, 1.0);
+        CFG_TF_UNLIT_CHANCE = b.comment("Chance for a portal landmark to generate as an unlit water pool.")
+                .defineInRange("twilightForestPortalUnlitChance", 0.5, 0.0, 1.0);
+        CFG_TF_MIN_DIST = b.comment("Twilight Forest portals are not placed within this many blocks of x=0, z=0.")
+                .defineInRange("twilightForestPortalMinimumSpawnDistance", 3500, 0, 30000000);
+        b.pop();
+
+        b.comment("Expert migration offsets for aligning existing worlds.").push("migration");
+        CFG_BIOME_OFFSET_X = b.comment("Offsets climate and biome selection X without moving terrain noise. " + OFFSET_WARNING)
+                .worldRestart().defineInRange("biomeOffsetX", 0, -30000000, 30000000);
+        CFG_BIOME_OFFSET_Z = b.comment("Offsets climate and biome selection Z without moving terrain noise. " + OFFSET_WARNING)
+                .worldRestart().defineInRange("biomeOffsetZ", 0, -30000000, 30000000);
+        CFG_LANDMASS_OFFSET_X = b.comment("Offsets continent and island placement X without moving biome terrain noise. " + OFFSET_WARNING)
+                .worldRestart().defineInRange("landmassOffsetX", 0, -30000000, 30000000);
+        CFG_LANDMASS_OFFSET_Z = b.comment("Offsets continent and island placement Z without moving biome terrain noise. " + OFFSET_WARNING)
+                .worldRestart().defineInRange("landmassOffsetZ", 0, -30000000, 30000000);
+        b.pop();
+
+        b.comment("Diagnostic options.").push("debug");
+        CFG_WORLDGEN_DIAG = b.comment("Logs cross-chunk tree and structure generation diagnostics. Requires restart.")
+                .worldRestart().define("enableWorldgenDiagnostics", false);
+        b.pop();
+
+        COMMON_SPEC = b.build();
+
+        registerDescriptors();
+    }
+
+    private NovigenConfig() {}
+
+    private static void registerDescriptors() {
+        // Features
+        addBool("enableCobblestoneBoulders", "Enable Cobblestone Boulders",
+                "Generates mossy/cobblestone boulders on the surface.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableCobblestoneBoulders, v -> enableCobblestoneBoulders = v);
+        addBool("enableFlightSpeedCommand", "Enable Flight Speed Command",
+                "Registers Novigen's /speed <0-10> command. Takes effect on next world/server start.",
+                NovigenCategory.SETTINGS, true, true,
+                () -> enableFlightSpeedCommand, v -> enableFlightSpeedCommand = v);
+        addBool("generateCaves", "Generate Caves",
+                "Enables underground cave carving.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateCaves, v -> generateCaves = v);
+        addBool("generateEmeralds", "Generate Emeralds",
+                "Enables emerald ore generation in mountain biomes.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateEmeralds, v -> generateEmeralds = v);
+        addBool("generateMineshafts", "Generate Mineshafts",
+                "Enables mineshaft structure generation.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateMineshafts, v -> generateMineshafts = v);
+        addBool("generateUndergroundLakes", "Generate Underground Lakes",
+                "Enables underground water lake pockets.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateUndergroundLakes, v -> generateUndergroundLakes = v);
+        addBool("generateUndergroundLavaLakes", "Generate Underground Lava Lakes",
+                "Enables underground lava lake pockets.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateUndergroundLavaLakes, v -> generateUndergroundLavaLakes = v);
+        addBool("generateVillages", "Generate Villages",
+                "Enables village structure generation.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateVillages, v -> generateVillages = v);
+        addBool("enableBiomesOPlentyIntegration", "Biomes O' Plenty Integration",
+                "Uses Biomes O' Plenty biomes on top of Novigen's terrain layer when BOP is installed.",
+                NovigenCategory.SETTINGS, true, true,
+                () -> enableBiomesOPlentyIntegration, v -> enableBiomesOPlentyIntegration = v);
+        addBool("enableTerralithIntegration", "Terralith Integration",
+                "Uses Terralith biomes on top of Novigen's terrain layer when Terralith is installed.",
+                NovigenCategory.SETTINGS, true, true,
+                () -> enableTerralithIntegration, v -> enableTerralithIntegration = v);
+
+        // Continental
+        addFloat("minimumContinentWidth", "Minimum Continent Width",
+                "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
+                NovigenCategory.CONTINENTAL, 2700f, 1f, 100000f, true,
+                () -> minimumContinentWidth, v -> minimumContinentWidth = v);
+        addFloat("maximumContinentWidth", "Maximum Continent Width",
+                "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
+                NovigenCategory.CONTINENTAL, 2700f, 1f, 100000f, true,
+                () -> maximumContinentWidth, v -> maximumContinentWidth = v);
+        addFloat("averageOceanWidth", "Average Ocean Width",
+                "Average ocean band width in blocks; continent + ocean width sets the Voronoi radius.",
+                NovigenCategory.CONTINENTAL, 100f, 1f, 100000f, true,
+                () -> averageOceanWidth, v -> averageOceanWidth = v);
+        addFloat("minimumOceanWidth", "Minimum Ocean Width",
+                "Minimum total water gap in blocks between two maximum-sized continents.",
+                NovigenCategory.CONTINENTAL, 50f, 0f, 100000f, true,
+                () -> minimumOceanWidth, v -> minimumOceanWidth = v);
+        addFloat("maximumOceanFraction", "Maximum Ocean Fraction",
+                "Approximate upper limit on world fraction covered by ocean (1.0 disables limit).",
+                NovigenCategory.CONTINENTAL, 0.4f, 0f, 1f, true,
+                () -> maximumOceanFraction, v -> maximumOceanFraction = v);
+        addFloat("minimumIslandWidth", "Minimum Island Width",
+                "Distance in blocks from an island seed to its coast.",
+                NovigenCategory.CONTINENTAL, 300f, 1f, 100000f, true,
+                () -> minimumIslandWidth, v -> minimumIslandWidth = v);
+        addFloat("maximumIslandWidth", "Maximum Island Width",
+                "Distance in blocks from an island seed to its coast.",
+                NovigenCategory.CONTINENTAL, 600f, 1f, 100000f, true,
+                () -> maximumIslandWidth, v -> maximumIslandWidth = v);
+        addFloat("islandPlacementChance", "Island Placement Chance",
+                "Chance to retain an island after valid island seeds have been identified.",
+                NovigenCategory.CONTINENTAL, 0.30f, 0f, 1f, true,
+                () -> islandPlacementChance, v -> islandPlacementChance = v);
+        addFloat("largeIslandVolcanoChance", "Large Island Volcano Chance",
+                "Chance for a large island to contain a volcano.",
+                NovigenCategory.CONTINENTAL, 0.15f, 0f, 1f, true,
+                () -> largeIslandVolcanoChance, v -> largeIslandVolcanoChance = v);
+        addFloat("averageLandmarksPerTypeAndContinent", "Landmarks Per Type / Continent",
+                "Approximate average number of each enabled landmark type per continent.",
+                NovigenCategory.CONTINENTAL, 0.25f, 0f, 100f, true,
+                () -> averageLandmarksPerTypeAndContinent, v -> averageLandmarksPerTypeAndContinent = v);
+        addFloat("biomeSizeMultiplier", "Biome Size Multiplier",
+                "Scales biome extent by this factor, similar to Large Biomes.",
+                NovigenCategory.CONTINENTAL, 1.0f, 0.25f, 10f, true,
+                () -> biomeSizeMultiplier, v -> biomeSizeMultiplier = v);
+        addBool("perContinentTaintedLand", "Per Continent Tainted Land",
+                "Seeds special/tainted patches from a per-continent budget instead of the shared small-biome field.",
+                NovigenCategory.CONTINENTAL, true, true,
+                () -> perContinentTaintedLand, v -> perContinentTaintedLand = v);
+        addFloat("averageTaintedLandPerContinent", "Avg Tainted Land / Continent",
+                "Average special/tainted patches per continent when per-continent seeding is enabled.",
+                NovigenCategory.CONTINENTAL, 0.75f, 0f, 16f, true,
+                () -> averageTaintedLandPerContinent, v -> averageTaintedLandPerContinent = v);
+
+        // Climate Bands
+        addBool("climateBandsEnabled", "Enable Climate Bands",
+                "Replaces random climate placement with north-south temperature and east-west humidity bands.",
+                NovigenCategory.CLIMATE_BANDS, false, true,
+                () -> climateBandsEnabled, v -> climateBandsEnabled = v);
+        addFloat("snowWidth", "Snow Band Width",
+                "North-south width of the snow band in blocks.",
+                NovigenCategory.CLIMATE_BANDS, 6000f, 256f, 1000000f, true,
+                () -> snowWidth, v -> snowWidth = v);
+        addFloat("coldWidth", "Cold Band Width",
+                "North-south width of the cold band in blocks.",
+                NovigenCategory.CLIMATE_BANDS, 6000f, 256f, 1000000f, true,
+                () -> coldWidth, v -> coldWidth = v);
+        addFloat("hotWidth", "Hot Band Width",
+                "North-south width of the band shared by hot and wet climates in blocks.",
+                NovigenCategory.CLIMATE_BANDS, 12000f, 256f, 1000000f, true,
+                () -> hotWidth, v -> hotWidth = v);
+        addFloat("humidityWidth", "Humidity Band Width",
+                "East-west width of alternating dry and wet bands in blocks.",
+                NovigenCategory.CLIMATE_BANDS, 6000f, 256f, 1000000f, true,
+                () -> humidityWidth, v -> humidityWidth = v);
+        addFloat("blendWidth", "Blend Width",
+                "Width in blocks of the zone where climates interleave at each boundary.",
+                NovigenCategory.CLIMATE_BANDS, 4000f, 0f, 100000f, true,
+                () -> blendWidth, v -> blendWidth = v);
+        addFloat("warpStrength", "Boundary Warp Strength",
+                "Maximum displacement in blocks that makes band boundaries wavy.",
+                NovigenCategory.CLIMATE_BANDS, 1500f, 0f, 100000f, true,
+                () -> warpStrength, v -> warpStrength = v);
+        addFloat("driftStrength", "Band Drift Strength",
+                "Maximum large-scale displacement in blocks that bends bands.",
+                NovigenCategory.CLIMATE_BANDS, 6000f, 0f, 100000f, true,
+                () -> driftStrength, v -> driftStrength = v);
+        addFloat("driftScale", "Band Drift Scale",
+                "Approximate distance in blocks over which band drift changes.",
+                NovigenCategory.CLIMATE_BANDS, 16000f, 256f, 1000000f, true,
+                () -> driftScale, v -> driftScale = v);
+
+        // Landmarks
+        addFloat("twilightForestPortalChance", "Twilight Forest Portal Chance",
+                "Chance for an eligible river junction landmark to carry a portal.",
+                NovigenCategory.LANDMARKS, 0.25f, 0f, 1f, false,
+                () -> twilightForestPortalChance, v -> twilightForestPortalChance = v);
+        addFloat("twilightForestPortalUnlitChance", "Twilight Forest Portal Unlit Chance",
+                "Chance for a portal landmark to generate as an unlit water pool.",
+                NovigenCategory.LANDMARKS, 0.5f, 0f, 1f, false,
+                () -> twilightForestPortalUnlitChance, v -> twilightForestPortalUnlitChance = v);
+        addInt("twilightForestPortalMinimumSpawnDistance", "Portal Min Spawn Distance",
+                "Portals are not placed within this many blocks of x=0, z=0.",
+                NovigenCategory.LANDMARKS, 3500, 0, 30000000, false,
+                () -> twilightForestPortalMinimumSpawnDistance, v -> twilightForestPortalMinimumSpawnDistance = v);
+
+        // Migration
+        addInt("biomeOffsetX", "Biome Placement Offset X",
+                "Offsets climate and biome selection X without moving terrain noise. " + OFFSET_WARNING,
+                NovigenCategory.MIGRATION, 0, -30000000, 30000000, true,
+                () -> biomeOffsetX, v -> biomeOffsetX = v);
+        addInt("biomeOffsetZ", "Biome Placement Offset Z",
+                "Offsets climate and biome selection Z without moving terrain noise. " + OFFSET_WARNING,
+                NovigenCategory.MIGRATION, 0, -30000000, 30000000, true,
+                () -> biomeOffsetZ, v -> biomeOffsetZ = v);
+        addInt("landmassOffsetX", "Landmass Placement Offset X",
+                "Offsets continent and island placement X without moving biome terrain noise. " + OFFSET_WARNING,
+                NovigenCategory.MIGRATION, 0, -30000000, 30000000, true,
+                () -> landmassOffsetX, v -> landmassOffsetX = v);
+        addInt("landmassOffsetZ", "Landmass Placement Offset Z",
+                "Offsets continent and island placement Z without moving biome terrain noise. " + OFFSET_WARNING,
+                NovigenCategory.MIGRATION, 0, -30000000, 30000000, true,
+                () -> landmassOffsetZ, v -> landmassOffsetZ = v);
+
+        // Debug
+        addBool("enableWorldgenDiagnostics", "Enable Worldgen Diagnostics",
+                "Logs cross-chunk tree and structure generation diagnostics. Requires restart.",
+                NovigenCategory.DEBUG, false, true,
+                () -> enableWorldgenDiagnostics, v -> enableWorldgenDiagnostics = v);
+    }
+
+    private static void addBool(
+            String key, String name, String comment, NovigenCategory category,
+            boolean def, boolean restart,
+            java.util.function.Supplier<Boolean> getter, java.util.function.Consumer<Boolean> setter) {
+        SettingEntry<Boolean> entry = new SettingEntry<>(
+                key, name, comment, category, SettingEntry.ValueType.BOOLEAN,
+                def, 0, 1, restart, getter, setter);
+        ALL_ENTRIES.add(entry);
+        BY_CATEGORY.get(category).add(entry);
+    }
+
+    private static void addFloat(
+            String key, String name, String comment, NovigenCategory category,
+            float def, float min, float max, boolean restart,
+            java.util.function.Supplier<Float> getter, java.util.function.Consumer<Float> setter) {
+        SettingEntry<Float> entry = new SettingEntry<>(
+                key, name, comment, category, SettingEntry.ValueType.FLOAT,
+                def, min, max, restart, getter, setter);
+        ALL_ENTRIES.add(entry);
+        BY_CATEGORY.get(category).add(entry);
+    }
+
+    private static void addInt(
+            String key, String name, String comment, NovigenCategory category,
+            int def, int min, int max, boolean restart,
+            java.util.function.Supplier<Integer> getter, java.util.function.Consumer<Integer> setter) {
+        SettingEntry<Integer> entry = new SettingEntry<>(
+                key, name, comment, category, SettingEntry.ValueType.INTEGER,
+                def, min, max, restart, getter, setter);
+        ALL_ENTRIES.add(entry);
+        BY_CATEGORY.get(category).add(entry);
+    }
+
+    public static List<SettingEntry<?>> getAllEntries() {
+        return Collections.unmodifiableList(ALL_ENTRIES);
+    }
+
+    public static List<SettingEntry<?>> getEntries(NovigenCategory category) {
+        return Collections.unmodifiableList(BY_CATEGORY.get(category));
+    }
+
+    public static void loadFromSpec() {
+        enableCobblestoneBoulders = CFG_BOULDERS.get();
+        enableFlightSpeedCommand = CFG_SPEED_CMD.get();
+        generateCaves = CFG_CAVES.get();
+        generateEmeralds = CFG_EMERALDS.get();
+        generateMineshafts = CFG_MINESHAFTS.get();
+        generateUndergroundLakes = CFG_WATER_LAKES.get();
+        generateUndergroundLavaLakes = CFG_LAVA_LAKES.get();
+        generateVillages = CFG_VILLAGES.get();
+        enableBiomesOPlentyIntegration = CFG_BOP_INTEGRATION.get();
+        enableTerralithIntegration = CFG_TERRALITH_INTEGRATION.get();
+
+        minimumContinentWidth = CFG_MIN_CONT_WIDTH.get().floatValue();
+        maximumContinentWidth = CFG_MAX_CONT_WIDTH.get().floatValue();
+        averageOceanWidth = CFG_AVG_OCEAN_WIDTH.get().floatValue();
+        minimumOceanWidth = CFG_MIN_OCEAN_WIDTH.get().floatValue();
+        maximumOceanFraction = CFG_MAX_OCEAN_FRAC.get().floatValue();
+        minimumIslandWidth = CFG_MIN_ISLAND_WIDTH.get().floatValue();
+        maximumIslandWidth = CFG_MAX_ISLAND_WIDTH.get().floatValue();
+        islandPlacementChance = CFG_ISLAND_CHANCE.get().floatValue();
+        largeIslandVolcanoChance = CFG_ISLAND_VOLCANO_CHANCE.get().floatValue();
+        averageLandmarksPerTypeAndContinent = CFG_AVG_LANDMARKS.get().floatValue();
+        biomeSizeMultiplier = CFG_BIOME_SIZE_MULT.get().floatValue();
+        perContinentTaintedLand = CFG_PER_CONT_TAINT.get();
+        averageTaintedLandPerContinent = CFG_AVG_TAINT.get().floatValue();
+
+        climateBandsEnabled = CFG_CLIMATE_ENABLED.get();
+        snowWidth = CFG_SNOW_WIDTH.get().floatValue();
+        coldWidth = CFG_COLD_WIDTH.get().floatValue();
+        hotWidth = CFG_HOT_WIDTH.get().floatValue();
+        humidityWidth = CFG_HUMIDITY_WIDTH.get().floatValue();
+        blendWidth = CFG_BLEND_WIDTH.get().floatValue();
+        warpStrength = CFG_WARP_STRENGTH.get().floatValue();
+        driftStrength = CFG_DRIFT_STRENGTH.get().floatValue();
+        driftScale = CFG_DRIFT_SCALE.get().floatValue();
+
+        twilightForestPortalChance = CFG_TF_PORTAL_CHANCE.get().floatValue();
+        twilightForestPortalUnlitChance = CFG_TF_UNLIT_CHANCE.get().floatValue();
+        twilightForestPortalMinimumSpawnDistance = CFG_TF_MIN_DIST.get();
+
+        biomeOffsetX = CFG_BIOME_OFFSET_X.get();
+        biomeOffsetZ = CFG_BIOME_OFFSET_Z.get();
+        landmassOffsetX = CFG_LANDMASS_OFFSET_X.get();
+        landmassOffsetZ = CFG_LANDMASS_OFFSET_Z.get();
+
+        enableWorldgenDiagnostics = CFG_WORLDGEN_DIAG.get();
+    }
+
+    public static void saveToSpec() {
+        CFG_BOULDERS.set(enableCobblestoneBoulders);
+        CFG_SPEED_CMD.set(enableFlightSpeedCommand);
+        CFG_CAVES.set(generateCaves);
+        CFG_EMERALDS.set(generateEmeralds);
+        CFG_MINESHAFTS.set(generateMineshafts);
+        CFG_WATER_LAKES.set(generateUndergroundLakes);
+        CFG_LAVA_LAKES.set(generateUndergroundLavaLakes);
+        CFG_VILLAGES.set(generateVillages);
+        CFG_BOP_INTEGRATION.set(enableBiomesOPlentyIntegration);
+        CFG_TERRALITH_INTEGRATION.set(enableTerralithIntegration);
+
+        CFG_MIN_CONT_WIDTH.set((double) minimumContinentWidth);
+        CFG_MAX_CONT_WIDTH.set((double) maximumContinentWidth);
+        CFG_AVG_OCEAN_WIDTH.set((double) averageOceanWidth);
+        CFG_MIN_OCEAN_WIDTH.set((double) minimumOceanWidth);
+        CFG_MAX_OCEAN_FRAC.set((double) maximumOceanFraction);
+        CFG_MIN_ISLAND_WIDTH.set((double) minimumIslandWidth);
+        CFG_MAX_ISLAND_WIDTH.set((double) maximumIslandWidth);
+        CFG_ISLAND_CHANCE.set((double) islandPlacementChance);
+        CFG_ISLAND_VOLCANO_CHANCE.set((double) largeIslandVolcanoChance);
+        CFG_AVG_LANDMARKS.set((double) averageLandmarksPerTypeAndContinent);
+        CFG_BIOME_SIZE_MULT.set((double) biomeSizeMultiplier);
+        CFG_PER_CONT_TAINT.set(perContinentTaintedLand);
+        CFG_AVG_TAINT.set((double) averageTaintedLandPerContinent);
+
+        CFG_CLIMATE_ENABLED.set(climateBandsEnabled);
+        CFG_SNOW_WIDTH.set((double) snowWidth);
+        CFG_COLD_WIDTH.set((double) coldWidth);
+        CFG_HOT_WIDTH.set((double) hotWidth);
+        CFG_HUMIDITY_WIDTH.set((double) humidityWidth);
+        CFG_BLEND_WIDTH.set((double) blendWidth);
+        CFG_WARP_STRENGTH.set((double) warpStrength);
+        CFG_DRIFT_STRENGTH.set((double) driftStrength);
+        CFG_DRIFT_SCALE.set((double) driftScale);
+
+        CFG_TF_PORTAL_CHANCE.set((double) twilightForestPortalChance);
+        CFG_TF_UNLIT_CHANCE.set((double) twilightForestPortalUnlitChance);
+        CFG_TF_MIN_DIST.set(twilightForestPortalMinimumSpawnDistance);
+
+        CFG_BIOME_OFFSET_X.set(biomeOffsetX);
+        CFG_BIOME_OFFSET_Z.set(biomeOffsetZ);
+        CFG_LANDMASS_OFFSET_X.set(landmassOffsetX);
+        CFG_LANDMASS_OFFSET_Z.set(landmassOffsetZ);
+
+        CFG_WORLDGEN_DIAG.set(enableWorldgenDiagnostics);
+
+        COMMON_SPEC.save();
+    }
+
+    public static void resetCategory(NovigenCategory category) {
+        for (SettingEntry<?> entry : BY_CATEGORY.get(category)) {
+            entry.resetToDefault();
+        }
+    }
+
+    public static void resetAll() {
+        for (SettingEntry<?> entry : ALL_ENTRIES) {
+            entry.resetToDefault();
+        }
+    }
+}
