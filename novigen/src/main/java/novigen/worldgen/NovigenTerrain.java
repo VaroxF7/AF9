@@ -243,12 +243,10 @@ public final class NovigenTerrain {
         float riverD = riverBlockDistance(noise, wx, wz);
         float channelWidth = riverHalfWidth(noise, wx, wz);
         float valley = 1.0f - smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
-        float riverBed = seaLevel - 1.4f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.2f;
-        // Gravel islands rise in the pools
-        float island = riverPool(noise, wx, wz) * smooth(0.52f, 0.70f, noise.noise2(wx / 17.0f + 77.0f, wz / 17.0f - 13.0f) * 0.5f + 0.5f)
-                * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD)) * 0.6f;
-        riverBed = lerp(riverBed, seaLevel + 1.3f, island);
-        float bank = riverD < channelWidth + 5.0f ? 1.0f : 0.0f;
+        // Vanilla-like bed: one smooth channel, about 2.5 blocks deep in the middle and shoaling to the water line at the edges
+        float rr = Math.min(1.0f, riverD / Math.max(1.0f, channelWidth));
+        float riverBed = seaLevel - 0.3f - 2.2f * (1.0f - rr * rr);
+        float bank = riverD < channelWidth + 36.0f ? 1.0f : 0.0f;
 
         if (continents != null) {
             int lx = wx + NovigenConfig.landmassOffsetX;
@@ -313,13 +311,14 @@ public final class NovigenTerrain {
         if (bank <= 0.0f) {
             return landHeight;
         }
-        float shore = seaLevel + 0.4f;
+        float shore = seaLevel + 0.5f;
         if (riverD < channelWidth) {
-            // flat bed, rising gently to the shore level over the outer third of the channel
-            return lerp(riverBed, shore, smooth(channelWidth * 0.66f, channelWidth, riverD));
+            return riverBed;
         }
-        // vanilla-style bank: the ordinary land meets the water after a short, plain slope
-        float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / 5.0f));
-        return lerp(shore, landHeight, u * u * (3.0f - 2.0f * u));
+        // the bank slopes into the land: the higher the land, the longer the slope (never a vertical cut), smooth at both ends
+        float reach = Math.max(5.0f, Math.min(36.0f, (landHeight - shore) * 1.5f));
+        float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / reach));
+        u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
+        return lerp(shore, landHeight, u);
     }
 }
