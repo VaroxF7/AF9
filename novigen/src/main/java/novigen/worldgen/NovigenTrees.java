@@ -92,7 +92,7 @@ public final class NovigenTrees {
             }
 
             // Treeline attenuation on high mountains
-            float treeline = 1.0f - smooth(122.0f, 156.0f, ty);
+            float treeline = centerBiome.is(BiomeTags.IS_BADLANDS) ? 1.0f : 1.0f - smooth(122.0f, 156.0f, ty); // canyon plateaus are high but fine for trees
             if (treeline <= 0.02f || rand.nextFloat() > treeline) {
                 continue;
             }
@@ -152,6 +152,27 @@ public final class NovigenTrees {
                 }
             }
         }
+
+        if (centerBiome.is(BiomeTags.IS_BADLANDS)) {
+            scatterDeadBushes(level, chunkPos, seaLevel, rand, pos);
+        }
+    }
+
+    /** Dry scrub for canyon country: dead bushes on the dirt, sand and terracotta between the trees. */
+    private static void scatterDeadBushes(WorldGenLevel level, ChunkPos chunkPos, int seaLevel, RandomSource rand, BlockPos.MutableBlockPos pos) {
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        for (int i = 0; i < 12; i++) {
+            int x = minX + rand.nextInt(16);
+            int z = minZ + rand.nextInt(16);
+            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            if (y <= seaLevel + 1) continue;
+            pos.set(x, y, z);
+            BlockState bush = Blocks.DEAD_BUSH.defaultBlockState();
+            if (level.getBlockState(pos).isAir() && bush.canSurvive(level, pos)) {
+                level.setBlock(pos, bush, 2);
+            }
+        }
     }
 
     static float biomeTreeDensity(Holder<Biome> biome) {
@@ -189,11 +210,29 @@ public final class NovigenTrees {
         if (biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
             return 0.01f;
         }
+        // Canyon plateaus and mesa tops (wooded badlands is a real woodland, plain and eroded badlands carry scattered scrub trees)
+        if (biome.is(Biomes.WOODED_BADLANDS)) {
+            return 0.36f;
+        }
+        if (biome.is(Biomes.BADLANDS)) {
+            return 0.16f;
+        }
+        if (biome.is(Biomes.ERODED_BADLANDS)) {
+            return 0.09f;
+        }
         return 0.10f;
     }
 
     private static TreeKind pickTreeKind(Holder<Biome> biome, int y, int slope, RandomSource rand) {
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (biome.is(BiomeTags.IS_BADLANDS)) {
+            // oaks and acacias, no alpine conifers on the red plateaus
+            float r = rand.nextFloat();
+            if (biome.is(Biomes.WOODED_BADLANDS)) {
+                return r < 0.45f ? TreeKind.GRAND_OAK : (r < 0.80f ? TreeKind.ACACIA : TreeKind.DARK_OAK);
+            }
+            return r < 0.65f ? TreeKind.ACACIA : TreeKind.GRAND_OAK;
+        }
         if (y > 118 || slope >= 2) {
             return rand.nextFloat() < 0.55f ? TreeKind.ALPINE_PINE : TreeKind.TALL_SPRUCE;
         }
