@@ -26,6 +26,7 @@ public final class NovigenConfig {
 
     // --- Settings / Features ---
     public static boolean enableCobblestoneBoulders = true;
+    public static boolean enableMountainLife = true;
     public static boolean enableFlightSpeedCommand = true;
     public static boolean generateCaves = true;
     public static boolean generateEmeralds = true;
@@ -78,6 +79,7 @@ public final class NovigenConfig {
 
     // Backing ForgeConfigSpec values
     private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
+    private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
@@ -132,6 +134,8 @@ public final class NovigenConfig {
 
         b.comment("Feature toggles read while chunks generate.").push("settings");
         CFG_BOULDERS = b.comment("Generate Cobblestone Boulders on the surface.").define("enableCobblestoneBoulders", true);
+        CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) and rock boulders on and around mountain ranges.")
+                .define("enableMountainLife", true);
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
@@ -234,6 +238,10 @@ public final class NovigenConfig {
                 "Generates mossy/cobblestone boulders on the surface.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableCobblestoneBoulders, v -> enableCobblestoneBoulders = v);
+        addBool("enableMountainLife", "Enable Mountain Life",
+                "Alpine plants, shrubs, moss and rock boulders (with snow caps) on and around mountain ranges.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableMountainLife, v -> enableMountainLife = v);
         addBool("enableFlightSpeedCommand", "Enable Flight Speed Command",
                 "Registers Novigen's /speed <0-10> command. Takes effect on next world/server start.",
                 NovigenCategory.SETTINGS, true, true,
@@ -445,6 +453,7 @@ public final class NovigenConfig {
 
     public static void loadFromSpec() {
         enableCobblestoneBoulders = CFG_BOULDERS.get();
+        enableMountainLife = CFG_MOUNTAIN_LIFE.get();
         enableFlightSpeedCommand = CFG_SPEED_CMD.get();
         generateCaves = CFG_CAVES.get();
         generateEmeralds = CFG_EMERALDS.get();
@@ -493,6 +502,7 @@ public final class NovigenConfig {
 
     public static void saveToSpec() {
         CFG_BOULDERS.set(enableCobblestoneBoulders);
+        CFG_MOUNTAIN_LIFE.set(enableMountainLife);
         CFG_SPEED_CMD.set(enableFlightSpeedCommand);
         CFG_CAVES.set(generateCaves);
         CFG_EMERALDS.set(generateEmeralds);

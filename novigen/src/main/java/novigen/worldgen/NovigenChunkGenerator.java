@@ -435,6 +435,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
+        // Alpine plants, shrubs, moss and rock boulders on and around mountain ranges
+        if (NovigenConfig.enableMountainLife) {
+            NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        }
+
         // Cobblestone boulders (GT:NH 2.9 SettingsConfig.enableCobblestoneBoulders)
         if (NovigenConfig.enableCobblestoneBoulders && rand.nextInt(14) == 0) {
             int bx = minX + 4 + rand.nextInt(8);
