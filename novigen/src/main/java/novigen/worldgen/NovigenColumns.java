@@ -495,7 +495,10 @@ public final class NovigenColumns {
         float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);
         float temp = (float) biomes.climateAt(wx, wz)[0];
         BlockState top;
-        if (temp < -0.40f) {
+        if (NovigenTerrain.riverChannel(noise, wx, wz) > 0.5f) {
+            // a river bed: smooth, sand with only broad gravel patches
+            top = temp < -0.40f || n2 < -0.5f ? GRAVEL : SAND;
+        } else if (temp < -0.40f) {
             top = GRAVEL;
         } else if (depth <= 2) {
             top = n2 < -0.35f ? GRAVEL : SAND;
