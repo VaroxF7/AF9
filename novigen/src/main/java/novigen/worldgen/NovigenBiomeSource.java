@@ -520,6 +520,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.flatCache.clear();
             this.surfaceCache.clear();
             this.activeSeed = seed;
+            this.memoGeneration++;
         }
     }
 
@@ -612,6 +613,83 @@ public class NovigenBiomeSource extends BiomeSource {
      */
     public double[] climateAt(int blockX, int blockZ) {
         ensureInitialized();
+        Memo m = this.memo();
+        long key = Memo.key(blockX, blockZ);
+        int slot = Memo.slot(blockX, blockZ);
+        if (m.cKeys[slot] == key) return m.cVals[slot];
+        double[] climate = computeClimate(blockX, blockZ);
+        m.cKeys[slot] = key;
+        m.cVals[slot] = climate;
+        return climate;
+    }
+
+    /**
+     * Per-thread memo of the two expensive pure functions of a column ({@link #climateAt} and the raw height). One column asks for its own height and
+     * the four to sixteen around it (slope, snow and rock rules), and the next column asks for most of the same ones again, so without this every
+     * height was computed about 5 to 20 times. A hit returns exactly what the computation returns (both are pure functions of position and seed), so
+     * nothing changes in the output. Direct mapped, so it never grows, and thread local, so there is no locking.
+     */
+    private static final class Memo {
+        static final int BITS = 15;
+        static final int SIZE = 1 << BITS;
+        static final long EMPTY = Long.MIN_VALUE + 1;
+
+        int generation = -1;
+        int sea;
+        final long[] hKeys = new long[SIZE];
+        final int[] hVals = new int[SIZE];
+        final long[] cKeys = new long[SIZE];
+        final double[][] cVals = new double[SIZE][];
+
+        static long key(int x, int z) {
+            return ((long) x << 32) | (z & 0xFFFFFFFFL);
+        }
+
+        static int slot(int x, int z) {
+            int h = x * 0x9E3779B1 + z * 0x85EBCA6B;
+            h ^= h >>> 15;
+            h *= 0x2C1B3C6D;
+            h ^= h >>> 13;
+            return h & (SIZE - 1);
+        }
+
+        void reset(int generation, int sea) {
+            this.generation = generation;
+            this.sea = sea;
+            java.util.Arrays.fill(hKeys, EMPTY);
+            java.util.Arrays.fill(cKeys, EMPTY);
+            java.util.Arrays.fill(cVals, null);
+        }
+    }
+
+    private volatile int memoGeneration;
+    private final ThreadLocal<Memo> memos = ThreadLocal.withInitial(Memo::new);
+
+    private Memo memo() {
+        Memo m = this.memos.get();
+        if (m.generation != this.memoGeneration) m.reset(this.memoGeneration, m.sea);
+        return m;
+    }
+
+    /**
+     * {@link NovigenTerrain#computeHeight} with the inputs the generator gives it (the biome layer's flatness and climate), memoised per thread.
+     * The returned climate arrays of {@link #climateAt} are shared through the same memo: callers must not modify them.
+     */
+    public int heightAt(int wx, int wz, int seaLevel) {
+        ensureInitialized();
+        Memo m = this.memo();
+        if (m.sea != seaLevel) m.reset(this.memoGeneration, seaLevel);
+        long key = Memo.key(wx, wz);
+        int slot = Memo.slot(wx, wz);
+        if (m.hKeys[slot] == key) return m.hVals[slot];
+        double[] climate = climateAt(wx, wz);
+        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), climate[0], climate[1]);
+        m.hKeys[slot] = key;
+        m.hVals[slot] = h;
+        return h;
+    }
+
+    private double[] computeClimate(int blockX, int blockZ) {
         double bx = blockX + NovigenConfig.biomeOffsetX;
         double bz = blockZ + NovigenConfig.biomeOffsetZ;
 

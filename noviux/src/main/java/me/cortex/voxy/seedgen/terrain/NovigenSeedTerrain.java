@@ -189,7 +189,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int sea = this.seaLevel;
         int minY = this.minY;
         Holder<Biome> biome = this.biomes.getBiomeAtBlock(wx, wz);
-        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        String biomeId = NovigenColumns.biomeId(biome);
 
         // the ground: novigen's own column build (terrain, sea, surface rules) is called, not copied, so the LODs get exactly what the real chunks get
         int height = this.maxY - minY;
