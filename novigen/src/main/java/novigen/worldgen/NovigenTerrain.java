@@ -93,8 +93,8 @@ public final class NovigenTerrain {
                 + n.noise2(wx * 0.00055f - 23.1f, wz * 0.00055f + 14.8f) * 210.0f
                 + n.noise2(wx * 0.0017f + 8.9f, wz * 0.0017f - 12.4f) * 65.0f;
         // Meanders and kinks on top of the long sweeps, so the course is a winding, uneven line and not a smooth curve
-        rx += n.noise2(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 30.0f + n.noise2(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 7.0f;
-        rz += n.noise2(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 30.0f + n.noise2(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 7.0f;
+        rx += n.noise2(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 20.0f + n.noise2(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 3.0f;
+        rz += n.noise2(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 20.0f + n.noise2(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 3.0f;
         return n.noise2((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
     }
 
@@ -110,7 +110,7 @@ public final class NovigenTerrain {
         float grad = (float) Math.hypot(gx, gz);
         float d = Math.abs(v) / Math.max(0.00055f, grad);
         // Ragged banks: the water's edge wanders by a couple of blocks instead of following a clean curve
-        d += n.noise2(wx / 9.0f + 61.0f, wz / 9.0f - 23.0f) * 2.4f + n.noise2(wx / 3.7f - 8.0f, wz / 3.7f + 44.0f) * 0.9f;
+        d += n.noise2(wx / 9.0f + 61.0f, wz / 9.0f - 23.0f) * 0.9f + n.noise2(wx / 3.7f - 8.0f, wz / 3.7f + 44.0f) * 0.3f;
         return Math.max(0.0f, d);
     }
 
@@ -129,7 +129,7 @@ public final class NovigenTerrain {
         float base = 4.8f + 3.6f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
         // narrows and widens every few dozen blocks, and swells into pools
         float along = 0.6f + 0.85f * (n.noise2(wx / 38.0f + 13.0f, wz / 38.0f - 71.0f) * 0.5f + 0.5f);
-        return base * along + riverPool(n, wx, wz) * 5.5f;
+        return base * along + riverPool(n, wx, wz) * 3.0f;
     }
 
     /**
@@ -167,6 +167,13 @@ public final class NovigenTerrain {
     public static int undergroundRiverFloor(NoiseGenerator n, int wx, int wz) {
         float v = n.noise2(wx / 1100.0f - 31.0f, wz / 1100.0f + 57.0f);
         return Math.round(-6.0f + v * 26.0f);
+    }
+
+    /** Blocks added to the coast distance so the coastline has dents, bays and points (shared with the biome source). */
+    public static float coastRagged(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 16.0f
+                + n.noise2(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 8.0f
+                + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 2.6f;
     }
 
     /** Computes the terrain surface height of a column. */
@@ -231,35 +238,53 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }
 
-        // Rivers: wide gentle valley floodplain first, then sloped banks into the curved riverbed
+        // Rivers, GT:NH style: a flat bed (a little deeper in the middle), a short rise to a flat shore at the water's edge,
+        // and from there a long gentle slope up to the surrounding land
         float riverD = riverBlockDistance(noise, wx, wz);
         float channelWidth = riverHalfWidth(noise, wx, wz);
         float valley = 1.0f - smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
-        float bank = 1.0f - smooth(channelWidth * 0.70f, channelWidth * 1.85f, riverD);
-        // Bed depth varies: shallow fords and deep runs, deepest along the centre
-        float bedDepthN = noise.noise2(wx / 55.0f + 23.0f, wz / 55.0f - 61.0f) * 0.5f + 0.5f;
-        float riverBed = seaLevel - 1.2f - bedDepthN * 2.6f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.4f;
+        float riverBed = seaLevel - 1.4f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.2f;
         // Gravel islands rise in the pools
         float island = riverPool(noise, wx, wz) * smooth(0.52f, 0.70f, noise.noise2(wx / 17.0f + 77.0f, wz / 17.0f - 13.0f) * 0.5f + 0.5f)
-                * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD));
+                * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD)) * 0.6f;
         riverBed = lerp(riverBed, seaLevel + 1.3f, island);
+        float bank = riverD < channelWidth * 6.0f ? 1.0f : 0.0f;
 
         if (continents != null) {
             int lx = wx + NovigenConfig.landmassOffsetX;
             int lz = wz + NovigenConfig.landmassOffsetZ;
             float coastDist = continents.getValue(lx, lz);
+            // Ragged coast: dents, bays and points (the coast distance is pushed about by a few scales of noise)
+            coastDist += coastRagged(noise, wx, wz);
             if (coastDist < 0.0f) {
-                float oceanDepth = Math.min(28.0f, (-coastDist) * 0.14f);
-                return Math.round(seaLevel - 2.0f - oceanDepth + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f);
+                float d = -coastDist;
+                // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
+                float shallow = seaLevel - 0.6f - Math.min(3.0f, d * 0.12f);
+                float deep = seaLevel - 2.0f - Math.min(28.0f, d * 0.14f);
+                float floor = lerp(shallow, deep, smooth(28.0f, 60.0f, d))
+                        + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
+                // shoals and mini islands out in the shallows, just before the water gets deep
+                float zone = smooth(2.0f, 9.0f, d) * (1.0f - smooth(34.0f, 58.0f, d));
+                if (zone > 0.0f) {
+                    float cluster = smooth(-0.15f, 0.25f, noise.noise2(wx / 75.0f + 211.0f, wz / 75.0f - 93.0f));
+                    float bump = noise.noise2(wx / 10.0f + 91.0f, wz / 10.0f - 57.0f) * 0.65f
+                            + noise.noise2(wx / 4.5f - 13.0f, wz / 4.5f + 29.0f) * 0.35f;
+                    float islet = smooth(0.12f, 0.45f, bump) * cluster * zone;
+                    floor = lerp(floor, seaLevel + 1.2f, islet);
+                }
+                return Math.round(floor);
             }
-            if (coastDist < 96.0f) {
-                float t = coastDist / 96.0f;
+            // beach: a narrow, uneven strip (40 to 90 blocks) with small dunes and dips, rising to the land
+            float beachWidth = 40.0f + 50.0f * (noise.noise2(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f);
+            if (coastDist < beachWidth) {
+                float t = coastDist / beachWidth;
                 t = t * t * (3.0f - 2.0f * t);
-                float shoreHeight = seaLevel + 0.5f + noise.noise2(wx / 45.0f, wz / 45.0f) * 0.7f;
+                float shoreHeight = seaLevel + 0.6f + noise.noise2(wx / 12.0f, wz / 12.0f) * 0.9f
+                        + noise.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
                 landHeight = shoreHeight * (1.0f - t) + landHeight * t;
             }
 
-            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel);
+            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
 
             // Volcano cone if near volcano center
             long packed = continents.getVolcanoCoordinates(lx, lz);
@@ -277,22 +302,27 @@ public final class NovigenTerrain {
                 }
             }
         } else {
-            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel);
+            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
         }
 
         return Math.round(landHeight);
     }
 
-    private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel) {
-        // Valley: ease valley walls gradually toward the floodplain without abrupt cliffs
+    private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
+        // Valley: ease the land toward the floodplain without abrupt cliffs (half strength: the slope below does the rest)
         if (valley > 0.0f) {
-            float shoulder = seaLevel + 1.5f + Math.max(0.0f, landHeight - seaLevel) * 0.18f;
-            landHeight = lerp(landHeight, Math.min(landHeight, shoulder), valley);
+            float shoreLand = seaLevel + 1.5f + Math.max(0.0f, landHeight - seaLevel) * 0.18f;
+            landHeight = lerp(landHeight, Math.min(landHeight, shoreLand), valley * 0.6f);
         }
-        // Channel: gently sloped banks down into the riverbed
-        if (bank > 0.0f) {
-            landHeight = lerp(landHeight, riverBed, bank);
+        if (bank <= 0.0f) {
+            return landHeight;
         }
-        return landHeight;
+        float shore = seaLevel + 0.4f;
+        if (riverD < channelWidth) {
+            // flat bed, rising to the shore level over the last fifth of the channel
+            return lerp(riverBed, shore, smooth(channelWidth * 0.78f, channelWidth, riverD));
+        }
+        // flat shore at the water's edge, then a long smooth slope up to the land
+        return lerp(shore, landHeight, smooth(channelWidth, channelWidth * 6.0f, riverD));
     }
 }

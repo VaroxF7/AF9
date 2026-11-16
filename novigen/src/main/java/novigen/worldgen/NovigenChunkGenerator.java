@@ -445,7 +445,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             int bx = minX + 4 + rand.nextInt(8);
             int bz = minZ + 4 + rand.nextInt(8);
             int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
-            if (by > seaLevel + 1) {
+            if (by > seaLevel + 1 && level.getBlockState(new BlockPos(bx, by - 1, bz)).is(Blocks.GRASS_BLOCK)
+                    && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx + 3, bz) - by) <= 1
+                    && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz + 3) - by) <= 1) {
                 placeBoulder(level, new BlockPos(bx, by, bz), rand);
             }
         }

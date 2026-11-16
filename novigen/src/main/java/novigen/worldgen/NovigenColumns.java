@@ -261,11 +261,22 @@ public final class NovigenColumns {
             return;
         }
 
+        // Ground under open water (lakes, ponds, the sea): the sea floor, never the grass/rock rules, which read the slope and
+        // saw a false cliff at every chunk edge (the neighbour over the edge is its raw height, the ones inside are the water line)
+        if (!isVolcano && topY <= seaLevel && col.get(topY).is(Blocks.WATER)) {
+            paintSeabed(col, noise, biomes, wx, wz, topY, seaLevel, minY);
+            return;
+        }
+
         BlockState topBlock = GRASS;
         BlockState fillerBlock = DIRT;
         boolean rock = false; // paint a textured rock face (strata) instead of a plain surface layer
 
-        if (isVolcano && topY > seaLevel + 18) {
+        if (biome.is(BiomeTags.IS_OCEAN) && !isVolcano) {
+            // shoals and mini islands in the shallows (land poking out of an ocean biome): sand with gravel patches
+            topBlock = detailNoise < -0.35f ? GRAVEL : SAND;
+            fillerBlock = detailNoise < -0.35f ? GRAVEL : SANDSTONE;
+        } else if (isVolcano && topY > seaLevel + 18) {
             topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
             fillerBlock = BASALT;
         } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
@@ -297,9 +308,29 @@ public final class NovigenColumns {
                 topBlock = COARSE_DIRT;
                 fillerBlock = DIRT;
             }
-        } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)
-                || biomeId.equals("biomesoplenty:dune_beach")
-                || biomeId.equals("biomesoplenty:lush_desert")) {
+        } else if (biome.is(Biomes.BEACH) || biome.is(Biomes.STONY_SHORE) || biomeId.equals("biomesoplenty:dune_beach")
+                || biomeId.equals("biomesoplenty:gravel_beach")) {
+            // Beach: sand and gravel mixed by noise (blobs and streaks, no seam where the biomes meet), pebbles and driftwood-coloured
+            // patches, and the grass working its way down in tufts as the ground rises above the water
+            float m = noise.noise2(wx / 38.0f + 17.0f, wz / 38.0f - 5.0f) + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.35f;
+            boolean stonyBeach = biome.is(Biomes.STONY_SHORE) || biomeId.equals("biomesoplenty:gravel_beach");
+            boolean cliff = maxDiff >= 3 && topY > seaLevel + 3;
+            float above = (topY - seaLevel) + noise.noise2(wx / 7.0f + 4.0f, wz / 7.0f - 8.0f) * 2.2f;
+            if (cliff) {
+                topBlock = STONE;
+                fillerBlock = STONE;
+                rock = true;
+            } else if (above > 3.4f && topY > seaLevel) {
+                topBlock = GRASS;
+                fillerBlock = DIRT;
+            } else if (m < (stonyBeach ? 0.45f : -0.2f)) {
+                topBlock = detailNoise > 0.4f ? ANDESITE : (detailNoise < -0.45f ? COBBLE : GRAVEL);
+                fillerBlock = GRAVEL;
+            } else {
+                topBlock = SAND;
+                fillerBlock = SANDSTONE;
+            }
+        } else if (biome.is(Biomes.DESERT) || biomeId.equals("biomesoplenty:lush_desert")) {
             topBlock = SAND;
             fillerBlock = SANDSTONE;
         } else if (biome.is(Biomes.SNOWY_BEACH) || biomeId.equals("biomesoplenty:cold_desert")) {
@@ -308,8 +339,7 @@ public final class NovigenColumns {
         } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
             topBlock = RED_SAND;
             fillerBlock = TERRACOTTA;
-        } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS)
-                || biomeId.equals("biomesoplenty:gravel_beach")
+        } else if (biome.is(Biomes.STONY_PEAKS)
                 || biomeId.equals("biomesoplenty:crag")) {
             topBlock = maxDiff >= 2 || topY > seaLevel + 12 ? STONE : GRAVEL;
             fillerBlock = STONE;
@@ -416,51 +446,94 @@ public final class NovigenColumns {
     }
 
     /**
-     * Snow on bare mountain rock above (and just below) the snow line: layers of snow on ledges and flat tops, snow
-     * clinging to the gentler faces, more of it in gullies and cirques, thinning out into the rock below the line.
+     * Snow on bare mountain rock above (and just below) the snow line, as accumulation and not a blanket: it collects in
+     * hollows (neighbours higher), on ledges and flat tops and in gullies and cirques, thicker the deeper the hollow, and
+     * leaves steep faces and convex ridges bare, so the rock shows through the way it does on real mountains.
      * Pure function of position and the biome source, so SeedGen paints the same.
      */
     private static void dustRockSnow(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int seaLevel, float detailNoise) {
-        if (topY <= seaLevel + 40) return;
+        if (topY <= seaLevel + 40 || maxDiff > 2) return; // steep faces stay bare
         int line = snowLine(biomes, wx, wz, seaLevel, detailNoise);
-        float over = Math.max(0.0f, Math.min(1.0f, (topY - (line - 18)) / 18.0f));
+        float over = Math.max(0.0f, Math.min(1.0f, (topY - (line - 18)) / 30.0f));
         if (over <= 0.0f) return;
-        float patch = noise.noise2(wx * 0.09f + 301.0f, wz * 0.09f - 157.0f) * 0.5f + 0.5f;
+        // hollow (+) or ridge (-): how far the four neighbours sit above this column
+        int nb = rawHeight(biomes, wx - 1, wz, seaLevel) + rawHeight(biomes, wx + 1, wz, seaLevel)
+                + rawHeight(biomes, wx, wz - 1, seaLevel) + rawHeight(biomes, wx, wz + 1, seaLevel);
+        float hollow = Math.max(-1.0f, Math.min(2.5f, nb / 4.0f - topY));
+        float patch = noise.noise2(wx * 0.07f + 301.0f, wz * 0.07f - 157.0f) * 0.5f + 0.5f;
         float gully = NovigenMountains.cirqueOrGullyFactor(noise, wx, wz);
-        float cover = over * 0.8f + gully * 0.25f + (patch - 0.5f) * 0.7f;
-        if (cover < 0.45f) return;
-        if (maxDiff <= 1) {
-            int layers = Math.max(1, Math.min(5, 1 + (int) ((cover - 0.45f) * 9.0f)));
-            if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
-        } else if (maxDiff <= 3 && cover > 0.72f) {
-            col.set(topY, SNOW_BLOCK);
+        float flatBonus = maxDiff <= 1 ? 0.3f : 0.0f;
+        float accum = over * 0.55f + hollow * 0.4f + flatBonus + gully * 0.2f + (patch - 0.5f) * 0.5f - maxDiff * 0.12f;
+        if (accum < 0.6f) return;
+        int layers = Math.max(1, Math.min(6, 1 + Math.round((accum - 0.6f) * 6.0f + Math.max(0.0f, hollow) * 1.2f)));
+        if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
+    }
+
+    /** The floor under open water: sand in the shallows, clay and gravel patches, gravel in the deep. Pure function of position. */
+    private static void paintSeabed(Column col, NoiseGenerator noise, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel, int minY) {
+        int ground = topY;
+        while (ground > minY + 1 && col.get(ground).is(Blocks.WATER)) ground--;
+        int depth = seaLevel - ground;
+        float n1 = noise.noise2(wx * 0.16f + 3.0f, wz * 0.16f - 9.0f);
+        float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);
+        float temp = (float) biomes.climateAt(wx, wz)[0];
+        BlockState top;
+        if (temp < -0.40f) {
+            top = GRAVEL;
+        } else if (depth <= 2) {
+            top = n2 < -0.35f ? GRAVEL : SAND;
+        } else if (depth <= 8) {
+            top = n2 > 0.25f ? CLAY : (n2 < -0.3f ? GRAVEL : SAND);
+        } else {
+            top = n1 > 0.45f ? CLAY : GRAVEL;
+        }
+        int idx = 0;
+        for (int y = ground; y >= Math.max(minY + 1, ground - 3); y--) {
+            BlockState cur = col.get(y);
+            if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
+                col.set(y, idx <= 2 ? top : DIRT);
+                idx++;
+            }
         }
     }
 
     /**
-     * Rounds off a snow cover. Full snow blocks leave one-block steps wherever the ground changes height by one, which
-     * reads as stepped terraces. Instead the snow surface follows a smoothed height (the column weighted against its
-     * four neighbours) in eighths of a block: where the neighbours are higher the column gets a snow layer on top, where
-     * they are lower its top block becomes a thinner layer, so peaks and snowfields come out softly rounded.
-     * Written for novigen from the idea of layered snow; it uses only novigen's own heightfield, so SeedGen paints the same.
+     * Terralith's smooth snow, evaluated per column. Terralith (its snowy biomes) places snow layers on top of a snow
+     * surface in three passes, by distance to a higher column: next to a higher column (orthogonal) 6-7 layers (weights
+     * 5:4); no higher orthogonal neighbour, none lower, but a higher one diagonally or two blocks away: 4-5 layers; a flat
+     * spot with no higher column within two blocks, none lower, but one three blocks away orthogonally: 2-3 layers.
+     * A column at the top of a step, in a pit, or far from any step gets no layer. Terralith runs its passes as random
+     * feature attempts on the placed blocks; this is the same rule as a pure function of the heightfield (the random
+     * layer count is a position hash), so SeedGen paints the same snow. Rule read from Terralith's data pack
+     * (snowy/layer/first, second, third); the code is novigen's own.
      */
     private static void smoothSnow(Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel) {
-        int hl = Math.max(seaLevel, rawHeight(biomes, wx - 1, wz, seaLevel));
-        int hr = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz, seaLevel));
-        int hd = Math.max(seaLevel, rawHeight(biomes, wx, wz - 1, seaLevel));
-        int hu = Math.max(seaLevel, rawHeight(biomes, wx, wz + 1, seaLevel));
-        float smoothed = (2.0f * topY + hl + hr + hd + hu) / 6.0f;
-        float visualTop = smoothed + 1.0f; // a full block at height h reaches y = h + 1
-        if (visualTop >= topY + 1.0f) {
-            int layers = Math.round((visualTop - (topY + 1.0f)) * 8.0f);
-            if (layers >= 1 && col.get(topY + 1).isAir()) {
-                col.set(topY + 1, layers >= 8 ? SNOW_BLOCK : snowLayer(layers));
-            }
-        } else {
-            int layers = Math.round((visualTop - topY) * 8.0f);
-            if (layers >= 1 && layers < 8) {
-                col.set(topY, snowLayer(layers));
-            }
+        if (!col.get(topY + 1).isAir()) return;
+        int hl = rawHeight(biomes, wx - 1, wz, seaLevel);
+        int hr = rawHeight(biomes, wx + 1, wz, seaLevel);
+        int hd = rawHeight(biomes, wx, wz - 1, seaLevel);
+        int hu = rawHeight(biomes, wx, wz + 1, seaLevel);
+        int h = bandHash(wx * 31 + wz, 733);
+        if (hl > topY || hr > topY || hd > topY || hu > topY) { // first pass: beside a higher column
+            col.set(topY + 1, snowLayer(h % 9 < 5 ? 6 : 7));
+            return;
+        }
+        if (hl < topY || hr < topY || hd < topY || hu < topY) return; // a pit next to it: no layer
+        int c1 = rawHeight(biomes, wx - 1, wz - 1, seaLevel);
+        int c2 = rawHeight(biomes, wx + 1, wz - 1, seaLevel);
+        int c3 = rawHeight(biomes, wx - 1, wz + 1, seaLevel);
+        int c4 = rawHeight(biomes, wx + 1, wz + 1, seaLevel);
+        int l2 = rawHeight(biomes, wx - 2, wz, seaLevel);
+        int r2 = rawHeight(biomes, wx + 2, wz, seaLevel);
+        int d2 = rawHeight(biomes, wx, wz - 2, seaLevel);
+        int u2 = rawHeight(biomes, wx, wz + 2, seaLevel);
+        if (c1 > topY || c2 > topY || c3 > topY || c4 > topY || l2 > topY || r2 > topY || d2 > topY || u2 > topY) {
+            col.set(topY + 1, snowLayer(h % 2 == 0 ? 4 : 5)); // second pass
+            return;
+        }
+        if (rawHeight(biomes, wx - 3, wz, seaLevel) > topY || rawHeight(biomes, wx + 3, wz, seaLevel) > topY
+                || rawHeight(biomes, wx, wz - 3, seaLevel) > topY || rawHeight(biomes, wx, wz + 3, seaLevel) > topY) {
+            col.set(topY + 1, snowLayer(h % 7 < 4 ? 2 : 3)); // third pass
         }
     }
 
@@ -640,60 +713,30 @@ public final class NovigenColumns {
         return h & 0x7fffffff;
     }
 
-    /** 0..1: how warm and dry the range is (sedimentary, terracotta-banded rock) against cool grey rock. */
-    private static float warmth(NoiseGenerator noise, int wx, int wz) {
-        float temp = noise.noise2(wx / 900.0f, wz / 900.0f);
-        float rain = noise.noise2((wx + 12345.0f) / 800.0f, (wz - 54321.0f) / 800.0f);
-        return Math.max(0.0f, Math.min(1.0f, (temp - 0.12f) * 3.0f)) * (rain < 0.15f ? 1.0f : 0.4f);
-    }
-
-    /** One block of textured rock at height y: tilted strata bands, with patches of cobble and scree cut across them. */
-    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel) {
-        return rockBlock(noise, wx, wz, y, seaLevel, 0.0f, false);
-    }
+    // three-material palettes, so one range reads as one kind of rock: a base, a secondary and an accent band
+    private static final BlockState[] ROCK_GREY = {STONE, ANDESITE, CALCITE};
+    private static final BlockState[] ROCK_DARK = {ANDESITE, STONE, TUFF};
+    private static final BlockState[] ROCK_PALE = {STONE, CALCITE, ANDESITE};
+    private static final BlockState[] ROCK_RED = {TERRACOTTA, BROWN_TERRACOTTA, LIGHT_GRAY_TERRACOTTA};
 
     /**
-     * {@link #rockBlock} with baked-in shading: {@code shade} above 0.4 (a crevice, neighbours higher) and weathering
-     * streaks give darker rock, below -0.4 (a ridge or buttress edge) lighter rock, the way light and wear read on a
-     * real rock face.
+     * One block of rock face at height y: broad strata (bands about 6 blocks thick that dip gently across the range) in a
+     * palette of three materials chosen per region, a few large darker patches, and thick dark bands near the summits.
+     * Terracotta only in hot, dry ranges ({@code warmRange}). No per-block speckle.
      */
-    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel, float shade, boolean streak) {
-        // strata dip a little from place to place instead of lying perfectly flat
-        float dip = noise.noise2(wx * 0.011f + 7.0f, wz * 0.011f - 3.0f) * 11.0f
-                + noise.noise2(wx * 0.05f, wz * 0.05f) * 1.6f;
-        int band = (int) Math.floor((y + dip) / 3.4f);
-        float warm = warmth(noise, wx, wz);
-        BlockState[] palette = warm > 0.55f ? ROCK_WARM : (noise.noise2(wx / 700.0f + 31.0f, wz / 700.0f) < -0.3f ? ROCK_COLD : ROCK_TEMPERATE);
-        BlockState out = palette[bandHash(band, 17) % palette.length];
-        // thin light/dark seams between the thicker bands
-        int seam = bandHash(band, 91) % 11;
-        if (seam == 0) out = palette == ROCK_WARM ? WHITE_TERRACOTTA : CALCITE;
-        else if (seam == 1) out = palette == ROCK_WARM ? BROWN_TERRACOTTA : SMOOTH_BASALT;
-        // patches crossing the layers: cobble, mossy cobble low down, scree
-        float patch = noise.noise2(wx * 0.085f + y * 0.05f, wz * 0.085f - y * 0.05f);
-        if (patch > 0.50f) {
-            out = (y < seaLevel + 40 && warm < 0.3f && patch > 0.62f) ? MOSSY_COBBLE : COBBLE;
-        } else if (patch < -0.62f) {
-            out = GRAVEL;
+    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel, boolean warmRange) {
+        float dip = noise.noise2(wx * 0.006f + 7.0f, wz * 0.006f - 3.0f) * 14.0f;
+        int band = (int) Math.floor((y + dip) / 6.0f);
+        float region = noise.noise2(wx / 600.0f + 31.0f, wz / 600.0f - 12.0f);
+        BlockState[] palette = warmRange ? ROCK_RED : (region < -0.25f ? ROCK_DARK : (region > 0.3f ? ROCK_PALE : ROCK_GREY));
+        int h = bandHash(band, 17) % 8;
+        BlockState out = h < 5 ? palette[0] : (h < 7 ? palette[1] : palette[2]);
+        // large soft patches of darker rock (about 15 blocks across), not single blocks
+        if (!warmRange && noise.noise2(wx * 0.04f + y * 0.015f, wz * 0.04f - y * 0.015f) > 0.55f) {
+            out = out == CALCITE ? STONE : (out == STONE ? ANDESITE : out);
         }
-        if (shade > 0.4f || streak) out = darkerRock(out, bandHash(band, 53));
-        else if (shade < -0.4f) out = lighterRock(out, bandHash(band, 71));
-        // very high rock turns dark
-        if (y > seaLevel + 105 && bandHash(band, 5) % 4 == 0) out = Blocks.DEEPSLATE.defaultBlockState();
+        if (y > seaLevel + 115 && bandHash(band, 5) % 3 == 0) out = DEEPSLATE;
         return out;
-    }
-
-    private static BlockState darkerRock(BlockState s, int h) {
-        if (s == WHITE_TERRACOTTA || s == LIGHT_GRAY_TERRACOTTA || s == ORANGE_TERRACOTTA || s == TERRACOTTA) return BROWN_TERRACOTTA;
-        if (s == BROWN_TERRACOTTA || s == RED_SANDSTONE || s == GRAVEL || s == MOSSY_COBBLE) return s;
-        if ((h & 1) == 0) return TUFF;
-        return h % 3 == 0 ? DEEPSLATE : SMOOTH_BASALT;
-    }
-
-    private static BlockState lighterRock(BlockState s, int h) {
-        if (s == BROWN_TERRACOTTA || s == TERRACOTTA || s == ORANGE_TERRACOTTA) return LIGHT_GRAY_TERRACOTTA;
-        if (s == WHITE_TERRACOTTA || s == LIGHT_GRAY_TERRACOTTA || s == RED_SANDSTONE || s == GRAVEL || s == MOSSY_COBBLE) return s;
-        return (h & 1) == 0 ? CALCITE : DIORITE;
     }
 
     private static float rockPatch(NoiseGenerator noise, int wx, int wz) {
@@ -724,15 +767,12 @@ public final class NovigenColumns {
      */
     private static void paintRockFace(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int minY, int seaLevel) {
         int depthLimit = maxDiff >= 2 ? Math.min(26, 4 + maxDiff * 2) : 4;
-        // shading: how far the four neighbours sit above (a crevice, dark) or below (a ridge edge, light) this column
-        int nb = rawHeight(biomes, wx - 1, wz, seaLevel) + rawHeight(biomes, wx + 1, wz, seaLevel)
-                + rawHeight(biomes, wx, wz - 1, seaLevel) + rawHeight(biomes, wx, wz + 1, seaLevel);
-        float shade = Math.max(-1.0f, Math.min(1.0f, (nb / 4.0f - topY) / 2.5f));
-        boolean streak = maxDiff >= 2 && noise.noise2(wx * 0.33f + 91.0f, wz * 0.33f - 17.0f) > 0.62f;
+        double[] climate = biomes.climateAt(wx, wz);
+        boolean warmRange = climate[0] > 0.28 && climate[1] < 0.1;
         for (int y = topY; y >= Math.max(minY + 1, topY - depthLimit); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, rockBlock(noise, wx, wz, y, seaLevel, shade, streak));
+                col.set(y, rockBlock(noise, wx, wz, y, seaLevel, warmRange));
             }
         }
     }
