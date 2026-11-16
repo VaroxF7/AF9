@@ -407,9 +407,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         try {
             super.applyBiomeDecoration(level, chunk, structureManager);
         } catch (RuntimeException e) {
-            if (e.getMessage() == null || !e.getMessage().contains("asking a region for a chunk out of bound")) {
+            if (!messageContains(e, "asking a region for a chunk out of bound")) {
                 throw e;
             }
+            // GregTechCEu's ore mixin (tail of this method) was aborted by the out-of-region lookup: place its veins now.
+            NovigenGtOres.placeVeinsFallback(this, level, chunk, e);
         }
 
         ChunkPos chunkPos = chunk.getPos();
@@ -475,6 +477,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+    }
+
+    private static boolean messageContains(Throwable t, String text) {
+        for (int i = 0; t != null && i < 8; i++, t = t.getCause()) {
+            if (t.getMessage() != null && t.getMessage().contains(text)) return true;
+        }
+        return false;
     }
 
     private void placeBoulder(WorldGenLevel level, BlockPos center, RandomSource rand) {
