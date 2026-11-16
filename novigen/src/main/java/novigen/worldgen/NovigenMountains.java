@@ -39,17 +39,107 @@ public final class NovigenMountains {
         return 1.0f - Math.abs(n.noise2(x, z));
     }
 
+    // ------------------------------------------------------------------------------------------------------------
+    // Range placement. Ranges sit on a jittered grid so their spacing is controlled: MID ranges (the ordinary mountains)
+    // lie 2000-4000 blocks apart and differ a lot in length, width and height; HIGH ranges (the great ranges of GT:NH's
+    // generator) lie 6000-8000 blocks apart. Each cell holds one range, an oriented band with a random length, width and
+    // peak strength, warped so it meanders. Everything is a pure function of position and the noise seed (shared with SeedGen).
+    // ------------------------------------------------------------------------------------------------------------
+
+    private static final int MID_CELL = 3000;
+    private static final float MID_JITTER = 0.17f;   // centres 3000 +- 2 * 510 blocks apart on a grid axis: about 2000-4000
+    private static final int HIGH_CELL = 7000;
+    private static final float HIGH_JITTER = 0.07f;  // 7000 +- 2 * 490: about 6000-8000
+
+    private static int seedBits(NoiseGenerator n) {
+        return Float.floatToIntBits(n.noise2(1234.5f, -4321.25f));
+    }
+
+    private static int cellHash(int seed, int cx, int cz, int salt) {
+        int h = seed ^ (cx * 0x27D4EB2F) ^ (cz * 0x165667B1) ^ (salt * 0x9E3779B1);
+        h ^= h >>> 15;
+        h *= 0x2C1B3C6D;
+        h ^= h >>> 12;
+        h *= 0x297A2D39;
+        h ^= h >>> 15;
+        return h;
+    }
+
+    private static float rnd(int h) {
+        return (h & 0xFFFFFF) / 16777216.0f;
+    }
+
     /**
-     * 0..1 mountain-range envelope shared with {@link NovigenBiomeSource} and {@link NovigenTerrain}.
-     * Uses warped multi-scale ridged noise so ranges meander organically with wide foothill aprons.
+     * Strength 0..1 of the nearest range of one tier at a point.
+     *
+     * @param cell    grid cell size in blocks
+     * @param jitter  how far a range centre may move from its cell centre, as a fraction of the cell
+     * @param minHalfLength, maxHalfLength, minHalfWidth, maxHalfWidth  range size limits in blocks
+     * @param skip    chance that a cell has no range at all
+     * @param warpAmp domain warp in blocks, so the bands meander
+     */
+    private static float tierMask(NoiseGenerator n, int wx, int wz, int salt, int cell, float jitter,
+            float minHalfLength, float maxHalfLength, float minHalfWidth, float maxHalfWidth, float skip, float warpAmp) {
+        float px = wx + n.noise2(wx * 0.0008f + 311.0f, wz * 0.0008f - 197.0f) * warpAmp
+                + n.noise2(wx * 0.0031f - 53.0f, wz * 0.0031f + 91.0f) * warpAmp * 0.25f;
+        float pz = wz + n.noise2(wx * 0.0008f - 523.0f, wz * 0.0008f + 743.0f) * warpAmp
+                + n.noise2(wx * 0.0031f + 17.0f, wz * 0.0031f - 29.0f) * warpAmp * 0.25f;
+        int seed = seedBits(n) + salt * 7919;
+        int cx0 = (int) Math.floor(px / cell);
+        int cz0 = (int) Math.floor(pz / cell);
+        float edge = n.noise2(wx / 70.0f + 5.0f, wz / 70.0f - 9.0f) * 0.07f;
+        float best = 0.0f;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int cx = cx0 + dx;
+                int cz = cz0 + dz;
+                if (rnd(cellHash(seed, cx, cz, 1)) < skip) continue;
+                float centreX = (cx + 0.5f + (rnd(cellHash(seed, cx, cz, 2)) - 0.5f) * 2.0f * jitter) * cell;
+                float centreZ = (cz + 0.5f + (rnd(cellHash(seed, cx, cz, 3)) - 0.5f) * 2.0f * jitter) * cell;
+                float angle = rnd(cellHash(seed, cx, cz, 4)) * 3.14159265f;
+                float size = rnd(cellHash(seed, cx, cz, 5));
+                float size2 = 0.5f * size + 0.5f * rnd(cellHash(seed, cx, cz, 6));
+                float halfLength = lerp(minHalfLength, maxHalfLength, size);
+                float halfWidth = lerp(minHalfWidth, maxHalfWidth, size2);
+                float peak = 0.55f + 0.45f * size2;
+                float ca = (float) Math.cos(angle);
+                float sa = (float) Math.sin(angle);
+                float rx = px - centreX;
+                float rz = pz - centreZ;
+                float u = rx * ca + rz * sa;
+                float v = -rx * sa + rz * ca;
+                float along = Math.max(0.0f, Math.abs(u) - halfLength);
+                float d = (float) Math.sqrt(along * along + v * v) / halfWidth;
+                d += edge;
+                float infl = (1.0f - smooth(0.25f, 1.0f, d)) * peak;
+                if (infl > best) best = infl;
+            }
+        }
+        return best;
+    }
+
+    /** 0..1: the ordinary mountain ranges (mid tier). */
+    private static float midRaw(NoiseGenerator n, int wx, int wz) {
+        return tierMask(n, wx, wz, 1, MID_CELL, MID_JITTER, 350.0f, 1300.0f, 160.0f, 420.0f, 0.12f, 170.0f);
+    }
+
+    /** 0..1: the great mountain ranges (high tier), 6000-8000 blocks apart. */
+    private static float highRaw(NoiseGenerator n, int wx, int wz) {
+        return tierMask(n, wx, wz, 2, HIGH_CELL, HIGH_JITTER, 1500.0f, 2300.0f, 650.0f, 900.0f, 0.0f, 320.0f);
+    }
+
+    /** The mid-tier mask with the outer apron of a high range counted as mid mountains (foothills before the great peaks). */
+    private static float midWithApron(float mid, float high) {
+        return Math.max(mid, clamp01(high * 2.2f));
+    }
+
+    /**
+     * 0..1 mountain-range envelope shared with {@link NovigenBiomeSource} and {@link NovigenTerrain}: the stronger of the
+     * mid-tier ranges and the high-tier ranges (whose outer parts count as mid mountains).
      */
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
-        float wx1 = wx + n.noise2(wx * 0.00095f + 311.0f, wz * 0.00095f - 197.0f) * 180.0f;
-        float wz1 = wz + n.noise2(wx * 0.00095f - 523.0f, wz * 0.00095f + 743.0f) * 180.0f;
-        float primary = ridged(n, wx1 / 620.0f, wz1 / 620.0f);
-        float secondary = ridged(n, wx1 / 310.0f + 41.0f, wz1 / 310.0f - 83.0f);
-        float combined = primary * 0.78f + secondary * 0.22f;
-        return smooth(0.60f, 0.92f, combined);
+        float high = highRaw(n, wx, wz);
+        return Math.max(midWithApron(midRaw(n, wx, wz), high), high);
     }
 
     /**
@@ -77,7 +167,10 @@ public final class NovigenMountains {
     }
 
     /**
-     * Computes additional mountain elevation above the rolling base terrain.
+     * Computes additional mountain elevation above the rolling base terrain: the mid-tier range shape, plus on top of it
+     * the great peaks where a high-tier range is (which are the same archetypes at nearly twice the feature size).
+     *
+     * @param mountains {@link NovigenTerrain#mountainMask}, already parted along rivers
      */
     public static float mountainElevation(
             NoiseGenerator n,
@@ -91,6 +184,42 @@ public final class NovigenMountains {
         if (mountains <= 0.0f) {
             return 0.0f;
         }
+        float high = highRaw(n, wx, wz);
+        float combined = Math.max(midWithApron(midRaw(n, wx, wz), high), high);
+        float keep = combined > 1e-4f ? Math.min(1.0f, mountains / combined) : 0.0f; // river parting
+        float midM = midWithApron(midRaw(n, wx, wz), high) * keep;
+        float highM = high * keep;
+        // inside a high range the mid shape is the foothill base, lower so the great peaks stay under the build limit
+        float midScale = 1.0f - 0.4f * smooth(0.25f, 0.8f, highM);
+        float total = shapeElevation(n, wx, wz, midM, flat, temp, rain, 1.0f, 68.0f, 76.0f) * midScale;
+        if (highM > 0.04f) {
+            total += shapeElevation(n, wx, wz, (float) Math.pow(highM, 1.25), flat, temp, rain, 1.8f, 90.0f, 60.0f);
+        }
+        return total;
+    }
+
+    /**
+     * One tier's elevation: the range archetypes evaluated at {@code sc} times the feature size.
+     *
+     * @param baseHeight, heightVariation  the range height is baseHeight plus up to heightVariation, scaled by the mask
+     */
+    private static float shapeElevation(
+            NoiseGenerator n,
+            int wxi,
+            int wzi,
+            float mountains,
+            float flat,
+            double temp,
+            double rain,
+            float sc,
+            float baseHeight,
+            float heightVariation
+    ) {
+        if (mountains <= 0.0f) {
+            return 0.0f;
+        }
+        float wx = wxi / sc;
+        float wz = wzi / sc;
 
         // Multi-scale domain warp unique to each range
         float fx = wx + n.noise2(wx * 0.0014f + 713.0f, wz * 0.0014f - 291.0f) * 135.0f;
@@ -158,7 +287,7 @@ public final class NovigenMountains {
         shape = lerp(shape, aridBlend, aridBias);
 
         // Tall, monumental mountain relief (65..145 blocks above foothills)
-        float rangeHeight = 68.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 76.0f;
+        float rangeHeight = baseHeight + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * heightVariation;
         float m = (float) Math.pow(mountains, 1.18);
         return m * (0.20f + 0.80f * shape) * rangeHeight * (1.0f - 0.78f * flat);
     }

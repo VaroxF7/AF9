@@ -93,8 +93,8 @@ public final class NovigenTerrain {
                 + n.noise2(wx * 0.00055f - 23.1f, wz * 0.00055f + 14.8f) * 210.0f
                 + n.noise2(wx * 0.0017f + 8.9f, wz * 0.0017f - 12.4f) * 65.0f;
         // Meanders and kinks on top of the long sweeps, so the course is a winding, uneven line and not a smooth curve
-        rx += n.noise2(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 30.0f + n.noise2(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 7.0f;
-        rz += n.noise2(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 30.0f + n.noise2(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 7.0f;
+        rx += n.noise2(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 20.0f + n.noise2(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 3.0f;
+        rz += n.noise2(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 20.0f + n.noise2(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 3.0f;
         return n.noise2((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
     }
 
@@ -110,7 +110,7 @@ public final class NovigenTerrain {
         float grad = (float) Math.hypot(gx, gz);
         float d = Math.abs(v) / Math.max(0.00055f, grad);
         // Ragged banks: the water's edge wanders by a couple of blocks instead of following a clean curve
-        d += n.noise2(wx / 9.0f + 61.0f, wz / 9.0f - 23.0f) * 2.4f + n.noise2(wx / 3.7f - 8.0f, wz / 3.7f + 44.0f) * 0.9f;
+        d += n.noise2(wx / 9.0f + 61.0f, wz / 9.0f - 23.0f) * 0.9f + n.noise2(wx / 3.7f - 8.0f, wz / 3.7f + 44.0f) * 0.3f;
         return Math.max(0.0f, d);
     }
 
@@ -129,7 +129,7 @@ public final class NovigenTerrain {
         float base = 4.8f + 3.6f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
         // narrows and widens every few dozen blocks, and swells into pools
         float along = 0.6f + 0.85f * (n.noise2(wx / 38.0f + 13.0f, wz / 38.0f - 71.0f) * 0.5f + 0.5f);
-        return base * along + riverPool(n, wx, wz) * 5.5f;
+        return base * along + riverPool(n, wx, wz) * 3.0f;
     }
 
     /**
@@ -231,18 +231,17 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }
 
-        // Rivers: wide gentle valley floodplain first, then sloped banks into the curved riverbed
+        // Rivers, GT:NH style: a flat bed (a little deeper in the middle), a short rise to a flat shore at the water's edge,
+        // and from there a long gentle slope up to the surrounding land
         float riverD = riverBlockDistance(noise, wx, wz);
         float channelWidth = riverHalfWidth(noise, wx, wz);
         float valley = 1.0f - smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
-        float bank = 1.0f - smooth(channelWidth * 0.70f, channelWidth * 1.85f, riverD);
-        // Bed depth varies: shallow fords and deep runs, deepest along the centre
-        float bedDepthN = noise.noise2(wx / 55.0f + 23.0f, wz / 55.0f - 61.0f) * 0.5f + 0.5f;
-        float riverBed = seaLevel - 1.2f - bedDepthN * 2.6f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.4f;
+        float riverBed = seaLevel - 1.4f - (1.0f - smooth(0.0f, channelWidth, riverD)) * 1.2f;
         // Gravel islands rise in the pools
         float island = riverPool(noise, wx, wz) * smooth(0.52f, 0.70f, noise.noise2(wx / 17.0f + 77.0f, wz / 17.0f - 13.0f) * 0.5f + 0.5f)
-                * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD));
+                * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD)) * 0.6f;
         riverBed = lerp(riverBed, seaLevel + 1.3f, island);
+        float bank = riverD < channelWidth * 6.0f ? 1.0f : 0.0f;
 
         if (continents != null) {
             int lx = wx + NovigenConfig.landmassOffsetX;
@@ -259,7 +258,7 @@ public final class NovigenTerrain {
                 landHeight = shoreHeight * (1.0f - t) + landHeight * t;
             }
 
-            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel);
+            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
 
             // Volcano cone if near volcano center
             long packed = continents.getVolcanoCoordinates(lx, lz);
@@ -277,22 +276,27 @@ public final class NovigenTerrain {
                 }
             }
         } else {
-            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel);
+            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
         }
 
         return Math.round(landHeight);
     }
 
-    private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel) {
-        // Valley: ease valley walls gradually toward the floodplain without abrupt cliffs
+    private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
+        // Valley: ease the land toward the floodplain without abrupt cliffs (half strength: the slope below does the rest)
         if (valley > 0.0f) {
-            float shoulder = seaLevel + 1.5f + Math.max(0.0f, landHeight - seaLevel) * 0.18f;
-            landHeight = lerp(landHeight, Math.min(landHeight, shoulder), valley);
+            float shoreLand = seaLevel + 1.5f + Math.max(0.0f, landHeight - seaLevel) * 0.18f;
+            landHeight = lerp(landHeight, Math.min(landHeight, shoreLand), valley * 0.6f);
         }
-        // Channel: gently sloped banks down into the riverbed
-        if (bank > 0.0f) {
-            landHeight = lerp(landHeight, riverBed, bank);
+        if (bank <= 0.0f) {
+            return landHeight;
         }
-        return landHeight;
+        float shore = seaLevel + 0.4f;
+        if (riverD < channelWidth) {
+            // flat bed, rising to the shore level over the last fifth of the channel
+            return lerp(riverBed, shore, smooth(channelWidth * 0.78f, channelWidth, riverD));
+        }
+        // flat shore at the water's edge, then a long smooth slope up to the land
+        return lerp(shore, landHeight, smooth(channelWidth, channelWidth * 6.0f, riverD));
     }
 }
