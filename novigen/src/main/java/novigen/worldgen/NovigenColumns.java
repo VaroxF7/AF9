@@ -255,12 +255,6 @@ public final class NovigenColumns {
             return;
         }
 
-        // River beds and banks: the material follows the local climate (cold gravel and ice, temperate gravel and clay,
-        // warm sand and mud) and varies like a real river's, with Immersive Weathering's blocks where they fit
-        if (!isVolcano && topY <= seaLevel + 7 && topY >= seaLevel - 10 && paintRiver(col, noise, biomes, wx, wz, topY, seaLevel, minY)) {
-            return;
-        }
-
         // Ground under open water (lakes, ponds, the sea): the sea floor, never the grass/rock rules, which read the slope and
         // saw a false cliff at every chunk edge (the neighbour over the edge is its raw height, the ones inside are the water line)
         if (!isVolcano && topY <= seaLevel && col.get(topY).is(Blocks.WATER)) {
@@ -378,7 +372,8 @@ public final class NovigenColumns {
                 topBlock = GRAVEL;
                 fillerBlock = STONE;
             }
-        } else if (topY > seaLevel + 22 && maxDiff >= 2 && rockPatch(noise, wx, wz) > 0.12f) {
+        } else if (topY > seaLevel + 22 && maxDiff >= 2 && rockPatch(noise, wx, wz) > 0.12f
+                && broadGradient(biomes, wx, wz, seaLevel) > 0.85f) {
             // Moderate slopes: grass breaks up into scree, bare patches and outcrops
             topBlock = rockSurface(noise, wx, wz, topY, seaLevel);
             fillerBlock = DIRT;
@@ -430,7 +425,7 @@ public final class NovigenColumns {
             }
         }
 
-        if (topBlock == SNOW_BLOCK && topY >= seaLevel && depth > 0) {
+        if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
             smoothSnow(col, biomes, wx, wz, topY, seaLevel);
         }
     }
@@ -537,6 +532,17 @@ public final class NovigenColumns {
         }
     }
 
+    /**
+     * The average slope (blocks of height per block) over a 7 block span, from the raw heights. Used so scree and bare rock appear only on
+     * slopes that are steep as a whole; the one-block step measure alone draws long straight lines wherever a gentle diagonal slope
+     * happens to step by two.
+     */
+    private static float broadGradient(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        int dx = rawHeight(biomes, wx + 3, wz, seaLevel) - rawHeight(biomes, wx - 3, wz, seaLevel);
+        int dz = rawHeight(biomes, wx, wz + 3, seaLevel) - rawHeight(biomes, wx, wz - 3, seaLevel);
+        return (float) Math.sqrt((double) dx * dx + (double) dz * dz) / 6.0f;
+    }
+
     private static BlockState snowLayer(int layers) {
         return Blocks.SNOW.defaultBlockState().setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, Math.max(1, Math.min(8, layers)));
     }
@@ -570,84 +576,6 @@ public final class NovigenColumns {
         }
         IW_BLOCKS.putIfAbsent(path, resolved);
         return resolved;
-    }
-
-    /**
-     * Paints a river column: the bed under the water, gravel bars and islands, and the bank out to a few blocks from the
-     * water, all by climate. Returns false when the column is not part of a river (normal surface rules then apply).
-     */
-    private static boolean paintRiver(Column col, NoiseGenerator noise, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel, int minY) {
-        if (NovigenTerrain.mountainMask(noise, wx, wz) >= 0.25f) return false;
-        float t = NovigenTerrain.riverEdgeT(noise, wx, wz);
-        if (t >= 2.6f) return false;
-
-        double[] climate = biomes.climateAt(wx, wz);
-        float temp = (float) climate[0];
-        float rain = (float) climate[1];
-        boolean frozen = temp < -0.40f;
-        boolean cold = temp < -0.22f;
-        boolean warm = temp > 0.30f;
-        boolean wet = rain > 0.22f;
-        boolean dry = rain < -0.15f;
-
-        float n1 = noise.noise2(wx * 0.16f + 3.0f, wz * 0.16f - 9.0f);      // fine speckle
-        float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);     // patches a few blocks across
-        float r = noise.noise2(wx * 0.37f + 17.0f, wz * 0.37f - 29.0f) * 0.5f + 0.5f; // 0..1 roll
-
-        BlockState top;
-        BlockState fill;
-        // topY is the water surface over a river; the ground is the first solid block below it
-        int ground = topY;
-        while (ground > minY + 1 && col.get(ground).is(Blocks.WATER)) ground--;
-        int above = ground - seaLevel; // height of the ground over the water line (negative under water)
-
-        // One calm palette per climate, chosen by low-frequency patches (no fine speckle, no stone mixed in)
-        float patch = noise.noise2(wx * 0.02f + 41.0f, wz * 0.02f - 17.0f);
-        if (above < 0) {
-            // --- river bed, under the water: gravel and sand, a little clay
-            int depth = seaLevel - ground;
-            if (cold) {
-                top = GRAVEL;
-            } else if (warm) {
-                top = patch > 0.35f ? CLAY : (dry ? RED_SAND : SAND);
-            } else {
-                top = patch > 0.4f ? CLAY : (patch < -0.1f ? SAND : GRAVEL);
-            }
-            if (wet && depth >= 2 && n2 < -0.45f && !cold) top = MUD;
-            fill = top == CLAY ? CLAY : (top == SAND || top == RED_SAND ? SAND : GRAVEL);
-        } else {
-            // --- gravel bars, islands and banks above the water
-            float bankStrength = 1.0f - smoothstep(1.0f, 2.6f, t);
-            float edge = noise.noise2(wx * 0.06f + 3.0f, wz * 0.06f - 8.0f) * 0.5f + 0.5f;
-            if (t >= 1.0f && edge > bankStrength * 1.15f) return false; // the bank thins out into the ordinary surface
-            if (above > 3) return false;                                  // high ground stays as it is
-            if (t < 1.0f) {
-                top = warm ? SAND : GRAVEL;                               // island / bar in the open channel
-            } else if (cold) {
-                if (frozen && t < 1.35f && above <= 1) top = PACKED_ICE;
-                else if (frozen && t > 1.9f) return false;                // snow takes over away from the water
-                else top = GRAVEL;
-            } else if (warm) {
-                top = t < 1.6f ? (dry ? RED_SAND : SAND) : (patch > 0.3f ? CLAY : (dry ? RED_SAND : SAND));
-            } else {
-                // gravel at the water, sand and a little clay or mud further out, then the grass takes over
-                if (t < 1.3f) top = patch < -0.2f ? SAND : GRAVEL;
-                else if (patch > 0.35f) top = wet ? MUD : CLAY;
-                else top = patch < -0.05f ? SAND : GRAVEL;
-            }
-            fill = top == PACKED_ICE ? GRAVEL : (top == CLAY ? CLAY : (top == MUD ? MUD : (top == SAND || top == RED_SAND ? SAND : GRAVEL)));
-        }
-
-        int depthIdx = 0;
-        for (int y = ground; y >= Math.max(minY + 1, ground - 4); y--) {
-            BlockState cur = col.get(y);
-            if (cur.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || cur.is(Blocks.CALCITE) || cur.is(Blocks.TUFF)
-                    || cur.is(net.minecraft.tags.BlockTags.DIRT) || cur.is(Blocks.GRASS_BLOCK)) {
-                col.set(y, depthIdx == 0 ? top : (depthIdx <= 2 ? fill : DIRT));
-                depthIdx++;
-            }
-        }
-        return true;
     }
 
     private static float smoothstep(float edge0, float edge1, float x) {
