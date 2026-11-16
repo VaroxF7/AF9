@@ -640,60 +640,30 @@ public final class NovigenColumns {
         return h & 0x7fffffff;
     }
 
-    /** 0..1: how warm and dry the range is (sedimentary, terracotta-banded rock) against cool grey rock. */
-    private static float warmth(NoiseGenerator noise, int wx, int wz) {
-        float temp = noise.noise2(wx / 900.0f, wz / 900.0f);
-        float rain = noise.noise2((wx + 12345.0f) / 800.0f, (wz - 54321.0f) / 800.0f);
-        return Math.max(0.0f, Math.min(1.0f, (temp - 0.12f) * 3.0f)) * (rain < 0.15f ? 1.0f : 0.4f);
-    }
-
-    /** One block of textured rock at height y: tilted strata bands, with patches of cobble and scree cut across them. */
-    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel) {
-        return rockBlock(noise, wx, wz, y, seaLevel, 0.0f, false);
-    }
+    // three-material palettes, so one range reads as one kind of rock: a base, a secondary and an accent band
+    private static final BlockState[] ROCK_GREY = {STONE, ANDESITE, CALCITE};
+    private static final BlockState[] ROCK_DARK = {ANDESITE, STONE, TUFF};
+    private static final BlockState[] ROCK_PALE = {STONE, CALCITE, ANDESITE};
+    private static final BlockState[] ROCK_RED = {TERRACOTTA, BROWN_TERRACOTTA, LIGHT_GRAY_TERRACOTTA};
 
     /**
-     * {@link #rockBlock} with baked-in shading: {@code shade} above 0.4 (a crevice, neighbours higher) and weathering
-     * streaks give darker rock, below -0.4 (a ridge or buttress edge) lighter rock, the way light and wear read on a
-     * real rock face.
+     * One block of rock face at height y: broad strata (bands about 6 blocks thick that dip gently across the range) in a
+     * palette of three materials chosen per region, a few large darker patches, and thick dark bands near the summits.
+     * Terracotta only in hot, dry ranges ({@code warmRange}). No per-block speckle.
      */
-    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel, float shade, boolean streak) {
-        // strata dip a little from place to place instead of lying perfectly flat
-        float dip = noise.noise2(wx * 0.011f + 7.0f, wz * 0.011f - 3.0f) * 11.0f
-                + noise.noise2(wx * 0.05f, wz * 0.05f) * 1.6f;
-        int band = (int) Math.floor((y + dip) / 3.4f);
-        float warm = warmth(noise, wx, wz);
-        BlockState[] palette = warm > 0.55f ? ROCK_WARM : (noise.noise2(wx / 700.0f + 31.0f, wz / 700.0f) < -0.3f ? ROCK_COLD : ROCK_TEMPERATE);
-        BlockState out = palette[bandHash(band, 17) % palette.length];
-        // thin light/dark seams between the thicker bands
-        int seam = bandHash(band, 91) % 11;
-        if (seam == 0) out = palette == ROCK_WARM ? WHITE_TERRACOTTA : CALCITE;
-        else if (seam == 1) out = palette == ROCK_WARM ? BROWN_TERRACOTTA : SMOOTH_BASALT;
-        // patches crossing the layers: cobble, mossy cobble low down, scree
-        float patch = noise.noise2(wx * 0.085f + y * 0.05f, wz * 0.085f - y * 0.05f);
-        if (patch > 0.50f) {
-            out = (y < seaLevel + 40 && warm < 0.3f && patch > 0.62f) ? MOSSY_COBBLE : COBBLE;
-        } else if (patch < -0.62f) {
-            out = GRAVEL;
+    static BlockState rockBlock(NoiseGenerator noise, int wx, int wz, int y, int seaLevel, boolean warmRange) {
+        float dip = noise.noise2(wx * 0.006f + 7.0f, wz * 0.006f - 3.0f) * 14.0f;
+        int band = (int) Math.floor((y + dip) / 6.0f);
+        float region = noise.noise2(wx / 600.0f + 31.0f, wz / 600.0f - 12.0f);
+        BlockState[] palette = warmRange ? ROCK_RED : (region < -0.25f ? ROCK_DARK : (region > 0.3f ? ROCK_PALE : ROCK_GREY));
+        int h = bandHash(band, 17) % 8;
+        BlockState out = h < 5 ? palette[0] : (h < 7 ? palette[1] : palette[2]);
+        // large soft patches of darker rock (about 15 blocks across), not single blocks
+        if (!warmRange && noise.noise2(wx * 0.04f + y * 0.015f, wz * 0.04f - y * 0.015f) > 0.55f) {
+            out = out == CALCITE ? STONE : (out == STONE ? ANDESITE : out);
         }
-        if (shade > 0.4f || streak) out = darkerRock(out, bandHash(band, 53));
-        else if (shade < -0.4f) out = lighterRock(out, bandHash(band, 71));
-        // very high rock turns dark
-        if (y > seaLevel + 105 && bandHash(band, 5) % 4 == 0) out = Blocks.DEEPSLATE.defaultBlockState();
+        if (y > seaLevel + 115 && bandHash(band, 5) % 3 == 0) out = DEEPSLATE;
         return out;
-    }
-
-    private static BlockState darkerRock(BlockState s, int h) {
-        if (s == WHITE_TERRACOTTA || s == LIGHT_GRAY_TERRACOTTA || s == ORANGE_TERRACOTTA || s == TERRACOTTA) return BROWN_TERRACOTTA;
-        if (s == BROWN_TERRACOTTA || s == RED_SANDSTONE || s == GRAVEL || s == MOSSY_COBBLE) return s;
-        if ((h & 1) == 0) return TUFF;
-        return h % 3 == 0 ? DEEPSLATE : SMOOTH_BASALT;
-    }
-
-    private static BlockState lighterRock(BlockState s, int h) {
-        if (s == BROWN_TERRACOTTA || s == TERRACOTTA || s == ORANGE_TERRACOTTA) return LIGHT_GRAY_TERRACOTTA;
-        if (s == WHITE_TERRACOTTA || s == LIGHT_GRAY_TERRACOTTA || s == RED_SANDSTONE || s == GRAVEL || s == MOSSY_COBBLE) return s;
-        return (h & 1) == 0 ? CALCITE : DIORITE;
     }
 
     private static float rockPatch(NoiseGenerator noise, int wx, int wz) {
@@ -724,15 +694,12 @@ public final class NovigenColumns {
      */
     private static void paintRockFace(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int minY, int seaLevel) {
         int depthLimit = maxDiff >= 2 ? Math.min(26, 4 + maxDiff * 2) : 4;
-        // shading: how far the four neighbours sit above (a crevice, dark) or below (a ridge edge, light) this column
-        int nb = rawHeight(biomes, wx - 1, wz, seaLevel) + rawHeight(biomes, wx + 1, wz, seaLevel)
-                + rawHeight(biomes, wx, wz - 1, seaLevel) + rawHeight(biomes, wx, wz + 1, seaLevel);
-        float shade = Math.max(-1.0f, Math.min(1.0f, (nb / 4.0f - topY) / 2.5f));
-        boolean streak = maxDiff >= 2 && noise.noise2(wx * 0.33f + 91.0f, wz * 0.33f - 17.0f) > 0.62f;
+        double[] climate = biomes.climateAt(wx, wz);
+        boolean warmRange = climate[0] > 0.28 && climate[1] < 0.1;
         for (int y = topY; y >= Math.max(minY + 1, topY - depthLimit); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, rockBlock(noise, wx, wz, y, seaLevel, shade, streak));
+                col.set(y, rockBlock(noise, wx, wz, y, seaLevel, warmRange));
             }
         }
     }

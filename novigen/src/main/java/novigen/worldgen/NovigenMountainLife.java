@@ -9,7 +9,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import novigen.util.NoiseGenerator;
@@ -45,17 +44,18 @@ public final class NovigenMountainLife {
         int snowLine = seaLevel + 84 + Math.round(Math.max(-0.6f, Math.min(0.8f, temp)) * 36.0f);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-        // boulders: more of them in the range itself than on its foothills
-        int boulders = mask > 0.3f ? 1 + rand.nextInt(3) : (rand.nextInt(3) == 0 ? 1 : 0);
-        for (int i = 0; i < boulders; i++) {
+        // boulders: rare, and only on flat open ground (never on slopes, cliffs or snow)
+        if (rand.nextInt(mask > 0.3f ? 8 : 24) == 0) {
             int bx = minX + 4 + rand.nextInt(8);
             int bz = minZ + 4 + rand.nextInt(8);
             int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
-            if (by <= seaLevel + 2 || by >= level.getMaxBuildHeight() - 12) continue;
-            pos.set(bx, by - 1, bz);
-            BlockState ground = level.getBlockState(pos);
-            if (ground.isAir() || !ground.getFluidState().isEmpty()) continue;
-            placeBoulder(level, noise, bx, by, bz, seaLevel, snowLine, rand);
+            if (by > seaLevel + 3 && by < snowLine - 12 && by < level.getMaxBuildHeight() - 12 && isFlat(level, bx, bz, by)) {
+                pos.set(bx, by - 1, bz);
+                BlockState ground = level.getBlockState(pos);
+                if (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.PODZOL) || ground.is(Blocks.COARSE_DIRT)) {
+                    placeBoulder(level, bx, by, bz, seaLevel, rand);
+                }
+            }
         }
 
         // alpine meadow plants on the gentle ground between the foothills and the treeline
@@ -110,52 +110,38 @@ public final class NovigenMountainLife {
         }
     }
 
-    /**
-     * A boulder cut from the local rock: a lumpy ellipsoid, half buried, built from the strata blocks of
-     * {@link NovigenColumns#rockBlock} (mossy cobblestone low down in the damp, snow layers on top above the snow line).
-     * Stays inside its chunk (centre 4..11, radius at most 3.4).
-     */
-    private static void placeBoulder(WorldGenLevel level, NoiseGenerator noise, int cx, int groundY, int cz, int seaLevel, int snowLine, RandomSource rand) {
-        float rx = 1.5f + rand.nextFloat() * 1.5f;
-        float rz = Math.min(3.4f, rx * (0.8f + rand.nextFloat() * 0.4f));
-        float ry = rx * (0.6f + rand.nextFloat() * 0.3f);
-        int cy = groundY + (int) Math.floor(ry * 0.25f); // sunk into the ground
-        int ir = 4;
-        int[] topY = new int[(2 * ir + 1) * (2 * ir + 1)];
-        java.util.Arrays.fill(topY, Integer.MIN_VALUE);
-        boolean mossy = groundY < seaLevel + 45;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dx = -ir; dx <= ir; dx++) {
-            for (int dz = -ir; dz <= ir; dz++) {
-                for (int dy = -ir; dy <= ir; dy++) {
-                    float d = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) + (dz * dz) / (rz * rz) + rand.nextFloat() * 0.25f;
-                    if (d > 1.0f) continue;
-                    int x = cx + dx;
-                    int y = cy + dy;
-                    int z = cz + dz;
-                    p.set(x, y, z);
-                    BlockState cur = level.getBlockState(p);
-                    boolean replace = cur.getFluidState().isEmpty() && (cur.isAir() || cur.canBeReplaced() || cur.is(BlockTags.DIRT)
-                            || cur.is(Blocks.SNOW) || cur.is(Blocks.SNOW_BLOCK));
-                    if (!replace) continue;
-                    BlockState rock = NovigenColumns.rockBlock(noise, x, z, y, seaLevel);
-                    if (rock.is(Blocks.GRAVEL)) rock = Blocks.COBBLESTONE.defaultBlockState();
-                    if (mossy && rock.is(Blocks.COBBLESTONE) && rand.nextInt(3) == 0) rock = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
-                    level.setBlock(p, rock, 2);
-                    int idx = (dx + ir) * (2 * ir + 1) + (dz + ir);
-                    if (y > topY[idx]) topY[idx] = y;
-                }
+    /** True when the ground within 3 blocks stays within one block of {@code y}. */
+    private static boolean isFlat(WorldGenLevel level, int x, int z, int y) {
+        for (int d = -3; d <= 3; d += 3) {
+            for (int e = -3; e <= 3; e += 3) {
+                if (Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + d, z + e) - y) > 1) return false;
             }
         }
-        if (groundY > snowLine - 8) {
-            for (int dx = -ir; dx <= ir; dx++) {
-                for (int dz = -ir; dz <= ir; dz++) {
-                    int top = topY[(dx + ir) * (2 * ir + 1) + (dz + ir)];
-                    if (top == Integer.MIN_VALUE || rand.nextInt(10) < 3) continue;
-                    p.set(cx + dx, top + 1, cz + dz);
-                    if (level.getBlockState(p).isAir()) {
-                        level.setBlock(p, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1 + rand.nextInt(3)), 2);
-                    }
+        return true;
+    }
+
+    /** A small half-buried boulder of stone, andesite and cobblestone (mossy in the damp lowlands). Stays inside its chunk. */
+    private static void placeBoulder(WorldGenLevel level, int cx, int groundY, int cz, int seaLevel, RandomSource rand) {
+        float rx = 1.2f + rand.nextFloat() * 1.0f;
+        float rz = rx * (0.8f + rand.nextFloat() * 0.4f);
+        float ry = rx * (0.6f + rand.nextFloat() * 0.3f);
+        int cy = groundY + (int) Math.floor(ry * 0.25f);
+        boolean mossy = groundY < seaLevel + 45;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                for (int dy = -3; dy <= 3; dy++) {
+                    float d = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) + (dz * dz) / (rz * rz) + rand.nextFloat() * 0.2f;
+                    if (d > 1.0f) continue;
+                    p.set(cx + dx, cy + dy, cz + dz);
+                    BlockState cur = level.getBlockState(p);
+                    if (!cur.getFluidState().isEmpty()) continue;
+                    if (!(cur.isAir() || cur.canBeReplaced() || cur.is(BlockTags.DIRT))) continue;
+                    int r = rand.nextInt(10);
+                    BlockState rock = r < 5 ? Blocks.STONE.defaultBlockState()
+                            : (r < 8 ? Blocks.ANDESITE.defaultBlockState()
+                            : (mossy ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState()));
+                    level.setBlock(p, rock, 2);
                 }
             }
         }
