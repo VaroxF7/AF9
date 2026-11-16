@@ -261,11 +261,22 @@ public final class NovigenColumns {
             return;
         }
 
+        // Ground under open water (lakes, ponds, the sea): the sea floor, never the grass/rock rules, which read the slope and
+        // saw a false cliff at every chunk edge (the neighbour over the edge is its raw height, the ones inside are the water line)
+        if (!isVolcano && topY <= seaLevel && col.get(topY).is(Blocks.WATER)) {
+            paintSeabed(col, noise, biomes, wx, wz, topY, seaLevel, minY);
+            return;
+        }
+
         BlockState topBlock = GRASS;
         BlockState fillerBlock = DIRT;
         boolean rock = false; // paint a textured rock face (strata) instead of a plain surface layer
 
-        if (isVolcano && topY > seaLevel + 18) {
+        if (biome.is(BiomeTags.IS_OCEAN) && !isVolcano) {
+            // shoals and mini islands in the shallows (land poking out of an ocean biome): sand with gravel patches
+            topBlock = detailNoise < -0.35f ? GRAVEL : SAND;
+            fillerBlock = detailNoise < -0.35f ? GRAVEL : SANDSTONE;
+        } else if (isVolcano && topY > seaLevel + 18) {
             topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
             fillerBlock = BASALT;
         } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
@@ -297,9 +308,29 @@ public final class NovigenColumns {
                 topBlock = COARSE_DIRT;
                 fillerBlock = DIRT;
             }
-        } else if (biome.is(Biomes.DESERT) || biome.is(Biomes.BEACH)
-                || biomeId.equals("biomesoplenty:dune_beach")
-                || biomeId.equals("biomesoplenty:lush_desert")) {
+        } else if (biome.is(Biomes.BEACH) || biome.is(Biomes.STONY_SHORE) || biomeId.equals("biomesoplenty:dune_beach")
+                || biomeId.equals("biomesoplenty:gravel_beach")) {
+            // Beach: sand and gravel mixed by noise (blobs and streaks, no seam where the biomes meet), pebbles and driftwood-coloured
+            // patches, and the grass working its way down in tufts as the ground rises above the water
+            float m = noise.noise2(wx / 38.0f + 17.0f, wz / 38.0f - 5.0f) + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.35f;
+            boolean stonyBeach = biome.is(Biomes.STONY_SHORE) || biomeId.equals("biomesoplenty:gravel_beach");
+            boolean cliff = maxDiff >= 3 && topY > seaLevel + 3;
+            float above = (topY - seaLevel) + noise.noise2(wx / 7.0f + 4.0f, wz / 7.0f - 8.0f) * 2.2f;
+            if (cliff) {
+                topBlock = STONE;
+                fillerBlock = STONE;
+                rock = true;
+            } else if (above > 3.4f && topY > seaLevel) {
+                topBlock = GRASS;
+                fillerBlock = DIRT;
+            } else if (m < (stonyBeach ? 0.45f : -0.2f)) {
+                topBlock = detailNoise > 0.4f ? ANDESITE : (detailNoise < -0.45f ? COBBLE : GRAVEL);
+                fillerBlock = GRAVEL;
+            } else {
+                topBlock = SAND;
+                fillerBlock = SANDSTONE;
+            }
+        } else if (biome.is(Biomes.DESERT) || biomeId.equals("biomesoplenty:lush_desert")) {
             topBlock = SAND;
             fillerBlock = SANDSTONE;
         } else if (biome.is(Biomes.SNOWY_BEACH) || biomeId.equals("biomesoplenty:cold_desert")) {
@@ -308,8 +339,7 @@ public final class NovigenColumns {
         } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
             topBlock = RED_SAND;
             fillerBlock = TERRACOTTA;
-        } else if (biome.is(Biomes.STONY_SHORE) || biome.is(Biomes.STONY_PEAKS)
-                || biomeId.equals("biomesoplenty:gravel_beach")
+        } else if (biome.is(Biomes.STONY_PEAKS)
                 || biomeId.equals("biomesoplenty:crag")) {
             topBlock = maxDiff >= 2 || topY > seaLevel + 12 ? STONE : GRAVEL;
             fillerBlock = STONE;
@@ -436,6 +466,34 @@ public final class NovigenColumns {
         } else if (maxDiff <= 1) {
             int layers = Math.max(1, Math.min(5, 1 + (int) ((cover - 0.45f) * 9.0f)));
             if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
+        }
+    }
+
+    /** The floor under open water: sand in the shallows, clay and gravel patches, gravel in the deep. Pure function of position. */
+    private static void paintSeabed(Column col, NoiseGenerator noise, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel, int minY) {
+        int ground = topY;
+        while (ground > minY + 1 && col.get(ground).is(Blocks.WATER)) ground--;
+        int depth = seaLevel - ground;
+        float n1 = noise.noise2(wx * 0.16f + 3.0f, wz * 0.16f - 9.0f);
+        float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);
+        float temp = (float) biomes.climateAt(wx, wz)[0];
+        BlockState top;
+        if (temp < -0.40f) {
+            top = GRAVEL;
+        } else if (depth <= 2) {
+            top = n2 < -0.35f ? GRAVEL : SAND;
+        } else if (depth <= 8) {
+            top = n2 > 0.25f ? CLAY : (n2 < -0.3f ? GRAVEL : SAND);
+        } else {
+            top = n1 > 0.45f ? CLAY : GRAVEL;
+        }
+        int idx = 0;
+        for (int y = ground; y >= Math.max(minY + 1, ground - 3); y--) {
+            BlockState cur = col.get(y);
+            if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
+                col.set(y, idx <= 2 ? top : DIRT);
+                idx++;
+            }
         }
     }
 

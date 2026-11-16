@@ -657,7 +657,7 @@ public class NovigenBiomeSource extends BiomeSource {
         if (continental && continents != null) {
             int lx = blockX + NovigenConfig.landmassOffsetX;
             int lz = blockZ + NovigenConfig.landmassOffsetZ;
-            float coastDist = continents.getValue(lx, lz);
+            float coastDist = continents.getValue(lx, lz) + NovigenTerrain.coastRagged(terrainNoise, blockX, blockZ);
             if (coastDist < 0.0f) {
                 if (coastDist < -SHALLOW_OCEAN_WIDTH) {
                     return temp < -0.42 ? frozenOcean : deepOcean;

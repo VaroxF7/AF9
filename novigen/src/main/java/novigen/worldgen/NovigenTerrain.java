@@ -169,6 +169,13 @@ public final class NovigenTerrain {
         return Math.round(-6.0f + v * 26.0f);
     }
 
+    /** Blocks added to the coast distance so the coastline has dents, bays and points (shared with the biome source). */
+    public static float coastRagged(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 16.0f
+                + n.noise2(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 8.0f
+                + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 2.6f;
+    }
+
     /** Computes the terrain surface height of a column. */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel) {
         return computeHeight(noise, continents, wx, wz, seaLevel, 0.0f);
@@ -247,14 +254,33 @@ public final class NovigenTerrain {
             int lx = wx + NovigenConfig.landmassOffsetX;
             int lz = wz + NovigenConfig.landmassOffsetZ;
             float coastDist = continents.getValue(lx, lz);
+            // Ragged coast: dents, bays and points (the coast distance is pushed about by a few scales of noise)
+            coastDist += coastRagged(noise, wx, wz);
             if (coastDist < 0.0f) {
-                float oceanDepth = Math.min(28.0f, (-coastDist) * 0.14f);
-                return Math.round(seaLevel - 2.0f - oceanDepth + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f);
+                float d = -coastDist;
+                // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
+                float shallow = seaLevel - 0.6f - Math.min(3.0f, d * 0.12f);
+                float deep = seaLevel - 2.0f - Math.min(28.0f, d * 0.14f);
+                float floor = lerp(shallow, deep, smooth(28.0f, 60.0f, d))
+                        + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
+                // shoals and mini islands out in the shallows, just before the water gets deep
+                float zone = smooth(2.0f, 9.0f, d) * (1.0f - smooth(34.0f, 58.0f, d));
+                if (zone > 0.0f) {
+                    float cluster = smooth(-0.15f, 0.25f, noise.noise2(wx / 75.0f + 211.0f, wz / 75.0f - 93.0f));
+                    float bump = noise.noise2(wx / 10.0f + 91.0f, wz / 10.0f - 57.0f) * 0.65f
+                            + noise.noise2(wx / 4.5f - 13.0f, wz / 4.5f + 29.0f) * 0.35f;
+                    float islet = smooth(0.12f, 0.45f, bump) * cluster * zone;
+                    floor = lerp(floor, seaLevel + 1.2f, islet);
+                }
+                return Math.round(floor);
             }
-            if (coastDist < 96.0f) {
-                float t = coastDist / 96.0f;
+            // beach: a narrow, uneven strip (40 to 90 blocks) with small dunes and dips, rising to the land
+            float beachWidth = 40.0f + 50.0f * (noise.noise2(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f);
+            if (coastDist < beachWidth) {
+                float t = coastDist / beachWidth;
                 t = t * t * (3.0f - 2.0f * t);
-                float shoreHeight = seaLevel + 0.5f + noise.noise2(wx / 45.0f, wz / 45.0f) * 0.7f;
+                float shoreHeight = seaLevel + 0.6f + noise.noise2(wx / 12.0f, wz / 12.0f) * 0.9f
+                        + noise.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
                 landHeight = shoreHeight * (1.0f - t) + landHeight * t;
             }
 
