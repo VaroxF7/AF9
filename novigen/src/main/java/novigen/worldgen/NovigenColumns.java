@@ -429,12 +429,15 @@ public final class NovigenColumns {
         float gully = NovigenMountains.cirqueOrGullyFactor(noise, wx, wz);
         float cover = over * 0.8f + gully * 0.25f + (patch - 0.5f) * 0.7f;
         if (cover < 0.45f) return;
-        if (maxDiff <= 1) {
+        if (maxDiff <= 3 && cover > 0.55f) {
+            // a proper snow cover: a snow block on top, rounded off with layers like every other snowfield
+            col.set(topY, SNOW_BLOCK);
+            smoothSnow(col, biomes, wx, wz, topY, seaLevel);
+        } else if (maxDiff <= 1) {
             int layers = Math.max(1, Math.min(5, 1 + (int) ((cover - 0.45f) * 9.0f)));
             if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
-        } else if (maxDiff <= 3 && cover > 0.72f) {
-            col.set(topY, SNOW_BLOCK);
         }
+    }
     }
 
     /**
@@ -449,7 +452,12 @@ public final class NovigenColumns {
         int hr = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz, seaLevel));
         int hd = Math.max(seaLevel, rawHeight(biomes, wx, wz - 1, seaLevel));
         int hu = Math.max(seaLevel, rawHeight(biomes, wx, wz + 1, seaLevel));
-        float smoothed = (2.0f * topY + hl + hr + hd + hu) / 6.0f;
+        int c1 = Math.max(seaLevel, rawHeight(biomes, wx - 1, wz - 1, seaLevel));
+        int c2 = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz - 1, seaLevel));
+        int c3 = Math.max(seaLevel, rawHeight(biomes, wx - 1, wz + 1, seaLevel));
+        int c4 = Math.max(seaLevel, rawHeight(biomes, wx + 1, wz + 1, seaLevel));
+        // 3x3 kernel (centre 4, edges 2, corners 1): a broader smoothing than four neighbours, so peaks and ridges round off
+        float smoothed = (4.0f * topY + 2.0f * (hl + hr + hd + hu) + (c1 + c2 + c3 + c4)) / 16.0f;
         float visualTop = smoothed + 1.0f; // a full block at height h reaches y = h + 1
         if (visualTop >= topY + 1.0f) {
             int layers = Math.round((visualTop - (topY + 1.0f)) * 8.0f);
