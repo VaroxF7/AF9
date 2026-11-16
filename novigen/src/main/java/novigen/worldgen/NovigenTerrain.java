@@ -248,7 +248,7 @@ public final class NovigenTerrain {
         float island = riverPool(noise, wx, wz) * smooth(0.52f, 0.70f, noise.noise2(wx / 17.0f + 77.0f, wz / 17.0f - 13.0f) * 0.5f + 0.5f)
                 * (1.0f - smooth(channelWidth * 0.75f, channelWidth * 0.95f, riverD)) * 0.6f;
         riverBed = lerp(riverBed, seaLevel + 1.3f, island);
-        float bank = riverD < Math.max(channelWidth * 8.0f, channelWidth + 36.0f) ? 1.0f : 0.0f;
+        float bank = riverD < channelWidth + 5.0f ? 1.0f : 0.0f;
 
         if (continents != null) {
             int lx = wx + NovigenConfig.landmassOffsetX;
@@ -310,10 +310,6 @@ public final class NovigenTerrain {
 
     private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
         // Valley: ease the land toward the floodplain without abrupt cliffs (half strength: the slope below does the rest)
-        if (valley > 0.0f) {
-            float shoreLand = seaLevel + 1.5f + Math.max(0.0f, landHeight - seaLevel) * 0.18f;
-            landHeight = lerp(landHeight, Math.min(landHeight, shoreLand), valley * 0.6f);
-        }
         if (bank <= 0.0f) {
             return landHeight;
         }
@@ -322,10 +318,8 @@ public final class NovigenTerrain {
             // flat bed, rising gently to the shore level over the outer third of the channel
             return lerp(riverBed, shore, smooth(channelWidth * 0.66f, channelWidth, riverD));
         }
-        // one continuous gentle slope from the water's edge up to the surrounding land (no flat terrace, no step)
-        float reach = Math.max(channelWidth * 8.0f, channelWidth + 36.0f);
-        float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / (reach - channelWidth)));
-        u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
-        return lerp(shore, landHeight, u);
+        // vanilla-style bank: the ordinary land meets the water after a short, plain slope
+        float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / 5.0f));
+        return lerp(shore, landHeight, u * u * (3.0f - 2.0f * u));
     }
 }
