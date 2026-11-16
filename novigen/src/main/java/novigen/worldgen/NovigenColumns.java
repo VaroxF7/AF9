@@ -438,7 +438,6 @@ public final class NovigenColumns {
             if (col.get(topY + 1).isAir()) col.set(topY + 1, snowLayer(layers));
         }
     }
-    }
 
     /**
      * Terralith's smooth snow, evaluated per column. Terralith (its snowy biomes) places snow layers on top of a snow
