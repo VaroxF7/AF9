@@ -41,8 +41,7 @@ public final class NovigenMountains {
 
     // ------------------------------------------------------------------------------------------------------------
     // Range placement. Ranges sit on a jittered grid so their spacing is controlled: MID ranges (the ordinary mountains)
-    // lie 2000-4000 blocks apart and differ a lot in length, width and height; HIGH ranges (the great ranges of GT:NH's
-    // generator) lie 6000-8000 blocks apart. Each cell holds one range, an oriented band with a random length, width and
+    // lie 2000-4000 blocks apart and differ a lot in length, width and height; HIGH ranges (GT:NH's mountain chains, see chainElevation) lie 6000-8000 blocks apart. Each cell holds one range, an oriented band with a random length, width and
     // peak strength, warped so it meanders. Everything is a pure function of position and the noise seed (shared with SeedGen).
     // ------------------------------------------------------------------------------------------------------------
 
@@ -168,7 +167,7 @@ public final class NovigenMountains {
 
     /**
      * Computes additional mountain elevation above the rolling base terrain: the mid-tier range shape, plus on top of it
-     * the great peaks where a high-tier range is (which are the same archetypes at nearly twice the feature size).
+     * the great peaks where a high-tier range is (GT:NH's mountain chain terrain, {@link #chainElevation}).
      *
      * @param mountains {@link NovigenTerrain#mountainMask}, already parted along rivers
      */
@@ -189,13 +188,51 @@ public final class NovigenMountains {
         float keep = combined > 1e-4f ? Math.min(1.0f, mountains / combined) : 0.0f; // river parting
         float midM = midWithApron(midRaw(n, wx, wz), high) * keep;
         float highM = high * keep;
-        // inside a high range the mid shape is the foothill base, lower so the great peaks stay under the build limit
-        float midScale = 1.0f - 0.4f * smooth(0.25f, 0.8f, highM);
+        // inside a high range the mid shape is only the foothill base under the great peaks
+        float midScale = 1.0f - 0.7f * smooth(0.25f, 0.8f, highM);
         float total = shapeElevation(n, wx, wz, midM, flat, temp, rain, 1.0f, 68.0f, 76.0f) * midScale;
-        if (highM > 0.04f) {
-            total += shapeElevation(n, wx, wz, (float) Math.pow(highM, 1.25), flat, temp, rain, 1.8f, 80.0f, 55.0f);
+        if (highM > 0.05f) {
+            total += smooth(0.1f, 0.8f, highM) * chainElevation(n, wx, wz) * (1.0f - 0.78f * flat);
         }
         return total;
+    }
+
+    /** Worley (cellular) distance 0..1 at a point, standing in for GT:NH's CellNoise. */
+    private static float worley(int seed, float x, float z) {
+        int ix = (int) Math.floor(x);
+        int iz = (int) Math.floor(z);
+        float best = 4.0f;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                float px = ix + dx + rnd(cellHash(seed, ix + dx, iz + dz, 11));
+                float pz = iz + dz + rnd(cellHash(seed, ix + dx, iz + dz, 12));
+                float d = (x - px) * (x - px) + (z - pz) * (z - pz);
+                if (d < best) best = d;
+            }
+        }
+        return Math.min(1.0f, (float) Math.sqrt(best));
+    }
+
+    /**
+     * The great ranges' terrain, ported from GT:NH 2.9 Realistic World Gen 2: its mountain chain biome (the highest
+     * mountains of RWG2, which form where extreme climates meet) is TerrainHilly(width 230, strength 120, no lakes, base
+     * height 120). The height above the normal land (base 67) is 53 plus: small bumps (noise at 1/20 and 1/7), a mountain
+     * term m = (noise(x/230) * 120)^2 / 35 (so only the strong parts of the noise rise, steeply, softened above 70 by
+     * 1/2.5), smooth roughening (noise at 1/30 and 1/8, scaled by the height), and cell-noise crags (1/30) that grow
+     * with height up to 25 blocks. Scaled by 0.8 to stay under the 320 block build limit.
+     */
+    private static float chainElevation(NoiseGenerator n, int wx, int wz) {
+        float h = n.noise2(wx / 20.0f, wz / 20.0f) * 2.0f + n.noise2(wx / 7.0f, wz / 7.0f) * 0.8f;
+        float m = n.noise2(wx / 230.0f + 640.0f, wz / 230.0f - 290.0f) * 120.0f;
+        m *= m / 35.0f;
+        m = m > 70.0f ? 70.0f + (m - 70.0f) / 2.5f : m;
+        float st = Math.min(20.0f, m * 0.7f);
+        float c = worley(seedBits(n) + 31, wx / 30.0f, wz / 30.0f) * (5.0f + st);
+        float sm = n.noise2(wx / 30.0f, wz / 30.0f) * 8.0f + n.noise2(wx / 8.0f, wz / 8.0f);
+        sm *= Math.min(2.5f, (m + 10.0f) / 20.0f);
+        m += sm;
+        m += c;
+        return 0.8f * (53.0f + h + m);
     }
 
     /**
