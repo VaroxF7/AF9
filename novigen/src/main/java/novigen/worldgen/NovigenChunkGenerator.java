@@ -293,6 +293,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 int wz = minZ + lz;
                 NovigenColumns.paintSurface(column.at(chunk, lx, lz), novigenBiomeSource, novigenBiomeSource.getBiomeAtBlock(wx, wz), wx, wz, topY,
                         slopes[lx * 16 + lz], seaLevel, minY);
+                // soft pond, lake and river beds and banks: the same rule SeedGen applies to its columns (shared, so the LODs match)
+                int groundY = NovigenColumns.clampSurface(NovigenColumns.rawHeight(novigenBiomeSource, wx, wz, seaLevel), minY, maxY); // same ground height SeedGen uses
+                NovigenWaterLife.applyEdges(column.at(chunk, lx, lz), novigenBiomeSource, novigenBiomeSource.getBiomeAtBlock(wx, wz), wx, wz,
+                        groundY, seaLevel, minY, maxY);
             }
         }
     }
