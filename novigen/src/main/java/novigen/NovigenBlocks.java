@@ -16,8 +16,15 @@ import net.minecraftforge.registries.RegistryObject;
 
 import novigen.api.NovigenApi;
 import novigen.block.SandLayerBlock;
+import novigen.block.SeaPlantBlock;
+import novigen.block.TallSeaPlantBlock;
+import novigen.block.TallWildPlantBlock;
+import novigen.block.VariantKelpBlock;
+import novigen.block.VariantKelpPlantBlock;
+import net.minecraft.world.level.block.Blocks;
+import novigen.block.WildPlantBlock;
 
-/** Blocks and items Novigen adds: sand and red sand layers. */
+/** Blocks and items Novigen adds: sand layers, underwater plants (kelp, eelgrass) and wild land plants. */
 public final class NovigenBlocks {
 
     private NovigenBlocks() {}
@@ -36,6 +43,83 @@ public final class NovigenBlocks {
 
     public static final RegistryObject<Item> SAND_LAYER_ITEM = ITEMS.register("sand_layer", () -> new BlockItem(SAND_LAYER.get(), new Item.Properties()));
     public static final RegistryObject<Item> RED_SAND_LAYER_ITEM = ITEMS.register("red_sand_layer", () -> new BlockItem(RED_SAND_LAYER.get(), new Item.Properties()));
+
+    // ---- Underwater plants (placed by NovigenSeaLife; textures and code are our own, TFC was only an inspiration) ----
+
+    private static BlockBehaviour.Properties waterPlant() {
+        return BlockBehaviour.Properties.copy(Blocks.SEAGRASS);
+    }
+
+    public static final RegistryObject<Block> SEA_LETTUCE = BLOCKS.register("sea_lettuce", () -> new SeaPlantBlock(waterPlant(), 6.0D));
+    public static final RegistryObject<Block> EELGRASS = BLOCKS.register("eelgrass", () -> new SeaPlantBlock(waterPlant(), 12.0D));
+    public static final RegistryObject<Block> TALL_EELGRASS = BLOCKS.register("tall_eelgrass",
+            () -> new TallSeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.TALL_SEAGRASS), () -> NovigenBlocks.EELGRASS_ITEM.get()));
+
+    // The plant (body) is registered before its head so the head can refer to it, and the other way round by qualified name.
+    public static final RegistryObject<Block> BULL_KELP_PLANT = BLOCKS.register("bull_kelp_plant",
+            () -> new VariantKelpPlantBlock(BlockBehaviour.Properties.copy(Blocks.KELP_PLANT), () -> (net.minecraft.world.level.block.GrowingPlantHeadBlock) NovigenBlocks.BULL_KELP.get()));
+    public static final RegistryObject<Block> BULL_KELP = BLOCKS.register("bull_kelp",
+            () -> new VariantKelpBlock(BlockBehaviour.Properties.copy(Blocks.KELP), () -> NovigenBlocks.BULL_KELP_PLANT.get()));
+    public static final RegistryObject<Block> GOLDEN_KELP_PLANT = BLOCKS.register("golden_kelp_plant",
+            () -> new VariantKelpPlantBlock(BlockBehaviour.Properties.copy(Blocks.KELP_PLANT), () -> (net.minecraft.world.level.block.GrowingPlantHeadBlock) NovigenBlocks.GOLDEN_KELP.get()));
+    public static final RegistryObject<Block> GOLDEN_KELP = BLOCKS.register("golden_kelp",
+            () -> new VariantKelpBlock(BlockBehaviour.Properties.copy(Blocks.KELP), () -> NovigenBlocks.GOLDEN_KELP_PLANT.get()));
+
+    // ---- Wild land plants (placed by NovigenWildPlants) ----
+
+    private static BlockBehaviour.Properties flower() {
+        return BlockBehaviour.Properties.copy(Blocks.DANDELION);
+    }
+
+    private static BlockBehaviour.Properties tallFlower() {
+        return BlockBehaviour.Properties.copy(Blocks.ROSE_BUSH);
+    }
+
+    public static final RegistryObject<Block> BUTTERCUP = BLOCKS.register("buttercup", () -> new WildPlantBlock(flower(), 10.0D));
+    public static final RegistryObject<Block> HEATHER = BLOCKS.register("heather", () -> new WildPlantBlock(flower(), 8.0D));
+    public static final RegistryObject<Block> WILD_LAVENDER = BLOCKS.register("wild_lavender", () -> new WildPlantBlock(flower(), 13.0D));
+    public static final RegistryObject<Block> YARROW = BLOCKS.register("yarrow", () -> new WildPlantBlock(flower(), 12.0D));
+    public static final RegistryObject<Block> GOLDENROD = BLOCKS.register("goldenrod", () -> new WildPlantBlock(flower(), 14.0D));
+    public static final RegistryObject<Block> PRIMROSE = BLOCKS.register("primrose", () -> new WildPlantBlock(flower(), 6.0D));
+    public static final RegistryObject<Block> PULSATILLA = BLOCKS.register("pulsatilla", () -> new WildPlantBlock(flower(), 9.0D));
+    public static final RegistryObject<Block> SEDGE = BLOCKS.register("sedge", () -> new WildPlantBlock(BlockBehaviour.Properties.copy(Blocks.GRASS), 12.0D));
+    public static final RegistryObject<Block> FOXGLOVE = BLOCKS.register("foxglove", () -> new TallWildPlantBlock(tallFlower(), false));
+    public static final RegistryObject<Block> FIREWEED = BLOCKS.register("fireweed", () -> new TallWildPlantBlock(tallFlower(), false));
+    public static final RegistryObject<Block> CATTAIL = BLOCKS.register("cattail", () -> new TallWildPlantBlock(tallFlower(), true));
+
+    // Items. Tall plants and kelp drop/pick their own item; the 2-block ones use the vanilla double-plant item.
+    private static RegistryObject<Item> blockItem(String name, RegistryObject<Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+
+    private static RegistryObject<Item> tallItem(String name, RegistryObject<Block> block) {
+        return ITEMS.register(name, () -> new net.minecraft.world.item.DoubleHighBlockItem(block.get(), new Item.Properties()));
+    }
+
+    public static final RegistryObject<Item> SEA_LETTUCE_ITEM = blockItem("sea_lettuce", SEA_LETTUCE);
+    public static final RegistryObject<Item> EELGRASS_ITEM = blockItem("eelgrass", EELGRASS);
+    public static final RegistryObject<Item> BULL_KELP_ITEM = blockItem("bull_kelp", BULL_KELP);
+    public static final RegistryObject<Item> GOLDEN_KELP_ITEM = blockItem("golden_kelp", GOLDEN_KELP);
+    public static final RegistryObject<Item> BUTTERCUP_ITEM = blockItem("buttercup", BUTTERCUP);
+    public static final RegistryObject<Item> HEATHER_ITEM = blockItem("heather", HEATHER);
+    public static final RegistryObject<Item> WILD_LAVENDER_ITEM = blockItem("wild_lavender", WILD_LAVENDER);
+    public static final RegistryObject<Item> YARROW_ITEM = blockItem("yarrow", YARROW);
+    public static final RegistryObject<Item> GOLDENROD_ITEM = blockItem("goldenrod", GOLDENROD);
+    public static final RegistryObject<Item> PRIMROSE_ITEM = blockItem("primrose", PRIMROSE);
+    public static final RegistryObject<Item> PULSATILLA_ITEM = blockItem("pulsatilla", PULSATILLA);
+    public static final RegistryObject<Item> SEDGE_ITEM = blockItem("sedge", SEDGE);
+    public static final RegistryObject<Item> FOXGLOVE_ITEM = tallItem("foxglove", FOXGLOVE);
+    public static final RegistryObject<Item> FIREWEED_ITEM = tallItem("fireweed", FIREWEED);
+    public static final RegistryObject<Item> CATTAIL_ITEM = tallItem("cattail", CATTAIL);
+
+    /** Registry state or null when the registry is not available (unit tests). */
+    public static BlockState state(RegistryObject<Block> block) {
+        try {
+            return block.isPresent() ? block.get().defaultBlockState() : null;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
 
     /**
      * The sand layer block with {@code layers} (1..8), or null when the registry is not available (unit tests). The real

@@ -68,6 +68,7 @@ public class NovigenMod {
         modBus.addListener(this::onConfigLoad);
         modBus.addListener(this::onConfigReload);
 
+        NovigenRocks.init();
         NovigenBlocks.BLOCKS.register(modBus);
         NovigenBlocks.ITEMS.register(modBus);
         modBus.addListener(this::onCreativeTab);
@@ -90,6 +91,14 @@ public class NovigenMod {
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(NovigenBlocks.SAND_LAYER_ITEM);
             event.accept(NovigenBlocks.RED_SAND_LAYER_ITEM);
+            NovigenRocks.ITEMS.values().forEach(event::accept);
+            for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> item : java.util.List.of(
+                    NovigenBlocks.SEA_LETTUCE_ITEM, NovigenBlocks.EELGRASS_ITEM, NovigenBlocks.BULL_KELP_ITEM,
+                    NovigenBlocks.GOLDEN_KELP_ITEM, NovigenBlocks.BUTTERCUP_ITEM, NovigenBlocks.HEATHER_ITEM,
+                    NovigenBlocks.WILD_LAVENDER_ITEM, NovigenBlocks.YARROW_ITEM, NovigenBlocks.SEDGE_ITEM,
+                    NovigenBlocks.FOXGLOVE_ITEM, NovigenBlocks.FIREWEED_ITEM, NovigenBlocks.CATTAIL_ITEM, NovigenBlocks.GOLDENROD_ITEM, NovigenBlocks.PRIMROSE_ITEM, NovigenBlocks.PULSATILLA_ITEM)) {
+                event.accept(item);
+            }
         }
     }
 

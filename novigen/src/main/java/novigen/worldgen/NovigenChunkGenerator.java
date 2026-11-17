@@ -321,11 +321,17 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Reeds, seagrass and lily pads along rivers
         NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
+        // Underwater plants: sea lettuce, eelgrass, bull and golden kelp
+        NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
         // Fallen logs on forest floors (after RTG's DecoFallenTree)
         NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
         // Noise-patch flower fields (after RTG's DecoFlowersRTG)
         NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
+        // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
+        NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
@@ -334,6 +340,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (NovigenConfig.enableMountainLife) {
             NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
         }
+
+        // TFC-style rock provinces and strata, after every ore vein is in place
+        NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
         // Geysers and hot springs on volcanic ground
         NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
