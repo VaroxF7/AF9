@@ -133,7 +133,7 @@ public final class NovigenTrees {
 
             if (NovigenDynamicTrees.isAvailable()) {
                 // Dynamic Trees bend toward free space: only plant on level, open ground so trunks grow upright
-                if (!isUprightSite(level, tx, ty, tz, pos)) {
+                if (!isUprightSite(level, tx, ty, tz, pos) || hasBranchConflict(level, chunkPos, tx, ty, tz, pos)) {
                     continue;
                 }
                 NovigenDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, ty, tz, ground, kind, rand);
@@ -307,6 +307,31 @@ public final class NovigenTrees {
             }
         }
         return true;
+    }
+
+    /**
+     * Dynamic Trees grow "carefully" during worldgen: the moment a branch would touch another tree's branch (or a solid
+     * block) the whole growth stops, leaving a bare trunk with a stub arm sticking out sideways and no leaves. So keep
+     * the whole crown volume (6 blocks around, 24 up) free of other trunks and branches before planting.
+     */
+    private static boolean hasBranchConflict(
+            WorldGenLevel level, ChunkPos center, int tx, int ty, int tz, BlockPos.MutableBlockPos pos
+    ) {
+        final int r = 6;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (!inRegion(center, tx + dx, tz + dz)) continue;
+                for (int dy = 0; dy <= 24; dy++) {
+                    pos.set(tx + dx, ty + dy, tz + dz);
+                    BlockState s = level.getBlockState(pos);
+                    if (s.isAir()) continue;
+                    if (s.is(BlockTags.LOGS) || s.getBlock().getClass().getName().contains("BranchBlock")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean hasNearbyTrunk(
