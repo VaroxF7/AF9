@@ -323,7 +323,11 @@ public final class NovigenColumns {
                 topBlock = STONE;
                 fillerBlock = STONE;
                 rock = true;
-            } else if (above > 3.4f && topY > seaLevel) {
+            } else if (stonyBeach && NovigenTerrain.stonyShore(noise, wx, wz) && NovigenTerrain.basaltShore(noise, wx, wz) && above < 6.5f) {
+                // basalt formations: dark flat shelves of basalt with blackstone patches
+                topBlock = detailNoise > 0.35f ? Blocks.BLACKSTONE.defaultBlockState() : (detailNoise < -0.5f ? SMOOTH_BASALT : BASALT);
+                fillerBlock = BASALT;
+            } else if (above > (stonyBeach ? 6.0f : 3.4f) && topY > seaLevel) {
                 topBlock = GRASS;
                 fillerBlock = DIRT;
             } else if (m < (stonyBeach ? 0.45f : -0.2f)) {

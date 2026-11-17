@@ -806,9 +806,12 @@ public class NovigenBiomeSource extends BiomeSource {
                 }
             }
 
-            if (coastDist < 28.0f) {
+            if (coastDist < Math.max(28.0f, Math.min(150.0f, NovigenTerrain.beachWidth(terrainNoise, blockX, blockZ) * 0.8f))) {
                 if (temp < -0.35) return snowyBeach;
-                if (detail > 0.65) {
+                if (NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)) {
+                    return useBop && bopGravelBeach.isPresent() && subDetail > 0.4 ? bopGravelBeach.get() : stonyShore;
+                }
+                if (detail > 0.85) {
                     return useBop && bopGravelBeach.isPresent() && subDetail > 0.4 ? bopGravelBeach.get() : stonyShore;
                 }
                 if (useBop && bopDuneBeach.isPresent() && subDetail > 0.55) {
