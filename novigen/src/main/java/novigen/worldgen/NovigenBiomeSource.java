@@ -857,7 +857,7 @@ public class NovigenBiomeSource extends BiomeSource {
 
         // Cool / Temperate (-0.15 .. 0.14)
         if (temp < 0.14) {
-            if (rain > 0.42) {
+            if (rain > 0.37) {
                 if (!swampPool.isEmpty() && subDetail > 0.25) {
                     return pickByClimate(swampPool, temp, rain, detail);
                 }
