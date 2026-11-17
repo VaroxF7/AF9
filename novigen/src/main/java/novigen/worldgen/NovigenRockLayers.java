@@ -28,25 +28,63 @@ public final class NovigenRockLayers {
         return h;
     }
 
-    /** Rock id for a stone block at this place, or null to keep vanilla stone. */
-    public static String rockAt(NoiseGenerator noise, int x, int y, int z) {
-        float p = noise.noise2(x / 650.0f + 503.0f, z / 650.0f - 311.0f);
-        String[] group;
-        int province;
-        if (p < -0.35f) { group = NovigenRocks.IGNEOUS_INTRUSIVE; province = 0; }
-        else if (p < 0.05f) { group = NovigenRocks.SEDIMENTARY; province = 1; }
-        else if (p < 0.4f) { group = NovigenRocks.METAMORPHIC; province = 2; }
-        else { group = NovigenRocks.IGNEOUS_EXTRUSIVE; province = 3; }
+    private static final java.util.concurrent.ConcurrentHashMap<String, BlockState> STATES = new java.util.concurrent.ConcurrentHashMap<>();
 
-        float tilt = noise.noise2(x / 110.0f + 17.0f, z / 110.0f + 71.0f) * 9.0f;
-        int band = Math.floorDiv((int) (y + tilt), 13);
-        long h = mix(band, Math.floorDiv(x, 420), mix(Math.floorDiv(z, 420), province, 7L));
-        int pick = (int) ((h >>> 20) % (group.length + 1 + group.length / 3));
-        return pick >= group.length ? null : group[pick];
+    private static BlockState stateOf(String rock) {
+        BlockState st = STATES.get(rock);
+        if (st == null) {
+            st = NovigenRocks.raw(rock);
+            if (st != null) STATES.put(rock, st);
+        }
+        return st;
+    }
+
+    /** What one column's rock layers are: the province's rocks and the tilt of its strata. Computed once per column. */
+    private static final class Plan {
+        final String[] group;
+        final int province;
+        final float tilt;
+        final long cellA;
+        final long cellB;
+
+        Plan(NoiseGenerator noise, int x, int z) {
+            float p = noise.noise2(x / 650.0f + 503.0f, z / 650.0f - 311.0f);
+            if (p < -0.35f) { group = NovigenRocks.IGNEOUS_INTRUSIVE; province = 0; }
+            else if (p < 0.05f) { group = NovigenRocks.SEDIMENTARY; province = 1; }
+            else if (p < 0.4f) { group = NovigenRocks.METAMORPHIC; province = 2; }
+            else { group = NovigenRocks.IGNEOUS_EXTRUSIVE; province = 3; }
+            tilt = noise.noise2(x / 110.0f + 17.0f, z / 110.0f + 71.0f) * 9.0f;
+            cellA = Math.floorDiv(x, 420);
+            cellB = Math.floorDiv(z, 420);
+        }
+
+        /** Rock id at this height, or null for vanilla stone. */
+        String rock(int y) {
+            int band = Math.floorDiv((int) (y + tilt), 13);
+            long h = mix(band, cellA, mix(cellB, province, 7L));
+            int pick = (int) ((h >>> 20) % (group.length + 1 + group.length / 3));
+            return pick >= group.length ? null : group[pick];
+        }
+    }
+
+    /**
+     * Replaces the plain stone of one column between y 0 and {@code topY} with its rock layers. The one rule for the real chunks
+     * ({@link #populateChunk}) and for Noviux SeedGen ({@link NovigenColumns#buildColumn}), so the LODs show the same rocks.
+     */
+    public static void applyColumn(NovigenColumns.Column col, NoiseGenerator noise, int x, int z, int topY) {
+        if (stateOf("granite") == null) return; // registry not available (unit tests)
+        Plan plan = new Plan(noise, x, z);
+        for (int y = 0; y <= topY; y++) {
+            if (!col.get(y).is(Blocks.STONE)) continue;
+            String rock = plan.rock(y);
+            if (rock == null) continue;
+            BlockState state = stateOf(rock);
+            if (state != null) col.set(y, state);
+        }
     }
 
     public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes) {
-        if (NovigenRocks.raw("granite") == null) return; // registry not available (unit tests)
+        if (stateOf("granite") == null) return; // registry not available (unit tests)
         NoiseGenerator noise = biomes.getTerrainNoise();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int minX = chunkPos.getMinBlockX();
@@ -56,13 +94,13 @@ public final class NovigenRockLayers {
                 int x = minX + lx;
                 int z = minZ + lz;
                 int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+                Plan plan = new Plan(noise, x, z);
                 for (int y = 0; y <= top; y++) {
                     pos.set(x, y, z);
-                    BlockState cur = level.getBlockState(pos);
-                    if (!cur.is(Blocks.STONE)) continue;
-                    String rock = rockAt(noise, x, y, z);
+                    if (!level.getBlockState(pos).is(Blocks.STONE)) continue;
+                    String rock = plan.rock(y);
                     if (rock == null) continue;
-                    BlockState state = NovigenRocks.raw(rock);
+                    BlockState state = stateOf(rock);
                     if (state != null) level.setBlock(pos, state, 2);
                 }
             }
