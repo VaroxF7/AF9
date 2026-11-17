@@ -38,6 +38,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -471,6 +472,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             if (isVillage) {
                 if (!NovigenConfig.generateVillages || !isFlatDryGroundForVillage(centerX, centerZ, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                } else {
+                    levelVillage(start);
                 }
             } else if (isOutpost) {
                 if (!isSuitableGroundForOutpost(centerX, centerZ, seaLevel)
@@ -568,24 +571,27 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         return true;
     }
 
-    /** Most height difference (blocks) allowed across the 96x96 area around a village origin; Novigen's rolling terrain rarely stays within 6. */
-    private static final int VILLAGE_MAX_RELIEF = 14;
+    /**
+     * Most height difference (blocks) allowed across the 64x64 area around a village origin. The village is levelled
+     * afterwards ({@link #levelVillage}), so this only keeps it off cliffs and mountain sides.
+     */
+    private static final int VILLAGE_MAX_RELIEF = 16;
 
     private boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
         ContinentalNoise continents = novigenBiomeSource.getContinents();
         int minH = Integer.MAX_VALUE;
         int maxH = Integer.MIN_VALUE;
 
-        // Sample a 5x5 grid covering a 96x96 area around the village origin
-        for (int dx = -48; dx <= 48; dx += 24) {
-            for (int dz = -48; dz <= 48; dz += 24) {
+        // Sample a 5x5 grid covering a 64x64 area around the village origin
+        for (int dx = -32; dx <= 32; dx += 16) {
+            for (int dz = -32; dz <= 32; dz += 16) {
                 int sx = centerX + dx;
                 int sz = centerZ + dz;
                 if (continents != null) {
                     float coastDist = continents.getValue(
                             sx + NovigenConfig.landmassOffsetX,
                             sz + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 32.0f) {
+                    if (coastDist < 16.0f) {
                         return false;
                     }
                 }
@@ -601,6 +607,23 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             }
         }
         return true;
+    }
+
+    /**
+     * Puts every piece of a village on one ground level (the median of the pieces' levels), so houses and streets
+     * sit side by side on flat ground. The terrain under and between the pieces is levelled to the same height in
+     * {@link StructureTerrainBlender} (it flattens every column near a village piece to that level), so nothing floats
+     * and nothing is buried. Run once, when the village start is created.
+     */
+    private static void levelVillage(StructureStart start) {
+        List<StructurePiece> pieces = start.getPieces();
+        int ground = StructureTerrainBlender.villageGroundLevel(pieces);
+        for (StructurePiece piece : pieces) {
+            int dy = ground - StructureTerrainBlender.pieceGroundLevel(piece);
+            if (dy != 0) {
+                piece.move(0, dy, 0);
+            }
+        }
     }
 
     @Override

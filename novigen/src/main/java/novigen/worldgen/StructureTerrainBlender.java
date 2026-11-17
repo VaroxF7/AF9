@@ -5,10 +5,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.IntBinaryOperator;
 
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
@@ -46,7 +51,9 @@ public final class StructureTerrainBlender {
         NONE,
         BEARD_THIN,
         BEARD_BOX,
-        BURY
+        BURY,
+        /** Village ground: every piece is levelled to one height and the terrain under and between the pieces is flattened to it. */
+        PLATEAU
     }
 
     /** Axis-aligned horizontal footprint and vertical reference height for a structure piece or junction. */
@@ -116,7 +123,7 @@ public final class StructureTerrainBlender {
                 if (diff <= 0 || diff > 14 || baseSurfaceY < r.minY - 8 || baseSurfaceY > r.maxY + 8) {
                     continue;
                 }
-            } else {
+            } else if (r.mode != AdjustmentMode.PLATEAU) {
                 // Protect deep underground structures (e.g. Ancient Cities at Y=-51) from carving surface craters.
                 if (diff < 0 && baseSurfaceY > Math.max(r.maxY + 8, targetY + 14)) {
                     continue;
@@ -208,11 +215,27 @@ public final class StructureTerrainBlender {
         int maxBlockX = minBlockX + 15;
         int maxBlockZ = minBlockZ + 15;
         List<FootprintRegion> regions = new ArrayList<>();
+        Registry<Structure> structureRegistry = structureManager.registryAccess().registryOrThrow(Registries.STRUCTURE);
 
         for (int si = 0, sn = starts.size(); si < sn; si++) {
             StructureStart start = starts.get(si);
             AdjustmentMode startMode = toMode(start.getStructure().terrainAdaptation());
             List<StructurePiece> pieces = start.getPieces();
+            if (startMode != AdjustmentMode.NONE && isVillage(structureRegistry, start.getStructure())) {
+                // One flat plateau for the whole village (padded so the gaps between buildings are levelled too).
+                int ground = villageGroundLevel(pieces);
+                for (int pi = 0, pn = pieces.size(); pi < pn; pi++) {
+                    StructurePiece piece = pieces.get(pi);
+                    if (!piece.isCloseToChunk(chunkPos, CHUNK_MARGIN + VILLAGE_PAD)) {
+                        continue;
+                    }
+                    BoundingBox box = piece.getBoundingBox();
+                    regions.add(new FootprintRegion(
+                            box.minX() - VILLAGE_PAD, box.maxX() + VILLAGE_PAD, box.minY(), box.maxY(),
+                            box.minZ() - VILLAGE_PAD, box.maxZ() + VILLAGE_PAD, ground, AdjustmentMode.PLATEAU, false));
+                }
+                continue;
+            }
             for (int pi = 0, pn = pieces.size(); pi < pn; pi++) {
                 StructurePiece piece = pieces.get(pi);
                 if (!piece.isCloseToChunk(chunkPos, CHUNK_MARGIN)) {
@@ -389,6 +412,37 @@ public final class StructureTerrainBlender {
         if (cornerH < minH) minH = cornerH;
         if (cornerH > maxH) maxH = cornerH;
         return maxH - minH <= maxRelief;
+    }
+
+    /** Padding (blocks) added around every village piece when its ground is levelled. Kept small so padding plus skirt stays inside the 12 block chunk margin. */
+    static final int VILLAGE_PAD = 3;
+
+    /** True for vanilla and modded villages (the village tag, or a "village" structure id). */
+    public static boolean isVillage(Registry<Structure> registry, Structure structure) {
+        ResourceLocation id = registry.getKey(structure);
+        return (id != null && id.getPath().contains("village")) || registry.wrapAsHolder(structure).is(StructureTags.VILLAGE);
+    }
+
+    /** The y of the first free block above the ground that a piece was built for. */
+    public static int pieceGroundLevel(StructurePiece piece) {
+        BoundingBox box = piece.getBoundingBox();
+        if (piece instanceof PoolElementStructurePiece poolPiece) {
+            return box.minY() + poolPiece.getGroundLevelDelta();
+        }
+        return box.minY();
+    }
+
+    /** The common ground level of a village: the median of its pieces' ground levels. */
+    public static int villageGroundLevel(List<StructurePiece> pieces) {
+        if (pieces.isEmpty()) {
+            return 0;
+        }
+        int[] levels = new int[pieces.size()];
+        for (int i = 0; i < levels.length; i++) {
+            levels[i] = pieceGroundLevel(pieces.get(i));
+        }
+        java.util.Arrays.sort(levels);
+        return levels[levels.length / 2];
     }
 
     private static AdjustmentMode toMode(TerrainAdjustment adj) {
