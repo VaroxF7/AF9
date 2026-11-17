@@ -64,7 +64,7 @@ class ColumnParityTest {
     }
 
     /** vanilla's biomes plus stand-ins for Terralith and BOP (their ids, so the surface rules by id are exercised) and some unknown modded ones */
-    private static Registry<Biome> moddedBiomes() {
+    static Registry<Biome> moddedBiomes() {
         HolderLookup.RegistryLookup<Biome> vanilla = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME);
         MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
         vanilla.listElements().forEach(h -> registry.register(h.key(), h.value(), Lifecycle.stable()));
