@@ -322,6 +322,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Reeds, seagrass and lily pads along rivers
         NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
+        // Living ponds, lakes and rivers: lily pad meadows, shallows plants, softened muddy mossy banks with foliage
+        NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
         // Underwater plants: sea lettuce, eelgrass, bull and golden kelp
         NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 

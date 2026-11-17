@@ -104,6 +104,8 @@ public final class NovigenColumns {
         int hU = (wz & 15) < 15 ? topY(clampSurface(rawHeight(biomes, wx, wz + 1, seaLevel), minY, maxY), seaLevel) - 1 : rawHeight(biomes, wx, wz + 1, seaLevel);
         int maxDiff = maxDiff(selfH, hL, hR, hD, hU);
         paintSurface(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, topY, maxDiff, seaLevel, minY);
+        // Ponds, lakes and rivers: mud, clay, moss and grass instead of bare stone and gravel on the bed and banks (same rule as the real chunks)
+        NovigenWaterLife.applyEdges(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, surfaceY, seaLevel, minY, maxY);
         // TFC-style rock layers on the stone the surface rules left (the real chunks do the same after their ores)
         NovigenRockLayers.applyColumn(col, biomes.getTerrainNoise(), wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
