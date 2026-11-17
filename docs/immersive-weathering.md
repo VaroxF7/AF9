@@ -1,0 +1,30 @@
+# Immersive Weathering in the pack
+
+Mod: Immersive Weathering 2.0.5 (Forge 1.20.1) with Moonlight Lib 2.16.39. Both jars are already in the Noviux LOD Test instance.
+Config: `config/immersive_weathering-common.toml` and `-client.toml` (written on first start; defaults read from the instance on 2026-11-17).
+
+## Worldgen with Novigen
+Immersive Weathering adds its features through Forge biome modifiers keyed on biome tags (`immersive_weathering:has_moss`, `has_loam`,
+`has_ivy`, `has_lakebed`, `has_dune_grass`, `has_sandy_dirt`, `has_silt`, `has_permafrost`, plus the climate tags `icy`, `hot`, `wet`).
+Those tags only list vanilla biomes (and a few Forge/c tags), so Biomes O' Plenty biomes got no weathering features. Novigen now ships
+additive tag files (`replace: false`, every entry `required: false`) that add the matching BOP biomes, so Novigen terrain gets the same
+moss, loam, ivy, lakebed, silt, permafrost and icy behaviour as vanilla biomes. SeedGen LODs paint blocks only; these are decoration
+features and are not part of LODs.
+Novigen already resolves Immersive Weathering blocks by registry path (`NovigenColumns.iw`), falling back to vanilla when absent.
+
+## Tick cost
+Weathering is data driven (`data/immersive_weathering/block_growths/*.json`, 78 files, plus `fluid_generators`). Each growth runs on random,
+rain, clear-sky or lightning ticks of its owner blocks. The common config lists `block_growth_blacklist` to disable single growths by file
+name (for example `weeds`, `weeds_spread`) without a datapack. Nothing is disabled yet: it has not been measured, and the pack rule is not
+to cut features without evidence. To measure: `/spark profiler start --timeout 120` before and after, in a loaded base, and put the
+heaviest growths into the blacklist.
+Leaf piles come from `leaf_piles_from_leaves` (chance 0.0005 per leaf block tick); watch it with Dynamic Trees leaves in a big forest.
+
+## GTCEu
+Rusting and moss only affect blocks in the `rustable`, `mossable` and `crackable` tags (vanilla iron, stone and brick types and the mod's
+own blocks). GregTech machines and casings are not in those tags and must not be added.
+
+## To verify in game (needs the combined relaunch)
+- BOP snowy, rainforest, woodland and marsh biomes show icicles, loam, ivy and silt.
+- Dynamic Trees leaves make leaf piles (or not) without errors in `latest.log`.
+- `/spark tps` before and after a few minutes in a forest.
