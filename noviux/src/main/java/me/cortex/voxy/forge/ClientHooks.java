@@ -187,7 +187,14 @@ public final class ClientHooks {
         //only the plain air render-distance fog, keep water, lava, powder snow, blindness and the nether style close fog
         if (event.getType() != net.minecraft.world.level.material.FogType.NONE) return;
         float rdBlocks = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16f;
-        if (event.getFarPlaneDistance() < rdBlocks * 0.9f) return;
+        if (event.getFarPlaneDistance() < rdBlocks * 0.9f) {
+            //the Nether style close fog (dimension effects say "foggy") hides every LOD: push it out like the overworld fog, but keep blindness/darkness fog
+            var mc = Minecraft.getInstance();
+            var cam = event.getCamera();
+            boolean foggyDim = mc.level != null && mc.level.effects().isFoggyAt((int) cam.getPosition().x, (int) cam.getPosition().z);
+            boolean impaired = mc.player != null && (mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || mc.player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
+            if (!foggyDim || impaired) return;
+        }
         event.setNearPlaneDistance(99999999f);
         event.setFarPlaneDistance(99999999f);
         event.setCanceled(true);
