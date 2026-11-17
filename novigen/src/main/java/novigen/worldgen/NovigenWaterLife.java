@@ -1,0 +1,342 @@
+package novigen.worldgen;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.Heightmap;
+import novigen.NovigenBlocks;
+import novigen.NovigenRocks;
+import novigen.block.CattailBlock;
+import novigen.util.NoiseGenerator;
+
+/**
+ * Makes ponds, lakes and rivers feel alive (inspired by how Conquest and BOP dress their waters; own code): lily pad meadows,
+ * seagrass, eelgrass and cattail stands in the shallows, a muddy or mossy bed instead of bare gravel, and on the banks the
+ * bare grey stone and gravel edge is softened into mud, grass and moss with clusters of tall grass, ferns, reeds, small
+ * bushes, flowers and the odd fallen log. Everything is clustered with drift noise, never evenly spread. Works off the
+ * heightmaps, so it does not depend on how a river or pond was carved. Server side only.
+ */
+public final class NovigenWaterLife {
+
+    private NovigenWaterLife() {}
+
+    private static final int PAD = 3;
+    private static Set<Block> rockBlocks;
+
+    private static synchronized Set<Block> rocks() {
+        if (rockBlocks == null) {
+            Set<Block> set = new HashSet<>();
+            NovigenRocks.BLOCKS.values().forEach(ro -> set.add(ro.get()));
+            rockBlocks = set;
+        }
+        return rockBlocks;
+    }
+
+    private static boolean has(String path, String... words) {
+        for (String w : words) if (path.contains(w)) return true;
+        return false;
+    }
+
+    private static boolean bareEdge(BlockState g) {
+        return g.is(Blocks.GRAVEL) || g.is(Blocks.COBBLESTONE) || g.is(BlockTags.BASE_STONE_OVERWORLD) || rocks().contains(g.getBlock());
+    }
+
+    private static boolean soil(BlockState g) {
+        return g.is(Blocks.GRASS_BLOCK) || g.is(Blocks.DIRT) || g.is(Blocks.MUD) || g.is(Blocks.MOSS_BLOCK) || g.is(Blocks.PODZOL)
+                || g.is(Blocks.COARSE_DIRT) || g.is(Blocks.ROOTED_DIRT);
+    }
+
+    private static float drift(NoiseGenerator noise, int x, int z, float scale, float off) {
+        return noise.noise2(x / scale + off, z / scale - off) + noise.noise2(x / (scale * 0.35f) - off, z / (scale * 0.35f) + off) * 0.3f;
+    }
+
+    public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, int seaLevel, RandomSource rand) {
+        if (NovigenBlocks.state(NovigenBlocks.EELGRASS) == null) return; // registry not available (unit tests)
+        NoiseGenerator noise = biomes.getTerrainNoise();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int n = 16 + 2 * PAD;
+        int[][] top = new int[n][n];
+        boolean[][] water = new boolean[n][n];
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        boolean anyWater = false;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                int x = minX - PAD + i;
+                int z = minZ - PAD + j;
+                int t = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+                top[i][j] = t;
+                p.set(x, t, z);
+                boolean w = level.getBlockState(p).is(Blocks.WATER);
+                water[i][j] = w;
+                if (w && i >= PAD && j >= PAD && i < PAD + 16 && j < PAD + 16) anyWater = true;
+            }
+        }
+        boolean nearWater = anyWater;
+        if (!nearWater) {
+            // a bank column can sit up to PAD outside the chunk edge
+            outer:
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) if (water[i][j]) { nearWater = true; break outer; }
+        }
+        if (!nearWater) return;
+
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int i = lx + PAD;
+                int j = lz + PAD;
+                int x = minX + lx;
+                int z = minZ + lz;
+                if (water[i][j]) water(level, noise, biomes, x, z, top[i][j], water, i, j, rand, p, seaLevel);
+                else bank(level, noise, biomes, x, z, top[i][j], water, top, i, j, rand, p, minX, minZ);
+            }
+        }
+    }
+
+    private static boolean freshOk(Holder<Biome> biome, double temp) {
+        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        return temp > -0.1 && !has(path, "ocean", "beach", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
+    }
+
+    // ------------------------------------------------------------------ water
+
+    private static void water(WorldGenLevel level, NoiseGenerator noise, NovigenBiomeSource biomes, int x, int z, int topY,
+            boolean[][] water, int i, int j, RandomSource rand, BlockPos.MutableBlockPos p, int seaLevel) {
+        int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z); // first free block over the ground
+        int depth = topY - floor + 1;
+        if (depth < 1 || depth > 6) return;
+        double[] climate = biomes.climateAt(x, z);
+        Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
+        if (!freshOk(biome, climate[0])) return;
+        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        float wet = has(path, "swamp", "marsh", "bog", "fen", "mangrove", "wetland") ? 0.35f : 0.0f;
+
+        // the bed: bare gravel and stone becomes mud, clay and sand patches in the shallows
+        p.set(x, floor - 1, z);
+        BlockState bed = level.getBlockState(p);
+        if (depth <= 3 && bareEdge(bed) && !level.getBlockState(p.above()).isAir()) {
+            float f = drift(noise, x, z, 17.0f, 410.0f);
+            if (f > 0.15f) level.setBlock(p, (f > 0.55f ? Blocks.CLAY : Blocks.MUD).defaultBlockState(), 2);
+            else if (f > -0.25f) level.setBlock(p, Blocks.SAND.defaultBlockState(), 2);
+            bed = level.getBlockState(p);
+        }
+
+        // lily pad meadows on the surface
+        if (depth <= 4) {
+            float lily = drift(noise, x, z, 23.0f, 830.0f) + wet;
+            if (lily > 0.0f && rand.nextFloat() < Math.min(0.6f, 0.15f + lily * 0.55f)) {
+                p.set(x, topY + 1, z);
+                if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.WATER)) {
+                    level.setBlock(p, Blocks.LILY_PAD.defaultBlockState(), 2);
+                }
+            }
+        }
+
+        // the bed plants
+        boolean okBed = bed.is(Blocks.SAND) || bed.is(Blocks.GRAVEL) || bed.is(Blocks.DIRT) || bed.is(Blocks.CLAY) || bed.is(Blocks.MUD)
+                || bed.is(Blocks.GRASS_BLOCK) || bed.is(Blocks.COARSE_DIRT);
+        p.set(x, floor, z);
+        if (okBed && level.getBlockState(p).is(Blocks.WATER)) {
+            float f = drift(noise, x, z, 15.0f, 1210.0f) + wet * 0.5f;
+            if (f > -0.05f && rand.nextFloat() < Math.min(0.7f, 0.2f + (f + 0.05f) * 0.7f)) {
+                BlockPos up = p.above();
+                boolean upWater = level.getBlockState(up).is(Blocks.WATER);
+                float r = rand.nextFloat();
+                boolean shore = shoreNear(water, i, j, 2);
+                if (shore && depth <= 2 && r < 0.35f) {
+                    cattail(level, p.immutable(), upWater, level.getBlockState(up).isAir());
+                } else if (r < 0.5f) {
+                    level.setBlock(p, Blocks.SEAGRASS.defaultBlockState(), 2);
+                } else if (r < 0.7f) {
+                    level.setBlock(p, NovigenBlocks.EELGRASS.get().defaultBlockState(), 2);
+                } else if (r < 0.82f || !upWater) {
+                    level.setBlock(p, NovigenBlocks.SEA_LETTUCE.get().defaultBlockState(), 2);
+                } else if (r < 0.92f) {
+                    BlockState tall = Blocks.TALL_SEAGRASS.defaultBlockState();
+                    level.setBlock(p, tall.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER), 2);
+                    level.setBlock(up, tall.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
+                } else {
+                    BlockState tall = NovigenBlocks.TALL_EELGRASS.get().defaultBlockState();
+                    level.setBlock(p, tall.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER), 2);
+                    level.setBlock(up, tall.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
+                }
+            }
+        }
+    }
+
+    private static void cattail(WorldGenLevel level, BlockPos pos, boolean upWater, boolean upAir) {
+        if (!upWater && !upAir) return;
+        BlockState c = NovigenBlocks.CATTAIL.get().defaultBlockState();
+        level.setBlock(pos, c.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER).setValue(CattailBlock.WATERLOGGED, true), 2);
+        level.setBlock(pos.above(), c.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER).setValue(CattailBlock.WATERLOGGED, upWater), 2);
+    }
+
+    private static boolean shoreNear(boolean[][] water, int i, int j, int r) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                int a = i + dx;
+                int b = j + dz;
+                if (a >= 0 && b >= 0 && a < water.length && b < water.length && !water[a][b]) return true;
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ banks
+
+    private static int bankDist(boolean[][] water, int[][] top, int i, int j, int groundY) {
+        for (int r = 1; r <= PAD; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int a = i + dx;
+                    int b = j + dz;
+                    if (a < 0 || b < 0 || a >= water.length || b >= water.length) continue;
+                    if (water[a][b] && top[a][b] <= groundY + 1 && top[a][b] >= groundY - 3) return r;
+                }
+            }
+        }
+        return 0;
+    }
+
+    private static void bank(WorldGenLevel level, NoiseGenerator noise, NovigenBiomeSource biomes, int x, int z, int groundY,
+            boolean[][] water, int[][] top, int i, int j, RandomSource rand, BlockPos.MutableBlockPos p, int minX, int minZ) {
+        p.set(x, groundY, z);
+        BlockState g = level.getBlockState(p);
+        if (!(bareEdge(g) || soil(g) || g.is(Blocks.SAND))) return;
+        int r = bankDist(water, top, i, j, groundY);
+        if (r == 0) return;
+        p.set(x, groundY + 1, z);
+        if (!level.getBlockState(p).isAir()) return;
+        double[] climate = biomes.climateAt(x, z);
+        Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
+        if (!freshOk(biome, climate[0])) return;
+        float temp = (float) climate[0];
+        float rain = (float) climate[1];
+        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+
+        // soften the bare edge: mud at the water, grass and moss further out
+        if (bareEdge(g)) {
+            float f = drift(noise, x, z, 12.0f, 90.0f);
+            BlockState soft;
+            if (r == 1) soft = f > 0.2f ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.MUD.defaultBlockState();
+            else if (f > 0.35f) soft = Blocks.MOSS_BLOCK.defaultBlockState();
+            else if (f > -0.2f) soft = Blocks.GRASS_BLOCK.defaultBlockState();
+            else soft = rand.nextInt(3) == 0 ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState();
+            p.set(x, groundY, z);
+            level.setBlock(p, soft, 2);
+            g = soft;
+        }
+
+        // clustered foliage
+        float f = drift(noise, x, z, 11.0f, 1700.0f);
+        float chance = Math.max(0.08f, Math.min(0.8f, 0.3f + f * 0.5f + (rain > 0.5f ? 0.1f : 0.0f)));
+        if (rand.nextFloat() > chance) {
+            if (rand.nextInt(900) == 0) fallenLog(level, noise, x, z, groundY, rand, p, minX, minZ, temp, path);
+            return;
+        }
+        BlockPos above = new BlockPos(x, groundY + 1, z);
+        float k = rand.nextFloat();
+        if (r == 1) {
+            if (k < 0.3f && g.is(Blocks.MUD) | g.is(Blocks.GRASS_BLOCK) | g.is(Blocks.DIRT) | g.is(Blocks.COARSE_DIRT)) {
+                tall(level, above, NovigenBlocks.CATTAIL.get());
+            } else if (k < 0.45f) {
+                cane(level, above, rand);
+            } else if (k < 0.7f) {
+                tall(level, above, Blocks.TALL_GRASS);
+            } else if (k < 0.85f) {
+                single(level, above, Blocks.FERN);
+            } else {
+                single(level, above, NovigenBlocks.SEDGE.get());
+            }
+        } else if (r == 2) {
+            if (k < 0.4f) tall(level, above, Blocks.TALL_GRASS);
+            else if (k < 0.55f) single(level, above, Blocks.FERN);
+            else if (k < 0.7f && rain > 0.45f) tall(level, above, Blocks.LARGE_FERN);
+            else if (k < 0.82f) single(level, above, NovigenBlocks.SEDGE.get());
+            else if (k < 0.92f) single(level, above, Blocks.GRASS);
+            else single(level, above, k < 0.96f ? Blocks.BLUE_ORCHID : Blocks.AZURE_BLUET);
+        } else {
+            if (k < 0.3f) bush(level, above, temp, rain, rand, minX, minZ);
+            else if (k < 0.5f) tall(level, above, Blocks.TALL_GRASS);
+            else if (k < 0.68f) single(level, above, Blocks.FERN);
+            else if (k < 0.8f) single(level, above, Blocks.MOSS_CARPET);
+            else single(level, above, Blocks.GRASS);
+        }
+    }
+
+    private static void single(WorldGenLevel level, BlockPos pos, Block plant) {
+        BlockState s = plant.defaultBlockState();
+        if (level.getBlockState(pos).isAir() && s.canSurvive(level, pos)) level.setBlock(pos, s, 2);
+    }
+
+    private static void tall(WorldGenLevel level, BlockPos pos, Block plant) {
+        BlockState s = plant.defaultBlockState();
+        if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir() || !s.canSurvive(level, pos)) return;
+        level.setBlock(pos, s.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER), 2);
+        level.setBlock(pos.above(), s.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
+    }
+
+    private static void cane(WorldGenLevel level, BlockPos pos, RandomSource rand) {
+        int h = 1 + rand.nextInt(3);
+        for (int k = 0; k < h; k++) {
+            BlockPos q = pos.above(k);
+            if (!level.getBlockState(q).isAir()) break;
+            if (k == 0 && !Blocks.SUGAR_CANE.defaultBlockState().canSurvive(level, q)) break;
+            level.setBlock(q, Blocks.SUGAR_CANE.defaultBlockState(), 2);
+        }
+    }
+
+    /** A small bush: one or two leaf blocks (persistent), sometimes with a few more beside it, inside this chunk only. */
+    private static void bush(WorldGenLevel level, BlockPos pos, float temp, float rain, RandomSource rand, int minX, int minZ) {
+        Block leaves = temp < 0.25f ? Blocks.SPRUCE_LEAVES : (temp > 0.8f && rain > 0.7f ? Blocks.JUNGLE_LEAVES : Blocks.OAK_LEAVES);
+        BlockState l = leaves.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        int[][] offs = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] o : offs) {
+            if (o[0] != 0 || o[1] != 0) if (rand.nextInt(3) != 0) continue;
+            BlockPos q = pos.offset(o[0], 0, o[1]);
+            if (q.getX() < minX || q.getX() > minX + 15 || q.getZ() < minZ || q.getZ() > minZ + 15) continue;
+            if (!level.getBlockState(q).isAir()) continue;
+            BlockState under = level.getBlockState(q.below());
+            if (!soil(under)) continue;
+            level.setBlock(q, l, 2);
+            if (o[0] == 0 && o[1] == 0 && rand.nextInt(2) == 0 && level.getBlockState(q.above()).isAir()) level.setBlock(q.above(), l, 2);
+        }
+    }
+
+    private static void fallenLog(WorldGenLevel level, NoiseGenerator noise, int x, int z, int groundY, RandomSource rand,
+            BlockPos.MutableBlockPos p, int minX, int minZ, float temp, String path) {
+        Block log = has(path, "birch") ? Blocks.BIRCH_LOG : temp < 0.25f ? Blocks.SPRUCE_LOG : (temp > 0.8f ? Blocks.JUNGLE_LOG : Blocks.OAK_LOG);
+        boolean alongX = rand.nextBoolean();
+        int len = 3 + rand.nextInt(2);
+        for (int k = 0; k < len; k++) {
+            int lx = x + (alongX ? k : 0);
+            int lz = z + (alongX ? 0 : k);
+            if (lx > minX + 15 || lz > minZ + 15) return;
+            p.set(lx, groundY + 1, lz);
+            if (!level.getBlockState(p).isAir() || !soil(level.getBlockState(p.below()))) return;
+        }
+        BlockState state = log.defaultBlockState().setValue(RotatedPillarBlock.AXIS, alongX ? net.minecraft.core.Direction.Axis.X : net.minecraft.core.Direction.Axis.Z);
+        for (int k = 0; k < len; k++) {
+            int lx = x + (alongX ? k : 0);
+            int lz = z + (alongX ? 0 : k);
+            p.set(lx, groundY + 1, lz);
+            level.setBlock(p, state, 2);
+            if (rand.nextInt(2) == 0 && level.getBlockState(p.above()).isAir()) level.setBlock(p.above(), Blocks.MOSS_CARPET.defaultBlockState(), 2);
+        }
+    }
+}
