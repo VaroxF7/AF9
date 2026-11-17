@@ -93,7 +93,7 @@ public final class NovigenMountains {
         float gzAcc = 0.0f;
         float ox = 0.0f;
         float oz = 0.0f;
-        for (int o = 0; o < 6; o++) {
+        for (int o = 0; o < 5; o++) {
             float px = x * freq + ox;
             float pz = z * freq + oz;
             float v = ridged(n, px, pz);
@@ -118,7 +118,7 @@ public final class NovigenMountains {
         float wx = x + n.noise2(x / 210.0f + 5.0f, z / 210.0f - 9.0f) * 70.0f;
         float wz = z + n.noise2(x / 210.0f - 31.0f, z / 210.0f + 17.0f) * 70.0f;
         float a = Math.abs(n.noise2(wx / 150.0f + 77.0f, wz / 150.0f - 41.0f));
-        return 1.0f - smooth(0.0f, 0.11f, a);
+        return 1.0f - smooth(0.0f, 0.24f, a);
     }
 
     /**
@@ -209,13 +209,13 @@ public final class NovigenMountains {
         // Northern alpine character (Conquest-style): erosion-damped ridge networks with V gorges cut into them.
         // Replaces most of the archetype blob shape; the archetypes keep a share so spires/mesas still show up.
         float eroded = erodedRelief(n, fx, fz);
-        eroded = (float) Math.pow(eroded, 1.25) * 1.15f;
+        eroded = (float) Math.pow(eroded, 1.1) * 1.08f;
         float crease = gorgeCrease(n, fx, fz) * smooth(0.12f, 0.55f, mountains);
-        float northern = clamp01(eroded) - crease * (0.10f + 0.34f * (1.0f - eroded));
+        float northern = clamp01(eroded) - crease * (0.05f + 0.17f * (1.0f - eroded));
         shape = lerp(shape, Math.max(0.0f, northern), 0.78f * (1.0f - aridBias));
 
         // Tall, monumental mountain relief (65..145 blocks above foothills)
-        float rangeHeight = 96.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 84.0f;
+        float rangeHeight = 84.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 72.0f;
         float m = (float) Math.pow(mountains, 1.18);
         return m * (0.20f + 0.80f * shape) * rangeHeight * (1.0f - 0.78f * flat);
     }

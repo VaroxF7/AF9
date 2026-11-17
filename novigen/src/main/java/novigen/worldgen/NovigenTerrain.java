@@ -124,12 +124,28 @@ public final class NovigenTerrain {
         return riverBlockDistance(n, wx, wz) / riverHalfWidth(n, wx, wz);
     }
 
-    /** Half-width of the water channel in blocks: about 3 to 8 in a normal reach, up to ~13 in a pool. */
+    /**
+     * Half-width of the water channel in blocks: very changeable, about 2.5 in a tight reach to 14 in a broad one, with
+     * pools up to ~20. Several noise scales (a regional base, a reach-to-reach swing and a fast pinch/swell) so the
+     * river is never a constant-width ribbon.
+     */
     private static float riverHalfWidth(NoiseGenerator n, int wx, int wz) {
-        float base = 4.8f + 3.6f * (n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f);
-        // narrows and widens every few dozen blocks, and swells into pools
-        float along = 0.6f + 0.85f * (n.noise2(wx / 38.0f + 13.0f, wz / 38.0f - 71.0f) * 0.5f + 0.5f);
-        return base * along + riverPool(n, wx, wz) * 3.0f;
+        float region = n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f;
+        float base = 3.0f + 6.5f * region;
+        float reach = 0.45f + 1.05f * (n.noise2(wx / 150.0f - 17.0f, wz / 150.0f + 43.0f) * 0.5f + 0.5f);
+        float along = 0.7f + 0.6f * (n.noise2(wx / 38.0f + 13.0f, wz / 38.0f - 71.0f) * 0.5f + 0.5f);
+        return base * reach * along + riverPool(n, wx, wz) * 5.0f;
+    }
+
+    /**
+     * Depth of the water in the middle of the channel in blocks, 1 to 8: mostly shallow runs and riffles, with deeper
+     * holes and pools. Slow noise along the course plus the pool field, so it changes gradually and naturally.
+     */
+    private static float riverMaxDepth(NoiseGenerator n, int wx, int wz) {
+        float t = n.noise2(wx / 95.0f + 29.0f, wz / 95.0f - 53.0f) * 0.5f + 0.5f;
+        float f = n.noise2(wx / 31.0f - 7.0f, wz / 31.0f + 11.0f) * 0.5f + 0.5f;
+        float d = 1.0f + 5.5f * (float) Math.pow(t, 1.5) + 1.5f * f + riverPool(n, wx, wz) * 2.0f;
+        return Math.max(1.0f, Math.min(8.0f, d));
     }
 
     /**
@@ -240,8 +256,8 @@ public final class NovigenTerrain {
             float q = rel / stepH;
             float fl = (float) Math.floor(q);
             float shelf = (fl + smooth(0.55f, 0.95f, q - fl)) * stepH;
-            float mid = smooth(14.0f, 30.0f, rel) * (1.0f - smooth(110.0f, 150.0f, rel));
-            landHeight = lerp(landHeight, seaLevel + shelf, 0.55f * mid * smooth(0.05f, 0.45f, mountains));
+            float mid = smooth(14.0f, 30.0f, rel) * (1.0f - smooth(50.0f, 85.0f, rel));
+            landHeight = lerp(landHeight, seaLevel + shelf, 0.28f * mid * smooth(0.05f, 0.45f, mountains));
         }
 
         // Canyon regions replace the rolling land, blended at their edges
@@ -257,7 +273,7 @@ public final class NovigenTerrain {
         float valley = 1.0f - smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
         // Vanilla-like bed: one smooth channel, about 2.5 blocks deep in the middle and shoaling to the water line at the edges
         float rr = Math.min(1.0f, riverD / Math.max(1.0f, channelWidth));
-        float riverBed = seaLevel - 0.3f - 2.2f * (1.0f - rr * rr);
+        float riverBed = seaLevel - 0.4f - (riverMaxDepth(noise, wx, wz) - 0.4f) * (1.0f - (float) Math.pow(rr, 1.7));
         float bank = riverD < channelWidth + 36.0f ? 1.0f : 0.0f;
 
         landHeight = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);
@@ -337,7 +353,7 @@ public final class NovigenTerrain {
                 + (riverD / edge) * 2.2f;
         // wetland pools and oxbow-like backwater scoops on the floodplain
         float wet = smooth(0.35f, 0.62f, n.noise2(wx / 36.0f - 91.0f, wz / 36.0f + 57.0f) * 0.5f + 0.5f)
-                * (1.0f - smooth(0.55f * edge, 0.95f * edge, riverD)) * smooth(channelWidth, channelWidth + 10.0f, riverD);
+                * (1.0f - smooth(0.55f * edge, 0.95f * edge, riverD)) * smooth(channelWidth, channelWidth + 2.0f, riverD);
         floor = lerp(floor, seaLevel - 1.4f, wet);
         // steep wall: 0 on the floor, 1 on the surrounding land, over ~70 blocks (steeper where the land is high)
         float t = smooth(edge, edge + 70.0f, riverD);
@@ -355,6 +371,10 @@ public final class NovigenTerrain {
             return riverBed;
         }
         // the bank slopes into the land: the higher the land, the longer the slope (never a vertical cut), smooth at both ends
+        // Land that is already at or below the water line is left alone (no strip of bank is raised between a river and a pool)
+        if (landHeight <= shore) {
+            return landHeight;
+        }
         float reach = Math.max(5.0f, Math.min(36.0f, (landHeight - shore) * 1.5f));
         float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / reach));
         u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
