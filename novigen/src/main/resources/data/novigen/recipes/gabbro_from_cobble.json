@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "novigen:gabbro_cobble"
+  },
+  "result": "novigen:gabbro",
+  "experience": 0.1,
+  "cookingtime": 200
+}

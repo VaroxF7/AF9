@@ -79,6 +79,9 @@ public final class NovigenBlocks {
     public static final RegistryObject<Block> HEATHER = BLOCKS.register("heather", () -> new WildPlantBlock(flower(), 8.0D));
     public static final RegistryObject<Block> WILD_LAVENDER = BLOCKS.register("wild_lavender", () -> new WildPlantBlock(flower(), 13.0D));
     public static final RegistryObject<Block> YARROW = BLOCKS.register("yarrow", () -> new WildPlantBlock(flower(), 12.0D));
+    public static final RegistryObject<Block> GOLDENROD = BLOCKS.register("goldenrod", () -> new WildPlantBlock(flower(), 14.0D));
+    public static final RegistryObject<Block> PRIMROSE = BLOCKS.register("primrose", () -> new WildPlantBlock(flower(), 6.0D));
+    public static final RegistryObject<Block> PULSATILLA = BLOCKS.register("pulsatilla", () -> new WildPlantBlock(flower(), 9.0D));
     public static final RegistryObject<Block> SEDGE = BLOCKS.register("sedge", () -> new WildPlantBlock(BlockBehaviour.Properties.copy(Blocks.GRASS), 12.0D));
     public static final RegistryObject<Block> FOXGLOVE = BLOCKS.register("foxglove", () -> new TallWildPlantBlock(tallFlower(), false));
     public static final RegistryObject<Block> FIREWEED = BLOCKS.register("fireweed", () -> new TallWildPlantBlock(tallFlower(), false));
@@ -101,6 +104,9 @@ public final class NovigenBlocks {
     public static final RegistryObject<Item> HEATHER_ITEM = blockItem("heather", HEATHER);
     public static final RegistryObject<Item> WILD_LAVENDER_ITEM = blockItem("wild_lavender", WILD_LAVENDER);
     public static final RegistryObject<Item> YARROW_ITEM = blockItem("yarrow", YARROW);
+    public static final RegistryObject<Item> GOLDENROD_ITEM = blockItem("goldenrod", GOLDENROD);
+    public static final RegistryObject<Item> PRIMROSE_ITEM = blockItem("primrose", PRIMROSE);
+    public static final RegistryObject<Item> PULSATILLA_ITEM = blockItem("pulsatilla", PULSATILLA);
     public static final RegistryObject<Item> SEDGE_ITEM = blockItem("sedge", SEDGE);
     public static final RegistryObject<Item> FOXGLOVE_ITEM = tallItem("foxglove", FOXGLOVE);
     public static final RegistryObject<Item> FIREWEED_ITEM = tallItem("fireweed", FIREWEED);

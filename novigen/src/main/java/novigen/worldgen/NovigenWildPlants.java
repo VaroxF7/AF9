@@ -27,7 +27,7 @@ public final class NovigenWildPlants {
     private NovigenWildPlants() {}
 
     private enum Plant {
-        BUTTERCUP(false), YARROW(false), HEATHER(false), WILD_LAVENDER(false), SEDGE(false), FOXGLOVE(true), FIREWEED(true), CATTAIL(true);
+        BUTTERCUP(false), GOLDENROD(false), PRIMROSE(false), PULSATILLA(false), YARROW(false), HEATHER(false), WILD_LAVENDER(false), SEDGE(false), FOXGLOVE(true), FIREWEED(true), CATTAIL(true);
 
         final boolean tall;
 
@@ -42,6 +42,9 @@ public final class NovigenWildPlants {
         return switch (p) {
             case BUTTERCUP -> NovigenBlocks.BUTTERCUP.get();
             case YARROW -> NovigenBlocks.YARROW.get();
+            case GOLDENROD -> NovigenBlocks.GOLDENROD.get();
+            case PRIMROSE -> NovigenBlocks.PRIMROSE.get();
+            case PULSATILLA -> NovigenBlocks.PULSATILLA.get();
             case HEATHER -> NovigenBlocks.HEATHER.get();
             case WILD_LAVENDER -> NovigenBlocks.WILD_LAVENDER.get();
             case SEDGE -> NovigenBlocks.SEDGE.get();
@@ -66,6 +69,12 @@ public final class NovigenWildPlants {
         switch (plant) {
             case BUTTERCUP:
                 return grounded(ground) && temp >= 0.25f && temp <= 1.0f && rain >= 0.3f && !wetland;
+            case GOLDENROD:
+                return grounded(ground) && temp >= 0.05f && temp <= 0.8f && rain >= 0.25f && !wetland;
+            case PRIMROSE:
+                return (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)) && temp >= 0.0f && temp <= 0.8f && rain >= 0.35f;
+            case PULSATILLA:
+                return grounded(ground) && temp >= -0.3f && temp <= 0.55f && rain >= 0.1f && rain <= 0.7f && !wetland;
             case YARROW:
                 return grounded(ground) && temp >= 0.15f && temp <= 0.95f && rain >= 0.15f && rain <= 0.75f && !wetland;
             case HEATHER:
