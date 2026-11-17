@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "novigen:block/foxglove_bottom"
+    },
+    "half=upper": {
+      "model": "novigen:block/foxglove_top"
+    }
+  }
+}
