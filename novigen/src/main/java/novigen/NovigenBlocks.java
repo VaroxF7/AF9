@@ -33,7 +33,7 @@ public final class NovigenBlocks {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, NovigenApi.MOD_ID);
 
     private static BlockBehaviour.Properties layerProps(MapColor color) {
-        return BlockBehaviour.Properties.of().mapColor(color).replaceable().forceSolidOff().strength(0.1F)
+        return BlockBehaviour.Properties.of().mapColor(color).forceSolidOff().strength(0.1F)
                 .sound(SoundType.SAND).isViewBlocking((s, l, p) -> s.getValue(SnowLayerBlock.LAYERS) >= 8)
                 .pushReaction(PushReaction.DESTROY);
     }

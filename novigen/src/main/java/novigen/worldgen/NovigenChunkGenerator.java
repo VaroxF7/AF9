@@ -392,6 +392,36 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+
+        // Last pass: no pockets of air inside the sea (carvers, features and structures can leave them)
+        floodSeaAir(level, chunkPos, seaLevel);
+    }
+
+    /**
+     * Turns every air block above the sea floor and up to the sea level (inclusive: Novigen's sea surface is the block at
+     * {@code seaLevel}) into water, so oceans and rivers have no holes and no one-block-lower rectangles. Ocean monuments
+     * (whose water boxes put air back at sea level) and carvers are what leave them.
+     */
+    private static void floodSeaAir(WorldGenLevel level, ChunkPos chunkPos, int seaLevel) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int x = minX + lx;
+                int z = minZ + lz;
+                int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z); // first free block above the floor
+                if (floor >= seaLevel) continue;
+                // only columns that really hold open water just under the sea surface
+                if (!level.getBlockState(pos.set(x, seaLevel - 1, z)).is(Blocks.WATER)) continue;
+                for (int y = floor; y <= seaLevel; y++) {
+                    pos.set(x, y, z);
+                    if (level.getBlockState(pos).isAir()) {
+                        level.setBlock(pos, WATER, 2);
+                    }
+                }
+            }
+        }
     }
 
     private static boolean messageContains(Throwable t, String text) {
