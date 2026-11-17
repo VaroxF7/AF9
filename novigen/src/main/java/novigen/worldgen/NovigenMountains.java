@@ -197,7 +197,11 @@ public final class NovigenMountains {
         float tempBlend = lerp(alpineShape, hornShape, smooth(0.20f, 0.60f, style));
         tempBlend = lerp(tempBlend, faultShape, smooth(0.65f, 0.92f, style));
         float coldBlend = lerp(hornShape, spireShape, 0.65f + 0.35f * style);
-        float aridBlend = lerp(mesaShape, faultShape, smooth(0.45f, 0.85f, style));
+        // Hot desert ranges are volcanic: broad cone massifs with a collapsed crater rim near the summit
+        float cone = (float) Math.pow(clamp01(r1 * 0.62f + r2 * 0.38f), 1.7);
+        float rim = 0.74f;
+        float volcanicShape = cone > rim ? Math.max(0.30f, rim - (cone - rim) * 1.5f) : cone;
+        float aridBlend = lerp(volcanicShape, lerp(mesaShape, faultShape, smooth(0.45f, 0.85f, style)), 0.25f);
 
         float shape = lerp(tempBlend, coldBlend, coldBias);
         shape = lerp(shape, aridBlend, aridBias);
@@ -208,7 +212,7 @@ public final class NovigenMountains {
         eroded = (float) Math.pow(eroded, 1.25) * 1.15f;
         float crease = gorgeCrease(n, fx, fz) * smooth(0.12f, 0.55f, mountains);
         float northern = clamp01(eroded) - crease * (0.10f + 0.34f * (1.0f - eroded));
-        shape = lerp(shape, Math.max(0.0f, northern), 0.78f);
+        shape = lerp(shape, Math.max(0.0f, northern), 0.78f * (1.0f - aridBias));
 
         // Tall, monumental mountain relief (65..145 blocks above foothills)
         float rangeHeight = 96.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 84.0f;

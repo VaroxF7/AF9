@@ -276,7 +276,7 @@ public final class NovigenColumns {
             topBlock = detailNoise < -0.35f ? GRAVEL : SAND;
             fillerBlock = detailNoise < -0.35f ? GRAVEL : SANDSTONE;
         } else if (isVolcano && topY > seaLevel + 18) {
-            topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
+            topBlock = maxDiff >= 2 ? (detailNoise > 0.3f ? Blocks.BLACKSTONE.defaultBlockState() : BASALT) : GRAVEL;
             fillerBlock = BASALT;
         } else if (biomeId.equals("biomesoplenty:volcanic_plains")) {
             topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
