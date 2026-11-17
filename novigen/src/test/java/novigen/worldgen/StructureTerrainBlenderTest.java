@@ -133,4 +133,21 @@ class StructureTerrainBlenderTest {
         IntBinaryOperator steepSlope = (x, z) -> x < 0 ? 96 : 72;
         assertFalse(StructureTerrainBlender.isFootprintFlatDryGround(-32, 32, -32, 32, steepSlope, 62, 8, 12));
     }
+
+    @Test
+    void villagePlateauLevelsHighAndLowGroundToOneHeight() {
+        // Two village pieces on the same ground level (y=70 -> surface block 69), padded by 3 blocks like the generator does.
+        List<FootprintRegion> regions = List.of(
+                new FootprintRegion(-3, 18, 70, 80, -3, 18, 70, AdjustmentMode.PLATEAU, false),
+                new FootprintRegion(15, 36, 70, 80, -3, 18, 70, AdjustmentMode.PLATEAU, false)
+        );
+
+        // A 20-block high hill inside the plateau is cut down to the village level (the underground-structure
+        // protection used for other adjustments must not keep the hill).
+        assertEquals(69, StructureTerrainBlender.blendColumn(8, 8, 90, -64, 319, regions).surfaceY());
+        // A hollow is filled up to it.
+        assertEquals(69, StructureTerrainBlender.blendColumn(30, 8, 60, -64, 319, regions).surfaceY());
+        // Far away the natural terrain is untouched.
+        assertEquals(90, StructureTerrainBlender.blendColumn(80, 8, 90, -64, 319, regions).surfaceY());
+    }
 }
