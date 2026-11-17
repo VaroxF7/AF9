@@ -84,8 +84,11 @@ public final class NovigenTrees {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int i = 0; i < attempts; i++) {
-            int tx = minX + 3 + rand.nextInt(10);
-            int tz = minZ + 3 + rand.nextInt(10);
+            // Dynamic Trees clip branches and leaves at the safe chunk bounds, leaving bare trunks with a lopsided
+            // canopy hanging off one side. Keep their trunks in the chunk centre so full canopies fit inside.
+            boolean dyn = NovigenDynamicTrees.isAvailable();
+            int tx = dyn ? minX + 5 + rand.nextInt(6) : minX + 3 + rand.nextInt(10);
+            int tz = dyn ? minZ + 5 + rand.nextInt(6) : minZ + 3 + rand.nextInt(10);
             int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx, tz);
             if (ty <= seaLevel + 1 || ty >= level.getMaxBuildHeight() - 28) {
                 continue;
