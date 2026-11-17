@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "novigen:block/bull_kelp"
+    "layer0": "novigen:item/bull_kelp"
   }
 }

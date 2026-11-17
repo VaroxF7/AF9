@@ -63,7 +63,7 @@ public final class NovigenWildPlants {
         return b.is(Blocks.GRASS_BLOCK) || b.is(Blocks.PODZOL) || b.is(Blocks.COARSE_DIRT) || b.is(Blocks.DIRT) || b.is(Blocks.ROOTED_DIRT);
     }
 
-    private static boolean suits(Plant plant, String path, float temp, float rain, BlockState ground, boolean waterEdge) {
+    private static boolean suits(Plant plant, String path, float temp, float rain, BlockState ground, boolean waterEdge, boolean forest) {
         if (has(path, "desert", "badlands", "mesa", "ocean", "beach", "peak", "cave", "mushroom", "volcan", "wasteland", "frozen", "ice")) return false;
         boolean wetland = has(path, "swamp", "marsh", "river", "bog", "fen", "mangrove", "wetland");
         switch (plant) {
@@ -74,24 +74,27 @@ public final class NovigenWildPlants {
             case PRIMROSE:
                 return (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)) && temp >= 0.0f && temp <= 0.8f && rain >= 0.35f;
             case PULSATILLA:
-                return grounded(ground) && temp >= -0.3f && temp <= 0.55f && rain >= 0.1f && rain <= 0.7f && !wetland;
+                return grounded(ground) && !wetland;
             case YARROW:
-                return grounded(ground) && temp >= 0.15f && temp <= 0.95f && rain >= 0.15f && rain <= 0.75f && !wetland;
+                return grounded(ground); // wherever grass grows
             case HEATHER:
                 return (grounded(ground) || ground.is(Blocks.PODZOL))
                         && (has(path, "hill", "moor", "heath", "shrub", "taiga", "windswept", "slope", "highland", "plateau", "barren")
                                 || (temp < 0.45f && rain < 0.6f))
                         && temp > -0.25f && temp < 0.85f;
             case WILD_LAVENDER:
-                return grounded(ground) && temp >= 0.6f && rain <= 0.6f && !wetland;
+                return grounded(ground) && !wetland;
             case SEDGE:
-                return (grounded(ground) || ground.is(Blocks.MUD)) && temp > -0.1f && (wetland || rain >= 0.65f || waterEdge);
+                return grounded(ground) || ground.is(Blocks.MUD);
             case FOXGLOVE:
-                return (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)) && temp >= 0.0f && temp <= 0.9f && rain >= 0.3f
-                        && has(path, "forest", "wood", "taiga", "grove", "pine", "spruce", "birch", "cherry", "blossom", "meadow");
+                // Every forest that is not cold: patches under the trees too
+                return (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)) && temp >= 0.1f && temp <= 0.95f && rain >= 0.3f
+                        && !has(path, "tundra", "glacier", "snow", "frozen", "ice", "peak")
+                        && (forest || has(path, "forest", "wood", "taiga", "grove", "pine", "spruce", "birch", "cherry", "blossom", "meadow"));
             case FIREWEED:
-                return (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)) && temp >= -0.3f && temp <= 0.5f && rain >= 0.25f
-                        && has(path, "taiga", "grove", "pine", "spruce", "forest", "meadow", "plains", "slope", "tundra");
+                return (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)) && temp >= 0.05f && temp <= 0.75f && rain >= 0.3f
+                        && !has(path, "tundra", "glacier", "snow", "frozen", "ice", "peak")
+                        && (forest || has(path, "taiga", "grove", "pine", "spruce", "forest", "wood", "meadow", "slope"));
             case CATTAIL:
                 return waterEdge && temp > -0.1f && (grounded(ground) || ground.is(Blocks.MUD) || ground.is(Blocks.CLAY)
                         || ground.is(Blocks.SAND) || ground.is(Blocks.GRAVEL));
@@ -107,18 +110,34 @@ public final class NovigenWildPlants {
         NoiseGenerator noise = biomes.getTerrainNoise();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
 
-        for (int i = 0; i < 36; i++) {
+        for (int i = 0; i < 48; i++) {
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
             Plant plant = PLANTS[rand.nextInt(PLANTS.length)];
             // each species has its own patch pattern
             float ox = 400.0f * (plant.ordinal() + 1);
             float field = noise.noise2(x / 48.0f + ox, z / 48.0f - ox) + noise.noise2(x / 14.0f - ox, z / 14.0f + ox) * 0.25f;
-            if (field < 0.18f) continue;
+            float need = (plant == Plant.FOXGLOVE || plant == Plant.FIREWEED) ? 0.05f // forest flowers form wide patches
+                    : (plant == Plant.WILD_LAVENDER || plant == Plant.YARROW || plant == Plant.SEDGE || plant == Plant.PULSATILLA) ? -0.05f // everywhere grass grows
+                    : 0.18f;
+            if (field < need) continue;
             if (rand.nextFloat() > Math.min(0.85f, (field - 0.1f) * 1.3f)) continue;
 
+            Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
+            boolean forest = NovigenTrees.biomeTreeDensity(biome) >= 0.35f;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= seaLevel) continue;
+            if ((plant == Plant.FOXGLOVE || plant == Plant.FIREWEED) && forest) {
+                // under the canopy: walk down through leaves and logs to the forest floor
+                int floorY = y;
+                for (int dy = 0; dy < 28; dy++) {
+                    p.set(x, y - 1 - dy, z);
+                    BlockState below = level.getBlockState(p);
+                    if (below.is(Blocks.GRASS_BLOCK) || below.is(Blocks.PODZOL)) { floorY = y - dy; break; }
+                    if (!(below.isAir() || below.is(net.minecraft.tags.BlockTags.LEAVES) || below.is(net.minecraft.tags.BlockTags.LOGS))) break;
+                }
+                y = floorY;
+            }
             p.set(x, y, z);
             if (!level.getBlockState(p).isAir()) continue;
             if (plant.tall && !level.getBlockState(p.above()).isAir()) continue;
@@ -133,10 +152,9 @@ public final class NovigenWildPlants {
             }
             if (plant == Plant.CATTAIL && !waterEdge) continue;
 
-            Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
             String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
             double[] climate = biomes.climateAt(x, z);
-            if (!suits(plant, path, (float) climate[0], (float) climate[1], ground, waterEdge)) continue;
+            if (!suits(plant, path, (float) climate[0], (float) climate[1], ground, waterEdge, forest)) continue;
 
             p.set(x, y, z);
             BlockState state = block(plant).defaultBlockState();
@@ -147,6 +165,58 @@ public final class NovigenWildPlants {
             } else {
                 level.setBlock(p, state, 2);
             }
+        }
+    }
+
+    /**
+     * Cattails in the shallows, like BOP's reeds: 1 to 2 blocks of water over sand, mud, clay, gravel or dirt, in rivers, ponds,
+     * marsh and lake shores (not in the sea, not in cold biomes), in patches. The lower half is waterlogged.
+     */
+    public static void populateShallows(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, int seaLevel, RandomSource rand) {
+        if (NovigenBlocks.state(NovigenBlocks.CATTAIL) == null) return; // registry not available (unit tests)
+        NoiseGenerator noise = biomes.getTerrainNoise();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 44; i++) {
+            int x = minX + rand.nextInt(16);
+            int z = minZ + rand.nextInt(16);
+            float field = noise.noise2(x / 36.0f + 1900.0f, z / 36.0f - 1900.0f) + noise.noise2(x / 12.0f + 3.0f, z / 12.0f - 8.0f) * 0.3f;
+            if (field < 0.0f) continue;
+            int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z); // first free block over the ground
+            int depth = seaLevel - floor + 1;
+            if (depth < 1 || depth > 2) continue;
+            p.set(x, floor, z);
+            BlockState lowerOld = level.getBlockState(p);
+            if (!lowerOld.is(Blocks.WATER)) continue;
+            BlockState bed = level.getBlockState(p.below());
+            if (!(bed.is(Blocks.SAND) || bed.is(Blocks.GRAVEL) || bed.is(Blocks.DIRT) || bed.is(Blocks.CLAY) || bed.is(Blocks.MUD)
+                    || bed.is(Blocks.GRASS_BLOCK) || bed.is(Blocks.COARSE_DIRT))) continue;
+            // must touch land within 3 blocks (a bank or an island), so cattails ring shores and do not float mid-sea
+            boolean bank = false;
+            for (int dx = -3; dx <= 3 && !bank; dx++) {
+                for (int dz = -3; dz <= 3 && !bank; dz++) {
+                    int h = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x + dx, z + dz);
+                    if (h > seaLevel + 1) bank = true;
+                }
+            }
+            if (!bank) continue;
+            Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
+            String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+            if (has(path, "ocean", "frozen", "ice", "snow", "glacier", "badlands", "mesa", "desert")) continue;
+            double[] climate = biomes.climateAt(x, z);
+            if (climate[0] < -0.05) continue;
+            boolean wet = has(path, "swamp", "marsh", "river", "bog", "fen", "mangrove", "wetland");
+            if (!wet && rand.nextInt(3) != 0) continue; // fewer on plain lakes and ponds
+            BlockPos upPos = p.above().immutable();
+            BlockState upOld = level.getBlockState(upPos);
+            boolean upWater = upOld.is(Blocks.WATER);
+            if (!upWater && !upOld.isAir()) continue;
+            BlockState cattail = NovigenBlocks.CATTAIL.get().defaultBlockState();
+            level.setBlock(p, cattail.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER)
+                    .setValue(novigen.block.CattailBlock.WATERLOGGED, true), 2);
+            level.setBlock(upPos, cattail.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER)
+                    .setValue(novigen.block.CattailBlock.WATERLOGGED, upWater), 2);
         }
     }
 }
