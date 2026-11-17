@@ -59,7 +59,7 @@ class StructureSiteTest {
         System.out.printf("STRUCTURE SITES dry land positions %d, village sites accepted %.1f%%, outpost sites accepted %.1f%%%n",
                 land, villageRate * 100, outpostRate * 100);
         assertTrue(land > 1000, "expected plenty of dry land, got " + land);
-        assertTrue(villageRate >= 0.40, "villages are accepted on only " + villageRate * 100 + "% of dry land");
+        assertTrue(villageRate >= 0.45, "villages are accepted on only " + villageRate * 100 + "% of dry land");
         assertTrue(outpostRate >= 0.25, "outposts are accepted on only " + outpostRate * 100 + "% of dry land");
     }
 }

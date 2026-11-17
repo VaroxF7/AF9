@@ -594,23 +594,28 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         ContinentalNoise continents = novigenBiomeSource.getContinents();
         int minH = Integer.MAX_VALUE;
         int maxH = Integer.MIN_VALUE;
+        int wet = 0;
 
-        // Sample a 3x3 grid covering a 48x48 area around the village origin
+        // Sample a 3x3 grid covering a 48x48 area around the village origin. The origin itself must be dry land; up to two
+        // of the other eight samples may be water (a river or a bay), because the village is levelled over them afterwards.
         for (int dx = -24; dx <= 24; dx += 24) {
             for (int dz = -24; dz <= 24; dz += 24) {
                 int sx = centerX + dx;
                 int sz = centerZ + dz;
+                boolean center = dx == 0 && dz == 0;
+                boolean nearCoast = false;
                 if (continents != null) {
                     float coastDist = continents.getValue(
                             sx + NovigenConfig.landmassOffsetX,
                             sz + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 8.0f) {
-                        return false;
-                    }
+                    nearCoast = coastDist < 8.0f;
                 }
                 int h = computeHeight(sx, sz, seaLevel);
-                if (h < seaLevel + 1) {
-                    return false;
+                if (nearCoast || h < seaLevel + 1) {
+                    if (center || ++wet > 2) {
+                        return false;
+                    }
+                    continue;
                 }
                 if (h < minH) minH = h;
                 if (h > maxH) maxH = h;
