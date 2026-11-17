@@ -333,6 +333,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
         NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);

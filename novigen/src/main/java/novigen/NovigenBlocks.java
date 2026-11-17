@@ -85,7 +85,7 @@ public final class NovigenBlocks {
     public static final RegistryObject<Block> SEDGE = BLOCKS.register("sedge", () -> new WildPlantBlock(BlockBehaviour.Properties.copy(Blocks.GRASS), 12.0D));
     public static final RegistryObject<Block> FOXGLOVE = BLOCKS.register("foxglove", () -> new TallWildPlantBlock(tallFlower(), false));
     public static final RegistryObject<Block> FIREWEED = BLOCKS.register("fireweed", () -> new TallWildPlantBlock(tallFlower(), false));
-    public static final RegistryObject<Block> CATTAIL = BLOCKS.register("cattail", () -> new TallWildPlantBlock(tallFlower(), true));
+    public static final RegistryObject<Block> CATTAIL = BLOCKS.register("cattail", () -> new novigen.block.CattailBlock(tallFlower()));
 
     // Items. Tall plants and kelp drop/pick their own item; the 2-block ones use the vanilla double-plant item.
     private static RegistryObject<Item> blockItem(String name, RegistryObject<Block> block) {
