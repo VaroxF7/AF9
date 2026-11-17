@@ -29,7 +29,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -98,6 +100,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
         if (NovigenConfig.generateCaves) {
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
+            drainInlandCaves(chunk, carving, seed);
 
             // Prevent vanilla carvers from punching air holes through ocean water or the ocean floor
             ChunkPos chunkPos = chunk.getPos();
@@ -123,6 +126,56 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * The vanilla carvers ask the vanilla noise router's aquifer what fills a cave, and that router knows nothing about
+     * Novigen's terrain: it answers "sea-level water" for almost every cave below y=63, even far inland. So after the
+     * vanilla carvers, every water block they carved under land (terrain above sea level) turns back into cave air,
+     * except in about one 32x16x32 cell in eight, which stays flooded as a local underground lake. Water that other
+     * code placed (mountain river channels, ocean floors) is not in the carving mask and stays.
+     */
+    private void drainInlandCaves(ChunkAccess chunk, GenerationStep.Carving carving, long seed) {
+        if (!(chunk instanceof ProtoChunk proto)) {
+            return;
+        }
+        CarvingMask mask = proto.getCarvingMask(carving);
+        if (mask == null) {
+            return;
+        }
+        ChunkPos chunkPos = chunk.getPos();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int minY = getMinY();
+        int seaLevel = getSeaLevel();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int wx = minX + lx;
+                int wz = minZ + lz;
+                int surfaceY = computeHeight(wx, wz, seaLevel);
+                if (surfaceY <= seaLevel + 1) {
+                    continue; // oceans, beaches and river beds keep their water
+                }
+                int top = Math.min(surfaceY, getMinY() + getGenDepth() - 1);
+                for (int y = minY; y <= top; y++) {
+                    if (!mask.get(lx, y, lz)) {
+                        continue;
+                    }
+                    pos.set(lx, y, lz);
+                    if (!chunk.getBlockState(pos).is(Blocks.WATER)) {
+                        continue;
+                    }
+                    long h = seed ^ ((long) (wx >> 5) * 341873128712L) ^ ((long) (wz >> 5) * 132897987541L) ^ ((long) (y >> 4) * 42317861L);
+                    h *= 0x9E3779B97F4A7C15L;
+                    h ^= h >>> 29;
+                    if (Math.floorMod(h, 8L) == 0L) {
+                        continue; // local underground lake
+                    }
+                    chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
                 }
             }
         }
