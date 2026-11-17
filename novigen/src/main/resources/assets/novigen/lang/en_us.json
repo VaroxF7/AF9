@@ -1,4 +1,6 @@
 {
   "generator.novigen.continents": "Novigen Smooth (GT:NH 2.9)",
-  "generator.novigen.realistic": "Novigen Realistic RC1"
+  "generator.novigen.realistic": "Novigen Realistic RC1",
+  "block.novigen.sand_layer": "Sand Layer",
+  "block.novigen.red_sand_layer": "Red Sand Layer"
 }

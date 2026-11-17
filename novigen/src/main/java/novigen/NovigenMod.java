@@ -68,6 +68,9 @@ public class NovigenMod {
         modBus.addListener(this::onConfigLoad);
         modBus.addListener(this::onConfigReload);
 
+        NovigenBlocks.BLOCKS.register(modBus);
+        NovigenBlocks.ITEMS.register(modBus);
+        modBus.addListener(this::onCreativeTab);
         BIOME_SOURCES.register(modBus);
         CHUNK_GENERATORS.register(modBus);
         LEGACY_BIOME_SOURCES.register(modBus);
@@ -81,6 +84,13 @@ public class NovigenMod {
 
         MinecraftForge.EVENT_BUS.addListener(this::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
+    }
+
+    private void onCreativeTab(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(NovigenBlocks.SAND_LAYER_ITEM);
+            event.accept(NovigenBlocks.RED_SAND_LAYER_ITEM);
+        }
     }
 
     private void onConfigLoad(ModConfigEvent.Loading event) {

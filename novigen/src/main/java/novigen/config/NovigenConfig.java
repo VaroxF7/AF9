@@ -38,14 +38,14 @@ public final class NovigenConfig {
     public static boolean enableTerralithIntegration = true;
 
     // --- Continental Novigen ---
-    public static float minimumContinentWidth = 2700f;
-    public static float maximumContinentWidth = 2700f;
-    public static float averageOceanWidth = 100f;
-    public static float minimumOceanWidth = 50f;
-    public static float maximumOceanFraction = 0.4f;
-    public static float minimumIslandWidth = 300f;
-    public static float maximumIslandWidth = 600f;
-    public static float islandPlacementChance = 0.30f;
+    public static float minimumContinentWidth = 2000f;
+    public static float maximumContinentWidth = 3200f;
+    public static float averageOceanWidth = 900f;
+    public static float minimumOceanWidth = 600f;
+    public static float maximumOceanFraction = 0.55f;
+    public static float minimumIslandWidth = 150f;
+    public static float maximumIslandWidth = 1000f;
+    public static float islandPlacementChance = 1.0f;
     public static float largeIslandVolcanoChance = 0.15f;
     public static float averageLandmarksPerTypeAndContinent = 0.25f;
     public static float biomeSizeMultiplier = 4.0f;
@@ -152,21 +152,21 @@ public final class NovigenConfig {
 
         b.comment("Continent, ocean and island geometry used by the Novigen Smooth world type.").push("continental_novigen");
         CFG_MIN_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumContinentWidth", 2700.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("minimumContinentWidth", 2000.0, 1.0, 100000.0);
         CFG_MAX_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("maximumContinentWidth", 2700.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("maximumContinentWidth", 3200.0, 1.0, 100000.0);
         CFG_AVG_OCEAN_WIDTH = b.comment("Average ocean band width in blocks; continent plus ocean width sets the Voronoi radius. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("averageOceanWidth", 100.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("averageOceanWidth", 900.0, 1.0, 100000.0);
         CFG_MIN_OCEAN_WIDTH = b.comment("Minimum total water gap in blocks between two maximum-sized continents. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumOceanWidth", 50.0, 0.0, 100000.0);
+                .worldRestart().defineInRange("minimumOceanWidth", 600.0, 0.0, 100000.0);
         CFG_MAX_OCEAN_FRAC = b.comment("Approximate upper limit on the fraction of the world covered by ocean. 1.0 disables the limit. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("maximumOceanFraction", 0.4, 0.0, 1.0);
+                .worldRestart().defineInRange("maximumOceanFraction", 0.55, 0.0, 1.0);
         CFG_MIN_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumIslandWidth", 300.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("minimumIslandWidth", 150.0, 1.0, 100000.0);
         CFG_MAX_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("maximumIslandWidth", 600.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("maximumIslandWidth", 1000.0, 1.0, 100000.0);
         CFG_ISLAND_CHANCE = b.comment("Chance to retain an island after valid island seeds have been identified. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("islandPlacementChance", 0.30, 0.0, 1.0);
+                .worldRestart().defineInRange("islandPlacementChance", 1.0, 0.0, 1.0);
         CFG_ISLAND_VOLCANO_CHANCE = b.comment("Chance for a large island to contain a volcano. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("largeIslandVolcanoChance", 0.15, 0.0, 1.0);
         CFG_AVG_LANDMARKS = b.comment("Approximate average number of each enabled landmark type per continent. " + WORLDGEN_WARNING)
@@ -282,35 +282,35 @@ public final class NovigenConfig {
         // Continental
         addFloat("minimumContinentWidth", "Minimum Continent Width",
                 "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 2700f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 2000f, 1f, 100000f, true,
                 () -> minimumContinentWidth, v -> minimumContinentWidth = v);
         addFloat("maximumContinentWidth", "Maximum Continent Width",
                 "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 2700f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 3200f, 1f, 100000f, true,
                 () -> maximumContinentWidth, v -> maximumContinentWidth = v);
         addFloat("averageOceanWidth", "Average Ocean Width",
                 "Average ocean band width in blocks; continent + ocean width sets the Voronoi radius.",
-                NovigenCategory.CONTINENTAL, 100f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 900f, 1f, 100000f, true,
                 () -> averageOceanWidth, v -> averageOceanWidth = v);
         addFloat("minimumOceanWidth", "Minimum Ocean Width",
                 "Minimum total water gap in blocks between two maximum-sized continents.",
-                NovigenCategory.CONTINENTAL, 50f, 0f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 600f, 0f, 100000f, true,
                 () -> minimumOceanWidth, v -> minimumOceanWidth = v);
         addFloat("maximumOceanFraction", "Maximum Ocean Fraction",
                 "Approximate upper limit on world fraction covered by ocean (1.0 disables limit).",
-                NovigenCategory.CONTINENTAL, 0.4f, 0f, 1f, true,
+                NovigenCategory.CONTINENTAL, 0.55f, 0f, 1f, true,
                 () -> maximumOceanFraction, v -> maximumOceanFraction = v);
         addFloat("minimumIslandWidth", "Minimum Island Width",
                 "Distance in blocks from an island seed to its coast.",
-                NovigenCategory.CONTINENTAL, 300f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 150f, 1f, 100000f, true,
                 () -> minimumIslandWidth, v -> minimumIslandWidth = v);
         addFloat("maximumIslandWidth", "Maximum Island Width",
                 "Distance in blocks from an island seed to its coast.",
-                NovigenCategory.CONTINENTAL, 600f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 1000f, 1f, 100000f, true,
                 () -> maximumIslandWidth, v -> maximumIslandWidth = v);
         addFloat("islandPlacementChance", "Island Placement Chance",
                 "Chance to retain an island after valid island seeds have been identified.",
-                NovigenCategory.CONTINENTAL, 0.30f, 0f, 1f, true,
+                NovigenCategory.CONTINENTAL, 1.0f, 0f, 1f, true,
                 () -> islandPlacementChance, v -> islandPlacementChance = v);
         addFloat("largeIslandVolcanoChance", "Large Island Volcano Chance",
                 "Chance for a large island to contain a volcano.",

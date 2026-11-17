@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "novigen:sand_layer"
+    },
+    {
+      "item": "novigen:sand_layer"
+    },
+    {
+      "item": "novigen:sand_layer"
+    },
+    {
+      "item": "novigen:sand_layer"
+    },
+    {
+      "item": "novigen:sand_layer"
+    },
+    {
+      "item": "novigen:sand_layer"
+    },
+    {
+      "item": "novigen:sand_layer"
+    },
+    {
+      "item": "novigen:sand_layer"
+    }
+  ],
+  "result": {
+    "item": "minecraft:sand"
+  }
+}

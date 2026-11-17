@@ -335,6 +335,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
         }
 
+        // Geysers and hot springs on volcanic ground
+        NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
         // Cobblestone boulders (GT:NH 2.9 SettingsConfig.enableCobblestoneBoulders)
         if (NovigenConfig.enableCobblestoneBoulders && rand.nextInt(14) == 0) {
             int bx = minX + 4 + rand.nextInt(8);

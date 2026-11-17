@@ -796,6 +796,11 @@ public class NovigenBiomeSource extends BiomeSource {
         // Mountain ridges from NovigenMountains
         float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ);
         if (ridge > 0.30f && detail > 0.15) {
+            // Volcanic mountains in desert climates (same temperature/rain band as the arid biomes)
+            if (temp >= 0.38 && rain < -0.05) {
+                if (useBop && bopVolcano.isPresent()) return bopVolcano.get();
+                if (useTerra && !terraVolcanic.isEmpty()) return pickByClimate(terraVolcanic, temp, rain, subDetail);
+            }
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22) {
                 return pickByClimate(mountainPool, temp, rain, subDetail);

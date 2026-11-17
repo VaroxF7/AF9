@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "novigen:red_sand_layer"
+    },
+    {
+      "item": "novigen:red_sand_layer"
+    },
+    {
+      "item": "novigen:red_sand_layer"
+    },
+    {
+      "item": "novigen:red_sand_layer"
+    },
+    {
+      "item": "novigen:red_sand_layer"
+    },
+    {
+      "item": "novigen:red_sand_layer"
+    },
+    {
+      "item": "novigen:red_sand_layer"
+    },
+    {
+      "item": "novigen:red_sand_layer"
+    }
+  ],
+  "result": {
+    "item": "minecraft:red_sand"
+  }
+}

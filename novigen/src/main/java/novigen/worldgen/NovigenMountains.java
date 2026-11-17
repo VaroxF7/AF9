@@ -46,10 +46,11 @@ public final class NovigenMountains {
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
         float wx1 = wx + n.noise2(wx * 0.00095f + 311.0f, wz * 0.00095f - 197.0f) * 180.0f;
         float wz1 = wz + n.noise2(wx * 0.00095f - 523.0f, wz * 0.00095f + 743.0f) * 180.0f;
-        float primary = ridged(n, wx1 / 620.0f, wz1 / 620.0f);
-        float secondary = ridged(n, wx1 / 310.0f + 41.0f, wz1 / 310.0f - 83.0f);
-        float combined = primary * 0.78f + secondary * 0.22f;
-        return smooth(0.60f, 0.92f, combined);
+        // Wide ranges: long ridgelines (stretched along a meandering axis) with broad shoulders, not isolated lumps
+        float primary = ridged(n, wx1 / 900.0f, wz1 / 700.0f);
+        float secondary = ridged(n, wx1 / 380.0f + 41.0f, wz1 / 330.0f - 83.0f);
+        float combined = primary * 0.80f + secondary * 0.20f;
+        return smooth(0.56f, 0.88f, combined);
     }
 
     /**
@@ -74,6 +75,50 @@ public final class NovigenMountains {
             return Archetype.PYRAMIDAL_ARETES;
         }
         return rain < 0.0 ? Archetype.ESCARPMENT_MESA : Archetype.GLACIAL_SPIRES;
+    }
+
+
+    /**
+     * Erosion-style relief in 0..1: ridged multifractal where each octave is damped by the slope accumulated from the
+     * coarser octaves (the trick behind "erosion noise"), so steep flanks stay smooth and clean while ridgelines
+     * and spurs get the fine jagged detail. Gives long branching ridges and drainage-like valleys, not blobs.
+     * Pure function of (noise, x, z) so SeedGen and the real chunks agree.
+     */
+    static float erodedRelief(NoiseGenerator n, float x, float z) {
+        float sum = 0.0f;
+        float norm = 0.0f;
+        float amp = 0.5f;
+        float freq = 1.0f / 330.0f;
+        float gxAcc = 0.0f;
+        float gzAcc = 0.0f;
+        float ox = 0.0f;
+        float oz = 0.0f;
+        for (int o = 0; o < 6; o++) {
+            float px = x * freq + ox;
+            float pz = z * freq + oz;
+            float v = ridged(n, px, pz);
+            float e = 0.07f;
+            float gx = (ridged(n, px + e, pz) - ridged(n, px - e, pz)) / (2.0f * e);
+            float gz = (ridged(n, px, pz + e) - ridged(n, px, pz - e)) / (2.0f * e);
+            gxAcc += gx * amp;
+            gzAcc += gz * amp;
+            float damp = 1.0f / (1.0f + 1.6f * (gxAcc * gxAcc + gzAcc * gzAcc));
+            sum += amp * v * v * damp;
+            norm += amp;
+            freq *= 2.07f;
+            amp *= 0.52f;
+            ox += 17.3f;
+            oz -= 11.9f;
+        }
+        return clamp01(sum / norm * 1.55f);
+    }
+
+    /** 0..1: narrow V-shaped gorge creases cut down through the range, the way streams cut their valleys. */
+    static float gorgeCrease(NoiseGenerator n, float x, float z) {
+        float wx = x + n.noise2(x / 210.0f + 5.0f, z / 210.0f - 9.0f) * 70.0f;
+        float wz = z + n.noise2(x / 210.0f - 31.0f, z / 210.0f + 17.0f) * 70.0f;
+        float a = Math.abs(n.noise2(wx / 150.0f + 77.0f, wz / 150.0f - 41.0f));
+        return 1.0f - smooth(0.0f, 0.11f, a);
     }
 
     /**
@@ -152,13 +197,25 @@ public final class NovigenMountains {
         float tempBlend = lerp(alpineShape, hornShape, smooth(0.20f, 0.60f, style));
         tempBlend = lerp(tempBlend, faultShape, smooth(0.65f, 0.92f, style));
         float coldBlend = lerp(hornShape, spireShape, 0.65f + 0.35f * style);
-        float aridBlend = lerp(mesaShape, faultShape, smooth(0.45f, 0.85f, style));
+        // Hot desert ranges are volcanic: broad cone massifs with a collapsed crater rim near the summit
+        float cone = (float) Math.pow(clamp01(r1 * 0.62f + r2 * 0.38f), 1.7);
+        float rim = 0.74f;
+        float volcanicShape = cone > rim ? Math.max(0.30f, rim - (cone - rim) * 1.5f) : cone;
+        float aridBlend = lerp(volcanicShape, lerp(mesaShape, faultShape, smooth(0.45f, 0.85f, style)), 0.25f);
 
         float shape = lerp(tempBlend, coldBlend, coldBias);
         shape = lerp(shape, aridBlend, aridBias);
 
+        // Northern alpine character (Conquest-style): erosion-damped ridge networks with V gorges cut into them.
+        // Replaces most of the archetype blob shape; the archetypes keep a share so spires/mesas still show up.
+        float eroded = erodedRelief(n, fx, fz);
+        eroded = (float) Math.pow(eroded, 1.25) * 1.15f;
+        float crease = gorgeCrease(n, fx, fz) * smooth(0.12f, 0.55f, mountains);
+        float northern = clamp01(eroded) - crease * (0.10f + 0.34f * (1.0f - eroded));
+        shape = lerp(shape, Math.max(0.0f, northern), 0.78f * (1.0f - aridBias));
+
         // Tall, monumental mountain relief (65..145 blocks above foothills)
-        float rangeHeight = 68.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 76.0f;
+        float rangeHeight = 96.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 84.0f;
         float m = (float) Math.pow(mountains, 1.18);
         return m * (0.20f + 0.80f * shape) * rangeHeight * (1.0f - 0.78f * flat);
     }

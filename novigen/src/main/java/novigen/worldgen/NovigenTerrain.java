@@ -232,6 +232,18 @@ public final class NovigenTerrain {
             landHeight += NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
         }
 
+        // Terraced rocky hillsides and cliff ledges (Conquest-style): on mountain flanks the height is pulled toward
+        // 5..8 block shelves, so slopes read as stepped rock walls with grassy ledges instead of one smooth ramp.
+        if (mountains > 0.05f) {
+            float rel = landHeight - seaLevel;
+            float stepH = 5.0f + 3.0f * (noise.noise2(wx / 260.0f + 61.0f, wz / 260.0f - 17.0f) * 0.5f + 0.5f);
+            float q = rel / stepH;
+            float fl = (float) Math.floor(q);
+            float shelf = (fl + smooth(0.55f, 0.95f, q - fl)) * stepH;
+            float mid = smooth(14.0f, 30.0f, rel) * (1.0f - smooth(110.0f, 150.0f, rel));
+            landHeight = lerp(landHeight, seaLevel + shelf, 0.55f * mid * smooth(0.05f, 0.45f, mountains));
+        }
+
         // Canyon regions replace the rolling land, blended at their edges
         float canyon = canyonMask(noise, wx, wz);
         if (canyon > 0.0f) {
@@ -247,6 +259,8 @@ public final class NovigenTerrain {
         float rr = Math.min(1.0f, riverD / Math.max(1.0f, channelWidth));
         float riverBed = seaLevel - 0.3f - 2.2f * (1.0f - rr * rr);
         float bank = riverD < channelWidth + 36.0f ? 1.0f : 0.0f;
+
+        landHeight = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);
 
         if (continents != null) {
             int lx = wx + NovigenConfig.landmassOffsetX;
@@ -304,6 +318,31 @@ public final class NovigenTerrain {
         }
 
         return Math.round(landHeight);
+    }
+
+
+    /**
+     * Broad, flat glacial valley floor along rivers (Conquest-style): the land beside a river is planed down to a
+     * floodplain 40..150 blocks wide, with wetland pools and reed-friendly shallows, and rises in steep walls to the
+     * surrounding hills. Never raises ground, so it only ever cuts.
+     */
+    private static float glacialValleyFloor(NoiseGenerator n, int wx, int wz, float landHeight, float riverD,
+            float channelWidth, int seaLevel) {
+        float floorW = 36.0f + 110.0f * smooth(-0.2f, 0.6f, n.noise2(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
+        float edge = channelWidth + floorW;
+        if (riverD >= edge + 70.0f) {
+            return landHeight;
+        }
+        float floor = seaLevel + 1.6f + n.noise2(wx / 40.0f + 7.0f, wz / 40.0f - 3.0f) * 0.7f
+                + (riverD / edge) * 2.2f;
+        // wetland pools and oxbow-like backwater scoops on the floodplain
+        float wet = smooth(0.35f, 0.62f, n.noise2(wx / 36.0f - 91.0f, wz / 36.0f + 57.0f) * 0.5f + 0.5f)
+                * (1.0f - smooth(0.55f * edge, 0.95f * edge, riverD)) * smooth(channelWidth, channelWidth + 10.0f, riverD);
+        floor = lerp(floor, seaLevel - 1.4f, wet);
+        // steep wall: 0 on the floor, 1 on the surrounding land, over ~70 blocks (steeper where the land is high)
+        float t = smooth(edge, edge + 70.0f, riverD);
+        float cut = lerp(floor, landHeight, t);
+        return Math.min(landHeight, cut);
     }
 
     private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
