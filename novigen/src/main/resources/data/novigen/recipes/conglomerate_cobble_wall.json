@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:conglomerate_cobble"
+    }
+  },
+  "result": {
+    "item": "novigen:conglomerate_cobble_wall",
+    "count": 6
+  }
+}

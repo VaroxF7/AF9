@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:marble_bricks"
+    }
+  },
+  "result": {
+    "item": "novigen:marble_bricks_stairs",
+    "count": 4
+  }
+}

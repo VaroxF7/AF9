@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "novigen:block/chert_cobble",
+    "top": "novigen:block/chert_cobble",
+    "side": "novigen:block/chert_cobble"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "novigen:block/cattail_bottom"
+    },
+    "half=upper": {
+      "model": "novigen:block/cattail_top"
+    }
+  }
+}

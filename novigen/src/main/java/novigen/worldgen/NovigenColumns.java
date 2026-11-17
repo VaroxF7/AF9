@@ -104,6 +104,8 @@ public final class NovigenColumns {
         int hU = (wz & 15) < 15 ? topY(clampSurface(rawHeight(biomes, wx, wz + 1, seaLevel), minY, maxY), seaLevel) - 1 : rawHeight(biomes, wx, wz + 1, seaLevel);
         int maxDiff = maxDiff(selfH, hL, hR, hD, hU);
         paintSurface(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, topY, maxDiff, seaLevel, minY);
+        // TFC-style rock layers on the stone the surface rules left (the real chunks do the same after their ores)
+        NovigenRockLayers.applyColumn(col, biomes.getTerrainNoise(), wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
     }

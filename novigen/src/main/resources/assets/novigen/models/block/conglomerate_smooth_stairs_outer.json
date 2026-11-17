@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "novigen:block/conglomerate_smooth",
+    "top": "novigen:block/conglomerate_smooth",
+    "side": "novigen:block/conglomerate_smooth"
+  }
+}

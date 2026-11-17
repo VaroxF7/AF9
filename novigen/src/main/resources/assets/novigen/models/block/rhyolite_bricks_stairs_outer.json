@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "novigen:block/rhyolite_bricks",
+    "top": "novigen:block/rhyolite_bricks",
+    "side": "novigen:block/rhyolite_bricks"
+  }
+}

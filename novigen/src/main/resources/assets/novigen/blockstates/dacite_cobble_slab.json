@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/dacite_cobble_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/dacite_cobble_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/dacite_cobble"
+    }
+  }
+}

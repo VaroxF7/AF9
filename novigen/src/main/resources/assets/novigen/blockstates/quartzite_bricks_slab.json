@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/quartzite_bricks_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/quartzite_bricks_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/quartzite_bricks"
+    }
+  }
+}

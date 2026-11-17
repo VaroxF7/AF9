@@ -38,6 +38,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -50,6 +51,7 @@ import novigen.util.NoiseGenerator;
  * mountain, river, and volcano terrain heightfield and surface generation.
  */
 public class NovigenChunkGenerator extends ChunkGenerator {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public static final Codec<NovigenChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             NovigenBiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.novigenBiomeSource),
@@ -320,11 +322,17 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Reeds, seagrass and lily pads along rivers
         NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
+        // Underwater plants: sea lettuce, eelgrass, bull and golden kelp
+        NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
         // Fallen logs on forest floors (after RTG's DecoFallenTree)
         NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
         // Noise-patch flower fields (after RTG's DecoFlowersRTG)
         NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
+        // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
+        NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
@@ -333,6 +341,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (NovigenConfig.enableMountainLife) {
             NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
         }
+
+        // TFC-style rock provinces and strata, after every ore vein is in place
+        NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
         // Geysers and hot springs on volcanic ground
         NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
@@ -474,18 +485,29 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             if (isVillage) {
                 if (!NovigenConfig.generateVillages || !isFlatDryGroundForVillage(centerX, centerZ, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    logRejected(id, chunkPos, "village site (water, coast or steep ground)");
+                } else {
+                    levelVillage(start);
                 }
             } else if (isOutpost) {
                 if (!isSuitableGroundForOutpost(centerX, centerZ, seaLevel)
                         || !StructureTerrainBlender.areOutpostPiecesGrounded(
                                 start, (x, z) -> computeHeight(x, z, seaLevel), seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    logRejected(id, chunkPos, "outpost site (water, coast or steep ground)");
                 }
             } else if (isMansion) {
                 if (!isSuitableGroundForMansion(start, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    logRejected(id, chunkPos, "mansion site (water, coast or steep ground)");
                 }
             }
+        }
+    }
+
+    private static void logRejected(ResourceLocation id, ChunkPos chunkPos, String reason) {
+        if (NovigenConfig.enableWorldgenDiagnostics) {
+            LOGGER.info("Novigen: dropped {} start at chunk {}: {}", id, chunkPos, reason);
         }
     }
 
@@ -503,7 +525,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         return StructureTerrainBlender.blendColumn(wx, wz, baseH, minY, maxY, structureRegions).surfaceY();
     }
 
-    private boolean isSuitableGroundForMansion(StructureStart start, int seaLevel) {
+    boolean isSuitableGroundForMansion(StructureStart start, int seaLevel) {
         BoundingBox box = start.getBoundingBox();
         int minX = box.minX() - 8;
         int maxX = box.maxX() + 8;
@@ -517,7 +539,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     float coastDist = continents.getValue(
                             x + NovigenConfig.landmassOffsetX,
                             z + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 32.0f) {
+                    if (coastDist < 16.0f) {
                         return false;
                     }
                 }
@@ -527,10 +549,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         return StructureTerrainBlender.isFootprintFlatDryGround(
                 minX, maxX, minZ, maxZ,
                 (x, z) -> computeHeight(x, z, seaLevel),
-                seaLevel, 8, 12);
+                seaLevel, 8, 18);
     }
 
-    private boolean isSuitableGroundForOutpost(int centerX, int centerZ, int seaLevel) {
+    boolean isSuitableGroundForOutpost(int centerX, int centerZ, int seaLevel) {
         ContinentalNoise continents = novigenBiomeSource.getContinents();
         int coreMinH = Integer.MAX_VALUE;
         int coreMaxH = Integer.MIN_VALUE;
@@ -546,7 +568,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     float coastDist = continents.getValue(
                             sx + NovigenConfig.landmassOffsetX,
                             sz + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 24.0f) {
+                    if (coastDist < 16.0f) {
                         return false;
                     }
                 }
@@ -556,13 +578,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
                 if (h < fullMinH) fullMinH = h;
                 if (h > fullMaxH) fullMaxH = h;
-                if (fullMaxH - fullMinH > 16) {
+                if (fullMaxH - fullMinH > 22) {
                     return false;
                 }
                 if (Math.abs(dx) <= 10 && Math.abs(dz) <= 10) {
                     if (h < coreMinH) coreMinH = h;
                     if (h > coreMaxH) coreMaxH = h;
-                    if (coreMaxH - coreMinH > 9) {
+                    if (coreMaxH - coreMinH > 12) {
                         return false;
                     }
                 }
@@ -571,30 +593,38 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         return true;
     }
 
-    /** Most height difference (blocks) allowed across the 96x96 area around a village origin; Novigen's rolling terrain rarely stays within 6. */
-    private static final int VILLAGE_MAX_RELIEF = 14;
+    /**
+     * Most height difference (blocks) allowed across the 48x48 area around a village origin. The village is levelled
+     * afterwards ({@link #levelVillage}), so this only keeps it off cliffs and steep mountain sides.
+     */
+    private static final int VILLAGE_MAX_RELIEF = 20;
 
-    private boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
+    boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
         ContinentalNoise continents = novigenBiomeSource.getContinents();
         int minH = Integer.MAX_VALUE;
         int maxH = Integer.MIN_VALUE;
+        int wet = 0;
 
-        // Sample a 5x5 grid covering a 96x96 area around the village origin
-        for (int dx = -48; dx <= 48; dx += 24) {
-            for (int dz = -48; dz <= 48; dz += 24) {
+        // Sample a 3x3 grid covering a 48x48 area around the village origin. The origin itself must be dry land; up to two
+        // of the other eight samples may be water (a river or a bay), because the village is levelled over them afterwards.
+        for (int dx = -24; dx <= 24; dx += 24) {
+            for (int dz = -24; dz <= 24; dz += 24) {
                 int sx = centerX + dx;
                 int sz = centerZ + dz;
+                boolean center = dx == 0 && dz == 0;
+                boolean nearCoast = false;
                 if (continents != null) {
                     float coastDist = continents.getValue(
                             sx + NovigenConfig.landmassOffsetX,
                             sz + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 32.0f) {
-                        return false;
-                    }
+                    nearCoast = coastDist < 8.0f;
                 }
                 int h = computeHeight(sx, sz, seaLevel);
-                if (h < seaLevel + 2) {
-                    return false;
+                if (nearCoast || h < seaLevel + 1) {
+                    if (center || ++wet > 2) {
+                        return false;
+                    }
+                    continue;
                 }
                 if (h < minH) minH = h;
                 if (h > maxH) maxH = h;
@@ -604,6 +634,23 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             }
         }
         return true;
+    }
+
+    /**
+     * Puts every piece of a village on one ground level (the median of the pieces' levels), so houses and streets
+     * sit side by side on flat ground. The terrain under and between the pieces is levelled to the same height in
+     * {@link StructureTerrainBlender} (it flattens every column near a village piece to that level), so nothing floats
+     * and nothing is buried. Run once, when the village start is created.
+     */
+    private static void levelVillage(StructureStart start) {
+        List<StructurePiece> pieces = start.getPieces();
+        int ground = StructureTerrainBlender.villageGroundLevel(pieces);
+        for (StructurePiece piece : pieces) {
+            int dy = ground - StructureTerrainBlender.pieceGroundLevel(piece);
+            if (dy != 0) {
+                piece.move(0, dy, 0);
+            }
+        }
     }
 
     @Override

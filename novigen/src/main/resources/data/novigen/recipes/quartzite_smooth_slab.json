@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:quartzite_smooth"
+    }
+  },
+  "result": {
+    "item": "novigen:quartzite_smooth_slab",
+    "count": 6
+  }
+}

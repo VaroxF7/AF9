@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "novigen:block/fireweed_bottom"
+    },
+    "half=upper": {
+      "model": "novigen:block/fireweed_top"
+    }
+  }
+}

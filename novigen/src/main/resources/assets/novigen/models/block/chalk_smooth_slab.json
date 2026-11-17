@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "novigen:block/chalk_smooth",
+    "top": "novigen:block/chalk_smooth",
+    "side": "novigen:block/chalk_smooth"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "novigen:block/quartzite_bricks",
+    "top": "novigen:block/quartzite_bricks",
+    "side": "novigen:block/quartzite_bricks"
+  }
+}

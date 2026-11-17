@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:basalt_cobble"
+    }
+  },
+  "result": {
+    "item": "novigen:basalt_cobble_stairs",
+    "count": 4
+  }
+}

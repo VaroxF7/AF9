@@ -46,3 +46,11 @@ description='''${mod_description}'''
     versionRange="[3.0.0,)"
     ordering="AFTER"
     side="BOTH"
+
+# Environmental (Abnormals) biomes are placed by Novigen when the mod is installed; nothing of it is bundled here.
+[[dependencies.${mod_id}]]
+    modId="environmental"
+    mandatory=false
+    versionRange="[4.0.0,)"
+    ordering="AFTER"
+    side="BOTH"

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "novigen:block/schist_cobble",
+    "top": "novigen:block/schist_cobble",
+    "side": "novigen:block/schist_cobble"
+  }
+}
