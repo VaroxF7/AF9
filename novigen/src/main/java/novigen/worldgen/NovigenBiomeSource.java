@@ -592,6 +592,13 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private static final int CAVE_SEA_LEVEL = 63;
+    /**
+     * Perlin noise only reaches about +-0.68, so the old 0.48 cut-off made lush and dripstone caves about 0.2% of the
+     * underground each and deep dark about 0.1%: effectively never found. 0.22 gives about 12% each, 0.3 gives about
+     * 5% deep dark below y=-50.
+     */
+    private static final float CAVE_BIOME_THRESHOLD = 0.22f;
+    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.3f;
     private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private int surfaceAt(int blockX, int blockZ) {
@@ -617,7 +624,7 @@ public class NovigenBiomeSource extends BiomeSource {
         float n = climateNoise.noise3(blockX / 110.0f + 71.0f, blockY / 52.0f, blockZ / 110.0f - 33.0f);
         if (blockY < -50) {
             float d = climateNoise.noise3(blockX / 90.0f - 400.0f, blockY / 30.0f, blockZ / 90.0f + 150.0f);
-            if (d > 0.5f) return deepDark;
+            if (d > CAVE_DEEP_DARK_THRESHOLD) return deepDark;
         }
         if (NovigenConfig.enableTerralithIntegration && !terraCaves.isEmpty()) {
             float m = climateNoise.noise3(blockX / 120.0f + 900.0f, blockY / 60.0f, blockZ / 120.0f - 600.0f);
@@ -625,8 +632,8 @@ public class NovigenBiomeSource extends BiomeSource {
                 return pickFrom(terraCaves, clamp01((climateNoise.noise3(blockX / 200.0f, 0.5f, blockZ / 200.0f) + 1.0) * 0.5));
             }
         }
-        if (n > 0.48f) return lushCaves;
-        if (n < -0.48f) return dripstoneCaves;
+        if (n > CAVE_BIOME_THRESHOLD) return lushCaves;
+        if (n < -CAVE_BIOME_THRESHOLD) return dripstoneCaves;
         return null;
     }
 
