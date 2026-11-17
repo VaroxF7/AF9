@@ -24,6 +24,11 @@ public class SandLayerBlock extends SnowLayerBlock {
     }
 
     @Override
+    public boolean isRandomlyTicking(BlockState state) {
+        return false; // never ticks, so nothing can melt it
+    }
+
+    @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         // sand does not melt
     }

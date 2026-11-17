@@ -237,6 +237,43 @@ public final class NovigenTerrain {
     }
 
     /** Computes the terrain surface height of a column. */
+    /** Mountain relief at one column, including the range mask and the coast fade (0 outside the ranges). */
+    private static float mountainReliefAt(NoiseGenerator noise, ContinentalNoise continents, int x, int z, float flat, double temp, double rain) {
+        float m = mountainMask(noise, x, z);
+        if (m <= 0.0f) return 0.0f;
+        if (continents != null) {
+            m *= coastFade(effectiveCoast(noise, continents.getValue(x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z));
+        }
+        return m > 0.0f ? NovigenMountains.mountainElevation(noise, x, z, m, flat, temp, rain) : 0.0f;
+    }
+
+    /** Probe distances and the steepest allowed mountain slope (blocks of rise per block) at each of them. */
+    private static final int[] PROBE_DIST = {4, 10, 24, 56};
+    private static final float[] PROBE_SLOPE = {1.0f, 0.85f, 0.75f, 0.65f};
+    private static final int[][] PROBE = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+
+    /**
+     * Mountain relief with a hard slope limit: the relief at a column can never exceed the relief at any probed neighbour
+     * plus slope times distance (a Lipschitz envelope, taken at 4, 10, 24 and 56 blocks in eight directions). Cliff faces
+     * and lone pillars are cut down to a believable ramp, and every range climbs from the plains through foothills. It is a
+     * pure function of the noise and the position, so the chunk generator and SeedGen LODs agree.
+     */
+    static float limitedMountainElevation(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, float mountains,
+            float flat, double temp, double rain) {
+        float e = NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
+        float limit = e;
+        for (int k = 0; k < PROBE_DIST.length; k++) {
+            int r = PROBE_DIST[k];
+            if (e <= PROBE_SLOPE[k] * r) continue; // this ring cannot cut anything yet
+            for (int[] d : PROBE) {
+                float len = (d[0] != 0 && d[1] != 0) ? 1.4142f : 1.0f;
+                float en = mountainReliefAt(noise, continents, wx + d[0] * r, wz + d[1] * r, flat, temp, rain);
+                limit = Math.min(limit, en + PROBE_SLOPE[k] * r * len);
+            }
+        }
+        return limit;
+    }
+
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel) {
         return computeHeight(noise, continents, wx, wz, seaLevel, 0.0f);
     }
@@ -295,7 +332,7 @@ public final class NovigenTerrain {
         }
         float mountains = mountainMask(noise, wx, wz) * coastFade(coastEff);
         if (mountains > 0.0f) {
-            landHeight += NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
+            landHeight += limitedMountainElevation(noise, continents, wx, wz, mountains, flat, temp, rain);
         }
 
         // Terraced rocky hillsides and cliff ledges (Conquest-style): on mountain flanks the height is pulled toward
@@ -324,7 +361,7 @@ public final class NovigenTerrain {
         // Vanilla-like bed: one smooth channel, about 2.5 blocks deep in the middle and shoaling to the water line at the edges
         float rr = Math.min(1.0f, riverD / Math.max(1.0f, channelWidth));
         float riverBed = seaLevel - 0.4f - (riverMaxDepth(noise, wx, wz) - 0.4f) * (1.0f - (float) Math.pow(rr, 1.7));
-        float bank = riverD < channelWidth + 36.0f ? 1.0f : 0.0f;
+        float bank = riverD < channelWidth + 170.0f ? 1.0f : 0.0f;
 
         landHeight = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);
 
@@ -395,7 +432,7 @@ public final class NovigenTerrain {
             float channelWidth, int seaLevel) {
         float floorW = 36.0f + 110.0f * smooth(-0.2f, 0.6f, n.noise2(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
         float edge = channelWidth + floorW;
-        if (riverD >= edge + 70.0f) {
+        if (riverD >= edge + 170.0f) {
             return landHeight;
         }
         float floor = seaLevel + 1.6f + n.noise2(wx / 40.0f + 7.0f, wz / 40.0f - 3.0f) * 0.7f
@@ -405,7 +442,8 @@ public final class NovigenTerrain {
                 * (1.0f - smooth(0.55f * edge, 0.95f * edge, riverD)) * smooth(channelWidth, channelWidth + 2.0f, riverD);
         floor = lerp(floor, seaLevel - 1.4f, wet);
         // steep wall: 0 on the floor, 1 on the surrounding land, over ~70 blocks (steeper where the land is high)
-        float t = smooth(edge, edge + 70.0f, riverD);
+        float wall = Math.max(70.0f, Math.min(165.0f, (landHeight - floor) * 1.2f)); // long enough that mountain valleys are slopes, not cliffs
+        float t = smooth(edge, edge + wall, riverD);
         float cut = lerp(floor, landHeight, t);
         return Math.min(landHeight, cut);
     }
@@ -424,7 +462,7 @@ public final class NovigenTerrain {
         if (landHeight <= shore) {
             return landHeight;
         }
-        float reach = Math.max(5.0f, Math.min(36.0f, (landHeight - shore) * 1.5f));
+        float reach = Math.max(5.0f, Math.min(150.0f, (landHeight - shore) * 1.2f)); // never steeper than ~40 degrees, even in the mountains
         float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / reach));
         u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
         return lerp(shore, landHeight, u);
