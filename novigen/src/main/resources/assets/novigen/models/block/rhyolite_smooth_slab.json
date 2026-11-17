@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "novigen:block/rhyolite_smooth",
+    "top": "novigen:block/rhyolite_smooth",
+    "side": "novigen:block/rhyolite_smooth"
+  }
+}

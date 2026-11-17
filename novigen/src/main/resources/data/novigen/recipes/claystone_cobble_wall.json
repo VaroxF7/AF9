@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:claystone_cobble"
+    }
+  },
+  "result": {
+    "item": "novigen:claystone_cobble_wall",
+    "count": 6
+  }
+}

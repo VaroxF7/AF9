@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "novigen:block/limestone_smooth",
+    "top": "novigen:block/limestone_smooth",
+    "side": "novigen:block/limestone_smooth"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:gneiss_cobble"
+    }
+  },
+  "result": {
+    "item": "novigen:gneiss_cobble_slab",
+    "count": 6
+  }
+}

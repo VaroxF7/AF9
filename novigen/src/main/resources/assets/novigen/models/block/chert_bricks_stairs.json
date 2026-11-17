@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "novigen:block/chert_bricks",
+    "top": "novigen:block/chert_bricks",
+    "side": "novigen:block/chert_bricks"
+  }
+}

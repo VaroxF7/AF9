@@ -6,6 +6,9 @@ import java.util.Map;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -29,6 +32,12 @@ public final class NovigenRocks {
     public static final Map<String, RegistryObject<Block>> BLOCKS = new LinkedHashMap<>();
     public static final Map<String, RegistryObject<Item>> ITEMS = new LinkedHashMap<>();
 
+    private static void add(String id, java.util.function.Supplier<Block> factory) {
+        RegistryObject<Block> b = NovigenBlocks.BLOCKS.register(id, factory);
+        BLOCKS.put(id, b);
+        ITEMS.put(id, NovigenBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
+    }
+
     static {
         for (String[] group : new String[][] {IGNEOUS_INTRUSIVE, IGNEOUS_EXTRUSIVE, SEDIMENTARY, METAMORPHIC}) {
             for (String rock : group) {
@@ -39,6 +48,10 @@ public final class NovigenRocks {
                             .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(hardness, 6.0F).sound(SoundType.STONE)));
                     BLOCKS.put(id, b);
                     ITEMS.put(id, NovigenBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
+                    if (form.isEmpty()) continue; // stairs, slabs and walls for cobble, smooth and bricks
+                    add(id + "_stairs", () -> new StairBlock(b.get().defaultBlockState(), BlockBehaviour.Properties.copy(b.get())));
+                    add(id + "_slab", () -> new SlabBlock(BlockBehaviour.Properties.copy(b.get())));
+                    add(id + "_wall", () -> new WallBlock(BlockBehaviour.Properties.copy(b.get())));
                 }
             }
         }

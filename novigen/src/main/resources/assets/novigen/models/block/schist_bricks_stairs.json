@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "novigen:block/schist_bricks",
+    "top": "novigen:block/schist_bricks",
+    "side": "novigen:block/schist_bricks"
+  }
+}

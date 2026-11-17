@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/gabbro_cobble_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/gabbro_cobble_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/gabbro_cobble"
+    }
+  }
+}
