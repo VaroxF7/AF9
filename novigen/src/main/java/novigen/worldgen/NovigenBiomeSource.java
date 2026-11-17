@@ -1,6 +1,7 @@
 package novigen.worldgen;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -199,23 +200,23 @@ public class NovigenBiomeSource extends BiomeSource {
         this.bopSnowBiomes = concat(collectBop(
                 "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
                 "snowblossom_grove", "wintry_origin_valley", "auroral_garden"),
-                collectMod("environmental", "snowy_pine_barrens", "snowy_old_growth_pine_barrens"));
+                collectEnv("snowy_pine_barrens", "snowy_old_growth_pine_barrens"));
         this.bopColdBiomes = concat(collectBop(
                 "coniferous_forest", "fir_clearing", "tundra",
                 "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest"),
-                collectMod("environmental", "pine_barrens", "old_growth_pine_barrens", "pine_slopes"));
+                collectEnv("pine_barrens", "old_growth_pine_barrens", "pine_slopes"));
         this.bopMountainBiomes = concat(collectBop(
                 "crag", "jade_cliffs", "highland"),
-                collectMod("environmental", "pine_slopes"));
+                collectEnv("pine_slopes"));
         this.bopTemperateBiomes = concat(collectBop(
                 "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
                 "mystic_grove", "old_growth_woodland", "orchard", "origin_valley",
                 "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
                 "ominous_woods", "dead_forest", "old_growth_dead_forest", "jacaranda_glade", "undergrowth"),
-                collectMod("environmental", "blossom_woods", "blossom_valleys"));
+                collectEnv("blossom_woods", "blossom_valleys"));
         this.bopSwampBiomes = concat(collectBop(
                 "bayou", "marsh", "wetland", "floodplain"),
-                collectMod("environmental", "marsh"));
+                collectEnv("marsh"));
         this.bopHotWetBiomes = collectBop(
                 "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle");
         this.bopSavannaBiomes = collectBop(
@@ -492,6 +493,14 @@ public class NovigenBiomeSource extends BiomeSource {
             "marsh", "blossom_woods", "blossom_valleys", "pine_barrens", "snowy_pine_barrens",
             "old_growth_pine_barrens", "snowy_old_growth_pine_barrens", "pine_slopes");
 
+    /** Environmental biomes appear twice in a pool, which doubles their share of the climate pick (modest boost). */
+    private List<Holder<Biome>> collectEnv(String... ids) {
+        List<Holder<Biome>> once = collectMod("environmental", ids);
+        List<Holder<Biome>> twice = new ArrayList<>(once);
+        twice.addAll(once);
+        return List.copyOf(twice);
+    }
+
     private List<Holder<Biome>> collectMod(String namespace, String... ids) {
         List<Holder<Biome>> list = new ArrayList<>();
         for (String id : ids) {
@@ -503,7 +512,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private static List<Holder<Biome>> concat(List<Holder<Biome>> a, List<Holder<Biome>> b) {
         List<Holder<Biome>> list = new ArrayList<>(a);
         for (Holder<Biome> h : b) {
-            if (!list.contains(h)) list.add(h);
+            if (!list.contains(h) || Collections.frequency(b, h) > 1) list.add(h);
         }
         return List.copyOf(list);
     }
