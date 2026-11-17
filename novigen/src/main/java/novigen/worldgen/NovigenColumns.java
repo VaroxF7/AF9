@@ -433,6 +433,10 @@ public final class NovigenColumns {
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
             smoothSnow(col, biomes, wx, wz, topY, seaLevel);
         }
+        // Sand areas get layers of sand by the same rule as the snow: dunes and slopes soften from block steps into smooth ramps
+        if ((topBlock == SAND || topBlock == RED_SAND) && topY > seaLevel && depth > 0) {
+            smoothSand(col, biomes, noise, wx, wz, topY, seaLevel, topBlock == RED_SAND);
+        }
     }
 
     /** How far (blocks) the surface material of one biome reaches into its neighbour: borders dither over about twice this. */
@@ -528,6 +532,33 @@ public final class NovigenColumns {
      * (snowy/layer/first, second, third); the code is novigen's own.
      */
     private static void smoothSnow(Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel) {
+        smoothLayers(col, biomes, wx, wz, topY, seaLevel, null);
+    }
+
+    /**
+     * Sand layers: Terralith's three-pass snow rule ({@link #smoothSnow}) with sand, plus wind ripples: on flat sand with no
+     * step nearby, low drifts of one to two layers form in streaks that run across the wind, so open desert is not a flat sheet.
+     */
+    private static void smoothSand(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, boolean red) {
+        if (novigen.NovigenBlocks.sandLayer(red, 1) == null || !col.get(topY + 1).isAir()) return;
+        smoothLayers(col, biomes, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE);
+        if (!col.get(topY + 1).isAir()) return;
+        int hl = rawHeight(biomes, wx - 1, wz, seaLevel);
+        int hr = rawHeight(biomes, wx + 1, wz, seaLevel);
+        int hd = rawHeight(biomes, wx, wz - 1, seaLevel);
+        int hu = rawHeight(biomes, wx, wz + 1, seaLevel);
+        if (hl != topY || hr != topY || hd != topY || hu != topY) return; // ripples only on level sand
+        // ripple field: stretched along one axis so the drifts read as dune ridges
+        float ripple = noise.noise2(wx * 0.045f + 12.0f, wz * 0.16f - 7.0f) * 0.7f + noise.noise2(wx * 0.11f - 3.0f, wz * 0.3f + 5.0f) * 0.3f;
+        float region = noise.noise2(wx / 90.0f + 71.0f, wz / 90.0f - 39.0f) * 0.5f + 0.5f; // where drifts gather
+        float v = ripple + (region - 0.5f) * 0.6f;
+        if (v > 0.38f) {
+            col.set(topY + 1, novigen.NovigenBlocks.sandLayer(red, v > 0.62f ? 2 : 1));
+        }
+    }
+
+    /** The shared three-pass rule: {@code sand} null places snow layers, TRUE red sand layers, FALSE sand layers. */
+    private static void smoothLayers(Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel, Boolean sand) {
         if (!col.get(topY + 1).isAir()) return;
         int hl = rawHeight(biomes, wx - 1, wz, seaLevel);
         int hr = rawHeight(biomes, wx + 1, wz, seaLevel);
@@ -535,7 +566,7 @@ public final class NovigenColumns {
         int hu = rawHeight(biomes, wx, wz + 1, seaLevel);
         int h = bandHash(wx * 31 + wz, 733);
         if (hl > topY || hr > topY || hd > topY || hu > topY) { // first pass: beside a higher column
-            col.set(topY + 1, snowLayer(h % 9 < 5 ? 6 : 7));
+            col.set(topY + 1, layerOf(sand, h % 9 < 5 ? 6 : 7));
             return;
         }
         if (hl < topY || hr < topY || hd < topY || hu < topY) return; // a pit next to it: no layer
@@ -548,12 +579,12 @@ public final class NovigenColumns {
         int d2 = rawHeight(biomes, wx, wz - 2, seaLevel);
         int u2 = rawHeight(biomes, wx, wz + 2, seaLevel);
         if (c1 > topY || c2 > topY || c3 > topY || c4 > topY || l2 > topY || r2 > topY || d2 > topY || u2 > topY) {
-            col.set(topY + 1, snowLayer(h % 2 == 0 ? 4 : 5)); // second pass
+            col.set(topY + 1, layerOf(sand, h % 2 == 0 ? 4 : 5)); // second pass
             return;
         }
         if (rawHeight(biomes, wx - 3, wz, seaLevel) > topY || rawHeight(biomes, wx + 3, wz, seaLevel) > topY
                 || rawHeight(biomes, wx, wz - 3, seaLevel) > topY || rawHeight(biomes, wx, wz + 3, seaLevel) > topY) {
-            col.set(topY + 1, snowLayer(h % 7 < 4 ? 2 : 3)); // third pass
+            col.set(topY + 1, layerOf(sand, h % 7 < 4 ? 2 : 3)); // third pass
         }
     }
 
@@ -575,6 +606,12 @@ public final class NovigenColumns {
     private static boolean snowHolds(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, int maxDiff) {
         if (maxDiff <= 1) return true;
         return broadGradient(biomes, wx, wz, seaLevel) <= 1.6f;
+    }
+
+    private static BlockState layerOf(Boolean sand, int layers) {
+        if (sand == null) return snowLayer(layers);
+        BlockState b = novigen.NovigenBlocks.sandLayer(sand, layers);
+        return b != null ? b : AIR;
     }
 
     private static BlockState snowLayer(int layers) {
