@@ -51,6 +51,7 @@ import novigen.util.NoiseGenerator;
  * mountain, river, and volcano terrain heightfield and surface generation.
  */
 public class NovigenChunkGenerator extends ChunkGenerator {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public static final Codec<NovigenChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             NovigenBiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.novigenBiomeSource),
@@ -475,6 +476,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             if (isVillage) {
                 if (!NovigenConfig.generateVillages || !isFlatDryGroundForVillage(centerX, centerZ, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    logRejected(id, chunkPos, "village site (water, coast or steep ground)");
                 } else {
                     levelVillage(start);
                 }
@@ -483,12 +485,20 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                         || !StructureTerrainBlender.areOutpostPiecesGrounded(
                                 start, (x, z) -> computeHeight(x, z, seaLevel), seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    logRejected(id, chunkPos, "outpost site (water, coast or steep ground)");
                 }
             } else if (isMansion) {
                 if (!isSuitableGroundForMansion(start, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    logRejected(id, chunkPos, "mansion site (water, coast or steep ground)");
                 }
             }
+        }
+    }
+
+    private static void logRejected(ResourceLocation id, ChunkPos chunkPos, String reason) {
+        if (NovigenConfig.enableWorldgenDiagnostics) {
+            LOGGER.info("Novigen: dropped {} start at chunk {}: {}", id, chunkPos, reason);
         }
     }
 
@@ -506,7 +516,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         return StructureTerrainBlender.blendColumn(wx, wz, baseH, minY, maxY, structureRegions).surfaceY();
     }
 
-    private boolean isSuitableGroundForMansion(StructureStart start, int seaLevel) {
+    boolean isSuitableGroundForMansion(StructureStart start, int seaLevel) {
         BoundingBox box = start.getBoundingBox();
         int minX = box.minX() - 8;
         int maxX = box.maxX() + 8;
@@ -520,7 +530,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     float coastDist = continents.getValue(
                             x + NovigenConfig.landmassOffsetX,
                             z + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 32.0f) {
+                    if (coastDist < 16.0f) {
                         return false;
                     }
                 }
@@ -530,10 +540,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         return StructureTerrainBlender.isFootprintFlatDryGround(
                 minX, maxX, minZ, maxZ,
                 (x, z) -> computeHeight(x, z, seaLevel),
-                seaLevel, 8, 12);
+                seaLevel, 8, 18);
     }
 
-    private boolean isSuitableGroundForOutpost(int centerX, int centerZ, int seaLevel) {
+    boolean isSuitableGroundForOutpost(int centerX, int centerZ, int seaLevel) {
         ContinentalNoise continents = novigenBiomeSource.getContinents();
         int coreMinH = Integer.MAX_VALUE;
         int coreMaxH = Integer.MIN_VALUE;
@@ -549,7 +559,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     float coastDist = continents.getValue(
                             sx + NovigenConfig.landmassOffsetX,
                             sz + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 24.0f) {
+                    if (coastDist < 16.0f) {
                         return false;
                     }
                 }
@@ -559,13 +569,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
                 if (h < fullMinH) fullMinH = h;
                 if (h > fullMaxH) fullMaxH = h;
-                if (fullMaxH - fullMinH > 16) {
+                if (fullMaxH - fullMinH > 22) {
                     return false;
                 }
                 if (Math.abs(dx) <= 10 && Math.abs(dz) <= 10) {
                     if (h < coreMinH) coreMinH = h;
                     if (h > coreMaxH) coreMaxH = h;
-                    if (coreMaxH - coreMinH > 9) {
+                    if (coreMaxH - coreMinH > 12) {
                         return false;
                     }
                 }
@@ -575,31 +585,31 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     }
 
     /**
-     * Most height difference (blocks) allowed across the 64x64 area around a village origin. The village is levelled
-     * afterwards ({@link #levelVillage}), so this only keeps it off cliffs and mountain sides.
+     * Most height difference (blocks) allowed across the 48x48 area around a village origin. The village is levelled
+     * afterwards ({@link #levelVillage}), so this only keeps it off cliffs and steep mountain sides.
      */
-    private static final int VILLAGE_MAX_RELIEF = 16;
+    private static final int VILLAGE_MAX_RELIEF = 20;
 
-    private boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
+    boolean isFlatDryGroundForVillage(int centerX, int centerZ, int seaLevel) {
         ContinentalNoise continents = novigenBiomeSource.getContinents();
         int minH = Integer.MAX_VALUE;
         int maxH = Integer.MIN_VALUE;
 
-        // Sample a 5x5 grid covering a 64x64 area around the village origin
-        for (int dx = -32; dx <= 32; dx += 16) {
-            for (int dz = -32; dz <= 32; dz += 16) {
+        // Sample a 3x3 grid covering a 48x48 area around the village origin
+        for (int dx = -24; dx <= 24; dx += 24) {
+            for (int dz = -24; dz <= 24; dz += 24) {
                 int sx = centerX + dx;
                 int sz = centerZ + dz;
                 if (continents != null) {
                     float coastDist = continents.getValue(
                             sx + NovigenConfig.landmassOffsetX,
                             sz + NovigenConfig.landmassOffsetZ);
-                    if (coastDist < 16.0f) {
+                    if (coastDist < 8.0f) {
                         return false;
                     }
                 }
                 int h = computeHeight(sx, sz, seaLevel);
-                if (h < seaLevel + 2) {
+                if (h < seaLevel + 1) {
                     return false;
                 }
                 if (h < minH) minH = h;
