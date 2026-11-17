@@ -84,8 +84,11 @@ public final class NovigenTrees {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int i = 0; i < attempts; i++) {
-            int tx = minX + 3 + rand.nextInt(10);
-            int tz = minZ + 3 + rand.nextInt(10);
+            // Dynamic Trees clip branches and leaves at the safe chunk bounds, leaving bare trunks with a lopsided
+            // canopy hanging off one side. Keep their trunks in the chunk centre so full canopies fit inside.
+            boolean dyn = NovigenDynamicTrees.isAvailable();
+            int tx = dyn ? minX + 5 + rand.nextInt(6) : minX + 3 + rand.nextInt(10);
+            int tz = dyn ? minZ + 5 + rand.nextInt(6) : minZ + 3 + rand.nextInt(10);
             int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx, tz);
             if (ty <= seaLevel + 1 || ty >= level.getMaxBuildHeight() - 28) {
                 continue;
@@ -129,6 +132,10 @@ public final class NovigenTrees {
             }
 
             if (NovigenDynamicTrees.isAvailable()) {
+                // Dynamic Trees bend toward free space: only plant on level, open ground so trunks grow upright
+                if (!isUprightSite(level, tx, ty, tz, pos)) {
+                    continue;
+                }
                 NovigenDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, ty, tz, ground, kind, rand);
             } else {
                 placeTree(level, chunkPos, tx, ty, tz, kind, rand, pos);
@@ -272,6 +279,34 @@ public final class NovigenTrees {
                 Math.max(Math.abs(y - hL), Math.abs(y - hR)),
                 Math.max(Math.abs(y - hD), Math.abs(y - hU))
         );
+    }
+
+    /**
+     * Dynamic Trees growth leans away from solid neighbours and uphill terrain. A site is upright-safe when the
+     * ground within two blocks is almost flat and the column above the trunk (3x3, 14 blocks) is free of solids.
+     */
+    private static boolean isUprightSite(WorldGenLevel level, int tx, int ty, int tz, BlockPos.MutableBlockPos pos) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx + dx, tz + dz);
+                if (Math.abs(h - ty) > 1) {
+                    return false;
+                }
+            }
+        }
+        for (int dy = 0; dy < 14; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    pos.set(tx + dx, ty + dy, tz + dz);
+                    BlockState s = level.getBlockState(pos);
+                    if (!s.isAir() && !s.canBeReplaced() && !s.is(BlockTags.LEAVES) && !s.is(BlockTags.FLOWERS)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean hasNearbyTrunk(
