@@ -41,7 +41,11 @@ public final class NovigenWaterLife {
     private static synchronized Set<Block> rocks() {
         if (rockBlocks == null) {
             Set<Block> set = new HashSet<>();
-            NovigenRocks.BLOCKS.values().forEach(ro -> set.add(ro.get()));
+            try {
+                NovigenRocks.BLOCKS.values().forEach(ro -> set.add(ro.get()));
+            } catch (RuntimeException | LinkageError e) {
+                return set; // registry not available (unit tests): try again later
+            }
             rockBlocks = set;
         }
         return rockBlocks;
@@ -102,7 +106,7 @@ public final class NovigenWaterLife {
                 int x = minX + lx;
                 int z = minZ + lz;
                 if (water[i][j]) water(level, noise, biomes, x, z, top[i][j], water, i, j, rand, p, seaLevel);
-                else bank(level, noise, biomes, x, z, top[i][j], water, top, i, j, rand, p, minX, minZ);
+                else bank(level, noise, biomes, x, z, top[i][j], water, top, i, j, rand, p, minX, minZ, seaLevel);
             }
         }
     }
@@ -110,6 +114,65 @@ public final class NovigenWaterLife {
     private static boolean freshOk(Holder<Biome> biome, double temp) {
         String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
         return temp > -0.1 && !has(path, "ocean", "beach", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
+    }
+
+    // ------------------------------------------------------------------ shared rules (real chunks and SeedGen)
+
+    /** Water of ponds, lakes and rivers is the sea-level fill: a column is water when its ground is under the sea level. */
+    private static boolean waterColumn(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, int minY, int maxY) {
+        return NovigenColumns.clampSurface(NovigenColumns.rawHeight(biomes, wx, wz, seaLevel), minY, maxY) < seaLevel;
+    }
+
+    /** How many blocks (1..3) the nearest water is from this land column, 0 when none: the same answer in the world and in SeedGen. */
+    public static int bankRadius(NovigenBiomeSource biomes, int wx, int wz, int groundY, int seaLevel, int minY, int maxY) {
+        if (groundY < seaLevel || groundY > seaLevel + 3) return 0;
+        for (int r = 1; r <= PAD; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    if (waterColumn(biomes, wx + dx, wz + dz, seaLevel, minY, maxY)) return r;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /** The block a bare stone or gravel bed becomes in shallow fresh water (mud, clay, sand), or null to leave it. */
+    public static BlockState softenBed(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int surfaceY, int seaLevel, BlockState bed) {
+        int depth = seaLevel - surfaceY;
+        if (depth < 1 || depth > 3 || !bareEdge(bed)) return null;
+        if (!freshOk(biome, biomes.climateAt(wx, wz)[0])) return null;
+        float f = drift(biomes.getTerrainNoise(), wx, wz, 17.0f, 410.0f);
+        if (f > 0.15f) return (f > 0.55f ? Blocks.CLAY : Blocks.MUD).defaultBlockState();
+        if (f > -0.25f) return Blocks.SAND.defaultBlockState();
+        return null;
+    }
+
+    /** The block a bare stone or gravel bank edge becomes (mud at the water, grass, moss and podzol further out), or null. */
+    public static BlockState softenBank(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int groundY, int radius, BlockState g) {
+        if (radius == 0 || !bareEdge(g)) return null;
+        if (!freshOk(biome, biomes.climateAt(wx, wz)[0])) return null;
+        float f = drift(biomes.getTerrainNoise(), wx, wz, 12.0f, 90.0f);
+        if (radius == 1) return f > 0.2f ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.MUD.defaultBlockState();
+        if (f > 0.35f) return Blocks.MOSS_BLOCK.defaultBlockState();
+        if (f > -0.2f) return Blocks.GRASS_BLOCK.defaultBlockState();
+        long h = (wx * 0x9E3779B97F4A7C15L) ^ (wz * 0xC2B2AE3D27D4EB4FL);
+        return ((h >>> 40) % 3 == 0) ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState();
+    }
+
+    /** The SeedGen side of the pass: softens the bed or the bank of this column with exactly the rules the real chunks use. */
+    public static void applyEdges(NovigenColumns.Column col, NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int surfaceY,
+            int seaLevel, int minY, int maxY) {
+        if (surfaceY < seaLevel) {
+            if (seaLevel - surfaceY > 3) return;
+            BlockState repl = softenBed(biomes, biome, wx, wz, surfaceY, seaLevel, col.get(surfaceY));
+            if (repl != null) col.set(surfaceY, repl);
+        } else if (surfaceY <= seaLevel + 3) {
+            BlockState g = col.get(surfaceY);
+            if (!bareEdge(g)) return;
+            BlockState repl = softenBank(biomes, biome, wx, wz, surfaceY, bankRadius(biomes, wx, wz, surfaceY, seaLevel, minY, maxY), g);
+            if (repl != null) col.set(surfaceY, repl);
+        }
     }
 
     // ------------------------------------------------------------------ water
@@ -125,14 +188,15 @@ public final class NovigenWaterLife {
         String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
         float wet = has(path, "swamp", "marsh", "bog", "fen", "mangrove", "wetland") ? 0.35f : 0.0f;
 
-        // the bed: bare gravel and stone becomes mud, clay and sand patches in the shallows
+        // the bed: bare gravel and stone becomes mud, clay and sand patches in the shallows (shared rule, also in SeedGen)
         p.set(x, floor - 1, z);
         BlockState bed = level.getBlockState(p);
-        if (depth <= 3 && bareEdge(bed) && !level.getBlockState(p.above()).isAir()) {
-            float f = drift(noise, x, z, 17.0f, 410.0f);
-            if (f > 0.15f) level.setBlock(p, (f > 0.55f ? Blocks.CLAY : Blocks.MUD).defaultBlockState(), 2);
-            else if (f > -0.25f) level.setBlock(p, Blocks.SAND.defaultBlockState(), 2);
-            bed = level.getBlockState(p);
+        if (topY == seaLevel) {
+            BlockState soft = softenBed(biomes, biome, x, z, floor - 1, seaLevel, bed);
+            if (soft != null) {
+                level.setBlock(p, soft, 2);
+                bed = soft;
+            }
         }
 
         // lily pad meadows on the surface
@@ -198,27 +262,14 @@ public final class NovigenWaterLife {
 
     // ------------------------------------------------------------------ banks
 
-    private static int bankDist(boolean[][] water, int[][] top, int i, int j, int groundY) {
-        for (int r = 1; r <= PAD; r++) {
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    int a = i + dx;
-                    int b = j + dz;
-                    if (a < 0 || b < 0 || a >= water.length || b >= water.length) continue;
-                    if (water[a][b] && top[a][b] <= groundY + 1 && top[a][b] >= groundY - 3) return r;
-                }
-            }
-        }
-        return 0;
-    }
-
     private static void bank(WorldGenLevel level, NoiseGenerator noise, NovigenBiomeSource biomes, int x, int z, int groundY,
-            boolean[][] water, int[][] top, int i, int j, RandomSource rand, BlockPos.MutableBlockPos p, int minX, int minZ) {
+            boolean[][] water, int[][] top, int i, int j, RandomSource rand, BlockPos.MutableBlockPos p, int minX, int minZ, int seaLevel) {
         p.set(x, groundY, z);
         BlockState g = level.getBlockState(p);
         if (!(bareEdge(g) || soil(g) || g.is(Blocks.SAND))) return;
-        int r = bankDist(water, top, i, j, groundY);
+        int minY = level.getMinBuildHeight();
+        int maxY = level.getMaxBuildHeight() - 1;
+        int r = bankRadius(biomes, x, z, groundY, seaLevel, minY, maxY);
         if (r == 0) return;
         p.set(x, groundY + 1, z);
         if (!level.getBlockState(p).isAir()) return;
@@ -229,14 +280,9 @@ public final class NovigenWaterLife {
         float rain = (float) climate[1];
         String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
 
-        // soften the bare edge: mud at the water, grass and moss further out
-        if (bareEdge(g)) {
-            float f = drift(noise, x, z, 12.0f, 90.0f);
-            BlockState soft;
-            if (r == 1) soft = f > 0.2f ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.MUD.defaultBlockState();
-            else if (f > 0.35f) soft = Blocks.MOSS_BLOCK.defaultBlockState();
-            else if (f > -0.2f) soft = Blocks.GRASS_BLOCK.defaultBlockState();
-            else soft = rand.nextInt(3) == 0 ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState();
+        // soften the bare edge: mud at the water, grass and moss further out (shared rule, also in SeedGen)
+        BlockState soft = softenBank(biomes, biome, x, z, groundY, r, g);
+        if (soft != null) {
             p.set(x, groundY, z);
             level.setBlock(p, soft, 2);
             g = soft;
