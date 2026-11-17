@@ -889,8 +889,17 @@ public class ModelFactory {
             }
             return c;
         }
-        return Minecraft.getInstance().getBlockColors().getColor(state, getter, BlockPos.ZERO, 0);
+        var colors = Minecraft.getInstance().getBlockColors();
+        //Models can tint any quad index, not only 0 (Immersive Weathering grassy blocks tint their grass top and side overlay with index 1,
+        //its base layer has none). The bake has one colour per model, so take the first index that has a colour provider answer.
+        for (int tintIndex = 0; tintIndex < MAX_TINT_INDEX_PROBED; tintIndex++) {
+            int c = colors.getColor(state, getter, BlockPos.ZERO, tintIndex);
+            if (c != -1) return c;
+        }
+        return -1;
     }
+
+    private static final int MAX_TINT_INDEX_PROBED = 4;
 
     /** Returns the state itself as a marker if it has a colour provider, else null. */
     private static BlockState getTintSources(BlockState block) {
