@@ -29,6 +29,7 @@ public final class FarFeeder {
     private static int ringRadius = 0;
     private static int ringIndex = 0;
     private static long centreKey = Long.MIN_VALUE;
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> feedDimension;
     private static long fed;
     private static long failed;
     private static long retried;
@@ -105,6 +106,7 @@ public final class FarFeeder {
         ringRadius = 0;
         ringIndex = 0;
         centreKey = Long.MIN_VALUE;
+        feedDimension = null;
     }
 
     @SubscribeEvent
@@ -137,6 +139,12 @@ public final class FarFeeder {
         if (players.isEmpty()) return;
         ServerPlayer player = players.get(0);
         ServerLevel level = player.serverLevel();
+        //the player changed dimension (Nether, End, planets...): the chunks marked done belong to the other dimension, scan the new one from scratch
+        if (feedDimension != level.dimension()) {
+            reset();
+            feedDimension = level.dimension();
+            passComplete = false;
+        }
         //stand down while the server is slow or the player is acting; ingest of what is already loaded still continues within its budget
         if (tickMsEma > 35.0 || level.getGameTime() < pauseUntilGameTime) {
             skippedSlow++;
