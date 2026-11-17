@@ -184,21 +184,26 @@ public class NovigenBiomeSource extends BiomeSource {
         this.bopDuneBeach = getBop("dune_beach");
         this.bopGravelBeach = getBop("gravel_beach");
 
-        this.bopSnowBiomes = collectBop(
+        this.bopSnowBiomes = concat(collectBop(
                 "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
-                "snowblossom_grove", "wintry_origin_valley", "auroral_garden");
-        this.bopColdBiomes = collectBop(
+                "snowblossom_grove", "wintry_origin_valley", "auroral_garden"),
+                collectMod("environmental", "snowy_pine_barrens", "snowy_old_growth_pine_barrens"));
+        this.bopColdBiomes = concat(collectBop(
                 "coniferous_forest", "fir_clearing", "tundra",
-                "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest");
-        this.bopMountainBiomes = collectBop(
-                "crag", "jade_cliffs", "highland");
-        this.bopTemperateBiomes = collectBop(
+                "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest"),
+                collectMod("environmental", "pine_barrens", "old_growth_pine_barrens", "pine_slopes"));
+        this.bopMountainBiomes = concat(collectBop(
+                "crag", "jade_cliffs", "highland"),
+                collectMod("environmental", "pine_slopes"));
+        this.bopTemperateBiomes = concat(collectBop(
                 "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
                 "mystic_grove", "old_growth_woodland", "orchard", "origin_valley",
                 "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
-                "ominous_woods", "dead_forest", "old_growth_dead_forest", "jacaranda_glade", "undergrowth");
-        this.bopSwampBiomes = collectBop(
-                "bayou", "marsh", "wetland", "floodplain");
+                "ominous_woods", "dead_forest", "old_growth_dead_forest", "jacaranda_glade", "undergrowth"),
+                collectMod("environmental", "blossom_woods", "blossom_valleys"));
+        this.bopSwampBiomes = concat(collectBop(
+                "bayou", "marsh", "wetland", "floodplain"),
+                collectMod("environmental", "marsh"));
         this.bopHotWetBiomes = collectBop(
                 "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle");
         this.bopSavannaBiomes = collectBop(
@@ -289,7 +294,7 @@ public class NovigenBiomeSource extends BiomeSource {
                     return;
                 }
                 String ns = loc.getNamespace();
-                if ("minecraft".equals(ns) || "biomesoplenty".equals(ns) || "terralith".equals(ns)) {
+                if ("minecraft".equals(ns) || "biomesoplenty".equals(ns) || "terralith".equals(ns) || "environmental".equals(ns)) {
                     return;
                 }
                 String path = loc.getPath();
@@ -444,8 +449,9 @@ public class NovigenBiomeSource extends BiomeSource {
             // The registry handed to us at world-load time is a plain HolderGetter that cannot be listed, which used to
             // leave every BOP pool empty (log: "biomesoplenty 0, registry 0"). BOP is a required dependency, so resolve
             // its biomes by their known ids instead; unbound holders are fine, they bind when the registry freezes.
-            if ("biomesoplenty".equals(namespace) && KNOWN_BOP_BIOMES.contains(id)
-                    && net.minecraftforge.fml.ModList.get() != null && net.minecraftforge.fml.ModList.get().isLoaded("biomesoplenty")) {
+            if ((("biomesoplenty".equals(namespace) && KNOWN_BOP_BIOMES.contains(id))
+                    || ("environmental".equals(namespace) && KNOWN_ENVIRONMENTAL_BIOMES.contains(id)))
+                    && net.minecraftforge.fml.ModList.get() != null && net.minecraftforge.fml.ModList.get().isLoaded(namespace)) {
                 return biomeRegistry.get(key).map(ref -> ref);
             }
             return Optional.empty();
@@ -467,6 +473,11 @@ public class NovigenBiomeSource extends BiomeSource {
             "seasonal_forest", "shrubland", "snowblossom_grove", "snowy_coniferous_forest", "snowy_fir_clearing",
             "snowy_maple_woods", "tropics", "tundra", "undergrowth", "volcanic_plains", "volcano", "wasteland",
             "wasteland_steppe", "wetland", "wintry_origin_valley", "woodland");
+
+    /** every biome id in Environmental 4.1.x (Abnormals; names only, no content), used when the registry cannot be listed */
+    private static final Set<String> KNOWN_ENVIRONMENTAL_BIOMES = Set.of(
+            "marsh", "blossom_woods", "blossom_valleys", "pine_barrens", "snowy_pine_barrens",
+            "old_growth_pine_barrens", "snowy_old_growth_pine_barrens", "pine_slopes");
 
     private List<Holder<Biome>> collectMod(String namespace, String... ids) {
         List<Holder<Biome>> list = new ArrayList<>();
