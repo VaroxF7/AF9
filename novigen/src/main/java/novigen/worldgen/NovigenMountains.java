@@ -36,7 +36,9 @@ public final class NovigenMountains {
     }
 
     private static float ridged(NoiseGenerator n, float x, float z) {
-        return 1.0f - Math.abs(n.noise2(x, z));
+        // rounded |v| (hyperbola): the crest is a smooth cap, not a knife edge, so ridges keep a believable width
+        float v = n.noise2(x, z);
+        return 1.0f - (float) Math.sqrt(v * v + 0.0144f) + 0.04f;
     }
 
     /**
@@ -117,8 +119,9 @@ public final class NovigenMountains {
     static float gorgeCrease(NoiseGenerator n, float x, float z) {
         float wx = x + n.noise2(x / 210.0f + 5.0f, z / 210.0f - 9.0f) * 70.0f;
         float wz = z + n.noise2(x / 210.0f - 31.0f, z / 210.0f + 17.0f) * 70.0f;
-        float a = Math.abs(n.noise2(wx / 150.0f + 77.0f, wz / 150.0f - 41.0f));
-        return 1.0f - smooth(0.0f, 0.24f, a);
+        float v = n.noise2(wx / 150.0f + 77.0f, wz / 150.0f - 41.0f);
+        float a = (float) Math.sqrt(v * v + 0.0064f) - 0.08f; // rounded bottom, no slot canyons
+        return 1.0f - smooth(0.0f, 0.30f, a);
     }
 
     /**
@@ -211,7 +214,7 @@ public final class NovigenMountains {
         float eroded = erodedRelief(n, fx, fz);
         eroded = (float) Math.pow(eroded, 1.1) * 1.08f;
         float crease = gorgeCrease(n, fx, fz) * smooth(0.12f, 0.55f, mountains);
-        float northern = clamp01(eroded) - crease * (0.05f + 0.17f * (1.0f - eroded));
+        float northern = clamp01(eroded) - crease * (0.04f + 0.12f * (1.0f - eroded));
         shape = lerp(shape, Math.max(0.0f, northern), 0.78f * (1.0f - aridBias));
 
         // Tall, monumental mountain relief (65..145 blocks above foothills)
