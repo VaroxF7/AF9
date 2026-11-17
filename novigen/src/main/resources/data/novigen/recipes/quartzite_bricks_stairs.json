@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:quartzite_bricks"
+    }
+  },
+  "result": {
+    "item": "novigen:quartzite_bricks_stairs",
+    "count": 4
+  }
+}

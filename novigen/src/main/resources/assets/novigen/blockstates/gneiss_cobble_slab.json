@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/gneiss_cobble_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/gneiss_cobble_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/gneiss_cobble"
+    }
+  }
+}

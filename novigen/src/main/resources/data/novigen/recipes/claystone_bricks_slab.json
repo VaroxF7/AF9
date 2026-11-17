@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:claystone_bricks"
+    }
+  },
+  "result": {
+    "item": "novigen:claystone_bricks_slab",
+    "count": 6
+  }
+}

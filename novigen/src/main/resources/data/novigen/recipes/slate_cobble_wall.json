@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:slate_cobble"
+    }
+  },
+  "result": {
+    "item": "novigen:slate_cobble_wall",
+    "count": 6
+  }
+}

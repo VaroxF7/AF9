@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:phyllite_smooth"
+    }
+  },
+  "result": {
+    "item": "novigen:phyllite_smooth_stairs",
+    "count": 4
+  }
+}

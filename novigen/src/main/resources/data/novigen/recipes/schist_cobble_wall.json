@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:schist_cobble"
+    }
+  },
+  "result": {
+    "item": "novigen:schist_cobble_wall",
+    "count": 6
+  }
+}

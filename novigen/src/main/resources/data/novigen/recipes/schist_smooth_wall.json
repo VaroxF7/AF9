@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:schist_smooth"
+    }
+  },
+  "result": {
+    "item": "novigen:schist_smooth_wall",
+    "count": 6
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:chalk_cobble"
+    }
+  },
+  "result": {
+    "item": "novigen:chalk_cobble_stairs",
+    "count": 4
+  }
+}

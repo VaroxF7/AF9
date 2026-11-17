@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "novigen:block/dolomite_smooth",
+    "top": "novigen:block/dolomite_smooth",
+    "side": "novigen:block/dolomite_smooth"
+  }
+}

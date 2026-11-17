@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/slate_smooth_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/slate_smooth_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/slate_smooth"
+    }
+  }
+}

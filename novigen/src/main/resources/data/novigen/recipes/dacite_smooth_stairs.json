@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:dacite_smooth"
+    }
+  },
+  "result": {
+    "item": "novigen:dacite_smooth_stairs",
+    "count": 4
+  }
+}
