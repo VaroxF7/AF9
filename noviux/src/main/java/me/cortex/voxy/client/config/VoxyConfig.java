@@ -65,6 +65,14 @@ public class VoxyConfig {
     /** Noviux: cross-fade vanilla terrain into LOD at the edge of the vanilla render distance (no shader pack) */
     public boolean seamFade = true;
     public int seamFadeChunks = 4;
+    /** Noviux ambient fog (no shader pack): a very subtle haze towards the sky colour between the start and end distance (chunks from the camera) */
+    public boolean ambientFog = true;
+    public int ambientFogStartChunks = 8;
+    public int ambientFogEndChunks = 64;
+    /** how much of the fog colour is reached at the end distance, in percent (kept low: subtle) */
+    public int ambientFogStrengthPercent = 25;
+    /** Noviux saturation of the normal game (no shader pack), 100 = unchanged */
+    public int saturationPercent = 110;
     /** experimental: draw LODs (flat, unlit) into the shader pack gbuffer albedo while a pack is active */
     public boolean shaderLodExperimental = true;
     /** experimental: write LODs into the shader pack G-buffer (pack lights them, but its fog currently washes them out). Off = LODs composited after the pack with plain colour */
