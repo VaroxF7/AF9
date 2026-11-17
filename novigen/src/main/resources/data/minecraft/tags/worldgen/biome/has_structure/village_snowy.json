@@ -36,6 +36,14 @@
     {
       "id": "biomesoplenty:wintry_origin_valley",
       "required": false
+    },
+    {
+      "id": "environmental:snowy_pine_barrens",
+      "required": false
+    },
+    {
+      "id": "environmental:snowy_old_growth_pine_barrens",
+      "required": false
     }
   ]
 }
