@@ -36,6 +36,18 @@
     {
       "id": "biomesoplenty:highland",
       "required": false
+    },
+    {
+      "id": "environmental:pine_barrens",
+      "required": false
+    },
+    {
+      "id": "environmental:old_growth_pine_barrens",
+      "required": false
+    },
+    {
+      "id": "environmental:pine_slopes",
+      "required": false
     }
   ]
 }

@@ -80,6 +80,14 @@
     {
       "id": "biomesoplenty:mystic_grove",
       "required": false
+    },
+    {
+      "id": "environmental:blossom_woods",
+      "required": false
+    },
+    {
+      "id": "environmental:blossom_valleys",
+      "required": false
     }
   ]
 }
