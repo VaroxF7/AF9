@@ -757,10 +757,12 @@ public class NovigenBiomeSource extends BiomeSource {
         double detail = clamp01(biomeCell.noise(wbx / (190.0 * scale), wbz / (190.0 * scale), 1.0));
         double subDetail = clamp01((climateNoise.noise2((float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
 
+        float coastForMountains = Float.MAX_VALUE;
         if (continental && continents != null) {
             int lx = blockX + NovigenConfig.landmassOffsetX;
             int lz = blockZ + NovigenConfig.landmassOffsetZ;
-            float coastDist = continents.getValue(lx, lz) + NovigenTerrain.coastRagged(terrainNoise, blockX, blockZ);
+            float coastDist = NovigenTerrain.effectiveCoast(terrainNoise, continents.getValue(lx, lz), blockX, blockZ);
+            coastForMountains = coastDist;
             if (coastDist < 0.0f) {
                 if (coastDist < -SHALLOW_OCEAN_WIDTH) {
                     if (temp < -0.42) return deepFrozenOcean;
@@ -812,7 +814,7 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Mountain ridges from NovigenMountains
-        float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ);
+        float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ) * NovigenTerrain.coastFade(coastForMountains);
         if (ridge > 0.30f && detail > 0.15) {
             // Volcanic mountains in desert climates (same temperature/rain band as the arid biomes)
             if (temp >= 0.38 && rain < -0.05) {

@@ -192,6 +192,50 @@ public final class NovigenTerrain {
                 + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 2.6f;
     }
 
+
+    /**
+     * Signed distance in blocks from the nearest archipelago island's shore at this column: positive inland, negative at
+     * sea, and a large negative number where no archipelago lies. Islands come from domain-warped, three-scale noise gated
+     * by a slow "archipelago region" mask: where the mask is strong the threshold drops, so regions hold few small islets
+     * at their edges and big islands with lagoons and bays at their heart, in clusters with open water between. Pure
+     * function of (noise, x, z): shared by the terrain, the biome source and SeedGen.
+     */
+    public static float islandField(NoiseGenerator n, int wx, int wz) {
+        float region = n.noise2(wx / 1500.0f + 411.0f, wz / 1500.0f - 173.0f) * 0.5f + 0.5f;
+        float cluster = smooth(0.34f, 0.72f, region);
+        if (cluster <= 0.02f) {
+            return -9999.0f;
+        }
+        float variety = n.noise2(wx / 520.0f - 63.0f, wz / 520.0f + 207.0f) * 0.5f + 0.5f;
+        float fx = wx + n.noise2(wx / 300.0f + 7.0f, wz / 300.0f - 3.0f) * 110.0f + n.noise2(wx / 90.0f - 41.0f, wz / 90.0f + 17.0f) * 30.0f;
+        float fz = wz + n.noise2(wx / 300.0f - 19.0f, wz / 300.0f + 53.0f) * 110.0f + n.noise2(wx / 90.0f + 29.0f, wz / 90.0f - 61.0f) * 30.0f;
+        float f = n.noise2(fx / 300.0f + 31.0f, fz / 300.0f - 77.0f) * 0.70f
+                + n.noise2(fx / 120.0f - 12.0f, fz / 120.0f + 8.0f) * 0.24f
+                + n.noise2(fx / 50.0f + 5.0f, fz / 50.0f - 23.0f) * 0.06f;
+        float threshold = 0.52f - 0.36f * cluster * (0.55f + 0.45f * variety);
+        return (f - threshold) * 160.0f;
+    }
+
+    /** 0..1: how much mountain relief the distance from the coast allows (0 within 60 blocks, 1 from 800). */
+    public static float coastFade(float coastDist) {
+        return smooth(60.0f, 800.0f, coastDist);
+    }
+
+    /**
+     * The coast distance the terrain and the biome layer use: the continental coast with its dents and bays, raised by
+     * archipelago islands out in the open sea (never right against a continent's own coast).
+     */
+    public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
+        float coast = continentCoast + coastRagged(n, wx, wz);
+        if (coast < -24.0f) {
+            float island = islandField(n, wx, wz);
+            if (island > -60.0f && island > coast) {
+                coast = island;
+            }
+        }
+        return coast;
+    }
+
     /** Computes the terrain surface height of a column. */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel) {
         return computeHeight(noise, continents, wx, wz, seaLevel, 0.0f);
@@ -243,7 +287,13 @@ public final class NovigenTerrain {
         }
 
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
-        float mountains = mountainMask(noise, wx, wz);
+        // Standing rule: terrain builds up gradually from the sea. Mountain strength fades in with the distance from the coast
+        // (nothing within ~60 blocks, full strength from ~800), so beaches give way to plains and foothills before the peaks.
+        float coastEff = Float.MAX_VALUE;
+        if (continents != null) {
+            coastEff = effectiveCoast(noise, continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
+        }
+        float mountains = mountainMask(noise, wx, wz) * coastFade(coastEff);
         if (mountains > 0.0f) {
             landHeight += NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
         }
@@ -281,9 +331,8 @@ public final class NovigenTerrain {
         if (continents != null) {
             int lx = wx + NovigenConfig.landmassOffsetX;
             int lz = wz + NovigenConfig.landmassOffsetZ;
-            float coastDist = continents.getValue(lx, lz);
-            // Ragged coast: dents, bays and points (the coast distance is pushed about by a few scales of noise)
-            coastDist += coastRagged(noise, wx, wz);
+            // Ragged coast (dents, bays, points) plus archipelagos of islands scattered over the open ocean
+            float coastDist = coastEff;
             if (coastDist < 0.0f) {
                 float d = -coastDist;
                 // shallow shelf, then a drop-off to the deep (no wall at the water's edge)

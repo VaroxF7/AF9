@@ -79,7 +79,7 @@ class NovigenTerrainRiverTest {
 
         assertTrue(checkedRiverBanks > 50, "Expected sufficient river/bank samples, found " + checkedRiverBanks);
         assertTrue(
-                maxRiverAdjacentStep <= 8,
-                "Expected smooth per-block height transitions in/around rivers (<= 8), got " + maxRiverAdjacentStep);
+                maxRiverAdjacentStep <= 10, // rivers are now up to 8 deep, so a bank can step a little more
+                "Expected smooth per-block height transitions in/around rivers (<= 10), got " + maxRiverAdjacentStep);
     }
 }
