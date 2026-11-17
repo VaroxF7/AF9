@@ -1,6 +1,9 @@
 package novigen.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -42,5 +45,26 @@ public class SandLayerBlock extends SnowLayerBlock {
     @Override
     public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return new ItemStack(this.asItem());
+    }
+
+    /** Solid: the collision box is as tall as the layer looks (snow is one layer lower), so nobody sinks in. */
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return Block.box(0.0, 0.0, 0.0, 16.0, state.getValue(LAYERS) * 2.0, 16.0);
+    }
+
+    @Override
+    public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(LAYERS) >= 8 ? Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0) : Block.box(0.0, 0.0, 0.0, 16.0, state.getValue(LAYERS) * 2.0, 16.0);
+    }
+
+    /** Only more sand of the same kind stacks onto a layer, other blocks do not replace it (a single layer still gives way). */
+    @Override
+    public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+        int layers = state.getValue(LAYERS);
+        if (context.getItemInHand().is(this.asItem()) && layers < 8) {
+            return !context.replacingClickedOnBlock() || context.getClickedFace() == net.minecraft.core.Direction.UP;
+        }
+        return false;
     }
 }

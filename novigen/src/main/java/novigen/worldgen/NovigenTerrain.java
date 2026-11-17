@@ -249,7 +249,7 @@ public final class NovigenTerrain {
 
     /** Probe distances and the steepest allowed mountain slope (blocks of rise per block) at each of them. */
     private static final int[] PROBE_DIST = {4, 10, 24, 56};
-    private static final float[] PROBE_SLOPE = {1.0f, 0.85f, 0.75f, 0.65f};
+    private static final float[] PROBE_SLOPE = {1.0f, 0.9f, 0.8f, 0.7f};
     private static final int[][] PROBE = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
 
     /**
@@ -361,7 +361,7 @@ public final class NovigenTerrain {
         // Vanilla-like bed: one smooth channel, about 2.5 blocks deep in the middle and shoaling to the water line at the edges
         float rr = Math.min(1.0f, riverD / Math.max(1.0f, channelWidth));
         float riverBed = seaLevel - 0.4f - (riverMaxDepth(noise, wx, wz) - 0.4f) * (1.0f - (float) Math.pow(rr, 1.7));
-        float bank = riverD < channelWidth + 170.0f ? 1.0f : 0.0f;
+        float bank = riverD < channelWidth + 300.0f ? 1.0f : 0.0f;
 
         landHeight = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);
 
@@ -432,7 +432,7 @@ public final class NovigenTerrain {
             float channelWidth, int seaLevel) {
         float floorW = 36.0f + 110.0f * smooth(-0.2f, 0.6f, n.noise2(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
         float edge = channelWidth + floorW;
-        if (riverD >= edge + 170.0f) {
+        if (riverD >= edge + 300.0f) {
             return landHeight;
         }
         float floor = seaLevel + 1.6f + n.noise2(wx / 40.0f + 7.0f, wz / 40.0f - 3.0f) * 0.7f
@@ -442,7 +442,7 @@ public final class NovigenTerrain {
                 * (1.0f - smooth(0.55f * edge, 0.95f * edge, riverD)) * smooth(channelWidth, channelWidth + 2.0f, riverD);
         floor = lerp(floor, seaLevel - 1.4f, wet);
         // steep wall: 0 on the floor, 1 on the surrounding land, over ~70 blocks (steeper where the land is high)
-        float wall = Math.max(70.0f, Math.min(165.0f, (landHeight - floor) * 1.2f)); // long enough that mountain valleys are slopes, not cliffs
+        float wall = Math.max(70.0f, Math.min(290.0f, (landHeight - floor) * 2.4f)); // long enough that mountain valleys are slopes, not cliffs
         float t = smooth(edge, edge + wall, riverD);
         float cut = lerp(floor, landHeight, t);
         return Math.min(landHeight, cut);
@@ -462,7 +462,7 @@ public final class NovigenTerrain {
         if (landHeight <= shore) {
             return landHeight;
         }
-        float reach = Math.max(5.0f, Math.min(150.0f, (landHeight - shore) * 1.2f)); // never steeper than ~40 degrees, even in the mountains
+        float reach = Math.max(5.0f, Math.min(270.0f, (landHeight - shore) * 2.4f)); // never steeper than ~40 degrees, even in the mountains
         float u = Math.max(0.0f, Math.min(1.0f, (riverD - channelWidth) / reach));
         u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
         return lerp(shore, landHeight, u);
