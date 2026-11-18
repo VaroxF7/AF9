@@ -40,7 +40,7 @@ public final class NovigenMountainLife {
         if (mask < 0.06f && centerH < seaLevel + 45) return;
 
         float temp = (float) biomes.climateAt(cx, cz)[0];
-        int treeLine = seaLevel + 88 + Math.round(Math.max(-0.6f, Math.min(0.8f, temp)) * 30.0f);
+        int treeLine = NovigenColumns.treeLine(biomes, cx, cz, seaLevel);
         int snowLine = seaLevel + 84 + Math.round(Math.max(-0.6f, Math.min(0.8f, temp)) * 36.0f);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -49,7 +49,7 @@ public final class NovigenMountainLife {
             int bx = minX + 4 + rand.nextInt(8);
             int bz = minZ + 4 + rand.nextInt(8);
             int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
-            if (by > seaLevel + 3 && by < snowLine - 12 && by < level.getMaxBuildHeight() - 12 && isFlat(level, bx, bz, by)) {
+            if (by > seaLevel + 3 && by < snowLine - 12 && by < level.getMaxBuildHeight() - 12 && isFlat(level, bx, bz, by) && NovigenTrees.isSupported(level, bx, by, bz, 3, pos)) {
                 pos.set(bx, by - 1, bz);
                 BlockState ground = level.getBlockState(pos);
                 if (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.PODZOL) || ground.is(Blocks.COARSE_DIRT)) {

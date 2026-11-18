@@ -505,6 +505,11 @@ public final class NovigenColumns {
      * Height of the permanent snow line at a column: about 84 blocks above sea level in a temperate range, 20 to 40
      * blocks lower where the climate is cold and higher where it is warm, with a little noise so the line wanders.
      */
+    /** The tree line at a column: trees thin out below it and stop 10 blocks under the (noise-free) snow line, so none grow on snow or bare summit rock. */
+    public static int treeLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        return snowLine(biomes, wx, wz, seaLevel, 0.0f) - 10;
+    }
+
     private static int snowLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, float detailNoise) {
         double temp = biomes.climateAt(wx, wz)[0];
         float t = (float) Math.max(-0.6, Math.min(0.8, temp));
