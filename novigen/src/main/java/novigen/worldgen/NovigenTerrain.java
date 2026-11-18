@@ -226,6 +226,11 @@ public final class NovigenTerrain {
         return (f - threshold) * 160.0f;
     }
 
+    /** Distance from the coast in blocks where the biome changes from ocean to deep ocean: about 300, wandering by up to 120 so it is no straight line. */
+    public static float shallowOceanWidth(NoiseGenerator n, int wx, int wz) {
+        return 300.0f + n.noise2(wx / 420.0f + 131.0f, wz / 420.0f - 77.0f) * 90.0f + n.noise2(wx / 130.0f - 9.0f, wz / 130.0f + 45.0f) * 30.0f;
+    }
+
     /** 0..1: how much mountain relief the distance from the coast allows (0 within 60 blocks, 1 from 800). */
     public static float coastFade(float coastDist) {
         return smooth(60.0f, 800.0f, coastDist);
@@ -423,7 +428,15 @@ public final class NovigenTerrain {
                 // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
                 float shallow = seaLevel - 0.6f - Math.min(3.0f, d * 0.12f);
                 float deep = seaLevel - 2.0f - Math.min(28.0f, d * 0.14f);
-                float floor = lerp(shallow, deep, smooth(28.0f, 60.0f, d))
+                // The shelf break is irregular and gradual: the distance is warped by noise (so the edge of the shelf is a ragged line with bays and
+                // points, not a copy of the coast) and the fall to the deep takes over 100 blocks, with the slope itself undulating.
+                float ragged = noise.noise2(wx / 170.0f + 303.0f, wz / 170.0f - 211.0f) * 38.0f
+                        + noise.noise2(wx / 55.0f - 71.0f, wz / 55.0f + 19.0f) * 13.0f
+                        + noise.noise2(wx / 18.0f + 5.0f, wz / 18.0f - 33.0f) * 4.0f;
+                float dn = Math.max(0.0f, d + ragged);
+                float undulation = (noise.noise2(wx / 37.0f + 17.0f, wz / 37.0f - 9.0f) * 0.9f + noise.noise2(wx / 400.0f - 57.0f, wz / 400.0f + 83.0f) * 2.2f)
+                        * smooth(12.0f, 80.0f, d);
+                float floor = lerp(shallow, deep, smooth(28.0f, 140.0f, dn)) + undulation
                         + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
                 // shoals and mini islands out in the shallows, just before the water gets deep
                 float zone = smooth(2.0f, 9.0f, d) * (1.0f - smooth(34.0f, 58.0f, d));
