@@ -50,14 +50,7 @@ public final class NovigenRiverLife {
                         level.setBlock(pos, Blocks.SEAGRASS.defaultBlockState(), 2);
                     }
                 }
-                // lily pads on warm, wetter, shallow water
-                if (temp > 0.05f && rain > 0.0f && depth <= 3 && rand.nextInt(5) == 0) {
-                    pos.set(x, seaLevel, z);
-                    BlockPos above = pos.above();
-                    if (level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(above).isAir()) {
-                        level.setBlock(above, Blocks.LILY_PAD.defaultBlockState(), 2);
-                    }
-                }
+                // lily pads are placed in patches by NovigenWaterLife
             } else if (t < 2.2f && rand.nextInt(2) == 0) {
                 // bank: reeds beside the water
                 pos.set(x, floor, z);

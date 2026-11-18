@@ -210,8 +210,8 @@ public final class NovigenWildPlants {
             if (!wet && rand.nextInt(3) != 0) continue; // fewer on plain lakes and ponds
             BlockPos upPos = p.above().immutable();
             BlockState upOld = level.getBlockState(upPos);
-            boolean upWater = upOld.is(Blocks.WATER);
-            if (!upWater && !upOld.isAir()) continue;
+            if (!upOld.isAir()) continue; // the top half must stand in air, never fully submerged
+            boolean upWater = false;
             BlockState cattail = NovigenBlocks.CATTAIL.get().defaultBlockState();
             level.setBlock(p, cattail.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER)
                     .setValue(novigen.block.CattailBlock.WATERLOGGED, true), 2);
