@@ -6,7 +6,7 @@ version = project.findProperty('mod_version')
 group = project.maven_group
 base { archivesName = project.archives_base_name }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     mavenLocal()
