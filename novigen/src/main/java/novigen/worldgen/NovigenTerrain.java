@@ -60,6 +60,16 @@ public final class NovigenTerrain {
         return region * (1.0f - smooth(0.02f, 0.45f, mountainMask(n, wx, wz)));
     }
 
+    /**
+     * {@link #canyonMask(NoiseGenerator, int, int)} limited to warm and hot climates: mesas and gorges belong with badlands, so a cold or
+     * temperate region never gets canyon terrain (the biome layer already only places badlands in the warm band).
+     */
+    public static float canyonMask(NoiseGenerator n, int wx, int wz, double temp) {
+        float climate = smooth(0.26f, 0.38f, (float) temp); // hot only: no badlands or mesas outside the hot band
+        if (climate <= 0.0f) return 0.0f;
+        return canyonMask(n, wx, wz) * climate;
+    }
+
     /** Canyon height above sea level for a column: terraced mesas separated by gorges, with a river on the floor. */
     private static float canyonHeight(NoiseGenerator n, int wx, int wz, int seaLevel) {
         float fx = warpX(n, wx, wz, 0.0016f, 60.0f);
@@ -237,6 +247,29 @@ public final class NovigenTerrain {
     }
 
     /** Computes the terrain surface height of a column. */
+    /** -1..1 regional noise choosing the coast type: high = wide sandy beach, low = stony or basalt shelf, between = plain shore. */
+    public static float shoreNoise(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 640.0f + 211.0f, wz / 640.0f - 97.0f) * 0.8f + n.noise2(wx / 190.0f - 33.0f, wz / 190.0f + 58.0f) * 0.25f;
+    }
+
+    /** Width in blocks of the beach or shore strip at this coast: 25..55 on plain shores, 110..230 on wide beaches. */
+    public static float beachWidth(NoiseGenerator n, int wx, int wz) {
+        float u = n.noise2(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
+        float wide = smooth(0.10f, 0.38f, shoreNoise(n, wx, wz));
+        float stony = stonyShore(n, wx, wz) ? 1.0f : 0.0f;
+        return lerp(lerp(25.0f + 30.0f * u, 110.0f + 120.0f * u, wide), 45.0f + 30.0f * u, stony);
+    }
+
+    /** True on stretches of coast that are a flat stony or basalt shelf rather than sand. */
+    public static boolean stonyShore(NoiseGenerator n, int wx, int wz) {
+        return shoreNoise(n, wx, wz) < -0.32f;
+    }
+
+    /** On a stony shelf: true where it is basalt formations rather than gravel and stone. */
+    public static boolean basaltShore(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 420.0f - 301.0f, wz / 420.0f + 163.0f) > 0.05f;
+    }
+
     /** Mountain relief at one column, including the range mask and the coast fade (0 outside the ranges). */
     private static float mountainReliefAt(NoiseGenerator noise, ContinentalNoise continents, int x, int z, float flat, double temp, double rain) {
         float m = mountainMask(noise, x, z);
@@ -291,6 +324,15 @@ public final class NovigenTerrain {
 
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, double temp, double rain) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, 0.0f, temp, rain);
+    }
+
+    /**
+     * @param lowland 0..1 requested by the biome layer for swamps, marshes and floodplains: the ground sits just above the water table
+     *                (a metre or two over sea level) instead of riding the broad swell, so wetlands are low, not on a hill
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, double temp, double rain) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -323,6 +365,12 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, Math.min(landHeight, basin), pond);
         }
 
+        // Wetland biomes lie low: pulled to just above the water table, with a little noise so it is not a billiard table
+        if (lowland > 0.0f) {
+            float table = seaLevel + 1.6f + noise.noise2(wx / 23.0f + 5.0f, wz / 23.0f - 9.0f) * 0.7f + noise.noise2(wx / 70.0f - 3.0f, wz / 70.0f + 12.0f) * 0.9f;
+            landHeight = lerp(landHeight, Math.min(landHeight, table), lowland * 0.9f);
+        }
+
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
         // Standing rule: terrain builds up gradually from the sea. Mountain strength fades in with the distance from the coast
         // (nothing within ~60 blocks, full strength from ~800), so beaches give way to plains and foothills before the peaks.
@@ -348,7 +396,7 @@ public final class NovigenTerrain {
         }
 
         // Canyon regions replace the rolling land, blended at their edges
-        float canyon = canyonMask(noise, wx, wz);
+        float canyon = canyonMask(noise, wx, wz, temp);
         if (canyon > 0.0f) {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }
@@ -388,14 +436,22 @@ public final class NovigenTerrain {
                 }
                 return Math.round(floor);
             }
-            // beach: a narrow, uneven strip (40 to 90 blocks) with small dunes and dips, rising to the land
-            float beachWidth = 40.0f + 50.0f * (noise.noise2(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f);
+            // Coast types by noise (shared with the biome source and SeedGen): wide spread-out sandy beaches in some stretches,
+            // plain narrow shores elsewhere, and stony or basalt shelves that sit flat and a little above the water
+            float beachWidth = beachWidth(noise, wx, wz);
             if (coastDist < beachWidth) {
                 float t = coastDist / beachWidth;
                 t = t * t * (3.0f - 2.0f * t);
-                float shoreHeight = seaLevel + 0.6f + noise.noise2(wx / 12.0f, wz / 12.0f) * 0.9f
-                        + noise.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
-                landHeight = shoreHeight * (1.0f - t) + landHeight * t;
+                float shoreHeight;
+                if (stonyShore(noise, wx, wz)) {
+                    float shelf = 2.4f + 2.2f * (noise.noise2(wx / 60.0f + 5.0f, wz / 60.0f - 77.0f) * 0.5f + 0.5f);
+                    shoreHeight = seaLevel + shelf + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.5f; // flat plateau with a few steps
+                    t = smooth(0.35f, 1.0f, coastDist / beachWidth); // the shelf holds its height before it climbs into the land
+                } else {
+                    shoreHeight = seaLevel + 0.6f + noise.noise2(wx / 12.0f, wz / 12.0f) * 0.9f
+                            + noise.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
+                }
+                landHeight = shoreHeight * (1.0f - t) + Math.max(landHeight, shoreHeight) * t;
             }
 
             landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
