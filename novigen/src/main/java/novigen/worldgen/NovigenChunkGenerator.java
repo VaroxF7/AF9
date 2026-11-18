@@ -430,6 +430,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // TFC-style rock provinces and strata, after every ore vein is in place
         NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
+        // Weathered ruins in fitting land biomes (terrain untouched, so SeedGen LOD parity holds)
+        if (NovigenConfig.enableRuins) {
+            NovigenRuins.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, structureManager, level.getSeed());
+        }
+
         // Half slabs on the steps of cave floors and ceilings (underground only)
         NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 
