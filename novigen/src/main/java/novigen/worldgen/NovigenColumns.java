@@ -111,6 +111,8 @@ public final class NovigenColumns {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
             carveCaves(col, new NovigenCaveField(biomes.getTerrainNoise()), wx, wz, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
         }
+        // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
+        carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
         // TFC-style rock layers on the stone the surface rules left (the real chunks do the same after their ores)
         NovigenRockLayers.applyColumn(col, biomes.getTerrainNoise(), wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
@@ -215,26 +217,91 @@ public final class NovigenColumns {
     }
 
     /**
-     * Rivers that run into a mountain range go underground: the surface channel ends at the foot of the range and the river continues at water level
-     * through a cave system (tunnel plus chambers) under the mountain, so no ravine is cut.
+     * Rivers that run into a mountain range go underground into Tectonic-style vaulted caverns with arched rock
+     * portals and organic stone support pillars, keeping water flush at {@code seaLevel} and the mountain ridge intact overhead.
      */
     public static void carveMountainRiver(Column col, NoiseGenerator noise, int wx, int wz, int surfaceY, int seaLevel) {
-        if (NovigenTerrain.mountainMask(noise, wx, wz) < 0.12f) return;
-        float d = NovigenTerrain.mountainRiverDistance(noise, wx, wz);
-        if (d >= 1.0f) return;
+        if (NovigenTerrain.mountainMask(noise, wx, wz) < 0.10f || surfaceY <= seaLevel) return;
+        float riverD = NovigenTerrain.riverBlockDistance(noise, wx, wz);
+        float channelW = NovigenTerrain.riverHalfWidth(noise, wx, wz);
         float chamber = NovigenTerrain.caveChamber(noise, wx, wz);
-        float s = (float) Math.sqrt(1.0f - d * d);
-        int floorY = seaLevel - 3;
-        int bottom = floorY - Math.round(1.5f * s);
-        int top = floorY + 2 + Math.round(s * (4.0f + chamber * 7.0f));
-        top = Math.min(top, surfaceY - 3);
-        if (top < floorY + 3) return; // too shallow: the surface river handles this stretch
-        int waterTop = seaLevel - 1;
+        float estRoof = Math.max(0.0f, surfaceY - (seaLevel + 16));
+        float chamberExpand = NovigenTerrain.smooth(4.0f, 18.0f, estRoof);
+        float halfW = Math.max(7.5f, channelW * 1.30f) + chamberExpand * (5.0f + chamber * 18.0f);
+        float d = riverD / halfW;
+        if (d >= 1.0f) return;
+
+        float s = (float) Math.sqrt(Math.max(0.0f, 1.0f - d * d));
+        float vaultH = 14.0f + Math.min(7.0f, channelW * 0.45f) + chamberExpand * (3.0f + chamber * 8.0f);
+        float ceilRough = noise.noise2(wx / 22.0f + 131.0f, wz / 22.0f - 73.0f) * 2.4f
+                + noise.noise2(wx / 8.5f - 17.0f, wz / 8.5f + 41.0f) * 1.1f;
+        int archTop = seaLevel + Math.max(1, Math.round((float) Math.pow(s, 0.85) * vaultH + ceilRough * s));
+        float floorRough = noise.noise2(wx / 14.0f - 41.0f, wz / 14.0f + 87.0f) * 1.2f;
+        int bottom = seaLevel - 1 - Math.round((3.0f + chamber * 3.0f) * s + Math.max(0.0f, floorRough * s));
+
+        final int minRoof = 5;
+        boolean hasRoof = surfaceY >= archTop + minRoof;
+        if (!hasRoof && riverD >= Math.max(channelW * 1.15f, halfW * 0.65f)) {
+            // Keep the flanking shoulders solid at cave mouths so the mountainside arches over the portal
+            return;
+        }
+
+        // Seal a 2-block basin under the riverbed if a deep cave punctured below
+        for (int y = bottom - 2; y < bottom; y++) {
+            BlockState cur = col.get(y);
+            if (cur.isAir()) {
+                col.set(y, y < 0 ? DEEPSLATE : STONE);
+            }
+        }
+
+        int top = hasRoof ? archTop : surfaceY;
         for (int y = bottom; y <= top; y++) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.BEDROCK)) continue;
-            col.set(y, y <= waterTop ? WATER : AIR);
+            if (hasRoof && isTunnelPillar(noise, wx, y, wz, bottom, archTop, seaLevel)) {
+                continue;
+            }
+            col.set(y, y <= seaLevel ? WATER : AIR);
         }
+    }
+
+    /** Natural rock columns supporting vaulted mountain river caverns (keeps a navigable center channel clear). */
+    private static boolean isTunnelPillar(
+            NoiseGenerator noise, int wx, int y, int wz, int bottom, int archTop, int seaLevel) {
+        if (archTop - seaLevel < 7) return false;
+        final int cell = 18;
+        int gx = Math.floorDiv(wx, cell);
+        int gz = Math.floorDiv(wz, cell);
+        float topT = NovigenTerrain.smooth(archTop - 6.0f, archTop, y);
+        float botT = 1.0f - NovigenTerrain.smooth(bottom, seaLevel + 2.0f, y);
+        float flare = 1.0f + 0.80f * topT * topT + 0.45f * botT;
+        float rough = 1.0f + 0.24f * noise.noise2(wx * 0.37f + y * 0.19f, wz * 0.37f - y * 0.19f);
+
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int cx = (gx + dx) * cell + cell / 2;
+                int cz = (gz + dz) * cell + cell / 2;
+                float chance = noise.noise2(cx * 0.137f + 503.0f, cz * 0.137f - 311.0f);
+                if (chance <= -0.05f) continue;
+
+                float px = cx + noise.noise2(cx * 0.21f - 17.0f, cz * 0.21f + 43.0f) * 4.5f;
+                float pz = cz + noise.noise2(cx * 0.21f + 91.0f, cz * 0.21f - 67.0f) * 4.5f;
+                // Cheap horizontal pre-filter before river distance check
+                float ddx = wx - px;
+                float ddz = wz - pz;
+                if (ddx * ddx + ddz * ddz > 49.0f) continue;
+
+                if (NovigenTerrain.riverBlockDistance(noise, Math.round(px), Math.round(pz)) < 4.8f) continue;
+                float baseR = 1.35f + Math.max(0.0f, chance) * 1.15f;
+                float swayAmp = 1.1f * (1.0f - 0.5f * topT);
+                float sx = px + noise.noise2(y * 0.13f + px * 0.05f, pz * 0.05f) * swayAmp;
+                float sz = pz + noise.noise2(px * 0.05f, y * 0.13f + pz * 0.05f + 41.0f) * swayAmp;
+                double distSq = (double) (wx - sx) * (wx - sx) + (double) (wz - sz) * (wz - sz);
+                double rad = baseR * flare * rough;
+                if (distSq <= rad * rad) return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ surface (buildSurface)

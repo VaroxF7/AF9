@@ -95,9 +95,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             ChunkAccess chunk,
             GenerationStep.Carving carving) {
         novigenBiomeSource.initForSeed(seed);
-        if (carving == GenerationStep.Carving.AIR) {
-            carveMountainRivers(chunk);
-        }
         if (NovigenConfig.generateCaves) {
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
             drainInlandCaves(chunk, carving, seed);
@@ -131,6 +128,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     }
                 }
             }
+        }
+        if (carving == GenerationStep.Carving.AIR) {
+            carveMountainRivers(chunk);
         }
     }
 
@@ -226,21 +226,24 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     }
 
     /** Rivers that run into a mountain range go underground (the rules are in {@link NovigenColumns#carveMountainRiver}). */
-    private void carveMountainRivers(ChunkAccess chunk) {
+    void carveMountainRivers(ChunkAccess chunk) {
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
+        int minY = getMinY();
+        int maxY = minY + getGenDepth() - 1;
         ChunkColumn column = new ChunkColumn();
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
-                if (NovigenTerrain.mountainMask(noise, wx, wz) < 0.12f) continue;
+                if (NovigenTerrain.mountainMask(noise, wx, wz) < 0.10f) continue;
                 if (NovigenTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
-                NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, computeHeight(wx, wz, seaLevel), seaLevel);
+                int surfaceY = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
+                NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, surfaceY, seaLevel);
             }
         }
     }
