@@ -313,9 +313,29 @@ public final class NovigenColumns {
         boolean rock = false; // paint a textured rock face (strata) instead of a plain surface layer
 
         if (biome.is(BiomeTags.IS_OCEAN) && !isVolcano) {
-            // shoals and mini islands in the shallows (land poking out of an ocean biome): sand with gravel patches
-            topBlock = detailNoise < -0.35f ? GRAVEL : SAND;
-            fillerBlock = detailNoise < -0.35f ? GRAVEL : SANDSTONE;
+            // shoals and mini islands in the shallows (land poking out of an ocean biome). Under water: sand with gravel patches. Above water an island
+            // has a beach ring (the low rim) and a middle of grass with dirt patches; on stony islands the middle is stone all the way, with a few
+            // sand spots on the beachfront.
+            int above = topY - seaLevel;
+            if (above <= 0) {
+                topBlock = detailNoise < -0.35f ? GRAVEL : SAND;
+                fillerBlock = detailNoise < -0.35f ? GRAVEL : SANDSTONE;
+            } else {
+                boolean stonyIsle = noise.noise2(wx / 110.0f + 19.0f, wz / 110.0f - 47.0f) > 0.3f;
+                float spots = noise.noise2(wx / 6.0f + 3.0f, wz / 6.0f - 8.0f);
+                if (stonyIsle) {
+                    boolean sandSpot = above <= 1 && spots > 0.25f;
+                    topBlock = sandSpot ? SAND : STONE;
+                    fillerBlock = sandSpot ? SANDSTONE : STONE;
+                } else if (above <= 1) {
+                    topBlock = SAND;
+                    fillerBlock = SANDSTONE;
+                } else {
+                    boolean dirtPatch = spots < -0.35f;
+                    topBlock = dirtPatch ? (detailNoise > 0.0f ? COARSE_DIRT : DIRT) : GRASS;
+                    fillerBlock = DIRT;
+                }
+            }
         } else if (isVolcano && topY > seaLevel + 18) {
             topBlock = maxDiff >= 2 ? (detailNoise > 0.3f ? Blocks.BLACKSTONE.defaultBlockState() : BASALT) : GRAVEL;
             fillerBlock = BASALT;

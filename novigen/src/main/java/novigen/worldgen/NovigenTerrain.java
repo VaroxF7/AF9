@@ -445,7 +445,9 @@ public final class NovigenTerrain {
                     float bump = noise.noise2(wx / 10.0f + 91.0f, wz / 10.0f - 57.0f) * 0.65f
                             + noise.noise2(wx / 4.5f - 13.0f, wz / 4.5f + 29.0f) * 0.35f;
                     float islet = smooth(0.12f, 0.45f, bump) * cluster * zone;
-                    floor = lerp(floor, seaLevel + 1.2f, islet);
+                    // a low rim (the beach) and a higher middle (grass or stone), so an islet reads as an island and not a flat sand patch
+                    float top = seaLevel + 0.8f + 3.4f * smooth(0.30f, 0.62f, bump);
+                    floor = lerp(floor, top, islet);
                 }
                 return Math.round(floor);
             }
