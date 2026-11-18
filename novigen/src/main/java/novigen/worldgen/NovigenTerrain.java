@@ -60,6 +60,16 @@ public final class NovigenTerrain {
         return region * (1.0f - smooth(0.02f, 0.45f, mountainMask(n, wx, wz)));
     }
 
+    /**
+     * {@link #canyonMask(NoiseGenerator, int, int)} limited to warm and hot climates: mesas and gorges belong with badlands, so a cold or
+     * temperate region never gets canyon terrain (the biome layer already only places badlands in the warm band).
+     */
+    public static float canyonMask(NoiseGenerator n, int wx, int wz, double temp) {
+        float climate = smooth(0.26f, 0.38f, (float) temp); // hot only: no badlands or mesas outside the hot band
+        if (climate <= 0.0f) return 0.0f;
+        return canyonMask(n, wx, wz) * climate;
+    }
+
     /** Canyon height above sea level for a column: terraced mesas separated by gorges, with a river on the floor. */
     private static float canyonHeight(NoiseGenerator n, int wx, int wz, int seaLevel) {
         float fx = warpX(n, wx, wz, 0.0016f, 60.0f);
@@ -314,6 +324,15 @@ public final class NovigenTerrain {
 
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, double temp, double rain) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, 0.0f, temp, rain);
+    }
+
+    /**
+     * @param lowland 0..1 requested by the biome layer for swamps, marshes and floodplains: the ground sits just above the water table
+     *                (a metre or two over sea level) instead of riding the broad swell, so wetlands are low, not on a hill
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, double temp, double rain) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -346,6 +365,12 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, Math.min(landHeight, basin), pond);
         }
 
+        // Wetland biomes lie low: pulled to just above the water table, with a little noise so it is not a billiard table
+        if (lowland > 0.0f) {
+            float table = seaLevel + 1.6f + noise.noise2(wx / 23.0f + 5.0f, wz / 23.0f - 9.0f) * 0.7f + noise.noise2(wx / 70.0f - 3.0f, wz / 70.0f + 12.0f) * 0.9f;
+            landHeight = lerp(landHeight, Math.min(landHeight, table), lowland * 0.9f);
+        }
+
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
         // Standing rule: terrain builds up gradually from the sea. Mountain strength fades in with the distance from the coast
         // (nothing within ~60 blocks, full strength from ~800), so beaches give way to plains and foothills before the peaks.
@@ -371,7 +396,7 @@ public final class NovigenTerrain {
         }
 
         // Canyon regions replace the rolling land, blended at their edges
-        float canyon = canyonMask(noise, wx, wz);
+        float canyon = canyonMask(noise, wx, wz, temp);
         if (canyon > 0.0f) {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }

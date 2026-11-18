@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "novigen:block/cave_tfc_andesite_slab"
+  },
+  "type=top": {
+   "model": "novigen:block/cave_tfc_andesite_slab_top"
+  },
+  "type=double": {
+   "model": "novigen:block/andesite"
+  }
+ }
+}

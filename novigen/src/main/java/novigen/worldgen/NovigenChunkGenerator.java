@@ -406,6 +406,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // TFC-style rock provinces and strata, after every ore vein is in place
         NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
+        // Half slabs on the steps of cave floors and ceilings (underground only)
+        NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
+
         // Geysers and hot springs on volcanic ground
         NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 

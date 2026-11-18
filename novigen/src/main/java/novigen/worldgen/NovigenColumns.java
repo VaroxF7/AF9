@@ -257,7 +257,7 @@ public final class NovigenColumns {
         float detailNoise = noise.noise2(wx * 0.16f, wz * 0.16f);
         boolean isVolcano = isNearVolcano(biomes.getContinents(), wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
-        float canyonVal = NovigenTerrain.canyonMask(noise, wx, wz);
+        float canyonVal = NovigenTerrain.canyonMask(noise, wx, wz, biomes.climateAt(wx, wz)[0]);
         if (!isVolcano && topY >= seaLevel - 1
                 && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
             paintCanyon(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal);
@@ -471,7 +471,9 @@ public final class NovigenColumns {
     private static int snowLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, float detailNoise) {
         double temp = biomes.climateAt(wx, wz)[0];
         float t = (float) Math.max(-0.6, Math.min(0.8, temp));
-        return seaLevel + 84 + Math.round(t * 36.0f) + Math.round(detailNoise * 8.0f);
+        // Hot climates (desert, savanna, jungle ranges) have no permanent snow: the line runs up out of reach from about 0.2 on
+        int hot = Math.round((float) Math.max(0.0, temp - 0.2) * 260.0f);
+        return seaLevel + 84 + Math.round(t * 36.0f) + hot + Math.round(detailNoise * 8.0f);
     }
 
     /**
