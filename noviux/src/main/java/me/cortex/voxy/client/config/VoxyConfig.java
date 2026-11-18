@@ -32,7 +32,12 @@ public class VoxyConfig {
     public boolean ingestEnabled = true;
     public float sectionRenderDistance = 16;
     public int serviceThreads = (int) Math.max(CpuLayout.getCoreCount()/1.5, 1);
-    public float subDivisionSize = 64;//legacy value of the original config, no longer used by this port
+    /** Voxy's own setting, 1:1: a node is split while it covers more than subDivisionSize^2 screen pixels (smaller = finer, Voxy default 64, UI range 28..256) */
+    public float subDivisionSize = 64;
+    /** Voxy 0.2.6: keep vanilla's own render distance fog (off: vanilla terrain fog is pushed out so it does not hide the LODs) */
+    public boolean renderVanillaFog = false;
+    /** Voxy 0.2.6 "environmental fog": the LODs get vanilla's atmospheric fog (start -8, end half the view distance, fog colour) */
+    public boolean useEnvironmentalFog = false;
     /** LOD quality 0-100 chosen by the user. With dynamic quality on this is the best quality allowed, it is only lowered when the frame rate is low */
     public int qualityPercent = 63;
     /** 2 = quality percent is a log scale of the Voxy subDivisionSize (100% = 28, 63% = 64 = the Voxy default, 0% = 256) */
@@ -40,10 +45,19 @@ public class VoxyConfig {
     /** runtime value used by the traversal (screen space size threshold in pixels, smaller is finer) */
     public transient float effectiveSubDivisionSize = 28;
     /** Noviux: far terrain gets coarser with distance. A node may be (1 + value*distance/1024 blocks) times larger on screen before it is split. 0 = upstream Voxy behaviour */
-    public float distanceCoarsening = 1.0f;
+    public float distanceCoarsening = 0.0f;
 
     public float baseSubDivisionSize() {
-        return (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, qualityPercent)) / 100.0));
+        return Math.max(1f, this.subDivisionSize);
+    }
+
+    /** Voxy's slider (0..100, log scale between 28 and 256), shown as the rounded sub division size */
+    private static final double SUBDIV_CONST = Math.log(256.0 / 28.0) / Math.log(2.0);
+    public static float sliderToSubDiv(int in) {
+        return (float) (28.0 * Math.pow(2.0, SUBDIV_CONST * (in / 100.0)));
+    }
+    public static int subDivToSlider(float in) {
+        return Math.max(0, Math.min(100, (int) (Math.log(in / 28.0) / Math.log(2.0) / SUBDIV_CONST * 100.0)));
     }
     /** Voxy has an fps based auto balance for subDivisionSize (disabled in the shipped Fabric build); enabled by default in this port */
     /** 0 off, 1 plain fade */
@@ -117,16 +131,12 @@ public class VoxyConfig {
     }
 
 
+    /** Voxy 0.2.6 fog, 1:1: the LODs only get fog when "environmental fog" is on; the vanilla terrain fog is pushed out unless "render vanilla fog" is on. The world edge fade is Noviux's own (fadeStyle). */
     public NormalRenderPipeline.FogMode getFogMode() {
-        var DEFAULT = NormalRenderPipeline.FogMode.FOG_AND_FADE;
-        if (this.fogMode == null) return DEFAULT;
-        try {
-            return NormalRenderPipeline.FogMode.valueOf(this.fogMode.toUpperCase(Locale.ROOT));
-        } catch (Exception e) { return DEFAULT;}
+        return this.useEnvironmentalFog ? NormalRenderPipeline.FogMode.FOG_AND_FADE : NormalRenderPipeline.FogMode.FADE;
     }
 
     public void setFogMode(NormalRenderPipeline.FogMode mode) {
-        this.fogMode = mode.name().toLowerCase(Locale.ROOT);
     }
 
 
@@ -162,7 +172,11 @@ public class VoxyConfig {
                         if (conf.configVersion < 5) {//5: far chunk generation is now the optional pregenerator (Noviux page), off by default
                             conf.farGeneration = false;
                         }
-                        conf.farGeneration = false; conf.configVersion = 5;
+                        if (conf.configVersion < 6) {//6: Voxy's own "pixels^2 of subdivision size" replaces the quality percent (100% = 28 ... 0% = 256, same curve)
+                            conf.subDivisionSize = (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, conf.qualityPercent)) / 100.0));
+                            Logger.info("voxy config migrated: sub division size " + conf.subDivisionSize + " from quality " + conf.qualityPercent + "%");
+                        }
+                        conf.farGeneration = false; conf.configVersion = 6;
                         conf.save();
                         return conf;
                     } else {
@@ -178,7 +192,7 @@ public class VoxyConfig {
                 Logger.info("Config file doesnt exist, creating new");
             }
             var config = new VoxyConfig();
-            config.configVersion = 5;
+            config.configVersion = 6;
             config.save();
             return config;
         } else {

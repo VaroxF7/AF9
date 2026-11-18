@@ -182,6 +182,7 @@ public final class ClientHooks {
     @SubscribeEvent
     public static void onFog(ViewportEvent.RenderFog event) {
         if (!VoxyConfig.CONFIG.isRenderingEnabled()) return;
+        if (VoxyConfig.CONFIG.renderVanillaFog) return;//Voxy 0.2.6 renderVanillaFog: vanilla keeps its own fog
         if (RenderHolder.INSTANCE.voxy$getRenderSystem() == null) return;
         if (event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) return;
         //only the plain air render-distance fog, keep water, lava, powder snow, blindness and the nether style close fog
@@ -630,7 +631,7 @@ public final class ClientHooks {
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
             cameraInFluid = cam.getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE;
         } catch (Throwable ignored) {}
-        if (pack || (!cameraInFluid && fogEnd >= 10 && VoxyConfig.CONFIG.getFogMode().removesVanillaEnvFog)) {
+        if (pack || (!cameraInFluid && fogEnd >= 10 && !VoxyConfig.CONFIG.renderVanillaFog)) {
             fogStart = 99999999f;
             fogEnd = 99999999f;
         }

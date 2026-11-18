@@ -86,9 +86,11 @@ public final class NoviuxOptions {
                         }, c -> Math.max(32, Math.min(256, Math.round(c.sectionRenderDistance * 16))))
                         .setImpact(OptionImpact.MEDIUM)
                         .build())
-                .add(slider("LOD quality (render scale)", "Detail of LODs. Higher is finer detail further out. With dynamic quality on this is the best quality allowed.", 0, 100, 1, "%",
-                        (c, v) -> { me.cortex.voxy.common.Logger.info("noviux: quality slider set " + v); c.qualityPercent = v; },
-                        c -> Math.max(0, Math.min(100, c.qualityPercent))))
+                .add(OptionImpl.createBuilder(Integer.class, STORAGE)
+                        .setName(t("Pixels^2 of subdivision size")).setTooltip(t("Voxy's own setting: a LOD node is split into finer ones while it covers more than this many pixels^2 on screen. Smaller is finer detail (and more triangles). Voxy's default is 64, range 28 to 256."))
+                        .setControl(o -> new SliderControl(o, 0, 100, 1, v -> t(Integer.toString(Math.round(VoxyConfig.sliderToSubDiv(v))))))
+                        .setBinding((c, v) -> c.subDivisionSize = VoxyConfig.sliderToSubDiv(v), c -> VoxyConfig.subDivToSlider(c.subDivisionSize))
+                        .setImpact(OptionImpact.HIGH).build())
                 .add(slider("LOD distance coarsening", "Far terrain uses coarser detail the further away it is (0 = off, same as upstream Voxy: voxels stay about the same size on screen at any distance). Higher is cheaper.", 0, 400, 10, "%",
                         (c, v) -> c.distanceCoarsening = v / 100f, c -> Math.round(c.distanceCoarsening * 100f)))
                 .add(tick("Dynamic quality", "Lower the detail when the frame rate is low and raise it when there is room, like Voxy's auto balance.",
@@ -107,11 +109,13 @@ public final class NoviuxOptions {
                         .setImpact(OptionImpact.LOW).build())
                 .add(slider("World edge width", "How wide the fade/dissolve band is, as a percentage of the LOD distance.", 5, 60, 1, "%",
                         (c, v) -> c.fadeBand = v / 100f, c -> Math.round(c.fadeBand * 100f)))
-                .add(OptionImpl.createBuilder(NormalRenderPipeline.FogMode.class, STORAGE)
-                        .setName(t("LOD fog mode")).setTooltip(t("How fog is applied to LODs."))
-                        .setControl(o -> new CyclingControl<>(o, NormalRenderPipeline.FogMode.class))
-                        .setBinding((c, v) -> { c.setFogMode(v); RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.getFogMode())
-                        .setImpact(OptionImpact.LOW).build())
+                .add(OptionImpl.createBuilder(Boolean.class, STORAGE)
+                        .setName(t("Enable environmental fog")).setTooltip(t("Voxy's environmental fog: the LODs get vanilla's atmospheric fog (soft haze with distance in the fog colour). Rebuilds the renderer when changed."))
+                        .setControl(TickBoxControl::new)
+                        .setBinding((c, v) -> { c.useEnvironmentalFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.useEnvironmentalFog)
+                        .setImpact(OptionImpact.VARIES).build())
+                .add(tick("Enable vanilla fog", "Keep vanilla's render distance fog on the normal terrain. Off (Voxy's default): the fog is pushed out so it does not hide the LODs.",
+                        (c, v) -> c.renderVanillaFog = v, c -> c.renderVanillaFog))
                 .build();
 
         var look = new OptionGroup.Builder()

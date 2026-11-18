@@ -247,7 +247,15 @@ public class RenderDataFactory {
     }
 
     private static long getQuadTyping(long metadata) {//2 bits
-        return 0b111L&(0b000_000_010_100L>>(ModelQueries._isTranslucent(metadata)*6+ModelQueries._isDoubleSided(metadata)*3));
+        //Voxy 0.2.6 typing: translucent + double sided gives 2 (newer upstream gives 0)
+        long type = 0;
+        {
+            boolean a = ModelQueries.isTranslucent(metadata);
+            boolean b = ModelQueries.isDoubleSided(metadata);
+            type = a|b?0:4;
+            type |= b?2:0;
+        }
+        return type;
     }
 
     private static long packPartialQuadData(int modelId, long state, long metadata) {
@@ -414,10 +422,10 @@ public class RenderDataFactory {
     private static final long LM = (0xFFL<<55);
 
     private static boolean shouldMeshNonOpaqueBlockFace(int face, long quad, long meta, long neighborQuad, long neighborMeta) {
-        if (((quad^neighborQuad)&(0xFFFFL<<26))==0 && (DISABLE_CULL_SAME_OCCLUDES || ModelQueries.cullsSame(meta))) return false;//This is a hack, if the neigbor and this are the same, dont mesh the face// TODO: FIXME
+        if (((quad^neighborQuad)&(0xFFFFL<<26))==0 && (DISABLE_CULL_SAME_OCCLUDES || (ModelQueries.cullsSame(meta)||ModelQueries.faceOccludes(meta, face)))) return false;//This is a hack, if the neigbor and this are the same, dont mesh the face// TODO: FIXME
         if (!ModelQueries.faceExists(meta, face)) return false;//Dont mesh if no face
-        if (ModelQueries.faceCanBeOccluded(meta, face)) //TODO: maybe enable this
-          if (ModelQueries.faceOccludes(neighborMeta, face^1)) return false;
+        //Voxy 0.2.6: no faceCanBeOccluded check
+        if (ModelQueries.faceOccludes(neighborMeta, face^1)) return false;
         return true;
     }
 
@@ -434,12 +442,7 @@ public class RenderDataFactory {
     }
 
     private static long applyQuadLight(long quad, long selfmeta) {
-        final long BLMSK = 0xFL<<(55+4);//block light mask
-        long bl = quad&BLMSK;
-        bl = Math.max(bl, ModelQueries.lightEmission(selfmeta)<<(55+4));
-        quad &= ~(BLMSK);
-        quad |= bl;
-        return quad;
+        return quad;//Voxy 0.2.6 has no emission light on the quad (added upstream later)
     }
 
     private void generateYZOpaqueInnerGeometry(int axis) {
@@ -563,7 +566,7 @@ public class RenderDataFactory {
                             //TODO:FIXME, when non opaque geometry is added
                             if (CHECK_NEIGHBOR_FACE_OCCLUSION) {
                                 boolean culls = false;
-                                culls |= cid==((A>>26)&0xFFFF)&&ModelQueries.cullsSame(meta);
+                                culls |= nib==((A>>26)&0xFFFF)&&ModelQueries.cullsSame(meta);//Voxy 0.2.6 compares the block id here
                                 culls |= ModelQueries.faceOccludes(meta, (axis << 1) | (1 - side));
                                 if (culls) {
                                     this.blockMesher.skip(1);
@@ -885,7 +888,7 @@ public class RenderDataFactory {
                             int modelId = this.modelMan.getModelId(Mapper.getBlockId(neighborId));
 
 
-                            if (ModelQueries.cullsSame(Am) && modelId == ((A>>26)&0xFFFF)) {//TODO: FIXME, this technically isnt correct as need to check self occulsion, thinks?
+                            if (modelId == ((A>>26)&0xFFFF)) {//TODO: FIXME, this technically isnt correct as need to check self occulsion, thinks?
                                 //TODO: check self occlsuion in the if statment
                                 fail = true;
                             } else {
@@ -902,7 +905,7 @@ public class RenderDataFactory {
                         boolean failB = false;
                         //TODO: check self occlusion
 
-                        if (ModelQueries.cullsSame(nB) && (nA&(0xFFFFL<<26)) == (A&(0xFFFFL<<26))) {//TODO: FIXME, this technically isnt correct as need to check self occulsion, thinks?
+                        if ((nA&(0xFFFFL<<26)) == (A&(0xFFFFL<<26))) {//TODO: FIXME, this technically isnt correct as need to check self occulsion, thinks?
                             //TODO: check self occlsuion in the if statment
                             failB = true;
                         } else {

@@ -102,18 +102,27 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         }
         me.cortex.voxy.forge.NoviuxClouds.publishLodDepth(this.fb.getDepthTex().id, viewport.width, viewport.height, new Matrix4f(viewport.MVP), this.properties.isReverseZ(), this.properties.isZero2One());
         this.finalBlit.bind();
-        boolean fogCoversAllRendering = viewport.fogParameters.environmentalEnd()<VoxyRenderSystem.getVanillaRenderDistance();
+        boolean envFog = VoxyConfig.CONFIG.useEnvironmentalFog;
+        //the old rule (all LOD hidden by vanilla fog) only applies to vanilla fog on the LODs, never to Voxy's environmental fog
+        boolean fogCoversAllRendering = !envFog && viewport.fogParameters.environmentalEnd()<VoxyRenderSystem.getVanillaRenderDistance();
 
         if (this.fogMode.hasFog) {
-            float start = viewport.fogParameters.environmentalStart();
-            float end = viewport.fogParameters.environmentalEnd();
-            if (Math.abs(end-start)>1) {
+            //Voxy 0.2.6 environmental fog, 1:1: lerp = clamp(min(dist, endDistance)*invDelta + |start|*invDelta), endDistance = 1.5 * view distance, mixed into the LOD colour.
+            // 1.21's atmospheric fog is start -8, end half the view distance (when the camera is in a fluid vanilla's own close fog values are used)
+            float vd = VoxyRenderSystem.getVanillaRenderDistance();
+            float start = -8.0f, end = vd * 0.5f;
+            boolean inFluid = false;
+            try { inFluid = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE; } catch (Throwable ignored) {}
+            if (inFluid) {
+                start = viewport.fogParameters.environmentalStart();
+                end = viewport.fogParameters.environmentalEnd();
+            }
+            if (Math.abs(end-start)>1 && end < 1.0e7f) {
                 float invEndFogDelta = 1f / (end - start);
-                float endDistance = Math.max(VoxyRenderSystem.getVanillaRenderDistance(), 20*16);//TODO: make this constant a config option
-                endDistance *= (float)Math.sqrt(3);
-                float startDelta = -start * invEndFogDelta;
-                glUniform4f(4, invEndFogDelta, startDelta, Math.max(0f, Math.min(1f, endDistance*invEndFogDelta+startDelta)),0);//
-                glUniform4f(5, viewport.fogParameters.red(), viewport.fogParameters.green(), viewport.fogParameters.blue(), viewport.fogParameters.alpha());
+                float endDistance = vd * 1.5f;
+                float startDelta = Math.abs(start) * invEndFogDelta;
+                glUniform4f(4, invEndFogDelta, startDelta, Math.max(0f, Math.min(1f, endDistance*invEndFogDelta+startDelta)), 0);
+                glUniform4f(5, viewport.fogParameters.red(), viewport.fogParameters.green(), viewport.fogParameters.blue(), 1f);
             } else {
                 glUniform4f(4, 0, 0, 0, 0);
                 glUniform4f(5, 0, 0, 0, 0);

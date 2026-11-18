@@ -152,10 +152,7 @@ bool outsideFrustum() {
 bool isCulledByHiz() {
     //if (node22.lodLevel!=0) return false;
 
-    //Things start breaking down if the area is the entire scree, no idea why, just abort if we hit this case
-    //if ((maxBB.xy-minBB.xy)==vec2(1.0f)) return false;
-    if (any(lessThan(abs(_maxBB.xy-_minBB.xy-vec2(1.0f)), vec2(0.000001f)))) return false;
-
+    //Voxy 0.2.6: no early out when the node covers the whole screen
     ivec2 ssize = ivec2(packedHizSize>>16,packedHizSize&0xFFFF);
     vec2 size = (_maxBB.xy-_minBB.xy)*ssize;
     float miplevel = log2(max(max(size.x, size.y),1));
@@ -166,8 +163,8 @@ bool isCulledByHiz() {
 
     int ml = int(miplevel);
     ssize = max(ivec2(1), ssize>>ml);
-    ivec2 mxbb = min(ivec2(ceil(_maxBB.xy*ssize)),ssize-1);
-    ivec2 mnbb = ivec2(floor(_minBB.xy*ssize));
+    ivec2 mxbb = min(ivec2(_maxBB.xy*ssize),ssize-1);//Voxy 0.2.6: truncated, not ceil
+    ivec2 mnbb = ivec2(_minBB.xy*ssize);
 
     float pointSample = (NEAR*3.0f)-1.0f;
     //float pointSample2 = 0.0f;

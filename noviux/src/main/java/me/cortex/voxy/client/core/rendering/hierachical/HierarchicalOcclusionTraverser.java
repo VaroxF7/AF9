@@ -226,7 +226,8 @@ public class HierarchicalOcclusionTraverser {
         }
 
         //Put the render distance here so that it can generate a correct circle, TODO: make it not top level section sized
-        MemoryUtil.memPutFloat(ptr, (float) Math.pow(VoxyConfig.CONFIG.sectionRenderDistance*16*32,2));ptr += 4;
+        //Voxy 0.2.6 has no render distance circle in the traversal (the render distance tracker alone limits the top level nodes): negative = off
+        MemoryUtil.memPutFloat(ptr, -1.0f);ptr += 4;
 
         //Noviux: distance based coarsening (0 = upstream Voxy behaviour)
         MemoryUtil.memPutFloat(ptr, Math.max(0f, VoxyConfig.CONFIG.distanceCoarsening));ptr += 4;
