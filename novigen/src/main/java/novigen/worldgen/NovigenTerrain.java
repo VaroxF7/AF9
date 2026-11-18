@@ -470,7 +470,7 @@ public final class NovigenTerrain {
 
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
             // from the beach (nothing within 30 blocks of the water), and some taller ones on the big islands, whose inland distance gets large.
-            if (coastDist > 0.0f && continents.getValue(lx, lz) + coastRagged(noise, wx, wz) < -24.0f) {
+            if (coastDist > 0.0f && continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ) + coastRagged(noise, wx, wz) < -24.0f) {
                 float ramp = smooth(30.0f, 180.0f, coastDist);
                 float rolling = (noise.noise2(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                         + noise.noise2(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;

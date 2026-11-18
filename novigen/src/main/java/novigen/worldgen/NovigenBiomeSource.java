@@ -943,6 +943,9 @@ public class NovigenBiomeSource extends BiomeSource {
                 return detail > 0.55 ? sunflowerPlains : (detail > 0.25 ? forest : plains);
             }
             if (temp > 0.28) {
+                if (!savannaPool.isEmpty() && subDetail > 0.25) {
+                    return pickByClimate(savannaPool, temp, rain, detail, rolling);
+                }
                 return detail > 0.60 ? savanna : sunflowerPlains;
             }
             return detail > 0.5 ? sunflowerPlains : plains;

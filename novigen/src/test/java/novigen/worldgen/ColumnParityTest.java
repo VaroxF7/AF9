@@ -85,7 +85,7 @@ class ColumnParityTest {
                 "highland", "moor", "maple_woods", "redwood_forest", "crag", "jade_cliffs", "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
                 "mystic_grove", "old_growth_woodland", "orchard", "origin_valley", "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
                 "ominous_woods", "dead_forest", "old_growth_dead_forest", "bayou", "marsh", "wetland", "floodplain", "rainforest", "rocky_rainforest", "tropics",
-                "overgrown_greens", "fungal_jungle", "lush_savanna", "mediterranean_forest", "dryland", "lush_desert", "wasteland", "wasteland_steppe"};
+                "overgrown_greens", "fungal_jungle", "lush_savanna", "mediterranean_forest", "dryland", "shrubland", "scrubland", "rocky_shrubland", "lush_desert", "wasteland", "wasteland_steppe"};
         for (int i = 0; i < bop.length; i++) {
             add(registry, "biomesoplenty", bop[i], 0.1f + (i % 13) * 0.12f, 0.05f + (i % 7) * 0.15f);
         }
