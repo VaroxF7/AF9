@@ -163,7 +163,7 @@ public final class NoviuxClouds {
                 float tCur = t0;
                 int axis = -1;//-1: entered through the top or bottom plane
                 bool hit = false;
-                for (int i = 0; i < 160; i++) {
+                for (int i = 0; i < 768; i++) {
                     if (tCur > t1) break;
                     if (filled(c)) { hit = true; break; }
                     if (uCloud.w < 0.5) break;
@@ -178,7 +178,7 @@ public final class NoviuxClouds {
                     else if (axis == 1) shade = 0.8;
                     else shade = dir.y < 0.0 ? 0.7 : 1.0;//entered from below: underside, from above: top
                 }
-                float fade = 1.0 - smoothstep(0.55 * uCloud.z, uCloud.z, tCur);
+                float fade = 1.0 - smoothstep(0.85 * uCloud.z, uCloud.z, tCur);
                 outColour = vec4(uColour.rgb * shade, uColour.a * fade);
             }
             """;
@@ -230,7 +230,8 @@ public final class NoviuxClouds {
         var col = level.getCloudColor(partialTick);
         boolean fancy = mc.options.getCloudsType() == CloudStatus.FANCY;
         boolean haveLod = lodFrame == frame && lodDepthTex != 0;
-        float maxDist = Math.max(2048f, VoxyConfig.CONFIG.sectionRenderDistance * 32f * 16f);
+        //covers every normal chunk and every LOD, fading out only beyond the last LOD
+        float maxDist = Math.max(2048f, Math.max(VoxyConfig.CONFIG.sectionRenderDistance * 32f * 16f, mc.options.getEffectiveRenderDistance() * 16f) / 0.85f);
 
         Matrix4f view = new Matrix4f(poseStack.last().pose());
         Matrix4f invVp = new Matrix4f(projection).mul(view).invert();
@@ -251,9 +252,11 @@ public final class NoviuxClouds {
             GL20C.glUniformMatrix4fv(4, false, m);
             GL20C.glUniform4f(5, haveLod ? (float) lodW / target.width : 1f, haveLod ? (float) lodH / target.height : 1f, haveLod ? 1f : 0f, lodReverse ? 1f : 0f);
             GL20C.glUniform4f(6, lodZeroOne ? 1f : 0f, 0, 0, 0);
-            {//the eye position relative to the camera: with view bobbing the view matrix carries a translation, the terrain is drawn with it, so the clouds have to be too
-                var eye = new Matrix4f(view).invert().getTranslation(new org.joml.Vector3f());
-                GL20C.glUniform3f(7, eye.x, eye.y, eye.z);
+            {//the eye position relative to the camera (view bobbing moves it, and the world with it)
+                //the eye is where every view ray starts: the point that projects to clip (0,0,1,0). Right for bobbing in the view matrix and in the projection (1.20.1 puts it there)
+                var eyeH = new org.joml.Matrix4d(projection).mul(new org.joml.Matrix4d(view)).invert().transform(new org.joml.Vector4d(0, 0, 1, 0));
+                double iw = Math.abs(eyeH.w) > 1.0e-12 ? 1.0 / eyeH.w : 0.0;
+                GL20C.glUniform3f(7, (float) (eyeH.x * iw), (float) (eyeH.y * iw), (float) (eyeH.z * iw));
             }
             GL45C.glBindSampler(0, 0);
             GL45C.glBindSampler(1, 0);
