@@ -812,8 +812,8 @@ public class NovigenBiomeSource extends BiomeSource {
 
             // Mangrove coasts: in warm climates, along stretches of coast picked by slow noise, a narrow beach at the water and then a mangrove
             // swamp inland (ocean, coastline, mangrove, then the land biome). The mangrove biome is a low wetland, so the ground stays low there.
-            if (temp >= 0.3 && coastDist < 300.0f && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
-                    && climateNoise.noise2((float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0)) > -0.1f) {
+            if (temp >= 0.2 && coastDist < 300.0f && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
+                    && climateNoise.noise2((float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0)) > -0.4f) {
                 if (coastDist < 20.0f) return beach;
                 return mangroveSwamp;
             }
@@ -917,10 +917,10 @@ public class NovigenBiomeSource extends BiomeSource {
 
         // Warm transition band (0.14 .. 0.38): bridges Temperate -> Hot without sudden jumps
         if (temp < 0.38) {
+            if (temp > 0.2 && rain > 0.2 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.15) {
+                return pickByClimate(hotWetPool, temp, rain, detail, false);
+            }
             if (rain > 0.38) {
-                if (temp > 0.26 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.30) {
-                    return pickByClimate(hotWetPool, temp, rain, detail, false);
-                }
                 return detail > 0.55 ? sparseJungle : forest;
             }
             if (rain > -0.05) {
@@ -939,8 +939,8 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Hot (>= 0.38)
-        if (rain > 0.25) {
-            if (!hotWetPool.isEmpty() && subDetail > 0.25) {
+        if (rain > 0.1) {
+            if (!hotWetPool.isEmpty() && subDetail > 0.1) {
                 return pickByClimate(hotWetPool, temp, rain, detail, hilly);
             }
             return detail > 0.6 && !hilly ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
