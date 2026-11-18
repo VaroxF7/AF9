@@ -197,35 +197,37 @@ public class NovigenBiomeSource extends BiomeSource {
         this.bopDuneBeach = getBop("dune_beach");
         this.bopGravelBeach = getBop("gravel_beach");
 
-        this.bopSnowBiomes = concat(collectBop(
+        // Vanilla biomes are part of every pool (with their own climate in BIOME_CLIMATE), so snowy taiga, taiga, plains, forests, swamp, savanna and
+        // desert come up in proportion with the mod biomes instead of only as the fallback when a pool is empty.
+        this.bopSnowBiomes = concat(concat(List.of(snowyTaiga, snowyPlains, iceSpikes), collectBop(
                 "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
-                "snowblossom_grove", "wintry_origin_valley", "auroral_garden"),
+                "snowblossom_grove", "wintry_origin_valley", "auroral_garden")),
                 collectEnv("snowy_pine_barrens", "snowy_old_growth_pine_barrens"));
-        this.bopColdBiomes = concat(collectBop(
+        this.bopColdBiomes = concat(concat(List.of(taiga, oldGrowthPineTaiga), collectBop(
                 "coniferous_forest", "fir_clearing", "tundra",
-                "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest"),
+                "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest")),
                 collectEnv("pine_barrens", "old_growth_pine_barrens", "pine_slopes"));
         this.bopMountainBiomes = concat(collectBop(
                 "crag", "jade_cliffs", "highland"),
                 collectEnv("pine_slopes"));
-        this.bopTemperateBiomes = concat(collectBop(
+        this.bopTemperateBiomes = concat(concat(List.of(plains, sunflowerPlains, forest, birchForest, darkForest, meadow, get(Biomes.FLOWER_FOREST)), collectBop(
                 "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
                 "mystic_grove", "old_growth_woodland", "orchard", "origin_valley",
                 "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
-                "ominous_woods", "dead_forest", "old_growth_dead_forest", "jacaranda_glade", "undergrowth"),
+                "ominous_woods", "dead_forest", "old_growth_dead_forest", "jacaranda_glade", "undergrowth")),
                 collectEnv("blossom_woods", "blossom_valleys"));
-        this.bopSwampBiomes = concat(collectBop(
-                "bayou", "marsh", "wetland", "floodplain"),
+        this.bopSwampBiomes = concat(concat(List.of(swamp), collectBop(
+                "bayou", "marsh", "wetland", "floodplain")),
                 collectEnv("marsh"));
         // Jungle, bamboo jungle and mangrove swamp are part of the hot wet pool (they are the base of it, BOP's rainforests come on top)
         this.bopHotWetBiomes = concat(collectBop(
                 "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle"),
                 List.of(jungle, jungle, sparseJungle, get(Biomes.BAMBOO_JUNGLE), mangroveSwamp));
-        this.bopSavannaBiomes = collectBop(
+        this.bopSavannaBiomes = concat(List.of(savanna, windsweptSavanna), collectBop(
                 "lush_savanna", "mediterranean_forest", "dryland", "prairie", "grassland",
-                "shrubland", "scrubland", "rocky_shrubland");
-        this.bopAridBiomes = collectBop(
-                "lush_desert", "wasteland", "wasteland_steppe");
+                "shrubland", "scrubland", "rocky_shrubland"));
+        this.bopAridBiomes = concat(List.of(desert), collectBop(
+                "lush_desert", "wasteland", "wasteland_steppe"));
 
         this.terraSnow = collectMod("terralith", "glacial_chasm", "ice_marsh", "frozen_cliffs", "wintry_forest",
                 "wintry_lowlands", "siberian_grove", "siberian_taiga", "snowy_maple_forest", "snowy_shield",
@@ -748,6 +750,15 @@ public class NovigenBiomeSource extends BiomeSource {
         return h;
     }
 
+    /**
+     * The noise the climate is made of only reaches about -0.5..0.55 in temperature and -0.7..0.7 in rain, but every threshold and every biome's own
+     * climate (the tables below, the bands -0.40, -0.15, 0.14, 0.38) is written for the full -1..1 range. Measured with the unstretched values: only
+     * 1% of the map was hot (temp >= 0.38) and 0.5% snowy, so jungle, desert, snowy taiga and the like almost never appeared. Stretching spreads the
+     * climate over the range the tables expect.
+     */
+    private static final double TEMP_STRETCH = 1.6;
+    private static final double RAIN_STRETCH = 1.5;
+
     private double[] computeClimate(int blockX, int blockZ) {
         double bx = blockX + NovigenConfig.biomeOffsetX;
         double bz = blockZ + NovigenConfig.biomeOffsetZ;
@@ -765,8 +776,8 @@ public class NovigenBiomeSource extends BiomeSource {
         double tempMid = climateNoise.noise2((float) ((wbx + 713.0) / (460.0 * scale)), (float) ((wbz - 391.0) / (460.0 * scale)));
         // No fine dither on the climate: it flipped the biome back and forth over a few blocks at every band edge and made specks
         // far smaller than the minimum biome size. The 64 block micro warp above still makes the borders meander.
-        double temp = tempMacro * 0.78 + tempMid * 0.22;
-        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (850.0 * scale)), (float) ((wbz - 54321.0) / (850.0 * scale)));
+        double temp = (tempMacro * 0.78 + tempMid * 0.22) * TEMP_STRETCH;
+        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (850.0 * scale)), (float) ((wbz - 54321.0) / (850.0 * scale))) * RAIN_STRETCH;
         return new double[] {temp, rain, wbx, wbz};
     }
 
@@ -788,7 +799,8 @@ public class NovigenBiomeSource extends BiomeSource {
         double wbz = climate[3];
         double temp = climate[0];
         double rain = climate[1];
-        double detail = clamp01(biomeCell.noise(wbx / (190.0 * scale), wbz / (190.0 * scale), 1.0));
+        // the cell noise returns -1..1 (it used to be clamped, which made half of all cells 0 and the first biome of every pool far too common)
+        double detail = clamp01((biomeCell.noise(wbx / (190.0 * scale), wbz / (190.0 * scale), 1.0) + 1.0) * 0.5);
         double subDetail = clamp01((climateNoise.noise2((float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
 
         float coastForMountains = Float.MAX_VALUE;
@@ -864,6 +876,8 @@ public class NovigenBiomeSource extends BiomeSource {
         // swamp on a peak); in the foothills around it the ground is rolling, so flat wetland biomes and hill-only biomes are decided by it too.
         float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ) * NovigenTerrain.coastFade(coastForMountains);
         boolean hilly = ridge > 0.10f;
+        // rolling country (the terrain's roughness mask): hill-only biomes (moor, rocky shrubland...) may stand here too, not only in the ranges
+        boolean rolling = hilly || terrainNoise.noise2(blockX / 900.0f + 17.0f, blockZ / 900.0f - 91.0f) > 0.15f;
         if (ridge > 0.30f) {
             // Volcanic mountains in desert climates (same temperature/rain band as the arid biomes)
             if (temp >= 0.38 && rain < -0.05) {
@@ -872,7 +886,7 @@ public class NovigenBiomeSource extends BiomeSource {
             }
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22 && anyFits(mountainPool, temp, rain)) {
-                return pickByClimate(mountainPool, temp, rain, subDetail, true);
+                return pickByClimate(mountainPool, temp, rain, detail, true);
             }
             // hot ranges: dry ones are bare rock, wet ones are jungle ridges, in between savanna cliffs (never a temperate crag in a desert)
             if (temp >= 0.38) {
@@ -893,7 +907,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Snow / Polar (temp < -0.40)
         if (temp < -0.40) {
             if (!snowPool.isEmpty() && subDetail > 0.30) {
-                return pickByClimate(snowPool, temp, rain, detail, hilly);
+                return pickByClimate(snowPool, temp, rain, detail, rolling);
             }
             if (detail > 0.78) return iceSpikes;
             if (rain > 0.1) return snowyTaiga;
@@ -903,7 +917,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Cold / Boreal (-0.40 .. -0.15)
         if (temp < -0.15) {
             if (!coldPool.isEmpty() && subDetail > 0.25) {
-                return pickByClimate(coldPool, temp, rain, detail, hilly);
+                return pickByClimate(coldPool, temp, rain, detail, rolling);
             }
             if (rain > 0.25) return oldGrowthPineTaiga;
             if (rain > -0.15) return taiga;
@@ -919,7 +933,7 @@ public class NovigenBiomeSource extends BiomeSource {
                 return swamp;
             }
             if (!temperatePool.isEmpty() && subDetail > 0.22) {
-                return pickByClimate(temperatePool, temp, rain, detail, hilly);
+                return pickByClimate(temperatePool, temp, rain, detail, rolling);
             }
             if (rain > 0.37) return darkForest; // wet foothills: forest, not swamp
             if (rain > 0.15) {
@@ -939,10 +953,10 @@ public class NovigenBiomeSource extends BiomeSource {
             }
             if (rain > -0.05) {
                 if (temp > 0.26 && !savannaPool.isEmpty() && subDetail > 0.45) {
-                    return pickByClimate(savannaPool, temp, rain, detail, hilly);
+                    return pickByClimate(savannaPool, temp, rain, detail, rolling);
                 }
                 if (!temperatePool.isEmpty() && subDetail > 0.35) {
-                    return pickByClimate(temperatePool, temp, rain, detail, hilly);
+                    return pickByClimate(temperatePool, temp, rain, detail, rolling);
                 }
                 return detail > 0.55 ? sunflowerPlains : (detail > 0.25 ? forest : plains);
             }
@@ -955,7 +969,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Hot (>= 0.38)
         if (rain > 0.1) {
             if (!hotWetPool.isEmpty() && subDetail > 0.1) {
-                return pickByClimate(hotWetPool, temp, rain, detail, hilly);
+                return pickByClimate(hotWetPool, temp, rain, detail, rolling);
             }
             return detail > 0.6 && !hilly ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
         }
@@ -963,14 +977,14 @@ public class NovigenBiomeSource extends BiomeSource {
         // Hot / Savanna
         if (rain > -0.05) {
             if (!savannaPool.isEmpty() && subDetail > 0.25) {
-                return pickByClimate(savannaPool, temp, rain, detail, hilly);
+                return pickByClimate(savannaPool, temp, rain, detail, rolling);
             }
             return detail > 0.72 || hilly ? windsweptSavanna : savanna;
         }
 
         // Hot / Arid
         if (!aridPool.isEmpty() && subDetail > 0.30) {
-            return pickByClimate(aridPool, temp, rain, detail, hilly);
+            return pickByClimate(aridPool, temp, rain, detail, rolling);
         }
         // badlands only on the edge of a canyon region (where the terrain turns into mesas); elsewhere the dry ground is sand
         if (detail > 0.68 && canyon > 0.12f) {
@@ -1096,6 +1110,11 @@ public class NovigenBiomeSource extends BiomeSource {
         // The climate rarely gets hotter than 0.54 (about 1% of the map is above 0.38), so the vanilla jungles sit in the warm band
         BIOME_CLIMATE.put("minecraft:jungle", new float[] {0.36f, 0.45f}); BIOME_CLIMATE.put("minecraft:sparse_jungle", new float[] {0.30f, 0.30f});
         BIOME_CLIMATE.put("minecraft:bamboo_jungle", new float[] {0.40f, 0.60f}); BIOME_CLIMATE.put("minecraft:mangrove_swamp", new float[] {0.30f, 0.70f});
+        String[][] vanilla = {{"snowy_taiga", "-0.55", "0.20"}, {"snowy_plains", "-0.60", "-0.10"}, {"ice_spikes", "-0.70", "0.00"}, {"taiga", "-0.30", "0.20"},
+                {"old_growth_pine_taiga", "-0.30", "0.40"}, {"plains", "0.00", "-0.20"}, {"sunflower_plains", "0.05", "-0.20"}, {"forest", "0.00", "0.20"},
+                {"birch_forest", "-0.05", "0.25"}, {"dark_forest", "0.00", "0.45"}, {"meadow", "-0.10", "0.00"}, {"flower_forest", "0.05", "0.30"},
+                {"swamp", "0.10", "0.60"}, {"savanna", "0.50", "-0.20"}, {"windswept_savanna", "0.45", "-0.30"}, {"desert", "0.60", "-0.50"}};
+        for (String[] v : vanilla) BIOME_CLIMATE.put("minecraft:" + v[0], new float[] {Float.parseFloat(v[1]), Float.parseFloat(v[2])});
         clim("rainforest", 0.50f, 0.60f); clim("rocky_rainforest", 0.50f, 0.50f); clim("tropics", 0.65f, 0.70f);
         clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
         clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
