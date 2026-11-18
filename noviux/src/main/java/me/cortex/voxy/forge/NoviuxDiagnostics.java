@@ -36,7 +36,7 @@ public final class NoviuxDiagnostics {
     private static final Object LOCK = new Object();
     private static final LinkedHashMap<String, Entry> ENTRIES = new LinkedHashMap<>(256, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Entry> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<String, NoviuxDiagnostics.Entry> eldest) {
             return size() > MAX_ENTRIES;
         }
     };
