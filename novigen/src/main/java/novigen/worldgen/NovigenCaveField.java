@@ -105,24 +105,25 @@ public final class NovigenCaveField {
     }
 
     /**
-     * What fills a cave block. Aquifers: below {@link #LAVA_LEVEL} lava fills the caves where a low-frequency noise is high; above it about
-     * one 32x16x32 cell in eight is a flooded cell whose waterline is a random level within the cell's height, everything else stays dry
-     * (so inland caves are never flooded to the sea level).
+     * What fills a cave block. The fluid depends only on the column (never on a y cell), so a fluid always fills a cave from its floor up to a
+     * level and can never float over air: below {@link #LAVA_LEVEL} lava fills the cave floors in wide lava fields (a 2D noise), and above it
+     * about one 48x48 area in eight is flooded up to a waterline (between y=-50 and y=40) that is the same over the whole area. Everything else
+     * stays dry, so inland caves are never flooded to the sea level.
      */
     public int fluidAt(int x, int y, int z, long seed) {
-        if (y <= LAVA_LEVEL) {
-            float l = s(x / 46f, y / 18f, z / 46f, -910f, 3f, 14f);
-            return l > 0.12f ? LAVA : AIR;
-        }
-        int cx = Math.floorDiv(x, 32);
-        int cz = Math.floorDiv(z, 32);
-        int cy = Math.floorDiv(y, 16);
-        long h = seed ^ ((long) cx * 341873128712L) ^ ((long) cz * 132897987541L) ^ ((long) cy * 42317861L);
+        int cx = Math.floorDiv(x, 48);
+        int cz = Math.floorDiv(z, 48);
+        long h = seed ^ ((long) cx * 341873128712L) ^ ((long) cz * 132897987541L);
         h *= 0x9E3779B97F4A7C15L;
         h ^= h >>> 29;
-        if (Math.floorMod(h, 8L) != 0L) return AIR;
-        long h2 = (h * 0xBF58476D1CE4E5B9L) >>> 33;
-        int level = cy * 16 + (int) (h2 % 12L);
-        return y <= level ? WATER : AIR;
+        if (Math.floorMod(h, 8L) == 0L) {
+            int level = -50 + (int) (((h * 0xBF58476D1CE4E5B9L) >>> 33) % 91L);
+            return y <= level ? WATER : AIR; // flooded all the way down to the cave floor, even below the lava level
+        }
+        if (y <= LAVA_LEVEL) {
+            float l = s(x / 46f, 0.5f, z / 46f, -910f, 3f, 14f);
+            return l > 0.12f ? LAVA : AIR;
+        }
+        return AIR;
     }
 }
