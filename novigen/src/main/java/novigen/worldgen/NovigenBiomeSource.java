@@ -723,7 +723,7 @@ public class NovigenBiomeSource extends BiomeSource {
         int slot = Memo.slot(wx, wz);
         if (m.hKeys[slot] == key) return m.hVals[slot];
         double[] climate = climateAt(wx, wz);
-        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), climate[0], climate[1]);
+        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), climate[0], climate[1]);
         m.hKeys[slot] = key;
         m.hVals[slot] = h;
         return h;
@@ -781,11 +781,11 @@ public class NovigenBiomeSource extends BiomeSource {
             coastForMountains = coastDist;
             if (coastDist < 0.0f) {
                 if (coastDist < -SHALLOW_OCEAN_WIDTH) {
-                    if (temp < -0.42) return deepFrozenOcean;
+                    if (temp < -0.40) return deepFrozenOcean;
                     if (temp < -0.1) return deepColdOcean;
                     return temp > 0.1 ? deepLukewarmOcean : deepOcean;
                 }
-                if (temp < -0.45) return frozenOcean;
+                if (temp < -0.40) return frozenOcean;
                 if (temp < -0.1) return coldOcean;
                 if (temp > 0.3) return warmOcean;
                 return temp > 0.1 ? lukewarmOcean : ocean;
@@ -797,7 +797,7 @@ public class NovigenBiomeSource extends BiomeSource {
                 float vx = ContinentalNoise.unpackVolcanoX(packed);
                 float vz = ContinentalNoise.unpackVolcanoY(packed);
                 double dist = Math.hypot(lx - vx, lz - vz);
-                if (dist < ContinentalNoise.VOLCANO_RADIUS * 0.65) {
+                if (dist < ContinentalNoise.VOLCANO_RADIUS * 0.55) {
                     if (useBop && bopVolcano.isPresent()) return bopVolcano.get();
                     return stonyPeaks;
                 }
@@ -827,22 +827,32 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Canyon regions (terracotta mesas cut by gorges), restricted to warm/hot climates
-        if (continental && temp >= 0.25 && NovigenTerrain.canyonMask(terrainNoise, blockX, blockZ) > 0.5f) {
+        // (the climate gate is part of the mask, so the terrain and the surface paint follow the same rule)
+        float canyon = continental ? NovigenTerrain.canyonMask(terrainNoise, blockX, blockZ, temp) : 0.0f;
+        if (canyon > 0.3f) {
             if (detail > 0.82) return erodedBadlands;
             return rain > 0.05 ? woodedBadlands : badlands;
         }
 
-        // Mountain ridges from NovigenMountains
+        // Mountain ridges from NovigenMountains. Every column the terrain lifts into a massif gets a mountain biome (no gaps of plains or
+        // swamp on a peak); in the foothills around it the ground is rolling, so flat wetland biomes and hill-only biomes are decided by it too.
         float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ) * NovigenTerrain.coastFade(coastForMountains);
-        if (ridge > 0.30f && detail > 0.15) {
+        boolean hilly = ridge > 0.10f;
+        if (ridge > 0.30f) {
             // Volcanic mountains in desert climates (same temperature/rain band as the arid biomes)
             if (temp >= 0.38 && rain < -0.05) {
                 if (useBop && bopVolcano.isPresent()) return bopVolcano.get();
-                if (useTerra && !terraVolcanic.isEmpty()) return pickByClimate(terraVolcanic, temp, rain, subDetail);
+                if (useTerra && !terraVolcanic.isEmpty()) return pickByClimate(terraVolcanic, temp, rain, subDetail, true);
             }
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
-            if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22) {
-                return pickByClimate(mountainPool, temp, rain, subDetail);
+            if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22 && anyFits(mountainPool, temp, rain)) {
+                return pickByClimate(mountainPool, temp, rain, subDetail, true);
+            }
+            // hot ranges: dry ones are bare rock, wet ones are jungle ridges, in between savanna cliffs (never a temperate crag in a desert)
+            if (temp >= 0.38) {
+                if (rain > 0.35) return detail > 0.5 ? sparseJungle : jungle;
+                if (rain > -0.05) return windsweptSavanna;
+                return stonyPeaks;
             }
             // jagged (snowy) peaks only in cold climates; a glacial-spire shape in a warm climate must not put snow biomes next to desert
             if (temp < -0.22) {
@@ -857,7 +867,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Snow / Polar (temp < -0.40)
         if (temp < -0.40) {
             if (!snowPool.isEmpty() && subDetail > 0.30) {
-                return pickByClimate(snowPool, temp, rain, detail);
+                return pickByClimate(snowPool, temp, rain, detail, hilly);
             }
             if (detail > 0.78) return iceSpikes;
             if (rain > 0.1) return snowyTaiga;
@@ -867,7 +877,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Cold / Boreal (-0.40 .. -0.15)
         if (temp < -0.15) {
             if (!coldPool.isEmpty() && subDetail > 0.25) {
-                return pickByClimate(coldPool, temp, rain, detail);
+                return pickByClimate(coldPool, temp, rain, detail, hilly);
             }
             if (rain > 0.25) return oldGrowthPineTaiga;
             if (rain > -0.15) return taiga;
@@ -876,15 +886,16 @@ public class NovigenBiomeSource extends BiomeSource {
 
         // Cool / Temperate (-0.15 .. 0.14)
         if (temp < 0.14) {
-            if (rain > 0.37) {
+            if (rain > 0.37 && !hilly) {
                 if (!swampPool.isEmpty() && subDetail > 0.25) {
-                    return pickByClimate(swampPool, temp, rain, detail);
+                    return pickByClimate(swampPool, temp, rain, detail, false);
                 }
                 return swamp;
             }
             if (!temperatePool.isEmpty() && subDetail > 0.22) {
-                return pickByClimate(temperatePool, temp, rain, detail);
+                return pickByClimate(temperatePool, temp, rain, detail, hilly);
             }
+            if (rain > 0.37) return darkForest; // wet foothills: forest, not swamp
             if (rain > 0.15) {
                 if (detail > 0.68) return darkForest;
                 return detail > 0.35 ? birchForest : forest;
@@ -899,10 +910,10 @@ public class NovigenBiomeSource extends BiomeSource {
             }
             if (rain > -0.05) {
                 if (temp > 0.26 && !savannaPool.isEmpty() && subDetail > 0.45) {
-                    return pickByClimate(savannaPool, temp, rain, detail);
+                    return pickByClimate(savannaPool, temp, rain, detail, hilly);
                 }
                 if (!temperatePool.isEmpty() && subDetail > 0.35) {
-                    return pickByClimate(temperatePool, temp, rain, detail);
+                    return pickByClimate(temperatePool, temp, rain, detail, hilly);
                 }
                 return detail > 0.55 ? sunflowerPlains : (detail > 0.25 ? forest : plains);
             }
@@ -915,24 +926,25 @@ public class NovigenBiomeSource extends BiomeSource {
         // Hot (>= 0.38)
         if (rain > 0.35) {
             if (!hotWetPool.isEmpty() && subDetail > 0.25) {
-                return pickByClimate(hotWetPool, temp, rain, detail);
+                return pickByClimate(hotWetPool, temp, rain, detail, hilly);
             }
-            return detail > 0.6 ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
+            return detail > 0.6 && !hilly ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
         }
 
         // Hot / Savanna
         if (rain > -0.05) {
             if (!savannaPool.isEmpty() && subDetail > 0.25) {
-                return pickByClimate(savannaPool, temp, rain, detail);
+                return pickByClimate(savannaPool, temp, rain, detail, hilly);
             }
-            return detail > 0.72 ? windsweptSavanna : savanna;
+            return detail > 0.72 || hilly ? windsweptSavanna : savanna;
         }
 
         // Hot / Arid
         if (!aridPool.isEmpty() && subDetail > 0.30) {
-            return pickByClimate(aridPool, temp, rain, detail);
+            return pickByClimate(aridPool, temp, rain, detail, hilly);
         }
-        if (detail > 0.68) {
+        // badlands only on the edge of a canyon region (where the terrain turns into mesas); elsewhere the dry ground is sand
+        if (detail > 0.68 && canyon > 0.12f) {
             return detail > 0.84 ? erodedBadlands : badlands;
         }
         return desert;
@@ -949,7 +961,7 @@ public class NovigenBiomeSource extends BiomeSource {
             "terralith:sandstone_valley", "terralith:ancient_sands", "terralith:gravel_desert",
             "terralith:yosemite_lowlands", "terralith:wintry_lowlands", "terralith:ice_marsh",
             "terralith:orchid_swamp", "terralith:lush_desert", "terralith:red_oasis");
-    private final java.util.concurrent.ConcurrentHashMap<Long, Float> flatCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<Long, Byte> flatCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static boolean isFlatBiome(Holder<Biome> b) {
         return b.unwrapKey().map(k -> {
@@ -957,43 +969,66 @@ public class NovigenBiomeSource extends BiomeSource {
             if (FLAT_IDS.contains(full)) return true;
             String p = k.location().getPath();
             if (p.contains("mountain") || p.contains("peak") || p.contains("cliff") || p.contains("hill")
-                    || p.contains("ridge") || p.contains("highland") || p.contains("crag")) {
+                    || p.contains("ridge") || p.contains("highland") || p.contains("crag") || p.contains("slopes")) {
                 return false;
             }
             return p.contains("plains") || p.contains("meadow") || p.contains("valley") || p.contains("clearing")
                     || p.contains("steppe") || p.contains("prairie") || p.contains("marsh") || p.contains("swamp")
-                    || p.contains("lowlands") || p.contains("basin") || p.contains("oasis") || p.contains("flat");
+                    || p.contains("lowlands") || p.contains("basin") || p.contains("oasis") || p.contains("flat")
+                    || p.contains("wetland") || p.contains("floodplain") || p.contains("bog") || p.contains("muskeg")
+                    || p.contains("pasture") || p.contains("grassland") || p.contains("field") || p.contains("tundra")
+                    || p.contains("fen") || p.contains("mire") || p.contains("mangrove");
         }).orElse(false);
     }
 
-    private float flatAtGrid(int gx, int gz) {
+    /** Wetland biomes: they lie just above the water table instead of on the broad swell of the land. */
+    private static boolean isLowBiome(Holder<Biome> b) {
+        return b.unwrapKey().map(k -> {
+            String p = k.location().getPath();
+            return p.contains("swamp") || p.contains("marsh") || p.contains("wetland") || p.contains("floodplain")
+                    || p.contains("bog") || p.contains("muskeg") || p.contains("bayou") || p.contains("mire")
+                    || p.contains("fen") || p.contains("mangrove");
+        }).orElse(false);
+    }
+
+    /** bit 0: flat biome, bit 1: wetland biome, at one grid point */
+    private byte terrainClassAtGrid(int gx, int gz) {
         long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
-        Float cached = flatCache.get(key);
+        Byte cached = flatCache.get(key);
         if (cached != null) return cached;
         Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
-        float f = isFlatBiome(b) ? 1.0f : 0.0f;
+        boolean low = isLowBiome(b);
+        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0));
         if (flatCache.size() > 400_000) flatCache.clear();
         flatCache.put(key, f);
         return f;
     }
 
-    /**
-     * 0..1 flatness requested by the biome layer: bilinear over a coarse biome grid, so flat biomes (Terralith's
-     * shrublands, valleys and so on) fade into Novigen's rolling terrain instead of forming a hard edge.
-     */
-    public float flatness(int wx, int wz) {
-        if (!NovigenConfig.enableTerralithIntegration) return 0.0f;
+    private float bilinearClass(int wx, int wz, int bit) {
         int gx = Math.floorDiv(wx, FLAT_GRID);
         int gz = Math.floorDiv(wz, FLAT_GRID);
         float fx = (wx - gx * FLAT_GRID) / (float) FLAT_GRID;
         float fz = (wz - gz * FLAT_GRID) / (float) FLAT_GRID;
         fx = fx * fx * (3.0f - 2.0f * fx);
         fz = fz * fz * (3.0f - 2.0f * fz);
-        float a = flatAtGrid(gx, gz);
-        float b = flatAtGrid(gx + 1, gz);
-        float c = flatAtGrid(gx, gz + 1);
-        float d = flatAtGrid(gx + 1, gz + 1);
+        float a = (terrainClassAtGrid(gx, gz) & bit) != 0 ? 1.0f : 0.0f;
+        float b = (terrainClassAtGrid(gx + 1, gz) & bit) != 0 ? 1.0f : 0.0f;
+        float c = (terrainClassAtGrid(gx, gz + 1) & bit) != 0 ? 1.0f : 0.0f;
+        float d = (terrainClassAtGrid(gx + 1, gz + 1) & bit) != 0 ? 1.0f : 0.0f;
         return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
+    }
+
+    /**
+     * 0..1 flatness requested by the biome layer: bilinear over a coarse biome grid, so flat biomes (plains, meadows, marshes, valleys and so on)
+     * fade into Novigen's rolling terrain instead of forming a hard edge.
+     */
+    public float flatness(int wx, int wz) {
+        return bilinearClass(wx, wz, 1);
+    }
+
+    /** 0..1 how much the biome layer wants the ground low (swamps, marshes, floodplains), blended like {@link #flatness}. */
+    public float lowland(int wx, int wz) {
+        return bilinearClass(wx, wz, 2);
     }
 
     /** Temperature the biome layer uses at a block (same value {@link #climateAt} feeds the biome selection, so terrain shape and snow follow the biomes). */
@@ -1039,24 +1074,43 @@ public class NovigenBiomeSource extends BiomeSource {
     private static final float PICK_TEMP_WINDOW = 0.22f;
     private static final float PICK_RAIN_WINDOW = 0.60f;
 
-    private static boolean fitsClimate(Holder<Biome> h, double temp, double rain) {
+    /** Biomes that only make sense on rolling or rocky ground: kept out of flat country, allowed in the foothills and ranges. */
+    private static final Set<String> HILL_ONLY = Set.of(
+            "biomesoplenty:highland", "biomesoplenty:moor", "biomesoplenty:crag", "biomesoplenty:jade_cliffs",
+            "biomesoplenty:rocky_rainforest", "biomesoplenty:rocky_shrubland", "environmental:pine_slopes");
+
+    private static boolean hillOnly(Holder<Biome> h) {
+        return h.unwrapKey().map(k -> HILL_ONLY.contains(k.location().toString())).orElse(false);
+    }
+
+    private static boolean fitsClimate(Holder<Biome> h, double temp, double rain, boolean hilly) {
+        if (!hilly && hillOnly(h)) return false;
         float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null);
         return c == null || (Math.abs(c[0] - temp) <= PICK_TEMP_WINDOW && Math.abs(c[1] - rain) <= PICK_RAIN_WINDOW);
     }
 
+    private static boolean anyFits(List<Holder<Biome>> pool, double temp, double rain) {
+        for (Holder<Biome> h : pool) {
+            if (fitsClimate(h, temp, rain, true)) return true;
+        }
+        return false;
+    }
+
     /**
      * Picks from a pool only among the biomes whose own temperature (and rain) matches the local climate, so snowy biomes sit at the cold
-     * end and desert biomes at the hot end with a gradual run of in-between biomes. If none fits, the closest one wins.
+     * end and desert biomes at the hot end with a gradual run of in-between biomes. Hill-only biomes (highland, moor, crag...) are left out
+     * unless the ground here is hilly. If none fits, the closest one wins.
      */
-    private static Holder<Biome> pickByClimate(List<Holder<Biome>> pool, double temp, double rain, double t) {
+    private static Holder<Biome> pickByClimate(List<Holder<Biome>> pool, double temp, double rain, double t, boolean hilly) {
         int fit = 0;
         for (Holder<Biome> h : pool) {
-            if (fitsClimate(h, temp, rain)) fit++;
+            if (fitsClimate(h, temp, rain, hilly)) fit++;
         }
         if (fit == 0) {
-            Holder<Biome> best = pool.get(0);
+            Holder<Biome> best = null;
             double bestD = Double.MAX_VALUE;
             for (Holder<Biome> h : pool) {
+                if (!hilly && hillOnly(h)) continue;
                 float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null);
                 double d = c == null ? 0.0 : Math.abs(c[0] - temp) + 0.3 * Math.abs(c[1] - rain);
                 if (d < bestD) {
@@ -1064,11 +1118,11 @@ public class NovigenBiomeSource extends BiomeSource {
                     best = h;
                 }
             }
-            return best;
+            return best != null ? best : pool.get(0);
         }
         int want = Math.min(fit - 1, Math.max(0, (int) Math.floor(t * fit)));
         for (Holder<Biome> h : pool) {
-            if (fitsClimate(h, temp, rain) && want-- == 0) return h;
+            if (fitsClimate(h, temp, rain, hilly) && want-- == 0) return h;
         }
         return pool.get(0);
     }
