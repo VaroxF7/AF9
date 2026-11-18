@@ -575,6 +575,12 @@ public class NovigenBiomeSource extends BiomeSource {
         return continents;
     }
 
+    /** The world seed the noise was set up with (what the Caves and Cliffs aquifer cells hash). */
+    public long seedValue() {
+        ensureInitialized();
+        return activeSeed;
+    }
+
     public NoiseGenerator getTerrainNoise() {
         ensureInitialized();
         return terrainNoise;
@@ -612,7 +618,9 @@ public class NovigenBiomeSource extends BiomeSource {
      * 5% deep dark below y=-50.
      */
     private static final float CAVE_BIOME_THRESHOLD = 0.22f;
-    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.3f;
+    /** About 17% of the deep underground; and deep dark starts at y=-16 so an ancient city, which is placed at y=-27, finds its biome. */
+    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.18f;
+    private static final int CAVE_DEEP_DARK_MAX_Y = -16;
     private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private int surfaceAt(int blockX, int blockZ) {
@@ -636,7 +644,7 @@ public class NovigenBiomeSource extends BiomeSource {
         int surf = surfaceAt(blockX, blockZ);
         if (surf < CAVE_SEA_LEVEL - 1 || blockY > surf - 16) return null;
         float n = climateNoise.noise3(blockX / 110.0f + 71.0f, blockY / 52.0f, blockZ / 110.0f - 33.0f);
-        if (blockY < -50) {
+        if (blockY < CAVE_DEEP_DARK_MAX_Y) {
             float d = climateNoise.noise3(blockX / 90.0f - 400.0f, blockY / 30.0f, blockZ / 90.0f + 150.0f);
             if (d > CAVE_DEEP_DARK_THRESHOLD) return deepDark;
         }
