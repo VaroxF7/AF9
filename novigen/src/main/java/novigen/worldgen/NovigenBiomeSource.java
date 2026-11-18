@@ -48,7 +48,6 @@ public class NovigenBiomeSource extends BiomeSource {
     ).apply(instance, NovigenBiomeSource::new));
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final float SHALLOW_OCEAN_WIDTH = 300f;
 
     private final HolderGetter<Biome> biomeRegistry;
     private final Set<ResourceKey<Biome>> availableBiomeKeys;
@@ -813,7 +812,7 @@ public class NovigenBiomeSource extends BiomeSource {
             float coastDist = NovigenTerrain.effectiveCoast(terrainNoise, continents.getValue(lx, lz), blockX, blockZ);
             coastForMountains = coastDist;
             if (coastDist < 0.0f) {
-                if (coastDist < -SHALLOW_OCEAN_WIDTH) {
+                if (coastDist < -NovigenTerrain.shallowOceanWidth(terrainNoise, blockX, blockZ)) {
                     if (temp < -0.40) return deepFrozenOcean;
                     if (temp < -0.1) return deepColdOcean;
                     return temp > 0.1 ? deepLukewarmOcean : deepOcean;

@@ -226,6 +226,11 @@ public final class NovigenTerrain {
         return (f - threshold) * 160.0f;
     }
 
+    /** Distance from the coast in blocks where the biome changes from ocean to deep ocean: about 300, wandering by up to 120 so it is no straight line. */
+    public static float shallowOceanWidth(NoiseGenerator n, int wx, int wz) {
+        return 300.0f + n.noise2(wx / 420.0f + 131.0f, wz / 420.0f - 77.0f) * 90.0f + n.noise2(wx / 130.0f - 9.0f, wz / 130.0f + 45.0f) * 30.0f;
+    }
+
     /** 0..1: how much mountain relief the distance from the coast allows (0 within 60 blocks, 1 from 800). */
     public static float coastFade(float coastDist) {
         return smooth(60.0f, 800.0f, coastDist);
@@ -422,7 +427,15 @@ public final class NovigenTerrain {
                 // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
                 float shallow = seaLevel - 0.6f - Math.min(3.0f, d * 0.12f);
                 float deep = seaLevel - 2.0f - Math.min(28.0f, d * 0.14f);
-                float floor = lerp(shallow, deep, smooth(28.0f, 60.0f, d))
+                // The shelf break is irregular and gradual: the distance is warped by noise (so the edge of the shelf is a ragged line with bays and
+                // points, not a copy of the coast) and the fall to the deep takes over 100 blocks, with the slope itself undulating.
+                float ragged = noise.noise2(wx / 170.0f + 303.0f, wz / 170.0f - 211.0f) * 38.0f
+                        + noise.noise2(wx / 55.0f - 71.0f, wz / 55.0f + 19.0f) * 13.0f
+                        + noise.noise2(wx / 18.0f + 5.0f, wz / 18.0f - 33.0f) * 4.0f;
+                float dn = Math.max(0.0f, d + ragged);
+                float undulation = (noise.noise2(wx / 37.0f + 17.0f, wz / 37.0f - 9.0f) * 0.9f + noise.noise2(wx / 400.0f - 57.0f, wz / 400.0f + 83.0f) * 2.2f)
+                        * smooth(12.0f, 80.0f, d);
+                float floor = lerp(shallow, deep, smooth(28.0f, 140.0f, dn)) + undulation
                         + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
                 // shoals and mini islands out in the shallows, just before the water gets deep
                 float zone = smooth(2.0f, 9.0f, d) * (1.0f - smooth(34.0f, 58.0f, d));
@@ -431,7 +444,9 @@ public final class NovigenTerrain {
                     float bump = noise.noise2(wx / 10.0f + 91.0f, wz / 10.0f - 57.0f) * 0.65f
                             + noise.noise2(wx / 4.5f - 13.0f, wz / 4.5f + 29.0f) * 0.35f;
                     float islet = smooth(0.12f, 0.45f, bump) * cluster * zone;
-                    floor = lerp(floor, seaLevel + 1.2f, islet);
+                    // a low rim (the beach) and a higher middle (grass or stone), so an islet reads as an island and not a flat sand patch
+                    float top = seaLevel + 1.0f + 4.5f * smooth(0.22f, 0.50f, bump);
+                    floor = lerp(floor, top, islet);
                 }
                 return Math.round(floor);
             }
@@ -451,6 +466,17 @@ public final class NovigenTerrain {
                             + noise.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
                 }
                 landHeight = shoreHeight * (1.0f - t) + Math.max(landHeight, shoreHeight) * t;
+            }
+
+            // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
+            // from the beach (nothing within 30 blocks of the water), and some taller ones on the big islands, whose inland distance gets large.
+            if (coastDist > 0.0f && continents.getValue(lx, lz) + coastRagged(noise, wx, wz) < -24.0f) {
+                float ramp = smooth(30.0f, 180.0f, coastDist);
+                float rolling = (noise.noise2(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
+                        + noise.noise2(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
+                float big = smooth(110.0f, 320.0f, coastDist);
+                float tall = (noise.noise2(fx / 120.0f - 77.0f, fz / 120.0f + 31.0f) * 0.5f + 0.5f) * 16.0f;
+                landHeight += ramp * Math.max(0.0f, rolling) + ramp * big * tall;
             }
 
             landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
