@@ -94,8 +94,10 @@ public final class NovigenTrees {
                 continue;
             }
 
-            // Treeline attenuation on high mountains
-            float treeline = centerBiome.is(BiomeTags.IS_BADLANDS) ? 1.0f : 1.0f - smooth(122.0f, 156.0f, ty); // canyon plateaus are high but fine for trees
+            // Treeline: trees thin out over the last 30 blocks below the tree line (which sits under the snow line) and stop there,
+            // so no trees on snowy peaks or bare summit rock. Same line the snow and rock rules use.
+            int treeLine = NovigenColumns.treeLine(biomeSource, tx, tz, seaLevel);
+            float treeline = 1.0f - smooth(treeLine - 30.0f, treeLine, ty);
             if (treeline <= 0.02f || rand.nextFloat() > treeline) {
                 continue;
             }
@@ -111,7 +113,7 @@ public final class NovigenTrees {
 
             pos.set(tx, ty - 1, tz);
             BlockState ground = level.getBlockState(pos);
-            if (!isTreeGround(ground)) {
+            if (!isTreeGround(ground) || !isSupported(level, tx, ty, tz, 2, pos)) {
                 continue;
             }
 
@@ -152,8 +154,9 @@ public final class NovigenTrees {
                 if (ry > seaLevel + 1 && ry < 145) {
                     pos.set(rx, ry - 1, rz);
                     BlockState ground = level.getBlockState(pos);
-                    if (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)
-                            || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.MOSS_BLOCK)) {
+                    if ((ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)
+                            || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.MOSS_BLOCK))
+                            && localSlope(level, rx, rz, ry) <= 1 && isSupported(level, rx, ry, rz, 3, pos)) {
                         placeRockyOutcrop(level, chunkPos, rx, ry, rz, rand, pos);
                     }
                 }
@@ -351,6 +354,25 @@ public final class NovigenTrees {
             }
         }
         return false;
+    }
+
+    /**
+     * True when the ground really holds something up: solid blocks (not air, water or caves) for three blocks under the
+     * centre and under the surface at every point {@code r} blocks out in the four directions. Keeps trees and rocks off ledges,
+     * overhangs and thin shelves above cave entrances and cliffs, which is where they ended up hanging in the air.
+     */
+    static boolean isSupported(WorldGenLevel level, int x, int y, int z, int r, BlockPos.MutableBlockPos pos) {
+        int[][] offs = {{0, 0}, {r, 0}, {-r, 0}, {0, r}, {0, -r}};
+        for (int[] o : offs) {
+            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + o[0], z + o[1]);
+            if (Math.abs(h - y) > 2) return false;
+            for (int d = 1; d <= 3; d++) {
+                pos.set(x + o[0], h - d, z + o[1]);
+                BlockState s = level.getBlockState(pos);
+                if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced()) return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isTreeGround(BlockState state) {
