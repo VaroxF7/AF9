@@ -114,6 +114,17 @@ public final class NovigenMountains {
         return clamp01(sum / norm * 1.55f);
     }
 
+    /**
+     * 0..1 summit field: a few hundred blocks across, where several separate summits rise along the ridge lines.
+     * Smooth (rounded ridged noise squared), so the peaks are tall and clearly separate but never needle spikes.
+     */
+    static float peakField(NoiseGenerator n, float x, float z) {
+        float a = ridged(n, x / 140.0f + 301.0f, z / 140.0f - 157.0f);
+        float b = ridged(n, x / 71.0f - 43.0f, z / 71.0f + 229.0f);
+        float p = clamp01(a * 0.72f + b * 0.28f);
+        return smooth(0.45f, 0.95f, p * p);
+    }
+
     /** 0..1: narrow V-shaped gorge creases cut down through the range, the way streams cut their valleys. */
     static float gorgeCrease(NoiseGenerator n, float x, float z) {
         float wx = x + n.noise2(x / 210.0f + 5.0f, z / 210.0f - 9.0f) * 70.0f;
@@ -211,13 +222,17 @@ public final class NovigenMountains {
         // Northern alpine character (Conquest-style): erosion-damped ridge networks with V gorges cut into them.
         // Replaces most of the archetype blob shape; the archetypes keep a share so spires/mesas still show up.
         float eroded = erodedRelief(n, fx, fz);
-        eroded = (float) Math.pow(eroded, 1.1) * 1.08f;
+        // Tall multi-peak ranges: valleys stay broad and low, crests are pushed up into several distinct summits
+        // (rugged ridge networks like the big alpine ranges in other terrain mods, written from scratch here).
+        float peaks = peakField(n, fx, fz);
+        float body = (float) Math.pow(eroded, 1.25f);
+        eroded = clamp01(body * (0.80f + 0.55f * peaks) + 0.22f * peaks * smooth(0.30f, 0.75f, eroded));
         float crease = gorgeCrease(n, fx, fz) * smooth(0.12f, 0.55f, mountains);
         float northern = clamp01(eroded) - crease * (0.04f + 0.12f * (1.0f - eroded));
-        shape = lerp(shape, Math.max(0.0f, northern), 0.78f * (1.0f - aridBias));
+        shape = lerp(shape, Math.max(0.0f, northern), 0.90f * (1.0f - aridBias));
 
         // Tall, monumental mountain relief (65..145 blocks above foothills)
-        float rangeHeight = 84.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 72.0f;
+        float rangeHeight = 128.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
         float m = (float) Math.pow(mountains, 1.18);
         return m * (0.20f + 0.80f * shape) * rangeHeight * (1.0f - 0.78f * flat);
     }
