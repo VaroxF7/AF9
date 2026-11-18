@@ -50,7 +50,7 @@ public final class BetterClouds {
     private static final float SIZE_XZ = 16f, SIZE_Y = 8f;
 
     private static final boolean LAB_NO_CLOUDS = Boolean.getBoolean("noviux.lab.noClouds");
-    private static boolean broken, loggedFirst;
+    private static boolean broken, loggedFirst, loggedBob;
     /** ring 0 reaches out to RING0 blocks, every further ring doubles its radius, cloud size and grid spacing (far clouds are a few pixels anyway; keeps the cloud count and the buffers small out to the LOD distance) */
     private static BcGenerator[] generators = new BcGenerator[0];
     private static final int RING0 = 2560;
@@ -95,6 +95,7 @@ public final class BetterClouds {
         shutdown();
         broken = false;
         loggedFirst = false;
+        loggedBob = false;
     }
 
     public static void shutdown() {
@@ -122,9 +123,11 @@ public final class BetterClouds {
 
     // ------------------------------------------------------------------ resources
     private static int blockDistance(Minecraft mc) {
-        //always the LOD distance (the range slider was removed: clouds reach as far as the LODs; the rings keep the cost of the far part small)
-        float lod = VoxyConfig.CONFIG.sectionRenderDistance * 32f * 16f;
-        return Mth.clamp((int) lod, Math.max(768, mc.options.getEffectiveRenderDistance() * 16 * 4), 8192);
+        //always covers every normal chunk and every LOD: the LOD distance plus the fade edge (the clouds fade out beyond the last LOD, not inside it), never less than the
+        // vanilla render distance (no range slider: the cloud mode option decides what is drawn; the rings keep the cost of the far part small)
+        float lod = VoxyConfig.CONFIG.sectionRenderDistance * 32f * 16f / (1f - FADE_EDGE);
+        int vanilla = mc.options.getEffectiveRenderDistance() * 16;
+        return Mth.clamp((int) lod, Math.max(768, (int) (vanilla / (1f - FADE_EDGE))), 16384);
     }
 
     private static int ringCount(int distance) {
@@ -364,9 +367,7 @@ public final class BetterClouds {
             float near = 0.05f;
             float vanillaFar = mc.gameRenderer.getDepthFar();
             float ownFar = Math.max(vanillaFar, cfg.blockDistance * 1.6f + 512f);
-            P.set(projection);
-            P.m22((ownFar + near) / (near - ownFar));
-            P.m32(2f * ownFar * near / (near - ownFar));
+            buildOwnProjection(projection, near, vanillaFar, ownFar);
 
             Matrix4f viewMat = new Matrix4f(poseStack.last().pose());
             TEMP.set(viewMat);
@@ -517,6 +518,45 @@ public final class BetterClouds {
         } finally {
             guard.restore();
         }
+    }
+
+    /**
+     * P = the projection of this frame. In 1.20.1 it is clean perspective * B, B being the rigid view bobbing / hurt tilt / nausea transform the game multiplies into the
+     * projection (the view matrix only holds the camera rotation). The own projection must keep B and only swap the depth range: P_own = perspective(ownFar) * B.
+     * Overwriting m22/m32 of P directly (the old code) mixed the depth row with B's rotation, so the cloud depth no longer matched the terrain depth while walking (clouds
+     * shimmered and clipped against terrain / LODs with every step). If the game keeps the bobbing in the view matrix instead, B is the identity and this is the same as before.
+     */
+    private static void buildOwnProjection(Matrix4f proj, float near, float vanillaFar, float ownFar) {
+        float sx = (float) Math.sqrt(proj.m00() * proj.m00() + proj.m10() * proj.m10() + proj.m20() * proj.m20());
+        float sy = (float) Math.sqrt(proj.m01() * proj.m01() + proj.m11() * proj.m11() + proj.m21() * proj.m21());
+        boolean ok = sx > 1.0e-4f && sy > 1.0e-4f && Float.isFinite(sx) && Float.isFinite(sy);
+        if (ok) {
+            Matrix4f p0 = perspective(sx, sy, near, vanillaFar);
+            Matrix4f bob = new Matrix4f(p0).invert().mul(proj);
+            //B must be a rigid transform (last row 0 0 0 1); anything else means the projection is not what was assumed
+            ok = Math.abs(bob.m03()) < 1.0e-3f && Math.abs(bob.m13()) < 1.0e-3f && Math.abs(bob.m23()) < 1.0e-3f && Math.abs(bob.m33() - 1f) < 1.0e-3f;
+            if (ok) {
+                P.set(perspective(sx, sy, near, ownFar)).mul(bob);
+                if (!loggedBob) {
+                    loggedBob = true;
+                    Logger.info("noviux better clouds: projection split, f/aspect=" + sx + " f=" + sy + ", bob translation " + bob.m30() + "," + bob.m31() + "," + bob.m32() + " (first frame)");
+                }
+                return;
+            }
+        }
+        if (!loggedBob) {
+            loggedBob = true;
+            Logger.warn("noviux better clouds: projection did not split into perspective * bobbing, using the plain depth override");
+        }
+        P.set(proj);
+        P.m22((ownFar + near) / (near - ownFar));
+        P.m32(2f * ownFar * near / (near - ownFar));
+    }
+
+    private static Matrix4f perspective(float sx, float sy, float near, float far) {
+        Matrix4f m = new Matrix4f().zero();
+        m.m00(sx).m11(sy).m22((far + near) / (near - far)).m32(2f * far * near / (near - far)).m23(-1f);
+        return m;
     }
 
     private static int noiseTexture(Minecraft mc) {
