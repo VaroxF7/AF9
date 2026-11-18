@@ -413,7 +413,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 spanTop = Math.min(top, spanBottom + 4);
                 column.add(spanBottom, spanTop, WATER, biome, skyLightUnderWater(waterTopRel - spanTop));
             }
-        } else if (state == AIR) {
+        } else if (state.isAir()) {
             column.add(bottom, top, AIR, biome);
         } else {
             //solid: only the top layer sees the sky (through water when below the sea), everything underground has none

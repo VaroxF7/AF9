@@ -106,6 +106,11 @@ public final class NovigenColumns {
         paintSurface(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, topY, maxDiff, seaLevel, minY);
         // Ponds, lakes and rivers: mud, clay, moss and grass instead of bare stone and gravel on the bed and banks (same rule as the real chunks)
         NovigenWaterLife.applyEdges(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, surfaceY, seaLevel, minY, maxY);
+        // Cave entrances open on the surface, so the LODs show them too (the real chunks run the same rule over the whole column)
+        if (NovigenConfig.generateCaves) {
+            int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
+            carveCaves(col, new NovigenCaveField(biomes.getTerrainNoise()), wx, wz, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+        }
         // TFC-style rock layers on the stone the surface rules left (the real chunks do the same after their ores)
         NovigenRockLayers.applyColumn(col, biomes.getTerrainNoise(), wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
@@ -158,6 +163,33 @@ public final class NovigenColumns {
     }
 
     // ------------------------------------------------------------------ carvers
+
+    private static final BlockState CAVE_AIR = Blocks.CAVE_AIR.defaultBlockState();
+    private static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
+
+    /**
+     * Caves and Cliffs style caves in one column (cheese, spaghetti, noodle, entrances; rules in {@link NovigenCaveField}). Real chunks call this
+     * with {@code yFrom = minY}; SeedGen calls it with only the entrance zone under the surface, where the result is identical.
+     *
+     * @param groundY the column's solid ground height ({@link #clampSurface} of {@link #rawHeight}), the same value on both sides
+     * @return how many blocks were carved
+     */
+    public static int carveCaves(Column col, NovigenCaveField field, int wx, int wz, int groundY, int minY, int seaLevel, long seed, int yFrom) {
+        if (groundY < seaLevel + 3) return 0; // oceans, beaches and river beds: no caves, so no water can drain into them
+        boolean lowland = groundY < seaLevel + 8;
+        int carved = 0;
+        for (int y = Math.max(yFrom, minY + NovigenCaveField.FLOOR_MARGIN); y <= groundY; y++) {
+            if (lowland && y > groundY - 24) break; // next to the sea only deep caves, never near the water table
+            if (!field.isCave(wx, y, wz, groundY, minY)) continue;
+            BlockState cur = col.get(y);
+            if (cur.isAir() || cur.is(Blocks.WATER) || cur.is(Blocks.BEDROCK)) continue;
+            int fluid = field.fluidAt(wx, y, wz, seed);
+            if (fluid == NovigenCaveField.WATER && y > groundY - 14) fluid = NovigenCaveField.AIR; // no ponds spilling out of entrances
+            col.set(y, fluid == NovigenCaveField.WATER ? WATER : fluid == NovigenCaveField.LAVA ? LAVA : CAVE_AIR);
+            carved++;
+        }
+        return carved;
+    }
 
     /** Carves Tectonic-style underground rivers: water-filled channels with an air gap, well below the surface.
      * @return how many blocks were carved (0 when the column is not part of a river or too shallow) */

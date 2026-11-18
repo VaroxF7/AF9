@@ -101,6 +101,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (NovigenConfig.generateCaves) {
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
             drainInlandCaves(chunk, carving, seed);
+            if (carving == GenerationStep.Carving.AIR) {
+                carveNoiseCaves(chunk, seed, false);
+            }
 
             // Prevent vanilla carvers from punching air holes through ocean water or the ocean floor
             ChunkPos chunkPos = chunk.getPos();
@@ -177,6 +180,27 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     }
                     chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
                 }
+            }
+        }
+    }
+
+    /** Caves and Cliffs style caves (entrancesOnly: just the zone SeedGen reproduces, for the parity test) (cheese, spaghetti, noodle, surface entrances, aquifers); the rules are in {@link NovigenCaveField}. */
+    void carveNoiseCaves(ChunkAccess chunk, long seed, boolean entrancesOnly) {
+        ChunkPos chunkPos = chunk.getPos();
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int minY = getMinY();
+        int maxY = minY + getGenDepth() - 1;
+        int seaLevel = getSeaLevel();
+        NovigenCaveField field = new NovigenCaveField(novigenBiomeSource.getTerrainNoise());
+        ChunkColumn column = new ChunkColumn();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int wx = minX + lx;
+                int wz = minZ + lz;
+                int groundY = NovigenColumns.clampSurface(NovigenColumns.rawHeight(novigenBiomeSource, wx, wz, seaLevel), minY, maxY);
+                NovigenColumns.carveCaves(column.at(chunk, lx, lz), field, wx, wz, groundY, minY, seaLevel, seed,
+                        entrancesOnly ? groundY - NovigenCaveField.ENTRANCE_DEPTH : minY);
             }
         }
     }
