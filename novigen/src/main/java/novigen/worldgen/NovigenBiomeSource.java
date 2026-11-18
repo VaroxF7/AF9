@@ -220,7 +220,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // Jungle, bamboo jungle and mangrove swamp are part of the hot wet pool (they are the base of it, BOP's rainforests come on top)
         this.bopHotWetBiomes = concat(collectBop(
                 "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle"),
-                List.of(jungle, sparseJungle, get(Biomes.BAMBOO_JUNGLE), mangroveSwamp));
+                List.of(jungle, jungle, sparseJungle, get(Biomes.BAMBOO_JUNGLE), mangroveSwamp));
         this.bopSavannaBiomes = collectBop(
                 "lush_savanna", "mediterranean_forest", "dryland", "prairie", "grassland",
                 "shrubland", "scrubland", "rocky_shrubland");
@@ -931,7 +931,7 @@ public class NovigenBiomeSource extends BiomeSource {
 
         // Warm transition band (0.14 .. 0.38): bridges Temperate -> Hot without sudden jumps
         if (temp < 0.38) {
-            if (temp > 0.2 && rain > 0.2 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.15) {
+            if (temp > 0.18 && rain > 0.1 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.1) {
                 return pickByClimate(hotWetPool, temp, rain, detail, false);
             }
             if (rain > 0.38) {
@@ -1093,8 +1093,9 @@ public class NovigenBiomeSource extends BiomeSource {
         clim("woodland", 0.00f, 0.15f); clim("ominous_woods", -0.05f, 0.30f); clim("dead_forest", 0.05f, -0.10f);
         clim("old_growth_dead_forest", 0.05f, 0.00f); clim("jacaranda_glade", 0.10f, 0.20f); clim("undergrowth", 0.08f, 0.40f);
         clim("marsh", 0.10f, 0.60f); clim("wetland", 0.05f, 0.60f); clim("floodplain", 0.10f, 0.60f);
-        BIOME_CLIMATE.put("minecraft:jungle", new float[] {0.60f, 0.65f}); BIOME_CLIMATE.put("minecraft:sparse_jungle", new float[] {0.50f, 0.45f});
-        BIOME_CLIMATE.put("minecraft:bamboo_jungle", new float[] {0.62f, 0.75f}); BIOME_CLIMATE.put("minecraft:mangrove_swamp", new float[] {0.45f, 0.80f});
+        // The climate rarely gets hotter than 0.54 (about 1% of the map is above 0.38), so the vanilla jungles sit in the warm band
+        BIOME_CLIMATE.put("minecraft:jungle", new float[] {0.36f, 0.45f}); BIOME_CLIMATE.put("minecraft:sparse_jungle", new float[] {0.30f, 0.30f});
+        BIOME_CLIMATE.put("minecraft:bamboo_jungle", new float[] {0.40f, 0.60f}); BIOME_CLIMATE.put("minecraft:mangrove_swamp", new float[] {0.30f, 0.70f});
         clim("rainforest", 0.50f, 0.60f); clim("rocky_rainforest", 0.50f, 0.50f); clim("tropics", 0.65f, 0.70f);
         clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
         clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);

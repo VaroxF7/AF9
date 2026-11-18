@@ -354,7 +354,7 @@ public final class NovigenTerrain {
         float terr = (landHeight - seaLevel) / 2.0f;
         float tFrac = terr - (float) Math.floor(terr);
         float stepped = ((float) Math.floor(terr) + smooth(0.25f, 0.75f, tFrac)) * 2.0f + seaLevel;
-        landHeight = lerp(landHeight, stepped, 0.45f * flatness * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
+        landHeight = lerp(landHeight, stepped, 0.45f * flatness * (1.0f - lowland) * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
 
         // Many small ponds in low open ground
         float pondNoise = noise.noise2(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
@@ -367,7 +367,8 @@ public final class NovigenTerrain {
 
         // Wetland biomes lie low: pulled to just above the water table, with a little noise so it is not a billiard table
         if (lowland > 0.0f) {
-            float table = seaLevel + 1.6f + noise.noise2(wx / 23.0f + 5.0f, wz / 23.0f - 9.0f) * 0.7f + noise.noise2(wx / 70.0f - 3.0f, wz / 70.0f + 12.0f) * 0.9f;
+            // nearly level: a wide plateau with at most a rare half-block drift, so wetlands do not turn into grass terraces with dirt risers
+            float table = seaLevel + 1.5f + noise.noise2(wx / 90.0f - 3.0f, wz / 90.0f + 12.0f) * 0.45f;
             landHeight = lerp(landHeight, Math.min(landHeight, table), lowland * 0.9f);
         }
 
