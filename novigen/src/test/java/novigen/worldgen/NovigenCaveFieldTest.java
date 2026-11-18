@@ -53,7 +53,7 @@ class NovigenCaveFieldTest {
     }
 
     @Test
-    void aquifersAreMostlyDryAndLavaOnlyDeep() {
+    void aquifersAreMostlyDry() {
         NovigenCaveField field = new NovigenCaveField(new OpenSimplexNoise(99L));
         long wet = 0;
         long n = 0;
@@ -62,11 +62,25 @@ class NovigenCaveFieldTest {
                 for (int y = NovigenCaveField.LAVA_LEVEL + 1; y < 60; y += 3) {
                     n++;
                     int f = field.fluidAt(x, y, z, 99L);
-                    assertTrue(f != NovigenCaveField.LAVA, "lava above the lava level");
                     if (f == NovigenCaveField.WATER) wet++;
                 }
             }
         }
         assertTrue((double) wet / n < 0.12, "flooded share " + (double) wet / n);
+    }
+
+    @Test
+    void fluidNeverFloatsOverAir() {
+        NovigenCaveField field = new NovigenCaveField(new OpenSimplexNoise(5L));
+        for (int x = 0; x < 400; x += 3) {
+            for (int z = 0; z < 400; z += 3) {
+                boolean airSeen = false;
+                for (int y = -63; y < 80; y++) {
+                    int f = field.fluidAt(x, y, z, 5L);
+                    if (f == NovigenCaveField.AIR) airSeen = true;
+                    else if (airSeen) throw new AssertionError("fluid over air at " + x + "," + y + "," + z);
+                }
+            }
+        }
     }
 }

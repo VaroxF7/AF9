@@ -138,7 +138,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      * The vanilla carvers ask the vanilla noise router's aquifer what fills a cave, and that router knows nothing about
      * Novigen's terrain: it answers "sea-level water" for almost every cave below y=63, even far inland. So after the
      * vanilla carvers, every water block they carved under land (terrain above sea level) turns back into cave air,
-     * except in about one 32x16x32 cell in eight, which stays flooded as a local underground lake. Water that other
+     * with no exceptions: a leftover cell of water is a floating block-shaped lake in a ravine. Underground lakes come from {@link NovigenCaveField#fluidAt} (floor-up, never floating). Water that other
      * code placed (mountain river channels, ocean floors) is not in the carving mask and stays.
      */
     private void drainInlandCaves(ChunkAccess chunk, GenerationStep.Carving carving, long seed) {
@@ -171,12 +171,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     pos.set(lx, y, lz);
                     if (!chunk.getBlockState(pos).is(Blocks.WATER)) {
                         continue;
-                    }
-                    long h = seed ^ ((long) (wx >> 5) * 341873128712L) ^ ((long) (wz >> 5) * 132897987541L) ^ ((long) (y >> 4) * 42317861L);
-                    h *= 0x9E3779B97F4A7C15L;
-                    h ^= h >>> 29;
-                    if (Math.floorMod(h, 8L) == 0L) {
-                        continue; // local underground lake
                     }
                     chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
                 }
