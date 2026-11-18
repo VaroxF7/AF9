@@ -129,6 +129,8 @@ class ColumnParityTest {
         ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
         generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
         generator.buildSurface(seed, chunk);
+        // the cave entrances are part of what SeedGen shows (deeper caves are not): carve only that zone
+        if (novigen.config.NovigenConfig.generateCaves) generator.carveNoiseCaves(chunk, seed, true);
         return chunk;
     }
 

@@ -27,6 +27,9 @@ public final class NovigenConfig {
     // --- Settings / Features ---
     public static boolean enableCobblestoneBoulders = true;
     public static boolean enableMountainLife = true;
+    public static boolean enableRuins = true;
+    /** One ruin per this many chunks on average (higher = rarer). */
+    public static int ruinRarity = 60;
     public static boolean enableFlightSpeedCommand = true;
     public static boolean generateCaves = true;
     public static boolean generateEmeralds = true;
@@ -38,8 +41,8 @@ public final class NovigenConfig {
     public static boolean enableTerralithIntegration = true;
 
     // --- Continental Novigen ---
-    public static float minimumContinentWidth = 2000f;
-    public static float maximumContinentWidth = 3200f;
+    public static float minimumContinentWidth = 1800f;
+    public static float maximumContinentWidth = 2900f;
     public static float averageOceanWidth = 900f;
     public static float minimumOceanWidth = 600f;
     public static float maximumOceanFraction = 0.55f;
@@ -80,6 +83,8 @@ public final class NovigenConfig {
     // Backing ForgeConfigSpec values
     private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
+    private static final ForgeConfigSpec.BooleanValue CFG_RUINS;
+    private static final ForgeConfigSpec.IntValue CFG_RUIN_RARITY;
     private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
@@ -136,6 +141,10 @@ public final class NovigenConfig {
         CFG_BOULDERS = b.comment("Generate Cobblestone Boulders on the surface.").define("enableCobblestoneBoulders", true);
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) and rock boulders on and around mountain ranges.")
                 .define("enableMountainLife", true);
+        CFG_RUINS = b.comment("Weathered ruins (towers, foundations, columns, arches) in fitting land biomes.")
+                .define("enableRuins", true);
+        CFG_RUIN_RARITY = b.comment("One ruin per this many chunks on average (higher = rarer).")
+                .defineInRange("ruinRarity", 60, 8, 1000);
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
@@ -152,9 +161,9 @@ public final class NovigenConfig {
 
         b.comment("Continent, ocean and island geometry used by the Novigen Smooth world type.").push("continental_novigen");
         CFG_MIN_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumContinentWidth", 2000.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("minimumContinentWidth", 1800.0, 1.0, 100000.0);
         CFG_MAX_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("maximumContinentWidth", 3200.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("maximumContinentWidth", 2900.0, 1.0, 100000.0);
         CFG_AVG_OCEAN_WIDTH = b.comment("Average ocean band width in blocks; continent plus ocean width sets the Voronoi radius. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("averageOceanWidth", 900.0, 1.0, 100000.0);
         CFG_MIN_OCEAN_WIDTH = b.comment("Minimum total water gap in blocks between two maximum-sized continents. " + WORLDGEN_WARNING)
@@ -242,6 +251,14 @@ public final class NovigenConfig {
                 "Alpine plants, shrubs, moss and rock boulders (with snow caps) on and around mountain ranges.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
+        addBool("enableRuins", "Enable Ruins",
+                "Weathered ruins (broken towers, foundations, columns, arches) in fitting land biomes.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableRuins, v -> enableRuins = v);
+        addInt("ruinRarity", "Ruin Rarity",
+                "One ruin per this many chunks on average (higher = rarer).",
+                NovigenCategory.SETTINGS, 60, 8, 1000, false,
+                () -> ruinRarity, v -> ruinRarity = v);
         addBool("enableFlightSpeedCommand", "Enable Flight Speed Command",
                 "Registers Novigen's /speed <0-10> command. Takes effect on next world/server start.",
                 NovigenCategory.SETTINGS, true, true,
@@ -282,11 +299,11 @@ public final class NovigenConfig {
         // Continental
         addFloat("minimumContinentWidth", "Minimum Continent Width",
                 "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 2000f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 1800f, 1f, 100000f, true,
                 () -> minimumContinentWidth, v -> minimumContinentWidth = v);
         addFloat("maximumContinentWidth", "Maximum Continent Width",
                 "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 3200f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 2900f, 1f, 100000f, true,
                 () -> maximumContinentWidth, v -> maximumContinentWidth = v);
         addFloat("averageOceanWidth", "Average Ocean Width",
                 "Average ocean band width in blocks; continent + ocean width sets the Voronoi radius.",
@@ -454,6 +471,8 @@ public final class NovigenConfig {
     public static void loadFromSpec() {
         enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
+        enableRuins = CFG_RUINS.get();
+        ruinRarity = CFG_RUIN_RARITY.get();
         enableFlightSpeedCommand = CFG_SPEED_CMD.get();
         generateCaves = CFG_CAVES.get();
         generateEmeralds = CFG_EMERALDS.get();
@@ -503,6 +522,8 @@ public final class NovigenConfig {
     public static void saveToSpec() {
         CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
+        CFG_RUINS.set(enableRuins);
+        CFG_RUIN_RARITY.set(ruinRarity);
         CFG_SPEED_CMD.set(enableFlightSpeedCommand);
         CFG_CAVES.set(generateCaves);
         CFG_EMERALDS.set(generateEmeralds);

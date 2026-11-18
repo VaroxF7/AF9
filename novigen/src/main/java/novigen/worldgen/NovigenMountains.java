@@ -48,11 +48,10 @@ public final class NovigenMountains {
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
         float wx1 = wx + n.noise2(wx * 0.00095f + 311.0f, wz * 0.00095f - 197.0f) * 180.0f;
         float wz1 = wz + n.noise2(wx * 0.00095f - 523.0f, wz * 0.00095f + 743.0f) * 180.0f;
-        // Wide ranges: long ridgelines (stretched along a meandering axis) with broad shoulders, not isolated lumps
-        float primary = ridged(n, wx1 / 900.0f, wz1 / 700.0f);
-        float secondary = ridged(n, wx1 / 380.0f + 41.0f, wz1 / 330.0f - 83.0f);
-        float combined = primary * 0.80f + secondary * 0.20f;
-        return smooth(0.56f, 0.88f, combined);
+        // Isolated massifs, never continuous regions: blobs of a few hundred blocks (the biggest allowed is about 500 across)
+        // surrounded by plenty of lowland. Only the strongest peaks of this noise rise at all.
+        float blob = n.noise2(wx1 / 480.0f + 41.0f, wz1 / 480.0f - 83.0f) * 0.74f + n.noise2(wx1 / 200.0f - 9.0f, wz1 / 200.0f + 61.0f) * 0.26f;
+        return smooth(0.40f, 0.62f, blob);
     }
 
     /**

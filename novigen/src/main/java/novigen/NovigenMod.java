@@ -69,6 +69,7 @@ public class NovigenMod {
         modBus.addListener(this::onConfigReload);
 
         NovigenRocks.init();
+        NovigenCaveSlabs.init();
         NovigenBlocks.BLOCKS.register(modBus);
         NovigenBlocks.ITEMS.register(modBus);
         modBus.addListener(this::onCreativeTab);
@@ -92,6 +93,7 @@ public class NovigenMod {
             event.accept(NovigenBlocks.SAND_LAYER_ITEM);
             event.accept(NovigenBlocks.RED_SAND_LAYER_ITEM);
             NovigenRocks.ITEMS.values().forEach(event::accept);
+            NovigenCaveSlabs.ITEMS.values().forEach(event::accept);
             for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> item : java.util.List.of(
                     NovigenBlocks.SEA_LETTUCE_ITEM, NovigenBlocks.EELGRASS_ITEM, NovigenBlocks.BULL_KELP_ITEM,
                     NovigenBlocks.GOLDEN_KELP_ITEM, NovigenBlocks.BUTTERCUP_ITEM, NovigenBlocks.HEATHER_ITEM,

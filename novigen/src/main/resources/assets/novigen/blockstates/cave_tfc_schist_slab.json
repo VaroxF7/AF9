@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "novigen:block/cave_tfc_schist_slab"
+  },
+  "type=top": {
+   "model": "novigen:block/cave_tfc_schist_slab_top"
+  },
+  "type=double": {
+   "model": "novigen:block/schist"
+  }
+ }
+}
