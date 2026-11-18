@@ -1,0 +1,65 @@
+package novigen.worldgen;
+
+import net.minecraft.util.Mth;
+
+/**
+ * Where floating plants grow: small natural groups (patches) instead of an even sprinkle. The world is cut into jittered
+ * cells, a cell may hold one elliptical patch, and inside a patch the pads thin out towards the rim. Pure maths on
+ * the block position, so neighbouring chunks agree without sharing state.
+ */
+public final class LilyPatches {
+
+    private LilyPatches() {}
+
+    public static final int CELL = 13;
+
+    public static final int KIND_LILY = 0;      // vanilla pads
+    public static final int KIND_FLOWER = 1;    // TFC-style water lilies with flowers, mixed with pads
+    public static final int KIND_DUCKWEED = 2;  // dense duckweed carpet with a few pads
+
+    private static long mix(long h) {
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        h ^= h >>> 33;
+        return h;
+    }
+
+    private static float unit(long h, int shift) {
+        return ((h >>> shift) & 0xFFFF) / 65536.0f;
+    }
+
+    /** The density (0..1) of the strongest patch covering this column and its kind in {@code out[0]}, or 0 when none. */
+    public static float density(int x, int z, long salt, int[] out) {
+        int cx = Math.floorDiv(x, CELL);
+        int cz = Math.floorDiv(z, CELL);
+        float best = 0.0f;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int ax = cx + dx;
+                int az = cz + dz;
+                long h = mix(ax * 0x9E3779B97F4A7C15L ^ az * 0xC2B2AE3D27D4EB4FL ^ salt);
+                if (unit(h, 0) > 0.6f) continue; // 60 % of the cells hold a patch
+                float px = ax * CELL + CELL * unit(h, 16);
+                float pz = az * CELL + CELL * unit(h, 32);
+                float rx = 1.8f + 3.6f * unit(h, 48);
+                float rz = 1.8f + 3.6f * unit(h >>> 7 | h << 57, 8);
+                float ang = unit(h >>> 3, 20) * Mth.PI;
+                float ox = x - px;
+                float oz = z - pz;
+                float u = (ox * Mth.cos(ang) + oz * Mth.sin(ang)) / rx;
+                float v = (-ox * Mth.sin(ang) + oz * Mth.cos(ang)) / rz;
+                float d = u * u + v * v;
+                if (d >= 1.0f) continue;
+                float dens = 0.9f - 0.5f * d;
+                if (dens > best) {
+                    best = dens;
+                    float k = unit(h, 4);
+                    out[0] = k < 0.45f ? KIND_LILY : (k < 0.8f ? KIND_FLOWER : KIND_DUCKWEED);
+                }
+            }
+        }
+        return best;
+    }
+}

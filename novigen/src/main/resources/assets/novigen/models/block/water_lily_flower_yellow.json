@@ -1,0 +1,7 @@
+{
+  "parent": "novigen:block/floating_pad_flower",
+  "textures": {
+    "pad": "novigen:block/water_lily",
+    "flower": "novigen:block/water_lily_flower_yellow"
+  }
+}

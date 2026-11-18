@@ -87,6 +87,12 @@ public final class NovigenBlocks {
     public static final RegistryObject<Block> FIREWEED = BLOCKS.register("fireweed", () -> new TallWildPlantBlock(tallFlower(), false));
     public static final RegistryObject<Block> CATTAIL = BLOCKS.register("cattail", () -> new novigen.block.CattailBlock(tallFlower()));
 
+    // ---- Floating plants (placed by NovigenWaterLife) ----
+    public static final RegistryObject<Block> WATER_LILY = BLOCKS.register("water_lily",
+            () -> new net.minecraft.world.level.block.WaterlilyBlock(BlockBehaviour.Properties.copy(Blocks.LILY_PAD)));
+    public static final RegistryObject<Block> DUCKWEED = BLOCKS.register("duckweed",
+            () -> new net.minecraft.world.level.block.WaterlilyBlock(BlockBehaviour.Properties.copy(Blocks.LILY_PAD)));
+
     // Items. Tall plants and kelp drop/pick their own item; the 2-block ones use the vanilla double-plant item.
     private static RegistryObject<Item> blockItem(String name, RegistryObject<Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
@@ -110,6 +116,10 @@ public final class NovigenBlocks {
     public static final RegistryObject<Item> SEDGE_ITEM = blockItem("sedge", SEDGE);
     public static final RegistryObject<Item> FOXGLOVE_ITEM = tallItem("foxglove", FOXGLOVE);
     public static final RegistryObject<Item> FIREWEED_ITEM = tallItem("fireweed", FIREWEED);
+    public static final RegistryObject<Item> WATER_LILY_ITEM = ITEMS.register("water_lily",
+            () -> new net.minecraft.world.item.PlaceOnWaterBlockItem(WATER_LILY.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUCKWEED_ITEM = ITEMS.register("duckweed",
+            () -> new net.minecraft.world.item.PlaceOnWaterBlockItem(DUCKWEED.get(), new Item.Properties()));
     public static final RegistryObject<Item> CATTAIL_ITEM = tallItem("cattail", CATTAIL);
 
     /** Registry state or null when the registry is not available (unit tests). */

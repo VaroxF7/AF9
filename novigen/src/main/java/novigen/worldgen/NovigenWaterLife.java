@@ -199,13 +199,17 @@ public final class NovigenWaterLife {
             }
         }
 
-        // lily pad meadows on the surface
+        // floating plants in small natural groups (patches), only where the wide drift allows them
         if (depth <= 4) {
             float lily = drift(noise, x, z, 23.0f, 830.0f) + wet;
-            if (lily > 0.0f && rand.nextFloat() < Math.min(0.6f, 0.15f + lily * 0.55f)) {
-                p.set(x, topY + 1, z);
-                if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.WATER)) {
-                    level.setBlock(p, Blocks.LILY_PAD.defaultBlockState(), 2);
+            if (lily > -0.15f) {
+                int[] kind = new int[1];
+                float dens = LilyPatches.density(x, z, 0x1D1F7A11L, kind);
+                if (dens > 0.0f && rand.nextFloat() < dens) {
+                    p.set(x, topY + 1, z);
+                    if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.WATER)) {
+                        level.setBlock(p, floating(kind[0], rand), 2);
+                    }
                 }
             }
         }
@@ -239,6 +243,21 @@ public final class NovigenWaterLife {
                     level.setBlock(up, tall.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
                 }
             }
+        }
+    }
+
+    private static BlockState floating(int kind, RandomSource rand) {
+        BlockState water = NovigenBlocks.state(NovigenBlocks.WATER_LILY);
+        BlockState duck = NovigenBlocks.state(NovigenBlocks.DUCKWEED);
+        float r = rand.nextFloat();
+        if (water == null || duck == null) return Blocks.LILY_PAD.defaultBlockState();
+        switch (kind) {
+            case LilyPatches.KIND_FLOWER:
+                return r < 0.7f ? water : Blocks.LILY_PAD.defaultBlockState();
+            case LilyPatches.KIND_DUCKWEED:
+                return r < 0.85f ? duck : Blocks.LILY_PAD.defaultBlockState();
+            default:
+                return r < 0.15f ? water : Blocks.LILY_PAD.defaultBlockState();
         }
     }
 

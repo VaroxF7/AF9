@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "novigen:block/duckweed"
+   },
+   {
+    "model": "novigen:block/duckweed",
+    "y": 90
+   },
+   {
+    "model": "novigen:block/duckweed",
+    "y": 180
+   },
+   {
+    "model": "novigen:block/duckweed",
+    "y": 270
+   }
+  ]
+ }
+}

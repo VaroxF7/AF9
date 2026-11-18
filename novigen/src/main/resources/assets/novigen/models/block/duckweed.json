@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/floating_pad",
+  "textures": {
+    "pad": "novigen:block/duckweed"
+  }
+}
