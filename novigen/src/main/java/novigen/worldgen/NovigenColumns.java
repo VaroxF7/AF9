@@ -251,6 +251,7 @@ public final class NovigenColumns {
     public static void paintSurface(Column col, NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int topY, int maxDiff, int seaLevel, int minY) {
         if (topY <= minY) return;
         NoiseGenerator noise = biomes.getTerrainNoise();
+        Holder<Biome> columnBiome = biome;
         biome = blendedSurfaceBiome(biomes, noise, biome, wx, wz);
         String biomeId = biomeId(biome);
 
@@ -268,6 +269,10 @@ public final class NovigenColumns {
         // saw a false cliff at every chunk edge (the neighbour over the edge is its raw height, the ones inside are the water line)
         if (!isVolcano && topY <= seaLevel && col.get(topY).is(Blocks.WATER)) {
             paintSeabed(col, noise, biomes, wx, wz, topY, seaLevel, minY);
+            // frozen oceans: pack ice floes with cracks, pressure ridges and icebergs (the vanilla ice sheet and icebergs are removed by a biome modifier)
+            if (NovigenIce.carries(columnBiome)) {
+                NovigenIce.apply(col, biomes, columnBiome.is(Biomes.DEEP_FROZEN_OCEAN), wx, wz, topY, seaLevel, minY);
+            }
             return;
         }
 

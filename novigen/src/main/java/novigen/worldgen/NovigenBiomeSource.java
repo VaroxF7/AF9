@@ -570,6 +570,12 @@ public class NovigenBiomeSource extends BiomeSource {
         return continents;
     }
 
+    /** The seed the biome source is set up for (call {@link #initForSeed} first). */
+    public long seed() {
+        ensureInitialized();
+        return this.activeSeed;
+    }
+
     public NoiseGenerator getTerrainNoise() {
         ensureInitialized();
         return terrainNoise;

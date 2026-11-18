@@ -18,6 +18,7 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import novigen.util.NoiseGenerator;
 import novigen.worldgen.NovigenBiomeSource;
 import novigen.worldgen.NovigenColumns;
+import novigen.worldgen.NovigenIce;
 
 /**
  * SeedGen terrain for worlds made by novigen (our terrain mod, derived from GT:NH Realistic World Gen 2): the height, biome, surface and water of every column are computed by calling
@@ -201,12 +202,23 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         // spans, merged by ColumnSpans when neighbours are equal; lights as in the other column builders
         int waterTopRel = sea - minY + 1;
         int groundEnd = Math.max(surfaceY, sea) - minY + 1;
+        boolean frozenSea = surfaceY < sea && NovigenIce.carries(biome);
+        if (frozenSea) {
+            // pack ice and icebergs stand above the water: the column runs up to the highest block of them
+            for (int i = height - 1; i >= groundEnd; i--) {
+                if (states[i] != AIR) {
+                    groundEnd = i + 1;
+                    break;
+                }
+            }
+        }
         BlockState runState = states[0];
         int runStart = 0;
         for (int i = 1; i <= groundEnd; i++) {
             BlockState s = i == groundEnd ? null : states[i];
             if (s != runState) {
-                this.addRun(column, runStart, i, runState, biome, waterTopRel, surfaceY - minY);
+                // ice above the sea floor is lit from above like any other top surface
+                this.addRun(column, runStart, i, runState, biome, waterTopRel, frozenSea && runStart > surfaceY - minY ? i - 1 : surfaceY - minY);
                 runStart = i;
                 runState = s;
             }
