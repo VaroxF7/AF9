@@ -136,7 +136,10 @@ logger.lifecycle(gtceuForkPublished ? "Building against the AF9 fork of GTCEu ${
 version = project.findProperty('mod_version') ?: '0.1.0'
 group = maven_group
 base { archivesName = archives_base_name }
-java { sourceCompatibility = targetCompatibility = JavaVersion.VERSION_17 }
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    sourceCompatibility = targetCompatibility = JavaVersion.VERSION_21
+}
 
 sourceSets {
     // compile only, not in the jar: the few signatures of Powah that the mixins of AF9 Core (com.af9.core.mixin.powah) name
@@ -257,5 +260,5 @@ tasks.named('processResources', ProcessResources).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
-    options.release.set(17)
+    options.release.set(21)
 }
