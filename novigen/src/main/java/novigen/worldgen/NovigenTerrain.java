@@ -477,7 +477,8 @@ public final class NovigenTerrain {
                 + (riverD / edge) * 2.2f;
         // wetland pools and oxbow-like backwater scoops on the floodplain
         float wet = smooth(0.35f, 0.62f, n.noise2(wx / 36.0f - 91.0f, wz / 36.0f + 57.0f) * 0.5f + 0.5f)
-                * (1.0f - smooth(0.55f * edge, 0.95f * edge, riverD)) * smooth(channelWidth, channelWidth + 2.0f, riverD);
+                * (1.0f - smooth(0.55f * edge, 0.95f * edge, riverD));
+        // (no fade-in at the channel edge: a fade left a thin dry strip between the river and its wetland pools, which showed up as a ridge standing in the water)
         floor = lerp(floor, seaLevel - 1.4f, wet);
         // steep wall: 0 on the floor, 1 on the surrounding land, over ~70 blocks (steeper where the land is high)
         float wall = Math.max(70.0f, Math.min(290.0f, (landHeight - floor) * 2.4f)); // long enough that mountain valleys are slopes, not cliffs
@@ -491,7 +492,7 @@ public final class NovigenTerrain {
         if (bank <= 0.0f) {
             return landHeight;
         }
-        float shore = seaLevel + 0.5f;
+        float shore = seaLevel; // flush with the water line: banks are never raised above it
         if (riverD < channelWidth) {
             return riverBed;
         }
