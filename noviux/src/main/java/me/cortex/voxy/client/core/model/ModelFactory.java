@@ -314,11 +314,45 @@ public class ModelFactory {
                 textureData[f] = new ColourDepthTextureData(c, src.depth(), src.width(), src.height());
             }
         }
+        //Oil-like fluids (GTCEu oil, other modded dark liquids): the real texture is pure black at ~97% alpha. As a translucent LOD layer it blended with the sea
+        // behind it and the lighting/fog washed it out to a flat grey pillar. Bake it opaque (solid layer, so it takes the same lighting as terrain) with a dark
+        // brown-black base and a faint per-pixel sheen, which is how oil reads in the near world.
+        if (bake.state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock
+                && !bake.state.is(net.minecraft.world.level.block.Blocks.WATER) && !bake.state.is(net.minecraft.world.level.block.Blocks.LAVA)
+                && isDarkFluid(textureData)) {
+            layer = ChunkSectionLayer.SOLID;
+            for (int f = 0; f < textureData.length; f++) {
+                var src = textureData[f];
+                int[] c = src.colour().clone();
+                for (int i = 0; i < c.length; i++) {
+                    if (((c[i] >>> 24) & 0xFF) == 0) continue;
+                    int h = (i * 0x9E3779B1) >>> 28;//0..15, deterministic sheen
+                    int r = Math.max((c[i] >> 16) & 0xFF, 24 + h);
+                    int g = Math.max((c[i] >> 8) & 0xFF, 20 + h);
+                    int b = Math.max(c[i] & 0xFF, 17 + (h >> 1));
+                    c[i] = 0xFF000000 | (r << 16) | (g << 8) | b;
+                }
+                textureData[f] = new ColourDepthTextureData(c, src.depth(), src.width(), src.height());
+            }
+        }
         var bakeResult = this.processTextureBakeResult(bake.blockId, bake.state, textureData, isShaded, hasDarkenedTextures, layer);
         if (bakeResult!=null) {
             this.uploadResults.add(bakeResult);
         }
         return !this.bakeQueue.isEmpty();
+    }
+
+    /** true when every drawn pixel of the fluid texture is near black (average channel below 40) */
+    private static boolean isDarkFluid(ColourDepthTextureData[] textureData) {
+        long sum = 0; long n = 0;
+        for (var face : textureData) {
+            for (int c : face.colour()) {
+                if (((c >>> 24) & 0xFF) == 0) continue;
+                sum += ((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF);
+                n += 3;
+            }
+        }
+        return n > 0 && sum / n < 40;
     }
 
     private final ConcurrentLinkedDeque<Mapper.BiomeEntry> biomeQueue = new ConcurrentLinkedDeque<>();
