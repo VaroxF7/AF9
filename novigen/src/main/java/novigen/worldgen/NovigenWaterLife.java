@@ -225,7 +225,7 @@ public final class NovigenWaterLife {
                 boolean upWater = level.getBlockState(up).is(Blocks.WATER);
                 float r = rand.nextFloat();
                 boolean shore = shoreNear(water, i, j, 2);
-                if (shore && depth <= 2 && r < 0.35f) {
+                if (shore && depth <= 2 && !upWater && level.getBlockState(up).isAir() && r < 0.35f) {
                     cattail(level, p.immutable(), upWater, level.getBlockState(up).isAir());
                 } else if (r < 0.5f) {
                     level.setBlock(p, Blocks.SEAGRASS.defaultBlockState(), 2);
@@ -262,7 +262,7 @@ public final class NovigenWaterLife {
     }
 
     private static void cattail(WorldGenLevel level, BlockPos pos, boolean upWater, boolean upAir) {
-        if (!upWater && !upAir) return;
+        if (!upAir) return; // the top half must stand in air
         BlockState c = NovigenBlocks.CATTAIL.get().defaultBlockState();
         level.setBlock(pos, c.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER).setValue(CattailBlock.WATERLOGGED, true), 2);
         level.setBlock(pos.above(), c.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER).setValue(CattailBlock.WATERLOGGED, upWater), 2);
