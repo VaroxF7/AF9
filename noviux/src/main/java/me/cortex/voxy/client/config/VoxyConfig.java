@@ -40,7 +40,7 @@ public class VoxyConfig {
     /** runtime value used by the traversal (screen space size threshold in pixels, smaller is finer) */
     public transient float effectiveSubDivisionSize = 28;
     /** Noviux: far terrain gets coarser with distance. A node may be (1 + value*distance/1024 blocks) times larger on screen before it is split. 0 = upstream Voxy behaviour */
-    public float distanceCoarsening = 1.0f;
+    public float distanceCoarsening = 0.0f;
 
     public float baseSubDivisionSize() {
         return (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, qualityPercent)) / 100.0));
@@ -162,7 +162,10 @@ public class VoxyConfig {
                         if (conf.configVersion < 5) {//5: far chunk generation is now the optional pregenerator (Noviux page), off by default
                             conf.farGeneration = false;
                         }
-                        conf.farGeneration = false; conf.configVersion = 5;
+                        if (conf.configVersion < 6) {//6: far detail must match upstream Voxy (distance coarsening made far LODs blobby), speed comes from GPU work not from lower detail
+                            conf.distanceCoarsening = 0.0f;
+                        }
+                        conf.farGeneration = false; conf.configVersion = 6;
                         conf.save();
                         return conf;
                     } else {
@@ -178,7 +181,7 @@ public class VoxyConfig {
                 Logger.info("Config file doesnt exist, creating new");
             }
             var config = new VoxyConfig();
-            config.configVersion = 5;
+            config.configVersion = 6;
             config.save();
             return config;
         } else {
