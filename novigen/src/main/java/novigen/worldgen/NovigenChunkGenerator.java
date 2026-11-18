@@ -427,6 +427,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
         }
 
+        // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
+        NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, rand);
+
         // TFC-style rock provinces and strata, after every ore vein is in place
         NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
