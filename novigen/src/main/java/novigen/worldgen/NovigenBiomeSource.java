@@ -575,6 +575,12 @@ public class NovigenBiomeSource extends BiomeSource {
         return continents;
     }
 
+    /** The seed the biome source is set up for (call {@link #initForSeed} first). */
+    public long seed() {
+        ensureInitialized();
+        return this.activeSeed;
+    }
+
     /** The world seed the noise was set up with (what the Caves and Cliffs aquifer cells hash). */
     public long seedValue() {
         ensureInitialized();
