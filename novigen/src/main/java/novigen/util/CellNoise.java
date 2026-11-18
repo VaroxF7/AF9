@@ -86,6 +86,13 @@ public class CellNoise {
         this.seedOffset = new Random(seed).nextLong();
     }
 
+    /** how far (in cells) a cell's feature point may sit from its cell centre: 1 is the classic fully random placement, smaller keeps the points apart */
+    private double jitter = 1.0;
+
+    public void setJitter(double jitter) {
+        this.jitter = jitter;
+    }
+
     public float noise(double x, double z, double frequency) {
         x *= frequency;
         z *= frequency;
@@ -97,12 +104,14 @@ public class CellNoise {
 
         double xCandidate = 0;
         double zCandidate = 0;
+        int cellX = 0;
+        int cellZ = 0;
 
         for (int zCur = zInt - 2; zCur <= zInt + 2; zCur++) {
             for (int xCur = xInt - 2; xCur <= xInt + 2; xCur++) {
 
-                double xPos = xCur + valueNoise2D(xCur, zCur, seed);
-                double zPos = zCur + valueNoise2D(xCur, zCur, seedOffset);
+                double xPos = xCur + valueNoise2D(xCur, zCur, seed) * jitter;
+                double zPos = zCur + valueNoise2D(xCur, zCur, seedOffset) * jitter;
                 double xDist = xPos - x;
                 double zDist = zPos - z;
                 double dist = xDist * xDist + zDist * zDist;
@@ -111,10 +120,15 @@ public class CellNoise {
                     minDist = dist;
                     xCandidate = xPos;
                     zCandidate = zPos;
+                    cellX = xCur;
+                    cellZ = zCur;
                 }
             }
         }
 
+        if (jitter != 1.0 && !useDistance) {
+            return (float) CellNoise.valueNoise2D(cellX, cellZ, seed);
+        }
         if (useDistance) {
             double xDist = xCandidate - x;
             double zDist = zCandidate - z;

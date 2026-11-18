@@ -65,7 +65,7 @@ public final class NovigenTerrain {
      * temperate region never gets canyon terrain (the biome layer already only places badlands in the warm band).
      */
     public static float canyonMask(NoiseGenerator n, int wx, int wz, double temp) {
-        float climate = smooth(0.14f, 0.28f, (float) temp);
+        float climate = smooth(0.26f, 0.38f, (float) temp); // hot only: no badlands or mesas outside the hot band
         if (climate <= 0.0f) return 0.0f;
         return canyonMask(n, wx, wz) * climate;
     }

@@ -550,6 +550,9 @@ public class NovigenBiomeSource extends BiomeSource {
             this.terrainNoise = new OpenSimplexNoise(seed ^ 0x9E3779B97F4A7C15L);
             this.climateNoise = new PerlinNoise(seed ^ 0xBF58476D1CE4E5B9L);
             this.biomeCell = new CellNoise(seed ^ 0x94D049BB133111EBL, (short) 0);
+            // Minimum biome size: the cell points sit within 0.3 of their cell centre, so two neighbouring points are at least 0.4 cells
+            // apart. A cell is 190 * size blocks, so at the default 4x no cell is narrower than about 300 blocks (19 chunks); no maximum.
+            this.biomeCell.setJitter(0.3);
             this.flatCache.clear();
             this.surfaceCache.clear();
             this.activeSeed = seed;
@@ -742,13 +745,12 @@ public class NovigenBiomeSource extends BiomeSource {
         double wbx = bx + warpMacroX + warpMicroX;
         double wbz = bz + warpMacroZ + warpMicroZ;
 
-        double ditherTemp = climateNoise.noise2((float) (bx / 32.0 + 511.0), (float) (bz / 32.0 - 277.0)) * 0.022;
-        double ditherRain = climateNoise.noise2((float) (bx / 32.0 - 619.0), (float) (bz / 32.0 + 183.0)) * 0.035;
-
         double tempMacro = climateNoise.noise2((float) (wbx / (1250.0 * scale)), (float) (wbz / (1250.0 * scale)));
         double tempMid = climateNoise.noise2((float) ((wbx + 713.0) / (460.0 * scale)), (float) ((wbz - 391.0) / (460.0 * scale)));
-        double temp = tempMacro * 0.78 + tempMid * 0.22 + ditherTemp;
-        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (850.0 * scale)), (float) ((wbz - 54321.0) / (850.0 * scale))) + ditherRain;
+        // No fine dither on the climate: it flipped the biome back and forth over a few blocks at every band edge and made specks
+        // far smaller than the minimum biome size. The 64 block micro warp above still makes the borders meander.
+        double temp = tempMacro * 0.78 + tempMid * 0.22;
+        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (850.0 * scale)), (float) ((wbz - 54321.0) / (850.0 * scale)));
         return new double[] {temp, rain, wbx, wbz};
     }
 
