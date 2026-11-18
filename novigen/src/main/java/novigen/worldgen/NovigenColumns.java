@@ -239,18 +239,9 @@ public final class NovigenColumns {
 
     // ------------------------------------------------------------------ surface (buildSurface)
 
-    /** True when the column lies inside a volcano's cone (continental worlds only). */
+    /** Always false: Novigen no longer has volcanoes (kept so callers and the parity test keep compiling). */
     public static boolean isNearVolcano(ContinentalNoise continents, int wx, int wz) {
-        if (continents == null) return false;
-        long packed = continents.getVolcanoCoordinates(
-                wx + NovigenConfig.landmassOffsetX,
-                wz + NovigenConfig.landmassOffsetZ);
-        if (packed == Long.MIN_VALUE) return false;
-        float vx = ContinentalNoise.unpackVolcanoX(packed);
-        float vz = ContinentalNoise.unpackVolcanoY(packed);
-        double dx = (wx + NovigenConfig.landmassOffsetX) - vx;
-        double dz = (wz + NovigenConfig.landmassOffsetZ) - vz;
-        return dx * dx + dz * dz < ContinentalNoise.VOLCANO_RADIUS * ContinentalNoise.VOLCANO_RADIUS;
+        return false; // volcanoes were removed from the pack: no cone, no basalt cap, no volcano surface
     }
 
     /**

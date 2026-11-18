@@ -414,8 +414,6 @@ public final class NovigenTerrain {
         landHeight = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);
 
         if (continents != null) {
-            int lx = wx + NovigenConfig.landmassOffsetX;
-            int lz = wz + NovigenConfig.landmassOffsetZ;
             // Ragged coast (dents, bays, points) plus archipelagos of islands scattered over the open ocean
             float coastDist = coastEff;
             if (coastDist < 0.0f) {
@@ -455,22 +453,6 @@ public final class NovigenTerrain {
             }
 
             landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
-
-            // Volcano cone if near volcano center
-            long packed = continents.getVolcanoCoordinates(lx, lz);
-            if (packed != Long.MIN_VALUE) {
-                float vx = ContinentalNoise.unpackVolcanoX(packed);
-                float vz = ContinentalNoise.unpackVolcanoY(packed);
-                double dist = Math.hypot(lx - vx, lz - vz);
-                if (dist < ContinentalNoise.VOLCANO_RADIUS) {
-                    double norm = 1.0 - (dist / ContinentalNoise.VOLCANO_RADIUS);
-                    float cone = (float) (norm * norm * 85.0);
-                    if (dist < 14.0) {
-                        cone -= (float) ((14.0 - dist) * 1.4);
-                    }
-                    landHeight = Math.max(landHeight, seaLevel + 10.0f + cone);
-                }
-            }
         } else {
             landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
         }

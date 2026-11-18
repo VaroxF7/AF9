@@ -454,7 +454,10 @@ public class NovigenBiomeSource extends BiomeSource {
             "biomesoplenty:origin_valley",
             "biomesoplenty:bayou",
             "biomesoplenty:lush_savanna",
-            "biomesoplenty:undergrowth");
+            "biomesoplenty:undergrowth",
+            // volcanoes were removed from the pack (Janne, 2026-11-18): no volcano biome, cone or surface anywhere
+            "biomesoplenty:volcano",
+            "biomesoplenty:volcanic_plains");
 
     private Optional<Holder<Biome>> getMod(String namespace, String id) {
         if (EXCLUDED_BIOMES.contains(namespace + ":" + id)) {
@@ -809,21 +812,6 @@ public class NovigenBiomeSource extends BiomeSource {
                 return temp > 0.1 ? lukewarmOcean : ocean;
             }
 
-            // Volcanoes on continents and large islands
-            long packed = continents.getVolcanoCoordinates(lx, lz);
-            if (packed != Long.MIN_VALUE) {
-                float vx = ContinentalNoise.unpackVolcanoX(packed);
-                float vz = ContinentalNoise.unpackVolcanoY(packed);
-                double dist = Math.hypot(lx - vx, lz - vz);
-                if (dist < ContinentalNoise.VOLCANO_RADIUS * 0.55) {
-                    if (useBop && bopVolcano.isPresent()) return bopVolcano.get();
-                    return stonyPeaks;
-                }
-                if (dist < ContinentalNoise.VOLCANO_RADIUS && useBop && bopVolcanicPlains.isPresent()) {
-                    return bopVolcanicPlains.get();
-                }
-            }
-
             // Mangrove coasts: in warm climates, along stretches of coast picked by slow noise, a narrow beach at the water and then a mangrove
             // swamp inland (ocean, coastline, mangrove, then the land biome). The mangrove biome is a low wetland, so the ground stays low there.
             if (temp >= 0.2 && coastDist < 300.0f && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
@@ -865,11 +853,6 @@ public class NovigenBiomeSource extends BiomeSource {
         float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ) * NovigenTerrain.coastFade(coastForMountains);
         boolean hilly = ridge > 0.10f;
         if (ridge > 0.30f) {
-            // Volcanic mountains in desert climates (same temperature/rain band as the arid biomes)
-            if (temp >= 0.38 && rain < -0.05) {
-                if (useBop && bopVolcano.isPresent()) return bopVolcano.get();
-                if (useTerra && !terraVolcanic.isEmpty()) return pickByClimate(terraVolcanic, temp, rain, subDetail, true);
-            }
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22 && anyFits(mountainPool, temp, rain)) {
                 return pickByClimate(mountainPool, temp, rain, subDetail, true);
