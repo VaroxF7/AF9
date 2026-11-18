@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "novigen:block/cave_tfc_rhyolite_slab"
+  },
+  "type=top": {
+   "model": "novigen:block/cave_tfc_rhyolite_slab_top"
+  },
+  "type=double": {
+   "model": "novigen:block/rhyolite"
+  }
+ }
+}

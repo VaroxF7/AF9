@@ -1,6 +1,0 @@
-{
-  "type": "forge:remove_features",
-  "biomes": "#novigen:no_terrain_slabs",
-  "features": "terrainslabs:slab_feature_placed",
-  "steps": "top_layer_modification"
-}

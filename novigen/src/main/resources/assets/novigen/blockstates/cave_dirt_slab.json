@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "novigen:block/cave_dirt_slab"
+  },
+  "type=top": {
+   "model": "novigen:block/cave_dirt_slab_top"
+  },
+  "type=double": {
+   "model": "minecraft:block/dirt"
+  }
+ }
+}

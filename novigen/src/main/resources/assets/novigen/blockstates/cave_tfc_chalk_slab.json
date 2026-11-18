@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "novigen:block/cave_tfc_chalk_slab"
+  },
+  "type=top": {
+   "model": "novigen:block/cave_tfc_chalk_slab_top"
+  },
+  "type=double": {
+   "model": "novigen:block/chalk"
+  }
+ }
+}

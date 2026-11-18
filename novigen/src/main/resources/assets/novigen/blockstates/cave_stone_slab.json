@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "novigen:block/cave_stone_slab"
+  },
+  "type=top": {
+   "model": "novigen:block/cave_stone_slab_top"
+  },
+  "type=double": {
+   "model": "minecraft:block/stone"
+  }
+ }
+}

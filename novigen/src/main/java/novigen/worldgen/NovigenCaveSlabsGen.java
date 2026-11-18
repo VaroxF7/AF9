@@ -1,0 +1,75 @@
+package novigen.worldgen;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import novigen.NovigenCaveSlabs;
+
+/**
+ * Cave slabs: in carved caves (air well below the surface) a half slab of the local rock is set on a floor cell, or hung under a ceiling cell,
+ * where a full block of the same cave stands beside it. That turns a one block step into two half steps, so cave floors and ceilings are
+ * smooth and walkable. Underground only: nothing here touches the surface, mountains' open slopes or any biome above ground.
+ */
+public final class NovigenCaveSlabsGen {
+
+    private NovigenCaveSlabsGen() {}
+
+    /** how far below the surface a cell has to be to count as cave (keeps the open surface and cave mouths out of it) */
+    private static final int MIN_DEPTH = 7;
+    private static final float CHANCE = 0.6f;
+
+    public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, RandomSource rand) {
+        int minY = level.getMinBuildHeight() + 2;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int x = chunkPos.getMinBlockX() + lx;
+                int z = chunkPos.getMinBlockZ() + lz;
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - MIN_DEPTH;
+                for (int y = top; y >= minY; y--) {
+                    pos.set(x, y, z);
+                    if (!level.getBlockState(pos).isAir()) continue;
+                    // floor step: solid cave rock below, headroom above
+                    Block below = level.getBlockState(pos.below()).getBlock();
+                    if (level.getBlockState(pos.above()).isAir() && NovigenCaveSlabs.slabOf(below) != null
+                            && stepBeside(level, pos, nb, below) && rand.nextFloat() < CHANCE) {
+                        place(level, pos, NovigenCaveSlabs.slabOf(below), SlabType.BOTTOM);
+                        continue;
+                    }
+                    // ceiling step: solid cave rock above, room below
+                    Block above = level.getBlockState(pos.above()).getBlock();
+                    if (level.getBlockState(pos.below()).isAir() && NovigenCaveSlabs.slabOf(above) != null
+                            && stepBeside(level, pos, nb, above) && rand.nextFloat() < CHANCE) {
+                        place(level, pos, NovigenCaveSlabs.slabOf(above), SlabType.TOP);
+                    }
+                }
+            }
+        }
+    }
+
+    /** one horizontal neighbour is a full block of the same material at this height, another is open air, and nothing wet or hot is around */
+    private static boolean stepBeside(WorldGenLevel level, BlockPos pos, BlockPos.MutableBlockPos nb, Block material) {
+        boolean solid = false;
+        boolean open = false;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            nb.setWithOffset(pos, d);
+            BlockState s = level.getBlockState(nb);
+            if (!s.getFluidState().isEmpty()) return false;
+            if (s.getBlock() == material) solid = true;
+            else if (s.isAir()) open = true;
+        }
+        return solid && open && level.getBlockState(pos).getFluidState().isEmpty();
+    }
+
+    private static void place(WorldGenLevel level, BlockPos pos, Block slab, SlabType type) {
+        level.setBlock(pos, slab.defaultBlockState().setValue(SlabBlock.TYPE, type), 2);
+    }
+}
