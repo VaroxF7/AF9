@@ -39,6 +39,6 @@ bool modelIsTranslucent(BlockModel model) {
     return ((model.flagsA)&4u) != 0;
 }
 
-bool modelIsShaded(BlockModel model) {
+bool modelHasMipmaps(BlockModel model) {
     return ((model.flagsA)&8u) != 0;
 }

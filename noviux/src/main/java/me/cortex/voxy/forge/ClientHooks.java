@@ -199,6 +199,7 @@ public final class ClientHooks {
     public static void onFrameEnd(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             NoviuxClouds.nextFrame();
+            IrisTerrainPass.newFrame();
             FrameGpu.begin();
             return;
         }
@@ -312,7 +313,7 @@ public final class ClientHooks {
         //the shadow pass of a shader pack dispatches these stage events too (sun camera matrices, shadow framebuffer): never act on them
         if (shadowNow) return;
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && ++levelFrames % LOG_EVERY == 0) {
-            Logger.info("voxy pipeline runs per frame = " + String.format("%.2f", pipelineRuns / (double) levelFrames) + " (runs=" + pipelineRuns + " frames=" + levelFrames + "), CPU ms per frame in the LOD hook (capture + pipeline + restore) over the last 90 frames = " + String.format("%.2f", runNanosWindow / (double) LOG_EVERY / 1.0e6));
+            Logger.info("voxy pipeline runs per frame = " + String.format("%.2f", IrisTerrainPass.pipelineRuns / (double) levelFrames) + " (runs=" + IrisTerrainPass.pipelineRuns + " frames=" + levelFrames + "), CPU ms per frame in the LOD hook (capture + pipeline + restore) over the last 90 frames = " + String.format("%.2f", runNanosWindow / (double) LOG_EVERY / 1.0e6));
             runNanosWindow = 0;
             var split = new StringBuilder("voxy hook splits (ms per frame, 90 frame average):");
             String slowest = null; long slowestNanos = 0;
@@ -326,96 +327,14 @@ public final class ClientHooks {
             Logger.info(split + " | slowest part: " + slowest + " | visible sections=" + VisibleSections.current().size() + " translucent=" + VisibleSections.currentTranslucent().size() + " firstSeen=" + VisibleSections.firstSeenSize());
             me.cortex.voxy.client.core.AbstractRenderPipeline.STAGE_NANOS.clear();
         }
-        if (me.cortex.voxy.client.core.util.IrisUtil.irisShaderPackEnabled() && VoxyConfig.CONFIG.shaderLodExperimental && !VoxyConfig.CONFIG.useShaderGbuffer() && !irisPipelineActive() && !IrisTerrainPass.handlesCurrentPipeline()) {
-            //plain composite mode: the pack's final passes run after this event, so remember the view and draw the LOD at the start of the GUI pass
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
-                //the real view (rotation + bobbing) and projection of this frame: AFTER_LEVEL is dispatched with a different pose stack (projection + bobbing), so take them here
-                DEFERRED_MV = new Matrix4f(event.getPoseStack().last().pose());
-                DEFERRED_PROJ = new Matrix4f(event.getProjectionMatrix());
-            }
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                DEFERRED_CAMERA = event.getCamera();
-                if (DEFERRED_MV == null || DEFERRED_PROJ == null) {
-                    DEFERRED_MV = new Matrix4f().rotateX((float) Math.toRadians(event.getCamera().getXRot())).rotateY((float) Math.toRadians(event.getCamera().getYRot() + 180.0f));
-                    DEFERRED_PROJ = new Matrix4f(event.getProjectionMatrix());
-                }
-                //the pack's world depth is still intact here, keep a copy for the LOD draw that happens after the pack has finished
-                GlStateGuard captureGuard = null;
-                try {
-                    //the blit rebinds framebuffers: without restoring them the pack's final passes drew into the wrong target (black frame in the composite mode)
-                    captureGuard = GlStateGuard.capture();
-                    DEFERRED_DEPTH = PackDepthCapture.capture(me.cortex.voxy.client.core.util.IrisUtil.packDepthTexture());
-                } catch (Throwable t) {
-                    DEFERRED_DEPTH = 0;
-                    Logger.error("pack depth capture failed", t);
-                } finally {
-                    if (captureGuard != null) {
-                        try { captureGuard.restore(); } catch (Throwable t) { Logger.error("GL state restore failed", t); }
-                    }
-                }
-            }
-            return;
-        }
-        run(event.getStage(), event.getCamera(), new Matrix4f(event.getPoseStack().last().pose()), new Matrix4f(event.getProjectionMatrix()));
     }
 
-    private static boolean irisPipelineActive() {
-        var vrs = RenderHolder.INSTANCE.voxy$getRenderSystem();
-        return vrs != null && vrs.isIrisPipeline();
-    }
+    private static long levelFrames;
 
-    private static net.minecraft.client.Camera DEFERRED_CAMERA;
-    private static Matrix4f DEFERRED_MV, DEFERRED_PROJ;
-    private static int DEFERRED_DEPTH;
-
-    @SubscribeEvent
-    public static void onGuiPre(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
-        if (DEFERRED_CAMERA == null) return;
-        var cam = DEFERRED_CAMERA;
-        DEFERRED_CAMERA = null;
-        run(RenderLevelStageEvent.Stage.AFTER_LEVEL, cam, DEFERRED_MV, DEFERRED_PROJ);
-        DEFERRED_MV = null;
-        DEFERRED_PROJ = null;
-    }
-
-    private static long levelFrames, pipelineRuns;
-
-    static int cFbo, cDepth, cColour, cW, cH, cAge;
-    private static boolean cValid;
     private static long runNanosWindow;
 
     private static void addSplit(String name, long nanos) {
         me.cortex.voxy.client.core.AbstractRenderPipeline.STAGE_NANOS.merge(name, nanos, Long::sum);
-    }
-
-    private static void run(RenderLevelStageEvent.Stage stage, net.minecraft.client.Camera camera, Matrix4f mvIn, Matrix4f projIn) {
-        if (me.cortex.voxy.client.core.util.IrisUtil.irisShadowActive()) return;
-        //this method is called for EVERY level render stage event (about ten per frame): only the one stage that draws the LOD may pay for the (large) GL state capture
-        boolean packNow = me.cortex.voxy.client.core.util.IrisUtil.irisShaderPackEnabled();
-        //the shader terrain pass draws the LOD itself: only pay for the GL state capture here when that pass did not draw this frame
-        if (packNow && IrisTerrainPass.handlesCurrentPipeline() && !IrisTerrainPass.needsForgeFallback()) return;
-        boolean deferredStage = packNow && !VoxyConfig.CONFIG.useShaderGbuffer() && !irisPipelineActive();
-        if (stage != (deferredStage ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS)) return;
-        GlErrorTrace.installIfRequested();
-        GlErrorTrace.tick();
-        long t0 = System.nanoTime();
-        GlStateGuard guard = null;
-        GpuProfile.begin();
-        try {
-            guard = GlStateGuard.capture();
-            long t1 = System.nanoTime();
-            addSplit("hook.capture", t1 - t0);
-            runInner(stage, camera, mvIn, projIn);
-            addSplit("hook.inner(all)", System.nanoTime() - t1);
-        } finally {
-            long t2 = System.nanoTime();
-            if (guard != null) {
-                try { guard.restore(); } catch (Throwable t) { Logger.error("GL state restore failed", t); }
-            }
-            addSplit("hook.restore", System.nanoTime() - t2);
-            GpuProfile.end();
-            runNanosWindow += System.nanoTime() - t0;
-        }
     }
 
     private static long runInnerStart, lastCk;
@@ -434,131 +353,6 @@ public final class ClientHooks {
         lastCk = n;
     }
 
-    private static long runInnerStart2;
-
-    private static void runInner(RenderLevelStageEvent.Stage stage, net.minecraft.client.Camera camera, Matrix4f mvIn, Matrix4f projIn) {
-        runInnerStart = System.nanoTime();
-        lastCk = runInnerStart;
-        var mc = Minecraft.getInstance();
-        if (mc.level == null || !VoxyConfig.CONFIG.isRenderingEnabled()) return;
-        //shader pack active: the pack renders the world through its own passes, so the LOD is composited onto the finished image at the end of the level render
-        boolean pack = me.cortex.voxy.client.core.util.IrisUtil.irisShaderPackEnabled();
-        if (pack && !VoxyConfig.CONFIG.shaderLodExperimental) return;
-        ck("packQuery");
-        //the pack carries a Voxy patch: the LOD is drawn inside the shader terrain pass (IrisTerrainPass), like upstream Voxy. This Forge hook only
-        // steps in when that pass did not draw this frame (the Embeddium hook did not apply), so the LOD never just disappears.
-        if (pack && IrisTerrainPass.handlesCurrentPipeline()) {
-            if (stage == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) IrisTerrainPass.fallbackFromForgeHook();
-            return;
-        }
-        boolean irisMode = irisPipelineActive();
-        ck("irisMode");
-        if (stage != ((pack && !VoxyConfig.CONFIG.useShaderGbuffer() && !irisMode) ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS)) return;
-        pipelineRuns++;
-        var holder = RenderHolder.INSTANCE;
-        var vrs = ensureRenderer(pack);
-        //camera inside water/lava/powder snow: do not draw LODs over the vanilla underwater view
-        if (camera.getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
-            if (vrs != null) vrs.clearIrisTargetsForSkippedFrame();
-            return;
-        }
-        ck("fluidInCamera");
-        if (vrs == null) return;
-        ck("holder");
-        try {
-            if (NO_LOD) {
-                vrs.clearIrisTargetsForSkippedFrame();
-                return;
-            }
-            var cam = camera.getPosition();
-            long tBand = System.nanoTime();
-            bandDebug(cam, mc);
-            addSplit("pre.bandDebug", System.nanoTime() - tBand);
-            var target = mc.getMainRenderTarget();
-            var mv = new Matrix4f(mvIn);
-            var proj = new Matrix4f(projIn);
-            var fog = currentFog(pack);
-            float fogEnd = RenderSystem.getShaderFogEnd();
-            ck("fogParams");
-
-            fillMasks(vrs, cam, mc);
-            int depthTex = target.getDepthTextureId(), colourTex = target.getColorTextureId();
-            int vw = target.width, vh = target.height;
-            if (pack && !VoxyConfig.CONFIG.useShaderGbuffer() && !irisMode) {
-                //composite mode: the main target depth is empty under a pack, use the pack depth copy made at the end of the level render
-                if (DEFERRED_DEPTH != 0) {
-                    depthTex = DEFERRED_DEPTH;
-                    //the pack depth copy and the target must have the same size; with a render scale (upscaler) active they differ and drawing would fill only part of the screen
-                    int dw = org.lwjgl.opengl.GL45C.glGetTextureLevelParameteri(depthTex, 0, org.lwjgl.opengl.GL11C.GL_TEXTURE_WIDTH);
-                    int dh = org.lwjgl.opengl.GL45C.glGetTextureLevelParameteri(depthTex, 0, org.lwjgl.opengl.GL11C.GL_TEXTURE_HEIGHT);
-                    if (dw != target.width || dh != target.height) return;
-                }
-            } else if (pack) {
-                //draw into the shader pack's own terrain framebuffer (Photon packed G-buffer), the pack then lights the LOD like normal terrain
-                ck("beforeFboQuery");
-                if (!queryBoundPackTargets()) return;
-                depthTex = cDepth;
-                colourTex = cColour;
-                vw = cW;
-                vh = cH;
-                me.cortex.voxy.client.core.PackRenderPipeline.PACK_FBO = cFbo;
-            }
-            long tVp = System.nanoTime();
-            var viewport = vrs.setupViewport(proj, mv, fog, vw, vh, cam.x, cam.y, cam.z);
-            addSplit("pre.setupViewport", System.nanoTime() - tVp);
-            if (VoxyDebug.dump) { VoxyDebug.dump = false; VoxyDebug.dumpDepth(depthTex, "main-depth.png"); Logger.info("voxy debug: pack=" + pack + " fogEnd=" + fogEnd + " rsFogEnd=" + RenderSystem.getShaderFogEnd() + " capDepth=" + DEFERRED_DEPTH + " cam=" + cam); }
-            ck("afterSetupViewport");
-            long tPipe = System.nanoTime();
-            addSplit("hook.beforePipeline", tPipe - runInnerStart);
-            vrs.renderOpaque(viewport, depthTex, colourTex);
-            addSplit("hook.pipeline(all)", System.nanoTime() - tPipe);
-            afterDraw(vrs, cam, mc);
-        } catch (Throwable t) {
-            onRenderFailure(t);
-        }
-    }
-
-    /** the bound draw framebuffer's depth + first colour attachment (the shader pack's terrain framebuffer), cached per framebuffer: every attachment query is a driver round trip */
-    static boolean queryBoundPackTargets() {
-        int fbo = org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
-        ck("fboBindingQuery");
-        if (fbo == 0) return false;
-        long tFb = System.nanoTime();
-        if (fbo != cFbo || ++cAge > 600) {
-            //the attachments only change when the pack rebuilds its targets (resize, pack reload): query rarely, every query is a driver round trip that can wait for the GPU
-            cValid = false;
-            int D = org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER;
-            int OT = org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, ON = org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME;
-            int dAtt = org.lwjgl.opengl.GL30C.GL_DEPTH_ATTACHMENT;
-            if (org.lwjgl.opengl.GL30C.glGetFramebufferAttachmentParameteri(D, dAtt, OT) != org.lwjgl.opengl.GL11C.GL_TEXTURE) dAtt = org.lwjgl.opengl.GL30C.GL_DEPTH_STENCIL_ATTACHMENT;
-            if (org.lwjgl.opengl.GL30C.glGetFramebufferAttachmentParameteri(D, dAtt, OT) == org.lwjgl.opengl.GL11C.GL_TEXTURE) {
-                int packDepth = org.lwjgl.opengl.GL30C.glGetFramebufferAttachmentParameteri(D, dAtt, ON);
-                int packColour = 0;
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < 8; i++) {
-                    int att = org.lwjgl.opengl.GL30C.GL_COLOR_ATTACHMENT0 + i;
-                    if (org.lwjgl.opengl.GL30C.glGetFramebufferAttachmentParameteri(D, att, OT) == org.lwjgl.opengl.GL11C.GL_TEXTURE) {
-                        int name = org.lwjgl.opengl.GL30C.glGetFramebufferAttachmentParameteri(D, att, ON);
-                        if (packColour == 0) packColour = name;
-                        sb.append(" att").append(i).append("=tex").append(name);
-                    }
-                }
-                if (packColour != 0 && packDepth != 0) {
-                    cDepth = packDepth;
-                    cColour = packColour;
-                    cW = org.lwjgl.opengl.GL45C.glGetTextureLevelParameteri(packDepth, 0, org.lwjgl.opengl.GL11C.GL_TEXTURE_WIDTH);
-                    cH = org.lwjgl.opengl.GL45C.glGetTextureLevelParameteri(packDepth, 0, org.lwjgl.opengl.GL11C.GL_TEXTURE_HEIGHT);
-                    cFbo = fbo;
-                    cAge = 0;
-                    cValid = true;
-                    Logger.info("voxy pack fbo=" + fbo + " depth=" + packDepth + " size=" + cW + "x" + cH + sb);
-                }
-            }
-        }
-        addSplit("pre.fbQueries", System.nanoTime() - tFb);
-        return cValid;
-    }
-
     /**
      * Renderer lifecycle shared by the Forge stage hook and the shader terrain pass: drops the renderer when the pack state, the resources, the shader pipeline or the
      * pack's block ID map changed, and (re)creates it, with a back-off after failures. Returns null when there is no renderer this frame.
@@ -570,7 +364,7 @@ public final class ClientHooks {
             me.cortex.voxy.client.iris.IrisShaderPatch.PATCH_FAILED = false;
             me.cortex.voxy.client.iris.IrisShaderPatch.DISABLED_AFTER_FAILURE = true;
             holder.voxy$shutdownRenderer();
-            Logger.error("voxy: the shader pack LOD patch failed to compile, falling back to the composite mode");
+            Logger.error("voxy: the shader pack LOD patch failed to compile, the shader pack integration is off for this session (plain LOD pipeline)");
             return null;
         }
         //the render pipeline differs with and without a shader pack: rebuild the renderer when that changes
@@ -714,9 +508,9 @@ public final class ClientHooks {
             var a = new Matrix4f(proj).mul(mv).transform(new org.joml.Vector4f(pw));
             var b = new Matrix4f(viewport.MVP).transform(new org.joml.Vector4f(pw));
             var c = me.cortex.voxy.client.iris.VoxyUniforms.getViewProjection().transform(new org.joml.Vector4f(pw));
-            Logger.info(String.format("voxy iris proj check pitch=%.1f yaw=%.1f ndc vanilla=(%.4f,%.4f,%.5f) lodMVP=(%.4f,%.4f,%.5f) vxViewProj=(%.4f,%.4f,%.5f) lodNear=%.1f lodFar=%.0f",
+            Logger.info(String.format("voxy iris proj check pitch=%.1f yaw=%.1f ndc vanilla=(%.4f,%.4f,%.5f) lodMVP=(%.4f,%.4f,%.5f) vxViewProj=(%.4f,%.4f,%.5f)",
                     camera.getXRot(), camera.getYRot(),
-                    a.x / a.w, a.y / a.w, a.z / a.w, b.x / b.w, b.y / b.w, b.z / b.w, c.x / c.w, c.y / c.w, c.z / c.w, viewport.nearPlane, viewport.farPlane));
+                    a.x / a.w, a.y / a.w, a.z / a.w, b.x / b.w, b.y / b.w, b.z / b.w, c.x / c.w, c.y / c.w, c.z / c.w));
         } catch (Throwable ex) {
             Logger.error("voxy iris proj check failed", ex);
         }

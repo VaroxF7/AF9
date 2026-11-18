@@ -1,6 +1,5 @@
 package me.cortex.voxy.client.core.rendering;
 
-import me.cortex.voxy.client.core.RenderProperties;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.rendering.util.DepthFramebuffer;
 import me.cortex.voxy.client.core.rendering.util.HiZBuffer;
@@ -12,8 +11,8 @@ import java.lang.reflect.Field;
 
 public abstract class Viewport <A extends Viewport<A>> {
     //public final HiZBuffer2 hiZBuffer = new HiZBuffer2();
-    public final HiZBuffer hiZBuffer;
-    public final DepthFramebuffer depthBoundingBuffer;
+    public final HiZBuffer hiZBuffer = new HiZBuffer();
+    public final DepthFramebuffer depthBoundingBuffer = new DepthFramebuffer();
 
     private static final Field planesField;
     static {
@@ -42,11 +41,7 @@ public abstract class Viewport <A extends Viewport<A>> {
     public final Vector3i section = new Vector3i();
     public final Vector3f innerTranslation = new Vector3f();
 
-    public final RenderProperties properties;
-    public float nearPlane;
-    public float farPlane;
-
-    protected Viewport(RenderProperties properties) {
+    protected Viewport() {
         Vector4f[] planes = null;
         try {
              planes = (Vector4f[]) planesField.get(this.frustum);
@@ -54,10 +49,6 @@ public abstract class Viewport <A extends Viewport<A>> {
             throw new RuntimeException(e);
         }
         this.frustumPlanes = planes;
-
-        this.properties = properties;
-        this.depthBoundingBuffer = properties.isReverseZ() ? new DepthFramebuffer(org.lwjgl.opengl.GL30C.GL_DEPTH_COMPONENT32F) : new DepthFramebuffer();
-        this.hiZBuffer = new HiZBuffer(properties);
     }
 
     public final void delete() {
@@ -74,15 +65,13 @@ public abstract class Viewport <A extends Viewport<A>> {
         return (A) this;
     }
 
-    public A setProjection(Matrix4f projection, float nearPlane, float farPlane) {
+    public A setProjection(Matrix4f projection) {
         this.projection = projection;
-        this.nearPlane = nearPlane;
-        this.farPlane = farPlane;
         return (A) this;
     }
 
-    public A setModelView(Matrix4fc modelView) {
-        this.modelView.set(modelView);
+    public A setModelView(Matrix4f modelView) {
+        this.modelView = modelView;
         return (A) this;
     }
 
@@ -123,7 +112,7 @@ public abstract class Viewport <A extends Viewport<A>> {
                 (float) (this.cameraZ-(sz<<5)));
 
         if (this.depthBoundingBuffer.resize(this.width, this.height)) {
-            this.depthBoundingBuffer.clear(this.properties.inverseClearDepth());
+            this.depthBoundingBuffer.clear(0.0f);
         }
 
         return (A) this;

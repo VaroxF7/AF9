@@ -1,7 +1,6 @@
 package me.cortex.voxy.client.core.rendering.bounding;
 
 import me.cortex.voxy.client.core.AbstractRenderPipeline;
-import me.cortex.voxy.client.core.RenderProperties;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.gl.GlVertexArray;
 import me.cortex.voxy.client.core.gl.shader.AutoBindingShader;
@@ -31,26 +30,11 @@ import static org.lwjgl.opengl.GL42.glDrawElementsInstancedBaseInstance;
 public class BoundRenderer {
     private final GlBuffer uniformBuffer = new GlBuffer(128);
     private final Shader rasterShader;
-    private final RenderProperties properties;
-
-    private final AbstractRenderPipeline pipeline;
-    public BoundRenderer(AbstractRenderPipeline pipeline) {
-        this.properties = pipeline.properties;
-
+    public BoundRenderer() {
         String vert = ShaderLoader.parse("voxy:chunkoutline/outline.vsh");
-        String taa = pipeline.taaFunction("getTAA");
-        if (taa != null) {
-            this.pipeline = pipeline;
-            vert = vert+"\n\n\n"+taa;
-        } else {
-            this.pipeline = null;
-        }
-
         this.rasterShader = Shader.makeAuto()
                 .addSource(ShaderType.VERTEX, vert)
-                .defineIf("TAA", taa != null)
                 .add(ShaderType.FRAGMENT, "voxy:chunkoutline/outline.fsh")
-                .apply(this.properties::apply)
                 .compile()
                 .ubo(0, this.uniformBuffer);
     }
@@ -60,7 +44,7 @@ public class BoundRenderer {
         store.preRender(viewport);
         int count = store.getCount();
         if (count == 0) {
-            viewport.depthBoundingBuffer.clear(this.properties.inverseClearDepth());
+            viewport.depthBoundingBuffer.clear(0.0f);
             return;
         }
         ((AutoBindingShader)this.rasterShader).ssbo(1, store.getBuffer());
@@ -70,7 +54,7 @@ public class BoundRenderer {
     }
 
     private void renderInner(Viewport<?> viewport, float renderDistanceBlocks, int chunkCount) {
-        viewport.depthBoundingBuffer.clear(this.properties.inverseClearDepth());
+        viewport.depthBoundingBuffer.clear(0.0f);
         if (chunkCount == 0) {
             return;
         }
@@ -107,14 +91,13 @@ public class BoundRenderer {
             //"reverse depth buffer" it goes from 0->1 where 1 is far away
             glEnable(GL_CULL_FACE);
             glEnable(GL_DEPTH_TEST);
-            glDepthFunc(this.properties.furtherDepthCompare());
+            glDepthFunc(GL_GREATER);
         }
 
         glBindVertexArray(GlVertexArray.STATIC_VAO);
         viewport.depthBoundingBuffer.bind();
         this.rasterShader.bind();
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, SharedIndexBuffer.INSTANCE_BB_BYTE.id());
-        if (this.pipeline != null) this.pipeline.bindUniforms();//shader TAA
 
         //Batch the draws into groups of size 32
         int count = chunkCount;
@@ -128,7 +111,7 @@ public class BoundRenderer {
         {
             glFrontFace(GL_CCW);//Restore winding order
 
-            glDepthFunc(this.properties.closerEqualDepthCompare());
+            glDepthFunc(GL_LEQUAL);
 
             //TODO: check this is correct
             glEnable(GL_CULL_FACE);

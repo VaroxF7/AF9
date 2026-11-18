@@ -123,11 +123,6 @@ public final class NoviuxOptions {
                         (c, v) -> c.saturationPercent = v, c -> Math.max(50, Math.min(200, c.saturationPercent))))
                 .add(tick("LOD anti-aliasing (no shaders)", "Smooths jagged and shimmering edges of far terrain (thin lines, block steps) with an edge-aware filter on the LOD image. Only used without a shader pack, packs have their own anti-aliasing. Costs a fraction of a millisecond.",
                         (c, v) -> c.lodAntiAliasing = v, c -> c.lodAntiAliasing))
-                .add(OptionImpl.createBuilder(me.cortex.voxy.client.core.SSAO.SSAOMode.class, STORAGE)
-                        .setName(t("Ambient occlusion (SSAO)")).setTooltip(t("Voxy's screen space ambient occlusion for LODs (the soft contact shadows between terrain features). Rebuilds the renderer when changed."))
-                        .setControl(o -> new CyclingControl<>(o, me.cortex.voxy.client.core.SSAO.SSAOMode.class))
-                        .setBinding((c, v) -> { c.setSSAOMode(v); RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.getSSAOMode())
-                        .setImpact(OptionImpact.MEDIUM).build())
                 .build();
 
         var gen = new OptionGroup.Builder()

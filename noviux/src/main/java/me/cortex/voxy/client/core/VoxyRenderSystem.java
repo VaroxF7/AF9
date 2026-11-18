@@ -16,9 +16,9 @@ import me.cortex.voxy.client.core.rendering.building.RenderGenerationService;
 import me.cortex.voxy.client.core.rendering.hierachical.AsyncNodeManager;
 import me.cortex.voxy.client.core.rendering.hierachical.HierarchicalOcclusionTraverser;
 import me.cortex.voxy.client.core.rendering.hierachical.NodeCleaner;
-import me.cortex.voxy.client.core.rendering.section.IUsesMeshlets;
-import me.cortex.voxy.client.core.rendering.section.backend.AbstractSectionRenderer;
-import me.cortex.voxy.client.core.rendering.section.backend.mdic.MDICSectionRenderer;
+import me.cortex.voxy.client.core.rendering.section.AbstractSectionRenderer;
+import me.cortex.voxy.client.core.model.ModelStore;
+import me.cortex.voxy.client.core.rendering.section.MDICSectionRenderer;
 import me.cortex.voxy.client.core.rendering.section.geometry.BasicSectionGeometryData;
 import me.cortex.voxy.client.core.rendering.section.geometry.IGeometryData;
 import me.cortex.voxy.client.core.rendering.util.DownloadStream;
@@ -75,9 +75,7 @@ public class VoxyRenderSystem {
 
     /** frames where the LOD is skipped: keep the shader pack from reading the LOD depth of an older frame */
     public void clearIrisTargetsForSkippedFrame() {
-        if (this.pipeline instanceof IrisVoxyRenderPipeline ivrp) {
-            ivrp.clearForSkippedFrame();
-        }
+        //Voxy 0.2.6 has no skipped frame clear
     }
 
     /** local port (VRAM settings): {used, capacity} of the LOD geometry buffer in bytes */
@@ -88,11 +86,9 @@ public class VoxyRenderSystem {
     public boolean isIrisPipeline() {
         return this.pipeline instanceof IrisVoxyRenderPipeline;
     }
-    private final RenderProperties properties;
 
-    private static AbstractSectionRenderer.Factory<?,? extends IGeometryData> getRenderBackendFactory() {
-        //TODO: need todo a thing where selects optimal section render based on if supports the pipeline and geometry data type
-        return MDICSectionRenderer.FACTORY;
+    private static AbstractSectionRenderer<?,?> createSectionRenderer(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
+        return new MDICSectionRenderer(pipeline, modelStore, (BasicSectionGeometryData) geometryData);//We only have MDIC backend... for now
     }
 
     public VoxyRenderSystem(WorldEngine world, ServiceManager sm) {
@@ -122,12 +118,10 @@ public class VoxyRenderSystem {
 
             this.worldIn = world;
 
-            this.properties = RenderProperties.getRenderProperties();
             this.visbleSectionStream = new StreamedBoundStore();
-            var backendFactory = getRenderBackendFactory();
             {
                 this.modelService = new ModelBakerySubsystem(world.getMapper());
-                this.renderGen = new RenderGenerationService(world, this.modelService, sm, IUsesMeshlets.class.isAssignableFrom(backendFactory.clz()));
+                this.renderGen = new RenderGenerationService(world, this.modelService, sm, false);
 
 
                 this.geometryData = new BasicSectionGeometryData(1<<20, RenderResourceReuse.getOrCreateGeometryBuffer());
@@ -151,14 +145,10 @@ public class VoxyRenderSystem {
                 this.nodeManager.start();
             }
 
-            this.pipeline = RenderPipelineFactory.createPipeline(this.properties, this.nodeManager, this.nodeCleaner, this.traversal, this::frexStillHasWork);
+            this.pipeline = RenderPipelineFactory.createPipeline(this.nodeManager, this.nodeCleaner, this.traversal, this::frexStillHasWork);
             this.pipeline.setupExtraModelBakeryData(this.modelService);//Configure the model service
 
-            //Late stage traversal compile for shaders with taa
-            this.traversal.lateStageCompile(this.pipeline);
-
-
-            var sectionRenderer = backendFactory.create(this.pipeline, this.modelService.getStore(), this.geometryData);
+            var sectionRenderer = createSectionRenderer(this.pipeline, this.modelService.getStore(), this.geometryData);
             this.pipeline.setSectionRenderer(sectionRenderer);
             this.viewportSelector = new ViewportSelector<>(sectionRenderer::createViewport);
 
@@ -181,7 +171,7 @@ public class VoxyRenderSystem {
                 this.setRenderDistance(VoxyConfig.CONFIG.sectionRenderDistance);
             }
 
-            this.boundOutlineRenderer = new BoundRenderer(this.pipeline);
+            this.boundOutlineRenderer = new BoundRenderer();
 
             Logger.info("Voxy render system created with " + this.geometryData.getMaxCapacity() + " geometry capacity, using pipeline '" + this.pipeline.getClass().getSimpleName() + "' with renderer '" + sectionRenderer.getClass().getSimpleName() + "'");
         } catch (RuntimeException e) {
@@ -194,8 +184,8 @@ public class VoxyRenderSystem {
         }
 
         for (int i = 0; i < 12; i++) {
-            GlStateManager._activeTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE0+i);
-            GlStateManager._bindTexture(0);
+            org.lwjgl.opengl.GL13C.glActiveTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE0+i);
+            glBindTexture(GL_TEXTURE_2D, 0);
             glBindSampler(i, 0);
         }
     }
@@ -214,20 +204,10 @@ public class VoxyRenderSystem {
             cameraY += (16+(256-32-sector*30))*16;
         }
 
-        //cameraY += 100;
-        //local port: the far plane follows the configured LOD distance (diagonal view + margin) instead of a fixed 48000 blocks: the depth steps of a 24 bit buffer
-        // scale with far/near, so far-away thin faces (snow layers) z-fight much less. Never below 4096, never above the old 48000.
-        float far = 3000 * 16;
-        try {
-            float lodBlocks = me.cortex.voxy.client.config.VoxyConfig.CONFIG.sectionRenderDistance * 16f * 32f;
-            far = Math.max(4096f, Math.min(far, lodBlocks * 1.75f + 512f));
-        } catch (Throwable ignored) {}
-        //dont like this hacky instanceof thing and how this is wired
-        //TODO: fixme
-
-        float near = getVanillaRenderDistance()<=32.0f?8f:16f;
-        near = VoxyClient.disableSodiumChunkRender()?0.1f:near;
-        var voxyProjection = computeProjectionMat(this.properties, vanillaProjection, near, far);
+        //Voxy 0.2.6: fixed near 16 / far 16*3000 LOD projection
+        float far = 16 * 3000;
+        float near = 16;
+        var voxyProjection = computeProjectionMat(vanillaProjection, near, far);
 
         /*
         int[] dims = new int[4];
@@ -251,7 +231,7 @@ public class VoxyRenderSystem {
 
         viewport
                 .setVanillaProjection(vanillaProjection)
-                .setProjection(voxyProjection, near, far)
+                .setProjection(voxyProjection)
                 .setModelView(new Matrix4f(modelView))
                 .setCamera(cameraX, cameraY, cameraZ)
                 .setScreenSize(width, height)
@@ -266,18 +246,13 @@ public class VoxyRenderSystem {
     }
 
 
-    public void renderOpaque(Viewport<?> viewport, int sourceDepthTexture, int sourceColourTexture) {
+    public void renderOpaque(Viewport<?> viewport) {
         if (viewport == null) {
             return;
         }
-
         if (viewport.width <= 0 || viewport.height <= 0) {
             Logger.error("Viewport width or height was zero, this is bad bad bad, exiting frame");
             return;//Only render on valid viewport
-        }
-
-        if (sourceDepthTexture == 0) {
-            throw new IllegalStateException("Source depth texture cannot be 0");
         }
 
         TimingStatistics.resetSamplers();
@@ -292,48 +267,34 @@ public class VoxyRenderSystem {
             oldBufferBindings[i] = glGetIntegeri(GL_SHADER_STORAGE_BUFFER_BINDING, i);
         }
 
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(this.properties.closerEqualDepthCompare());
-        GlStateManager._depthMask(true);
-        GlStateManager._disablePolygonOffset();
-
         int oldFB = GL11.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+        int boundFB = oldFB;
 
         int[] dims = new int[4];
         glGetIntegerv(GL_VIEWPORT, dims);
 
         this.autoBalanceSubDivSize();
 
-
         glViewport(0, 0, viewport.width, viewport.height);
 
-        int scrWidth  = glGetTextureLevelParameteri(sourceDepthTexture, 0, GL_TEXTURE_WIDTH);
-        int scrHeight = glGetTextureLevelParameteri(sourceDepthTexture, 0, GL_TEXTURE_HEIGHT);
+        if (boundFB == 0) {
+            throw new IllegalStateException("Cannot use the default framebuffer as cannot source from it");
+        }
 
         this.pipeline.preSetup(viewport);
 
-        //reversed Z uses 0..1 clip depth (full float precision); the game's own state is restored right after
-        if (this.properties.isZero2One()) org.lwjgl.opengl.GL45C.glClipControl(org.lwjgl.opengl.GL45C.GL_LOWER_LEFT, org.lwjgl.opengl.GL45C.GL_ZERO_TO_ONE);
-        try {
         TimingStatistics.E.start();
         if (this.visbleSectionStream != null && (!VoxyClient.disableSodiumChunkRender()) && !IrisUtil.irisShadowActive()) {
-            //viewport.depthBoundingBuffer.framebuffer.bind(GL_COLOR_ATTACHMENT0, sourceColourTexture).verify();
-            //If the bound renderer exists, it means we must be in FREX mode
             this.boundOutlineRenderer.render(viewport, this.visbleSectionStream);
         } else {
-            viewport.depthBoundingBuffer.clear(this.properties.inverseClearDepth());
+            viewport.depthBoundingBuffer.clear(0);
         }
         TimingStatistics.E.stop();
 
-
-        GPUTiming.INSTANCE.marker();
         //The entire rendering pipeline (excluding the chunkbound thing)
-        this.pipeline.runPipeline(viewport, sourceDepthTexture, sourceColourTexture, scrWidth, scrHeight);
-        } finally {
-            if (this.properties.isZero2One()) org.lwjgl.opengl.GL45C.glClipControl(org.lwjgl.opengl.GL45C.GL_LOWER_LEFT, org.lwjgl.opengl.GL45C.GL_NEGATIVE_ONE_TO_ONE);
-        }
         GPUTiming.INSTANCE.marker();
-
+        this.pipeline.runPipeline(viewport, boundFB, dims[2], dims[3]);
+        GPUTiming.INSTANCE.marker();
 
         TimingStatistics.main.stop();
         TimingStatistics.postDynamic.start();
@@ -365,19 +326,16 @@ public class VoxyRenderSystem {
         glViewport(dims[0], dims[1], dims[2], dims[3]);
 
         {//Reset state manager stuffs
-            GlStateManager._glUseProgram(0);
             glUseProgram(0);
-            GlStateManager._enableDepthTest();
             glEnable(GL_DEPTH_TEST);
             glDisable(GL_STENCIL_TEST);
 
-            GlStateManager._glBindVertexArray(0);//Clear binding
             glBindVertexArray(0);
 
-            GlStateManager._activeTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE1);
+            org.lwjgl.opengl.GL13C.glActiveTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE1);
             for (int i = 0; i < 12; i++) {
-                GlStateManager._activeTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE0+i);
-                GlStateManager._bindTexture(0);
+                org.lwjgl.opengl.GL13C.glActiveTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE0+i);
+                glBindTexture(GL_TEXTURE_2D, 0);
                 glBindSampler(i, 0);
             }
 
@@ -390,11 +348,8 @@ public class VoxyRenderSystem {
             }
             org.lwjgl.opengl.GL20C.glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
             glBlendEquation(GL_FUNC_ADD);
-            GlStateManager._blendFuncSeparate(0,0, 0, 0);
             glBlendFunc(0, 0);
-            GlStateManager._disableBlend();
             glDisable(GL_BLEND);
-            GlStateManager._depthFunc(GL_LESS);
             glDepthFunc(GL_LESS);
 
             //((SodiumShader) Iris.getPipelineManager().getPipelineNullable().getSodiumPrograms().getProgram(DefaultTerrainRenderPasses.CUTOUT).getInterface()).setupState(DefaultTerrainRenderPasses.CUTOUT, fogParameters);
@@ -495,39 +450,20 @@ public class VoxyRenderSystem {
         ).mulLocal(makeProjectionMatrix(nearVoxy, 16*3000));
     }*/
 
-    private static Matrix4f computeProjectionMat(RenderProperties properties, Matrix4fc base, float nearPlane, float farPlane) {
-
-        //this jank is to capture the extra crap they inject like viewbobbing
+    private static Matrix4f computeProjectionMat(Matrix4fc base, float nearPlane, float farPlane) {
+        //Voxy 0.2.6: undo the game's projection and apply the LOD near/far (standard Z). The game's perspective is rebuilt here instead of calling GameRenderer.getProjectionMatrix
+        // (that goes through other mods' hooks and must not be called from inside the LOD draw)
         var gr = Minecraft.getInstance().gameRenderer;
-        //build the plain vanilla perspective ourselves instead of calling GameRenderer.getProjectionMatrix: that method goes through other mods' hooks (the FSR jitter hook)
-        // and must not be called from inside the LOD draw
         var window = Minecraft.getInstance().getWindow();
         double fovDeg = gr.getFov(gr.getMainCamera(), Minecraft.getInstance().getPartialTick(), true);
         var rawMCProj = new Matrix4f().perspective((float) Math.toRadians(fovDeg), (float) window.getWidth() / (float) window.getHeight(), 0.05f, gr.getDepthFar());
         var extraProjection = rawMCProj.invert(new Matrix4f()).mul(base);
-
-
         float far = farPlane;
         float near = nearPlane;
-
-        /* jank way of just modifying the base raw
-        if (true) {
-            return new Matrix4f(base)
-                    .m22((far + near) / (near - far))
-                    .m32((far+far) * near / (near - far));
-        }*/
-
-        //Flip near and far on reverse depth
-        if (properties.isReverseZ()) {
-            float tmp = nearPlane;
-            near = far;
-            far = tmp;
-        }
-
         return extraProjection.mulLocal(
                 new Matrix4f(rawMCProj)
-                .m22((properties.isZero2One()?far:(far+near)) / (near - far))
-                .m32((properties.isZero2One()?far:(far+far)) * near / (near - far))
+                .m22((far+near) / (near - far))
+                .m32((far+far) * near / (near - far))
         );
     }
 
@@ -544,7 +480,7 @@ public class VoxyRenderSystem {
     }
 
     public void setRenderDistance(float renderDistance) {
-        this.renderDistanceTracker.setRenderDistance((int) Math.ceil(renderDistance+1));//the +1 is to cover the outer ring of chunks when rendering a circle
+        this.renderDistanceTracker.setRenderDistance(Math.round(renderDistance));//Voxy 0.2.6: whole top level units, no circle, no +1
     }
 
     public Viewport<?> getViewport() {
@@ -568,7 +504,6 @@ public class VoxyRenderSystem {
             debug.add("Extra time: " + TimingStatistics.A.pVal() + ", " + TimingStatistics.B.pVal() + ", " + TimingStatistics.C.pVal() + ", " + TimingStatistics.D.pVal());
             debug.add("Extra 2 time: " + TimingStatistics.E.pVal() + ", " + TimingStatistics.F.pVal() + ", " + TimingStatistics.G.pVal() + ", " + TimingStatistics.H.pVal() + ", " + TimingStatistics.I.pVal());
         }
-        debug.add(GPUTiming.INSTANCE.getDebug());
         PrintfDebugUtil.addToOut(debug);
     }
 

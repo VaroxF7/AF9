@@ -3,18 +3,16 @@ package me.cortex.voxy.client.core;
 import me.cortex.voxy.client.RenderStatistics;
 import me.cortex.voxy.client.TimingStatistics;
 import me.cortex.voxy.client.VoxyClient;
-import me.cortex.voxy.client.core.gl.GlFramebuffer;
 import me.cortex.voxy.client.core.model.ModelBakerySubsystem;
 import me.cortex.voxy.client.core.rendering.Viewport;
 import me.cortex.voxy.client.core.rendering.hierachical.AsyncNodeManager;
 import me.cortex.voxy.client.core.rendering.hierachical.HierarchicalOcclusionTraverser;
 import me.cortex.voxy.client.core.rendering.hierachical.NodeCleaner;
 import me.cortex.voxy.client.core.rendering.post.FullscreenBlit;
-import me.cortex.voxy.client.core.rendering.section.backend.AbstractSectionRenderer;
-import me.cortex.voxy.client.core.rendering.util.DepthFramebuffer;
+import me.cortex.voxy.client.core.rendering.section.AbstractSectionRenderer;
 import me.cortex.voxy.client.core.rendering.util.DownloadStream;
-import me.cortex.voxy.client.core.util.GPUTiming;
 import me.cortex.voxy.common.util.TrackedObject;
+import me.cortex.voxy.commonImpl.VoxyCommon;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
@@ -26,6 +24,7 @@ import static org.lwjgl.opengl.GL11C.GL_ALWAYS;
 import static org.lwjgl.opengl.GL11C.GL_DEPTH_TEST;
 import static org.lwjgl.opengl.GL11C.GL_EQUAL;
 import static org.lwjgl.opengl.GL11C.GL_KEEP;
+import static org.lwjgl.opengl.GL11C.GL_NEAREST;
 import static org.lwjgl.opengl.GL11C.GL_REPLACE;
 import static org.lwjgl.opengl.GL11C.GL_STENCIL_TEST;
 import static org.lwjgl.opengl.GL11C.glColorMask;
@@ -34,25 +33,19 @@ import static org.lwjgl.opengl.GL11C.glEnable;
 import static org.lwjgl.opengl.GL11C.glStencilFunc;
 import static org.lwjgl.opengl.GL11C.glStencilMask;
 import static org.lwjgl.opengl.GL11C.glStencilOp;
-import static org.lwjgl.opengl.GL30C.GL_COLOR_ATTACHMENT0;
-import static org.lwjgl.opengl.GL30C.GL_DEPTH24_STENCIL8;
 import static org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER;
 import static org.lwjgl.opengl.GL30C.glBindFramebuffer;
-import static org.lwjgl.opengl.GL42.*;
-import static org.lwjgl.opengl.GL42.GL_DEPTH_ATTACHMENT;
-import static org.lwjgl.opengl.GL42.GL_DEPTH_STENCIL;
-import static org.lwjgl.opengl.GL42.GL_NEAREST;
-import static org.lwjgl.opengl.GL42.GL_TEXTURE_MAG_FILTER;
-import static org.lwjgl.opengl.GL42.GL_TEXTURE_MIN_FILTER;
+import static org.lwjgl.opengl.GL42.GL_DEPTH_BUFFER_BIT;
+import static org.lwjgl.opengl.GL42.GL_LEQUAL;
+import static org.lwjgl.opengl.GL42.GL_NOTEQUAL;
 import static org.lwjgl.opengl.GL42.glDepthFunc;
-import static org.lwjgl.opengl.GL42.glDepthMask;
-import static org.lwjgl.opengl.GL42.glUniform2f;
-import static org.lwjgl.opengl.GL42.nglUniformMatrix4fv;
+import static org.lwjgl.opengl.GL42.*;
 import static org.lwjgl.opengl.GL45.glClearNamedFramebufferfi;
+import static org.lwjgl.opengl.GL45.glGetNamedFramebufferAttachmentParameteri;
 import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
+import static org.lwjgl.opengl.GL45C.glBlitNamedFramebuffer;
 
 public abstract class AbstractRenderPipeline extends TrackedObject {
-    public final RenderProperties properties;
     private final BooleanSupplier frexStillHasWork;
 
     private final AsyncNodeManager nodeManager;
@@ -61,30 +54,15 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
 
     protected AbstractSectionRenderer<?,?> sectionRenderer;
 
-    private final FullscreenBlit depthStencilSetup;
+    private final FullscreenBlit depthMaskBlit = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/noop.frag");
+    private final FullscreenBlit depthSetBlit = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/depth0.frag");
+    private final FullscreenBlit depthCopy = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/depth_copy.frag");
 
-    public final DepthFramebuffer fb;
-
-    private final GlFramebuffer scratchFramebuffer = new GlFramebuffer();
-
-    protected final boolean deferTranslucency;
-
-    private static final int DEPTH_SAMPLER = glGenSamplers();
-    static {
-        glSamplerParameteri(DEPTH_SAMPLER, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glSamplerParameteri(DEPTH_SAMPLER, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    }
-
-    protected AbstractRenderPipeline(RenderProperties properties, AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, HierarchicalOcclusionTraverser traversal, BooleanSupplier frexSupplier, boolean deferTranslucency) {
-        this.properties = properties;
-        this.fb = new DepthFramebuffer(properties.depthStencilFormat());
+    protected AbstractRenderPipeline(AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, HierarchicalOcclusionTraverser traversal, BooleanSupplier frexSupplier) {
         this.frexStillHasWork = frexSupplier;
         this.nodeManager = nodeManager;
         this.nodeCleaner = nodeCleaner;
         this.traversal = traversal;
-        this.deferTranslucency = deferTranslucency;
-
-        this.depthStencilSetup = new FullscreenBlit(properties, "voxy:post/fullscreen2.vert", "voxy:post/setup_stencil_depth.frag");
     }
 
     //Allows pipelines to configure model baking system
@@ -100,13 +78,14 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
 
     }
 
-    protected abstract int setup(Viewport<?> viewport, int sourceDepthTexture, int srcWidth, int srcHeight);
-    protected abstract void postOpaquePreTranslucent(Viewport<?> viewport, int sourceDepthTexture);
-    protected void finish(Viewport<?> viewport, int sourceDepthTexture, int outputFramebuffer, int srcWidth, int srcHeight) {
+    protected abstract int setup(Viewport<?> viewport, int sourceFramebuffer, int srcWidth, int srcHeight);
+    protected abstract void postOpaquePreTranslucent(Viewport<?> viewport);
+    protected void finish(Viewport<?> viewport, int sourceFrameBuffer, int srcWidth, int srcHeight) {
         glDisable(GL_STENCIL_TEST);
+        glBindFramebuffer(GL_FRAMEBUFFER, sourceFrameBuffer);
     }
 
-    /** cumulative nanoseconds per stage since the last log line (read and cleared by ClientHooks every 90 frames) */
+    /** Noviux profiling only: cumulative nanoseconds per stage since the last log line (read and cleared by ClientHooks) plus a GPU timestamp per stage (GpuProfile) */
     public static final java.util.LinkedHashMap<String, Long> STAGE_NANOS = new java.util.LinkedHashMap<>();
     private long lastMark;
     private void mark(String stage) {
@@ -116,100 +95,75 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
         me.cortex.voxy.forge.GpuProfile.stamp(stage);
     }
 
-    private int stageErrorLogs;
-    /** debug only: start the game with -Dnoviux.glcheck=true to get one glGetError per pipeline stage (glGetError can stall the GPU command stream, off by default) */
-    private static final boolean STAGE_CHECKS = Boolean.getBoolean("noviux.glcheck");
-    private void checkStage(String stage) {
-        this.mark(stage);
-        if (!STAGE_CHECKS) return;
-        int e = org.lwjgl.opengl.GL11C.glGetError();
-        if (e != 0) {
-            if (this.stageErrorLogs++ < 40) me.cortex.voxy.common.Logger.info("voxy GL error 0x" + Integer.toHexString(e) + " after pipeline stage '" + stage + "' (" + this.getClass().getSimpleName() + ")");
-            while (org.lwjgl.opengl.GL11C.glGetError() != 0) {}
-        }
-    }
-
-    public void runPipeline(Viewport<?> viewport, int sourceDepthTexture, int sourceColourTexture, int srcWidth, int srcHeight) {
-        if (STAGE_CHECKS) while (org.lwjgl.opengl.GL11C.glGetError() != 0) {}//errors of other code are not ours
+    public void runPipeline(Viewport<?> viewport, int sourceFrameBuffer, int srcWidth, int srcHeight) {
         this.lastMark = System.nanoTime();
-        int depthTexture = this.setup(viewport, sourceDepthTexture, srcWidth, srcHeight);
-        this.checkStage("setup");
+        int depthTexture = this.setup(viewport, sourceFrameBuffer, srcWidth, srcHeight);
+        this.mark("setup");
 
         var rs = ((AbstractSectionRenderer)this.sectionRenderer);
-        GPUTiming.INSTANCE.marker("RO");
         rs.renderOpaque(viewport);
-        this.checkStage("renderOpaque");
+        this.mark("renderOpaque");
         var occlusionDebug = VoxyClient.getOcclusionDebugState();
         if (occlusionDebug==0) {
-            GPUTiming.INSTANCE.marker("I");
             this.innerPrimaryWork(viewport, depthTexture);
-            this.checkStage("innerPrimaryWork");
-            GPUTiming.INSTANCE.marker();
+            this.mark("innerPrimaryWork");
         }
-
         if (occlusionDebug<=1) {
-            TimingStatistics.G.start();
             rs.buildDrawCalls(viewport);
-            this.checkStage("buildDrawCalls");
-            TimingStatistics.G.stop();
+            this.mark("buildDrawCalls");
         }
-
-        GPUTiming.INSTANCE.marker("TP");
         rs.renderTemporal(viewport);
 
-        rs.postOpaquePreperation(viewport);
-        this.checkStage("postOpaquePreperation");
+        this.postOpaquePreTranslucent(viewport);
+        this.mark("postOpaquePreTranslucent");
 
-        this.postOpaquePreTranslucent(viewport, sourceDepthTexture);
-        this.checkStage("postOpaquePreTranslucent");
-        GPUTiming.INSTANCE.marker("RT");
+        rs.renderTranslucent(viewport);
+        this.mark("renderTranslucent");
 
-        if (!this.deferTranslucency) {
-            rs.renderTranslucent(viewport);
-            this.checkStage("renderTranslucent");
-        }
-        GPUTiming.INSTANCE.marker();
-
-        //TODO:FIXME PERF, dont reattach every frame
-        this.scratchFramebuffer.bind(GL_DEPTH_ATTACHMENT, sourceDepthTexture)
-                .bind(GL_COLOR_ATTACHMENT0, sourceColourTexture);
-        this.finish(viewport, sourceDepthTexture, this.scratchFramebuffer.id, srcWidth, srcHeight);
-        this.checkStage("finish");
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        this.finish(viewport, sourceFrameBuffer, srcWidth, srcHeight);
+        this.mark("finish");
+        glBindFramebuffer(GL_FRAMEBUFFER, sourceFrameBuffer);
     }
 
-    protected void initDepthStencil(Viewport<?> viewport, int sourceDepthTexture, int targetFb, int srcWidth, int srcHeight, int width, int height) {
-        glClearNamedFramebufferfi(targetFb, GL_DEPTH_STENCIL, 0, this.properties.clearDepth(), 1);
+    protected void initDepthStencil(int sourceFrameBuffer, int targetFb, int srcWidth, int srcHeight, int width, int height) {
+        glClearNamedFramebufferfi(targetFb, GL_DEPTH_STENCIL, 0, 1.0f, 1);
         // using blit to copy depth from mismatched depth formats is not portable so instead a full screen pass is performed for a depth copy
         // the mismatched formats in this case is the d32 to d24s8
         glBindFramebuffer(GL30.GL_FRAMEBUFFER, targetFb);
 
-        //If pixel passes, update stencil to 0 and set depth to 0
-        glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_ALWAYS);
+        int depthTexture = glGetNamedFramebufferAttachmentParameteri(sourceFrameBuffer, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+        glBindTextureUnit(0, depthTexture);
 
+        glColorMask(false,false,false,false);
+        this.depthCopy.blit();
+
+        /*
+        if (Capabilities.INSTANCE.isMesa){
+            glClearStencil(1);
+            glClear(GL_STENCIL_BUFFER_BIT);
+        }*/
+
+        //This whole thing is hell, we basicly want to create a mask stenicel/depth mask specificiclly
+        // in theory we could do this in a single pass by passing in the depth buffer from the sourceFrambuffer
+        // but the current implmentation does a 2 pass system
         glEnable(GL_STENCIL_TEST);
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
         glStencilFunc(GL_ALWAYS, 0, 0xFF);
         glStencilMask(0xFF);
 
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_NOTEQUAL);//If != 1 pass
+        //We do here
+        this.depthMaskBlit.blit();
+        glDisable(GL_DEPTH_TEST);
 
-        this.depthStencilSetup.bind();
-        glBindTextureUnit(0, sourceDepthTexture);
-        glBindSampler(0, DEPTH_SAMPLER);
-        glUniform2f(1,((float)width)/srcWidth, ((float)height)/srcHeight);
-        {//Noviux seam fade: vanilla pixels inside the fade band must not hide the LOD
-            new Matrix4f(viewport.vanillaProjection).mul(viewport.modelView).invert().getToAddress(SCRATCH);
-            nglUniformMatrix4fv(2, 1, false, SCRATCH);
-            boolean seam = me.cortex.voxy.forge.SeamFade.blitActive();
-            glUniform4f(3, me.cortex.voxy.forge.SeamFade.start, me.cortex.voxy.forge.SeamFade.end, seam ? 1f : 0f, 0f);
-        }
-        glDepthMask(true);
-        glColorMask(false,false,false,false);
-        this.depthStencilSetup.blit();
+        //Blit depth 0 where stencil is 0
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        glStencilFunc(GL_EQUAL, 0, 0xFF);
 
+        this.depthSetBlit.blit();
 
-        glDepthFunc(this.properties.closerEqualDepthCompare());
+        glDepthFunc(GL_LEQUAL);
         glColorMask(true,true,true,true);
 
         //Make voxy terrain render only where there isnt mc terrain
@@ -269,16 +223,15 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
 
     @Override
     protected void free0() {
-        this.scratchFramebuffer.free();
-        this.fb.free();
         this.sectionRenderer.free();
-        this.depthStencilSetup.delete();
+        this.depthMaskBlit.delete();
+        this.depthSetBlit.delete();
+        this.depthCopy.delete();
         super.free0();
     }
 
     public void addDebug(List<String> debug) {
         this.sectionRenderer.addDebug(debug);
-        this.traversal.addDebug(debug);
         RenderStatistics.addDebug(debug);
     }
 
@@ -292,10 +245,6 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
     }
 
     public void bindUniforms(int index) {
-    }
-
-    public boolean hasTAA() {
-        return false;
     }
 
     //null means no function, otherwise return the taa injection function

@@ -5,7 +5,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import me.cortex.voxy.client.core.NormalRenderPipeline;
-import me.cortex.voxy.client.core.SSAO;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.util.cpu.CpuLayout;
 import me.cortex.voxy.commonImpl.VoxyCommon;
@@ -114,32 +113,7 @@ public class VoxyConfig {
     /** LOD water tuning to match vanilla water at the border (1.0 = unchanged) */
     public float lodWaterBrightness = 1.0f;
     public float lodWaterOpacity = 1.0f;
-    public String fogMode;
     public boolean dontUseSodiumBuilderThreads = false;
-    public String ssaoMode;
-
-    public SSAO.SSAOMode getSSAOMode() {
-        var DEFAULT = SSAO.SSAOMode.AUTO;
-        if (this.ssaoMode == null) return DEFAULT;
-        try {
-            return SSAO.SSAOMode.valueOf(this.ssaoMode.toUpperCase(Locale.ROOT));
-        } catch (Exception e) { return DEFAULT; }
-    }
-
-    public void setSSAOMode(SSAO.SSAOMode mode) {
-        this.ssaoMode = mode.name().toLowerCase(Locale.ROOT);
-    }
-
-
-    /** Voxy 0.2.6 fog, 1:1: the LODs only get fog when "environmental fog" is on; the vanilla terrain fog is pushed out unless "render vanilla fog" is on. The world edge fade is Noviux's own (fadeStyle). */
-    public NormalRenderPipeline.FogMode getFogMode() {
-        return this.useEnvironmentalFog ? NormalRenderPipeline.FogMode.FOG_AND_FADE : NormalRenderPipeline.FogMode.FADE;
-    }
-
-    public void setFogMode(NormalRenderPipeline.FogMode mode) {
-    }
-
-
     private static VoxyConfig loadOrCreate() {
         if (VoxyCommon.isAvailable()) {
             var path = getConfigPath();
@@ -153,7 +127,6 @@ public class VoxyConfig {
                             conf.shaderLodGbuffer = true;
                         }
                         if (conf.configVersion < 4) {//4: cheaper defaults (AUTO ssao = basic, distance coarsening on, quality 63)
-                            conf.ssaoMode = null;
                             conf.distanceCoarsening = 1.0f;
                             conf.qualityPercent = Math.min(conf.qualityPercent, 63);
                             Logger.info("voxy config migrated: SSAO auto, distance coarsening on, LOD quality capped at 63");

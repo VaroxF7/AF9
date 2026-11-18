@@ -22,7 +22,7 @@ public abstract class MixinDefaultChunkRenderer {
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lme/jellysquid/mods/sodium/client/render/chunk/ShaderChunkRenderer;end(Lme/jellysquid/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;)V", shift = At.Shift.BEFORE), remap = false)
     private void voxy$drawLodInTerrainPass(ChunkRenderMatrices matrices, CommandList commandList, ChunkRenderListIterable renderLists, TerrainRenderPass renderPass, CameraTransform camera, CallbackInfo ci) {
         if (renderPass == DefaultTerrainRenderPasses.CUTOUT) {
-            IrisTerrainPass.onCutoutPass();
+            IrisTerrainPass.onCutoutPass(matrices);
         }
     }
 }
