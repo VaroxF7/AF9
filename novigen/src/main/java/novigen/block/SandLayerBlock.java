@@ -1,70 +1,107 @@
 package novigen.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.SnowLayerBlock;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A layer of sand (1 to 8 eighths of a block), behaving like a snow layer: it can be walked over, stacked by hand and
- * replaced when building. Unlike snow it never melts. Generated on dunes and desert slopes by the same rule as Terralith's snow layers.
+ * A layer of sand (1 to 8 eighths of a block). A block of its own, not a snow layer: it extends plain {@link Block} (so no
+ * snow code or snow-aware mod touches it), never melts, is solid at the height it looks, and stacks when more of the same
+ * sand is placed on it. It shares the vanilla {@code layers} property only so the generator and the models stay simple.
  */
-public class SandLayerBlock extends SnowLayerBlock {
+public class SandLayerBlock extends Block {
+
+    public static final IntegerProperty LAYERS = BlockStateProperties.LAYERS;
+    private static final VoxelShape[] SHAPES = new VoxelShape[9];
+
+    static {
+        for (int i = 0; i <= 8; i++) {
+            SHAPES[i] = Block.box(0.0, 0.0, 0.0, 16.0, i * 2.0, 16.0);
+        }
+    }
 
     public SandLayerBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(LAYERS, 1));
     }
 
     @Override
-    public boolean isRandomlyTicking(BlockState state) {
-        return false; // never ticks, so nothing can melt it
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LAYERS);
     }
 
     @Override
-    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        // sand does not melt
-    }
-
-    /** Pick block gives this block's own item, never a snow layer. */
-    @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
-        return new ItemStack(this.asItem());
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+        return type == PathComputationType.LAND ? state.getValue(LAYERS) < 5 : false;
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
-        return new ItemStack(this.asItem());
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES[state.getValue(LAYERS)];
     }
 
-    /** Solid: the collision box is as tall as the layer looks (snow is one layer lower), so nobody sinks in. */
+    /** Solid: as tall as it looks (snow's collision is one layer lower), so nobody sinks in. */
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return Block.box(0.0, 0.0, 0.0, 16.0, state.getValue(LAYERS) * 2.0, 16.0);
+        return SHAPES[state.getValue(LAYERS)];
     }
 
     @Override
     public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getValue(LAYERS) >= 8 ? Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0) : Block.box(0.0, 0.0, 0.0, 16.0, state.getValue(LAYERS) * 2.0, 16.0);
+        return SHAPES[state.getValue(LAYERS)];
     }
 
-    /** Only more sand of the same kind stacks onto a layer, other blocks do not replace it (a single layer still gives way). */
+    @Override
+    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES[state.getValue(LAYERS)];
+    }
+
+    @Override
+    public boolean useShapeForLightOcclusion(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        BlockState below = level.getBlockState(pos.below());
+        if (below.is(Blocks.ICE) || below.is(Blocks.PACKED_ICE) || below.is(Blocks.BARRIER)) return false;
+        if (below.is(this) && below.getValue(LAYERS) == 8) return true;
+        return Block.isFaceFull(below.getCollisionShape(level, pos.below()), Direction.UP);
+    }
+
+    @Override
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return !state.canSurvive(level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+    }
+
+    /** Only more of the same sand stacks onto a layer (from the top); a single layer still gives way to other blocks. */
     @Override
     public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
         int layers = state.getValue(LAYERS);
         if (context.getItemInHand().is(this.asItem()) && layers < 8) {
-            return !context.replacingClickedOnBlock() || context.getClickedFace() == net.minecraft.core.Direction.UP;
+            return !context.replacingClickedOnBlock() || context.getClickedFace() == Direction.UP;
         }
         return false;
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState existing = context.getLevel().getBlockState(context.getClickedPos());
+        if (existing.is(this)) {
+            return existing.setValue(LAYERS, Math.min(8, existing.getValue(LAYERS) + 1));
+        }
+        return super.getStateForPlacement(context);
     }
 }
