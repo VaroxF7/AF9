@@ -310,6 +310,7 @@ public final class NovigenColumns {
 
         BlockState topBlock = GRASS;
         BlockState fillerBlock = DIRT;
+        boolean islandPlant = false; // grass cover (short grass and a few flowers) on an island's grass
         boolean rock = false; // paint a textured rock face (strata) instead of a plain surface layer
 
         if (biome.is(BiomeTags.IS_OCEAN) && !isVolcano) {
@@ -327,13 +328,15 @@ public final class NovigenColumns {
                     boolean sandSpot = above <= 1 && spots > 0.25f;
                     topBlock = sandSpot ? SAND : STONE;
                     fillerBlock = sandSpot ? SANDSTONE : STONE;
-                } else if (above <= 1) {
+                } else if (above <= 1 && spots < 0.3f) {
+                    // the beach ring: only the lowest rim is sand (a few grass tufts reach down to it)
                     topBlock = SAND;
                     fillerBlock = SANDSTONE;
                 } else {
-                    boolean dirtPatch = spots < -0.35f;
+                    boolean dirtPatch = spots < -0.5f;
                     topBlock = dirtPatch ? (detailNoise > 0.0f ? COARSE_DIRT : DIRT) : GRASS;
                     fillerBlock = DIRT;
+                    islandPlant = true;
                 }
             }
         } else if (isVolcano && topY > seaLevel + 18) {
@@ -477,6 +480,12 @@ public final class NovigenColumns {
                 topBlock = STONE;
                 fillerBlock = STONE;
             }
+        }
+
+        if (islandPlant && col.get(topY + 1).isAir()) {
+            float plant = noise.noise2(wx * 0.9f + 41.0f, wz * 0.9f - 17.0f) * 0.5f + 0.5f; // hashed per column, so real chunks and SeedGen agree
+            if (plant > 0.97f) col.set(topY + 1, plant > 0.985f ? Blocks.DANDELION.defaultBlockState() : Blocks.AZURE_BLUET.defaultBlockState());
+            else if (plant > 0.62f) col.set(topY + 1, Blocks.GRASS.defaultBlockState());
         }
 
         if (rock) {
