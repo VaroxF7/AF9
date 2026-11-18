@@ -17,7 +17,7 @@ public final class NovigenTerrain {
 
     private NovigenTerrain() {}
 
-    private static float smooth(float edge0, float edge1, float x) {
+    static float smooth(float edge0, float edge1, float x) {
         float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
         return t * t * (3.0f - 2.0f * t);
     }
@@ -37,14 +37,7 @@ public final class NovigenTerrain {
 
     /** 0..1, how much a column belongs to a mountain range (shared with the biome source). */
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
-        float raw = NovigenMountains.mountainMask(n, wx, wz);
-        if (raw <= 0.0f) {
-            return 0.0f;
-        }
-        // Part mountain ranges naturally along river corridors so rivers flow through wide valleys
-        // instead of slicing vertical gorges through peaks.
-        float riverCorridor = 1.0f - smooth(22.0f, 145.0f, riverBlockDistance(n, wx, wz));
-        return raw * (1.0f - riverCorridor);
+        return NovigenMountains.mountainMask(n, wx, wz);
     }
 
     /**
@@ -109,7 +102,7 @@ public final class NovigenTerrain {
     }
 
     /** Approximate true horizontal distance in blocks to the nearest river centreline (gradient-normalized). */
-    private static float riverBlockDistance(NoiseGenerator n, int wx, int wz) {
+    static float riverBlockDistance(NoiseGenerator n, int wx, int wz) {
         float v = riverField(n, wx, wz);
         float vx1 = riverField(n, wx + 6.0f, wz);
         float vx0 = riverField(n, wx - 6.0f, wz);
@@ -139,7 +132,7 @@ public final class NovigenTerrain {
      * pools up to ~20. Several noise scales (a regional base, a reach-to-reach swing and a fast pinch/swell) so the
      * river is never a constant-width ribbon.
      */
-    private static float riverHalfWidth(NoiseGenerator n, int wx, int wz) {
+    static float riverHalfWidth(NoiseGenerator n, int wx, int wz) {
         float region = n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f;
         float base = 3.0f + 6.5f * region;
         float reach = 0.45f + 1.05f * (n.noise2(wx / 150.0f - 17.0f, wz / 150.0f + 43.0f) * 0.5f + 0.5f);
@@ -159,26 +152,35 @@ public final class NovigenTerrain {
     }
 
     /**
-     * 0..1: 1 where a river channel runs (and the surface should be water), 0 elsewhere. Used by the biome
-     * source to place the river biome and by the surface builder.
+     * 0..1: 1 where a surface river channel runs (and the surface should be water), 0 elsewhere. Inside tall
+     * mountain ranges the river passes through subterranean tunnels instead, keeping mountain biomes intact on top.
      */
     public static float riverChannel(NoiseGenerator n, int wx, int wz) {
-        return riverBlockDistance(n, wx, wz) < riverHalfWidth(n, wx, wz) ? 1.0f : 0.0f;
+        if (riverBlockDistance(n, wx, wz) >= riverHalfWidth(n, wx, wz)) {
+            return 0.0f;
+        }
+        float m = mountainMask(n, wx, wz);
+        if (m > 0.24f && NovigenMountains.mountainElevation(n, wx, wz, m, 0.0f, 0.0, 0.0) > 14.0f) {
+            return 0.0f;
+        }
+        return 1.0f;
     }
 
     /**
-     * Mountain cave river: the surface river's centreline continued through a mountain range. Returns the normalised
-     * distance from the centreline (below 1 inside the tunnel, widened where {@link #caveChamber} opens a chamber).
+     * Mountain cave river: upper-bound normalised distance from the centreline (< 1 inside the widest tunnel/chamber
+     * envelope; exact portal/chamber width is computed per column in {@link NovigenColumns#carveMountainRiver}).
      */
     public static float mountainRiverDistance(NoiseGenerator n, int wx, int wz) {
-        float width = riverHalfWidth(n, wx, wz) * 1.05f;
-        float wm = 1.0f + caveChamber(n, wx, wz) * 1.0f;
-        return riverBlockDistance(n, wx, wz) / (width * wm);
+        float baseW = Math.max(7.5f, riverHalfWidth(n, wx, wz) * 1.35f);
+        float maxW = baseW + 6.0f + caveChamber(n, wx, wz) * 20.0f;
+        return riverBlockDistance(n, wx, wz) / maxW;
     }
 
-    /** 0..1: how much the mountain river cave opens into a chamber here (wider, taller, lower-roofed pillars). */
+    /** 0..1: how much the mountain river cave opens into a wide vaulted chamber here (with natural stone pillars). */
     public static float caveChamber(NoiseGenerator n, int wx, int wz) {
-        return smooth(0.15f, 0.75f, n.noise2(wx / 64.0f + 211.0f, wz / 64.0f - 389.0f) * 0.5f + 0.5f);
+        float macro = n.noise2(wx / 145.0f + 211.0f, wz / 145.0f - 389.0f) * 0.5f + 0.5f;
+        float mid = n.noise2(wx / 64.0f - 97.0f, wz / 64.0f + 151.0f) * 0.5f + 0.5f;
+        return smooth(0.22f, 0.78f, macro * 0.68f + mid * 0.32f);
     }
 
     /** Underground river field: <1 inside a channel (value = normalised distance from the centreline). */
@@ -407,8 +409,7 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
         }
 
-        // Rivers, GT:NH style: a flat bed (a little deeper in the middle), a short rise to a flat shore at the water's edge,
-        // and from there a long gentle slope up to the surrounding land
+        // Rivers, GT:NH style: open valleys on lowlands, transitioning underground into vaulted tunnels when a river meets a tall mountain
         float riverD = riverBlockDistance(noise, wx, wz);
         float channelWidth = riverHalfWidth(noise, wx, wz);
         float valley = 1.0f - smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
@@ -417,7 +418,11 @@ public final class NovigenTerrain {
         float riverBed = seaLevel - 0.4f - (riverMaxDepth(noise, wx, wz) - 0.4f) * (1.0f - (float) Math.pow(rr, 1.7));
         float bank = riverD < channelWidth + 300.0f ? 1.0f : 0.0f;
 
-        landHeight = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);
+        float mountainTunnel = smooth(0.14f, 0.34f, mountains) * smooth(15.0f, 30.0f, landHeight - seaLevel);
+        float surfaceAllowed = 1.0f - mountainTunnel;
+
+        float valleyFloor = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);
+        landHeight = lerp(landHeight, valleyFloor, surfaceAllowed);
 
         if (continents != null) {
             // Ragged coast (dents, bays, points) plus archipelagos of islands scattered over the open ocean
@@ -479,9 +484,11 @@ public final class NovigenTerrain {
                 landHeight += ramp * Math.max(0.0f, rolling) + ramp * big * tall;
             }
 
-            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
+            float riverH = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
+            landHeight = lerp(landHeight, riverH, surfaceAllowed);
         } else {
-            landHeight = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
+            float riverH = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
+            landHeight = lerp(landHeight, riverH, surfaceAllowed);
         }
 
         return Math.round(landHeight);

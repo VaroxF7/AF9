@@ -33,24 +33,88 @@ class NovigenTerrainRiverTest {
     }
 
     @Test
-    void riversNeverSplitMountains() {
+    void riversTunnelUnderTallMountainsInsteadOfSplittingPeaks() {
         NoiseGenerator noise = new OpenSimplexNoise(20260401L);
-        int riverPointsChecked = 0;
-        for (int x = -3000; x <= 3000; x += 16) {
-            for (int z = -3000; z <= 3000; z += 16) {
+        ContinentalNoise continents = new ContinentalNoise(20260401L);
+        int seaLevel = 63;
+        int minY = -64;
+        int height = 384;
+        int surfaceRiverPoints = 0;
+        int undergroundTunnelColumns = 0;
+        int pillarBlocksSeen = 0;
+
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        net.minecraft.world.level.block.state.BlockState[] colStates = new net.minecraft.world.level.block.state.BlockState[height];
+
+        for (int x = -4000; x <= 4000; x += 16) {
+            for (int z = -4000; z <= 4000; z += 16) {
                 float channel = NovigenTerrain.riverChannel(noise, x, z);
+                float mMask = NovigenTerrain.mountainMask(noise, x, z);
                 if (channel > 0.5f) {
-                    riverPointsChecked++;
-                    float mMask = NovigenTerrain.mountainMask(noise, x, z);
-                    assertEquals(
-                            0.0f,
-                            mMask,
-                            1e-5f,
-                            "Mountain mask must be 0 in river channel at (" + x + ", " + z + ")");
+                    surfaceRiverPoints++;
+                    float mElev = NovigenMountains.mountainElevation(noise, x, z, mMask, 0.0f, 0.0, 0.0);
+                    assertTrue(
+                            mMask <= 0.24f || mElev <= 14.0f,
+                            "Surface river biome must go underground under tall mountain at (" + x + ", " + z + "), mask=" + mMask + ", elev=" + mElev);
+                }
+
+                if (mMask >= 0.30f && NovigenTerrain.mountainRiverDistance(noise, x, z) < 0.85f) {
+                    int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
+                    if (surfaceY >= seaLevel + 32) {
+                        java.util.Arrays.fill(colStates, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                        NovigenColumns.ArrayColumn col = new NovigenColumns.ArrayColumn(colStates, minY);
+                        NovigenColumns.fillTerrain(col, x, z, surfaceY, minY, seaLevel);
+                        NovigenColumns.carveMountainRiver(col, noise, x, z, surfaceY, seaLevel);
+
+                        boolean hasTunnelAir = false;
+                        boolean hasTunnelWater = false;
+                        boolean hasSolidRoof = !col.get(surfaceY).isAir();
+                        int solidInCave = 0;
+                        for (int y = seaLevel + 1; y <= seaLevel + 10; y++) {
+                            if (col.get(y).isAir()) hasTunnelAir = true;
+                            else if (col.get(y).is(net.minecraft.world.level.block.Blocks.STONE)) solidInCave++;
+                        }
+                        if (col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER)) {
+                            hasTunnelWater = true;
+                        }
+                        if (hasTunnelAir && hasTunnelWater && hasSolidRoof) {
+                            undergroundTunnelColumns++;
+                        } else if (!hasTunnelAir && solidInCave == 10 && hasSolidRoof && NovigenTerrain.riverBlockDistance(noise, x, z) >= 4.8f) {
+                            // Column inside a natural stone support pillar
+                            pillarBlocksSeen++;
+                        }
+                    }
                 }
             }
         }
-        assertTrue(riverPointsChecked > 20, "Expected to find river points in sample grid, found " + riverPointsChecked);
+        assertTrue(surfaceRiverPoints > 20, "Expected surface river points, found " + surfaceRiverPoints);
+        assertTrue(undergroundTunnelColumns > 10, "Expected subterranean mountain river tunnels under peaks, found " + undergroundTunnelColumns);
+        assertTrue(pillarBlocksSeen > 0, "Expected natural stone support pillars inside mountain river caverns, found " + pillarBlocksSeen);
+
+        // Verify river centerlines entering mountains never hit a dry barrier/dam (water at seaLevel and >= 6 blocks headroom above)
+        int checkedCenterlineInMountains = 0;
+        for (int x = -4000; x <= 4000; x += 8) {
+            for (int z = -4000; z <= 4000; z += 8) {
+                if (NovigenTerrain.riverBlockDistance(noise, x, z) >= 2.0f) continue;
+                float mMask = NovigenTerrain.mountainMask(noise, x, z);
+                if (mMask < 0.14f) continue;
+                int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
+                if (surfaceY <= seaLevel) continue;
+                checkedCenterlineInMountains++;
+                java.util.Arrays.fill(colStates, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                NovigenColumns.ArrayColumn col = new NovigenColumns.ArrayColumn(colStates, minY);
+                NovigenColumns.fillTerrain(col, x, z, surfaceY, minY, seaLevel);
+                NovigenColumns.carveMountainRiver(col, noise, x, z, surfaceY, seaLevel);
+                assertTrue(col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER),
+                        "River centerline entering mountain must stay water at seaLevel at (" + x + ", " + z + "), surfaceY=" + surfaceY + ", mMask=" + mMask);
+                for (int y = seaLevel + 1; y <= seaLevel + 6; y++) {
+                    assertTrue(col.get(y).isAir(),
+                            "River centerline entering mountain must stay unobstructed at y=" + y + " (" + x + ", " + z + "), surfaceY=" + surfaceY);
+                }
+            }
+        }
+        assertTrue(checkedCenterlineInMountains > 10, "Expected centerline points entering mountains, found " + checkedCenterlineInMountains);
     }
 
     @Test
