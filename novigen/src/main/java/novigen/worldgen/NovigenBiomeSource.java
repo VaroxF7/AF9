@@ -217,8 +217,10 @@ public class NovigenBiomeSource extends BiomeSource {
         this.bopSwampBiomes = concat(collectBop(
                 "bayou", "marsh", "wetland", "floodplain"),
                 collectEnv("marsh"));
-        this.bopHotWetBiomes = collectBop(
-                "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle");
+        // Jungle, bamboo jungle and mangrove swamp are part of the hot wet pool (they are the base of it, BOP's rainforests come on top)
+        this.bopHotWetBiomes = concat(collectBop(
+                "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle"),
+                List.of(jungle, sparseJungle, get(Biomes.BAMBOO_JUNGLE), mangroveSwamp));
         this.bopSavannaBiomes = collectBop(
                 "lush_savanna", "mediterranean_forest", "dryland", "prairie", "grassland",
                 "shrubland", "scrubland", "rocky_shrubland");
@@ -908,6 +910,9 @@ public class NovigenBiomeSource extends BiomeSource {
         // Warm transition band (0.14 .. 0.38): bridges Temperate -> Hot without sudden jumps
         if (temp < 0.38) {
             if (rain > 0.38) {
+                if (temp > 0.26 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.30) {
+                    return pickByClimate(hotWetPool, temp, rain, detail, false);
+                }
                 return detail > 0.55 ? sparseJungle : forest;
             }
             if (rain > -0.05) {
@@ -926,7 +931,7 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Hot (>= 0.38)
-        if (rain > 0.35) {
+        if (rain > 0.25) {
             if (!hotWetPool.isEmpty() && subDetail > 0.25) {
                 return pickByClimate(hotWetPool, temp, rain, detail, hilly);
             }
@@ -1066,6 +1071,8 @@ public class NovigenBiomeSource extends BiomeSource {
         clim("woodland", 0.00f, 0.15f); clim("ominous_woods", -0.05f, 0.30f); clim("dead_forest", 0.05f, -0.10f);
         clim("old_growth_dead_forest", 0.05f, 0.00f); clim("jacaranda_glade", 0.10f, 0.20f); clim("undergrowth", 0.08f, 0.40f);
         clim("marsh", 0.10f, 0.60f); clim("wetland", 0.05f, 0.60f); clim("floodplain", 0.10f, 0.60f);
+        BIOME_CLIMATE.put("minecraft:jungle", new float[] {0.60f, 0.65f}); BIOME_CLIMATE.put("minecraft:sparse_jungle", new float[] {0.50f, 0.45f});
+        BIOME_CLIMATE.put("minecraft:bamboo_jungle", new float[] {0.62f, 0.75f}); BIOME_CLIMATE.put("minecraft:mangrove_swamp", new float[] {0.45f, 0.80f});
         clim("rainforest", 0.50f, 0.60f); clim("rocky_rainforest", 0.50f, 0.50f); clim("tropics", 0.65f, 0.70f);
         clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
         clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
