@@ -112,14 +112,6 @@ public final class NoviuxOptions {
                         .setControl(o -> new CyclingControl<>(o, NormalRenderPipeline.FogMode.class))
                         .setBinding((c, v) -> { c.setFogMode(v); RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.getFogMode())
                         .setImpact(OptionImpact.LOW).build())
-                .add(tick("Ambient fog", "A very subtle haze towards the sky colour that grows with distance, in the style of the LOD edge fog. Without a shader pack only (packs have their own fog). Not applied underwater.",
-                        (c, v) -> c.ambientFog = v, c -> c.ambientFog))
-                .add(slider("Ambient fog start", "Distance from you where the ambient fog begins, in chunks.", 0, 128, 1, " chunks",
-                        (c, v) -> c.ambientFogStartChunks = v, c -> Math.max(0, Math.min(128, c.ambientFogStartChunks))))
-                .add(slider("Ambient fog end", "Distance from you where the ambient fog is at full strength, in chunks (can be far out into the LOD distance).", 1, 512, 1, " chunks",
-                        (c, v) -> c.ambientFogEndChunks = v, c -> Math.max(1, Math.min(512, c.ambientFogEndChunks))))
-                .add(slider("Ambient fog strength", "How strongly the fog colour is mixed in at the end distance (low = very subtle).", 0, 100, 1, "%",
-                        (c, v) -> c.ambientFogStrengthPercent = v, c -> Math.max(0, Math.min(100, c.ambientFogStrengthPercent))))
                 .build();
 
         var look = new OptionGroup.Builder()

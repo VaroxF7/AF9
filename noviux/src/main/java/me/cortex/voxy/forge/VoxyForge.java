@@ -13,7 +13,7 @@ public final class VoxyForge {
         if (FMLEnvironment.dist == Dist.CLIENT) {
             FMLJavaModLoadingContext.get().getModEventBus().addListener(ClientHooks::clientSetup);
             MinecraftForge.EVENT_BUS.register(ClientHooks.class);
-            MinecraftForge.EVENT_BUS.register(AmbientFog.class);
+            MinecraftForge.EVENT_BUS.register(SaturationPass.class);
             FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent e) ->
                     e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> { ClientHooks.RELOAD_PENDING = true; me.cortex.voxy.forge.bc.BetterClouds.invalidate(); }));
             Autotest.register();
