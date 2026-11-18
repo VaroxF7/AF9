@@ -27,6 +27,9 @@ public final class NovigenConfig {
     // --- Settings / Features ---
     public static boolean enableCobblestoneBoulders = true;
     public static boolean enableMountainLife = true;
+    public static boolean enableRuins = true;
+    /** One ruin per this many chunks on average (higher = rarer). */
+    public static int ruinRarity = 60;
     public static boolean enableFlightSpeedCommand = true;
     public static boolean generateCaves = true;
     public static boolean generateEmeralds = true;
@@ -80,6 +83,8 @@ public final class NovigenConfig {
     // Backing ForgeConfigSpec values
     private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
+    private static final ForgeConfigSpec.BooleanValue CFG_RUINS;
+    private static final ForgeConfigSpec.IntValue CFG_RUIN_RARITY;
     private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
@@ -136,6 +141,10 @@ public final class NovigenConfig {
         CFG_BOULDERS = b.comment("Generate Cobblestone Boulders on the surface.").define("enableCobblestoneBoulders", true);
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) and rock boulders on and around mountain ranges.")
                 .define("enableMountainLife", true);
+        CFG_RUINS = b.comment("Weathered ruins (towers, foundations, columns, arches) in fitting land biomes.")
+                .define("enableRuins", true);
+        CFG_RUIN_RARITY = b.comment("One ruin per this many chunks on average (higher = rarer).")
+                .defineInRange("ruinRarity", 60, 8, 1000);
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
@@ -242,6 +251,14 @@ public final class NovigenConfig {
                 "Alpine plants, shrubs, moss and rock boulders (with snow caps) on and around mountain ranges.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
+        addBool("enableRuins", "Enable Ruins",
+                "Weathered ruins (broken towers, foundations, columns, arches) in fitting land biomes.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableRuins, v -> enableRuins = v);
+        addInt("ruinRarity", "Ruin Rarity",
+                "One ruin per this many chunks on average (higher = rarer).",
+                NovigenCategory.SETTINGS, 60, 8, 1000, false,
+                () -> ruinRarity, v -> ruinRarity = v);
         addBool("enableFlightSpeedCommand", "Enable Flight Speed Command",
                 "Registers Novigen's /speed <0-10> command. Takes effect on next world/server start.",
                 NovigenCategory.SETTINGS, true, true,
@@ -454,6 +471,8 @@ public final class NovigenConfig {
     public static void loadFromSpec() {
         enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
+        enableRuins = CFG_RUINS.get();
+        ruinRarity = CFG_RUIN_RARITY.get();
         enableFlightSpeedCommand = CFG_SPEED_CMD.get();
         generateCaves = CFG_CAVES.get();
         generateEmeralds = CFG_EMERALDS.get();
@@ -503,6 +522,8 @@ public final class NovigenConfig {
     public static void saveToSpec() {
         CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
+        CFG_RUINS.set(enableRuins);
+        CFG_RUIN_RARITY.set(ruinRarity);
         CFG_SPEED_CMD.set(enableFlightSpeedCommand);
         CFG_CAVES.set(generateCaves);
         CFG_EMERALDS.set(generateEmeralds);
