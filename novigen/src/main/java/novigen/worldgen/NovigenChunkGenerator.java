@@ -455,7 +455,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
 
         // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
-        if (NovigenConfig.generateUndergroundLakes && rand.nextInt(12) == 0) {
+        if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {
             int lx = minX + 4 + rand.nextInt(8);
             int lz = minZ + 4 + rand.nextInt(8);
             int ly = 12 + rand.nextInt(36);
@@ -463,7 +463,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
 
         // Underground lava lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLavaLakes)
-        if (NovigenConfig.generateUndergroundLavaLakes && rand.nextInt(18) == 0) {
+        if (NovigenConfig.generateUndergroundLavaLakes && NovigenConfig.generateCaveFluids && rand.nextInt(18) == 0) {
             int lx = minX + 4 + rand.nextInt(8);
             int lz = minZ + 4 + rand.nextInt(8);
             int ly = -48 + rand.nextInt(44);

@@ -186,6 +186,7 @@ public final class NovigenColumns {
             BlockState cur = col.get(y);
             if (cur.isAir() || cur.is(Blocks.WATER) || cur.is(Blocks.BEDROCK)) continue;
             int fluid = field.fluidAt(wx, y, wz, seed);
+            if (fluid != NovigenCaveField.AIR && !NovigenConfig.generateCaveFluids) fluid = NovigenCaveField.AIR; // cave water and lava are off for now
             if (fluid == NovigenCaveField.WATER && y > groundY - 14) fluid = NovigenCaveField.AIR; // no ponds spilling out of entrances
             col.set(y, fluid == NovigenCaveField.WATER ? WATER : fluid == NovigenCaveField.LAVA ? LAVA : CAVE_AIR);
             carved++;

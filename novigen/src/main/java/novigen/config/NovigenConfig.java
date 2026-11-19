@@ -37,6 +37,8 @@ public final class NovigenConfig {
     public static boolean generateUndergroundLakes = true;
     /** Rivers that run into mountains and continue as vaulted tunnels. Off for now (they started inside small hills); code kept in NovigenColumns.carveMountainRiver. */
     public static boolean generateMountainRiverTunnels = false;
+    /** Water and lava pockets inside caves (flooded cave cells, pocket lakes). Off for now: they floated in caves; code kept. */
+    public static boolean generateCaveFluids = false;
     public static boolean generateUndergroundLavaLakes = true;
     public static boolean generateVillages = true;
     public static boolean enableBiomesOPlentyIntegration = true;
@@ -90,6 +92,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_RIVER_TUNNELS;
+    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FLUIDS;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
     private static final ForgeConfigSpec.BooleanValue CFG_MINESHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
@@ -152,6 +155,7 @@ public final class NovigenConfig {
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
         CFG_RIVER_TUNNELS = b.comment("Let rivers run underground through mountains as tunnels (disabled for now: rivers stay on the surface).").define("generateMountainRiverTunnels", false);
+        CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
         CFG_EMERALDS = b.comment("Generate Emeralds in mountain biomes.").define("generateEmeralds", true);
         CFG_MINESHAFTS = b.comment("Generate Mineshafts.").define("generateMineshafts", true);
         CFG_WATER_LAKES = b.comment("Generate Underground Water Lakes.").define("generateUndergroundLakes", true);
@@ -283,6 +287,10 @@ public final class NovigenConfig {
                 "Lets rivers continue underground through mountains. Off by default: rivers stay on the surface.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateMountainRiverTunnels, v -> generateMountainRiverTunnels = v);
+        addBool("generateCaveFluids", "Cave Fluid Pockets",
+                "Allows water and lava pockets inside caves. Off by default.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateCaveFluids, v -> generateCaveFluids = v);
         addBool("generateUndergroundLakes", "Generate Underground Lakes",
                 "Enables underground water lake pockets.",
                 NovigenCategory.SETTINGS, true, false,
@@ -484,6 +492,7 @@ public final class NovigenConfig {
         enableFlightSpeedCommand = CFG_SPEED_CMD.get();
         generateCaves = CFG_CAVES.get();
         generateMountainRiverTunnels = CFG_RIVER_TUNNELS.get();
+        generateCaveFluids = CFG_CAVE_FLUIDS.get();
         generateEmeralds = CFG_EMERALDS.get();
         generateMineshafts = CFG_MINESHAFTS.get();
         generateUndergroundLakes = CFG_WATER_LAKES.get();
@@ -536,6 +545,7 @@ public final class NovigenConfig {
         CFG_SPEED_CMD.set(enableFlightSpeedCommand);
         CFG_CAVES.set(generateCaves);
         CFG_RIVER_TUNNELS.set(generateMountainRiverTunnels);
+        CFG_CAVE_FLUIDS.set(generateCaveFluids);
         CFG_EMERALDS.set(generateEmeralds);
         CFG_MINESHAFTS.set(generateMineshafts);
         CFG_WATER_LAKES.set(generateUndergroundLakes);
