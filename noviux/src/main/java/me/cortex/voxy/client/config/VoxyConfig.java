@@ -149,7 +149,10 @@ public class VoxyConfig {
                             conf.subDivisionSize = (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, conf.qualityPercent)) / 100.0));
                             Logger.info("voxy config migrated: sub division size " + conf.subDivisionSize + " from quality " + conf.qualityPercent + "%");
                         }
-                        conf.farGeneration = false; conf.configVersion = 6;
+                        if (conf.configVersion < 7) {//7: far detail must match upstream Voxy (distance coarsening made far LODs blobby), speed comes from GPU work not from lower detail
+                            conf.distanceCoarsening = 0.0f;
+                        }
+                        conf.farGeneration = false; conf.configVersion = 7;
                         conf.save();
                         return conf;
                     } else {
@@ -165,7 +168,7 @@ public class VoxyConfig {
                 Logger.info("Config file doesnt exist, creating new");
             }
             var config = new VoxyConfig();
-            config.configVersion = 6;
+            config.configVersion = 7;
             config.save();
             return config;
         } else {
