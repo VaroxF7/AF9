@@ -252,6 +252,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** Rivers that run into a mountain range go underground (the rules are in {@link NovigenColumns#carveMountainRiver}). */
     void carveMountainRivers(ChunkAccess chunk) {
+        if (!NovigenConfig.generateMountainRiverTunnels) return; // disabled for now: rivers stay on the surface
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
@@ -479,7 +480,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
 
         // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
-        if (NovigenConfig.generateUndergroundLakes && rand.nextInt(12) == 0) {
+        if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {
             int lx = minX + 4 + rand.nextInt(8);
             int lz = minZ + 4 + rand.nextInt(8);
             int ly = 12 + rand.nextInt(36);
@@ -487,7 +488,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
 
         // Underground lava lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLavaLakes)
-        if (NovigenConfig.generateUndergroundLavaLakes && rand.nextInt(18) == 0) {
+        if (NovigenConfig.generateUndergroundLavaLakes && NovigenConfig.generateCaveFluids && rand.nextInt(18) == 0) {
             int lx = minX + 4 + rand.nextInt(8);
             int lz = minZ + 4 + rand.nextInt(8);
             int ly = -48 + rand.nextInt(44);
