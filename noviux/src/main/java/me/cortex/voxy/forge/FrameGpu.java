@@ -14,6 +14,9 @@ import java.util.LinkedHashMap;
 public final class FrameGpu {
     private FrameGpu() {}
 
+    /** GPU timestamp queries are debug facilities (see GpuProfile.ENABLED): off in normal play */
+    public static final boolean ENABLED = GpuProfile.ENABLED;
+
     private static final int RING = 8, MAX = 40;
 
     private static final class Frame {
@@ -34,6 +37,7 @@ public final class FrameGpu {
     }
 
     public static void begin() {
+        if (!ENABLED) return;
         try {
             collect();
             cur = (cur + 1) % RING;
