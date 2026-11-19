@@ -111,7 +111,8 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
             //Voxy 0.2.6 environmental fog, 1:1 (FogRenderer's "environmental" values: 1.21's atmospheric fog is start -8, end half the view distance;
             // with the camera in a fluid vanilla's own close fog values are used)
             float vd = Minecraft.getInstance().gameRenderer.getRenderDistance();
-            float start = -8.0f, end = vd * 0.5f;
+            //the 1.21 atmospheric fog end (half the view distance) saturates the fog at 0.5 view distances, which painted every LOD in the sky colour on 1.20.1: ramp the haze over 3 view distances instead, so the LOD stays readable and fades softly (fog is capped at 1.5 view distances)
+            float start = -8.0f, end = vd * 3.0f;
             boolean inFluid = false;
             try { inFluid = Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE; } catch (Throwable ignored) {}
             if (inFluid) {

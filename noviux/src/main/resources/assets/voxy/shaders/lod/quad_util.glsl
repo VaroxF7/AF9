@@ -152,23 +152,14 @@ void setupQuad(out QuadData quad, const in Quad rawQuad, uvec2 sPos, bool genera
 
     uint face = extractFace(rawQuad);
     uint modelId = extractStateId(rawQuad);
-    #ifdef LAB_VS2
-    BlockModel model;
-    uint faceData = 0x01230123u + modelId;
-    #else
     BlockModel model = modelData[modelId];
     uint faceData = model.faceData[face];
-    #endif
     ivec2 quadSize = extractSize(rawQuad);
 
-    #ifdef LAB_VS1
-    quad.attributeData = uvec4(modelId, face, 0u, 0u);
-    #else
     if (generateAttributes) {
         quad.attributeData.x = makeQuadFlags(faceData, modelId, quadSize, model, face);
         quad.attributeData.yzw = makeRemainingAttributes(model, rawQuad, lodLevel, face);
     }
-    #endif
 
     vec4 faceSize = getFaceSize(faceData);
 

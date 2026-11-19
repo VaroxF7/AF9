@@ -37,9 +37,6 @@ layout(binding = TRANSLUCENT_DISTANCE_BUFFER_BINDING, std430) restrict buffer Tr
     uint[] translucentCommandData;
 };
 
-//local port: see the vanilla cull in main()
-layout(location = 20) uniform float vanillaCullRadius;
-
 //Note: if i want reverse indexing i need to use the index buffer offset to offset
 void writeCmd(uint idx, uint instance, uint offset, uint quadCount) {
     DrawCommand cmd;
@@ -70,17 +67,6 @@ void main() {
     bool renderTemporally = (dat&0x80000000u)==0;// means, if it was not visible last frame
 
 
-
-    //local port: LOD sections that lie completely inside the area vanilla terrain is drawn in (xz radius in blocks around the camera, <=0 = off)
-    // are hidden pixel by pixel anyway, skip their draw commands (see MDICSectionRenderer, vanilla cull)
-    if (shouldRender && vanillaCullRadius > 0.0) {
-        vec2 lo = cornerPos.xz;
-        vec2 hi = cornerPos.xz + vec2(float(32u<<detail));
-        vec2 far = max(abs(lo), abs(hi));
-        if (dot(far, far) <= vanillaCullRadius*vanillaCullRadius) {
-            shouldRender = false;
-        }
-    }
 
     if (shouldRender) {
 

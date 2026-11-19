@@ -45,6 +45,13 @@ public final class IrisTerrainPass {
         return pipeline instanceof IGetIrisVoxyPipelineData data && data.voxy$getPipelineData() != null;
     }
 
+    private static boolean fbFallbackLogged;
+    private static int fbStageLogs;
+    private static void fbStage(String stage) {
+        int fb = org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (fbStageLogs < 12) { fbStageLogs++; Logger.warn("voxy: fb stage " + stage + " drawFb=" + fb); }
+    }
+
     /** HEAD of IrisRenderingPipeline.beginLevelRendering */
     public static void onBeginLevelRendering() {
         frameViewport = null;
@@ -106,6 +113,7 @@ public final class IrisTerrainPass {
         try {
             guard = GlStateGuard.capture();
             var vrs = ClientHooks.ensureRenderer(pack);
+            fbStage("ensureRenderer");
             if (vrs == null) return;
             var camera = mc.gameRenderer.getMainCamera();
             if (camera.getFluidInCamera() != FogType.NONE || ClientHooks.NO_LOD) {
@@ -115,6 +123,7 @@ public final class IrisTerrainPass {
             }
             var cam = patch ? frameCam : camera.getPosition();
             ClientHooks.fillMasks(vrs, cam, mc);
+            fbStage("fillMasks");
             Viewport<?> viewport;
             if (patch) {
                 viewport = frameViewport;
@@ -122,7 +131,18 @@ public final class IrisTerrainPass {
                 var target = mc.getMainRenderTarget();
                 viewport = vrs.setupViewport(new Matrix4f(matrices.projection()), new Matrix4f(matrices.modelView()), ClientHooks.currentFog(pack), target.width, target.height, cam.x, cam.y, cam.z);
             }
+            fbStage("setupViewport");
             if (viewport == null) return;
+            if (org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING) == 0) {
+                //the terrain pass ran with the default framebuffer bound (no pack): the LOD belongs into the main render target the terrain is in
+                var main = mc.getMainRenderTarget();
+                if (!fbFallbackLogged) {
+                    Logger.warn("voxy: fb diag read=" + org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER_BINDING) + " mainFb=" + main.frameBufferId + " size=" + main.width + "x" + main.height + " viewport=" + java.util.Arrays.toString(new int[]{org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL11C.GL_VIEWPORT)}) + " guardDraw=" + (guard == null ? -1 : guard.drawFramebuffer()));
+                    fbFallbackLogged = true;
+                    Logger.warn("voxy: terrain pass has the default framebuffer bound (pack=" + pack + "), drawing the LOD into the main render target " + main.frameBufferId);
+                }
+                org.lwjgl.opengl.GL30C.glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER, main.frameBufferId);
+            }
             vrs.renderOpaque(viewport);
             ClientHooks.afterDraw(vrs, cam, mc);
         } catch (Throwable t) {

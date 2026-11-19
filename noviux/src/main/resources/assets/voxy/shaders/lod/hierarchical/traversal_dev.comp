@@ -110,7 +110,7 @@ void traverse(in UnpackedNode node) {
         //It is visible, TODO: maybe do a more detailed hiz test? (or make it so that )
 
         //Only decend if not a root node
-        if (node.lodLevel!=0 && shouldDecend(distanceScale(node))) {
+        if (node.lodLevel!=0 && shouldDecend()) {
             if (hasChildren(node)) {
                 //printf("A");
                 enqueueChildren(node);
