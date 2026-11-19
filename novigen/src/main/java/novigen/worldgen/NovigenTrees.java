@@ -113,7 +113,7 @@ public final class NovigenTrees {
 
             pos.set(tx, ty - 1, tz);
             BlockState ground = level.getBlockState(pos);
-            if (!isTreeGround(ground) || !isSupported(level, tx, ty, tz, 2, pos)) {
+            if (!isTreeGround(ground) || !isSupported(level, tx, ty, tz, 2, pos) || hasBoulderRockNear(level, tx, ty, tz, pos)) {
                 continue;
             }
 
@@ -156,7 +156,8 @@ public final class NovigenTrees {
                     BlockState ground = level.getBlockState(pos);
                     if ((ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)
                             || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.MOSS_BLOCK))
-                            && localSlope(level, rx, rz, ry) <= 1 && isSupported(level, rx, ry, rz, 3, pos)) {
+                            && localSlope(level, rx, rz, ry) <= 1 && isSupported(level, rx, ry, rz, 3, pos)
+                            && !hasTreeNear(level, rx, ry, rz, pos)) {
                         placeRockyOutcrop(level, chunkPos, rx, ry, rz, rand, pos);
                     }
                 }
@@ -373,6 +374,34 @@ public final class NovigenTrees {
             }
         }
         return true;
+    }
+
+    /** True when a log or leaf block sits within 4 blocks of the spot (a tree is already growing there). Boulders and outcrops use this to stay clear of trees. */
+    static boolean hasTreeNear(WorldGenLevel level, int x, int y, int z, BlockPos.MutableBlockPos pos) {
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                for (int dy = -1; dy <= 6; dy++) {
+                    pos.set(x + dx, y + dy, z + dz);
+                    BlockState s = level.getBlockState(pos);
+                    if (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** True when boulder rock (cobblestone, mossy cobblestone, andesite, stone) is at ground level within 2 blocks: trees never stand on or against boulders. */
+    static boolean hasBoulderRockNear(WorldGenLevel level, int x, int y, int z, BlockPos.MutableBlockPos pos) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    pos.set(x + dx, y + dy, z + dz);
+                    BlockState s = level.getBlockState(pos);
+                    if (s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.ANDESITE) || s.is(Blocks.STONE)) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isTreeGround(BlockState state) {
