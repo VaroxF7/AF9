@@ -5,7 +5,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import me.cortex.voxy.client.core.NormalRenderPipeline;
-import me.cortex.voxy.client.core.SSAO;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.util.cpu.CpuLayout;
 import me.cortex.voxy.commonImpl.VoxyCommon;
@@ -32,7 +31,12 @@ public class VoxyConfig {
     public boolean ingestEnabled = true;
     public float sectionRenderDistance = 16;
     public int serviceThreads = (int) Math.max(CpuLayout.getCoreCount()/1.5, 1);
-    public float subDivisionSize = 64;//legacy value of the original config, no longer used by this port
+    /** Voxy's own setting, 1:1: a node is split while it covers more than subDivisionSize^2 screen pixels (smaller = finer, Voxy default 64, UI range 28..256) */
+    public float subDivisionSize = 64;
+    /** Voxy 0.2.6: keep vanilla's own render distance fog (off: vanilla terrain fog is pushed out so it does not hide the LODs) */
+    public boolean renderVanillaFog = false;
+    /** Voxy 0.2.6 "environmental fog": the LODs get vanilla's atmospheric fog (start -8, end half the view distance, fog colour) */
+    public boolean useEnvironmentalFog = false;
     /** LOD quality 0-100 chosen by the user. With dynamic quality on this is the best quality allowed, it is only lowered when the frame rate is low */
     public int qualityPercent = 63;
     /** 2 = quality percent is a log scale of the Voxy subDivisionSize (100% = 28, 63% = 64 = the Voxy default, 0% = 256) */
@@ -43,7 +47,16 @@ public class VoxyConfig {
     public float distanceCoarsening = 0.0f;
 
     public float baseSubDivisionSize() {
-        return (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, qualityPercent)) / 100.0));
+        return Math.max(1f, this.subDivisionSize);
+    }
+
+    /** Voxy's slider (0..100, log scale between 28 and 256), shown as the rounded sub division size */
+    private static final double SUBDIV_CONST = Math.log(256.0 / 28.0) / Math.log(2.0);
+    public static float sliderToSubDiv(int in) {
+        return (float) (28.0 * Math.pow(2.0, SUBDIV_CONST * (in / 100.0)));
+    }
+    public static int subDivToSlider(float in) {
+        return Math.max(0, Math.min(100, (int) (Math.log(in / 28.0) / Math.log(2.0) / SUBDIV_CONST * 100.0)));
     }
     /** Voxy has an fps based auto balance for subDivisionSize (disabled in the shipped Fabric build); enabled by default in this port */
     /** 0 off, 1 plain fade */
@@ -100,36 +113,7 @@ public class VoxyConfig {
     /** LOD water tuning to match vanilla water at the border (1.0 = unchanged) */
     public float lodWaterBrightness = 1.0f;
     public float lodWaterOpacity = 1.0f;
-    public String fogMode;
     public boolean dontUseSodiumBuilderThreads = false;
-    public String ssaoMode;
-
-    public SSAO.SSAOMode getSSAOMode() {
-        var DEFAULT = SSAO.SSAOMode.AUTO;
-        if (this.ssaoMode == null) return DEFAULT;
-        try {
-            return SSAO.SSAOMode.valueOf(this.ssaoMode.toUpperCase(Locale.ROOT));
-        } catch (Exception e) { return DEFAULT; }
-    }
-
-    public void setSSAOMode(SSAO.SSAOMode mode) {
-        this.ssaoMode = mode.name().toLowerCase(Locale.ROOT);
-    }
-
-
-    public NormalRenderPipeline.FogMode getFogMode() {
-        var DEFAULT = NormalRenderPipeline.FogMode.FOG_AND_FADE;
-        if (this.fogMode == null) return DEFAULT;
-        try {
-            return NormalRenderPipeline.FogMode.valueOf(this.fogMode.toUpperCase(Locale.ROOT));
-        } catch (Exception e) { return DEFAULT;}
-    }
-
-    public void setFogMode(NormalRenderPipeline.FogMode mode) {
-        this.fogMode = mode.name().toLowerCase(Locale.ROOT);
-    }
-
-
     private static VoxyConfig loadOrCreate() {
         if (VoxyCommon.isAvailable()) {
             var path = getConfigPath();
@@ -143,7 +127,6 @@ public class VoxyConfig {
                             conf.shaderLodGbuffer = true;
                         }
                         if (conf.configVersion < 4) {//4: cheaper defaults (AUTO ssao = basic, distance coarsening on, quality 63)
-                            conf.ssaoMode = null;
                             conf.distanceCoarsening = 1.0f;
                             conf.qualityPercent = Math.min(conf.qualityPercent, 63);
                             Logger.info("voxy config migrated: SSAO auto, distance coarsening on, LOD quality capped at 63");
@@ -162,10 +145,14 @@ public class VoxyConfig {
                         if (conf.configVersion < 5) {//5: far chunk generation is now the optional pregenerator (Noviux page), off by default
                             conf.farGeneration = false;
                         }
-                        if (conf.configVersion < 6) {//6: far detail must match upstream Voxy (distance coarsening made far LODs blobby), speed comes from GPU work not from lower detail
+                        if (conf.configVersion < 6) {//6: Voxy's own "pixels^2 of subdivision size" replaces the quality percent (100% = 28 ... 0% = 256, same curve)
+                            conf.subDivisionSize = (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, conf.qualityPercent)) / 100.0));
+                            Logger.info("voxy config migrated: sub division size " + conf.subDivisionSize + " from quality " + conf.qualityPercent + "%");
+                        }
+                        if (conf.configVersion < 7) {//7: far detail must match upstream Voxy (distance coarsening made far LODs blobby), speed comes from GPU work not from lower detail
                             conf.distanceCoarsening = 0.0f;
                         }
-                        conf.farGeneration = false; conf.configVersion = 6;
+                        conf.farGeneration = false; conf.configVersion = 7;
                         conf.save();
                         return conf;
                     } else {
@@ -181,7 +168,7 @@ public class VoxyConfig {
                 Logger.info("Config file doesnt exist, creating new");
             }
             var config = new VoxyConfig();
-            config.configVersion = 6;
+            config.configVersion = 7;
             config.save();
             return config;
         } else {

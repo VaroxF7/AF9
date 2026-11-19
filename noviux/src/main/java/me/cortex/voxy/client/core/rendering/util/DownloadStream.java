@@ -169,10 +169,8 @@ public class DownloadStream {
         this.tick();
         var fence = new GlFence();
         glFinish();
-        while (!fence.signaled()) {
-            glFinish();
+        while (!fence.signaled())
             Thread.onSpinWait();
-        }
         fence.free();
         this.tick();
         if (!this.frames.isEmpty()) {

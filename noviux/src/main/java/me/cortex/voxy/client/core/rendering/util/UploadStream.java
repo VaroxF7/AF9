@@ -1,7 +1,6 @@
 package me.cortex.voxy.client.core.rendering.util;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
-import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.gl.GlFence;
 import me.cortex.voxy.client.core.gl.GlPersistentMappedBuffer;
@@ -18,13 +17,10 @@ import static org.lwjgl.opengl.ARBMapBufferRange.*;
 import static org.lwjgl.opengl.GL11.glFinish;
 import static org.lwjgl.opengl.GL42.glMemoryBarrier;
 import static org.lwjgl.opengl.GL42C.GL_BUFFER_UPDATE_BARRIER_BIT;
-import static org.lwjgl.opengl.GL44.GL_CLIENT_STORAGE_BIT;
 import static org.lwjgl.opengl.GL44.GL_MAP_COHERENT_BIT;
 import static org.lwjgl.opengl.GL45C.glFlushMappedNamedBufferRange;
 
 public class UploadStream {
-    public static final int BASE_ALLOCATION_ALIGNEMENT = Math.max(Capabilities.INSTANCE.ssboBindingAlignment, 16);
-
     private final AllocationArena allocationArena = new AllocationArena();
     private final GlPersistentMappedBuffer uploadBuffer;
 
@@ -35,7 +31,7 @@ public class UploadStream {
     private static final boolean USE_COHERENT = false;
 
     public UploadStream(long size) {
-        this.uploadBuffer = new GlPersistentMappedBuffer(size,GL_CLIENT_STORAGE_BIT|GL_MAP_WRITE_BIT|GL_MAP_UNSYNCHRONIZED_BIT|(USE_COHERENT?GL_MAP_COHERENT_BIT:GL_MAP_FLUSH_EXPLICIT_BIT)).name("UploadStream");
+        this.uploadBuffer = new GlPersistentMappedBuffer(size,GL_MAP_WRITE_BIT|GL_MAP_UNSYNCHRONIZED_BIT|(USE_COHERENT?GL_MAP_COHERENT_BIT:GL_MAP_FLUSH_EXPLICIT_BIT)).name("UploadStream");
         this.allocationArena.setLimit(size);
     }
 
@@ -66,14 +62,12 @@ public class UploadStream {
             throw new IllegalStateException("Negative size");
         }
 
-        //Force natural size alignment, this should ensure that _all_ allocations are aligned to this size, note, this only effects the allocation block
-        // not how much data is moved or copied
-        size = alignUp(size, BASE_ALLOCATION_ALIGNEMENT);
-        //size = (size+15)&~15;//Alignment to 16 bytes
-
         if (size > this.uploadBuffer.size()) {
             throw new IllegalArgumentException();
         }
+        //Force natural size alignment, this should ensure that _all_ allocations are aligned to this size, note, this only effects the allocation block
+        // not how much data is moved or copied
+        size = (size+15)&~15;//Alignment to 16 bytes
 
         long addr;
         if (this.caddr == -1 || !this.allocationArena.expand(this.caddr, (int) size)) {
@@ -175,13 +169,4 @@ public class UploadStream {
     // MUST ONLY BE USED ON THE RENDER THREAD
     public static final UploadStream INSTANCE = new UploadStream(1<<26);//64 mb upload buffer
 
-    public static long alignUp(long val, long alignment) {
-        return ((val+alignment-1)/alignment)*alignment;
-    }
-    public static int alignUp(int val, int alignment) {
-        return ((val+alignment-1)/alignment)*alignment;
-    }
-    public static int alignUpAlloc(int val) {
-        return ((val+BASE_ALLOCATION_ALIGNEMENT-1)/BASE_ALLOCATION_ALIGNEMENT)*BASE_ALLOCATION_ALIGNEMENT;
-    }
 }

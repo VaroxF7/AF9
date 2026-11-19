@@ -8,7 +8,7 @@ layout(local_size_x=LOCAL_SIZE) in;//, local_size_y=1
 #import <voxy:lod/frustum.glsl>
 
 layout(binding = SCENE_UNIFORM_BINDING, std140) uniform SceneUniform {
-    mat4 MVP;
+    mat4 VP;
     ivec3 camSecPos;
     uint packedHizSize;
     vec3 camSubSecPos;
@@ -17,8 +17,6 @@ layout(binding = SCENE_UNIFORM_BINDING, std140) uniform SceneUniform {
     uint renderQueueMaxSize;
     uint frameId;
     uint requestQueueSize;
-    float renderDistance;
-    float distanceCoarsening;
 };
 
 #import <voxy:lod/hierarchical/queue.glsl>
@@ -97,33 +95,6 @@ void enqueueSelfForRender(in UnpackedNode node) {
 }
 
 
-vec3 closestPointToCamera(in UnpackedNode node) {
-    vec3 nPos = vec3(((node.pos<<node.lodLevel)-camSecPos)<<5)-camSubSecPos;
-    float scale = 1<<(node.lodLevel+5);
-    return mix(mix(vec3(0), nPos, greaterThan(nPos, vec3(0))), nPos+scale, lessThan(nPos+scale, vec3(0)));
-}
-
-vec3 furthestPointToCamera(in UnpackedNode node) {
-    vec3 nPos = vec3(((node.pos<<node.lodLevel)-camSecPos)<<5)-camSubSecPos;
-    float scale = 1<<(node.lodLevel+5);
-    return mix(nPos+scale, mix(nPos, vec3(0), greaterThan(nPos, vec3(0))), lessThan(nPos+scale, vec3(0)));
-}
-
-bool isWithinRenderDistance(in UnpackedNode node) {
-    if (renderDistance<0.0f) return true;
-    vec3 close = closestPointToCamera(node);
-    float xzDist = close.x*close.x+close.z*close.z;
-    return xzDist <= renderDistance;
-}
-
-
-//Noviux: the further a node is, the larger (in screen space) a node may stay before it is split. 1 at the camera
-float distanceScale(in UnpackedNode node) {
-    float d = length(closestPointToCamera(node));
-    float m = 1.0f + distanceCoarsening*(d*(1.0f/1024.0f));
-    return m*m;
-}
-
 void traverse(in UnpackedNode node) {
     #ifdef HAS_STATISTICS
     atomicAdd(traversalCounts[node.lodLevel], 1);
@@ -139,7 +110,7 @@ void traverse(in UnpackedNode node) {
         //It is visible, TODO: maybe do a more detailed hiz test? (or make it so that )
 
         //Only decend if not a root node
-        if (node.lodLevel!=0 && shouldDecend(distanceScale(node))) {
+        if (node.lodLevel!=0 && shouldDecend()) {
             if (hasChildren(node)) {
                 //printf("A");
                 enqueueChildren(node);
@@ -149,16 +120,7 @@ void traverse(in UnpackedNode node) {
                 //TODO: use self mesh (is error state if it doesnt have one since all leaf nodes should have a mesh)
                 // Basicly guarenteed to have a mesh, if it doesnt it is very very bad and incorect since its a violation of the graph properties
                 // that all leaf nodes must contain a mesh
-
-                bool shouldRenderSelf = renderDistance<0.0f;
-                if (!shouldRenderSelf) {
-                    vec3 far = furthestPointToCamera(node);
-                    shouldRenderSelf = (far.x*far.x+far.z*far.z+(16*16*16))<=renderDistance;//the +16*16 is to add some buffer room
-                }
-
-                if (shouldRenderSelf) {
-                    enqueueSelfForRender(node);
-                }
+                enqueueSelfForRender(node);
             }
         } else {
             if (hasMesh(node)) {
@@ -186,10 +148,7 @@ void main() {
         UnpackedNode node;
         unpackNode(node, nodeId);
 
-        //Check if were inside the render distastance before traversince
-        if (isWithinRenderDistance(node)) {
-            traverse(node);
-        }
+        traverse(node);
 
         /*
         printf("GID:%d, NODE %d, %d, AA, %d, %d, %d, %d", gl_GlobalInvocationID.x, node, queueIdx, nodeQueueMetadata[queueIdx].x, nodeQueueMetadata[queueIdx].y, nodeQueueMetadata[queueIdx].z, nodeQueueMetadata[queueIdx].w);

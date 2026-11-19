@@ -7,7 +7,7 @@ import me.cortex.voxy.client.core.rendering.hierachical.AsyncNodeManager;
 import me.cortex.voxy.client.core.rendering.hierachical.HierarchicalOcclusionTraverser;
 import me.cortex.voxy.client.core.rendering.hierachical.NodeCleaner;
 import me.cortex.voxy.client.core.rendering.post.FullscreenBlit;
-import me.cortex.voxy.client.core.rendering.section.backend.AbstractSectionRenderer;
+import me.cortex.voxy.client.core.rendering.section.AbstractSectionRenderer;
 import me.cortex.voxy.client.core.rendering.util.DepthFramebuffer;
 import me.cortex.voxy.client.core.rendering.util.UploadStream;
 import me.cortex.voxy.client.iris.IrisVoxyRenderPipelineData;
@@ -24,20 +24,15 @@ import static org.lwjgl.opengl.GL31.GL_UNIFORM_BUFFER;
 import static org.lwjgl.opengl.GL45C.*;
 
 public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
-    private static final int UNIFORM_BINDING_POINT = 7;//TODO make ths binding point... not randomly 5
-    private static final int BASE_BUFFER_BINDING_INDEX = 10;//TODO make ths binding point... not randomly 10
-    private static final int BASE_SAMPLER_BINDING_INDEX = 6;//TODO make ths binding point... not randomly 6
-
     private final IrisVoxyRenderPipelineData data;
-    private final FullscreenBlit depthBlit;
-    public final DepthFramebuffer fbTranslucent = new DepthFramebuffer(this.fb.getFormat());
-
-    private final FullscreenBlit shaderDepthHackFixTransformBlit;
+    private final FullscreenBlit depthBlit = new FullscreenBlit("voxy:post/blit_texture_depth_cutout.frag");
+    public final DepthFramebuffer fb = new DepthFramebuffer(GL_DEPTH24_STENCIL8);
+    public final DepthFramebuffer fbTranslucent = new DepthFramebuffer(GL_DEPTH24_STENCIL8);
 
     private final GlBuffer shaderUniforms;
 
-    public IrisVoxyRenderPipeline(RenderProperties properties, IrisVoxyRenderPipelineData data, AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, HierarchicalOcclusionTraverser traversal, BooleanSupplier frexSupplier) {
-        super(properties, nodeManager, nodeCleaner, traversal, frexSupplier, data.shouldDeferTranslucency());
+    public IrisVoxyRenderPipeline(IrisVoxyRenderPipelineData data, AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, HierarchicalOcclusionTraverser traversal, BooleanSupplier frexSupplier) {
+        super(nodeManager, nodeCleaner, traversal, frexSupplier);
         this.data = data;
         if (this.data.thePipeline != null) {
             throw new IllegalStateException("Pipeline data already bound");
@@ -69,14 +64,6 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
         } else {
             this.shaderUniforms = null;
         }
-
-        if (!this.data.skipShaderDepthHackFix) {
-            this.shaderDepthHackFixTransformBlit = new FullscreenBlit(properties, "voxy:post/fullscreen2.vert", "voxy:post/noop.frag");
-        } else {
-            this.shaderDepthHackFixTransformBlit = null;
-        }
-
-        this.depthBlit = new FullscreenBlit(properties, "voxy:post/blit_texture_depth_cutout.frag");
     }
 
     @Override
@@ -92,26 +79,14 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
         this.data.thePipeline = null;
 
         this.depthBlit.delete();
+        this.fb.free();
         this.fbTranslucent.free();
-
-        if (this.shaderDepthHackFixTransformBlit != null) {
-            this.shaderDepthHackFixTransformBlit.delete();
-        }
 
         if (this.shaderUniforms != null) {
             this.shaderUniforms.free();
         }
 
         super.free0();
-    }
-
-    /**
-     * Called on frames where the LOD is not drawn (switched off, camera underwater ...): the shader pack still samples vxDepthTexOpaque/vxDepthTexTrans, a stale
-     * depth from the last drawn frame would make it treat those pixels as LOD terrain (shading and TAA history of a picture that no longer exists).
-     */
-    public void clearForSkippedFrame() {
-        glClearNamedFramebufferfi(this.fb.framebuffer.id, GL_DEPTH_STENCIL, 0, this.properties.clearDepth(), 0);
-        glClearNamedFramebufferfi(this.fbTranslucent.framebuffer.id, GL_DEPTH_STENCIL, 0, this.properties.clearDepth(), 0);
     }
 
     @Override
@@ -126,7 +101,8 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
     }
 
     @Override
-    protected int setup(Viewport<?> viewport, int sourceDepthTexture, int srcWidth, int srcHeight) {
+    protected int setup(Viewport<?> viewport, int sourceFramebuffer, int srcWidth, int srcHeight) {
+
         this.fb.resize(viewport.width, viewport.height);
         this.fbTranslucent.resize(viewport.width, viewport.height);
 
@@ -137,30 +113,16 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
             glClear(GL_COLOR_BUFFER_BIT);
         }
 
-        if (!this.data.useViewportDims) {
+        if (this.data.useViewportDims) {
             srcWidth = viewport.width;
             srcHeight = viewport.height;
         }
-        this.initDepthStencil(viewport, sourceDepthTexture, this.fb.framebuffer.id, srcWidth, srcHeight, viewport.width, viewport.height);
+        this.initDepthStencil(sourceFramebuffer, this.fb.framebuffer.id, srcWidth, srcHeight, viewport.width, viewport.height);
         return this.fb.getDepthTex().id;
     }
 
     @Override
-    protected void postOpaquePreTranslucent(Viewport<?> viewport, int sourceDepthTexture) {
-        if (this.shaderDepthHackFixTransformBlit != null) {
-            this.fb.bind();
-            glEnable(GL_DEPTH_TEST);
-            glColorMask(false, false, false, false);
-            glDepthFunc(GL_ALWAYS);
-            glStencilFunc(GL_EQUAL, 0, 0xFF);//set the depth to 1 where the mask is 0
-            this.shaderDepthHackFixTransformBlit.blit();
-            glStencilFunc(GL_EQUAL, 1, 0xFF);//revert the mask test
-            glDepthFunc(this.properties.closerEqualDepthCompare());
-            glColorMask(true, true, true, true);
-        }
-
-        glTextureBarrier();
-
+    protected void postOpaquePreTranslucent(Viewport<?> viewport) {
         int msk = GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT;
         if (true) {//TODO: make shader specified
             if (false) {//TODO: only do this if shader specifies
@@ -175,25 +137,16 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
     }
 
     @Override
-    protected void finish(Viewport<?> viewport, int sourceDepthTexture, int outputFramebuffer, int srcWidth, int srcHeight) {
-        if (this.data.renderToVanillaDepth) {
-            //We can only depthblit out if destination size is the same, if they arnt, force them tobe
-            boolean mustFiddledViewport = srcWidth != viewport.width  || srcHeight != viewport.height;
-            if (this.data.useViewportDims||!mustFiddledViewport) {
-                glColorMask(false, false, false, false);
-                if (mustFiddledViewport)
-                    glViewport(0, 0, viewport.width, viewport.height);
-                AbstractRenderPipeline.transformBlitDepth(this.depthBlit,
-                        this.fbTranslucent.getDepthTex().id, outputFramebuffer,
-                        viewport, new Matrix4f(viewport.vanillaProjection).mul(viewport.modelView));
-                if (mustFiddledViewport)
-                    glViewport(0, 0, srcWidth, srcHeight);
-                glColorMask(true, true, true, true);
-            }
+    protected void finish(Viewport<?> viewport, int sourceFrameBuffer, int srcWidth, int srcHeight) {
+        if (this.data.renderToVanillaDepth && srcWidth == viewport.width  && srcHeight == viewport.height) {//We can only depthblit out if destination size is the same
+            glColorMask(false, false, false, false);
+            AbstractRenderPipeline.transformBlitDepth(this.depthBlit,
+                    this.fbTranslucent.getDepthTex().id, sourceFrameBuffer,
+                    viewport, new Matrix4f(viewport.vanillaProjection).mul(viewport.modelView));
+            glColorMask(true, true, true, true);
         } else {
             // normally disabled by AbstractRenderPipeline but since we are skipping it we do it here
             glDisable(GL_STENCIL_TEST);
-            glDisable(GL_DEPTH_TEST);
         }
     }
 
@@ -213,13 +166,12 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
     private void doBindings() {
         this.bindUniforms();
         if (this.data.getSsboSet() != null) {
-            this.data.getSsboSet().bindingFunction().accept(BASE_BUFFER_BINDING_INDEX);
+            this.data.getSsboSet().bindingFunction().accept(10);
         }
         if (this.data.getImageSet() != null) {
-            this.data.getImageSet().bindingFunction().accept(BASE_SAMPLER_BINDING_INDEX);
+            this.data.getImageSet().bindingFunction().accept(6);
         }
     }
-
     @Override
     public void setupAndBindOpaque(Viewport<?> viewport) {
         this.fb.bind();
@@ -241,6 +193,8 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
         super.addDebug(debug);
     }
 
+    private static final int UNIFORM_BINDING_POINT = 5;//TODO make ths binding point... not randomly 5
+
     private StringBuilder buildGenericShaderHeader(AbstractSectionRenderer<?, ?> renderer, String input) {
         StringBuilder builder = new StringBuilder(input).append("\n\n\n");
 
@@ -251,12 +205,12 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
         }
 
         if (this.data.getSsboSet() != null) {
-            builder.append("#define BUFFER_BINDING_INDEX_BASE "+BASE_BUFFER_BINDING_INDEX+"\n");
+            builder.append("#define BUFFER_BINDING_INDEX_BASE 10\n");//TODO: DONT RANDOMLY MAKE THIS 10
             builder.append(this.data.getSsboSet().layout()).append("\n\n");
         }
 
         if (this.data.getImageSet() != null) {
-            builder.append("#define BASE_SAMPLER_BINDING_INDEX "+BASE_SAMPLER_BINDING_INDEX+"\n");
+            builder.append("#define BASE_SAMPLER_BINDING_INDEX 6\n");//TODO: DONT RANDOMLY MAKE THIS 6
             builder.append(this.data.getImageSet().layout()).append("\n\n");
         }
 
@@ -284,21 +238,12 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
     }
 
     @Override
-    public boolean hasTAA() {
-        return this.data.TAA != null;
-    }
-
-    @Override
     public String taaFunction(String functionName) {
         return this.taaFunction(UNIFORM_BINDING_POINT, functionName);
     }
 
     @Override
     public String taaFunction(int uboBindingPoint, String functionName) {
-        if (this.data.TAA == null) {
-            return null;
-        }
-
         var builder = new StringBuilder();
 
         if (this.data.getUniforms() != null) {
@@ -316,10 +261,5 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
     @Override
     public float[] getRenderScalingFactor() {
         return this.data.resolutionScale;
-    }
-
-    //TODO: Fixme: GET RID OF, this is bad wiring/data flow/ bad program design
-    public IrisVoxyRenderPipelineData _getData() {
-        return this.data;
     }
 }

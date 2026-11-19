@@ -1,8 +1,7 @@
-package me.cortex.voxy.client.core.rendering.section.backend.mdic;
+package me.cortex.voxy.client.core.rendering.section;
 
 
 import me.cortex.voxy.client.RenderStatistics;
-import me.cortex.voxy.client.VoxyClient;
 import me.cortex.voxy.client.core.AbstractRenderPipeline;
 import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.gl.GlBuffer;
@@ -11,13 +10,11 @@ import me.cortex.voxy.client.core.gl.shader.Shader;
 import me.cortex.voxy.client.core.gl.shader.ShaderLoader;
 import me.cortex.voxy.client.core.gl.shader.ShaderType;
 import me.cortex.voxy.client.core.model.ModelStore;
-import me.cortex.voxy.client.core.rendering.section.backend.AbstractSectionRenderer;
 import me.cortex.voxy.client.core.rendering.section.geometry.BasicSectionGeometryData;
 import me.cortex.voxy.client.core.rendering.util.DownloadStream;
 import me.cortex.voxy.client.core.rendering.util.LightMapHelper;
 import me.cortex.voxy.client.core.rendering.util.SharedIndexBuffer;
 import me.cortex.voxy.client.core.rendering.util.UploadStream;
-import me.cortex.voxy.client.core.util.GPUTiming;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.world.WorldEngine;
 import net.minecraft.client.Minecraft;
@@ -43,13 +40,8 @@ import static org.lwjgl.opengl.NVRepresentativeFragmentTest.GL_REPRESENTATIVE_FR
 
 //Uses MDIC to render the sections
 public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, BasicSectionGeometryData> {
-    public static final Factory<MDICViewport, BasicSectionGeometryData> FACTORY = AbstractSectionRenderer.Factory.create(MDICSectionRenderer.class);
-
-    public static final int OPAQUE_DRAW_COUNT = 400_000;//in draw calls
-    public static final int TRANSLUCENT_DRAW_COUNT = 100_000;//in draw calls
-    public static final int TEMPORAL_DRAW_COUNT = 100_000;//in draw calls
-    private static final int TRANSLUCENT_OFFSET = OPAQUE_DRAW_COUNT;//in draw calls
-    private static final int TEMPORAL_OFFSET = TRANSLUCENT_OFFSET+TRANSLUCENT_DRAW_COUNT;//in draw calls
+    private static final int TRANSLUCENT_OFFSET = 400_000;//in draw calls
+    private static final int TEMPORAL_OFFSET = 500_000;//in draw calls
     private static final int STATISTICS_BUFFER_BINDING = 8;
     private final Shader terrainShader;
     private final Shader translucentTerrainShader;
@@ -70,7 +62,10 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
             .add(ShaderType.COMPUTE, "voxy:lod/gl46/prep.comp")
             .compile();
 
-    private final Shader cullShader;
+    private final Shader cullShader = Shader.make()
+            .add(ShaderType.VERTEX, "voxy:lod/gl46/cull/raster.vert")
+            .add(ShaderType.FRAGMENT, "voxy:lod/gl46/cull/raster.frag")
+            .compile();
 
     private final Shader prefixSumShader = Shader.make()
             //Use subgroup prefix sum if possible otherwise use dodgy... slow prefix sum
@@ -89,14 +84,14 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
     private final GlBuffer uniform = new GlBuffer(1024).zero();//TODO move to viewport?
 
     //TODO: needs to be in the viewport, since it contains the compute indirect call/values
-    private final GlBuffer distanceCountBuffer = new GlBuffer(1024*4+TRANSLUCENT_DRAW_COUNT*4).zero();//TODO move to viewport?
+    private final GlBuffer distanceCountBuffer = new GlBuffer(1024*4+100_000*4).zero();//TODO move to viewport?
 
     //Statistics
     private final GlBuffer statisticsBuffer = new GlBuffer(1024).zero();
 
     private final AbstractRenderPipeline pipeline;
     public MDICSectionRenderer(AbstractRenderPipeline pipeline, ModelStore modelStore, BasicSectionGeometryData geometryData) {
-        super(pipeline.properties, modelStore, geometryData);
+        super(modelStore, geometryData);
         this.pipeline = pipeline;
         //The pipeline can be used to transform the renderer in abstract ways
 
@@ -106,21 +101,12 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
             vertex += "\n"+taa;//inject it at the end
         }
         var builder = Shader.make()
-                .apply(this.properties::apply)
                 .defineIf("TAA_PATCH", taa != null)
                 .defineIf("DEBUG_RENDER", false)
-                .defineIf("NOVIUX_TRIVIAL", LAB_TRIVIAL_FRAG)
-                .defineIf("LAB_VS1", LAB_VS >= 1)
-                .defineIf("LAB_VS2", LAB_VS >= 2)
 
-                //.defineIf("USE_NV_JANK", Capabilities.INSTANCE.isNvidia)//TODO: fix use capability to try compile the jank thing to see if it can be and use that
-
-                //.defineIf("USE_NV_BARRY", Capabilities.INSTANCE.nvBarryCoords)
+                .defineIf("DARKENED_TINTING", Minecraft.getInstance().level.effects().constantAmbientLight())//TODO: FIXME: this is really jank atm
 
                 .addSource(ShaderType.VERTEX, vertex);
-
-        //Apply per face tinting
-        addDirectionalFaceTint(builder, Minecraft.getInstance().level);
 
         String frag = ShaderLoader.parse("voxy:lod/gl46/quads.frag");
 
@@ -131,23 +117,27 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
         this.terrainShader = tryCompilePatchedOrNormal(builder, opaqueFrag, frag);
 
         String translucentFrag = pipeline.patchTranslucentShader(this, frag);
-        translucentFrag = translucentFrag==null?frag:translucentFrag;
-
-        this.translucentTerrainShader = tryCompilePatchedOrNormal(builder.define("TRANSLUCENT"), translucentFrag, frag);
-
-        if (this.pipeline.hasTAA()) {
-            this.cullShader = Shader.make()
-                    .apply(this.properties::apply)
-                    .addSource(ShaderType.VERTEX, ShaderLoader.parse("voxy:lod/gl46/cull/raster.vert")+"\n\n\n\n"+pipeline.taaFunction("getTAA"))
-                    .define("TAA")
-                    .add(ShaderType.FRAGMENT, "voxy:lod/gl46/cull/raster.frag")
-                    .compile();
+        if (translucentFrag != null) {
+            this.translucentTerrainShader = tryCompilePatchedOrNormal(builder, translucentFrag, frag);
         } else {
-            this.cullShader = Shader.make()
-                    .apply(this.properties::apply)
-                    .add(ShaderType.VERTEX, "voxy:lod/gl46/cull/raster.vert")
-                    .add(ShaderType.FRAGMENT, "voxy:lod/gl46/cull/raster.frag")
+            this.translucentTerrainShader = this.terrainShader;
+        }
+    }
+
+    private static Shader tryCompilePatchedOrNormal(Shader.Builder<?> builder, String shader, String original) {
+        boolean patched = shader != original;//This is the correct comparison type (reference)
+        try {
+            return builder.clone()
+                    .defineIf("PATCHED_SHADER", patched)
+                    .addSource(ShaderType.FRAGMENT, shader)
                     .compile();
+        } catch (RuntimeException e) {
+            if (patched) {
+                Logger.error("Failed to compile shader patch, using normal pipeline to prevent errors", e);
+                return tryCompilePatchedOrNormal(builder, original, original);
+            } else {
+                throw e;
+            }
         }
     }
 
@@ -185,21 +175,12 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
         glBindBuffer(GL_PARAMETER_BUFFER_ARB, viewport.drawCountCallBuffer.id);
     }
 
-    //performance lab switches (profiling only, defaults change nothing): -Dnoviux.lab.trivialFrag=true (constant colour fragment shader, isolates vertex/raster cost),
-    // -Dnoviux.lab.cullBack=true (back face culling for opaque LOD)
-    private static final boolean LAB_TRIVIAL_FRAG = "true".equalsIgnoreCase(System.getProperty("noviux.lab.trivialFrag", "false"));
-    private static final int LAB_VS = Integer.getInteger("noviux.lab.vs", 0);//1: no per quad attributes, 2: also no model lookup (vertex stage bisect)
-    private static final boolean LAB_RASTER_DISCARD = "true".equalsIgnoreCase(System.getProperty("noviux.lab.rasterDiscard", "false"));
-    private static final boolean LAB_CULL_BACK = "true".equalsIgnoreCase(System.getProperty("noviux.lab.cullBack", "false"));
-
     private void renderTerrain(MDICViewport viewport, long indirectOffset, long drawCountOffset, int maxDrawCount) {
         //RenderLayer.getCutoutMipped().startDrawing();
 
 
-        if (LAB_CULL_BACK) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
-        glDisable(GL_BLEND);
+        glDisable(GL_CULL_FACE);
         glEnable(GL_DEPTH_TEST);
-        glDepthFunc(this.properties.closerEqualDepthCompare());
         this.terrainShader.bind();
         glBindVertexArray(GlVertexArray.STATIC_VAO);//Needs to be before binding
         this.pipeline.setupAndBindOpaque(viewport);
@@ -207,16 +188,7 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
 
         glMemoryBarrier(GL_COMMAND_BARRIER_BIT|GL_SHADER_STORAGE_BARRIER_BIT);//Barrier everything is needed
         glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
-
-        if (VoxyClient.getOcclusionDebugState()==3) {
-            glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        }
-        if (LAB_RASTER_DISCARD) glEnable(GL_RASTERIZER_DISCARD);
         glMultiDrawElementsIndirectCountARB(GL_TRIANGLES, GL_UNSIGNED_SHORT, indirectOffset, drawCountOffset, maxDrawCount, 0);
-        if (LAB_RASTER_DISCARD) glDisable(GL_RASTERIZER_DISCARD);
-        if (VoxyClient.getOcclusionDebugState()==3) {
-            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        }
 
         glEnable(GL_CULL_FACE);
         glBindVertexArray(0);
@@ -234,69 +206,26 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
 
         this.uploadUniformBuffer(viewport);
 
-        int lab = Integer.getInteger("noviux.lab.maxDraw", 0);//lab: 1 = OPAQUE_DRAW_COUNT slots, 2 = a quarter of the normal slot count
-        int slots = Math.min((int)(this.geometryManager.getSectionCount()*4.4+128), OPAQUE_DRAW_COUNT);
-        if (lab == 1) slots = OPAQUE_DRAW_COUNT; else if (lab == 2) slots = Math.max(1, slots / 4);
-        this.renderTerrain(viewport, 0, 4*3, slots);
+        this.renderTerrain(viewport, 0, 4*3, Math.min((int)(this.geometryManager.getSectionCount()*4.4+128), 400_000));
     }
-
-    /** -Dnoviux.translucentPrepass=false switches the translucent depth pre pass off (A/B performance testing) */
-    private static final boolean PREPASS_ALLOWED = !"false".equalsIgnoreCase(System.getProperty("noviux.translucentPrepass", "true"));
 
     @Override
     public void renderTranslucent(MDICViewport viewport) {
         if (this.geometryManager.getSectionCount() == 0) return;
-        if (me.cortex.voxy.forge.ClientHooks.NO_WATER) return;
 
         glEnable(GL_BLEND);
         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
         glDisable(GL_CULL_FACE);
         glEnable(GL_DEPTH_TEST);
-        glDepthFunc(this.properties.closerEqualDepthCompare());
         this.translucentTerrainShader.bind();
-        {//no LOD water within the vanilla render distance (vanilla draws water there)
-            var inv = new org.joml.Matrix4f(viewport.MVP).invert();
-            float[] m = new float[16];
-            inv.get(m);
-            org.lwjgl.opengl.GL20C.glUniformMatrix4fv(10, false, m);
-            boolean haveCols = me.cortex.voxy.forge.WaterColumns.texture() != 0 && me.cortex.voxy.forge.VisibleSections.active;
-            //>0 enables the exact per chunk column test (vanilla draws water there), otherwise fall back to a plain radius
-            org.lwjgl.opengl.GL20C.glUniform1f(11, haveCols ? 1f : me.cortex.voxy.client.core.VoxyRenderSystem.getVanillaRenderDistance() - 8f);
-            org.lwjgl.opengl.GL20C.glUniform4f(12, me.cortex.voxy.forge.WaterColumns.originX, me.cortex.voxy.forge.WaterColumns.originZ, (float) viewport.cameraX, (float) viewport.cameraZ);
-            org.lwjgl.opengl.GL20C.glUniform1i(13, haveCols ? 1 : 0);
-            org.lwjgl.opengl.GL20C.glUniform2f(14, 1f, 1f);//no user tuning any more: LOD water matches the vanilla water
-            //smooth biome water colour map (texture unit 4, bilinear, world space)
-            org.lwjgl.opengl.GL45C.glBindSampler(me.cortex.voxy.forge.WaterTintMap.TEXTURE_UNIT, 0);
-            org.lwjgl.opengl.GL45C.glBindTextureUnit(me.cortex.voxy.forge.WaterTintMap.TEXTURE_UNIT, me.cortex.voxy.forge.WaterTintMap.upload());
-            if (haveCols) {
-                //unit 5 (quads.frag waterCols): unit 7 collided with the shader pack samplers of patched LOD shaders (bound from unit 6 up)
-                org.lwjgl.opengl.GL45C.glBindSampler(5, 0);
-                org.lwjgl.opengl.GL45C.glBindTextureUnit(5, me.cortex.voxy.forge.WaterColumns.texture());
-            }
-        }
         glBindVertexArray(GlVertexArray.STATIC_VAO);//Needs to be before binding
         this.pipeline.setupAndBindTranslucent(viewport);
         this.bindRenderingBuffers(viewport);
 
         glMemoryBarrier(GL_COMMAND_BARRIER_BIT|GL_SHADER_STORAGE_BARRIER_BIT);//Barrier everything is needed
         glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
-        int translucentCount = Math.min(this.geometryManager.getSectionCount(), TRANSLUCENT_DRAW_COUNT);
-        //local port, no shader pack: depth pre pass, then the colour pass only where the depth equals the nearest translucent surface. Overlapping translucent
-        // geometry (LOD levels and sections meeting, ice over water) used to blend once per layer in draw order: patches and grid lines on frozen oceans.
-        boolean prePass = PREPASS_ALLOWED && !me.cortex.voxy.client.core.util.IrisUtil.irisShaderPackEnabled();
-        if (prePass) {
-            glColorMask(false, false, false, false);
-            glMultiDrawElementsIndirectCountARB(GL_TRIANGLES, GL_UNSIGNED_SHORT, TRANSLUCENT_OFFSET*5*4, 4*4, translucentCount, 0);
-            glColorMask(true, true, true, true);
-            glDepthFunc(GL_EQUAL);
-            glDepthMask(false);
-        }
-        glMultiDrawElementsIndirectCountARB(GL_TRIANGLES, GL_UNSIGNED_SHORT, TRANSLUCENT_OFFSET*5*4, 4*4, translucentCount, 0);
-        if (prePass) {
-            glDepthMask(true);
-            glDepthFunc(this.properties.closerEqualDepthCompare());
-        }
+        glMultiDrawElementsIndirectCountARB(GL_TRIANGLES, GL_UNSIGNED_SHORT, TRANSLUCENT_OFFSET*5*4, 4*4, Math.min(this.geometryManager.getSectionCount(), 100_000), 0);
 
         glEnable(GL_CULL_FACE);
         glBindVertexArray(0);
@@ -326,10 +255,8 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
             glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
         }
 
-        GPUTiming.INSTANCE.marker("OT");
         {//Test occlusion
             this.cullShader.bind();
-            if (this.pipeline.hasTAA()) this.pipeline.bindUniforms();//Used for shader TAA
             if (Capabilities.INSTANCE.repFragTest) {
                 glEnable(GL_REPRESENTATIVE_FRAGMENT_TEST_NV);
             }
@@ -341,7 +268,6 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
             glBindBuffer(GL_DRAW_INDIRECT_BUFFER, viewport.drawCountCallBuffer.id);
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, SharedIndexBuffer.INSTANCE.id());
             glEnable(GL_DEPTH_TEST);
-            glDepthFunc(this.properties.closerEqualDepthCompare());
             glColorMask(false, false, false, false);
             glDepthMask(false);
             glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT|GL_COMMAND_BARRIER_BIT);
@@ -354,12 +280,10 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
             }
         }
 
-        GPUTiming.INSTANCE.marker("CG");
 
         {//Generate the commands
             this.distanceCountBuffer.zeroRange(0, 1024*4);
             this.commandGenShader.bind();
-            org.lwjgl.opengl.GL20C.glUniform1f(20, me.cortex.voxy.forge.VanillaCull.radiusBlocks());
             glBindBufferBase(GL_UNIFORM_BUFFER, 0, this.uniform.id);
             glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, viewport.drawCallBuffer.id);
             glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, viewport.drawCountCallBuffer.id);
@@ -393,7 +317,6 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
             }
         }
 
-        GPUTiming.INSTANCE.marker("TS");
         {//Do translucency sorting
             this.prefixSumShader.bind();
             glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, this.distanceCountBuffer.id);
@@ -421,7 +344,7 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
     public void renderTemporal(MDICViewport viewport) {
         if (this.geometryManager.getSectionCount() == 0) return;
         //Render temporal
-        this.renderTerrain(viewport, TEMPORAL_OFFSET*5*4, 4*5, Math.min(this.geometryManager.getSectionCount(), TEMPORAL_DRAW_COUNT));
+        this.renderTerrain(viewport, TEMPORAL_OFFSET*5*4, 4*5, Math.min(this.geometryManager.getSectionCount(), 100_000));
     }
 
     @Override
@@ -432,14 +355,16 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
 
     @Override
     public MDICViewport createViewport() {
-        return new MDICViewport(this.properties, this.geometryManager.getMaxSectionCount());
+        return new MDICViewport(this.geometryManager.getMaxSectionCount());
     }
 
     @Override
     public void free() {
+        if (this.terrainShader != this.translucentTerrainShader) {
+            this.translucentTerrainShader.free();
+        }
         this.uniform.free();
         this.distanceCountBuffer.free();
-        this.translucentTerrainShader.free();
         this.terrainShader.free();
         this.commandGenShader.free();
         this.cullShader.free();
