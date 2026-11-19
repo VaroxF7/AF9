@@ -227,6 +227,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** Rivers that run into a mountain range go underground (the rules are in {@link NovigenColumns#carveMountainRiver}). */
     void carveMountainRivers(ChunkAccess chunk) {
+        if (!NovigenConfig.generateMountainRiverTunnels) return; // disabled for now: rivers stay on the surface
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
