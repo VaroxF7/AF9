@@ -125,12 +125,37 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                                 chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
                             }
                         }
+                    } else if (surfaceY <= seaLevel + 3) {
+                        fillBankHoles(chunk, lx, lz, surfaceY, seaLevel, pos);
                     }
                 }
             }
         }
         if (carving == GenerationStep.Carving.AIR) {
             carveMountainRivers(chunk);
+        }
+    }
+
+    /**
+     * River, pond and lake banks: a vanilla carver that cuts into the low ground beside the water leaves air at or under the water line (the
+     * carved water is drained again by {@link #drainInlandCaves}, which keeps nothing above a bank), so the bank showed dark sunken cells
+     * and holes where the river should have reached. In a bank column (ground within 3 blocks of the sea level, water within 3 columns)
+     * every air block from the cave floor up to the sea level becomes water again, so the water meets the bank without gaps.
+     */
+    private void fillBankHoles(ChunkAccess chunk, int lx, int lz, int surfaceY, int seaLevel, BlockPos.MutableBlockPos pos) {
+        int wx = chunk.getPos().getMinBlockX() + lx;
+        int wz = chunk.getPos().getMinBlockZ() + lz;
+        int minY = getMinY();
+        int maxY = minY + getGenDepth() - 1;
+        if (NovigenWaterLife.bankRadius(novigenBiomeSource, wx, wz, surfaceY, seaLevel, minY, maxY) == 0) {
+            return;
+        }
+        int top = Math.min(seaLevel, surfaceY);
+        for (int y = Math.max(minY + 5, surfaceY - 16); y <= top; y++) {
+            pos.set(lx, y, lz);
+            if (chunk.getBlockState(pos).isAir()) {
+                chunk.setBlockState(pos, WATER, false);
+            }
         }
     }
 
