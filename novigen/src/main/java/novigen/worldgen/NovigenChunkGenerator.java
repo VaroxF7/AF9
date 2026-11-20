@@ -351,6 +351,22 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     @Override
     public void spawnOriginalMobs(WorldGenRegion level) {
         vanillaDelegate.spawnOriginalMobs(level);
+        // archipelago islands and islets: their biome has no land animals, so give them a first herd by climate
+        ChunkPos center = level.getCenter();
+        novigenBiomeSource.initForSeed(level.getSeed());
+        NovigenIslandWildlife.populateChunk(level, center, novigenBiomeSource, getSeaLevel(),
+                RandomSource.create(level.getSeed() ^ (center.x * 6364136223846793005L + center.z * 1442695040888963407L)));
+    }
+
+    @Override
+    public net.minecraft.util.random.WeightedRandomList<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> getMobsAt(
+            Holder<Biome> biome, StructureManager structureManager, net.minecraft.world.entity.MobCategory category, BlockPos pos) {
+        var base = super.getMobsAt(biome, structureManager, category, pos);
+        if (category == net.minecraft.world.entity.MobCategory.CREATURE && base.isEmpty()) {
+            var island = NovigenIslandWildlife.spawnersAt(novigenBiomeSource, biome, pos);
+            if (island != null) return island;
+        }
+        return base;
     }
 
     @Override
@@ -442,6 +458,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
         NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
+        // Grass, flowers, shrubs and Dynamic Trees bushes on archipelago islands and islets (their biome features leave them bare)
+        NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
@@ -461,6 +480,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenRuins.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, structureManager, level.getSeed());
         }
 
+        // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)
+        if (NovigenConfig.enableVillageSmeltery) {
+            NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager);
+        }
+
         // Half slabs on the steps of cave floors and ceilings (underground only)
         NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 
@@ -475,7 +499,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             if (by > seaLevel + 1 && level.getBlockState(new BlockPos(bx, by - 1, bz)).is(Blocks.GRASS_BLOCK)
                     && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx + 3, bz) - by) <= 1
                     && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz + 3) - by) <= 1
-                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, new BlockPos.MutableBlockPos())) {
+                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, new BlockPos.MutableBlockPos())
+                    && !NovigenTrees.snowTopNear(level, bx, by, bz, 4, seaLevel, new BlockPos.MutableBlockPos())) {
                 placeBoulder(level, new BlockPos(bx, by, bz), rand);
             }
         }
@@ -516,6 +541,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Last pass: no pockets of air inside the sea (carvers, features and structures can leave them)
         floodSeaAir(level, chunkPos, seaLevel);
+
+        // Whatever placed them (Novigen, Dynamic Trees, biome features), trees must stand on soil and not on snowy peaks
+        NovigenTreeGuard.sweep(level, chunkPos, seaLevel);
 
         // Very last: drop leaf clumps that float with no trunk, branch or ground under them (orphaned crowns)
         NovigenLeafSweep.sweep(level, chunkPos);

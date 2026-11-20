@@ -74,6 +74,16 @@ public final class RealChunkLighting {
      * call to {@link #computeForGrid}.
      */
     public static LightVolume computeForGrid(ChunkAccess[] grid3x3, SectionRange range, boolean hasSkyLight) {
+        LightVolume vol = extractGrid(grid3x3, range);
+        vol.compute(hasSkyLight);
+        return vol;
+    }
+
+    /**
+     * Copies opacity/emission of the 3x3 grid into the thread-local volume (the only step that reads chunks, so
+     * the only one that needs the neighbour lock). Follow with {@link LightVolume#compute(boolean)} outside it.
+     */
+    public static LightVolume extractGrid(ChunkAccess[] grid3x3, SectionRange range) {
         LightVolume vol = TL_VOLUME.get();
         vol.reset(range.minSy(), range.maxSy());
 
@@ -96,7 +106,6 @@ public final class RealChunkLighting {
             }
         }
 
-        vol.compute(hasSkyLight);
         return vol;
     }
 

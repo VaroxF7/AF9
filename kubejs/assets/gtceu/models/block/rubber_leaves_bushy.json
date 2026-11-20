@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_leaves",
+  "textures": {
+    "all": "gtceu:block/rubber_leaves",
+    "bushy": "minecraft:block/oak_leaves_bushy"
+  }
+}

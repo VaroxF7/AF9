@@ -1,0 +1,75 @@
+/*
+ * The MIT License (MIT)
+ *
+ * Copyright (c) 2021-2026 ishland
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
+package com.ishland.c2me.opts.dfc.mixin.equality;
+
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+
+import java.util.Objects;
+
+@Mixin(BlendedNoise.class)
+public class MixinInterpolatedNoiseSampler {
+
+    @Shadow @Final private PerlinNoise minLimitNoise;
+
+    @Shadow @Final private PerlinNoise maxLimitNoise;
+
+    @Shadow @Final private PerlinNoise mainNoise;
+
+    @Shadow @Final private double xzMultiplier;
+
+    @Shadow @Final private double yMultiplier;
+
+    @Shadow @Final private double xzFactor;
+
+    @Shadow @Final private double yFactor;
+
+    @Shadow @Final private double smearScaleMultiplier;
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) return true;
+        if (object == null || getClass() != object.getClass()) return false;
+        MixinInterpolatedNoiseSampler that = (MixinInterpolatedNoiseSampler) object;
+        return Double.compare(xzMultiplier, that.xzMultiplier) == 0 && Double.compare(yMultiplier, that.yMultiplier) == 0 && Double.compare(xzFactor, that.xzFactor) == 0 && Double.compare(yFactor, that.yFactor) == 0 && Double.compare(smearScaleMultiplier, that.smearScaleMultiplier) == 0 && Objects.equals(minLimitNoise, that.minLimitNoise) && Objects.equals(maxLimitNoise, that.maxLimitNoise) && Objects.equals(mainNoise, that.mainNoise);
+    }
+
+    @Override
+    public int hashCode() {
+        int result = 1;
+        result = 31 * result + Objects.hashCode(minLimitNoise);
+        result = 31 * result + Objects.hashCode(maxLimitNoise);
+        result = 31 * result + Objects.hashCode(mainNoise);
+        result = 31 * result + Double.hashCode(xzMultiplier);
+        result = 31 * result + Double.hashCode(yMultiplier);
+        result = 31 * result + Double.hashCode(xzFactor);
+        result = 31 * result + Double.hashCode(yFactor);
+        result = 31 * result + Double.hashCode(smearScaleMultiplier);
+        return result;
+    }
+}

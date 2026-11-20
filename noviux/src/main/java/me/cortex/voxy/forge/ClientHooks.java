@@ -321,8 +321,12 @@ public final class ClientHooks {
                 split.append(' ').append(e.getKey()).append('=').append(String.format("%.2f", e.getValue() / (double) LOG_EVERY / 1.0e6));
                 if (!e.getKey().contains("(all)") && e.getValue() > slowestNanos) { slowestNanos = e.getValue(); slowest = e.getKey(); }
             }
-            Logger.info(GpuProfile.summaryAndReset());
-            Logger.info(FrameGpu.summaryAndReset() + " | " + FrameGpu.vram() + " | mc fps " + Minecraft.getInstance().getFps());
+            if (GpuProfile.ENABLED) {
+                Logger.info(GpuProfile.summaryAndReset());
+                Logger.info(FrameGpu.summaryAndReset() + " | " + FrameGpu.vram() + " | mc fps " + Minecraft.getInstance().getFps());
+            } else {
+                Logger.info("voxy GPU timing queries are off (enable with -Dnoviux.debugflags=true) | " + FrameGpu.vram() + " | mc fps " + Minecraft.getInstance().getFps());
+            }
             ModCompat.summaryIfChanged();
             Logger.info(split + " | slowest part: " + slowest + " | visible sections=" + VisibleSections.current().size() + " translucent=" + VisibleSections.currentTranslucent().size() + " firstSeen=" + VisibleSections.firstSeenSize());
             me.cortex.voxy.client.core.AbstractRenderPipeline.STAGE_NANOS.clear();

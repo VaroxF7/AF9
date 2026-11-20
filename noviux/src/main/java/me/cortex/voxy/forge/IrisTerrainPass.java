@@ -111,7 +111,9 @@ public final class IrisTerrainPass {
         GlStateGuard guard = null;
         GpuProfile.begin();
         try {
+            long t0 = GpuProfile.ENABLED ? System.nanoTime() : 0;
             guard = GlStateGuard.capture();
+            if (GpuProfile.ENABLED) me.cortex.voxy.client.core.AbstractRenderPipeline.STAGE_NANOS.merge("cpu.guardCapture", System.nanoTime() - t0, Long::sum);
             var vrs = ClientHooks.ensureRenderer(pack);
             fbStage("ensureRenderer");
             if (vrs == null) return;
@@ -149,7 +151,9 @@ public final class IrisTerrainPass {
             ClientHooks.onRenderFailure(t);
         } finally {
             if (guard != null) {
+                long t1 = GpuProfile.ENABLED ? System.nanoTime() : 0;
                 try { guard.restore(); } catch (Throwable t) { Logger.error("GL state restore failed", t); }
+                if (GpuProfile.ENABLED) me.cortex.voxy.client.core.AbstractRenderPipeline.STAGE_NANOS.merge("cpu.guardRestore", System.nanoTime() - t1, Long::sum);
             }
             GpuProfile.end();
         }

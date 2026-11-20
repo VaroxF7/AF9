@@ -59,8 +59,8 @@ class NovigenEmeraldMountainsTest {
         for (int x = 0; x < 600; x += 2) {
             for (int z = 0; z < 600; z += 2) {
                 for (int y = minY; y <= minY + NovigenCaveField.LAVA_TUNNEL_TOP + 6; y++) {
-                    if (field.lavaTunnel(x, y, z, minY)) {
-                        assertTrue(y >= minY + NovigenCaveField.FLOOR_MARGIN && y <= minY + NovigenCaveField.LAVA_TUNNEL_TOP, "tunnel outside the band at y " + y);
+                    if (field.isLavaTunnel(x, y, z, minY)) {
+                        assertTrue(y > minY + 6 && y < minY + NovigenCaveField.LAVA_TUNNEL_TOP, "tunnel outside the band at y " + y);
                         inBand++;
                     }
                 }

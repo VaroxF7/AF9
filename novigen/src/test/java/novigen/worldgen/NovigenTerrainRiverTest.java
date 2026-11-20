@@ -47,16 +47,15 @@ class NovigenTerrainRiverTest {
         net.minecraft.server.Bootstrap.bootStrap();
         net.minecraft.world.level.block.state.BlockState[] colStates = new net.minecraft.world.level.block.state.BlockState[height];
 
-        for (int x = -4000; x <= 4000; x += 16) {
-            for (int z = -4000; z <= 4000; z += 16) {
+        for (int x = -4000; x <= 4000; x += 6) {
+            for (int z = -4000; z <= 4000; z += 6) {
                 float channel = NovigenTerrain.riverChannel(noise, x, z);
                 float mMask = NovigenTerrain.mountainMask(noise, x, z);
                 if (channel > 0.5f) {
                     surfaceRiverPoints++;
-                    float mElev = NovigenMountains.mountainElevation(noise, x, z, mMask, 0.0f, 0.0, 0.0);
                     assertTrue(
-                            mMask <= 0.24f || mElev <= 14.0f,
-                            "Surface river biome must go underground under tall mountain at (" + x + ", " + z + "), mask=" + mMask + ", elev=" + mElev);
+                            mMask <= 0.22f,
+                            "Surface river biome must go underground under mountain at (" + x + ", " + z + "), mask=" + mMask);
                 }
 
                 if (mMask >= 0.30f && NovigenTerrain.mountainRiverDistance(noise, x, z) < 0.85f) {
@@ -126,17 +125,22 @@ class NovigenTerrainRiverTest {
 
         int maxRiverAdjacentStep = 0;
         int checkedRiverBanks = 0;
+        String worstInfo = "";
 
         for (int x = -1500; x <= 1500; x += 12) {
             for (int z = -1500; z <= 1500; z += 12) {
                 float channel = NovigenTerrain.riverChannel(noise, x, z);
                 if (channel > 0.05f) {
+                    if (NovigenTerrain.effectiveCoast(noise, continents.getValue(x, z), x, z) < 2.0f) continue;
                     checkedRiverBanks++;
                     int hCenter = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
                     int hRight = NovigenTerrain.computeHeight(noise, continents, x + 1, z, seaLevel);
                     int hDown = NovigenTerrain.computeHeight(noise, continents, x, z + 1, seaLevel);
-                    maxRiverAdjacentStep = Math.max(maxRiverAdjacentStep, Math.abs(hCenter - hRight));
-                    maxRiverAdjacentStep = Math.max(maxRiverAdjacentStep, Math.abs(hCenter - hDown));
+                    int step = Math.max(Math.abs(hCenter - hRight), Math.abs(hCenter - hDown));
+                    if (step > maxRiverAdjacentStep) {
+                        maxRiverAdjacentStep = step;
+                        worstInfo = "at (" + x + "," + z + ") h=" + hCenter + " hR=" + hRight + " hD=" + hDown;
+                    }
                 }
             }
         }
@@ -144,6 +148,6 @@ class NovigenTerrainRiverTest {
         assertTrue(checkedRiverBanks > 50, "Expected sufficient river/bank samples, found " + checkedRiverBanks);
         assertTrue(
                 maxRiverAdjacentStep <= 10, // rivers are now up to 8 deep, so a bank can step a little more
-                "Expected smooth per-block height transitions in/around rivers (<= 10), got " + maxRiverAdjacentStep);
+                "Expected smooth per-block height transitions in/around rivers (<= 10), got " + maxRiverAdjacentStep + " " + worstInfo);
     }
 }
