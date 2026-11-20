@@ -58,7 +58,9 @@ uint makeQuadFlags(uint faceData, uint modelId, ivec2 quadSize, const in BlockMo
         flags |= uint(any(greaterThan(quadSize, ivec2(1)))) & faceHasAlphaCuttoutOverride(faceData);
     }
 
-    flags |= uint(!modelHasMipmaps(model))<<1;//Not mipmaps
+    //Noviux: leaves always sample mipmaps. The mip flag is the model's "shaded" flag, and resource packs with bushy leaf models (shade:false) turned
+    // it off, so LOD leaves were sampled at mip 0 from far away: every texel of the 16x16 tile aliased into a 1-2 px bright/dark mosaic over the canopy
+    flags |= uint(!(modelHasMipmaps(model) || modelIsFoliage(model)))<<1;//Not mipmaps
 
     flags |= faceTintState(faceData)<<2;
     flags |= face<<4;//Face
