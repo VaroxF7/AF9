@@ -12,113 +12,47 @@ layout(binding = IO_BUFFER, std430) buffer InputBuffer {
     uvec4[] ioCount;
 };
 
-shared uint warpPrefixSum[8];//Warps are 32, tricks require full warp
+//One total per subgroup: WORK_SIZE/8 = 32 slots covers every subgroup size from 8 (Intel) to 64 (AMD Wave64)
+shared uint subgroupTotals[WORK_SIZE/8];
 
+//Subgroup size agnostic (8/16/32/64/128): the subgroup operations only run in uniform control flow, the cross subgroup part is plain
+// shared memory. Like every subgroup prefix sum this assumes subgroups are consecutive runs of the 1D workgroup, which is how all
+// desktop drivers lay them out (the Intel work around keeps deriving the subgroup index from the local index for that reason).
 void main() {
-    if (gl_SubgroupSize == 32) {
-        #ifdef IS_INTEL
-        uint subgroupId = gl_LocalInvocationID.x>>5;
-        #else
-        uint subgroupId = gl_SubgroupID;
-        #endif
-
-        //todo
-        //assert(gl_SubgroupSize == 32);
-        //assert(gl_NumSubgroups == (WORK_SIZE>>5));
-
-        uint gid = gl_GlobalInvocationID.x;
-        uvec4 count = uvec4(0);
-        uint sum = 0;
-        {
-            uvec4 dat = ioCount[gid];
-            count.yzw = dat.xyz;
-            count.z += count.y;
-            count.w += count.z;
-            sum = count.w + dat.w;
-        }
-        subgroupBarrier();//Wait for all threads in the subgroup to get the buffer
-
-        count += subgroupExclusiveAdd(sum);
-
-        if (gl_SubgroupInvocationID==31) {
-            warpPrefixSum[subgroupId] = count.x+sum;
-        }
-
-        memoryBarrierShared();
-        barrier();
-
-        if (gl_LocalInvocationID.x<8) {
-            uint val = warpPrefixSum[gl_SubgroupInvocationID];
-            subgroupBarrier();
-            //Use warp to do entire add in 1 reduction
-            warpPrefixSum[gl_SubgroupInvocationID] = subgroupExclusiveAdd(val);
-        }
-
-        memoryBarrierShared();
-        barrier();
-
-        //Add the computed sum across all threads and warps
-        count += warpPrefixSum[subgroupId];
-        ioCount[gid] = count;
-    } else {
-        #ifdef IS_INTEL
-        uint subgroupId = gl_LocalInvocationID.x>>6;
-        #else
-        uint subgroupId = gl_SubgroupID;
-        #endif
-
-        //todo
-        //assert(gl_SubgroupSize == 32);
-        //assert(gl_NumSubgroups == (WORK_SIZE>>5));
-
-        uint gid = gl_GlobalInvocationID.x;
-        uvec4 count = uvec4(0);
-        uint sum = 0;
-        {
-            uvec4 dat = ioCount[gid];
-            count.yzw = dat.xyz;
-            count.z += count.y;
-            count.w += count.z;
-            sum = count.w + dat.w;
-        }
-        subgroupBarrier();//Wait for all threads in the subgroup to get the buffer
-
-        count += subgroupExclusiveAdd(sum);
-
-        if (gl_SubgroupInvocationID==63) {
-            warpPrefixSum[subgroupId] = count.x+sum;
-        }
-
-        memoryBarrierShared();
-        barrier();
-
-
-        #ifdef IS_WINDOWS
-        //hate amd hate amd hate amd hate amd
-        uint val = warpPrefixSum[gl_LocalInvocationID.x&3u];
-
-        subgroupBarrier();
-        //Use warp to do entire add in 1 reduction
-        uint extraJank = subgroupExclusiveAdd(val);
-
-        barrier();
-        if (gl_LocalInvocationID.x<4) {
-            warpPrefixSum[gl_LocalInvocationID.x] = extraJank;
-        }
-        #else
-        if (gl_LocalInvocationID.x<4) {
-            uint val = warpPrefixSum[gl_SubgroupInvocationID];
-            subgroupBarrier();
-            //Use warp to do entire add in 1 reduction
-            warpPrefixSum[gl_SubgroupInvocationID] = subgroupExclusiveAdd(val);
-        }
-        #endif
-
-        memoryBarrierShared();
-        barrier();
-
-        //Add the computed sum across all threads and warps
-        count += warpPrefixSum[subgroupId];
-        ioCount[gid] = count;
+    uint gid = gl_GlobalInvocationID.x;
+    uvec4 count = uvec4(0);
+    uint sum = 0;
+    {
+        uvec4 dat = ioCount[gid];
+        count.yzw = dat.xyz;
+        count.z += count.y;
+        count.w += count.z;
+        sum = count.w + dat.w;
     }
+
+    uint lane = gl_SubgroupInvocationID;
+    #ifdef IS_INTEL
+    uint subgroupIndex = gl_LocalInvocationID.x / gl_SubgroupSize;
+    #else
+    uint subgroupIndex = gl_SubgroupID;
+    #endif
+
+    uint exclusive = subgroupExclusiveAdd(sum);
+    count += exclusive;
+
+    if (lane == gl_SubgroupSize-1u) {
+        subgroupTotals[subgroupIndex] = exclusive + sum;
+    }
+
+    memoryBarrierShared();
+    barrier();
+
+    //Offset of this subgroup: the totals of every subgroup before it (at most 31 shared memory reads)
+    uint offset = 0;
+    for (uint i = 0; i < subgroupIndex; i++) {
+        offset += subgroupTotals[i];
+    }
+
+    count += offset;
+    ioCount[gid] = count;
 }
