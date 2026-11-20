@@ -75,10 +75,10 @@ public final class LilyPatches {
                 float v = (-ox * Mth.sin(ang) + oz * Mth.cos(ang)) / rz;
                 float d = u * u + v * v;
                 if (d >= 1.0f) continue;
-                float dens = 0.9f - 0.5f * d;
+                float dens = 1.0f - d; // 1 at the heart, 0 at the rim: a soft fringe, never a cut-off edge
                 // open gaps inside the mat, in irregular clumps
                 float gap = vnoise(x / 2.6f + 40.0f, z / 2.6f - 12.0f, salt ^ 0x9AB7L);
-                if (gap > 0.45f) dens -= (gap - 0.45f) * 1.6f;
+                if (gap > 0.35f) dens -= (gap - 0.35f) * 1.4f;
                 if (dens <= 0.0f) continue;
                 if (dens > best) {
                     best = dens;

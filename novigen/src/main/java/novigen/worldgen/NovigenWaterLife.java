@@ -211,7 +211,7 @@ public final class NovigenWaterLife {
                     if (kind[0] == LilyPatches.KIND_LILY && (x & 1) == 0 && (z & 1) == 0 && rand.nextFloat() < dens * 0.8f) {
                         done = hugePad(level, biomes, noise, water, i, j, x, z, topY, p);
                     }
-                    if (!done && rand.nextFloat() < dens * (kind[0] == LilyPatches.KIND_LILY ? 0.12f : 1.0f)) {
+                    if (!done && rand.nextFloat() < (kind[0] == LilyPatches.KIND_LILY ? dens * 0.2f : Math.min(1.0f, dens * 3.0f))) {
                         p.set(x, topY + 1, z);
                         if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.WATER)) {
                             level.setBlock(p, floating(kind[0], rand), 2);
