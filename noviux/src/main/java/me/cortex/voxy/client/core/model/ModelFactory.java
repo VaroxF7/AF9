@@ -759,6 +759,9 @@ public class ModelFactory {
 
         //TODO: THIS
         modelFlags |= isShaded?8:0;//model has AO and shade
+        //Noviux: leaf blocks are flagged so that shader pack lighting treats their faces like foliage (up facing normal, see quads.frag): the LOD canopy is plain stepped cubes,
+        // lit per face a pack makes bright tops and dark sides (a grid), the real bushy leaves are lit softly by the pack's own foliage handling
+        modelFlags |= blockState.is(BlockTags.LEAVES)?16:0;
 
         //modelFlags |= blockRenderLayer == RenderLayer.getSolid()?0:1;// should discard alpha
         MemoryUtil.memPutInt(uploadPtr, modelFlags); uploadPtr += 4;

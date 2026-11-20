@@ -191,6 +191,10 @@ void main() {
 
     uint face = getFace();
     face ^= uint((face&1u)!=uint(gl_FrontFacing!=((face>>1)!=0u)));
+    //Noviux: leaf faces report an up facing normal to the pack, like the foliage handling packs apply to real leaves (no bright top / dark side grid on the LOD canopy)
+    if (modelIsFoliage(model)) {
+        face = 1u;
+    }
     voxy_emitFragment(VoxyFragmentParameters(colour, tile, texPos, face, modelId, getLightmap(), tint, model.customId));
 
     #endif

@@ -42,3 +42,8 @@ bool modelIsTranslucent(BlockModel model) {
 bool modelHasMipmaps(BlockModel model) {
     return ((model.flagsA)&8u) != 0;
 }
+
+//Noviux: leaf blocks (lit like foliage under shader packs)
+bool modelIsFoliage(BlockModel model) {
+    return ((model.flagsA)&16u) != 0;
+}
