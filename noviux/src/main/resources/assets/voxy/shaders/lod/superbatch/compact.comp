@@ -1,0 +1,76 @@
+#version 460 core
+//Track B SuperBatch pass 1: one invocation per opaque / temporal draw command cmdgen wrote; reserves a run + a quad range in its batch.
+layout(local_size_x = 64) in;
+
+#define DRAW_COUNT_BUFFER_BINDING 2
+#define SECTION_METADATA_BUFFER_BINDING 3
+#define INDIRECT_SECTION_LOOKUP_BINDING 5
+#define SUPERBATCH_STATE_BINDING 0
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+#import <voxy:lod/superbatch/superbatch.glsl>
+
+layout(binding = 1, std430) readonly restrict buffer SourceCommands {
+    DrawCommand srcCmd[];
+};
+layout(binding = 4, std430) writeonly restrict buffer RunBuffer {
+    SuperRun runs[];
+};
+layout(binding = 6, std430) writeonly restrict buffer FallbackCommands {
+    DrawCommand fallbackCmd[];//[0, FALLBACK_CAP) opaque, [FALLBACK_CAP, 2*FALLBACK_CAP) temporal
+};
+
+layout(location = 0) uniform float farDistanceSq;//<= 0: everything is "near" (keeps the bound test)
+
+void emit(DrawCommand cmd, uint kind) {
+    uint quads = cmd.count/6u;
+    if (quads == 0u) return;
+    uint drawId = cmd.baseInstance;
+
+    bool far = false;
+    if (farDistanceSq > 0.0) {
+        SectionMeta meta = sectionData[indirectLookup[drawId]];
+        uint detail = extractDetail(meta);
+        ivec3 ipos = extractPosition(meta);
+        vec3 lo = vec3(((ipos<<detail)-baseSectionPos)<<5)-cameraSubPos;
+        vec3 hi = lo + vec3(float(32u<<detail));
+        vec3 nearest = clamp(vec3(0.0), lo, hi);
+        far = dot(nearest, nearest) > farDistanceSq;
+    }
+    uint batch = kind*2u + uint(far);
+
+    uint run = atomicAdd(batchRunCount[batch], 1u);
+    if (run < MAX_RUNS) {
+        uint dst = atomicAdd(batchQuadCount[batch], quads);
+        uint cap = batchCap[batch];
+        //the part that fits stays in the batch (every slot below the capacity that was reserved gets written, the draw covers
+        // min(batchQuadCount, cap)); the rest of the command, if any, goes to the fallback list
+        uint fit = dst < cap ? min(quads, cap - dst) : 0u;
+        runs[batch*MAX_RUNS + run] = SuperRun(uint(cmd.baseVertex)>>2, fit, drawId, dst);
+        if (fit == quads) {
+            return;
+        }
+        cmd.count = (quads - fit)*6u;
+        cmd.baseVertex += int(fit)<<2;
+    }
+    atomicOr(overflowed, 1u);
+    uint f = atomicAdd(fallbackCount[kind], 1u);
+    if (f < FALLBACK_CAP) {
+        fallbackCmd[kind*FALLBACK_CAP + f] = cmd;
+    }
+}
+
+void main() {
+    uint opaqueCount = min(opaqueDrawCount, OPAQUE_MAX);
+    uint temporalCount = min(temporalOpaqueDrawCount, TEMPORAL_MAX);
+    uint total = opaqueCount + temporalCount;
+    uint stride = gl_NumWorkGroups.x*gl_WorkGroupSize.x;
+    for (uint i = gl_GlobalInvocationID.x; i < total; i += stride) {
+        if (i < opaqueCount) {
+            emit(srcCmd[i], 0u);
+        } else {
+            emit(srcCmd[TEMPORAL_OFFSET + (i - opaqueCount)], 1u);
+        }
+    }
+}

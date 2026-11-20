@@ -96,6 +96,9 @@ public class VoxyRenderSystem {
     // ---- Track B Reverse-Z hook (end) ------------------------------------------------------------------------------------
 
     private static AbstractSectionRenderer<?,?> createSectionRenderer(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
+        //Track B (marked minimal edit): opt-in backends, -Dnoviux.backend=supermdic|visbuf; null = default. Moves into BackendSelector later.
+        var trackB = me.cortex.voxy.client.core.rendering.section.backend.TrackBBackends.create(pipeline, modelStore, geometryData);
+        if (trackB != null) return trackB;
         return new MDICSectionRenderer(pipeline, modelStore, (BasicSectionGeometryData) geometryData);//We only have MDIC backend... for now
     }
 

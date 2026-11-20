@@ -141,7 +141,10 @@ void main() {
     //Check the minimum bounding texture and ensure we are greater than it (before touching the block atlas: fragments
     // inside the vanilla render distance that fail here no longer pay for the atlas read)
     //(Track B Reverse-Z: nearer is larger, the bound is cleared to 1 = NEAR)
-    #ifdef USE_REVERSE_Z
+    //(Track B SuperBatch: NO_BOUND_TEST for the far batches, whose sections lie beyond any vanilla bound)
+    #ifdef NO_BOUND_TEST
+    if (false) {
+    #elif defined(USE_REVERSE_Z)
     if (gl_FragCoord.z > texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {
     #else
     if (gl_FragCoord.z < texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {

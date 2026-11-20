@@ -14,6 +14,14 @@
 #import <voxy:lod/gl46/bindings.glsl>
 #import <voxy:lod/quad_util.glsl>
 
+#ifdef SUPERBATCH
+//Track B SuperBatchMDICBackend: the compacted vertex id indexes per-quad references (source quad, draw id) instead of
+// baseVertex/baseInstance per section (SSBO 0 is free in this program)
+layout(binding = 0, std430) readonly restrict buffer SuperBatchQuadRefs {
+    uvec2 superQuadRefs[];
+};
+#endif
+
 layout(location = 0) out flat uvec4 interData;
 #ifdef USE_INTERPOLATED_UV
 layout(location = 1) out vec2 uv;
@@ -32,7 +40,15 @@ void main() {
     taaOffset = taaShift();
 
     QuadData quad;
-    setupQuad(quad, quadData[uint(gl_VertexID)>>2], positionBuffer[gl_BaseInstance], (gl_VertexID&3) == 1);
+    #ifdef SUPERBATCH
+    uvec2 superRef = superQuadRefs[uint(gl_VertexID)>>2];
+    #define QUAD_INDEX superRef.x
+    #define DRAW_INDEX superRef.y
+    #else
+    #define QUAD_INDEX (uint(gl_VertexID)>>2)
+    #define DRAW_INDEX gl_BaseInstance
+    #endif
+    setupQuad(quad, quadData[QUAD_INDEX], positionBuffer[DRAW_INDEX], (gl_VertexID&3) == 1);
 
     uint cornerId = gl_VertexID&3;
     gl_Position = getQuadCornerPos(quad, cornerId);
@@ -46,7 +62,7 @@ void main() {
 
 
     #ifdef DEBUG_RENDER
-    quadDebug = extractDetail(positionBuffer[gl_BaseInstance]);
+    quadDebug = extractDetail(positionBuffer[DRAW_INDEX]);
     #endif
 }
 

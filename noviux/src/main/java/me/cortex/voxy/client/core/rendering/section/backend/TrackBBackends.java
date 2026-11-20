@@ -1,0 +1,48 @@
+package me.cortex.voxy.client.core.rendering.section.backend;
+
+import me.cortex.voxy.client.core.AbstractRenderPipeline;
+import me.cortex.voxy.client.core.IrisVoxyRenderPipeline;
+import me.cortex.voxy.client.core.model.ModelStore;
+import me.cortex.voxy.client.core.rendering.section.AbstractSectionRenderer;
+import me.cortex.voxy.client.core.rendering.section.backend.mdic.SuperBatchMDICBackend;
+import me.cortex.voxy.client.core.rendering.section.geometry.BasicSectionGeometryData;
+import me.cortex.voxy.client.core.rendering.section.geometry.IGeometryData;
+import me.cortex.voxy.common.Logger;
+
+/**
+ * Track B: opt-in section backends, chosen with {@code -Dnoviux.backend=supermdic|visbuf}. Anything else (the default) returns null and
+ * VoxyRenderSystem keeps the legacy {@code MDICSectionRenderer}. A stand-in until Track A's {@code BackendSelector} exists: the selection and
+ * the fallback here are meant to move into it during integration.
+ * <p>
+ * Both backends are no-shader only (they draw with their own programs, which the Iris patching does not know); with a shader pack they log
+ * once and the legacy backend is used. A failure while creating one (shader compile or link error) also falls back to the legacy backend.
+ */
+public final class TrackBBackends {
+    private TrackBBackends() {}
+
+    public static final String BACKEND = System.getProperty("noviux.backend", "legacy").trim().toLowerCase(java.util.Locale.ROOT);
+
+    public static AbstractSectionRenderer<?, ?> create(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
+        if (!BACKEND.equals("supermdic") && !BACKEND.equals("visbuf")) {
+            return null;
+        }
+        if (pipeline instanceof IrisVoxyRenderPipeline || !(geometryData instanceof BasicSectionGeometryData geo)) {
+            Logger.warn("noviux: -Dnoviux.backend=" + BACKEND + " only works without a shader pack, using the default backend");
+            return null;
+        }
+        try {
+            if (BACKEND.equals("supermdic")) {
+                return new SuperBatchMDICBackend(pipeline, modelStore, geo);
+            }
+            return createVisBuffer(pipeline, modelStore, geo);
+        } catch (RuntimeException e) {
+            Logger.error("noviux: backend " + BACKEND + " failed to start, using the default backend", e);
+            return null;
+        }
+    }
+
+    private static AbstractSectionRenderer<?, ?> createVisBuffer(AbstractRenderPipeline pipeline, ModelStore modelStore, BasicSectionGeometryData geo) {
+        Logger.warn("noviux: -Dnoviux.backend=visbuf is not available in this build, using the default backend");
+        return null;
+    }
+}

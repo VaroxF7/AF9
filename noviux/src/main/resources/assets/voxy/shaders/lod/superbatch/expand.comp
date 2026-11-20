@@ -1,0 +1,26 @@
+#version 460 core
+//Track B SuperBatch pass 2: expands every run into per-quad references (source quad index, draw id), one workgroup per run (grid stride).
+layout(local_size_x = 64) in;
+
+#define SUPERBATCH_STATE_BINDING 0
+#import <voxy:lod/superbatch/superbatch.glsl>
+
+layout(binding = 4, std430) readonly restrict buffer RunBuffer {
+    SuperRun runs[];
+};
+layout(binding = 5, std430) writeonly restrict buffer QuadRefs {
+    uvec2 quadRefs[];
+};
+
+void main() {
+    for (uint b = 0u; b < BATCH_COUNT; b++) {
+        uint runCount = min(batchRunCount[b], MAX_RUNS);
+        uint base = batchBase[b];
+        for (uint r = gl_WorkGroupID.x; r < runCount; r += gl_NumWorkGroups.x) {
+            SuperRun run = runs[b*MAX_RUNS + r];
+            for (uint q = gl_LocalInvocationID.x; q < run.quadCount; q += gl_WorkGroupSize.x) {
+                quadRefs[base + run.dstOffset + q] = uvec2(run.srcQuadStart + q, run.drawId);
+            }
+        }
+    }
+}
