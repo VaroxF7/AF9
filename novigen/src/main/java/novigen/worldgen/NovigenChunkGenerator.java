@@ -351,6 +351,22 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     @Override
     public void spawnOriginalMobs(WorldGenRegion level) {
         vanillaDelegate.spawnOriginalMobs(level);
+        // archipelago islands and islets: their biome has no land animals, so give them a first herd by climate
+        ChunkPos center = level.getCenter();
+        novigenBiomeSource.initForSeed(level.getSeed());
+        NovigenIslandWildlife.populateChunk(level, center, novigenBiomeSource, getSeaLevel(),
+                RandomSource.create(level.getSeed() ^ (center.x * 6364136223846793005L + center.z * 1442695040888963407L)));
+    }
+
+    @Override
+    public net.minecraft.util.random.WeightedRandomList<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> getMobsAt(
+            Holder<Biome> biome, StructureManager structureManager, net.minecraft.world.entity.MobCategory category, BlockPos pos) {
+        var base = super.getMobsAt(biome, structureManager, category, pos);
+        if (category == net.minecraft.world.entity.MobCategory.CREATURE && base.isEmpty()) {
+            var island = NovigenIslandWildlife.spawnersAt(novigenBiomeSource, biome, pos);
+            if (island != null) return island;
+        }
+        return base;
     }
 
     @Override
@@ -441,6 +457,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
         NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
         NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
+        // Grass, flowers, shrubs and Dynamic Trees bushes on archipelago islands and islets (their biome features leave them bare)
+        NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
