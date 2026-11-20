@@ -1,0 +1,158 @@
+base {
+    archivesName = "${archives_base_name}-opts-accel-gpu-mc${minecraft_version}"
+}
+
+mixin {
+    add sourceSets.main, "c2me-opts-accel-gpu.refmap.json"
+    config "c2me-opts-accel-gpu.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+    api project(':c2me-opts-dfc')
+
+    // LWJGL is pinned to the version Minecraft 1.20.1 ships (see gradle.properties), so on the
+    // client we bind against the core that is already loaded rather than a second copy.
+    // lwjgl-opencl is pure Java -- it dlopens the platform OpenCL ICD through LWJGL core.
+    compileOnly(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
+    compileOnly("org.lwjgl:lwjgl")
+    compileOnly("org.lwjgl:lwjgl-opencl")
+    implementation(jarJar("org.lwjgl:lwjgl-opencl:${lwjgl_version}")) {
+        jarJar.ranged(it, "[${lwjgl_version},)")
+        transitive = false
+    }
+}
+
+// LWJGL core and its natives, carried as inert bytes for LwjglBootstrap to install.
+//
+// A dedicated server ships no LWJGL, so the OpenCL binding nested above has nothing to bind
+// to: a machine with a perfectly good driver reports no usable device, exactly as a machine
+// with no driver does. Nesting LWJGL core instead would fix the server and break the client,
+// which already has one -- two cores in a JVM is a known way to break the first.
+//
+// So they ship under c2me/lwjgl/, which is on no class path and in no module graph. Nothing
+// loads them; LwjglBootstrap copies them into the server's own libraries directory when it
+// finds a driver present and LWJGL absent. They live in THIS jar rather than the aggregate
+// one because that is the jar the class reading them is in, and a nested module jar cannot
+// rely on reaching resources in the jar that nests it.
+//
+// Bundled rather than downloaded on demand deliberately: a game server may sit behind a
+// firewall with no route to Maven Central, and a feature that repairs a server's own launch
+// configuration should not be conditional on the network being up. About a megabyte.
+configurations {
+    lwjglPayload
+}
+
+dependencies {
+    // Both platforms a Minecraft dedicated server is realistically run on; anything else is
+    // told, in the log, to install LWJGL itself.
+    lwjglPayload("org.lwjgl:lwjgl:${lwjgl_version}") { transitive = false }
+    lwjglPayload("org.lwjgl:lwjgl:${lwjgl_version}:natives-linux") { transitive = false }
+    lwjglPayload("org.lwjgl:lwjgl:${lwjgl_version}:natives-windows") { transitive = false }
+}
+
+tasks.named('jar', Jar).configure {
+    from(project.configurations.lwjglPayload) {
+        into 'c2me/lwjgl'
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_opts_accel_gpu",
+            mod_name            : "Concurrent Chunk Vectoring Agent (GPU Acceleration)",
+            mod_license         : mod_license,
+            mod_version         : rootProject.resolvedModVersion,
+            mod_authors         : mod_authors,
+            mod_description     : "OpenCL-accelerated density function evaluation",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+// Verifies the OpenCL noise implementation against Minecraft's own on the real device.
+// Needs LWJGL's OpenCL binding and natives at runtime, which the client provides in-game but
+// which a plain JavaExec must be given explicitly.
+configurations {
+    parityRuntime
+}
+
+dependencies {
+    parityRuntime(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
+    parityRuntime("org.lwjgl:lwjgl")
+    parityRuntime("org.lwjgl:lwjgl-opencl")
+    parityRuntime("org.lwjgl:lwjgl::natives-windows")
+}
+
+tasks.register('benchmarkGpu', JavaExec) {
+    group = 'verification'
+    description = 'Measures whether GPU density evaluation would beat the CPU on this machine.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.GpuBenchmarkMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+}
+
+// The subset that runs without the game: the graph it generates references no noise, so it
+// needs neither the mixin-applied accessors nor a bootstrapped registry. Seconds, not a world.
+tasks.register('checkCodegen', JavaExec) {
+    group = 'verification'
+    description = 'Checks the OpenCL code generator, including outlining, against Java.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.CodegenParityMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+}
+
+// Times the driver on a kernel dumped by -Dc2me.gpu.dumpKernelSource, without a game around it.
+tasks.register('compileKernel', JavaExec) {
+    group = 'verification'
+    description = 'Compiles a dumped .cl kernel and reports how long the driver took.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.KernelCompileMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    args = [project.findProperty('kernel') ?: '', project.findProperty('timeout') ?: '1800']
+}
+
+// Times a dumped kernel against synthetic noise state -- see KernelTimeMain for what the
+// zero/random table comparison isolates.
+tasks.register('timeKernel', JavaExec) {
+    group = 'verification'
+    description = 'Times a dumped .cl kernel with synthetic tables (zero or random).'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.KernelTimeMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+    args = [project.findProperty('kernel') ?: '', project.findProperty('tables') ?: 'zero']
+}
+
+tasks.register('checkNoiseParity', JavaExec) {
+    group = 'verification'
+    description = 'Compares the OpenCL noise implementation against vanilla, bit for bit.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.NoiseParityMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+}

@@ -9,6 +9,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.world.BiomeModifier;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -19,6 +20,7 @@ import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import novigen.api.NovigenApi;
@@ -27,6 +29,7 @@ import novigen.command.SpeedCommand;
 import novigen.config.NovigenConfig;
 import novigen.worldgen.NovigenBiomeSource;
 import novigen.worldgen.NovigenChunkGenerator;
+import novigen.worldgen.RemoveOptionalFeaturesBiomeModifier;
 
 @Mod(NovigenApi.MOD_ID)
 public class NovigenMod {
@@ -37,11 +40,17 @@ public class NovigenMod {
     public static final DeferredRegister<Codec<? extends ChunkGenerator>> CHUNK_GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, NovigenApi.MOD_ID);
 
+    public static final DeferredRegister<Codec<? extends BiomeModifier>> BIOME_MODIFIER_SERIALIZERS =
+            DeferredRegister.create(ForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, NovigenApi.MOD_ID);
+
     public static final RegistryObject<Codec<NovigenBiomeSource>> NOVIGEN_BIOME_SOURCE =
             BIOME_SOURCES.register("novigen", () -> NovigenBiomeSource.CODEC);
 
     public static final RegistryObject<Codec<NovigenChunkGenerator>> NOVIGEN_CHUNK_GENERATOR =
             CHUNK_GENERATORS.register("novigen", () -> NovigenChunkGenerator.CODEC);
+
+    public static final RegistryObject<Codec<RemoveOptionalFeaturesBiomeModifier>> REMOVE_OPTIONAL_FEATURES_MODIFIER =
+            BIOME_MODIFIER_SERIALIZERS.register("remove_optional_features", () -> RemoveOptionalFeaturesBiomeModifier.CODEC);
 
     /**
      * Legacy registry names. Novigen was called rwg2 until the rename; worlds saved before it still name the chunk generator
@@ -75,14 +84,17 @@ public class NovigenMod {
         modBus.addListener(this::onCreativeTab);
         BIOME_SOURCES.register(modBus);
         CHUNK_GENERATORS.register(modBus);
+        BIOME_MODIFIER_SERIALIZERS.register(modBus);
         LEGACY_BIOME_SOURCES.register(modBus);
         LEGACY_CHUNK_GENERATORS.register(modBus);
 
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                ModLoadingContext.get().registerExtensionPoint(
-                        ConfigScreenHandler.ConfigScreenFactory.class,
-                        () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new NovigenSettingsScreen(parent))
-                ));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            ModLoadingContext.get().registerExtensionPoint(
+                    ConfigScreenHandler.ConfigScreenFactory.class,
+                    () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new NovigenSettingsScreen(parent))
+            );
+            novigen.client.gui.NovigenTitleBranding.register();
+        });
 
         MinecraftForge.EVENT_BUS.addListener(this::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);

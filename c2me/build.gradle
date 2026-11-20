@@ -1,0 +1,818 @@
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+apply plugin: 'org.spongepowered.mixin'
+
+group = mod_group_id
+// Build number, bumped once per build and kept out of gradle.properties.
+//
+// Every jar was called build1 because mod_version is a static string, so two jars a day apart
+// were indistinguishable on disk, in a log line or in a mods folder -- and this project spends
+// a lot of its time asking which build a server is actually running. The counter lives in its
+// own file so that bumping it does not rewrite gradle.properties under the daemon, and it is
+// read at configuration time so `version` is settled before any task runs.
+//
+// It advances when a jar is actually assembled, not on every `gradle` invocation: a `clean` or
+// a `tasks` listing should not burn a number.
+ext.buildNumberFile = file('build_number.txt')
+ext.buildNumber = buildNumberFile.exists() ? buildNumberFile.text.trim() : '1'
+if (!buildNumberFile.exists()) buildNumberFile.text = ext.buildNumber
+
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.name in ['jar', 'jarJar', 'reobfJarJar', 'assemble', 'build'] }) {
+        gradle.buildFinished {
+            buildNumberFile.text = String.valueOf((buildNumber as int) + 1)
+        }
+    }
+}
+
+// mod_version carries a literal 'buildN' suffix; replace the N with the counter.
+ext.resolvedModVersion = mod_version.replaceFirst(/build\d+$/, "build${buildNumber}")
+
+version = resolvedModVersion
+
+base {
+    archivesName = "${archives_base_name}-mc${minecraft_version}"
+}
+
+// Java 17 toolchain, matching Forge 1.20.1.
+//
+// This is deliberate and load-bearing: compiling at 17 means java.lang.foreign is not
+// available at compile time, which forces the FFM usage in c2me-opts-natives-math (and our
+// clean-room GPU module) onto our own ByteBuffer-backed shim rather than a preview API.
+// The resulting bytecode runs unmodified on both the client (Zulu 17) and the server (21).
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+// Two modules ship unit tests (notickvd's chunk iterators, chunk-serializer's NBT reader).
+// Upstream gets JUnit from Loom's defaults; ForgeGradle provides nothing, so it is declared
+// here for every subproject rather than in the two that happen to need it today.
+subprojects { sp ->
+    sp.afterEvaluate {
+        // sp.file, not file: inside this closure a bare file() resolves against the root project.
+        if (sp.file("src/test/java").exists()) {
+            sp.dependencies {
+                testImplementation platform('org.junit:junit-bom:5.10.2')
+                testImplementation 'org.junit.jupiter:junit-jupiter'
+                testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+            }
+            sp.tasks.named('test', Test).configure { useJUnitPlatform() }
+        }
+    }
+}
+
+// Modules are added here as they are ported; must mirror settings.gradle.
+ext.moduleProjects = [
+        ':c2me-base',
+        ':c2me-opts-dfc',
+        ':c2me-rewrites-chunk-system',
+        // ':c2me-opts-natives-math',
+        ':c2me-opts-accel-gpu',
+        ':c2me-opts-math',
+        ':c2me-opts-worldgen-general',
+        ':c2me-opts-src',
+        ':c2me-fixes-chunkio-threading-issues',
+        ':c2me-fixes-general-threading-issues',
+        ':c2me-threading-lighting',
+        ':c2me-opts-chunkio',
+        ':c2me-fixes-worldgen-vanilla-bugs',
+        ':c2me-opts-allocs',
+        ':c2me-fixes-worldgen-threading-issues',
+        ':c2me-opts-worldgen-vanilla',
+        ':c2me-opts-scheduling',
+        ':c2me-notickvd',
+        ':c2me-server-utils',
+]
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', ''
+            // Debug logging costs a lot when the thing being measured is throughput: a
+            // generation run writes tens of thousands of lines. Both default to the noisy
+            // setting, because most runs are looking for a fault; pass -PlogLevel=info
+            // -Pc2meDebug=false when the run is a measurement.
+            property 'forge.logging.console.level', (project.findProperty('logLevel') ?: 'debug')
+            // C2ME's own debug switches are read from system properties.
+            property 'c2me.debug', (project.findProperty('c2meDebug') ?: 'true')
+            // Forward any c2me.* property given to Gradle into the game JVM, which is a
+            // separate process and does not otherwise inherit them.
+            System.properties.each { k, v ->
+                if (k.toString().startsWith('c2me.')) property k.toString(), v.toString()
+            }
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+            // Each module is a separate mod with its own mods.toml and mixin config, so a run
+            // that only carries the root project loads none of them -- the game boots, nothing
+            // is patched, and it looks like everything worked. The module sources are added in
+            // gradle.projectsEvaluated below, once the subprojects have their source sets.
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            // Boot straight into a world when one is named. The main menu exercises none of
+            // this, so a run that stops there proves only that the jar loads.
+            if (project.hasProperty('quickPlayWorld')) {
+                args '--quickPlaySingleplayer', project.property('quickPlayWorld')
+            }
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+    }
+}
+
+// Put every ported module on the run classpath as its own mod, matching the modId in its
+// mods.toml. Deferred until the subprojects exist, since their source sets do not yet.
+gradle.projectsEvaluated {
+    minecraft.runs.configureEach { run ->
+        moduleProjects.each { moduleName ->
+            Project module = project(moduleName)
+            run.mods.create(module.name.replace('-', '_')) { modConfig ->
+                modConfig.source module.sourceSets.main
+                // FlowSched is shaded into c2me-base for release, which a development run does
+                // not do, so its classes have to be handed over as part of the same mod.
+                if (moduleName == ':c2me-base') {
+                    modConfig.source project(':FlowSched').sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        // mixin-tools: lets Forge's Mixin 0.8.5 accept the newer mixin features C2ME uses
+        name = 'ArclightPowered'
+        url = 'https://maven.izzel.io/releases'
+    }
+    maven {
+        // MixinSquared: lets a mixin target another mod's mixin handler. C2ME uses it to keep
+        // its DistanceManager changes cooperating with other mods that patch the same methods.
+        url = "https://maven.bawnorton.com/releases"
+        content { includeGroup "com.github.bawnorton.mixinsquared" }
+    }
+    maven {
+        name = 'Sponge'
+        url = 'https://repo.spongepowered.org/repository/maven-public/'
+    }
+}
+
+allprojects {
+    apply plugin: 'java'
+    apply plugin: 'java-library'
+
+    group = mod_group_id
+    version = resolvedModVersion
+
+    repositories {
+        mavenCentral()
+        maven {
+            name = 'ArclightPowered'
+            url = 'https://maven.izzel.io/releases'
+        }
+        maven {
+            url = "https://maven.bawnorton.com/releases"
+            content { includeGroup "com.github.bawnorton.mixinsquared" }
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 17
+        // Incremental compilation loses the mixin annotation processor's output.
+        //
+        // The AP writes the refmap and the reobf mappings into build/tmp/compileJava, which
+        // Gradle treats as its own scratch space: an incremental recompile stages the task
+        // through a compileTransaction and the two files simply disappear. What is left is a
+        // module whose @Shadow members were never renamed -- which builds green, runs correctly
+        // in development, and binds nothing on a server.
+        //
+        // It also means the shipped artifact depends on build history rather than on the
+        // sources, so the same tree can produce a working jar or a broken one. A full recompile
+        // of this tree costs seconds; that is a good trade for an artifact that is the same
+        // every time.
+        options.incremental = false
+    }
+}
+
+// Shared configuration for every ported C2ME module.
+// Each module is its own Forge mod (own mods.toml, own mixin config + refmap), and the
+// root project jarJars them all into one distributable -- mirroring how upstream nests
+// each module as a separate Fabric mod inside the main jar.
+subprojects {
+    if (project.name == 'FlowSched') return
+
+    apply plugin: 'net.minecraftforge.gradle'
+    apply plugin: 'org.spongepowered.mixin'
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(17)
+    }
+
+    minecraft {
+        mappings channel: mapping_channel, version: mapping_version
+        copyIdeResources = true
+        // One shared AT, shipped by c2me-base. ForgeGradle applies it to each subproject's
+        // own Minecraft artifact, so every module has to point at it to compile.
+        accessTransformer = rootProject.file('c2me-base/src/main/resources/META-INF/accesstransformer.cfg')
+    }
+
+    // Keep the refmap somewhere Gradle will not wipe.
+    //
+    // MixinGradle points the annotation processor at build/tmp/compileJava, which is a scratch
+    // directory: Gradle cleans it, and when compileJava is up to date the processor does not run
+    // to recreate it. The refmap then quietly disappears from the jar while everything still
+    // builds. In a development run nothing notices, because the runtime is Mojang-named and the
+    // names in the mixins already match. In production it is fatal and the message names the
+    // wrong culprit --
+    //
+    //     @Shadow method getAllLevels was not located in the target class MinecraftServer.
+    //     No refMap loaded.
+    //
+    // -- which reads like a wrong member name rather than a missing file. This is what made
+    // "build it twice" appear to work: the second build recompiled and regenerated it.
+    //
+    // Copying to a directory Gradle does not clean means an up-to-date compile keeps the last
+    // good refmap instead of losing it. EXCLUDE lets MixinGradle's own copy win when it is
+    // there, so this only fills the gap.
+    def refmapDir = project.layout.buildDirectory.dir('refmaps')
+    tasks.named('compileJava').configure {
+        doLast {
+            // Take the newest of the two refmaps the build produces, not a fixed one.
+            //
+            // The annotation processor writes compileJava-refmap.json while compiling; MixinGradle
+            // later puts a copy at <module>.refmap.json, and "later" is after this doLast. Reading
+            // the named one therefore captured the PREVIOUS build's refmap, which MixinGradle then
+            // overwrote a moment afterwards -- the snapshot and the shipped jar ended up one build
+            // behind the sources. That is invisible until a mixin whose target changed fails to
+            // bind in production, naming a method the current sources no longer mention.
+            def candidates = [
+                    new File(project.buildDir, "tmp/compileJava/compileJava-refmap.json"),
+                    new File(project.buildDir, "tmp/compileJava/${project.name}.refmap.json"),
+            ].findAll { it.isFile() }
+            def src = candidates.max { it.lastModified() }
+            if (src != null) {
+                def dst = refmapDir.get().file("${project.name}.refmap.json").asFile
+                dst.parentFile.mkdirs()
+                dst.bytes = src.bytes
+            }
+        }
+    }
+    tasks.named('jar', Jar).configure {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(refmapDir) { include "${project.name}.refmap.json" }
+    }
+
+    // Give reobf the mixin annotation processor's mappings.
+    //
+    // reobf renames member *references* using ForgeGradle's Mojang->SRG mappings, which covers
+    // ordinary code. A mixin's @Shadow is different: `serverThread` is a field DECLARED on the
+    // mixin class, so nothing in the MC mappings mentions it and reobf leaves it alone. The
+    // result binds nothing on a real server, while a development run -- which is Mojang-named
+    // throughout -- works perfectly:
+    //
+    //     @Shadow field serverThread was not located in the target class MinecraftServer
+    //
+    // The mixin AP already emits exactly the mapping needed, in CSRG:
+    //
+    //     com/ishland/.../MixinMinecraftServer serverThread f_129725_
+    //
+    // and ForgeGradle merges every file in reobfJar.extraMappings into the mapping set it uses.
+    // The two are simply never introduced: MixinGradle 0.7 hooks itself to ForgeGradle 5's
+    // `project.reobf` extension, and ForgeGradle 6 does not have one, so its wiring no-ops in
+    // silence. Nothing warns, extraMappings stays empty, and the build is green.
+    //
+    // Filtered on existence because a module whose mixins shadow nothing gets no such file.
+    def apMappings = layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+    tasks.matching { it.name == 'reobfJar' }.configureEach {
+        it.extraMappings.from(files(apMappings).filter { f -> f.isFile() && f.length() > 0 })
+        it.dependsOn tasks.named('compileJava')
+    }
+
+    // Snapshot the reobfuscated jar after reobf has produced it.
+    //
+    // reobfJar rewrites the jar in place, which marks `jar` out of date -- so `jar` runs again
+    // later in the same build and puts the Mojang-named archive back. Anything reading
+    // <module>/build/libs afterwards gets the wrong one, and so did jarJar.
+    //
+    // Two shapes that do not work, both tried:
+    //   * a Copy task sourced from the jar declares `jar` as an input, so Gradle re-runs `jar`
+    //     -- undoing reobf -- and then copies the result;
+    //   * a doLast added to reobfJar via configureEach runs BEFORE ForgeGradle's own reobf
+    //     action, because that action is added later during the plugin's configuration.
+    //
+    // A plain task with no declared inputs, depending only on reobfJar, has neither problem: it
+    // cannot make `jar` out of date and it runs strictly after reobf has finished.
+    def snapshotReobf = tasks.register('snapshotReobfJar') {
+        dependsOn tasks.matching { it.name == 'reobfJar' }
+        doLast {
+            def src = tasks.named('jar', Jar).get().archiveFile.get().asFile
+            def dst = new File(rootProject.buildDir, "reobf-libs/${src.name}")
+            dst.parentFile.mkdirs()
+            dst.bytes = src.bytes
+        }
+    }
+    tasks.named('assemble').configure { dependsOn snapshotReobf }
+
+    // Mixin configs have to be named in the mod container's manifest.
+    //
+    // Forge 1.20.1 has no [[mixins]] section in mods.toml -- that arrived in later versions --
+    // so the MixinConfigs manifest attribute is the only place Mixin looks. MixinGradle writes
+    // it into the built jar, but a development run loads each module from its exploded output
+    // directories, where there is no jar and therefore no manifest. Without this the game
+    // boots, loads every module, patches nothing, and looks entirely healthy.
+    //
+    // It goes into the processed resources rather than a directory of its own, because that is
+    // one of the two paths ForgeGradle hands to the game as this mod's location -- an extra
+    // output directory on the source set never reaches the MOD_CLASSES list and is invisible.
+    // The jar builds its own manifest, so this copy is dropped on the way in.
+    def mixinConfig = "${project.name}.mixins.json"
+    if (file("src/main/resources/${mixinConfig}").exists()) {
+        tasks.named('processResources', ProcessResources).configure {
+            doLast {
+                def out = new File(destinationDir, 'META-INF/MANIFEST.MF')
+                out.parentFile.mkdirs()
+                out.text = "Manifest-Version: 1.0\r\nMixinConfigs: ${mixinConfig}\r\n\r\n"
+            }
+        }
+        tasks.named('jar', Jar).configure {
+            // eachFile, not exclude: an exclude pattern would also drop the manifest the task
+            // generates for itself, which is where MixinGradle puts the same attribute.
+            eachFile { if (it.path == 'META-INF/MANIFEST.MF') it.exclude() }
+        }
+    }
+
+    dependencies {
+        minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+        annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+        compileOnly("com.ibm.async:asyncutil:${async_util_version}")
+        compileOnly("net.objecthunter:exp4j:${exp4j_version}")
+        compileOnly("com.electronwill.night-config:toml:${night_config_version}")
+        compileOnly("io.reactivex.rxjava3:rxjava:${rxjava_version}")
+        compileOnly("org.jctools:jctools-core:${jctools_version}")
+        compileOnly("com.github.ben-manes.caffeine:caffeine:${caffeine_version}")
+        compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+        compileOnly("io.izzel.arclight:mixin-tools:${mixin_tools_version}")
+        // -common carries the API and the annotation processor that registers the
+        // @MixinSquared:Handler selector. The -forge artifact is a wrapper whose real library is
+        // a nested jar, which the processor path cannot see.
+        compileOnly(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-common:${mixinsquared_version}"))
+    }
+}
+
+// Libraries a development run needs in the game layer but that ship nested in a module jar.
+configurations {
+    devLibrary
+
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+
+    // The OpenCL binding, staged for development runs alongside the nested libraries below.
+    //
+    // The aggregate jar nests it (see the jarJar block below) and FML extracts it from there.
+    // The GPU module's own jar does NOT -- module jars are built by the plain jar task, which
+    // does no nesting, so declaring it only in that module would ship it nowhere.
+    //
+    // A development run has no jar to extract from, and merely putting it on the class path is
+    // not enough: the transforming class loader reads the game layer, not the class path.
+    // Without it the module loads, cannot find org.lwjgl.opencl.CL, and reports no usable
+    // device -- which reads exactly like a machine with no OpenCL driver.
+    // Not transitive: LWJGL core comes from Minecraft, and a second copy in the game layer is a
+    // known way to break the first.
+    devLibrary("org.lwjgl:lwjgl-opencl:${lwjgl_version}") { transitive = false }
+
+
+    // Shipped libraries, nested with JarJar so each module can resolve them at runtime.
+    //
+    // The modules declare these compileOnly, so nothing puts them on a classpath unless it
+    // happens here. Minecraft and Forge already provide night-config and caffeine; the rest
+    // have to be carried.
+    implementation(jarJar("com.ibm.async:asyncutil:${async_util_version}")) {
+        jarJar.ranged(it, "[${async_util_version},)")
+    }
+    implementation(jarJar("net.objecthunter:exp4j:${exp4j_version}")) {
+        jarJar.ranged(it, "[${exp4j_version},)")
+    }
+    implementation(jarJar("io.reactivex.rxjava3:rxjava:${rxjava_version}")) {
+        jarJar.ranged(it, "[${rxjava_version},)")
+    }
+    // RxJava's own dependency. JarJar does not pull it in transitively, and the chunk system
+    // runs on RxJava, so leaving it out ships a jar that fails the first time a class with a
+    // Publisher in its signature is resolved.
+    implementation(jarJar("org.reactivestreams:reactive-streams:${reactive_streams_version}")) {
+        jarJar.ranged(it, "[${reactive_streams_version},)")
+    }
+    // Nested here rather than in the GPU module, which builds a plain jar and cannot nest.
+    implementation(jarJar("org.lwjgl:lwjgl-opencl:${lwjgl_version}")) {
+        jarJar.ranged(it, "[${lwjgl_version},)")
+        transitive = false
+    }
+    implementation(jarJar("org.jctools:jctools-core:${jctools_version}")) {
+        jarJar.ranged(it, "[${jctools_version},)")
+    }
+    implementation(jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")) {
+        jarJar.ranged(it, "[${mixinextras_version},)")
+    }
+    implementation(jarJar("io.izzel.arclight:mixin-tools:${mixin_tools_version}")) {
+        jarJar.ranged(it, "[${mixin_tools_version},)")
+        transitive = false
+    }
+
+    // Ported modules are nested into the aggregate jar, mirroring how upstream nests
+    // each module as a separate Fabric mod inside the main jar.
+    moduleProjects.each { moduleName ->
+        jarJar(project(moduleName)) {
+            transitive = false
+            jarJar.ranged(it, "[*,)")
+        }
+    }
+}
+
+jarJar.enable()
+
+// Cap the reobfuscator's heap.
+//
+// Each reobf task forks a JVM, and a JVM with no -Xmx sizes its maximum heap at a quarter of
+// physical RAM and reserves that address space up front. Gradle runs these in parallel across
+// eighteen modules, so the machine is asked for several such reservations at once -- and this
+// repository's own test loop runs a 12G Minecraft server alongside them. The result was a build
+// that failed perhaps one time in three, on a different module each time:
+//
+//     Execution failed for task ':c2me-opts-chunkio:reobfJar'.
+//     > Process 'command '...\java.exe'' finished with non-zero exit value 1
+//
+// with the real cause only in build/reobfJar/log.txt:
+//
+//     # There is insufficient memory for the Java Runtime Environment to continue.
+//     # Native memory allocation (mmap) failed to map 662700032 bytes. Error detail: G1 virtual space
+//
+// Renaming one module jar needs a small fraction of that. Left unfixed this is worse than a
+// nuisance: a failed reobf leaves the previous jar in place, so a script that carries on past a
+// red build deploys and measures stale code -- which is exactly what happened once.
+// A build service exists only to cap how many of these run at once. Gradle's parallelism is the
+// CPU count -- 24 here -- and every reobf task forks its own JVM, so capping the heap was not
+// enough on its own: twenty-four 2G reservations against 32G of RAM still failed to map, just
+// later and less often than the unbounded default did.
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+
+abstract class ReobfThrottle implements BuildService<BuildServiceParameters.None> {}
+
+def reobfThrottle = gradle.sharedServices.registerIfAbsent('reobfThrottle', ReobfThrottle) {
+    maxParallelUsages = 4
+}
+
+gradle.projectsEvaluated {
+    allprojects { p ->
+        p.tasks.matching { it.name == 'reobfJar' || it.name == 'reobfJarJar' }.configureEach {
+            // 1G rather than 2G: the renamer reads one module jar plus the libraries it needs for
+            // inheritance data, and measured peak is far below either number. The default -- a
+            // quarter of physical RAM, reserved up front -- is what made this fail at random.
+            it.jvmArgs.set(['-Xmx1g'])
+            it.usesService(reobfThrottle)
+        }
+    }
+}
+
+// Nest the *reobfuscated* module jars, not the freshly compiled ones.
+//
+// Each module's jar is only finalizedBy reobfJar, which says "run reobf sometime after jar" --
+// it does not say "before anyone consumes the artifact". jarJar consumed them first, so the
+// distributable carried Mojang-named mixin classes. In a development run that is exactly right
+// and everything works; in production the runtime is SRG-named, and a @Shadow declared
+// `serverThread` cannot bind to a field called f_129725_:
+//
+//     @Shadow field serverThread was not located in the target class MinecraftServer.
+//     Using refmap c2me-fixes-general-threading-issues.refmap.json
+//
+// The refmap does not cover it, because a refmap remaps annotation *strings*; a shadow's own
+// declared name is renamed by reobf instead. reobfJar rewrites the jar in place, so ordering is
+// the entire fix.
+tasks.named('jarJar').configure {
+    moduleProjects.each { dependsOn("${it}:snapshotReobfJar") }
+}
+
+// Stage the nested libraries for development runs.
+//
+// In a built jar these travel in META-INF/jarjar and FML extracts them during mod discovery,
+// which puts them in the game layer before any mixin config is prepared. A development run has
+// no jar: the libraries sit on the plain classpath, where the transforming class loader cannot
+// read them, and the first thing to notice is C2ME's own mixin plugin failing to load its
+// config because exp4j is not there. Every module is then silently skipped.
+//
+// Writing the same layout into the resources output makes the development run take the same
+// path production does. The module jars are deliberately left out -- they are reobfuscated to
+// SRG names and the development runtime is Mojang-named, so extracting them would load a second,
+// broken copy of every module.
+// It is written into the processed resources because that is one of the two paths ForgeGradle
+// hands the game as this mod's location; a separate output directory on the source set never
+// reaches MOD_CLASSES. The jar builds its own copy, so this one is kept out of it.
+tasks.named('processResources', ProcessResources).configure {
+    def staged = [configurations.jarJar, configurations.devLibrary]
+    inputs.files(staged)
+    doLast {
+        def dir = new File(destinationDir, 'META-INF/jarjar')
+        dir.deleteDir()
+        dir.mkdirs()
+        def entries = []
+        staged.collectMany { it.resolvedConfiguration.resolvedArtifacts }.each { artifact ->
+            def id = artifact.moduleVersion.id
+            if (id.group == project.group) return  // our own modules; see above
+            new File(dir, artifact.file.name).bytes = artifact.file.bytes
+            entries << """    {
+      "identifier": { "group": "${id.group}", "artifact": "${id.name}" },
+      "version": { "range": "[${id.version},)", "artifactVersion": "${id.version}" },
+      "path": "META-INF/jarjar/${artifact.file.name}",
+      "isObfuscated": false
+    }"""
+        }
+        new File(dir, 'metadata.json').text = "{\n  \"jars\": [\n" + entries.join(',\n') + "\n  ]\n}\n"
+    }
+}
+
+// Keep the development staging out of BOTH jars.
+//
+// The thin jar never wanted it. The jarJar task is the one that matters: it nests the module
+// jars and generates its own META-INF/jarjar/metadata.json listing them, but it also copies the
+// processed resources -- which contain the development metadata.json, listing only the third-party
+// libraries. That copy wins, and the result is a distributable carrying all 18 module jars inside
+// it with a manifest that mentions none of them. FML extracts only what the metadata lists, so
+// the mod installs, reports itself present, and loads no modules at all. Nothing errors.
+tasks.named('jar', Jar).configure { exclude 'META-INF/jarjar/**' }
+tasks.named('jarJar', Jar).configure { exclude 'META-INF/jarjar/metadata.json' }
+
+// Strip lwjgl-opencl's module descriptor out of the nested copy.
+//
+// lwjgl-opencl is a multi-release jar whose META-INF/versions/9/module-info.class declares
+// "requires org.lwjgl". A dedicated server has no LWJGL at all -- not in libraries, not on the
+// module path, because the server renders nothing -- so the module graph cannot be resolved and
+// BootstrapLauncher dies before any mod loads:
+//
+//     Exception in thread "main" java.lang.module.FindException:
+//         Module org.lwjgl not found, required by org.lwjgl.opencl
+//
+// That is the whole server, not just this mod: installing C2ME made the server unbootable.
+// Nothing catches it, because it happens before FML exists.
+//
+// Without the descriptor the jar loads as an automatic module with no requirements, which is
+// what we want on both sides. The client has LWJGL core, so the OpenCL classes resolve and the
+// GPU module works. The server does not, so those classes fail to resolve if anything touches
+// them -- and the module already treats that as "no usable device", the same path a machine
+// with no OpenCL driver takes. GPU acceleration is off by default and is a client feature here
+// anyway; a server would need its own LWJGL regardless.
+//
+// Nesting LWJGL core instead was the alternative, and it is worse: the client already has one,
+// and two LWJGL cores in a JVM is a known way to break the first.
+tasks.matching { it.name == 'reobfJarJar' }.configureEach {
+    doLast {
+        def target = tasks.named('jarJar', Jar).get().archiveFile.get().asFile
+        def tmp = new File(target.parentFile, target.name + '.stripping')
+        def stripped = 0
+        def swapped = 0
+        new java.util.zip.ZipOutputStream(tmp.newOutputStream()).withCloseable { out ->
+            new java.util.zip.ZipFile(target).withCloseable { zip ->
+                for (entry in zip.entries()) {
+                    byte[] bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+
+                    // Replace each nested module jar with the reobfuscated one on disk.
+                    //
+                    // reobfJar rewrites a module's jar in place, and every module's reobfJar
+                    // runs before :jarJar -- but Gradle resolves the project dependency to a
+                    // snapshot taken when `jar` finished, i.e. before reobf touched it. So the
+                    // nested copies were the Mojang-named build, while <module>/build/libs held
+                    // the correct SRG-named one. Both exist; jarJar just picked the wrong one.
+                    //
+                    // The consequence is invisible in a development run, where Mojang names are
+                    // what the runtime wants, and fatal in production, where every @Shadow fails
+                    // to bind. Taking the bytes off disk here is deterministic: by this point
+                    // every module's reobfJar has run.
+                    if (entry.name.startsWith('META-INF/jarjar/ccva-forge-')
+                            && entry.name.endsWith('.jar')) {
+                        def wanted = entry.name.substring(entry.name.lastIndexOf('/') + 1)
+                        def onDisk = new File(rootProject.buildDir, "reobf-libs/${wanted}")
+                        if (!onDisk.isFile()) onDisk = null
+                        if (onDisk == null) {
+                            throw new GradleException("No reobfuscated snapshot for ${wanted}; "
+                                    + 'refusing to ship a jar whose mixins cannot bind.')
+                        }
+                        bytes = onDisk.bytes
+                        swapped++
+                    }
+
+                    if (entry.name.startsWith('META-INF/jarjar/lwjgl-opencl')
+                            && entry.name.endsWith('.jar')) {
+                        def inner = new ByteArrayOutputStream()
+                        new java.util.zip.ZipOutputStream(inner).withCloseable { io ->
+                            new java.util.zip.ZipInputStream(new ByteArrayInputStream(bytes))
+                                    .withCloseable { is ->
+                                def e
+                                while ((e = is.nextEntry) != null) {
+                                    if (e.name.endsWith('module-info.class')) {
+                                        stripped++
+                                        continue
+                                    }
+                                    io.putNextEntry(new java.util.zip.ZipEntry(e.name))
+                                    // readAllBytes, not Groovy's .bytes: the latter closes the
+                                    // stream, so the next nextEntry() fails with "Stream closed".
+                                    io.write(is.readAllBytes())
+                                    io.closeEntry()
+                                }
+                            }
+                        }
+                        bytes = inner.toByteArray()
+                    }
+                    out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                    out.write(bytes)
+                    out.closeEntry()
+                }
+            }
+        }
+        // A mixin config naming a refmap that is not beside it is how this jar has failed
+        // twice now, and it fails in production only: a development run does not read refmaps
+        // at all, so the build and every dev test stay green while the shipped artifact cannot
+        // bind a single @Shadow. Cheap to check here, where the finished jar is in hand.
+        def missingRefmaps = []
+        new java.util.zip.ZipFile(target).withCloseable { zip ->
+            for (entry in zip.entries()) {
+                if (!entry.name.startsWith('META-INF/jarjar/') || !entry.name.endsWith('.jar')) continue
+                def bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+                def names = []
+                def contents = [:]
+                new java.util.zip.ZipInputStream(new ByteArrayInputStream(bytes)).withCloseable { is ->
+                    def e
+                    while ((e = is.nextEntry) != null) {
+                        names << e.name
+                        if (e.name.endsWith('.mixins.json')) contents[e.name] = new String(is.readAllBytes(), 'UTF-8')
+                    }
+                }
+                contents.each { cfgName, text ->
+                    def m = (text =~ /"refmap"\s*:\s*"([^"]+)"/)
+                    if (m.find() && !names.contains(m.group(1))) {
+                        missingRefmaps << "${entry.name.split('/').last()} declares ${m.group(1)}"
+                    }
+                }
+            }
+        }
+        // A module that shadows anything must have annotation-processor mappings to replay.
+        //
+        // Checked separately because the replay below cannot see this one: with no mappings file
+        // there is nothing to replay, and a vacuous pass looks exactly like a clean one. That is
+        // how two modules shipped unrenamed while the check was green.
+        def noMappings = []
+        moduleProjects.each { path ->
+            Project m = project(path)
+            def sources = m.file('src/main/java')
+            if (!sources.isDirectory()) return
+            boolean shadows = false
+            sources.eachFileRecurse { f ->
+                if (!shadows && f.isFile() && f.name.endsWith('.java')
+                        && f.getText('UTF-8').contains('@Shadow')) shadows = true
+            }
+            if (!shadows) return
+            def f = m.layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+                    .get().asFile
+            if (!f.isFile() || f.length() == 0) noMappings << m.name
+        }
+        if (!noMappings.isEmpty()) {
+            throw new GradleException('These modules declare @Shadow but produced no reobf '
+                    + 'mappings, so their shadows ship unrenamed. Rebuild them from clean:\n  '
+                    + noMappings.join('\n  '))
+        }
+
+        // And check every @Shadow the annotation processor mapped actually got renamed.
+        //
+        // This is the one failure that survives a green build and a working development run and
+        // then binds nothing on a server (see the extraMappings wiring in the subprojects block).
+        // Rather than guess from the presence of SRG names -- a module that shadows nothing has
+        // none legitimately -- each module's AP mappings are replayed against the shipped class:
+        // if the AP said serverThread becomes f_129725_, then f_129725_ has to be in there.
+        def unrenamed = []
+        def apMappings = [:]
+        moduleProjects.each { path ->
+            Project m = project(path)
+            def f = m.layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+                    .get().asFile
+            if (!f.isFile()) return
+            f.eachLine('UTF-8') { line ->
+                def parts = line.trim().split(' ')
+                // CSRG: <owner> <oldName> <newName> for a field, plus a descriptor for a method.
+                if (parts.length == 3) apMappings.get(parts[0], []) << [parts[1], parts[2]]
+                else if (parts.length == 4) apMappings.get(parts[0], []) << [parts[1], parts[3]]
+            }
+        }
+        if (!apMappings.isEmpty()) {
+            new java.util.zip.ZipFile(target).withCloseable { zip ->
+                for (entry in zip.entries()) {
+                    if (!entry.name.startsWith('META-INF/jarjar/ccva-forge-')) continue
+                    if (!entry.name.endsWith('.jar')) continue
+                    def bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+                    new java.util.zip.ZipInputStream(new ByteArrayInputStream(bytes)).withCloseable { zis ->
+                        def e
+                        while ((e = zis.nextEntry) != null) {
+                            def data = zis.readAllBytes()
+                            if (!e.name.endsWith('.class')) continue
+                            def owner = e.name.substring(0, e.name.length() - 6)
+                            def expected = apMappings[owner]
+                            if (expected == null) continue
+                            def text = new String(data, 'ISO-8859-1')
+                            for (pair in expected) {
+                                if (!text.contains(pair[1])) {
+                                    unrenamed << "${owner.split('/').last()}.${pair[0]} " +
+                                            "should have become ${pair[1]}"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!unrenamed.isEmpty()) {
+            throw new GradleException('These @Shadow members were never reobfuscated, so they '
+                    + 'would bind to nothing on a real server:\n  ' + unrenamed.join('\n  '))
+        }
+
+        if (!missingRefmaps.isEmpty()) {
+            throw new GradleException('Mixin configs name a refmap that is not in their jar, so '
+                    + 'every @Shadow in them would fail to bind in production:\n  '
+                    + missingRefmaps.join('\n  '))
+        }
+
+        if (stripped == 0) {
+            tmp.delete()
+            throw new GradleException(
+                    'Expected to strip a module-info from the nested lwjgl-opencl jar and found '
+                            + 'none. If lwjgl-opencl stopped shipping one this guard can go, but '
+                            + 'silently shipping an unbootable server is not an option.')
+        }
+        target.delete()
+        tmp.renameTo(target)
+        logger.lifecycle("nested jars: swapped ${swapped} for their reobfuscated builds, "
+                + "stripped ${stripped} module-info from lwjgl-opencl")
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : mod_id,
+            mod_name            : mod_name,
+            mod_license         : mod_license,
+            mod_version         : resolvedModVersion,
+            mod_authors         : mod_authors,
+            mod_description     : mod_description,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                "Specification-Title"     : mod_id,
+                "Specification-Vendor"    : mod_authors,
+                "Specification-Version"   : "1",
+                "Implementation-Title"    : project.name,
+                "Implementation-Version"  : project.jar.archiveVersion,
+                "Implementation-Vendor"   : mod_authors,
+        ])
+    }
+    finalizedBy 'reobfJar'
+}

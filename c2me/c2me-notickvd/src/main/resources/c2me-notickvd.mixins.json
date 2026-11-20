@@ -1,0 +1,21 @@
+{
+  "parent": "c2me.mixins.json",
+  "required": true,
+  "refmap": "c2me-notickvd.refmap.json",
+  "package": "com.ishland.c2me.notickvd.mixin",
+  "plugin": "com.ishland.c2me.notickvd.MixinPlugin",
+  "mixins": [
+    "MixinChunkHolder",
+    "MixinChunkTicketManager",
+    "MixinChunkLevelManagerNearbyChunkTicketUpdater",
+    "MixinMinecraftServer",
+    "MixinPlayerManager",
+    "MixinServerAccessibleChunkSending",
+    "MixinServerBlockTicking",
+    "MixinServerChunkManager",
+    "MixinSimulationDistanceLevelPropagator",
+    "MixinThreadedAnvilChunkStorage",
+    "MixinWorld",
+    "MixinWorldChunk"
+  ]
+}

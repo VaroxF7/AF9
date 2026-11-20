@@ -159,11 +159,7 @@ public final class NovigenTerrain {
         if (riverBlockDistance(n, wx, wz) >= riverHalfWidth(n, wx, wz)) {
             return 0.0f;
         }
-        float m = mountainMask(n, wx, wz);
-        if (m > 0.24f && NovigenMountains.mountainElevation(n, wx, wz, m, 0.0f, 0.0, 0.0) > 14.0f) {
-            return 0.0f;
-        }
-        return 1.0f;
+        return mountainMask(n, wx, wz) > 0.22f ? 0.0f : 1.0f;
     }
 
     /**
@@ -418,7 +414,7 @@ public final class NovigenTerrain {
         float riverBed = seaLevel - 0.4f - (riverMaxDepth(noise, wx, wz) - 0.4f) * (1.0f - (float) Math.pow(rr, 1.7));
         float bank = riverD < channelWidth + 300.0f ? 1.0f : 0.0f;
 
-        float mountainTunnel = smooth(0.14f, 0.34f, mountains) * smooth(15.0f, 30.0f, landHeight - seaLevel);
+        float mountainTunnel = smooth(0.16f, 0.38f, mountains);
         float surfaceAllowed = 1.0f - mountainTunnel;
 
         float valleyFloor = glacialValleyFloor(noise, wx, wz, landHeight, riverD, channelWidth, seaLevel);

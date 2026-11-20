@@ -55,6 +55,27 @@ public final class NovigenMountains {
     }
 
     /**
+     * Emerald Mountains region noise (-1..1), a few hundred blocks per cell so a whole massif is either emerald or not. Shared by the biome
+     * source (which turns it into the biome) and the terrain (which turns it into the taller, rounder shape), so both always agree.
+     */
+    public static float emeraldRegion(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
+    }
+
+    /** True where the biome source places the cold, high Emerald Mountains instead of jagged peaks (a cold climate and the region noise high enough). */
+    public static boolean isEmeraldMountains(NoiseGenerator n, int wx, int wz, double temp) {
+        return temp < -0.12 && emeraldRegion(n, wx, wz) > 0.10f;
+    }
+
+    /**
+     * 0..1 weight of the Emerald Mountains shape, fading in smoothly with the region noise and the cold, so the terrain changes shape
+     * gradually across the edge of the region (never a step) and the foothills of an emerald range look like any other foothills.
+     */
+    static float emeraldWeight(NoiseGenerator n, int wx, int wz, double temp) {
+        return smooth(0.0f, 0.28f, emeraldRegion(n, wx, wz)) * smooth(-0.08f, -0.22f, (float) temp);
+    }
+
+    /**
      * Selects the dominant local geological archetype based on regional style noise and climate.
      * Used by surface painting to match rock/snow behavior to the mountain type.
      */
@@ -231,8 +252,21 @@ public final class NovigenMountains {
         float northern = clamp01(eroded) - crease * (0.04f + 0.12f * (1.0f - eroded));
         shape = lerp(shape, Math.max(0.0f, northern), 0.90f * (1.0f - aridBias));
 
+        // Emerald Mountains (cold high mountain class): tall, broad, rounded green massifs. Fewer gorges and no fluted needles than the
+        // other cold shapes, wide shoulders that climb steadily to several big summits, and the crests lifted above the usual range height.
+        // The mountain mask and the m^1.18 ramp below still build the range up from foothills, so nothing here can spike at a coast or edge.
+        float emerald = emeraldWeight(n, wx, wz, temp);
+        if (emerald > 0.0f) {
+            // rounded: the damped body, squared-off so the lower flanks stay gentle, and the summits only a modest lift on top
+            float shoulders = lerp(clamp01(eroded), smooth(0.0f, 1.0f, clamp01(eroded)), 0.35f); // a touch of S-curve: gentle foot, steady climb, rounded crown
+            float domes = clamp01(shoulders * (0.80f + 0.20f * peaks) + 0.05f * peaks * peaks);
+            float emeraldShape = Math.max(0.0f, domes - crease * 0.25f * (1.0f - domes));
+            shape = lerp(shape, emeraldShape, 0.88f * emerald);
+        }
+
         // Tall, monumental mountain relief (65..145 blocks above foothills)
         float rangeHeight = 128.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
+        rangeHeight *= 1.0f + 0.12f * emerald;
         float m = (float) Math.pow(mountains, 1.18);
         return m * (0.20f + 0.80f * shape) * rangeHeight * (1.0f - 0.78f * flat);
     }

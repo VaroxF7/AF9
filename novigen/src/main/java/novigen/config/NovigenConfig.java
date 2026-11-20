@@ -28,6 +28,7 @@ public final class NovigenConfig {
     public static boolean enableCobblestoneBoulders = true;
     public static boolean enableMountainLife = true;
     public static boolean enableRuins = true;
+    public static boolean enableVillageSmeltery = true;
     /** One ruin per this many chunks on average (higher = rarer). */
     public static int ruinRarity = 60;
     public static boolean enableFlightSpeedCommand = true;
@@ -45,10 +46,10 @@ public final class NovigenConfig {
     public static boolean enableTerralithIntegration = true;
 
     // --- Continental Novigen ---
-    public static float minimumContinentWidth = 1800f;
-    public static float maximumContinentWidth = 2900f;
-    public static float averageOceanWidth = 900f;
-    public static float minimumOceanWidth = 600f;
+    public static float minimumContinentWidth = 1350f;
+    public static float maximumContinentWidth = 2200f;
+    public static float averageOceanWidth = 700f;
+    public static float minimumOceanWidth = 450f;
     public static float maximumOceanFraction = 0.55f;
     public static float minimumIslandWidth = 150f;
     public static float maximumIslandWidth = 1000f;
@@ -88,6 +89,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_RUINS;
+    private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
     private static final ForgeConfigSpec.IntValue CFG_RUIN_RARITY;
     private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
@@ -149,6 +151,8 @@ public final class NovigenConfig {
                 .define("enableMountainLife", true);
         CFG_RUINS = b.comment("Weathered ruins (towers, foundations, columns, arches) in fitting land biomes.")
                 .define("enableRuins", true);
+        CFG_VILLAGE_SMELTERY = b.comment("Add a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).")
+                .define("enableVillageSmeltery", true);
         CFG_RUIN_RARITY = b.comment("One ruin per this many chunks on average (higher = rarer).")
                 .defineInRange("ruinRarity", 60, 8, 1000);
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
@@ -169,13 +173,13 @@ public final class NovigenConfig {
 
         b.comment("Continent, ocean and island geometry used by the Novigen Smooth world type.").push("continental_novigen");
         CFG_MIN_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumContinentWidth", 1800.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("minimumContinentWidth", 1350.0, 1.0, 100000.0);
         CFG_MAX_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("maximumContinentWidth", 2900.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("maximumContinentWidth", 2200.0, 1.0, 100000.0);
         CFG_AVG_OCEAN_WIDTH = b.comment("Average ocean band width in blocks; continent plus ocean width sets the Voronoi radius. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("averageOceanWidth", 900.0, 1.0, 100000.0);
+                .worldRestart().defineInRange("averageOceanWidth", 700.0, 1.0, 100000.0);
         CFG_MIN_OCEAN_WIDTH = b.comment("Minimum total water gap in blocks between two maximum-sized continents. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumOceanWidth", 600.0, 0.0, 100000.0);
+                .worldRestart().defineInRange("minimumOceanWidth", 450.0, 0.0, 100000.0);
         CFG_MAX_OCEAN_FRAC = b.comment("Approximate upper limit on the fraction of the world covered by ocean. 1.0 disables the limit. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("maximumOceanFraction", 0.55, 0.0, 1.0);
         CFG_MIN_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
@@ -263,6 +267,10 @@ public final class NovigenConfig {
                 "Weathered ruins (broken towers, foundations, columns, arches) in fitting land biomes.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableRuins, v -> enableRuins = v);
+        addBool("enableVillageSmeltery", "Village Smeltery",
+                "Adds a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableVillageSmeltery, v -> enableVillageSmeltery = v);
         addInt("ruinRarity", "Ruin Rarity",
                 "One ruin per this many chunks on average (higher = rarer).",
                 NovigenCategory.SETTINGS, 60, 8, 1000, false,
@@ -315,19 +323,19 @@ public final class NovigenConfig {
         // Continental
         addFloat("minimumContinentWidth", "Minimum Continent Width",
                 "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 1800f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 1350f, 1f, 100000f, true,
                 () -> minimumContinentWidth, v -> minimumContinentWidth = v);
         addFloat("maximumContinentWidth", "Maximum Continent Width",
                 "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 2900f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 2200f, 1f, 100000f, true,
                 () -> maximumContinentWidth, v -> maximumContinentWidth = v);
         addFloat("averageOceanWidth", "Average Ocean Width",
                 "Average ocean band width in blocks; continent + ocean width sets the Voronoi radius.",
-                NovigenCategory.CONTINENTAL, 900f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 700f, 1f, 100000f, true,
                 () -> averageOceanWidth, v -> averageOceanWidth = v);
         addFloat("minimumOceanWidth", "Minimum Ocean Width",
                 "Minimum total water gap in blocks between two maximum-sized continents.",
-                NovigenCategory.CONTINENTAL, 600f, 0f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 450f, 0f, 100000f, true,
                 () -> minimumOceanWidth, v -> minimumOceanWidth = v);
         addFloat("maximumOceanFraction", "Maximum Ocean Fraction",
                 "Approximate upper limit on world fraction covered by ocean (1.0 disables limit).",
@@ -488,6 +496,7 @@ public final class NovigenConfig {
         enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
         enableRuins = CFG_RUINS.get();
+        enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
         ruinRarity = CFG_RUIN_RARITY.get();
         enableFlightSpeedCommand = CFG_SPEED_CMD.get();
         generateCaves = CFG_CAVES.get();
@@ -541,6 +550,7 @@ public final class NovigenConfig {
         CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
         CFG_RUINS.set(enableRuins);
+        CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);
         CFG_RUIN_RARITY.set(ruinRarity);
         CFG_SPEED_CMD.set(enableFlightSpeedCommand);
         CFG_CAVES.set(generateCaves);
