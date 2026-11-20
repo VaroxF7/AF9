@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -63,7 +64,7 @@ final class NovigenCaveDecor {
         return null;
     }
 
-    static void populateChunk(WorldGenLevel level, ChunkGenerator generator, ChunkPos chunkPos, NovigenBiomeSource source, RandomSource rand) {
+    static void populateChunk(WorldGenLevel level, ChunkGenerator generator, ChunkPos chunkPos, NovigenBiomeSource source, StructureManager structureManager, RandomSource rand) {
         Registry<ConfiguredFeature<?, ?>> registry = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE);
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -87,6 +88,7 @@ final class NovigenCaveDecor {
             int y = minY + rand.nextInt(50 - minY + 1); // caves hold their biomes from the bedrock margin up to y=50
             pos.set(x, y, z);
             if (!air(level, pos)) continue;
+            if (structureManager != null && structureManager.hasAnyStructureAt(pos)) continue;
             Holder<Biome> biome = source.caveBiomeAt(x, y, z);
             if (biome == null) continue;
             BlockPos origin = pos.immutable();

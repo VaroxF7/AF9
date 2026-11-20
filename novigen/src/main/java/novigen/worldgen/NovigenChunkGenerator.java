@@ -134,6 +134,23 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (carving == GenerationStep.Carving.AIR) {
             carveMountainRivers(chunk);
         }
+        applySubterraneanBeardifier(chunk, structureManager);
+    }
+
+    private void applySubterraneanBeardifier(ChunkAccess chunk, StructureManager structureManager) {
+        if (structureManager == null) {
+            return;
+        }
+        int seaLevel = getSeaLevel();
+        SubterraneanBeardifier.Context ctx = SubterraneanBeardifier.collect(
+                structureManager, chunk.getPos(), (wx, wz) -> computeHeight(wx, wz, seaLevel));
+        if (ctx == null) {
+            return;
+        }
+        int minY = getMinY();
+        int maxY = minY + getGenDepth() - 1;
+        SubterraneanBeardifier.applyToChunk(
+                chunk, ctx, novigenBiomeSource.getTerrainNoise(), (wx, wz) -> computeHeight(wx, wz, seaLevel), minY, maxY);
     }
 
     /**
@@ -185,10 +202,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 int wx = minX + lx;
                 int wz = minZ + lz;
                 int surfaceY = computeHeight(wx, wz, seaLevel);
-                if (surfaceY <= seaLevel + 1) {
-                    continue; // oceans, beaches and river beds keep their water
+                int maxY = getMinY() + getGenDepth() - 1;
+                // Preserve shallow seabed/riverbed water near the surface, but drain deep aquifer water underneath (e.g. y=-51).
+                int top = Math.min(surfaceY <= seaLevel + 1 ? surfaceY - 3 : surfaceY, maxY);
+                if (top < minY) {
+                    continue;
                 }
-                int top = Math.min(surfaceY, getMinY() + getGenDepth() - 1);
                 for (int y = minY; y <= top; y++) {
                     if (!mask.get(lx, y, lz)) {
                         continue;
@@ -470,7 +489,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
 
         // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
-        NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, rand);
+        NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, structureManager, rand);
 
         // TFC-style rock provinces and strata, after every ore vein is in place
         NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
@@ -507,18 +526,18 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
         if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {
-            int lx = minX + 4 + rand.nextInt(8);
-            int lz = minZ + 4 + rand.nextInt(8);
-            int ly = 12 + rand.nextInt(36);
-            placeSmallPocket(level, new BlockPos(lx, ly, lz), WATER, rand);
+            BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), 12 + rand.nextInt(36), minZ + 4 + rand.nextInt(8));
+            if (!structureManager.hasAnyStructureAt(pocketPos)) {
+                placeSmallPocket(level, pocketPos, WATER, rand);
+            }
         }
 
         // Underground lava lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLavaLakes)
         if (NovigenConfig.generateUndergroundLavaLakes && NovigenConfig.generateCaveFluids && rand.nextInt(18) == 0) {
-            int lx = minX + 4 + rand.nextInt(8);
-            int lz = minZ + 4 + rand.nextInt(8);
-            int ly = -48 + rand.nextInt(44);
-            placeSmallPocket(level, new BlockPos(lx, ly, lz), LAVA, rand);
+            BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), -48 + rand.nextInt(44), minZ + 4 + rand.nextInt(8));
+            if (!structureManager.hasAnyStructureAt(pocketPos)) {
+                placeSmallPocket(level, pocketPos, LAVA, rand);
+            }
         }
 
         // Extra emeralds in mountain biomes (GT:NH 2.9 SettingsConfig.generateEmeralds)
