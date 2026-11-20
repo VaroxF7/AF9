@@ -156,6 +156,8 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
         }
         MemoryUtil.memPutInt(ptr, viewport.frameId&0x7fffffff); ptr += 4;
         viewport.innerTranslation.getToAddress(ptr); ptr += 4*3;
+        //Track B (B19): SceneUniform.vanillaCullRadius (std140 offset 92), read by cmdgen.comp; 0 = off (default, -Dnoviux.vanillaCull=true)
+        MemoryUtil.memPutFloat(ptr, me.cortex.voxy.forge.VanillaCull.radiusBlocks()); ptr += 4;
 
         UploadStream.INSTANCE.commit();
     }

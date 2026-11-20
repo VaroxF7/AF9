@@ -66,6 +66,17 @@ void main() {
     bool shouldRender = (dat&0x7fffffffu) == frameId;
     bool renderTemporally = (dat&0x80000000u)==0;// means, if it was not visible last frame
 
+    //Track B (B19): LOD sections that lie completely inside the sphere around the camera where vanilla terrain is drawn (loaded and built,
+    // see forge/VanillaCull) are hidden pixel by pixel anyway: skip all their draw commands. 3D: the farthest AABB corner must be inside.
+    // vanillaCullRadius <= 0 (the default, -Dnoviux.vanillaCull=true turns it on) = off.
+    if (shouldRender && vanillaCullRadius > 0.0) {
+        vec3 lo = cornerPos;
+        vec3 hi = cornerPos + vec3(float(32u<<detail));
+        vec3 far = max(abs(lo), abs(hi));
+        if (dot(far, far) <= vanillaCullRadius*vanillaCullRadius) {
+            shouldRender = false;
+        }
+    }
 
 
     if (shouldRender) {
