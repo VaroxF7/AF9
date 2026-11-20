@@ -140,7 +140,12 @@ void main() {
 
     //Check the minimum bounding texture and ensure we are greater than it (before touching the block atlas: fragments
     // inside the vanilla render distance that fail here no longer pay for the atlas read)
+    //(Track B Reverse-Z: nearer is larger, the bound is cleared to 1 = NEAR)
+    #ifdef USE_REVERSE_Z
+    if (gl_FragCoord.z > texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {
+    #else
     if (gl_FragCoord.z < texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {
+    #endif
         discard;
         return;
     }

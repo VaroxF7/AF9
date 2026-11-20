@@ -73,7 +73,14 @@ public class HierarchicalOcclusionTraverser {
 
     private final int hizSampler = glGenSamplers();
 
-    private final AutoBindingShader traversal = Shader.makeAuto(PRINTF_processor)
+    private final AutoBindingShader traversal = makeTraversal(false);
+    //Track B Reverse-Z variant (USE_REVERSE_Z in screenspace.glsl: zero to one depth, min Hi-Z), only compiled with -Dnoviux.reverseZ=true,
+    // used for viewports with reverseZ set (the no-shader pipeline)
+    private final AutoBindingShader traversalReverseZ = me.cortex.voxy.client.core.rendering.ReverseZ.REQUESTED ? makeTraversal(true) : null;
+
+    private static AutoBindingShader makeTraversal(boolean reverseZ) {
+        return Shader.makeAuto(PRINTF_processor)
+            .defineIf("USE_REVERSE_Z", reverseZ)
             .defineIf("DEBUG", HIERARCHICAL_SHADER_DEBUG)
             .define("MAX_ITERATIONS", MAX_ITERATIONS)
             .define("LOCAL_SIZE_BITS", LOCAL_WORK_SIZE_BITS)
@@ -100,6 +107,7 @@ public class HierarchicalOcclusionTraverser {
 
             .add(ShaderType.COMPUTE, "voxy:lod/hierarchical/traversal_dev.comp")
             .compile();
+    }
 
 
     public HierarchicalOcclusionTraverser(AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, RenderGenerationService meshGen) {
@@ -115,13 +123,16 @@ public class HierarchicalOcclusionTraverser {
         glSamplerParameteri(this.hizSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glSamplerParameteri(this.hizSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 
-        this.traversal
-                .ubo("SCENE_UNIFORM_BINDING", this.uniformBuffer)
-                .ssbo("REQUEST_QUEUE_BINDING", this.requestBuffer)
-                .ssbo("NODE_DATA_BINDING", this.nodeBuffer)
-                .ssbo("NODE_QUEUE_META_BINDING", this.queueMetaBuffer)
-                .ssbo("RENDER_TRACKER_BINDING", this.nodeCleaner.visibilityBuffer)
-                .ssboIf("STATISTICS_BUFFER_BINDING", this.statisticsBuffer);
+        for (var shader : new AutoBindingShader[]{this.traversal, this.traversalReverseZ}) {
+            if (shader == null) continue;
+            shader
+                    .ubo("SCENE_UNIFORM_BINDING", this.uniformBuffer)
+                    .ssbo("REQUEST_QUEUE_BINDING", this.requestBuffer)
+                    .ssbo("NODE_DATA_BINDING", this.nodeBuffer)
+                    .ssbo("NODE_QUEUE_META_BINDING", this.queueMetaBuffer)
+                    .ssbo("RENDER_TRACKER_BINDING", this.nodeCleaner.visibilityBuffer)
+                    .ssboIf("STATISTICS_BUFFER_BINDING", this.statisticsBuffer);
+        }
 
         this.topNode2idxMapping.defaultReturnValue(-1);
         this.nodeManager.setTLNAddRemoveCallbacks(this::addTLN, this::remTLN);
@@ -224,7 +235,7 @@ public class HierarchicalOcclusionTraverser {
         this.uploadUniform(viewport);
         //UploadStream.INSTANCE.commit(); //Done inside traversal
 
-        this.traversal.bind();
+        (viewport.reverseZ && this.traversalReverseZ != null ? this.traversalReverseZ : this.traversal).bind();
         this.bindings(viewport);
         PrintfDebugUtil.bind();
 
@@ -357,6 +368,7 @@ public class HierarchicalOcclusionTraverser {
 
     public void free() {
         this.traversal.free();
+        if (this.traversalReverseZ != null) this.traversalReverseZ.free();
         this.requestBuffer.free();
         this.nodeBuffer.free();
         this.uniformBuffer.free();

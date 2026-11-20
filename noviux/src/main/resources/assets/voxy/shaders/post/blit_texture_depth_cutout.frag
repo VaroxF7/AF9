@@ -86,7 +86,12 @@ out vec4 colour;
 in vec2 UV;
 
 vec3 rev3d(vec3 clip) {
+    #ifdef USE_REVERSE_Z
+    //Track B Reverse-Z: the LOD depth is zero to one (near 1, far 0); the depth written below stays the game's standard Z
+    vec4 view = invProjMat * vec4(clip.xy*2.0f-1.0f, clip.z, 1.0f);
+    #else
     vec4 view = invProjMat * vec4(clip*2.0f-1.0f,1.0f);
+    #endif
     return view.xyz/view.w;
 }
 float projDepth(vec3 pos) {

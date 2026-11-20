@@ -29,7 +29,10 @@ public class ComputeHiZBuffer {
     private static final int LEVELS_PER_PASS = 6;
     private static final int TILE = 32;//first level texels a workgroup reduces (16x16 invocations, 2x2 each)
 
-    private final Shader hiz;
+    private Shader hiz;
+    //Track B Reverse-Z: the other reduction (min <-> max), compiled on first use by setReverseZ
+    private Shader hizOther;
+    private boolean reverseZ;
     private final int sampler = glGenSamplers();
     private GlTexture texture;
     private int levels;
@@ -41,17 +44,34 @@ public class ComputeHiZBuffer {
     }
 
     public ComputeHiZBuffer(boolean reverseZ) {
-        this.hiz = Shader.make()
-                .defineIf("USE_REVERSE_Z", reverseZ)
-                .add(ShaderType.COMPUTE, "voxy:hiz/hiz.comp")
-                .compile()
-                .name("HiZ Builder");
+        this.reverseZ = reverseZ;
+        this.hiz = compileShader(reverseZ);
         //texelFetch only, the sampler just keeps depth compare off and no filtering on the source depth
         glSamplerParameteri(this.sampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
         glSamplerParameteri(this.sampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glSamplerParameteri(this.sampler, GL_TEXTURE_COMPARE_MODE, GL_NONE);
         glSamplerParameteri(this.sampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glSamplerParameteri(this.sampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    }
+
+    private static Shader compileShader(boolean reverseZ) {
+        return Shader.make()
+                .defineIf("USE_REVERSE_Z", reverseZ)
+                .add(ShaderType.COMPUTE, "voxy:hiz/hiz.comp")
+                .compile()
+                .name(reverseZ ? "HiZ Builder (reverse Z)" : "HiZ Builder");
+    }
+
+    /** Track B Reverse-Z: min reduction (near = 1, far = 0) instead of max. Cheap when unchanged; the other shader is compiled once on first use. */
+    public void setReverseZ(boolean reverseZ) {
+        if (this.reverseZ == reverseZ) return;
+        if (this.hizOther == null) {
+            this.hizOther = compileShader(reverseZ);
+        }
+        Shader t = this.hiz;
+        this.hiz = this.hizOther;
+        this.hizOther = t;
+        this.reverseZ = reverseZ;
     }
 
     private void alloc(int width, int height) {
@@ -124,6 +144,7 @@ public class ComputeHiZBuffer {
         }
         glDeleteSamplers(this.sampler);
         this.hiz.free();
+        if (this.hizOther != null) this.hizOther.free();
     }
 
     public int getHizTextureId() {

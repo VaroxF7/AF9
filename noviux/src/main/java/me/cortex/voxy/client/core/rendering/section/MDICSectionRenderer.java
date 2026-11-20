@@ -104,6 +104,8 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
                 .defineIf("TAA_PATCH", taa != null)
                 .defineIf("DEBUG_RENDER", false)
 
+                .defineIf("USE_REVERSE_Z", pipeline.isReverseZ())//Track B Reverse-Z: quads.frag's vanilla bound test flips
+
                 .defineIf("DARKENED_TINTING", Minecraft.getInstance().level.effects().constantAmbientLight())//TODO: FIXME: this is really jank atm
 
                 .addSource(ShaderType.VERTEX, vertex);

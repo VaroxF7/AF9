@@ -41,13 +41,16 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
     private GlTexture colourTex;
     private GlTexture colourSSAOTex;
     private final GlFramebuffer fbSSAO = new GlFramebuffer();
-    private final DepthFramebuffer fb = new DepthFramebuffer(GL_DEPTH24_STENCIL8);
+    //Track B Reverse-Z (-Dnoviux.reverseZ=true, off by default): 32-bit float depth, near = 1, far = 0
+    private final boolean reverseZ = me.cortex.voxy.client.core.rendering.ReverseZ.REQUESTED;
+    private final DepthFramebuffer fb = new DepthFramebuffer(this.reverseZ ? GL_DEPTH32F_STENCIL8 : GL_DEPTH24_STENCIL8);
 
     private final boolean useEnvFog;
     private final boolean useFade;
     private final FullscreenBlit finalBlit;
 
     private final Shader ssaoCompute = Shader.make()
+            .defineIf("USE_REVERSE_Z", this.reverseZ)
             .add(ShaderType.COMPUTE, "voxy:post/ssao.comp")
             .compile();
 
@@ -56,7 +59,15 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         this.useEnvFog = VoxyConfig.CONFIG.useEnvironmentalFog;
         this.useFade = VoxyConfig.CONFIG.fadeStyle > 0;
         this.finalBlit = new FullscreenBlit("voxy:post/blit_texture_depth_cutout.frag",
-                a->a.defineIf("USE_ENV_FOG", this.useEnvFog).defineIf("HAS_FADE", this.useFade).define("EMIT_COLOUR"));
+                a->a.defineIf("USE_ENV_FOG", this.useEnvFog).defineIf("HAS_FADE", this.useFade).define("EMIT_COLOUR").defineIf("USE_REVERSE_Z", this.reverseZ));
+        if (this.reverseZ) {
+            me.cortex.voxy.common.Logger.info("noviux: Reverse-Z on (no shader pipeline): GL_ZERO_TO_ONE + GL_DEPTH32F_STENCIL8 for the LOD stages");
+        }
+    }
+
+    @Override
+    public boolean isReverseZ() {
+        return this.reverseZ;
     }
 
     @Override
@@ -144,7 +155,7 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         }
         glUniform2f(7, VoxyConfig.CONFIG.lodAntiAliasing ? 1f : 0f, 1f);
 
-        me.cortex.voxy.forge.NoviuxClouds.publishLodDepth(this.fb.getDepthTex().id, viewport.width, viewport.height, new Matrix4f(viewport.MVP), false, false);
+        me.cortex.voxy.forge.NoviuxClouds.publishLodDepth(this.fb.getDepthTex().id, viewport.width, viewport.height, new Matrix4f(viewport.MVP), this.reverseZ, this.reverseZ);//Track B Reverse-Z: reverse + zero to one
         glBindTextureUnit(3, this.colourSSAOTex.id);
 
         //Do alpha blending

@@ -10,8 +10,17 @@ layout(location = 3) uniform mat4 MVP;
 layout(location = 4) uniform mat4 invMVP;
 layout(location = 5) uniform ivec2 outSize;//size of colourTexOut (imageSize() per invocation is slow on some drivers)
 
+//Track B Reverse-Z: window depth -> NDC depth and the "nothing drawn" depth
+#ifdef USE_REVERSE_Z
+#define DEPTH2NDC(d) (d)
+#define SKY_DEPTH 0.0f
+#else
+#define DEPTH2NDC(d) ((d)*2.0-1.0)
+#define SKY_DEPTH 1.0f
+#endif
+
 vec3 rev3d(vec3 clip) {
-    vec4 view = invMVP * vec4(clip*2.0-1.0,1.0);
+    vec4 view = invMVP * vec4(clip.xy*2.0-1.0, DEPTH2NDC(clip.z), 1.0);
     return view.xyz/view.w;
 }
 
@@ -22,14 +31,14 @@ vec4 reDeProject(vec3 pos) {
     //TODO: sample the colour texture and check if the alpha has the hasAO flag
 
     float depth = texture(depthTex, UV).x;
-    if (depth == 1.0f) {
+    if (depth == SKY_DEPTH) {
         return vec4(-1.0f);
     }
     uint meta = uint(255.0f*texture(colourTex, UV).w);
     if ((meta>>6)==0) {
         return vec4(-1.0f);
     }
-    view.z = depth*2.0-1.0;
+    view.z = DEPTH2NDC(depth);
     view.w = 1.0;
     view = invMVP * view;
     return vec4(view.xyz/view.w, 1.0f);
