@@ -104,6 +104,7 @@ Same branch, continued in a cloud container: **no GPU, no RX 9070 XT, nothing he
 
 **How it was checked:**
 - **Build:** `gradlew build` (compile + unit tests) on Linux with Java 21, after every commit. The compile-only jars were stand-ins: Embeddium 0.3.31 (the real one), **Oculus 1.8.0 in place of Neovis** (Neovis isn't downloadable; same `net.irisshaders` API), and Novigen compiled from this repo's source. A Neovis-only API change would not show up here.
+- **Tools:** [`tools/`](tools/README.md) has the shader check and the SuperBatch compute test, so they can be rerun.
 - **Shaders:** every changed shader was compiled in every variant the Java side builds, the way `ShaderLoader` does it (`#version 460 core`, defines after line 1, `#import` resolved recursively, `printf` stripped). Two compilers were used: Mesa llvmpipe (OpenGL 4.6 core, headless EGL) and `glslangValidator`. Subgroup variants (`SUBGROUP_AGGREGATE`) went through glslang only, because llvmpipe has no `GL_KHR_shader_subgroup`. A driver can still reject what these accept; the AMD and NVIDIA compilers were not run.
 
 ### 7.1 Implemented
@@ -112,6 +113,7 @@ Same branch, continued in a cloud container: **no GPU, no RX 9070 XT, nothing he
 |---|---|---|---|
 | **B19** 3D vanilla-distance cull | `-Dnoviux.vanillaCull=true` (**off**) | `cmdgen.comp` skips every draw of a LOD section whose farthest AABB corner is inside the sphere where vanilla terrain is loaded and built (`dot(far,far) <= r²`, 3D). It never culls more than the old xz test did. The radius goes through `SceneUniform.vanillaCullRadius`, std140 offset 92, which sits in `cameraSubPos`' padding, so the other fields keep their layout. `VanillaCull` now uses squared integer block distances, with a 2-block margin for the block-grid rounding. | Build, shaders |
 | **Reverse-Z**, 32-bit, no-shader pipeline only | `-Dnoviux.reverseZ=true` (**off**) | All 13 stages of audit §3.2 (the commit message lists them one by one). The Iris pipeline stays standard Z. `VoxyRenderSystem` has a small, marked hook: `isReverseZ()`, the projection depth row and the `glClipControl(GL_ZERO_TO_ONE)` bracket. `GL_NEGATIVE_ONE_TO_ONE` and `GL_LEQUAL` are restored in `AbstractRenderPipeline.runPipeline` right before `finish()`. LOD depth is `GL_DEPTH32F_STENCIL8`; the vanilla bound is `GL_DEPTH_COMPONENT32F`. The extra shader variants (traversal, Hi-Z, bound, setup) are only compiled when the switch is on. | Build, shaders in both variants, projection and plane math against JOML (scratch test) |
+| **`SuperBatchMDICBackend`** | `-Dnoviux.backend=supermdic` (**off**, default stays `MDICSectionRenderer`) | Keeps cmdgen and adds three compute passes after it (`shaders/lod/superbatch/`): (1) the per-section opaque/temporal commands become runs in **4 batches**: opaque/temporal × near/far; (2) runs are expanded into per-quad references `(quad, drawId)`; (3) each batch becomes `ceil(quads/16380)` draws. A few hundred draws instead of tens of thousands. Same 8-byte quads, same bindings plus SSBO 0. The **far batches skip the vanilla-bound texel fetch** (`NO_BOUND_TEST`, rule 4 distance). Overflow (`-Dnoviux.supermdic.maxQuads`, default 4M quads = 32 MB) falls back to per-section draws, never holes. No-shader only; any start failure → legacy backend. Selected in `TrackBBackends` (stand-in for `BackendSelector`) via one marked line in `VoxyRenderSystem`. | Build, shaders, and the 3 compute passes **run on llvmpipe against a CPU reference** (80 random trials incl. overflow): every quad exactly once, right batch, right chunks. That test found and fixed a hole bug (a run straddling the capacity). |
 
 **Audit corrections (Reverse-Z):**
 - The checklist's stage 1 formula (`m22 = far/(near-far)`) is the standard zero-to-one projection, not a reversed one. What was implemented is `m22 = n/(f-n)`, `m32 = n·f/(f-n)`: near maps to 1, far to 0.
@@ -130,6 +132,8 @@ Run the autotest once with no switch (the baseline), then once per switch, same 
 -Dnoviux.autotest=<world>
 -Dnoviux.autotest=<world> -Dnoviux.vanillaCull=true
 -Dnoviux.autotest=<world> -Dnoviux.reverseZ=true
+-Dnoviux.autotest=<world> -Dnoviux.backend=supermdic
+-Dnoviux.autotest=<world> -Dnoviux.backend=supermdic -Dnoviux.supermdic.noFarSplit=true
 ```
 
 For each run, compare against the baseline: `glErrors` (must stay 0), the GPU stage ms (`renderOpaque`, `buildDrawCalls`, `renderTemporal`, `finish`) and the LOD triangle count.
@@ -138,3 +142,4 @@ For each run, compare against the baseline: `glErrors` (must stay 0), the GPU st
 |---|---|
 | `vanillaCull` | LOD triangles should drop near the camera. No holes at the vanilla/LOD border while flying fast or right after joining (that is what the column-ready rule is for). High above the ground the cull switches itself off. |
 | `reverseZ` | Startup log `noviux: Reverse-Z on`. No z-fighting on far LOD, no LOD showing through near vanilla terrain, no change in which LOD is Hi-Z culled behind vanilla terrain (B1). SSAO, fog, world-edge fade and LOD-AA should look the same, and so should Noviux clouds and Better Clouds in front of LOD. With a shader pack on, the log must **not** say Reverse-Z is on. |
+| `backend=supermdic` | Log `noviux: SuperBatch MDIC backend on`; F3 shows `Noviux backend: SuperBatch MDIC`. Same image as default (no missing / flickering LOD, temporal pop-in unchanged). Main number: `renderOpaque` + `renderTemporal` GPU ms in the heavy east/south views (the ~1.5 ms per million triangles case), and `buildDrawCalls` (3 extra passes). If the log says the capacity was exceeded, rerun with `-Dnoviux.supermdic.maxQuads=8388608`. `noFarSplit` isolates the bound-fetch saving from the batching. |
