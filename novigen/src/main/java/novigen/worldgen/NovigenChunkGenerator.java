@@ -515,6 +515,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Last pass: no pockets of air inside the sea (carvers, features and structures can leave them)
         floodSeaAir(level, chunkPos, seaLevel);
+
+        // Very last: drop leaf clumps that float with no trunk, branch or ground under them (orphaned crowns)
+        NovigenLeafSweep.sweep(level, chunkPos);
     }
 
     /**

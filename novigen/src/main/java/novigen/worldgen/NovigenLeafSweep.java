@@ -1,0 +1,134 @@
+package novigen.worldgen;
+
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.registries.ForgeRegistries;
+
+/**
+ * Last decoration pass: removes leaf blocks that hang in the air with no branch, trunk or ground to hold them.
+ * <p>
+ * Those orphans come from several places: a later feature (ruins, boulders, fallen logs, caves) clearing a trunk
+ * but not its crown, Dynamic Trees growth that stopped or was clipped at a chunk edge, and trees whose trunk was
+ * cut by a neighbouring chunk. Dynamic Trees only drops such leaves when they are ticked, which never happens for
+ * far chunks, so they stay visible as green blocks floating over water and on top of other canopies.
+ * <p>
+ * A group of touching leaf blocks of one kind is kept when any of its members touches a trunk, a branch (any
+ * Dynamic Trees block) or other solid non-leaf ground (hedges and bushes). Leaves of a different kind do not hold
+ * it, so a spruce top lying on a cherry canopy is still removed. Groups that reach the edge of the world-gen region
+ * are kept, because their support may lie in a chunk that cannot be read yet.
+ */
+final class NovigenLeafSweep {
+
+    private static final int MARGIN = 8;
+    private static final int MAX_GROUP = 700;
+    private static final int[][] DIRS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+    private NovigenLeafSweep() {}
+
+    static void sweep(WorldGenLevel level, ChunkPos chunkPos) {
+        int minX = chunkPos.getMinBlockX() - MARGIN;
+        int maxX = chunkPos.getMaxBlockX() + MARGIN;
+        int minZ = chunkPos.getMinBlockZ() - MARGIN;
+        int maxZ = chunkPos.getMaxBlockZ() + MARGIN;
+        int minY = level.getMinBuildHeight();
+        int maxY = level.getMaxBuildHeight();
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
+        LongOpenHashSet seen = new LongOpenHashSet();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                int floor = Math.max(minY, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z));
+                int top = Math.min(maxY, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) + 1);
+                for (int y = floor; y < top; y++) {
+                    pos.set(x, y, z);
+                    BlockState s = level.getBlockState(pos);
+                    if (!s.is(BlockTags.LEAVES) || seen.contains(pos.asLong())) continue;
+                    LongArrayList group = new LongArrayList();
+                    if (!isSupported(level, chunkPos, pos, s.getBlock(), seen, group, nb, minY, maxY)) {
+                        removeAll(level, group, nb);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Flood fills the group of same-kind leaves around {@code start}; true when something holds it up. */
+    private static boolean isSupported(
+            WorldGenLevel level, ChunkPos center, BlockPos start, Block leafBlock,
+            LongOpenHashSet seen, LongArrayList group, BlockPos.MutableBlockPos nb, int minY, int maxY
+    ) {
+        boolean supported = false;
+        LongArrayList queue = new LongArrayList();
+        long first = start.asLong();
+        seen.add(first);
+        queue.add(first);
+        group.add(first);
+        for (int head = 0; head < queue.size(); head++) {
+            long cur = queue.getLong(head);
+            int cx = BlockPos.getX(cur);
+            int cy = BlockPos.getY(cur);
+            int cz = BlockPos.getZ(cur);
+            for (int[] d : DIRS) {
+                int nx = cx + d[0];
+                int ny = cy + d[1];
+                int nz = cz + d[2];
+                if (ny < minY || ny >= maxY) continue;
+                if (!inRegion(center, nx, nz)) {
+                    supported = true; // support may be in a chunk we cannot read yet
+                    continue;
+                }
+                nb.set(nx, ny, nz);
+                BlockState s = level.getBlockState(nb);
+                if (s.is(BlockTags.LEAVES)) {
+                    if (s.getBlock() == leafBlock) {
+                        long l = nb.asLong();
+                        if (seen.add(l)) {
+                            queue.add(l);
+                            group.add(l);
+                        }
+                    }
+                    continue;
+                }
+                if (holdsLeaves(s)) {
+                    supported = true;
+                }
+            }
+            if (group.size() > MAX_GROUP) {
+                return true; // a canopy this big is a real tree
+            }
+        }
+        return supported;
+    }
+
+    private static boolean holdsLeaves(BlockState s) {
+        if (s.isAir() || !s.getFluidState().isEmpty()) return false;
+        if (s.is(BlockTags.LOGS)) return true;
+        ResourceLocation key = ForgeRegistries.BLOCKS.getKey(s.getBlock());
+        if (key != null && key.getNamespace().startsWith("dynamictrees")) return true; // branches, rooty soil, trunk shells
+        return s.blocksMotion() && !s.canBeReplaced();
+    }
+
+    private static void removeAll(WorldGenLevel level, LongArrayList group, BlockPos.MutableBlockPos pos) {
+        for (int i = 0; i < group.size(); i++) {
+            pos.set(group.getLong(i));
+            BlockState s = level.getBlockState(pos);
+            if (!s.is(BlockTags.LEAVES)) continue;
+            level.setBlock(pos, s.getFluidState().isEmpty() ? Blocks.AIR.defaultBlockState() : s.getFluidState().createLegacyBlock(), 2);
+        }
+    }
+
+    private static boolean inRegion(ChunkPos center, int x, int z) {
+        return Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1;
+    }
+}
