@@ -1,6 +1,6 @@
 {
- "type": "forge:remove_features",
- "biomes": "#minecraft:is_overworld",
- "features": "terrainslabs:slab_feature_placed",
- "steps": "top_layer_modification"
+  "type": "novigen:remove_optional_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "terrainslabs:slab_feature_placed",
+  "steps": "top_layer_modification"
 }
