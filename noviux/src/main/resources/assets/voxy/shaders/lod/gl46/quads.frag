@@ -19,7 +19,11 @@ layout(location = 7) in flat uint quadDebug;
 #endif
 
 
-#ifndef PATCHED_SHADER
+#ifdef VISBUFFER
+//Track B DirectVisBufferBackend: only visibility (and the depth) is written here, FusedResolvePass (visbuf/resolve.comp) shades
+layout(location = 2) in flat uvec2 visId;
+layout(location = 0) out uvec2 outVis;
+#elif !defined(PATCHED_SHADER)
 layout(location = 0) out vec4 outColour;
 #else
 
@@ -153,6 +157,15 @@ void main() {
         return;
     }
 
+    #ifdef VISBUFFER
+    //the cut-out test must stay here so the depth buffer is exact; the colour is the resolve pass's job
+    if (useCutout() && (textureLod(blockModelAtlas, texPos, 0).a <= 0.1f)) {
+        discard;
+        return;
+    }
+    outVis = visId;
+    #else
+
     vec4 colour;
     if (useMipmaps()) {
         colour = textureGrad(blockModelAtlas, texPos, dx, dy);
@@ -204,6 +217,7 @@ void main() {
     voxy_emitFragment(VoxyFragmentParameters(colour, tile, texPos, face, modelId, getLightmap(), tint, model.customId));
 
     #endif
+    #endif //VISBUFFER
 }
 
 

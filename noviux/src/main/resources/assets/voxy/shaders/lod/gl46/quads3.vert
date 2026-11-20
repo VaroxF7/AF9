@@ -23,6 +23,10 @@ layout(binding = 0, std430) readonly restrict buffer SuperBatchQuadRefs {
 #endif
 
 layout(location = 0) out flat uvec4 interData;
+#ifdef VISBUFFER
+//Track B DirectVisBufferBackend: (quad index, draw id) of this quad for the visibility buffer
+layout(location = 2) out flat uvec2 visId;
+#endif
 #ifdef USE_INTERPOLATED_UV
 layout(location = 1) out vec2 uv;
 #endif
@@ -59,6 +63,9 @@ void main() {
 
     //Note: other data is automatically discarded as it is undefiend and has not been generated
     interData = quad.attributeData;
+    #ifdef VISBUFFER
+    visId = uvec2(QUAD_INDEX, DRAW_INDEX);
+    #endif
 
 
     #ifdef DEBUG_RENDER

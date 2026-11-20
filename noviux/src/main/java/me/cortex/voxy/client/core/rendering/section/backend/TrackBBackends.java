@@ -42,7 +42,6 @@ public final class TrackBBackends {
     }
 
     private static AbstractSectionRenderer<?, ?> createVisBuffer(AbstractRenderPipeline pipeline, ModelStore modelStore, BasicSectionGeometryData geo) {
-        Logger.warn("noviux: -Dnoviux.backend=visbuf is not available in this build, using the default backend");
-        return null;
+        return new me.cortex.voxy.client.core.rendering.section.backend.visbuf.DirectVisBufferBackend(pipeline, modelStore, geo);
     }
 }
