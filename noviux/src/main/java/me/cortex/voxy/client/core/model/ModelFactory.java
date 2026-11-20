@@ -762,6 +762,8 @@ public class ModelFactory {
         //Noviux: leaf blocks are flagged so that shader pack lighting treats their faces like foliage (up facing normal, see quads.frag): the LOD canopy is plain stepped cubes,
         // lit per face a pack makes bright tops and dark sides (a grid), the real bushy leaves are lit softly by the pack's own foliage handling
         modelFlags |= blockState.is(BlockTags.LEAVES)?16:0;
+        //Noviux: leaves and fluids always sample mipmaps in the LOD shader (quad_util.glsl); their bakes do not set the shaded flag that normally switches mipmaps on
+        modelFlags |= (blockState.is(BlockTags.LEAVES) || isFluid)?32:0;
 
         //modelFlags |= blockRenderLayer == RenderLayer.getSolid()?0:1;// should discard alpha
         MemoryUtil.memPutInt(uploadPtr, modelFlags); uploadPtr += 4;
