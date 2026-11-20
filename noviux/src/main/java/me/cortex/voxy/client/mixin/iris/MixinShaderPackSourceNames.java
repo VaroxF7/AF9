@@ -17,9 +17,11 @@ public class MixinShaderPackSourceNames {
         builder.add("voxy.json");
         builder.add("voxy_opaque.glsl");
         builder.add("voxy_translucent.glsl");
+        builder.add("voxy_taa.glsl");
         //Photon v1.4 keeps the patch glsl in /program (found from the pack root directory)
         builder.add("program/voxy_opaque.glsl");
         builder.add("program/voxy_translucent.glsl");
+        builder.add("program/voxy_taa.glsl");
         cir.setReturnValue(builder.build());
     }
 }

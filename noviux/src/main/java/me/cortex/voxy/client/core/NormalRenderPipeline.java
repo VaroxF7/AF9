@@ -137,13 +137,19 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         glUniform2f(7, VoxyConfig.CONFIG.lodAntiAliasing ? 1f : 0f, 1f);
 
         me.cortex.voxy.forge.NoviuxClouds.publishLodDepth(this.fb.getDepthTex().id, viewport.width, viewport.height, new Matrix4f(viewport.MVP), false, false);
+        me.cortex.voxy.client.core.compat.DhUniformBridge.publishDepthTex(this.fb.getDepthTex().id);
         glBindTextureUnit(3, this.colourSSAOTex.id);
 
         //Do alpha blending
 
         glEnable(GL_BLEND);
         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-        AbstractRenderPipeline.transformBlitDepth(this.finalBlit, this.fb.getDepthTex().id, sourceFrameBuffer, viewport, new Matrix4f(viewport.vanillaProjection).mul(viewport.modelView));
+        var dhState = me.cortex.voxy.client.core.compat.DhUniformBridge.beginFinishBlit(sourceFrameBuffer);
+        try {
+            AbstractRenderPipeline.transformBlitDepth(this.finalBlit, this.fb.getDepthTex().id, sourceFrameBuffer, viewport, new Matrix4f(viewport.vanillaProjection).mul(viewport.modelView));
+        } finally {
+            me.cortex.voxy.client.core.compat.DhUniformBridge.endFinishBlit(sourceFrameBuffer, dhState);
+        }
         glDisable(GL_BLEND);
         //glBlitNamedFramebuffer(this.fbSSAO.id, sourceFrameBuffer, 0,0, viewport.width, viewport.height, 0,0, viewport.width, viewport.height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     }

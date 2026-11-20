@@ -312,6 +312,9 @@ public final class ClientHooks {
         FrameGpu.stamp(event.getStage().toString() + (shadowNow ? ":shadow" : ""));
         //the shadow pass of a shader pack dispatches these stage events too (sun camera matrices, shadow framebuffer): never act on them
         if (shadowNow) return;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) {
+            me.cortex.voxy.client.core.compat.ForgeStageFallback.onAfterCutoutBlocks(event);
+        }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && ++levelFrames % LOG_EVERY == 0) {
             Logger.info("voxy pipeline runs per frame = " + String.format("%.2f", IrisTerrainPass.pipelineRuns / (double) levelFrames) + " (runs=" + IrisTerrainPass.pipelineRuns + " frames=" + levelFrames + "), CPU ms per frame in the LOD hook (capture + pipeline + restore) over the last 90 frames = " + String.format("%.2f", runNanosWindow / (double) LOG_EVERY / 1.0e6));
             runNanosWindow = 0;
@@ -436,13 +439,8 @@ public final class ClientHooks {
         return new FogParameters(fc[0], fc[1], fc[2], fc[3], fogStart, fogEnd);
     }
 
-    /** water columns + the exact LOD mask (sections Embeddium really has built and visible this frame): must run after Embeddium collected this frame's sections */
+    /** exact LOD mask (sections Embeddium really has built and visible this frame): must run after Embeddium collected this frame's sections */
     static void fillMasks(me.cortex.voxy.client.core.VoxyRenderSystem vrs, net.minecraft.world.phys.Vec3 cam, Minecraft mc) {
-        long tWater = System.nanoTime();
-        if (VisibleSections.active) {
-            WaterColumns.update((int) Math.floor(cam.x) >> 4, (int) Math.floor(cam.z) >> 4, VisibleSections.currentTranslucent());
-        }
-        addSplit("pre.waterColumns", System.nanoTime() - tWater);
         SeamFade.update(mc, cam.x, cam.z);
         long tMask = System.nanoTime();
         //Tell voxy which sections vanilla (embeddium) really has built and visible, so LOD is hidden exactly there and nowhere else

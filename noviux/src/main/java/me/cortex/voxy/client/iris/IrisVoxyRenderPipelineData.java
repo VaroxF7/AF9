@@ -503,7 +503,9 @@ public class IrisVoxyRenderPipelineData {
                 glBindTextureUnit(unit, ts.texture.getAsInt());
                 if (ts.sampler != -1) {
                     glBindSampler(unit, ts.sampler);
-                }//TODO: might need to bind sampler 0
+                } else {
+                    glBindSampler(unit, 0);
+                }
             }
         };
         return new ImageSet(builder.toString(), bindingFunction);

@@ -1,6 +1,7 @@
 package me.cortex.voxy.forge;
 
 import me.cortex.voxy.client.config.VoxyConfig;
+import me.cortex.voxy.client.core.compat.DhUniformBridge;
 import me.cortex.voxy.client.core.rendering.Viewport;
 import me.cortex.voxy.client.core.util.IrisUtil;
 import me.cortex.voxy.client.iris.IGetIrisVoxyPipelineData;
@@ -13,21 +14,15 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * The one place the LOD is drawn, exactly like Voxy 0.2.6: inside Embeddium's CUTOUT terrain pass, right before the pass ends
- * (MixinDefaultChunkRenderer, Sodium's DefaultChunkRenderer in the Fabric version), on whatever framebuffer is bound there: the game's main framebuffer without a shader
- * pack, Iris's (Neovis/Oculus) terrain framebuffer with one. Same code path for both, like upstream: the render pipeline (plain or the pack's Voxy patch) decides how it is drawn.
- * <ul>
- *   <li>{@link #onBeginLevelRendering}: shader packs with a Voxy patch only (voxy.json, e.g. Photon): HEAD of the Iris pipeline's beginLevelRendering, the same moment as
- *   upstream's Iris LevelRenderer mixin. The LOD viewport is set up from the matrices Iris captured for this frame so the vx* uniforms every pack program reads belong to this frame.</li>
- *   <li>{@link #onCutoutPass}: the draw. Shadow pass: nothing (the viewport is null while Iris renders shadows), like upstream.</li>
- * </ul>
+ * The one place the LOD is drawn, inside Embeddium's CUTOUT terrain pass (or ForgeStageFallback AFTER_CUTOUT_BLOCKS if Embeddium
+ * is absent/replaced), on whatever framebuffer is bound there: the game's main framebuffer without a shader pack, or Iris's terrain framebuffer with one.
  */
 public final class IrisTerrainPass {
     private IrisTerrainPass() {}
 
     private static Viewport<?> frameViewport;
     private static Vec3 frameCam;
-    /** beginLevelRendering prepared a viewport for this frame (pack with Voxy patch) */
+    /** beginLevelRendering prepared a viewport for this frame (pack with Voxy patch or DhUniformBridge) */
     private static boolean prepared;
     /** the LOD was drawn this frame */
     private static boolean drawn;
@@ -45,11 +40,18 @@ public final class IrisTerrainPass {
         return pipeline instanceof IGetIrisVoxyPipelineData data && data.voxy$getPipelineData() != null;
     }
 
+    public static boolean drawnThisFrame() {
+        return drawn;
+    }
+
     private static boolean fbFallbackLogged;
     private static int fbStageLogs;
     private static void fbStage(String stage) {
-        int fb = org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
-        if (fbStageLogs < 12) { fbStageLogs++; Logger.warn("voxy: fb stage " + stage + " drawFb=" + fb); }
+        if (fbStageLogs < 12) {
+            int fb = org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
+            fbStageLogs++;
+            Logger.warn("voxy: fb stage " + stage + " drawFb=" + fb);
+        }
     }
 
     /** HEAD of IrisRenderingPipeline.beginLevelRendering */
@@ -60,16 +62,20 @@ public final class IrisTerrainPass {
         drawn = false;
         var mc = Minecraft.getInstance();
         if (mc.level == null || !VoxyConfig.CONFIG.isRenderingEnabled()) return;
-        if (!IrisUtil.irisShaderPackEnabled() || !handlesCurrentPipeline()) return;
+        if (!IrisUtil.irisShaderPackEnabled()) return;
+        boolean usePatch = handlesCurrentPipeline();
+        boolean useDh = !usePatch && DhUniformBridge.isActive();
+        if (!usePatch && !useDh) return;
         GlStateGuard guard = null;
         try {
-            guard = GlStateGuard.capture();
+            guard = GlStateGuard.captureLight();
             var vrs = ClientHooks.ensureRenderer(true);
-            if (vrs == null || !vrs.isIrisPipeline()) return;
+            if (vrs == null || (usePatch && !vrs.isIrisPipeline())) return;
             var camera = mc.gameRenderer.getMainCamera();
             //camera inside water/lava/powder snow, or LOD switched off by the debug flag: the pack must not read an older frame's LOD depth
             if (camera.getFluidInCamera() != FogType.NONE || ClientHooks.NO_LOD) {
                 vrs.clearIrisTargetsForSkippedFrame();
+                DhUniformBridge.publishDepthTex(0);
                 return;
             }
             var captured = net.irisshaders.iris.uniforms.CapturedRenderingState.INSTANCE;
@@ -83,6 +89,7 @@ public final class IrisTerrainPass {
         } catch (Throwable t) {
             frameViewport = null;
             prepared = false;
+            DhUniformBridge.publishDepthTex(0);
             ClientHooks.onRenderFailure(t);
         } finally {
             if (guard != null) {
@@ -93,18 +100,29 @@ public final class IrisTerrainPass {
 
     /** Embeddium's CUTOUT terrain pass, before it ends (the bound framebuffer is the terrain framebuffer: the game's or Iris's) */
     public static void onCutoutPass(ChunkRenderMatrices matrices) {
+        renderLodPass(new Matrix4f(matrices.projection()), new Matrix4f(matrices.modelView()));
+    }
+
+    /** Fallback hook invoked by ForgeStageFallback when Embeddium's DefaultChunkRenderer did not run this frame. */
+    public static void onFallbackCutoutPass(Matrix4f projection, Matrix4f modelView) {
+        renderLodPass(projection, modelView);
+    }
+
+    private static void renderLodPass(Matrix4f projection, Matrix4f modelView) {
         if (IrisUtil.irisShadowActive()) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null || !VoxyConfig.CONFIG.isRenderingEnabled()) return;
         boolean pack = IrisUtil.irisShaderPackEnabled();
         boolean patch = pack && handlesCurrentPipeline();
+        boolean useDh = !patch && pack && DhUniformBridge.isActive();
         if (patch && (!prepared || drawn)) return;
         if (drawn) return;
         drawn = true;
         pipelineRuns++;
         if (!firstDrawLogged) {
             firstDrawLogged = true;
-            Logger.info("voxy: drawing the LOD inside Embeddium's CUTOUT terrain pass like Voxy 0.2.6 (" + (patch ? "shader pack with a Voxy patch" : (pack ? "shader pack without a Voxy patch" : "no shader pack")) + ")");
+            String mode = patch ? "shader pack with a Voxy patch" : (useDh ? "shader pack via DhUniformBridge" : (pack ? "shader pack without a Voxy patch" : "no shader pack"));
+            Logger.info("voxy: drawing the LOD (" + mode + ")");
         }
         GlErrorTrace.installIfRequested();
         GlErrorTrace.tick();
@@ -112,7 +130,7 @@ public final class IrisTerrainPass {
         GpuProfile.begin();
         try {
             long t0 = GpuProfile.ENABLED ? System.nanoTime() : 0;
-            guard = GlStateGuard.capture();
+            guard = GlStateGuard.captureForLod(pack);
             if (GpuProfile.ENABLED) me.cortex.voxy.client.core.AbstractRenderPipeline.STAGE_NANOS.merge("cpu.guardCapture", System.nanoTime() - t0, Long::sum);
             var vrs = ClientHooks.ensureRenderer(pack);
             fbStage("ensureRenderer");
@@ -121,17 +139,19 @@ public final class IrisTerrainPass {
             if (camera.getFluidInCamera() != FogType.NONE || ClientHooks.NO_LOD) {
                 //camera inside water/lava/powder snow: do not draw LODs over the vanilla underwater view
                 vrs.clearIrisTargetsForSkippedFrame();
+                DhUniformBridge.publishDepthTex(0);
                 return;
             }
-            var cam = patch ? frameCam : camera.getPosition();
+            boolean usePreparedViewport = (patch || useDh) && prepared && frameViewport != null && frameCam != null;
+            var cam = usePreparedViewport ? frameCam : camera.getPosition();
             ClientHooks.fillMasks(vrs, cam, mc);
             fbStage("fillMasks");
             Viewport<?> viewport;
-            if (patch) {
+            if (usePreparedViewport) {
                 viewport = frameViewport;
             } else {
                 var target = mc.getMainRenderTarget();
-                viewport = vrs.setupViewport(new Matrix4f(matrices.projection()), new Matrix4f(matrices.modelView()), ClientHooks.currentFog(pack), target.width, target.height, cam.x, cam.y, cam.z);
+                viewport = vrs.setupViewport(projection, modelView, ClientHooks.currentFog(pack), target.width, target.height, cam.x, cam.y, cam.z);
             }
             fbStage("setupViewport");
             if (viewport == null) return;
@@ -159,9 +179,9 @@ public final class IrisTerrainPass {
         }
     }
 
-    /** new frame (Forge render tick start): the non pack path draws once per frame from the terrain pass */
+    /** new frame (Forge render tick start): reset per-frame guard when beginLevelRendering did not already reset it */
     public static void newFrame() {
-        if (!(IrisUtil.irisShaderPackEnabled() && handlesCurrentPipeline())) {
+        if (!(IrisUtil.irisShaderPackEnabled() && (handlesCurrentPipeline() || DhUniformBridge.isActive()))) {
             drawn = false;
         }
     }

@@ -1,6 +1,7 @@
 package me.cortex.voxy.client.core.gl;
 
 import me.cortex.voxy.client.core.gl.shader.ShaderLoader;
+import me.cortex.voxy.forge.GlStateGuard;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.BufferUtils;
@@ -175,6 +176,50 @@ class GlslCompileAndLimitsTest {
             );
             assertBindingLimits("blit_texture_depth_cutout", blitCutout, false);
             GL20C.glDeleteProgram(blitCutout);
+        } finally {
+            if (window != 0L) {
+                GLFW.glfwDestroyWindow(window);
+            }
+            GLFW.glfwTerminate();
+        }
+    }
+
+    @Test
+    void glStateGuardCaptureRestoreHasZeroGlErrors() {
+        Assumptions.assumeTrue(GLFW.glfwInit(), "GLFW failed to initialize (headless CI without display)");
+        long window = 0L;
+        try {
+            GLFW.glfwDefaultWindowHints();
+            GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+            GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, 4);
+            GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, 6);
+            GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
+            window = GLFW.glfwCreateWindow(1, 1, "noviux-state-guard-check", 0L, 0L);
+            Assumptions.assumeTrue(window != 0L, "Failed to create hidden GL 4.6 Core context");
+            GLFW.glfwMakeContextCurrent(window);
+            GL.createCapabilities();
+
+            while (GL11C.glGetError() != GL11C.GL_NO_ERROR) {}
+
+            // Clear/restore across all 4 capture profiles + nested capture pooling
+            GlStateGuard outer = GlStateGuard.captureForLod(true);
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "captureForLod(true) raised GL error");
+            GlStateGuard inner = GlStateGuard.captureForLod(false);
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "captureForLod(false) raised GL error");
+            inner.restore();
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "restore(captureForLod(false)) raised GL error");
+            outer.restore();
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "restore(captureForLod(true)) raised GL error");
+
+            GlStateGuard light = GlStateGuard.captureLight();
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "captureLight() raised GL error");
+            light.restore();
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "restore(captureLight()) raised GL error");
+
+            GlStateGuard def = GlStateGuard.capture();
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "capture() raised GL error");
+            def.restore();
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "restore(capture()) raised GL error");
         } finally {
             if (window != 0L) {
                 GLFW.glfwDestroyWindow(window);

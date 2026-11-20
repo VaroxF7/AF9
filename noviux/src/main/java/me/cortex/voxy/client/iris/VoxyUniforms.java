@@ -3,6 +3,7 @@ package me.cortex.voxy.client.iris;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.client.core.IVoxyRenderSystemHolder;
 import me.cortex.voxy.client.core.VoxyRenderSystem;
+import me.cortex.voxy.client.core.compat.DhUniformBridge;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -64,17 +65,15 @@ public class VoxyUniforms {
                 .uniformMatrix(PER_FRAME, "vxProjInv", new Inverted(VoxyUniforms::getProjection))
                 .uniformMatrix(PER_FRAME, "vxProjPrev", new PreviousMat(VoxyUniforms::getProjection));
 
-        /*
-        if (IrisShaderPatch.IMPERSONATE_DISTANT_HORIZONS) {
+        if (DhUniformBridge.isActive()) {
             uniforms
-                    .uniform1f(PER_FRAME, "dhNearPlane", ()->16)//Presently hardcoded in voxy
-                    .uniform1f(PER_FRAME, "dhFarPlane", ()->16*3000)//Presently hardcoded in voxy
-
-                    .uniform1i(PER_FRAME, "dhRenderDistance", ()->Math.round(VoxyConfig.CONFIG.sectionRenderDistance*32*16))//In blocks
+                    .uniform1f(PER_FRAME, "dhNearPlane", VoxyRenderSystem::getVanillaRenderDistance)
+                    .uniform1f(PER_FRAME, "dhFarPlane", VoxyRenderSystem::currentLodFarPlane)
+                    .uniform1i(PER_FRAME, "dhRenderDistance", () -> Math.round(VoxyConfig.CONFIG.sectionRenderDistance * 32 * 16))
                     .uniformMatrix(PER_FRAME, "dhProjection", VoxyUniforms::getProjection)
                     .uniformMatrix(PER_FRAME, "dhProjectionInverse", new Inverted(VoxyUniforms::getProjection))
                     .uniformMatrix(PER_FRAME, "dhPreviousProjection", new PreviousMat(VoxyUniforms::getProjection));
-        }*/
+        }
     }
 
 

@@ -28,7 +28,8 @@ public class DepthFramebuffer {
                 this.depthBuffer.free();
             }
             this.depthBuffer = new GlTexture().store(this.depthType, 1, width, height);
-            this.framebuffer.bind(this.depthType == GL_DEPTH24_STENCIL8?GL_DEPTH_STENCIL_ATTACHMENT: GL_DEPTH_ATTACHMENT, this.depthBuffer).verify();
+            boolean hasStencil = this.depthType == GL_DEPTH24_STENCIL8 || this.depthType == GL_DEPTH32F_STENCIL8;
+            this.framebuffer.bind(hasStencil ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT, this.depthBuffer).verify();
             return true;
         }
         return false;

@@ -24,7 +24,6 @@ import me.cortex.voxy.client.core.rendering.section.geometry.IGeometryData;
 import me.cortex.voxy.client.core.rendering.util.DownloadStream;
 import me.cortex.voxy.client.core.rendering.util.PrintfDebugUtil;
 import me.cortex.voxy.client.core.rendering.util.UploadStream;
-import me.cortex.voxy.client.core.util.GPUTiming;
 import me.cortex.voxy.client.core.util.IrisUtil;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.thread.ServiceManager;
@@ -258,14 +257,7 @@ public class VoxyRenderSystem {
         TimingStatistics.resetSamplers();
 
         TimingStatistics.all.start();
-        GPUTiming.INSTANCE.marker();//Start marker
         TimingStatistics.main.start();
-
-        //TODO: optimize
-        int[] oldBufferBindings = new int[10];
-        for (int i = 0; i < oldBufferBindings.length; i++) {
-            oldBufferBindings[i] = glGetIntegeri(GL_SHADER_STORAGE_BUFFER_BINDING, i);
-        }
 
         int oldFB = GL11.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         int boundFB = oldFB;
@@ -292,9 +284,7 @@ public class VoxyRenderSystem {
         TimingStatistics.E.stop();
 
         //The entire rendering pipeline (excluding the chunkbound thing)
-        GPUTiming.INSTANCE.marker();
         this.pipeline.runPipeline(viewport, boundFB, dims[2], dims[3]);
-        GPUTiming.INSTANCE.marker();
 
         TimingStatistics.main.stop();
         TimingStatistics.postDynamic.start();
@@ -313,46 +303,19 @@ public class VoxyRenderSystem {
             TimingStatistics.H.stop();
         }
 
-
-
-
-
-        GPUTiming.INSTANCE.marker();
         TimingStatistics.postDynamic.stop();
-
-        GPUTiming.INSTANCE.tick();
 
         glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER, oldFB);
         glViewport(dims[0], dims[1], dims[2], dims[3]);
 
-        {//Reset state manager stuffs
+        {
             glUseProgram(0);
             glEnable(GL_DEPTH_TEST);
             glDisable(GL_STENCIL_TEST);
-
             glBindVertexArray(0);
-
-            org.lwjgl.opengl.GL13C.glActiveTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE1);
-            for (int i = 0; i < 12; i++) {
-                org.lwjgl.opengl.GL13C.glActiveTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE0+i);
-                glBindTexture(GL_TEXTURE_2D, 0);
-                glBindSampler(i, 0);
-            }
-
-            IrisUtil.clearIrisSamplers();//Thanks iris (sigh)
-
-            //TODO: should/needto actually restore all of these, not just clear them
-            //Clear all the bindings
-            for (int i = 0; i < oldBufferBindings.length; i++) {
-                glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, oldBufferBindings[i]);
-            }
-            org.lwjgl.opengl.GL20C.glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
-            glBlendEquation(GL_FUNC_ADD);
-            glBlendFunc(0, 0);
+            IrisUtil.clearIrisSamplers();
             glDisable(GL_BLEND);
             glDepthFunc(GL_LESS);
-
-            //((SodiumShader) Iris.getPipelineManager().getPipelineNullable().getSodiumPrograms().getProgram(DefaultTerrainRenderPasses.CUTOUT).getInterface()).setupState(DefaultTerrainRenderPasses.CUTOUT, fogParameters);
         }
 
         TimingStatistics.all.stop();
@@ -451,21 +414,42 @@ public class VoxyRenderSystem {
         ).mulLocal(makeProjectionMatrix(nearVoxy, 16*3000));
     }*/
 
+    public static final float LOD_NEAR_PLANE = 16.0f;
+
+    public static float currentLodFarPlane() {
+        return 16.0f * 3000.0f;
+    }
+
     private static Matrix4f computeProjectionMat(Matrix4fc base, float nearPlane, float farPlane) {
-        //Voxy 0.2.6: undo the game's projection and apply the LOD near/far (standard Z). The game's perspective is rebuilt here instead of calling GameRenderer.getProjectionMatrix
-        // (that goes through other mods' hooks and must not be called from inside the LOD draw)
-        var gr = Minecraft.getInstance().gameRenderer;
-        var window = Minecraft.getInstance().getWindow();
-        double fovDeg = gr.getFov(gr.getMainCamera(), Minecraft.getInstance().getPartialTick(), true);
-        var rawMCProj = new Matrix4f().perspective((float) Math.toRadians(fovDeg), (float) window.getWidth() / (float) window.getHeight(), 0.05f, gr.getDepthFar());
-        var extraProjection = rawMCProj.invert(new Matrix4f()).mul(base);
-        float far = farPlane;
-        float near = nearPlane;
-        return extraProjection.mulLocal(
-                new Matrix4f(rawMCProj)
-                .m22((far+near) / (near - far))
-                .m32((far+far) * near / (near - far))
-        );
+        return computeAnalyticalProjection(base, 0.05f, Minecraft.getInstance().gameRenderer.getDepthFar(), nearPlane, farPlane);
+    }
+
+    /**
+     * Analytically extracts perspective focal scales (sx, sy) from the game's projection matrix instead of
+     * calling GameRenderer.getFov(...) a second time (which double-steps stateful zoom mods such as ok_zoomer/Zoomify).
+     */
+    static Matrix4f computeAnalyticalProjection(Matrix4fc base, float vanillaNear, float vanillaFar, float nearPlane, float farPlane) {
+        float sx = (float) Math.sqrt(base.m00() * base.m00() + base.m10() * base.m10() + base.m20() * base.m20());
+        float sy = (float) Math.sqrt(base.m01() * base.m01() + base.m11() * base.m11() + base.m21() * base.m21());
+        if (sx > 1.0e-4f && sy > 1.0e-4f && Float.isFinite(sx) && Float.isFinite(sy)) {
+            Matrix4f p0 = perspectiveFromScale(sx, sy, vanillaNear, vanillaFar);
+            Matrix4f bob = new Matrix4f(p0).invert().mul(base);
+            boolean rigid = Math.abs(bob.m03()) < 1.0e-3f && Math.abs(bob.m13()) < 1.0e-3f
+                    && Math.abs(bob.m23()) < 1.0e-3f && Math.abs(bob.m33() - 1.0f) < 1.0e-3f;
+            if (rigid) {
+                return perspectiveFromScale(sx, sy, nearPlane, farPlane).mul(bob);
+            }
+        }
+        Matrix4f fallback = new Matrix4f(base);
+        fallback.m22((farPlane + nearPlane) / (nearPlane - farPlane));
+        fallback.m32(2.0f * farPlane * nearPlane / (nearPlane - farPlane));
+        return fallback;
+    }
+
+    private static Matrix4f perspectiveFromScale(float sx, float sy, float near, float far) {
+        Matrix4f m = new Matrix4f().zero();
+        m.m00(sx).m11(sy).m22((far + near) / (near - far)).m32(2.0f * far * near / (near - far)).m23(-1.0f);
+        return m;
     }
 
     private boolean frexStillHasWork() {

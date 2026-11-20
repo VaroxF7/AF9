@@ -19,16 +19,19 @@ public class IrisUtil {
     /** Oculus (the Forge Iris) present */
     public static final boolean IRIS_INSTALLED = net.minecraftforge.fml.loading.FMLLoader.getLoadingModList().getModFileById("oculus") != null;
     /**
-     * Voxy's Iris integration (the VOXY shader define, voxy patch loading, extra samplers/uniforms) is only switched on when the marker file
-     * config/noviux-iris-shaders.enabled exists, so that the mixins into Oculus are completely inert by default and cannot disturb a shader pack that has no matching Voxy patch.
+     * Voxy's Iris integration (the VOXY shader define, voxy patch loading, extra samplers/uniforms, and DhUniformBridge)
+     * is enabled by default and can be disabled with -Dnoviux.irisShaders=false or config/noviux-iris-shaders.disabled.
      */
-    public static final boolean SHADER_SUPPORT = markerEnabled();
+    public static final boolean SHADER_SUPPORT = shaderSupportEnabled();
 
-    private static boolean markerEnabled() {
-        try {
-            return java.nio.file.Files.exists(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("noviux-iris-shaders.enabled"));
-        } catch (Throwable t) {
+    private static boolean shaderSupportEnabled() {
+        if ("false".equalsIgnoreCase(System.getProperty("noviux.irisShaders", "true"))) {
             return false;
+        }
+        try {
+            return !java.nio.file.Files.exists(net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("noviux-iris-shaders.disabled"));
+        } catch (Throwable t) {
+            return true;
         }
     }
 
