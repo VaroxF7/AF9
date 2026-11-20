@@ -55,6 +55,18 @@ public class Capabilities {
     public final boolean isAmd;
     public final boolean nvBarryCoords;
     public final boolean hasBrokenDepthSampler;
+    /** GL_EXT_mesh_shader (Mesa RadeonSI / Zink, newer drivers); LWJGL 3.3.1 has no bindings for it */
+    public final boolean extMeshShaders;
+    /** GL_ARB/EXT_texture_filter_minmax: min/max reduction samplers */
+    public final boolean textureFilterMinmax;
+    /** any fragment barycentric extension (NV, EXT or AMD explicit vertex parameter) */
+    public final boolean fragmentBarycentric;
+    /** GL_SUBGROUP_SIZE_KHR (0 without GL_KHR_shader_subgroup); AMD Windows OpenGL reports 64 for compute */
+    public final int subgroupSize;
+    /** GL_SUBGROUP_SUPPORTED_FEATURES_KHR bits (1 basic, 2 vote, 4 arithmetic, 8 ballot, ...) */
+    public final int subgroupFeatures;
+    public final int subgroupStages;
+    public final int maxImageUnits;
 
     public Capabilities() {
         var cap = GL.getCapabilities();
@@ -63,13 +75,19 @@ public class Capabilities {
         this.indirectParameters = cap.glMultiDrawElementsIndirectCountARB != 0;
         this.repFragTest = cap.GL_NV_representative_fragment_test;
         this.meshShaders = cap.GL_NV_mesh_shader;
-        boolean atiMem = false;
+        //Noviux: the driver's extension strings are read once; LWJGL 3.3.1 (Minecraft 1.20.1) has no capability flag for newer ones such as GL_EXT_mesh_shader
+        var extensions = new java.util.TreeSet<String>();
         try {
             int n = glGetInteger(org.lwjgl.opengl.GL30C.GL_NUM_EXTENSIONS);
             for (int i = 0; i < n; i++) {
-                if ("GL_ATI_meminfo".equals(org.lwjgl.opengl.GL30C.glGetStringi(org.lwjgl.opengl.GL11C.GL_EXTENSIONS, i))) { atiMem = true; break; }
+                String e = org.lwjgl.opengl.GL30C.glGetStringi(org.lwjgl.opengl.GL11C.GL_EXTENSIONS, i);
+                if (e != null) extensions.add(e);
             }
         } catch (Throwable ignored) {}
+        boolean atiMem = extensions.contains("GL_ATI_meminfo");
+        this.extMeshShaders = extensions.contains("GL_EXT_mesh_shader");
+        this.textureFilterMinmax = extensions.contains("GL_ARB_texture_filter_minmax") || extensions.contains("GL_EXT_texture_filter_minmax");
+        this.fragmentBarycentric = extensions.contains("GL_NV_fragment_shader_barycentric") || extensions.contains("GL_EXT_fragment_shader_barycentric") || extensions.contains("GL_AMD_shader_explicit_vertex_parameter");
         this.useAtiMeminfo = !cap.GL_NVX_gpu_memory_info && atiMem;
         this.canQueryGpuMemory = cap.GL_NVX_gpu_memory_info || atiMem;
         //this.INT64_t = cap.GL_ARB_gpu_shader_int64 || cap.GL_AMD_gpu_shader_int64;
@@ -95,6 +113,16 @@ public class Capabilities {
         } else {
             this.subgroup = false;
         }
+        if (cap.GL_KHR_shader_subgroup) {
+            this.subgroupSize = glGetInteger(GL_SUBGROUP_SIZE_KHR);
+            this.subgroupFeatures = glGetInteger(GL_SUBGROUP_SUPPORTED_FEATURES_KHR);
+            this.subgroupStages = glGetInteger(GL_SUBGROUP_SUPPORTED_STAGES_KHR);
+        } else {
+            this.subgroupSize = 0;
+            this.subgroupFeatures = 0;
+            this.subgroupStages = 0;
+        }
+        this.maxImageUnits = glGetInteger(org.lwjgl.opengl.GL42C.GL_MAX_IMAGE_UNITS);
 
         this.ssboMaxSize = glGetInteger64(GL_MAX_SHADER_STORAGE_BLOCK_SIZE);
         this.ssboBindingAlignment = glGetInteger(GL_SHADER_STORAGE_BUFFER_OFFSET_ALIGNMENT);
@@ -136,8 +164,62 @@ public class Capabilities {
                     + " int64=" + this.INT64_t + " sparseBuffer=" + this.sparseBuffer + " indirectParams=" + this.indirectParameters
                     + " repFragTest=" + this.repFragTest + " gpuMemQuery=" + (this.useAtiMeminfo ? "ATI_meminfo" : (this.canQueryGpuMemory ? "NVX_gpu_memory_info" : "none"))
                     + " dedicatedMB=" + (this.totalDedicatedMemory / (1024 * 1024)) + " ssboMax=" + this.ssboMaxSize + " ssboAlign=" + this.ssboBindingAlignment
-                    + " uboAlign=" + glGetInteger(org.lwjgl.opengl.GL31C.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT) + " maxImageUnits=" + glGetInteger(org.lwjgl.opengl.GL42C.GL_MAX_IMAGE_UNITS));
+                    + " uboAlign=" + glGetInteger(org.lwjgl.opengl.GL31C.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT) + " maxImageUnits=" + this.maxImageUnits);
         } catch (Throwable ignored) {}
+        logHardwareProbe(extensions);
+    }
+
+    //GL_KHR_shader_subgroup queries (LWJGL 3.3.1 has the extension flag but no constants class for them)
+    private static final int GL_SUBGROUP_SIZE_KHR = 0x9532;
+    private static final int GL_SUBGROUP_SUPPORTED_STAGES_KHR = 0x9533;
+    private static final int GL_SUBGROUP_SUPPORTED_FEATURES_KHR = 0x9534;
+    private static final int GL_SUBGROUP_QUAD_ALL_STAGES_KHR = 0x9535;
+    private static final String[] SUBGROUP_FEATURE_NAMES = {"basic", "vote", "arithmetic", "ballot", "shuffle", "shuffle_relative", "clustered", "quad", "partitioned_NV"};
+
+    /** extensions the GPU optimisation work branches on (mesh shaders, int64 atomics, min/max filtering, barycentrics, subgroups); "+" = exposed by this driver */
+    private static final String[] PROBED_EXTENSIONS = {
+            "GL_EXT_mesh_shader", "GL_NV_mesh_shader",
+            "GL_EXT_shader_atomic_int64", "GL_NV_shader_atomic_int64", "GL_ARB_gpu_shader_int64", "GL_AMD_gpu_shader_int64",
+            "GL_ARB_texture_filter_minmax", "GL_EXT_texture_filter_minmax",
+            "GL_EXT_fragment_shader_barycentric", "GL_NV_fragment_shader_barycentric", "GL_AMD_shader_explicit_vertex_parameter",
+            "GL_KHR_shader_subgroup", "GL_ARB_shader_ballot", "GL_AMD_shader_ballot", "GL_NV_shader_thread_group",
+            "GL_ARB_sparse_buffer", "GL_ARB_indirect_parameters", "GL_ARB_shader_draw_parameters", "GL_NV_representative_fragment_test",
+            "GL_ARB_clip_control", "GL_NV_depth_buffer_float", "GL_AMD_vertex_shader_layer", "GL_ARB_shader_viewport_layer_array",
+            "GL_EXT_memory_object", "GL_EXT_memory_object_win32", "GL_EXT_semaphore_win32", "GL_ATI_meminfo", "GL_NVX_gpu_memory_info"
+    };
+
+    /** Noviux phase 0 hardware probe: one line with the extensions and limits the renderer backends are chosen by, one line with every extension string */
+    private void logHardwareProbe(java.util.Set<String> extensions) {
+        try {
+            var sb = new StringBuilder("noviux gpu probe:");
+            for (String e : PROBED_EXTENSIONS) sb.append(' ').append(extensions.contains(e) ? '+' : '-').append(e);
+            if (GL.getCapabilities().GL_KHR_shader_subgroup) {
+                sb.append(" | subgroupSize=").append(this.subgroupSize).append(" subgroupStages=0x").append(Integer.toHexString(this.subgroupStages))
+                        .append(" subgroupQuadAllStages=").append(glGetInteger(GL_SUBGROUP_QUAD_ALL_STAGES_KHR) != 0).append(" subgroupFeatures=");
+                boolean first = true;
+                for (int i = 0; i < SUBGROUP_FEATURE_NAMES.length; i++) {
+                    if ((this.subgroupFeatures & (1 << i)) == 0) continue;
+                    sb.append(first ? "" : ",").append(SUBGROUP_FEATURE_NAMES[i]);
+                    first = false;
+                }
+            }
+            sb.append(" | maxImageUnits=").append(this.maxImageUnits)
+                    .append(" maxComputeImageUniforms=").append(glGetInteger(org.lwjgl.opengl.GL43C.GL_MAX_COMPUTE_IMAGE_UNIFORMS))
+                    .append(" maxFragmentImageUniforms=").append(glGetInteger(org.lwjgl.opengl.GL42C.GL_MAX_FRAGMENT_IMAGE_UNIFORMS))
+                    .append(" maxSsboBindings=").append(glGetInteger(org.lwjgl.opengl.GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS))
+                    .append(" maxFragmentSsbo=").append(glGetInteger(org.lwjgl.opengl.GL43C.GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS))
+                    .append(" maxComputeSsbo=").append(glGetInteger(org.lwjgl.opengl.GL43C.GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS))
+                    .append(" maxUboBindings=").append(glGetInteger(org.lwjgl.opengl.GL31C.GL_MAX_UNIFORM_BUFFER_BINDINGS))
+                    .append(" maxTextureUnits=").append(glGetInteger(org.lwjgl.opengl.GL20C.GL_MAX_TEXTURE_IMAGE_UNITS))
+                    .append(" maxComputeShared=").append(glGetInteger(org.lwjgl.opengl.GL43C.GL_MAX_COMPUTE_SHARED_MEMORY_SIZE))
+                    .append(" maxComputeInvocations=").append(glGetInteger(org.lwjgl.opengl.GL43C.GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS))
+                    .append(" maxTextureSize=").append(glGetInteger(org.lwjgl.opengl.GL11C.GL_MAX_TEXTURE_SIZE))
+                    .append(" glsl='").append(glGetString(org.lwjgl.opengl.GL20C.GL_SHADING_LANGUAGE_VERSION)).append('\'');
+            Logger.info(sb.toString());
+            Logger.info("noviux gl extensions (" + extensions.size() + "): " + String.join(" ", extensions));
+        } catch (Throwable t) {
+            Logger.warn("noviux gpu probe failed: " + t);
+        }
     }
 
     public static void init() {
