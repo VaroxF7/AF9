@@ -208,7 +208,8 @@ public final class NovigenTrees {
             return 0.22f;
         }
         if (biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.RIVER)
-                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")) {
+                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")
+                || id.contains("emerald_mountains")) {
             return 0.08f;
         }
         if (biome.is(BiomeTags.IS_SAVANNA) || biome.is(Biomes.MEADOW)
@@ -262,7 +263,8 @@ public final class NovigenTrees {
         if (biome.is(BiomeTags.IS_TAIGA) || biome.is(Biomes.SNOWY_TAIGA) || biome.is(Biomes.SNOWY_PLAINS)
                 || biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.STONY_PEAKS)
                 || id.contains("taiga") || id.contains("pine") || id.contains("spruce")
-                || id.contains("redwood") || id.contains("alpine") || id.contains("conifer")) {
+                || id.contains("redwood") || id.contains("alpine") || id.contains("conifer")
+                || id.contains("emerald_mountains")) {
             return rand.nextFloat() < 0.80f ? TreeKind.TALL_SPRUCE : TreeKind.ALPINE_PINE;
         }
         if (biome.is(BiomeTags.IS_FOREST) || id.contains("forest") || id.contains("woods")) {
