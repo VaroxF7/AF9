@@ -106,13 +106,15 @@ public final class NoviuxClouds {
             layout(binding = 2) uniform sampler2D uLodDepth;
             layout(location = 0) out vec4 outColour;
 
+            ivec2 cloudSize;//textureSize(uClouds) once per pixel, not once per raymarch step
+
             bool filled(ivec2 c) {
-                ivec2 sz = textureSize(uClouds, 0);
-                ivec2 m = ivec2(((c.x % sz.x) + sz.x) % sz.x, ((c.y % sz.y) + sz.y) % sz.y);
+                ivec2 m = ivec2(((c.x % cloudSize.x) + cloudSize.x) % cloudSize.x, ((c.y % cloudSize.y) + cloudSize.y) % cloudSize.y);
                 return texelFetch(uClouds, m, 0).a > 0.05;
             }
 
             void main() {
+                cloudSize = textureSize(uClouds, 0);
                 vec2 screen = vec2(textureSize(uMainDepth, 0));
                 vec2 ndc = gl_FragCoord.xy / screen * 2.0 - 1.0;
                 vec4 a = uInvVP * vec4(ndc, -1.0, 1.0);
