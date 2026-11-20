@@ -42,6 +42,7 @@ vec3 maxBB = vec3(0.0f);
 bool insideFrustum = false;
 
 float screenSize = 0.0f;
+bool crossesCameraPlane = false;
 
 UnpackedNode node22;
 //Sets up screenspace with the given node id, returns true on success false on failure/should not continue
@@ -78,6 +79,17 @@ void setupScreenspace(in UnpackedNode node) {
     vec4 P011 = Axis[1] + P001;
     vec4 P111 = Axis[1] + P101;
 
+    //A corner on or behind the camera plane (w <= 0) flips sign in the perspective divide, so the projected bounds and the screen size
+    // would be garbage (a node around the camera could be Hi-Z culled or never descended into). Such a node covers the camera: treat it
+    // as filling the whole screen, never Hi-Z cull it and always descend.
+    if (min(min(min(P000.w, P100.w), min(P001.w, P101.w)), min(min(P010.w, P110.w), min(P011.w, P111.w))) <= 0.0f) {
+        minBB = vec3(0.0f);
+        maxBB = vec3(1.0f);
+        screenSize = 1.0e30f;
+        crossesCameraPlane = true;
+        return;
+    }
+    crossesCameraPlane = false;
 
     //Perspective divide + convert to screenspace (i.e. range 0->1 if within viewport)
     vec3 p000 = (P000.xyz/P000.w) * 0.5f + 0.5f;
@@ -128,6 +140,9 @@ bool outsideFrustum() {
 }
 
 bool isCulledByHiz() {
+    if (crossesCameraPlane) {
+        return false;
+    }
     ivec2 ssize = ivec2(packedHizSize>>16,packedHizSize&0xFFFF);
     vec2 size = (maxBB.xy-minBB.xy)*ssize;
     float miplevel = log2(max(max(size.x, size.y),1));
