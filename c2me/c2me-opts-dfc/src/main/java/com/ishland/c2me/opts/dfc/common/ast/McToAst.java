@@ -1,0 +1,249 @@
+/*
+ * The MIT License (MIT)
+ *
+ * Copyright (c) 2021-2026 ishland
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
+package com.ishland.c2me.opts.dfc.common.ast;
+
+import com.ishland.c2me.opts.dfc.common.Config;
+import com.ishland.c2me.opts.dfc.common.ast.binary.AddNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MaxNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MaxShortNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MinNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MinShortNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MulNode;
+import com.ishland.c2me.opts.dfc.common.ast.conversion.ToF64Node;
+import com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched.*;
+import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigClampBindings;
+import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigConstantBindings;
+import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigNoiseBindings;
+import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.InvertBindings;
+import com.ishland.c2me.opts.dfc.common.ast.misc.BeardifierNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.CacheLikeNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantF32Node;
+import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.DelegateNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.EndIslandsNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.FindTopSurfaceNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.InterpolatedNoiseSamplerNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.Multi2SingleNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.RangeChoiceNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.YClampedGradientNode;
+import com.ishland.c2me.opts.dfc.common.ast.noise.DFTWeirdScaledSamplerNode;
+import com.ishland.c2me.opts.dfc.common.ast.noise.GenericShiftedNoiseNode;
+import com.ishland.c2me.opts.dfc.common.ast.spline.SplineNormalNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.AbsNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.CubeNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.NegMulNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.SquareNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.SqueezeNode;
+import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
+import com.ishland.c2me.opts.dfc.common.gen.backports.FindTopSurface;
+import net.minecraft.util.CubicSpline;
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+public class McToAst {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(McToAst.class);
+    public static final FrontendRegistry<AstEmitter<? extends DensityFunction>> REGISTRY = new FrontendRegistry<>();
+    private static final ConcurrentHashMap<Class<?>, AtomicLong> delegateStatistics = new ConcurrentHashMap<>();
+
+    static {
+        REGISTRY.registerExactMatch(NoiseChunk.BlendAlpha.class, f -> new ConstantNode(1.0));
+        REGISTRY.registerExactMatch(NoiseChunk.BlendOffset.class, f -> new ConstantNode(0.0));
+        REGISTRY.registerExactMatch(DensityFunctions.BlendAlpha.class, f -> new ConstantNode(1.0));
+        REGISTRY.registerExactMatch(DensityFunctions.BlendOffset.class, f -> new ConstantNode(0.0));
+
+        {
+            AstEmitter<? extends DensityFunctions.TwoArgumentSimpleFunction> emitter = f -> {
+                return switch (f.type()) {
+                    case ADD -> new AddNode(toAst(f.argument1()), toAst(f.argument2()));
+                    case MUL -> new MulNode(toAst(f.argument1()), toAst(f.argument2()));
+                    case MIN -> {
+                        double rightMin = f.argument2().minValue();
+                        if (f.argument1().minValue() < rightMin) {
+                            yield new MinShortNode(toAst(f.argument1()), toAst(f.argument2()), rightMin);
+                        } else {
+                            yield new MinNode(toAst(f.argument1()), toAst(f.argument2()));
+                        }
+                    }
+                    case MAX -> {
+                        double rightMax = f.argument2().maxValue();
+                        if (f.argument1().maxValue() > rightMax) {
+                            yield new MaxShortNode(toAst(f.argument1()), toAst(f.argument2()), rightMax);
+                        } else {
+                            yield new MaxNode(toAst(f.argument1()), toAst(f.argument2()));
+                        }
+                    }
+                };
+            };
+            REGISTRY.registerExactMatch(DensityFunctions.Ap2.class, (AstEmitter<DensityFunctions.Ap2>) emitter);
+            REGISTRY.registerExactMatch(DensityFunctions.MulOrAdd.class, (AstEmitter<DensityFunctions.MulOrAdd>) emitter);
+        }
+
+        REGISTRY.registerExactMatch(DensityFunctions.BlendDensity.class, f -> toAst(f.input()));
+        REGISTRY.registerExactMatch(DensityFunctions.Clamp.class, f -> new MaxNode(new ConstantNode(f.minValue()), new MinNode(new ConstantNode(f.maxValue()), toAst(f.input()))));
+        REGISTRY.registerExactMatch(DensityFunctions.Constant.class, f -> new ConstantNode(f.value()));
+        REGISTRY.registerExactMatch(DensityFunctions.HolderHolder.class, f -> toAst(f.function().value()));
+        REGISTRY.registerExactMatch(DensityFunctions.Mapped.class, f -> {
+            return switch (f.type()) {
+                case ABS -> new AbsNode(toAst(f.input()));
+                case SQUARE -> new SquareNode(toAst(f.input()));
+                case CUBE -> new CubeNode(toAst(f.input()));
+                case HALF_NEGATIVE -> new NegMulNode(toAst(f.input()), 0.5);
+                case QUARTER_NEGATIVE -> new NegMulNode(toAst(f.input()), 0.25);
+//                case INVERT -> new DivNode(new ConstantNode(1.0), toAst(f.input()));
+                case SQUEEZE -> new SqueezeNode(toAst(f.input()));
+            };
+        });
+        REGISTRY.registerExactMatch(DensityFunctions.RangeChoice.class, f -> new RangeChoiceNode(toAst(f.input()), f.minInclusive(), f.maxExclusive(), toAst(f.whenInRange()), toAst(f.whenOutOfRange())));
+
+        {
+            AstEmitter<? extends IFastCacheLike> emitter = f -> {
+                return new CacheLikeNode(f, toAst(f.c2me$getDelegate()));
+            };
+            REGISTRY.registerExactMatch(DensityFunctions.Marker.class, (AstEmitter<DensityFunctions.Marker>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.Cache2D.class, (AstEmitter<NoiseChunk.Cache2D>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.CacheOnce.class, (AstEmitter<NoiseChunk.CacheOnce>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.NoiseInterpolator.class, (AstEmitter<NoiseChunk.NoiseInterpolator>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.FlatCache.class, (AstEmitter<NoiseChunk.FlatCache>) (Object) emitter);
+        }
+
+        REGISTRY.registerExactMatch(DensityFunctions.ShiftedNoise.class, f -> {
+            return new GenericShiftedNoiseNode(
+                    new AddNode(new MulNode(CoordinateNode.AXIS_X, new ConstantNode(f.xzScale())), toAst(f.shiftX())),
+                    new AddNode(new MulNode(CoordinateNode.AXIS_Y, new ConstantNode(f.yScale())), toAst(f.shiftY())),
+                    new AddNode(new MulNode(CoordinateNode.AXIS_Z, new ConstantNode(f.xzScale())), toAst(f.shiftZ())),
+                    f.noise()
+            );
+        });
+        REGISTRY.registerExactMatch(DensityFunctions.Noise.class, f -> {
+            return new GenericShiftedNoiseNode(
+                    new MulNode(CoordinateNode.AXIS_X, new ConstantNode(f.xzScale())),
+                    new MulNode(CoordinateNode.AXIS_Y, new ConstantNode(f.yScale())),
+                    new MulNode(CoordinateNode.AXIS_Z, new ConstantNode(f.xzScale())),
+                    f.noise()
+            );
+        });
+        REGISTRY.registerExactMatch(DensityFunctions.Shift.class, f -> {
+            return new MulNode(
+                    new GenericShiftedNoiseNode(
+                            new MulNode(CoordinateNode.AXIS_X, new ConstantNode(0.25)),
+                            new MulNode(CoordinateNode.AXIS_Y, new ConstantNode(0.25)),
+                            new MulNode(CoordinateNode.AXIS_Z, new ConstantNode(0.25)),
+                            f.offsetNoise()
+                    ),
+                    new ConstantNode(4.0)
+            );
+        });
+        REGISTRY.registerExactMatch(DensityFunctions.ShiftA.class, f -> {
+            return new MulNode(
+                    new GenericShiftedNoiseNode(
+                            new MulNode(CoordinateNode.AXIS_X, new ConstantNode(0.25)),
+                            new ConstantNode(0.0),
+                            new MulNode(CoordinateNode.AXIS_Z, new ConstantNode(0.25)),
+                            f.offsetNoise()
+                    ),
+                    new ConstantNode(4.0)
+            );
+        });
+        REGISTRY.registerExactMatch(DensityFunctions.ShiftB.class, f -> {
+            return new MulNode(
+                    new GenericShiftedNoiseNode(
+                            new MulNode(CoordinateNode.AXIS_Z, new ConstantNode(0.25)),
+                            new MulNode(CoordinateNode.AXIS_X, new ConstantNode(0.25)),
+                            new ConstantNode(0.0),
+                            f.offsetNoise()
+                    ),
+                    new ConstantNode(4.0)
+            );
+        });
+        REGISTRY.registerExactMatch(DensityFunctions.YClampedGradient.class, f -> new YClampedGradientNode(f.fromY(), f.toY(), f.fromValue(), f.toValue()));
+        REGISTRY.registerExactMatch(DensityFunctions.WeirdScaledSampler.class, f -> new DFTWeirdScaledSamplerNode(toAst(f.input()), f.noise(), f.rarityValueMapper()));
+//        REGISTRY.registerExactMatch(DensityFunctions.Spline.class, f -> new SplineAstNode(f.spline()));
+        REGISTRY.registerExactMatch(DensityFunctions.Spline.class, f -> new Multi2SingleNode(new ToF64Node(toAst(f.spline()))));
+        REGISTRY.registerExactMatch(FindTopSurface.class, f -> new FindTopSurfaceNode(toAst(f.delegate()), toAst(f.upperBound()), new ConstantNode(f.lowerBound()), f.cellHeight()));
+
+        // delegate nodes that have specialized OpenCL gen
+        REGISTRY.registerExactMatch(DensityFunctions.EndIslandDensityFunction.class, EndIslandsNode::new);
+        REGISTRY.registerExactMatch(BlendedNoise.class, InterpolatedNoiseSamplerNode::new);
+        REGISTRY.registerExactMatch(DensityFunctions.BeardifierMarker.class, BeardifierNode::new);
+
+        if (Config.enableBuiltinIntegrations) {
+            AxisBindings.register(REGISTRY);
+            CeilBindings.register(REGISTRY);
+            CosBindings.register(REGISTRY);
+            FastNoiseBindings.register(REGISTRY);
+            FloorBindings.register(REGISTRY);
+            MixBindings.register(REGISTRY);
+            SelectBindings.register(REGISTRY);
+            ShiftBindings.register(REGISTRY);
+            SinBindings.register(REGISTRY);
+            SqrtBindings.register(REGISTRY);
+            ConfigClampBindings.register(REGISTRY);
+            ConfigNoiseBindings.register(REGISTRY);
+            InvertBindings.register(REGISTRY);
+            ConfigConstantBindings.register(REGISTRY);
+            MergedDensityFunctionBindings.register(REGISTRY);
+        }
+    }
+
+    public static AstNode toAst(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline) {
+        // if/instanceof rather than a pattern switch: pattern matching for switch is Java 21
+        // and this is compiled at 17 so the jar runs on both the client and the server.
+        if (spline instanceof CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> f) {
+            return new ConstantF32Node(f.value());
+        }
+        if (spline instanceof CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> f) {
+            return new SplineNormalNode(
+                    toAst(f.coordinate().function().value()),
+                    f.locations().clone(),
+                    f.values().stream().map(McToAst::toAst).toArray(AstNode[]::new),
+                    f.derivatives().clone()
+            );
+        }
+        throw new IllegalStateException("Unexpected type: " + spline.getClass());
+    }
+
+    public static <T extends DensityFunction> AstNode toAst(T df) {
+        AstEmitter<T> emitter = (AstEmitter<T>) REGISTRY.getOptional(df.getClass());
+        if (emitter != null) {
+            return emitter.toAst(df);
+        } else {
+            long known = delegateStatistics.computeIfAbsent(df.getClass(), unused -> new AtomicLong(0L)).getAndIncrement();
+            if (known == 0) {
+                LOGGER.warn("warn_once: Generating DelegateNode for type: {}", df.getClass().toString());
+            }
+            return new DelegateNode(df);
+        }
+    }
+
+}

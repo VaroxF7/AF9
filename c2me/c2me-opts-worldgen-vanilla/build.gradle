@@ -1,0 +1,37 @@
+base {
+    archivesName = "${archives_base_name}-opts-worldgen-vanilla-mc${minecraft_version}"
+}
+
+mixin {
+    add sourceSets.main, "c2me-opts-worldgen-vanilla.refmap.json"
+    config "c2me-opts-worldgen-vanilla.mixins.json"
+    // The compat mixins target other mods' classes, which are not on the compile classpath;
+    // the annotation processor would otherwise refuse the build over the unresolved targets.
+    // Targets are still validated when the mixins are applied at runtime.
+    disableTargetValidator = true
+}
+
+dependencies {
+    api project(':c2me-base')
+    api project(':c2me-opts-worldgen-general')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_opts_worldgen_vanilla",
+            mod_name            : "Concurrent Chunk Management Engine (Optimizations/Vanilla WorldGen)",
+            mod_license         : mod_license,
+            mod_version         : rootProject.resolvedModVersion,
+            mod_authors         : mod_authors,
+            mod_description     : "Optimizations targeting vanilla world generation",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

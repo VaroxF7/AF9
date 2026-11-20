@@ -1,0 +1,62 @@
+base {
+    archivesName = "${archives_base_name}-base-mc${minecraft_version}"
+}
+
+mixin {
+    add sourceSets.main, "c2me-base.refmap.json"
+    config "c2me-base.mixins.json"
+}
+
+minecraft {
+
+}
+
+configurations {
+    shadowInclude
+}
+
+dependencies {
+    // FlowSched is shaded into c2me-base, matching upstream (which shadows it here too).
+    api project(':FlowSched')
+}
+
+// Actually put FlowSched's classes in the jar.
+//
+// The dependency above makes it compile and makes a development run work, because the run
+// configuration adds FlowSched's source set to the game directly. Neither puts a single class
+// into the built jar, and the shadowInclude configuration declared here was never consumed by
+// anything -- so the distributable had the whole scheduler missing and died on first use with
+//   ClassNotFoundException: com.ishland.flowsched.executor.ExecutorManager
+// FlowSched references no Minecraft types, so reobfuscation passes over it unchanged.
+tasks.named('jar', Jar).configure {
+    from(project(':FlowSched').sourceSets.main.output)
+}
+
+dependencies {
+
+    implementation("com.ibm.async:asyncutil:${async_util_version}")
+    implementation("com.electronwill.night-config:toml:${night_config_version}")
+    implementation("io.reactivex.rxjava3:rxjava:${rxjava_version}")
+    implementation("org.jctools:jctools-core:${jctools_version}")
+    implementation("com.github.ben-manes.caffeine:caffeine:${caffeine_version}")
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_base",
+            mod_name            : "Concurrent Chunk Management Engine (Base)",
+            mod_license         : mod_license,
+            mod_version         : rootProject.resolvedModVersion,
+            mod_authors         : mod_authors,
+            mod_description     : "Concurrent Chunk Management Engine Base",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
