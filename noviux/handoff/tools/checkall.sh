@@ -32,5 +32,10 @@ for RZ in "" "-D USE_REVERSE_Z"; do
   run $RZ -D SUPERBATCH vert:voxy:lod/gl46/quads3.vert frag:voxy:lod/gl46/quads.frag
   run $RZ -D SUPERBATCH -D NO_BOUND_TEST vert:voxy:lod/gl46/quads3.vert frag:voxy:lod/gl46/quads.frag
 done
+# VisBuffer (Track B, -Dnoviux.backend=visbuf)
+run comp:voxy:lod/visbuf/resolve.comp
+run -D DARKENED_TINTING comp:voxy:lod/visbuf/resolve.comp
+run -D VISBUFFER vert:voxy:lod/gl46/quads3.vert frag:voxy:lod/gl46/quads.frag
+run -D VISBUFFER -D USE_REVERSE_Z vert:voxy:lod/gl46/quads3.vert frag:voxy:lod/gl46/quads.frag
 for extra in "$@"; do run $extra; done
 echo "ALL: $([ $fail = 0 ] && echo PASS || echo FAIL)"
