@@ -130,7 +130,9 @@ public class Capabilities {
         var vendor = glGetString(GL_VENDOR).toLowerCase(Locale.ROOT);
         this.isIntel = vendor.contains("intel");
         this.isNvidia = vendor.contains("nvidia");
-        this.isAmd = vendor.contains("amd")||vendor.contains("radeon");
+        //AMD's Windows driver reports the vendor as "ATI Technologies Inc."
+        var renderer = String.valueOf(glGetString(org.lwjgl.opengl.GL11C.GL_RENDERER)).toLowerCase(Locale.ROOT);
+        this.isAmd = vendor.contains("amd")||vendor.contains("radeon")||vendor.contains("ati technologies")||renderer.contains("radeon");
 
         if (this.useAtiMeminfo) {
             //ATI_meminfo only reports free memory, use what is free at startup as the "total" for budgeting
@@ -164,32 +166,35 @@ public class Capabilities {
     private static final int GL_SUBGROUP_SUPPORTED_STAGES_KHR = 0x9533;
     private static final int GL_SUBGROUP_SUPPORTED_FEATURES_KHR = 0x9534;
     private static final int GL_SUBGROUP_QUAD_ALL_STAGES_KHR = 0x9535;
-    private static final String[] SUBGROUP_FEATURE_NAMES = {"basic", "vote", "arithmetic", "ballot", "shuffle", "shuffle_relative", "clustered", "quad", "partitioned_NV"};
+    /** probe tables in a holder class: INSTANCE is constructed while Capabilities is still being initialised, before any later static field is assigned */
+    private static final class Probe {
+        private static final String[] SUBGROUP_FEATURE_NAMES = {"basic", "vote", "arithmetic", "ballot", "shuffle", "shuffle_relative", "clustered", "quad", "partitioned_NV"};
 
-    /** extensions the GPU optimisation work branches on (mesh shaders, int64 atomics, min/max filtering, barycentrics, subgroups); "+" = exposed by this driver */
-    private static final String[] PROBED_EXTENSIONS = {
-            "GL_EXT_mesh_shader", "GL_NV_mesh_shader",
-            "GL_EXT_shader_atomic_int64", "GL_NV_shader_atomic_int64", "GL_ARB_gpu_shader_int64", "GL_AMD_gpu_shader_int64",
-            "GL_ARB_texture_filter_minmax", "GL_EXT_texture_filter_minmax",
-            "GL_EXT_fragment_shader_barycentric", "GL_NV_fragment_shader_barycentric", "GL_AMD_shader_explicit_vertex_parameter",
-            "GL_KHR_shader_subgroup", "GL_ARB_shader_ballot", "GL_AMD_shader_ballot", "GL_NV_shader_thread_group",
-            "GL_ARB_sparse_buffer", "GL_ARB_indirect_parameters", "GL_ARB_shader_draw_parameters", "GL_NV_representative_fragment_test",
-            "GL_ARB_clip_control", "GL_NV_depth_buffer_float", "GL_AMD_vertex_shader_layer", "GL_ARB_shader_viewport_layer_array",
-            "GL_EXT_memory_object", "GL_EXT_memory_object_win32", "GL_EXT_semaphore_win32", "GL_ATI_meminfo", "GL_NVX_gpu_memory_info"
-    };
+        /** extensions the GPU optimisation work branches on (mesh shaders, int64 atomics, min/max filtering, barycentrics, subgroups); "+" = exposed by this driver */
+        private static final String[] PROBED_EXTENSIONS = {
+                "GL_EXT_mesh_shader", "GL_NV_mesh_shader",
+                "GL_EXT_shader_atomic_int64", "GL_NV_shader_atomic_int64", "GL_ARB_gpu_shader_int64", "GL_AMD_gpu_shader_int64",
+                "GL_ARB_texture_filter_minmax", "GL_EXT_texture_filter_minmax",
+                "GL_EXT_fragment_shader_barycentric", "GL_NV_fragment_shader_barycentric", "GL_AMD_shader_explicit_vertex_parameter",
+                "GL_KHR_shader_subgroup", "GL_ARB_shader_ballot", "GL_AMD_shader_ballot", "GL_NV_shader_thread_group",
+                "GL_ARB_sparse_buffer", "GL_ARB_indirect_parameters", "GL_ARB_shader_draw_parameters", "GL_NV_representative_fragment_test",
+                "GL_ARB_clip_control", "GL_NV_depth_buffer_float", "GL_AMD_vertex_shader_layer", "GL_ARB_shader_viewport_layer_array",
+                "GL_EXT_memory_object", "GL_EXT_memory_object_win32", "GL_EXT_semaphore_win32", "GL_ATI_meminfo", "GL_NVX_gpu_memory_info"
+        };
+    }
 
     /** Noviux phase 0 hardware probe: one line with the extensions and limits the renderer backends are chosen by, one line with every extension string */
     private void logHardwareProbe(java.util.Set<String> extensions) {
         try {
             var sb = new StringBuilder("noviux gpu probe:");
-            for (String e : PROBED_EXTENSIONS) sb.append(' ').append(extensions.contains(e) ? '+' : '-').append(e);
+            for (String e : Probe.PROBED_EXTENSIONS) sb.append(' ').append(extensions.contains(e) ? '+' : '-').append(e);
             if (GL.getCapabilities().GL_KHR_shader_subgroup) {
                 sb.append(" | subgroupSize=").append(this.subgroupSize).append(" subgroupStages=0x").append(Integer.toHexString(this.subgroupStages))
                         .append(" subgroupQuadAllStages=").append(glGetInteger(GL_SUBGROUP_QUAD_ALL_STAGES_KHR) != 0).append(" subgroupFeatures=");
                 boolean first = true;
-                for (int i = 0; i < SUBGROUP_FEATURE_NAMES.length; i++) {
+                for (int i = 0; i < Probe.SUBGROUP_FEATURE_NAMES.length; i++) {
                     if ((this.subgroupFeatures & (1 << i)) == 0) continue;
-                    sb.append(first ? "" : ",").append(SUBGROUP_FEATURE_NAMES[i]);
+                    sb.append(first ? "" : ",").append(Probe.SUBGROUP_FEATURE_NAMES[i]);
                     first = false;
                 }
             }
