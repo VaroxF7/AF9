@@ -113,6 +113,9 @@ public final class NovigenTrees {
 
             pos.set(tx, ty - 1, tz);
             BlockState ground = level.getBlockState(pos);
+            if (snowTopNear(level, tx, ty, tz, 3, seaLevel, pos)) {
+                continue;
+            }
             if (!isTreeGround(ground) || !isSupported(level, tx, ty, tz, 2, pos) || hasBoulderRockNear(level, tx, ty, tz, pos)) {
                 continue;
             }
@@ -157,7 +160,7 @@ public final class NovigenTrees {
                     if ((ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)
                             || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.MOSS_BLOCK))
                             && localSlope(level, rx, rz, ry) <= 1 && isSupported(level, rx, ry, rz, 3, pos)
-                            && !hasTreeNear(level, rx, ry, rz, pos)) {
+                            && !hasTreeNear(level, rx, ry, rz, pos) && !snowTopNear(level, rx, ry, rz, 3, seaLevel, pos)) {
                         placeRockyOutcrop(level, chunkPos, rx, ry, rz, rand, pos);
                     }
                 }
@@ -404,10 +407,41 @@ public final class NovigenTrees {
         return false;
     }
 
+
+    /** Snow, powder snow or ice: the cover of snowy peaks. */
+    static boolean isSnowCover(BlockState s) {
+        return s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SNOW) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.ICE)
+                || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE);
+    }
+
+    /**
+     * True when snow lies on the surface at the spot or anywhere on a ring {@code r} blocks around it, high up (well above sea
+     * level, where snow means a snowy mountain top and not a snowy lowland biome). Trees and boulders stay off those.
+     */
+    static boolean snowTopNear(WorldGenLevel level, int x, int y, int z, int r, int seaLevel, BlockPos.MutableBlockPos pos) {
+        if (y <= seaLevel + 40) return false;
+        int[][] offs = {{0, 0}, {r, 0}, {-r, 0}, {0, r}, {0, -r}, {r, r}, {-r, -r}, {r, -r}, {-r, r}};
+        for (int[] o : offs) {
+            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + o[0], z + o[1]);
+            for (int d = 0; d <= 1; d++) {
+                pos.set(x + o[0], h - 1 - d, z + o[1]);
+                if (isSnowCover(level.getBlockState(pos))) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Real soil a tree may stand on: any dirt-tag block (dirt, grass, podzol, coarse dirt, mud, moss...) or roots, never stone, snow or ice. */
+    static boolean isSoilBelow(BlockState s) {
+        if (s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(Blocks.MUD)) return true;
+        net.minecraft.resources.ResourceLocation key = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(s.getBlock());
+        return key != null && (key.getNamespace().startsWith("dynamictrees") || key.getPath().contains("root"));
+    }
+
     private static boolean isTreeGround(BlockState state) {
         return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT)
                 || state.is(Blocks.PODZOL) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.MOSS_BLOCK)
-                || state.is(Blocks.SNOW_BLOCK);
+                || state.is(Blocks.SNOW_BLOCK); // snow block only in snowy lowland biomes: populateChunk rejects it on mountain tops
     }
 
     private static boolean inRegion(ChunkPos center, int x, int z) {
