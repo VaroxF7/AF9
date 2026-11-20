@@ -541,6 +541,16 @@ public final class NovigenColumns {
             }
         }
 
+        // Emerald Mountains: lush grass with moss patches on the gentler green slopes (rock faces, scree and snow above are painted by the rules above)
+        if (biomeId.equals("novigen:emerald_mountains") && topBlock == GRASS && maxDiff < 3) {
+            float mossy = noise.noise2(wx / 13.0f + 5.0f, wz / 13.0f - 29.0f) + detailNoise * 0.4f;
+            if (mossy > 0.35f) {
+                topBlock = MOSS_BLOCK;
+            } else if (mossy < -0.55f) {
+                topBlock = COARSE_DIRT;
+            }
+        }
+
         if (islandPlant && col.get(topY + 1).isAir()) {
             float plant = noise.noise2(wx * 0.9f + 41.0f, wz * 0.9f - 17.0f) * 0.5f + 0.5f; // hashed per column, so real chunks and SeedGen agree
             if (plant > 0.97f) col.set(topY + 1, plant > 0.985f ? Blocks.DANDELION.defaultBlockState() : Blocks.AZURE_BLUET.defaultBlockState());

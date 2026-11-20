@@ -3,7 +3,12 @@ package novigen.worldgen;
 import novigen.util.NoiseGenerator;
 
 /**
- * Caves and Cliffs style underground, as a pure function of the position (no Minecraft classes, so SeedGen, the real chunks and the tests
+ * Tectonic cave rules (MIT, Apollounknowndev) are ported here: the {@code cave_layer} term that stacks the cheese caverns into flat
+ * horizontal layers, the thinner and longer noodle ridges, the depth cutoff that closes the caves under the surface, and the lava
+ * tunnels along the deep floor (tectonic:lava_tunnel/ridges). The noise values are reimplemented on this mod's noise generator, not copied,
+ * so the shapes follow the same idea but are not block-for-block the same as Tectonic. See docs/novigen-tectonic-credits.md.
+ *
+ * <p>Caves and Cliffs style underground, as a pure function of the position (no Minecraft classes, so SeedGen, the real chunks and the tests
  * share exactly one rule set): cheese caverns, spaghetti tunnels, noodle tunnels, stone pillars in the caverns, surface cave entrances
  * and aquifer fluids (dry caves, lava deep down, only occasional flooded cells).
  *
@@ -28,6 +33,9 @@ public final class NovigenCaveField {
     public static final int FLOOR_MARGIN = 8;
     /** Solid roof every non-entrance cave keeps under the surface. */
     public static final int ROOF = 8;
+    /** Lava tunnels run in this band above the world floor (Tectonic: 6 to 24 blocks above the bottom; the lowest 2 are kept for bedrock). */
+    public static final int LAVA_TUNNEL_TOP = 24;
+
     /** How deep under the surface an entrance reaches before it hands over to the normal cave network. */
     public static final int ENTRANCE_DEPTH = 34;
 
@@ -124,8 +132,9 @@ public final class NovigenCaveField {
         if (y > minY + 30 && depth > ROOF + 4) {
             float toggle = s(x / 80f, y / 80f, z / 80f, 7.7f, 61f, -122f);
             if (toggle > 0.05f) {
-                float nt = 0.02f + 0.02f * (s(x / 60f, y / 60f, z / 60f, 202f, 3f, 99f) * 0.5f + 0.5f);
-                if (tube(x, y, z, 1f / 20f, 211.1f, -145.3f, 0f) < nt - taper * 0.5f) return true;
+                float nt = 0.03f + 0.03f * (s(x / 60f, y / 60f, z / 60f, 202f, 3f, 99f) * 0.5f + 0.5f);
+                // Tectonic noodle ridges: both ridge noises at 2.667x the base noise, about 1/48 per block
+                if (tube(x, y, z, 1f / 48f, 211.1f, -145.3f, 0f) < nt - taper * 0.5f) return true;
             }
         }
         return false;

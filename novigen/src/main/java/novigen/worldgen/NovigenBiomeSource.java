@@ -91,6 +91,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Holder<Biome> swamp;
     private final Holder<Biome> mangroveSwamp;
     private final Holder<Biome> jaggedPeaks;
+    /** novigen:emerald_mountains, the cold high mountain biome (empty only if the data file is missing, then jagged peaks stand in). */
+    private final Optional<Holder<Biome>> emeraldMountains;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
 
@@ -188,6 +190,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.swamp = get(Biomes.SWAMP);
         this.mangroveSwamp = get(Biomes.MANGROVE_SWAMP);
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
+        this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
@@ -293,6 +296,7 @@ public class NovigenBiomeSource extends BiomeSource {
         unique.add(dripstoneCaves);
         unique.add(deepDark);
         unique.addAll(terraCaves);
+        emeraldMountains.ifPresent(unique::add);
 
         // Auto-discover any other overworld surface biomes from installed terrain/biome mods
         // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks).
@@ -867,6 +871,10 @@ public class NovigenBiomeSource extends BiomeSource {
         boolean rolling = hilly || terrainNoise.noise2(blockX / 900.0f + 17.0f, blockZ / 900.0f - 91.0f) > 0.15f;
         if (ridge > 0.30f) {
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
+            // Emerald Mountains: the cold high mountain class (same noise and cold gate as the terrain shape, see NovigenMountains.emeraldWeight)
+            if (emeraldMountains.isPresent() && NovigenMountains.isEmeraldMountains(terrainNoise, blockX, blockZ, temp)) {
+                return emeraldMountains.get();
+            }
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22 && anyFits(mountainPool, temp, rain)) {
                 return pickByClimate(mountainPool, temp, rain, detail, true);
             }

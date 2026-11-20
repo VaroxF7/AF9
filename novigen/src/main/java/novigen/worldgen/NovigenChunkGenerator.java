@@ -524,8 +524,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Extra emeralds in mountain biomes (GT:NH 2.9 SettingsConfig.generateEmeralds)
         if (NovigenConfig.generateEmeralds) {
             Holder<Biome> centerBiome = novigenBiomeSource.getBiomeAtBlock(minX + 8, minZ + 8);
-            if (centerBiome.is(Biomes.JAGGED_PEAKS) || centerBiome.is(Biomes.STONY_PEAKS) || centerBiome.is(Biomes.WINDSWEPT_HILLS)) {
-                int count = 3 + rand.nextInt(5);
+            boolean emeraldRange = centerBiome.unwrapKey().map(k -> k.location().toString().equals("novigen:emerald_mountains")).orElse(false);
+            if (emeraldRange || centerBiome.is(Biomes.JAGGED_PEAKS) || centerBiome.is(Biomes.STONY_PEAKS) || centerBiome.is(Biomes.WINDSWEPT_HILLS)) {
+                int count = (emeraldRange ? 6 : 3) + rand.nextInt(5); // Emerald Mountains are rich in emerald ore
                 for (int i = 0; i < count; i++) {
                     int ex = minX + rand.nextInt(16);
                     int ez = minZ + rand.nextInt(16);
