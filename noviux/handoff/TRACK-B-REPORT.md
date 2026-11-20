@@ -1,0 +1,95 @@
+# Track B Report: AMD RX 9000 / RDNA 4 (Session 1, 2026-11-20)
+
+Branch `perf/noviux-amd-rdna4`, PR [#170](https://github.com/VaroxF7/AF9/pull/170) (open, **not merged**). Branched from `origin/main` `99dbd548`, which is `3d554ffe` plus the handoff pack. No other `noviux/` change sits between them.
+Tested on: AMD Radeon RX 9070 XT, Adrenalin OpenGL 26.11.2 (vendor string `ATI Technologies Inc.`, compute subgroup size 64).
+Details per fix: [`TRACK-B-STATUS.md`](TRACK-B-STATUS.md). Raw numbers: [`benchmarks-amd/`](benchmarks-amd/README.md).
+
+---
+
+## 1. What is done
+
+One commit per fix. Each was checked against the live source first; where the audit was wrong, the code won (see the notes).
+
+| ID | Change | How it was verified |
+|---|---|---|
+| Phase 0 | Startup log: the extensions and limits the backends branch on, plus the full extension list. `-Dnoviux.gpuprofile.primitives=false` keeps the GPU stage times but drops the `GL_PRIMITIVES_GENERATED` query. | In game (log lines `noviux gpu probe:` / `noviux gl extensions`) |
+| — | AMD detection fixed: `isAmd` was `false` on the RX 9070 XT (vendor string "ATI Technologies Inc."). | In game |
+| B1 | Vanilla terrain mask: 3 passes → 1, depth test on, so **Hi-Z now culls LOD behind vanilla terrain**. A second, stencil-masked pass after the culling puts FAR depth back, so SSAO, the final blit, `NoviuxClouds` and shader-pack depth samplers see exactly what they saw before. Without it, clouds would vanish in front of vanilla terrain. | In game, no shader + Photon |
+| — | `screenspace.glsl`: a node with a corner behind the camera (`w <= 0`) is never Hi-Z culled and always descended into. | Compiled on AMD |
+| B3 | Traversal indirect dispatch = exactly `ceil(nodes/64)`, not one workgroup per pushing thread. | GPU test: 60 random trials, exact counts |
+| B6 | Traversal 64 wide (Wave64); child pushes and render-list entries aggregated per subgroup at one uniform point. `-Dnoviux.noSubgroupAggregate=true` turns the aggregation off. Duplicate barriers removed. | GPU test (with and without aggregation) |
+| B4 | Translucency prefix sum works for any subgroup size, 8 to 64 (Intel was broken). | GPU test: 20 trials vs the CPU |
+| B7 | New `ComputeHiZBuffer` + `hiz.comp`: `GL_R32F`, 6 image units per pass (NVIDIA limit 8), conservative level 0 on non-power-of-two screens. It replaces the 10–12 pass raster Hi-Z. | GPU test: every level matches a CPU reference at 10 screen sizes up to 5120×1440 |
+| B17 | `testDepthSampler()` removed (22 `glFinish` stalls at startup and a fatal exception on AMD); old `HiZBuffer`/`HiZBuffer2` deleted. | — |
+| B2 | Memory barrier after the SSAO compute dispatch (was a data race). | In game |
+| B10 | SSAO 8×8 workgroups with a size uniform; saturation is an in-place compute pass when the colour target is RGBA8 (other formats keep the old path); clouds read `textureSize` once per pixel. | Compiled on AMD + in game |
+| B9 | LOD anti-aliasing taps really filter now: by hand, over valid texels only. A hardware `GL_LINEAR` sampler would have blended the empty pixels outside the LOD edge in. | Compiled on AMD + in game |
+| B18 | Better Clouds LOD depth `noperspective`. | Compiled on AMD |
+| B5 (part) | `quads.frag`: the bounding-depth test runs before the expensive atlas read; `clamp(floor(uv))` instead of `modf` (no atlas bleed, no edge discard); `ATLAS_COLS/ATLAS_ROWS` macro (default 256). | Compiled on AMD incl. shader-pack variants; in game |
+
+**Results (same world, no shader, `main` vs branch back to back):** 0 GL errors everywhere.
+
+| | Change vs `main` |
+|---|---|
+| LOD triangles drawn | −19% north, −12% west, −78% looking down |
+| `buildDrawCalls` cost | about half |
+| LOD GPU time | −15% north; unchanged in the heavy east/south views |
+
+The heavy views cost ~1.5 ms per million triangles on both builds: drawing the triangles is the bottleneck, and these fixes don't touch it.
+
+---
+
+## 2. What is not done yet (started or partly done)
+
+| Item | State |
+|---|---|
+| **B5 Far-Solid Early-Z split** | Only the reorder above. The real split (a no-`discard` early-Z program for far, cut-out-free sections) **needs a per-section "no cut-out quads" flag** from the mesher. |
+| **B5 `GL_CULL_FACE` / winding fix** | Not done on purpose. cmdgen already culls whole face buckets by camera side; hardware culling would only help sections in the camera's own slab, and it needs the MDIC draw lists split. Small gain, high risk; revisit with SuperBatch. |
+| **`GL_PRIMITIVES_GENERATED` A/B** | The switch exists, but there is no clean result yet: those runs ran while LOD was still streaming in. |
+| **Benchmarks** | One clean back-to-back pair. No RGP trace, no 5-scene harness (that is Lucai's `PerfBenchmarkHarness`). |
+
+## 3. What has not started at all
+
+- **32-bit Reverse-Z** (13 stages) for `NormalRenderPipeline`.
+- **`SuperBatchMDICBackend`** (NGG SuperBatches, SALU/VOPD-friendly path), roadmap Phase 2.
+- **`DirectVisBufferBackend` + `FusedResolvePass`** (R32UI visibility buffer, fused resolve), roadmap Phase 3.
+- **B19** 3D spherical `VanillaCull` in cmdgen.
+- **B13a** translucent dispatch count (skipped: the extra workgroups exit on their first instruction, microseconds).
+- **NodeCleaner** "CAS spin-loop" replacement (skipped: it is upstream's GPU top-128 eviction sort and only runs under VRAM pressure; replacing it changes which LODs get evicted, not a bug fix).
+- **B22c** `glPixelStorei` calls kept on purpose: they are labelled a Mesa workaround and cost 5 state calls, no queries.
+
+## 4. What Track B needs (from Lucai / Track A)
+
+1. **Reverse-Z hook in `VoxyRenderSystem`** (your file): an `isReverseZ()` flag; the near/far swap in `computeProjectionMat`; `glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)` around the LOD stages only; `GL_NEGATIVE_ONE_TO_ONE` + `GL_LEQUAL` restored before `finish()`. The Track B side is prepared: `ComputeHiZBuffer(true)` gives the `min` reduction, and `depthutils.glsl` has `USE_REVERSE_Z`.
+2. **A `SectionMeta` flag "section has no cut-out quads"** from `RenderDataFactory` (your file), for the Far-Solid Early-Z split. Ideally in the same change as your B20 AABB fix.
+3. **`BackendSelector`** before SuperBatch / VisBuffer can be wired in with fallback.
+4. **A uniform from the Forge hook** (`ClientHooks`) with the vanilla cull radius, for B19 in cmdgen.
+5. **Your `GlslCompileAndLimitsTest`.** I used a scratch harness (not committed) that compiles every shader the way `ShaderLoader` does (`#version 460 core`, defines after line 1, `#import` resolved) on the real driver. Your test should do the same, including the patched quad variants (`PATCHED_SHADER`, `PATCHED_SHADER_ALLOW_DERIVATIVES`).
+
+## 5. Problems that could occur
+
+| Risk | Where | What to watch / how to undo |
+|---|---|---|
+| **Merge conflict in `quads.frag`** | Your B14 atlas change edits the same lines (`getBaseUV`, the uv scale). | I already use `vec2(ATLAS_COLS, ATLAS_ROWS)` in all three places: take my version and only define `ATLAS_ROWS 64.0`. |
+| **Files outside the ownership matrix** | `forge/GpuProfile.java` (new primitives switch), `client/VoxyClient.java` (removed the `hasBrokenDepthSampler` check, 4 lines). | Small. Keep mine unless you changed the same lines. |
+| **`hasBrokenDepthSampler` field removed** | `Capabilities` | Any of your code referencing it no longer compiles; the check is obsolete with the R32F Hi-Z. |
+| **Shader packs see the same LOD depth, but the culling changed** | B1 | More LOD is culled behind vanilla terrain (intended). If a pack shows holes where LOD should be visible through vanilla gaps, check B1 first. Only Photon was tested. Complementary/Bliss/MakeUp: not tested. |
+| **Subgroup ops on other drivers** | B6 aggregation, B4 prefix sum | Tested on AMD Windows (Wave64) only. NVIDIA (Warp32), Intel (8/16) and Mesa: untested on hardware. Kill switch for B6: `-Dnoviux.noSubgroupAggregate=true`. B4 has no switch (it falls back to `simple.comp` only without subgroup support). |
+| **NVIDIA image unit limit** | `hiz.comp` binds 6 image units | Within NVIDIA's 8, but check on the RTX 4070. |
+| **Saturation compute path** | Needs `GL_RGBA8` main colour | Other formats fall back automatically. If a mod makes the main target multisampled, the image bind would fail (not seen). |
+| **LOD-AA look changed slightly** | B9 | Edges are now smoothed as the author intended (before, the taps snapped to single pixels). Visual change, not a bug. |
+| **Pre-existing GL error** | First traversal dispatch after joining a world (`id=1028`, once) | Also on `main`. Not caused by this branch; worth finding. |
+| **Benchmark traps** | The test instance | The **Dynamic FPS** mod drops an unfocused window to 15 FPS, and with it LOD streaming (50 requests per frame). `pauseOnLostFocus` opens the pause menu. Disable both for autotest runs or the numbers are wrong. |
+
+## 6. What Lucai needs to do now
+
+1. **Don't merge #170 into `main` yourself yet.** Merge `perf/noviux-amd-rdna4` into your `perf/noviux-nvidia-and-core` (it merges cleanly into `main`; expect conflicts only in `quads.frag`, see section 5).
+2. **Run it on the RTX 4070:**
+   - no shader + Photon autotest, checking `glErrors=0` in every view;
+   - look for LOD holes behind vanilla terrain (B1);
+   - `-Dnoviux.noSubgroupAggregate=true` as an A/B for B6 on Warp32;
+   - check the `noviux gpu probe:` log line.
+3. **Add the Reverse-Z hook and the `SectionMeta` no-cut-out flag** (section 4, items 1 and 2). Tell Janne when they're on your branch, then Track B does the Reverse-Z stages and the Early-Z split.
+4. **Add the harness / `GlslCompileAndLimitsTest`** so shader changes from both tracks compile-check on every build.
+5. **Test the other shader packs:** Complementary, Bliss, MakeUp-UltraFast with B1 (only Photon was tested here).
+6. **Decide on `BackendSelector`** (interface + fallback) before SuperBatch / VisBuffer work starts. Those are the remaining big wins: the triangle draw is now the bottleneck at ~1.5 ms per million triangles on the RX 9070 XT.
