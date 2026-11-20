@@ -496,7 +496,7 @@ public class ModelFactory {
     }
 
     /** brightness of a filled leaf hole relative to the surrounding leaf texels */
-    private static final float LEAF_HOLE_SHADE = 0.85f;
+    private static final float LEAF_HOLE_SHADE = 0.92f;
 
     private ModelBakeResultUpload processTextureBakeResult(int blockId, BlockState blockState, ColourDepthTextureData[] textureData, boolean isShaded, boolean darkenedTinting, ChunkSectionLayer layer) {
         if (blockState.is(BlockTags.LEAVES)) {
