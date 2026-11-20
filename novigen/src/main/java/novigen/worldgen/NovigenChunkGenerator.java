@@ -475,7 +475,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             if (by > seaLevel + 1 && level.getBlockState(new BlockPos(bx, by - 1, bz)).is(Blocks.GRASS_BLOCK)
                     && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx + 3, bz) - by) <= 1
                     && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz + 3) - by) <= 1
-                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, new BlockPos.MutableBlockPos())) {
+                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, new BlockPos.MutableBlockPos())
+                    && !NovigenTrees.snowTopNear(level, bx, by, bz, 4, seaLevel, new BlockPos.MutableBlockPos())) {
                 placeBoulder(level, new BlockPos(bx, by, bz), rand);
             }
         }
@@ -515,6 +516,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Last pass: no pockets of air inside the sea (carvers, features and structures can leave them)
         floodSeaAir(level, chunkPos, seaLevel);
+
+        // Whatever placed them (Novigen, Dynamic Trees, biome features), trees must stand on soil and not on snowy peaks
+        NovigenTreeGuard.sweep(level, chunkPos, seaLevel);
 
         // Very last: drop leaf clumps that float with no trunk, branch or ground under them (orphaned crowns)
         NovigenLeafSweep.sweep(level, chunkPos);
