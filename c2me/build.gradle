@@ -62,15 +62,16 @@ java {
 // Two modules ship unit tests (notickvd's chunk iterators, chunk-serializer's NBT reader).
 // Upstream gets JUnit from Loom's defaults; ForgeGradle provides nothing, so it is declared
 // here for every subproject rather than in the two that happen to need it today.
-subprojects {
-    afterEvaluate {
-        if (file("src/test/java").exists()) {
-            dependencies {
+subprojects { sp ->
+    sp.afterEvaluate {
+        // sp.file, not file: inside this closure a bare file() resolves against the root project.
+        if (sp.file("src/test/java").exists()) {
+            sp.dependencies {
                 testImplementation platform('org.junit:junit-bom:5.10.2')
                 testImplementation 'org.junit.jupiter:junit-jupiter'
                 testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
             }
-            tasks.named('test', Test).configure { useJUnitPlatform() }
+            sp.tasks.named('test', Test).configure { useJUnitPlatform() }
         }
     }
 }
