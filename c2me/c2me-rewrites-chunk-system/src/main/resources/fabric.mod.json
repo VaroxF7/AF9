@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "c2me-rewrites-chunk-system",
   "version": "${version}",
-  "name": "Concurrent Chunk Management Engine (Rewrites/Chunk System)",
+  "name": "Concurrent Chunk Vectoring Agent (Rewrites/Chunk System)",
   "description": "An alternative chunk system",
   "environment": "*",
   "mixins": [

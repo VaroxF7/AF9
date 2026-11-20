@@ -1,6 +1,22 @@
-# C2ME for Forge 1.20.1 — AF9 build
+# CCVA — Concurrent Chunk Vectoring Agent (AF9 fork of C2ME)
 
-This directory is AF9's build of **C2ME (Concurrent Chunk Management Engine)** for Forge 1.20.1.
+This directory is **CCVA**, AF9's fork of **C2ME (Concurrent Chunk Management Engine)** for Forge 1.20.1.
+The name was changed to CCVA on 2026-11-20. It is still C2ME's code, and the credits below must stay.
+
+## Naming and mod id
+
+| What | Value |
+|---|---|
+| Display name | Concurrent Chunk Vectoring Agent (CCVA) |
+| Jar | `ccva-forge-mc1.20.1-<version>-all.jar` (was `c2me-forge-...`) |
+| Mod id | **`c2me`, unchanged** (and module ids `c2me_*`) |
+| Config | `config/c2me.toml`, unchanged |
+| Java packages | `com.ishland.c2me...`, unchanged |
+
+The mod id is kept on purpose: other mods (Distant Horizons style checks) test `ModList.isLoaded("c2me")`,
+mixin configs and the config file are named after it, and renaming it would reset the pack's tuned config.
+So `c2me` is the compatibility id, and it is the real id, not a separate alias mod. The old
+`c2meforge` id from the previous jar is gone: remove that jar when installing CCVA.
 
 ## Credits and licence (keep these)
 

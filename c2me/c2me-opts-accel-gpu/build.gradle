@@ -65,7 +65,7 @@ tasks.named('processResources', ProcessResources).configure {
             forge_version_range : forge_version_range,
             loader_version_range: loader_version_range,
             mod_id              : "c2me_opts_accel_gpu",
-            mod_name            : "Concurrent Chunk Management Engine (GPU Acceleration)",
+            mod_name            : "Concurrent Chunk Vectoring Agent (GPU Acceleration)",
             mod_license         : mod_license,
             mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,

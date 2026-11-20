@@ -1,6 +1,10 @@
 <img width="180" src="src/main/resources/assets/c2me/icon.png" alt="C2ME icon" align="right">
 
-# C^2M-Engine — Forge 1.20.1
+# CCVA — Concurrent Chunk Vectoring Agent (Forge 1.20.1)
+
+> AF9's fork of **C2ME** (Concurrent Chunk Management Engine) by ishland / RelativityMC, MIT.
+> Renamed to CCVA for AF9. The mod id stays `c2me` and the config stays `config/c2me.toml`
+> so other mods and existing configs keep working. See [`AF9-FORK.md`](AF9-FORK.md).
 
 **A Minecraft Forge 1.20.1 port of [C2ME](https://github.com/RelativityMC/C2ME-fabric) by
 RelativityMC / ishland**, plus one original module written for this fork.

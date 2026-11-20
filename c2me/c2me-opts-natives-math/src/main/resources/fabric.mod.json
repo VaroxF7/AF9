@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "c2me-opts-natives-math",
   "version": "${version}",
-  "name": "Concurrent Chunk Management Engine (Optimizations/Natives Math)",
+  "name": "Concurrent Chunk Vectoring Agent (Optimizations/Natives Math)",
   "description": "Optimizations for math using native libraries",
   "environment": "*",
   "mixins": [

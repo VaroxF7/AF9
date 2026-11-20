@@ -618,7 +618,7 @@ tasks.matching { it.name == 'reobfJarJar' }.configureEach {
                     // what the runtime wants, and fatal in production, where every @Shadow fails
                     // to bind. Taking the bytes off disk here is deterministic: by this point
                     // every module's reobfJar has run.
-                    if (entry.name.startsWith('META-INF/jarjar/c2me-forge-')
+                    if (entry.name.startsWith('META-INF/jarjar/ccva-forge-')
                             && entry.name.endsWith('.jar')) {
                         def wanted = entry.name.substring(entry.name.lastIndexOf('/') + 1)
                         def onDisk = new File(rootProject.buildDir, "reobf-libs/${wanted}")
@@ -735,7 +735,7 @@ tasks.matching { it.name == 'reobfJarJar' }.configureEach {
         if (!apMappings.isEmpty()) {
             new java.util.zip.ZipFile(target).withCloseable { zip ->
                 for (entry in zip.entries()) {
-                    if (!entry.name.startsWith('META-INF/jarjar/c2me-forge-')) continue
+                    if (!entry.name.startsWith('META-INF/jarjar/ccva-forge-')) continue
                     if (!entry.name.endsWith('.jar')) continue
                     def bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
                     new java.util.zip.ZipInputStream(new ByteArrayInputStream(bytes)).withCloseable { zis ->

@@ -1,7 +1,7 @@
 modLoader = "javafml"
 loaderVersion = "${loader_version_range}"
 license = "${mod_license}"
-issueTrackerURL = "https://github.com/RelativityMC/C2ME-fabric/issues"
+issueTrackerURL = "https://github.com/VaroxF7/af9/issues"
 
 [[mods]]
 modId = "${mod_id}"

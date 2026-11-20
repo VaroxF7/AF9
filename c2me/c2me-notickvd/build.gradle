@@ -20,7 +20,7 @@ tasks.named('processResources', ProcessResources).configure {
             forge_version_range : forge_version_range,
             loader_version_range: loader_version_range,
             mod_id              : "c2me_notickvd",
-            mod_name            : "Concurrent Chunk Management Engine (No Tick View Distance)",
+            mod_name            : "Concurrent Chunk Vectoring Agent (No Tick View Distance)",
             mod_license         : mod_license,
             mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
