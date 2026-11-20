@@ -401,9 +401,12 @@ public final class SeedFill {
          fpsTotal += (long)fps;
          ++fpsReadings;
          fpsLowest = Math.min(fpsLowest, fps);
-         if (this.debug && System.nanoTime() >= reportAt) {
-            reportAt += 2000000000L;
-            this.tell(Component.literal(this.progressLine()).withStyle(ChatFormatting.GRAY), true);
+         if (System.nanoTime() >= reportAt) {
+            reportAt += this.debug ? 2000000000L : 15000000000L;
+            if (this.debug) {
+               this.tell(Component.literal(this.progressLine()).withStyle(ChatFormatting.GRAY), true);
+            }
+            VoxySeedGen.LOGGER.info("{} (stage times are summed over all worker threads: generate+light {} s, voxel write {} s, waiting for Voxy {} s)", this.progressLine(), this.stats.fillNanos.sum() / 1000000000L, this.stats.writeNanos.sum() / 1000000000L, this.stats.waitNanos.sum() / 1000000000L);
          }
       }
 

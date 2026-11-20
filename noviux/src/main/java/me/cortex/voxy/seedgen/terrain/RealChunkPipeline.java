@@ -698,26 +698,34 @@ public final class RealChunkPipeline implements AutoCloseable {
      * Collects, sorts, and deduplicates stripe indices in strictly ascending order before locking.
      */
     public static final class SortedStripeLocks {
-        public static final int STRIPE_COUNT = 4096;
-        private static final int STRIPE_MASK = STRIPE_COUNT - 1;
+        // One stripe per chunk inside any 512x512 chunk window: chunks that are close together never share a
+        // stripe, so workers on neighbouring tiles no longer wait on each other through hash collisions
+        // (with 4096 hashed stripes a 25-chunk box collided with another worker's box ~15% of the time).
+        public static final int STRIPE_COUNT = 512 * 512;
+        private static final int STRIPE_MASK = 511;
 
-        private final ReentrantLock[] stripes = new ReentrantLock[STRIPE_COUNT];
+        private final java.util.concurrent.atomic.AtomicReferenceArray<ReentrantLock> stripes =
+                new java.util.concurrent.atomic.AtomicReferenceArray<>(STRIPE_COUNT);
         private final ThreadLocal<int[]> scratchIndices = ThreadLocal.withInitial(() -> new int[121]);
 
         public SortedStripeLocks() {
-            for (int i = 0; i < STRIPE_COUNT; i++) {
-                stripes[i] = new ReentrantLock();
+        }
+
+        private ReentrantLock stripe(int index) {
+            ReentrantLock lock = stripes.get(index);
+            if (lock == null) {
+                stripes.compareAndSet(index, null, new ReentrantLock());
+                lock = stripes.get(index);
             }
+            return lock;
         }
 
         public static int stripeIndex(int cx, int cz) {
-            int h = (cx * 0x9E3779B1) ^ (cz * 0x85EBCA77);
-            h ^= (h >>> 16);
-            return h & STRIPE_MASK;
+            return ((cz & STRIPE_MASK) << 9) | (cx & STRIPE_MASK);
         }
 
         public void withSingleLock(int cx, int cz, Runnable action) {
-            ReentrantLock lock = stripes[stripeIndex(cx, cz)];
+            ReentrantLock lock = stripe(stripeIndex(cx, cz));
             lock.lock();
             try {
                 action.run();
@@ -754,13 +762,13 @@ public final class RealChunkPipeline implements AutoCloseable {
             }
 
             for (int i = 0; i < unique; i++) {
-                stripes[buf[i]].lock();
+                stripe(buf[i]).lock();
             }
             try {
                 action.run();
             } finally {
                 for (int i = unique - 1; i >= 0; i--) {
-                    stripes[buf[i]].unlock();
+                    stripe(buf[i]).unlock();
                 }
             }
         }
