@@ -250,3 +250,6 @@ uses under a separate permission from its original author. Our other plant and k
 Under the EUPL, anyone who receives the copied parts (a published modpack or mod jar) must be able to get their source and this licence;
 modified versions of the copied files must stay under the EUPL (or a compatible licence such as GPL, LGPL, MPL, CeCILL). See `README` of
 Novigen for where the source lives.
+
+## Bushy Dynamic Trees leaves (Rainbow's Foliage: Polytone Edition)
+`kubejs/assets/dtenvironmental/blockstates/` and `kubejs/assets/dttconstruct/blockstates/` contain only our own blockstate JSON files. They point Dynamic Trees (Environmental / Tinkers' Construct) leaf blocks at the `*_bushy` models of "Rainbow's Foliage: Polytone Edition" by PoeticRainbow (https://modrinth.com/resourcepack/rainbows-foliage). No assets of that pack are copied; the pack itself must be installed and enabled for these to show bushy leaves.
