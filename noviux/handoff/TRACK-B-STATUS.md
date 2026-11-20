@@ -51,3 +51,4 @@ Details and the hardware tests to run: [`TRACK-B-REPORT.md` §7](TRACK-B-REPORT.
 | B19 | 3D vanilla-distance cull in cmdgen | `-Dnoviux.vanillaCull=true` | Done; needs an in-game A/B |
 | Reverse-Z | 32-bit Reverse-Z, no-shader pipeline, 13 stages | `-Dnoviux.reverseZ=true` | Done; needs an in-game A/B + visual check |
 | SuperBatch | `SuperBatchMDICBackend`: 4 compacted batches + fallback | `-Dnoviux.backend=supermdic` | Done; logic-tested on llvmpipe; needs an in-game A/B |
+| VisBuffer | `DirectVisBufferBackend` + `FusedResolvePass` (material resolve; post passes not fused yet) | `-Dnoviux.backend=visbuf` | Partial: works end to end as far as can be checked without a GPU; TODO list in the report §7 |
