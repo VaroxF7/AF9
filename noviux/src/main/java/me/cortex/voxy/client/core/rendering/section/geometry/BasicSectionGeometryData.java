@@ -78,6 +78,7 @@ public class BasicSectionGeometryData implements IGeometryData {
         Logger.info("Successfully allocated the geometry buffer in " + delta + "ms");
     }
 
+    private static final long SPARSE_COMMIT_STEP = 8L * 1024 * 1024;
     private long sparseCommitment = 0;//Tracks the current range of the allocated sparse buffer
     public void ensureAccessable(int maxElementAccess) {
         long size = (Integer.toUnsignedLong(maxElementAccess)*8L+65535L)&~65535L;
@@ -85,14 +86,16 @@ public class BasicSectionGeometryData implements IGeometryData {
         if (this.geometryBuffer.isSparse()) {
             if (this.sparseCommitment < size && this.sparseCommitment < this.geometryBuffer.size()) {//if we try to access memory outside the allocation range, allocate it
                 glBindBuffer(GL_ARRAY_BUFFER, this.geometryBuffer.id);
-                size += 65536L*1024;//increase size by 64mb to prevent driver allocation thrashing
-                //Noviux: never commit past the end of the buffer (GL_INVALID_VALUE, nothing would be committed and the last 64 MB of geometry would be lost on the
+                //Commit ahead in 8 MB steps to avoid multi-ms 64 MB WDDM sparse allocation hitches
+                //Noviux: never commit past the end of the buffer (GL_INVALID_VALUE, nothing would be committed and the last bytes of geometry would be lost on the
                 // sparse path, which NVIDIA on Windows always uses). A commitment that ends exactly at the buffer end may have any size.
-                size = Math.min(size, this.geometryBuffer.size());
-                glBufferPageCommitmentARB(GL_ARRAY_BUFFER, this.sparseCommitment, size-this.sparseCommitment, true);
+                long target = (size + SPARSE_COMMIT_STEP - 1) & ~(SPARSE_COMMIT_STEP - 1);
+                target = Math.max(target, this.sparseCommitment + SPARSE_COMMIT_STEP);
+                target = Math.min(target, this.geometryBuffer.size());
+                glBufferPageCommitmentARB(GL_ARRAY_BUFFER, this.sparseCommitment, target - this.sparseCommitment, true);
                 glBindBuffer(GL_ARRAY_BUFFER, 0);
-                //Logger.info("Resizing sparse: " + this.sparseCommitment + ", " + (size-this.sparseCommitment));
-                this.sparseCommitment = size;
+                //Logger.info("Resizing sparse: " + this.sparseCommitment + ", " + (target-this.sparseCommitment));
+                this.sparseCommitment = target;
             }
         }
     }

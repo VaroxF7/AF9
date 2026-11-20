@@ -21,7 +21,7 @@ layout(binding = BLOCK_MODEL_TEXTURE_BINDING) uniform sampler2D blockModelAtlas;
 
 
 #ifndef Quad
-#define Quad ivec2
+#define Quad uvec2
 #endif
 #ifdef QUAD_BUFFER_BINDING
 layout(binding = QUAD_BUFFER_BINDING, std430) readonly restrict buffer QuadBuffer {
@@ -92,7 +92,15 @@ layout(binding = POSITION_SCRATCH_BINDING, std430) POSITION_SCRATCH_ACCESS restr
 };
 #endif
 
-#ifdef LIGHTING_SAMPLER_BINDING
+#ifdef LIGHTING_UBO_BINDING
+layout(binding = LIGHTING_UBO_BINDING, std140) uniform LightmapLutBuffer {
+    vec4 lightLut[256];
+};
+
+vec4 getLighting(uint index) {
+    return lightLut[index & 0xFFu];
+}
+#elif defined(LIGHTING_SAMPLER_BINDING)
 
 layout(binding = LIGHTING_SAMPLER_BINDING) uniform sampler2D lightSampler;
 

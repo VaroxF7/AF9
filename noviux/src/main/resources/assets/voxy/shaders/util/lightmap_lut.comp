@@ -1,0 +1,14 @@
+#version 460 core
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0) uniform sampler2D srcLightmap;
+layout(binding = 0, std430) writeonly restrict buffer DstLut {
+    vec4 lightLut[256];
+};
+
+void main() {
+    uint x = gl_LocalInvocationID.x;
+    uint y = gl_LocalInvocationID.y;
+    vec2 uv = clamp(vec2(x, y) / 16.0, vec2(8.0 / 256.0), vec2(248.0 / 256.0));
+    lightLut[(x << 4u) | y] = texture(srcLightmap, uv);
+}

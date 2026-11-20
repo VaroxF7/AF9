@@ -356,6 +356,7 @@ public class VoxyRenderSystem {
         }
 
         TimingStatistics.all.stop();
+        TimingStatistics.update();
 
         //TimingStatistics.I.start();
         //glFlush();
@@ -499,7 +500,6 @@ public class VoxyRenderSystem {
             this.pipeline.addDebug(debug);
         }
         {
-            TimingStatistics.update();
             debug.add("Voxy frame runtime (millis): " + TimingStatistics.dynamic.pVal() + ", " + TimingStatistics.main.pVal()+ ", " + TimingStatistics.postDynamic.pVal()+ ", " + TimingStatistics.all.pVal());
             debug.add("Extra time: " + TimingStatistics.A.pVal() + ", " + TimingStatistics.B.pVal() + ", " + TimingStatistics.C.pVal() + ", " + TimingStatistics.D.pVal());
             debug.add("Extra 2 time: " + TimingStatistics.E.pVal() + ", " + TimingStatistics.F.pVal() + ", " + TimingStatistics.G.pVal() + ", " + TimingStatistics.H.pVal() + ", " + TimingStatistics.I.pVal());

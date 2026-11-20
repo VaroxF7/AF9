@@ -197,7 +197,7 @@ public class RenderDataFactory {
             //Update AABB bounds
             if (axis == 0) {//Y
                 RenderDataFactory.this.minY = Math.min(RenderDataFactory.this.minY, auxPos);
-                RenderDataFactory.this.maxY = Math.max(RenderDataFactory.this.maxY, auxPos);
+                RenderDataFactory.this.maxY = Math.max(RenderDataFactory.this.maxY, auxPos + 1);
 
                 RenderDataFactory.this.minX = Math.min(RenderDataFactory.this.minX, x);
                 RenderDataFactory.this.maxX = Math.max(RenderDataFactory.this.maxX, x + length);
@@ -206,7 +206,7 @@ public class RenderDataFactory {
                 RenderDataFactory.this.maxZ = Math.max(RenderDataFactory.this.maxZ, z + width);
             } else if (axis == 1) {//Z
                 RenderDataFactory.this.minZ = Math.min(RenderDataFactory.this.minZ, auxPos);
-                RenderDataFactory.this.maxZ = Math.max(RenderDataFactory.this.maxZ, auxPos);
+                RenderDataFactory.this.maxZ = Math.max(RenderDataFactory.this.maxZ, auxPos + 1);
 
                 RenderDataFactory.this.minX = Math.min(RenderDataFactory.this.minX, x);
                 RenderDataFactory.this.maxX = Math.max(RenderDataFactory.this.maxX, x + length);
@@ -215,7 +215,7 @@ public class RenderDataFactory {
                 RenderDataFactory.this.maxY = Math.max(RenderDataFactory.this.maxY, z + width);
             } else {//X
                 RenderDataFactory.this.minX = Math.min(RenderDataFactory.this.minX, auxPos);
-                RenderDataFactory.this.maxX = Math.max(RenderDataFactory.this.maxX, auxPos);
+                RenderDataFactory.this.maxX = Math.max(RenderDataFactory.this.maxX, auxPos + 1);
 
                 RenderDataFactory.this.minY = Math.min(RenderDataFactory.this.minY, x);
                 RenderDataFactory.this.maxY = Math.max(RenderDataFactory.this.maxY, x + length);
@@ -1727,6 +1727,7 @@ public class RenderDataFactory {
         if (neighborMsk>>31!=0) {//We failed to get everything so throw exception
             throw new IdNotYetComputedException(neighborMsk&(~(1<<31)), true);
         }
+        this.hideSealedCavities();
         if (CHECK_NEIGHBOR_FACE_OCCLUSION) {
             this.acquireNeighborData(section, neighborMsk);
         }
@@ -1766,15 +1767,23 @@ public class RenderDataFactory {
             coff += size;
         }
 
-        int aabb = 0;
-        aabb |= this.minX;
-        aabb |= this.minY<<5;
-        aabb |= this.minZ<<10;
-        aabb |= (this.maxX-this.minX-1)<<15;
-        aabb |= (this.maxY-this.minY-1)<<20;
-        aabb |= (this.maxZ-this.minZ-1)<<25;
+        int aabb = packSectionAabb(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
 
         return new BuiltSection(section.key, section.getNonEmptyChildren(), aabb, buff, offsets);
+    }
+
+    static int packSectionAabb(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        int sx = Math.max(0, Math.min(31, maxX - minX - 1));
+        int sy = Math.max(0, Math.min(31, maxY - minY - 1));
+        int sz = Math.max(0, Math.min(31, maxZ - minZ - 1));
+        int aabb = 0;
+        aabb |= (minX & 31);
+        aabb |= (minY & 31) << 5;
+        aabb |= (minZ & 31) << 10;
+        aabb |= sx << 15;
+        aabb |= sy << 20;
+        aabb |= sz << 25;
+        return aabb;
     }
 
     public void free() {

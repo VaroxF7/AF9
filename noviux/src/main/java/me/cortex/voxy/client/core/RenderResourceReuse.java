@@ -4,6 +4,7 @@ import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.gl.GlTexture;
 import me.cortex.voxy.client.core.model.ModelFactory;
+import me.cortex.voxy.client.core.model.ModelStore;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.util.ThreadUtils;
 import me.cortex.voxy.common.util.TrackedObject;
@@ -35,9 +36,10 @@ public class RenderResourceReuse {
             atlas = MODEL_TEXTURE_CACHE.remove(0).zero();
         } else {
             atlas = new GlTexture().store(GL_RGBA8,
-                        Integer.numberOfTrailingZeros(ModelFactory.MODEL_TEXTURE_SIZE),
-                        ModelFactory.MODEL_TEXTURE_SIZE*3*256,
-                        ModelFactory.MODEL_TEXTURE_SIZE*2*256)
+                        ModelFactory.LAYERS + 1,
+                        ModelFactory.MODEL_TEXTURE_SIZE * 3 * ModelStore.ATLAS_COLS,
+                        ModelFactory.MODEL_TEXTURE_SIZE * 2 * ModelStore.INITIAL_ATLAS_ROWS)
+                    .zero()
                     .name("ModelTextures");
         }
         return atlas;
@@ -134,8 +136,10 @@ public class RenderResourceReuse {
         // (replaces upstream's "free minus 1.5 GB" and the old fixed 1536 MB cap; -Dvoxy.geometryBufferSizeOverrideMB still overrides, min 512 MB)
         long freeNow = Capabilities.INSTANCE.canQueryGpuMemory ? Capabilities.INSTANCE.getFreeDedicatedGpuMemory() : -1;
         if (freeNow > 0) {
-            //a cached (returned) geometry buffer still occupies memory but is about to be reused or freed: count it as free
-            for (var cached : GEOMETRY_BUFFER_CACHE) freeNow += cached.size();
+            //a cached (returned) geometry buffer still occupies memory unless it is a sparse buffer whose pages were uncommitted
+            for (var cached : GEOMETRY_BUFFER_CACHE) {
+                if (!cached.isSparse()) freeNow += cached.size();
+            }
         }
         geometryCapacity = Math.max(512L * 1024 * 1024, Math.min(geometryCapacity, VramBudget.geometryCapacityBytes(freeNow)));
         Logger.info("Voxy geometry buffer capacity chosen: " + (geometryCapacity / (1024 * 1024)) + " MB (LOD budget " + VramBudget.lodBudgetMb() + " MB"

@@ -12,8 +12,10 @@ public class VoxyCommon {
     static {
         IS_IN_MINECRAFT = true;
         MOD_VERSION = "0.0.1-forge-local";
-        IS_DEDICATED_SERVER = FMLEnvironment.dist.isDedicatedServer();
-        Serialization.init();
+        IS_DEDICATED_SERVER = FMLEnvironment.dist != null && FMLEnvironment.dist.isDedicatedServer();
+        if (FMLEnvironment.dist != null) {
+            Serialization.init();
+        }
     }
 
     //This is hardcoded like this because people do not understand what they are doing

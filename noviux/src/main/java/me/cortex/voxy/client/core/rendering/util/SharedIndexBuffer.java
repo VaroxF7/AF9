@@ -206,7 +206,7 @@ public class SharedIndexBuffer {
     }
 
     public static MemoryBuffer generateQuadIndicesInt(int quadCount) {
-        MemoryBuffer buffer = new MemoryBuffer(quadCount * 6L * 2);
+        MemoryBuffer buffer = new MemoryBuffer(quadCount * 6L * 4);
         long ptr = buffer.address;
         for(int i = 0; i < quadCount*4; i += 4) {
             MemoryUtil.memPutInt(ptr + (0*4), i);

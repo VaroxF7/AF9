@@ -46,8 +46,28 @@ dependencies {
     compileOnly 'org.jspecify:jspecify:1.0.0'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
+
+    def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+    def lwjglNatives = osName.contains('win') ? 'natives-windows' : (osName.contains('mac') ? 'natives-macos' : 'natives-linux')
+    testRuntimeOnly "org.lwjgl:lwjgl:3.3.1:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-glfw:3.3.1:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-opengl:3.3.1:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-jemalloc:3.3.1:${lwjglNatives}"
 }
-tasks.test { useJUnitPlatform() }
+sourceSets {
+    test {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}
 
 processResources {
     var props = [mod_id: mod_id, mod_name: mod_name, mod_author: mod_author, mod_license: mod_license,

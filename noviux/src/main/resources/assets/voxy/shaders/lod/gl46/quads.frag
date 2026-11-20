@@ -64,8 +64,9 @@ uint getModelId() {
 vec2 getBaseUV() {
     uint face = getFace();
     uint modelId = interData.x>>16;
-    vec2 modelUV = vec2(modelId&0xFFu, (modelId>>8)&0xFFu)*(1.0/(256.0));
-    return modelUV + (vec2(face>>1, face&1u) * (1.0/(vec2(3.0, 2.0)*256.0)));
+    vec2 atlasGrid = vec2(256.0, float(textureSize(blockModelAtlas, 0).y >> 5));
+    vec2 modelUV = vec2(modelId&0xFFu, (modelId>>8)&0xFFu) / atlasGrid;
+    return modelUV + (vec2(face>>1, face&1u) / (vec2(3.0, 2.0) * atlasGrid));
 }
 
 
@@ -108,12 +109,13 @@ vec4 computeColour(vec2 texturePos, vec4 colour) {
 void main() {
     //vec2 uv = vec2(0);
     //Tile is the tile we are in
+    vec2 invFaceAtlas = 1.0 / (vec2(3.0, 2.0) * vec2(256.0, float(textureSize(blockModelAtlas, 0).y >> 5)));
     vec2 tile;
-    vec2 uv2 = modf(uv, tile)*(1.0/(vec2(3.0,2.0)*256.0));
+    vec2 uv2 = modf(uv, tile) * invFaceAtlas;
     vec4 colour;
     vec2 texPos = uv2 + getBaseUV();
     if (useMipmaps()) {
-        vec2 uvSmol = uv*(1.0/(vec2(3.0,2.0)*256.0));
+        vec2 uvSmol = uv * invFaceAtlas;
         vec2 dx = dFdx(uvSmol);//vec2(lDx, dDx);
         vec2 dy = dFdy(uvSmol);//vec2(lDy, dDy);
         colour = textureGrad(blockModelAtlas, texPos, dx, dy);
@@ -191,7 +193,7 @@ void main() {
 
     uint face = getFace();
     face ^= uint((face&1u)!=uint(gl_FrontFacing!=((face>>1)!=0u)));
-    voxy_emitFragment(VoxyFragmentParameters(colour, tile, texPos, face, modelId, getLightmap(), tint, model.customId));
+    voxy_emitFragment(VoxyFragmentParameters(colour, tile, texPos, face, modelId, getLightmap(), tint, getModelCustomId(model)));
 
     #endif
 }

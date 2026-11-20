@@ -122,10 +122,30 @@ public class UploadStream {
         }
         this.uploadList.clear();
 
-        glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);//|GL_SHADER_STORAGE_BARRIER_BIT|GL_UNIFORM_BARRIER_BIT //expected + other barriers which may cause issues if not
-
         this.caddr = -1;
         this.offset = 0;
+    }
+
+    private void reclaimSignaled() {
+        while (!this.frames.isEmpty()) {
+            //Since the ordering of frames is the ordering of the gl commands if we encounter an unsignaled fence
+            // all the other fences should also be unsignaled
+            if (!this.frames.peek().fence.signaled()) {
+                break;
+            }
+            //Release all the allocations from the frame
+            var frame = this.frames.pop();
+            frame.allocations.forEach(this.allocationArena::free);
+            frame.fence.free();
+        }
+    }
+
+    public boolean canAlloc(int size) {
+        if (size <= 0) return true;
+        if (size > this.uploadBuffer.size()) return false;
+        size = (size + 15) & ~15;
+        this.reclaimSignaled();
+        return this.allocationArena.canAlloc(size);
     }
 
     public void tick() {
@@ -141,17 +161,7 @@ public class UploadStream {
             this.thisFrameAllocations.clear();
         }
 
-        while (!this.frames.isEmpty()) {
-            //Since the ordering of frames is the ordering of the gl commands if we encounter an unsignaled fence
-            // all the other fences should also be unsignaled
-            if (!this.frames.peek().fence.signaled()) {
-                break;
-            }
-            //Release all the allocations from the frame
-            var frame = this.frames.pop();
-            frame.allocations.forEach(this.allocationArena::free);
-            frame.fence.free();
-        }
+        this.reclaimSignaled();
     }
 
     public long getBaseAddress() {
@@ -165,8 +175,13 @@ public class UploadStream {
     private record UploadFrame(GlFence fence, LongArrayList allocations) {}
     private record UploadData(GlBuffer target, long uploadOffset, long targetOffset, long size) {}
 
+    private static long defaultBufferSize() {
+        long mb = Long.getLong("noviux.uploadBufferMb", 128L);
+        return Math.max(32L, Math.min(512L, mb)) << 20;
+    }
+
     //A upload instance instead of passing one around by reference
     // MUST ONLY BE USED ON THE RENDER THREAD
-    public static final UploadStream INSTANCE = new UploadStream(1<<26);//64 mb upload buffer
+    public static final UploadStream INSTANCE = new UploadStream(defaultBufferSize());
 
 }

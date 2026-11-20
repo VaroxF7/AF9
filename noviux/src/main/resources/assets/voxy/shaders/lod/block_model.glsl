@@ -1,10 +1,16 @@
 struct BlockModel {
     uint faceData[6];
-    uint flagsA;
+    uint flagsA;     // bits 0..7: modelFlags, bits 8..31: customId (24-bit unsigned)
     uint colourTint;
-    uint customId;
-    uint _pad[7];
 };
+
+uint getModelFlags(BlockModel model) {
+    return model.flagsA & 0xFFu;
+}
+
+uint getModelCustomId(BlockModel model) {
+    return model.flagsA >> 8u;
+}
 
 //TODO: FIXME: this isnt actually correct cause depending on the face (i think) it could be 1/64 th of a position off
 // but im going to assume that since we are dealing with huge render distances, this shouldent matter that much

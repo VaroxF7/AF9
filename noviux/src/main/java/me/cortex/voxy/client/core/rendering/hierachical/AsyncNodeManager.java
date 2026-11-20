@@ -248,12 +248,16 @@ public class AsyncNodeManager {
 
 
         //Limit uploading as well as by geometry capacity being available
-        // must have 50 mb of free geometry space to upload
-        for (int limit = 0; limit < 200 && ((this.geometryCapacity-this.geometryManager.getGeometryUsedBytes())>50_000_000L); limit++) {
+        // must have 50 mb of free geometry space to upload, and cap single-batch drain at 4 MB
+        long batchBytes = 0;
+        for (int limit = 0; limit < 200 && batchBytes < (4L << 20) && ((this.geometryCapacity-this.geometryManager.getGeometryUsedBytes())>50_000_000L); limit++) {
             var job = this.geometryUpdateQueue.poll();
             if (job == null)
                 break;
             workDone++;
+            if (job.geometryBuffer != null) {
+                batchBytes += job.geometryBuffer.size;
+            }
             this.manager.processGeometryResult(job);
         }
 
@@ -491,6 +495,9 @@ public class AsyncNodeManager {
     private IntConsumer tlnAddCallback; private IntConsumer tlnRemoveCallback;
     //Render thread synchronization
     public void tick(GlBuffer nodeBuffer, NodeCleaner cleaner) {//TODO: dont pass nodeBuffer here??, do something else thats better
+        if (!UploadStream.INSTANCE.canAlloc(16 << 20)) {
+            return;//Defer geometry sync cleanly to next frame instead of hitting UploadStream glFinish()
+        }
         var results = (SyncResults)RESULT_HANDLE.getAndSet(this, null);//Acquire the results
         if (results == null) {//There are no new results to process, return
             return;

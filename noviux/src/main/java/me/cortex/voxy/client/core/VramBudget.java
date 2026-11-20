@@ -3,6 +3,7 @@ package me.cortex.voxy.client.core;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.model.ModelFactory;
+import me.cortex.voxy.client.core.model.ModelStore;
 import me.cortex.voxy.common.Logger;
 
 /**
@@ -21,7 +22,8 @@ public final class VramBudget {
 
     /** the LOD renderer's fixed allocations besides the geometry buffer: model texture atlas (RGBA8 with mips) + node, command and upload buffers */
     public static long fixedLodBytes() {
-        long w = ModelFactory.MODEL_TEXTURE_SIZE * 3L * 256L, h = ModelFactory.MODEL_TEXTURE_SIZE * 2L * 256L;
+        long w = ModelFactory.MODEL_TEXTURE_SIZE * 3L * ModelStore.ATLAS_COLS;
+        long h = ModelFactory.MODEL_TEXTURE_SIZE * 2L * ModelStore.INITIAL_ATLAS_ROWS;
         long atlas = w * h * 4L * 4L / 3L;//full mip chain is about 4/3 of level 0
         return atlas + 192L * MB;
     }

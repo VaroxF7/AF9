@@ -416,6 +416,7 @@ public class ModelFactory {
         }
 
         public void upload(ModelStore store) {//Uploads and resets for reuse
+            store.ensureAtlasCapacityForModel(this.modelId);
             this.upload(store.modelBuffer, store.modelColourBuffer, store.textures);
         }
 
@@ -432,7 +433,7 @@ public class ModelFactory {
             int Y = ((this.modelId>>8)&0xFF) * MODEL_TEXTURE_SIZE*2;
 
             long cAddr = this.texture.address;
-            for (int lvl = 0; lvl < (this.hasMips?LAYERS:1); lvl++) {
+            for (int lvl = 0; lvl < (this.hasMips ? LAYERS + 1 : 1); lvl++) {
                 nglTextureSubImage2D(atlas.id, lvl, X >> lvl, Y >> lvl, (MODEL_TEXTURE_SIZE*3) >> lvl, (MODEL_TEXTURE_SIZE*2) >> lvl, GL_RGBA, GL_UNSIGNED_BYTE, cAddr);
                 cAddr += (MODEL_TEXTURE_SIZE*MODEL_TEXTURE_SIZE*3*2*4)>>(lvl<<1);
             }
@@ -749,8 +750,7 @@ public class ModelFactory {
         this.metadataCache[modelId] = metadata;
 
         uploadPtr += 4*6;
-        //Have 40 bytes free for remaining model data
-        // todo: put in like the render layer type ig? along with colour resolver info
+        //8 bytes remaining in 32-byte BlockModel: [flagsA (bits 0..7) | customId (bits 8..31)] at +24, [colourTint/biomeIndex] at +28
         int modelFlags = 0;
         modelFlags |= tintSources != null?1:0;
         modelFlags |= isBiomeColourDependent?2:0;//Basicly whether to use the next int as a colour or as a base index/id into a colour buffer for biome dependent colours
@@ -760,8 +760,11 @@ public class ModelFactory {
         //TODO: THIS
         modelFlags |= isShaded?8:0;//model has AO and shade
 
-        //modelFlags |= blockRenderLayer == RenderLayer.getSolid()?0:1;// should discard alpha
-        MemoryUtil.memPutInt(uploadPtr, modelFlags); uploadPtr += 4;
+        int customId = (this.customBlockStateIdMapping != null && this.customBlockStateIdMapping.containsKey(blockState))
+                ? this.customBlockStateIdMapping.getInt(blockState)
+                : 0;
+        int packedFlagsAndCustomId = (modelFlags & 0xFF) | ((customId & 0x00FFFFFF) << 8);
+        MemoryUtil.memPutInt(uploadPtr, packedFlagsAndCustomId); uploadPtr += 4;
 
 
         //Temporary override to always be non biome specific
@@ -783,15 +786,6 @@ public class ModelFactory {
             }
         }
         uploadPtr += 4;
-
-        //have 32 bytes of free space after here
-
-        //install the custom mapping id if it exists
-        if (this.customBlockStateIdMapping != null && this.customBlockStateIdMapping.containsKey(blockState)) {
-            MemoryUtil.memPutInt(uploadPtr, this.customBlockStateIdMapping.getInt(blockState));
-        } else {
-            MemoryUtil.memPutInt(uploadPtr, 0);
-        } uploadPtr += 4;
 
 
         //Note: if the layer isSolid then need to fill all the points in the texture where alpha == 0 with the average colour
