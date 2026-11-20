@@ -50,6 +50,8 @@ The heavy views cost ~1.5 ms per million triangles on both builds: drawing the t
 
 ## 3. What has not started at all
 
+> **2026-11-20, evening:** handed to a **cloud session** (Janne's PC was shutting down). It continues on this branch with Reverse-Z, `SuperBatchMDICBackend`, `DirectVisBufferBackend` + `FusedResolvePass`, B19, and a second look at B13a / NodeCleaner / B22c. A cloud machine has no RX 9070 XT, and probably no GPU, so its work is compile- and logic-checked only. Everything it adds is behind switches that are **off by default**, and the hardware tests are listed in section 7 for whoever has the GPU next. Its results are recorded in section 7.
+
 - **32-bit Reverse-Z** (13 stages) for `NormalRenderPipeline`.
 - **`SuperBatchMDICBackend`** (NGG SuperBatches, SALU/VOPD-friendly path), roadmap Phase 2.
 - **`DirectVisBufferBackend` + `FusedResolvePass`** (R32UI visibility buffer, fused resolve), roadmap Phase 3.
