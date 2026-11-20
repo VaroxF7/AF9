@@ -662,8 +662,10 @@ public final class RealChunkPipeline implements AutoCloseable {
                 RealChunkLighting.SectionRange range = RealChunkLighting.computeSectionRange(
                         chunks, minSection, maxSectionExclusive);
                 rangeRef[0] = range;
-                outVolume[0] = RealChunkLighting.computeForGrid(chunks, range, hasSkyLight);
+                outVolume[0] = RealChunkLighting.extractGrid(chunks, range);
             });
+            // Light propagation only touches the private thread-local volume, so it runs outside the lock.
+            outVolume[0].compute(hasSkyLight);
             return rangeRef[0];
         }
 
