@@ -65,7 +65,8 @@ public abstract class MixinMinecraftServer extends ReentrantBlockableEventLoop<T
         if (this.c2me$shouldKeepSavingChunks()) {
             for (ServerLevel serverWorld : this.getAllLevels()) {
                 if (((IThreadedAnvilChunkStorage) serverWorld.getChunkSource().chunkMap).c2me$runOneChunkAutoSave()) {
-                    return false;
+                    // upstream "fix: ineffective enhanced autosave": report that a task ran so the executor polls again
+                    return true;
                 }
             }
         }

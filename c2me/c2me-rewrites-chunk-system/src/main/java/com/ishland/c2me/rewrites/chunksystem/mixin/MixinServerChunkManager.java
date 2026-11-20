@@ -28,6 +28,7 @@ import com.ishland.c2me.base.common.emulation.ScopedValueEmulation;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.IChunkSystemAccess;
 import com.ishland.c2me.rewrites.chunksystem.common.structs.ChunkSystemExecutors;
+import com.ishland.flowsched.structs.SimpleObjectPool;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.level.ChunkHolder;
@@ -53,6 +54,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayDeque;
+import java.util.ConcurrentModificationException;
 import java.util.concurrent.CompletableFuture;
 
 @Mixin(ServerChunkCache.class)
@@ -69,6 +71,13 @@ public abstract class MixinServerChunkManager {
     protected abstract @Nullable ChunkHolder getVisibleChunkIfPresent(long pos);
 
     @Shadow public abstract int getLoadedChunksCount();
+
+    private final SimpleObjectPool<ArrayDeque<Runnable>> c2me$mainThreadConsolidatorPool = new SimpleObjectPool<>(
+            pool -> new ArrayDeque<>(),
+            ArrayDeque::clear,
+            ArrayDeque::clear,
+            4
+    );
 
     @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/ChunkAccess;", at = @At("HEAD"), cancellable = true)
     private void shortcutGetChunk(int x, int z, ChunkStatus leastStatus, boolean create, CallbackInfoReturnable<ChunkAccess> cir) {
@@ -116,15 +125,24 @@ public abstract class MixinServerChunkManager {
 
     @WrapOperation(method = "runDistanceManagerUpdates", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager;runAllUpdates(Lnet/minecraft/server/level/ChunkMap;)Z"))
     private boolean consolidateSchedules(DistanceManager instance, ChunkMap completablefuture, Operation<Boolean> original) {
+        if (Thread.currentThread() != this.mainThread) {
+            ConcurrentModificationException e = new ConcurrentModificationException("Async update chunks");
+            e.printStackTrace();
+            throw e;
+        }
+
         ArrayDeque<Runnable> runnables;
         return ScopedValueEmulation
-                .where(ChunkSystemExecutors.CONSOLIDATING_QUEUE, runnables = new ArrayDeque<>())
+                .where(ChunkSystemExecutors.CONSOLIDATING_QUEUE, runnables = this.c2me$mainThreadConsolidatorPool.alloc())
                 .call(() -> {
                     try {
                         return original.call(instance, chunkMap);
                     } finally {
                         if (!runnables.isEmpty()) {
                             ChunkSystemExecutors.consolidatingRoot0(runnables);
+                            this.c2me$mainThreadConsolidatorPool.release(new ArrayDeque<>());
+                        } else {
+                            this.c2me$mainThreadConsolidatorPool.release(runnables);
                         }
                     }
                 });

@@ -429,14 +429,25 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
 
     @Nullable
     public ChunkAccess getUncheckedOrNull(ChunkStatus requestedStatus) {
-        return this.newHolder.getStatus().ordinal() >= NewChunkStatus.fromVanillaStatus(requestedStatus).ordinal()
-                ? this.newHolder.getItem().get().chunk() : null;
+        if (this.newHolder.getStatus().ordinal() >= NewChunkStatus.fromVanillaStatus(requestedStatus).ordinal()) {
+            return this.getChunkAtStatus0(requestedStatus);
+        }
+        return null;
+    }
+
+    // upstream "fix: correctly return proto chunks on non-full status for full chunks"
+    private ChunkAccess getChunkAtStatus0(ChunkStatus requestedStatus) {
+        final ChunkState chunkState = this.newHolder.getItem().get();
+        return requestedStatus == ChunkStatus.FULL ? chunkState.chunk() : chunkState.protoChunk();
     }
 
     @Nullable
     public ChunkAccess getOrNull(ChunkStatus requestedStatus) {
-        return this.newHolder.getTargetStatus().ordinal() >= NewChunkStatus.fromVanillaStatus(requestedStatus).ordinal()
-                ? this.getUncheckedOrNull(requestedStatus) : null;
+        final int requestedStatusOrdinal = NewChunkStatus.fromVanillaStatus(requestedStatus).ordinal();
+        if (this.newHolder.getTargetStatus().ordinal() >= requestedStatusOrdinal && this.newHolder.getStatus().ordinal() >= requestedStatusOrdinal) {
+            return this.getChunkAtStatus0(requestedStatus);
+        }
+        return null;
     }
 
     @Nullable
