@@ -54,7 +54,6 @@ public class Capabilities {
     public final boolean isNvidia;
     public final boolean isAmd;
     public final boolean nvBarryCoords;
-    public final boolean hasBrokenDepthSampler;
     /** GL_EXT_mesh_shader (Mesa RadeonSI / Zink, newer drivers); LWJGL 3.3.1 has no bindings for it */
     public final boolean extMeshShaders;
     /** GL_ARB/EXT_texture_filter_minmax: min/max reduction samplers */
@@ -147,15 +146,6 @@ public class Capabilities {
 
         this.nvBarryCoords = cap.GL_NV_fragment_shader_barycentric;
 
-        if (this.compute&&this.isAmd) {
-            this.hasBrokenDepthSampler = testDepthSampler();
-            if (this.hasBrokenDepthSampler) {
-                throw new IllegalStateException("it bork, amd is bork");
-            }
-        } else {
-            this.hasBrokenDepthSampler = false;
-        }
-
         //Noviux: one line with everything that changes Voxy's code paths per GPU vendor, so a report from another GPU (NVIDIA) shows which paths it took
         try {
             Logger.info("noviux gpu: vendor='" + glGetString(GL_VENDOR) + "' renderer='" + glGetString(org.lwjgl.opengl.GL11C.GL_RENDERER) + "' version='" + glGetString(GL_VERSION)
@@ -223,90 +213,6 @@ public class Capabilities {
     }
 
     public static void init() {
-    }
-
-    private static boolean testDepthSampler() {
-        String src = """
-                #version 460 core
-                layout(local_size_x=16,local_size_y=16) in;
-                
-                layout(binding = 0) uniform sampler2D depthSampler;
-                layout(binding = 1) buffer OutData {
-                    float[] outData;
-                };
-                
-                layout(location = 2) uniform int dynamicSampleThing;
-                layout(location = 3) uniform float sampleData;
-                
-                void main() {
-                    if (abs(texelFetch(depthSampler, ivec2(gl_GlobalInvocationID.xy), dynamicSampleThing).r-sampleData)>0.000001f) {
-                        outData[0] = 1.0;
-                    }
-                }
-                """;
-        int program = GL20C.glCreateProgram();
-        {
-            int shader = GL20C.glCreateShader(ShaderType.COMPUTE.gl);
-            GL20C.glShaderSource(shader, src);
-            GL20C.glCompileShader(shader);
-            if (GL20C.glGetShaderi(shader, GL20C.GL_COMPILE_STATUS) != 1) {
-                GL20C.glDeleteShader(shader);
-                throw new IllegalStateException("Shader compile fail");
-            }
-            GL20C.glAttachShader(program, shader);
-            GL20C.glLinkProgram(program);
-            glDeleteShader(shader);
-        }
-
-        int buffer = glCreateBuffers();
-        glNamedBufferStorage(buffer, 4096, GL_DYNAMIC_STORAGE_BIT|GL_MAP_READ_BIT);
-
-        int tex = glCreateTextures(GL_TEXTURE_2D);
-        glTextureStorage2D(tex, 2, GL_DEPTH24_STENCIL8, 256, 256);
-        glTextureParameteri(tex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTextureParameteri(tex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-        int fb = glCreateFramebuffers();
-        boolean isCorrect = true;
-        for (int lvl = 0; lvl <= 1; lvl++) {
-            glNamedFramebufferTexture(fb, GL_DEPTH_STENCIL_ATTACHMENT, tex, lvl);
-
-            for (int i = 0; i <= 10; i++) {
-                float value = (float) (i / 10.0);
-
-                nglClearNamedBufferSubData(buffer, GL_R32F, 0, 4096, GL_RED, GL_FLOAT, 0);//Zero the buffer
-                glClearNamedFramebufferfi(fb, GL_DEPTH_STENCIL, 0, value, 1);//Set the depth texture
-
-                glUseProgram(program);
-                glUniform1i(2, lvl);
-                glUniform1f(3, value);
-                glBindTextureUnit(0, tex);
-                GL30.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, buffer);
-
-                glDispatchCompute(256>>(lvl+4), 256>>(lvl+4), 1);
-                glFinish();
-
-                long ptr = nglMapNamedBuffer(buffer, GL_READ_ONLY);
-                float gottenValue = MemoryUtil.memGetFloat(ptr);
-                glUnmapNamedBuffer(buffer);
-
-                glUseProgram(0);
-                glBindTextureUnit(0, 0);
-                glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
-
-                boolean localCorrect = gottenValue==0.0f;
-                if (!localCorrect) {
-                    Logger.error("Depth read test failed at value: " + value);
-                }
-                isCorrect &= localCorrect;
-            }
-        }
-
-        glDeleteFramebuffers(fb);
-        glDeleteTextures(tex);
-        glDeleteBuffers(buffer);
-        glDeleteProgram(program);
-        return !isCorrect;
     }
 
     private static boolean testShaderCompilesOk(ShaderType type, String src) {

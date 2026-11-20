@@ -2,7 +2,7 @@ package me.cortex.voxy.client.core.rendering;
 
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.rendering.util.DepthFramebuffer;
-import me.cortex.voxy.client.core.rendering.util.HiZBuffer;
+import me.cortex.voxy.client.core.rendering.util.ComputeHiZBuffer;
 import me.cortex.voxy.client.compat.FogParameters;
 import net.minecraft.util.Mth;
 import org.joml.*;
@@ -10,8 +10,7 @@ import org.joml.*;
 import java.lang.reflect.Field;
 
 public abstract class Viewport <A extends Viewport<A>> {
-    //public final HiZBuffer2 hiZBuffer = new HiZBuffer2();
-    public final HiZBuffer hiZBuffer = new HiZBuffer();
+    public final ComputeHiZBuffer hiZBuffer = new ComputeHiZBuffer();
     public final DepthFramebuffer depthBoundingBuffer = new DepthFramebuffer();
 
     private static final Field planesField;
