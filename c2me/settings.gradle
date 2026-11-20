@@ -1,0 +1,56 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven {
+            name = 'MinecraftForge'
+            url = 'https://maven.minecraftforge.net/'
+        }
+        maven {
+            name = 'Sponge'
+            url = 'https://repo.spongepowered.org/repository/maven-public/'
+        }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
+rootProject.name = "c2me"
+
+// FlowSched is vendored (upstream consumes it as a git submodule + composite build).
+// Pure Java, no Minecraft dependencies, so it needs no porting.
+include 'FlowSched'
+
+// --- Ported modules ---------------------------------------------------------
+// Modules are added here as they are translated from Yarn/Fabric to Mojmap/Forge.
+// Un-ported module directories stay in the tree untouched but are NOT built,
+// which keeps the build green while the port progresses module by module.
+//
+// Port order (see plan): base -> dfc -> chunk-system -> natives-math -> gpu (clean-room)
+//
+include 'c2me-base'
+include 'c2me-opts-dfc'
+// // include 'c2me-opts-natives-math'
+include 'c2me-opts-accel-gpu'
+include 'c2me-opts-math'
+include 'c2me-threading-lighting'
+include 'c2me-opts-worldgen-general'
+include 'c2me-opts-src'
+include 'c2me-fixes-chunkio-threading-issues'
+include 'c2me-fixes-general-threading-issues'
+include 'c2me-rewrites-chunk-system'
+include 'c2me-fixes-worldgen-vanilla-bugs'
+include 'c2me-opts-chunkio'
+include 'c2me-opts-allocs'
+include 'c2me-fixes-worldgen-threading-issues'
+include 'c2me-opts-worldgen-vanilla'
+include 'c2me-opts-scheduling'
+include 'c2me-notickvd'
+include 'c2me-server-utils'
+
+// Phase 6, in progress. A module joins this list once it compiles and passes both checkers;
+// until then it stays out, because `gradlew build` builds every included project and one
+// half-ported module makes the whole build red for everything else.
+// Remaining: server-utils, rewrites-chunk-serializer, opts-scheduling, notickvd,
+// fixes-worldgen-threading-issues, opts-worldgen-vanilla, client-uncapvd, rewrites-chunkio.
