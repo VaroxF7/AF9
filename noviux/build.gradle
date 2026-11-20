@@ -41,7 +41,7 @@ dependencies {
     compileOnly files(findProperty('embeddiumJar') ?: '../instances/af9-lod-test/mods/embeddium-0.3.31+mc1.20.1.jar')
     compileOnly files(findProperty('neovisJar') ?: '../neovis-ci/neovis-mc1.20.1-1.8.0.1-neovis.2.jar')
     //novigen (the af9 world generator mod) is read by SeedGen's novigen terrain; compile time only, only touched when the mod is loaded
-    compileOnly files(findProperty('novigenJar') ?: '../novigen/build/libs/novigen-2.9.0-1.20.1.jar')
+    compileOnly(findProperty('novigenJar') ? files(findProperty('novigenJar')) : fileTree('../novigen/build/libs') { include 'novigen-*.jar'; exclude '*-sources.jar' })
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'org.jspecify:jspecify:1.0.0'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
