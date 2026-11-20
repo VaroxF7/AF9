@@ -41,3 +41,12 @@ Every item below was checked against the live source first. Where the audit and 
 ## Benchmarks
 
 See [`benchmarks-amd/README.md`](benchmarks-amd/README.md). Summary: 0 GL errors (no shader + Photon). Same-world no-shader A/B: up to −19% LOD triangles drawn in level views and −78% looking down (Hi-Z now culls behind vanilla terrain), `buildDrawCalls` roughly halved, hook GPU time −15% in the north view and unchanged in the raster-bound views (~1.5 ms per million triangles on both builds).
+
+## Cloud session (2026-11-20, night): no GPU, compile- and logic-checked only, every new path off by default
+
+Details and the hardware tests to run: [`TRACK-B-REPORT.md` §7](TRACK-B-REPORT.md#7-cloud-session-results-2026-11-20-night).
+
+| ID | Commit subject | Switch | State |
+|---|---|---|---|
+| B19 | 3D vanilla-distance cull in cmdgen | `-Dnoviux.vanillaCull=true` | Done; needs an in-game A/B |
+| Reverse-Z | 32-bit Reverse-Z, no-shader pipeline, 13 stages | `-Dnoviux.reverseZ=true` | Done; needs an in-game A/B + visual check |

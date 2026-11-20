@@ -95,3 +95,46 @@ The heavy views cost ~1.5 ms per million triangles on both builds: drawing the t
 4. **Add the harness / `GlslCompileAndLimitsTest`** so shader changes from both tracks compile-check on every build.
 5. **Test the other shader packs:** Complementary, Bliss, MakeUp-UltraFast with B1 (only Photon was tested here).
 6. **Decide on `BackendSelector`** (interface + fallback) before SuperBatch / VisBuffer work starts. Those are the remaining big wins: the triangle draw is now the bottleneck at ~1.5 ms per million triangles on the RX 9070 XT.
+
+---
+
+## 7. Cloud session results (2026-11-20, night)
+
+Same branch, continued in a cloud container: **no GPU, no RX 9070 XT, nothing here was run in game.** Everything new is behind a switch that is **off by default**, so the branch behaves as in session 1 unless a switch is set.
+
+**How it was checked:**
+- **Build:** `gradlew build` (compile + unit tests) on Linux with Java 21, after every commit. The compile-only jars were stand-ins: Embeddium 0.3.31 (the real one), **Oculus 1.8.0 in place of Neovis** (Neovis isn't downloadable; same `net.irisshaders` API), and Novigen compiled from this repo's source. A Neovis-only API change would not show up here.
+- **Shaders:** every changed shader was compiled in every variant the Java side builds, the way `ShaderLoader` does it (`#version 460 core`, defines after line 1, `#import` resolved recursively, `printf` stripped). Two compilers were used: Mesa llvmpipe (OpenGL 4.6 core, headless EGL) and `glslangValidator`. Subgroup variants (`SUBGROUP_AGGREGATE`) went through glslang only, because llvmpipe has no `GL_KHR_shader_subgroup`. A driver can still reject what these accept; the AMD and NVIDIA compilers were not run.
+
+### 7.1 Implemented
+
+| Item | Switch (default) | What it does | Checked |
+|---|---|---|---|
+| **B19** 3D vanilla-distance cull | `-Dnoviux.vanillaCull=true` (**off**) | `cmdgen.comp` skips every draw of a LOD section whose farthest AABB corner is inside the sphere where vanilla terrain is loaded and built (`dot(far,far) <= r²`, 3D). It never culls more than the old xz test did. The radius goes through `SceneUniform.vanillaCullRadius`, std140 offset 92, which sits in `cameraSubPos`' padding, so the other fields keep their layout. `VanillaCull` now uses squared integer block distances, with a 2-block margin for the block-grid rounding. | Build, shaders |
+| **Reverse-Z**, 32-bit, no-shader pipeline only | `-Dnoviux.reverseZ=true` (**off**) | All 13 stages of audit §3.2 (the commit message lists them one by one). The Iris pipeline stays standard Z. `VoxyRenderSystem` has a small, marked hook: `isReverseZ()`, the projection depth row and the `glClipControl(GL_ZERO_TO_ONE)` bracket. `GL_NEGATIVE_ONE_TO_ONE` and `GL_LEQUAL` are restored in `AbstractRenderPipeline.runPipeline` right before `finish()`. LOD depth is `GL_DEPTH32F_STENCIL8`; the vanilla bound is `GL_DEPTH_COMPONENT32F`. The extra shader variants (traversal, Hi-Z, bound, setup) are only compiled when the switch is on. | Build, shaders in both variants, projection and plane math against JOML (scratch test) |
+
+**Audit corrections (Reverse-Z):**
+- The checklist's stage 1 formula (`m22 = far/(near-far)`) is the standard zero-to-one projection, not a reversed one. What was implemented is `m22 = n/(f-n)`, `m32 = n·f/(f-n)`: near maps to 1, far to 0.
+- With near 16 and far 48000, everything beyond the far plane lies between NDC z = 0 and z ≈ −3.3e-4; anything more negative is behind the camera.
+- The occlusion raster (stage 10) got no extra depth bias: it had none in standard Z either.
+
+**For Lucai:** `VoxyRenderSystem` changes are inside the `Track B Reverse-Z hook (begin/end)` block, plus 4 one-line call sites marked `Track B Reverse-Z`. `MDICSectionRenderer` has two marked lines (B19 uniform, `USE_REVERSE_Z` define).
+
+### 7.2 In-game tests for the RX 9070 XT (not done; nothing here was run on hardware)
+
+**Before every run:** disable the **Dynamic FPS** mod and set `pauseOnLostFocus:false` in `options.txt`, or the numbers are wrong.
+
+Run the autotest once with no switch (the baseline), then once per switch, same world and same views:
+
+```
+-Dnoviux.autotest=<world>
+-Dnoviux.autotest=<world> -Dnoviux.vanillaCull=true
+-Dnoviux.autotest=<world> -Dnoviux.reverseZ=true
+```
+
+For each run, compare against the baseline: `glErrors` (must stay 0), the GPU stage ms (`renderOpaque`, `buildDrawCalls`, `renderTemporal`, `finish`) and the LOD triangle count.
+
+| Switch | What to look for |
+|---|---|
+| `vanillaCull` | LOD triangles should drop near the camera. No holes at the vanilla/LOD border while flying fast or right after joining (that is what the column-ready rule is for). High above the ground the cull switches itself off. |
+| `reverseZ` | Startup log `noviux: Reverse-Z on`. No z-fighting on far LOD, no LOD showing through near vanilla terrain, no change in which LOD is Hi-Z culled behind vanilla terrain (B1). SSAO, fog, world-edge fade and LOD-AA should look the same, and so should Noviux clouds and Better Clouds in front of LOD. With a shader pack on, the log must **not** say Reverse-Z is on. |
