@@ -1,6 +1,8 @@
 package me.cortex.voxy.client.core.gl;
 
 import me.cortex.voxy.client.core.gl.shader.ShaderLoader;
+import me.cortex.voxy.client.core.gl.shader.ShaderType;
+import me.cortex.voxy.client.core.rendering.section.backend.mesh.ExtMeshShaderDispatch;
 import me.cortex.voxy.forge.GlStateGuard;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -176,6 +178,54 @@ class GlslCompileAndLimitsTest {
             );
             assertBindingLimits("blit_texture_depth_cutout", blitCutout, false);
             GL20C.glDeleteProgram(blitCutout);
+
+            // 13. Mesh Shader backend compute shaders
+            checkCompute("mesh_prep.comp", "voxy:lod/mesh/mesh_prep.comp", Map.of());
+            Map<String, String> meshCmdGenDefs = Map.ofEntries(
+                    Map.entry("FAR_OPAQUE_BASE", "0"),
+                    Map.entry("FAR_OPAQUE_CAP", "262144"),
+                    Map.entry("NEAR_OPAQUE_BASE", "262144"),
+                    Map.entry("NEAR_OPAQUE_CAP", "131072"),
+                    Map.entry("TEMPORAL_FAR_BASE", "393216"),
+                    Map.entry("TEMPORAL_FAR_CAP", "131072"),
+                    Map.entry("TEMPORAL_NEAR_BASE", "524288"),
+                    Map.entry("TEMPORAL_NEAR_CAP", "65536"),
+                    Map.entry("TRANSLUCENT_WRITE_BASE", "1024"),
+                    Map.entry("TRANSLUCENT_CAP", "98304"),
+                    Map.entry("TRANSLUCENT_DISTANCE_BUFFER_BINDING", "6")
+            );
+            checkCompute("mesh_cmdgen.comp (no-subgroup)", "voxy:lod/mesh/mesh_cmdgen.comp", meshCmdGenDefs);
+            if (cap.GL_KHR_shader_subgroup) {
+                Map<String, String> sgDefs = new HashMap<>(meshCmdGenDefs);
+                sgDefs.put("HAS_SUBGROUP", "");
+                checkCompute("mesh_cmdgen.comp (subgroup)", "voxy:lod/mesh/mesh_cmdgen.comp", sgDefs);
+            }
+            checkCompute("mesh_finalize.comp (NV)", "voxy:lod/mesh/mesh_finalize.comp", Map.of(
+                    "MAX_TASK_CHUNK", "65535",
+                    "FAR_OPAQUE_CAP", "262144",
+                    "NEAR_OPAQUE_CAP", "131072",
+                    "TEMPORAL_FAR_CAP", "131072",
+                    "TEMPORAL_NEAR_CAP", "65536",
+                    "TRANSLUCENT_CAP", "98304"
+            ));
+            checkCompute("mesh_buildtranslucents.comp", "voxy:lod/mesh/mesh_buildtranslucents.comp", Map.of(
+                    "TRANSLUCENT_WRITE_BASE", "1024",
+                    "TRANSLUCENT_DISTANCE_BUFFER_BINDING", "5",
+                    "TRANSLUCENT_BASE", "589824",
+                    "TRANSLUCENT_CAP", "98304"
+            ));
+
+            // 14. Mesh Shader graphics variants (verified live when GL_NV_mesh_shader is present)
+            assertEquals(cap.GL_NV_mesh_shader, ExtMeshShaderDispatch.isNvMeshShaderAvailable(),
+                    "ExtMeshShaderDispatch NV availability mismatch");
+            assertEquals(GL11C.glGetError(), GL11C.GL_NO_ERROR, "ExtMeshShaderDispatch probe raised GL error");
+            if (ExtMeshShaderDispatch.isNvMeshShaderAvailable()) {
+                checkMeshVariant("mesh Far Normal 32q", 32, false, false, false);
+                checkMeshVariant("mesh Near Normal 32q", 32, true, false, false);
+                checkMeshVariant("mesh Far Normal 16q", 16, false, false, false);
+                checkMeshVariant("mesh Near Patched 32q+TAA", 32, true, true, true);
+                checkMeshVariant("mesh Far Patched 32q", 32, false, true, false);
+            }
         } finally {
             if (window != 0L) {
                 GLFW.glfwDestroyWindow(window);
@@ -258,7 +308,71 @@ class GlslCompileAndLimitsTest {
                 + " NV_representative_fragment_test=" + (cap.GL_NV_representative_fragment_test && exts.contains("GL_NV_representative_fragment_test"))
                 + " KHR_shader_subgroup=" + (cap.GL_KHR_shader_subgroup && exts.contains("GL_KHR_shader_subgroup"))
                 + " subgroupFeatures=0x" + Integer.toHexString(subgroupFeatures));
+        if (cap.GL_NV_mesh_shader) {
+            System.out.println("NV_mesh_shader limits: maxTasks=" + GL11C.glGetInteger(NVMeshShader.GL_MAX_DRAW_MESH_TASKS_COUNT_NV)
+                    + " maxMeshVerts=" + GL11C.glGetInteger(NVMeshShader.GL_MAX_MESH_OUTPUT_VERTICES_NV)
+                    + " maxMeshPrims=" + GL11C.glGetInteger(NVMeshShader.GL_MAX_MESH_OUTPUT_PRIMITIVES_NV)
+                    + " maxMeshTotalMem=" + GL11C.glGetInteger(NVMeshShader.GL_MAX_MESH_TOTAL_MEMORY_SIZE_NV)
+                    + " maxTaskOut=" + GL11C.glGetInteger(NVMeshShader.GL_MAX_TASK_OUTPUT_COUNT_NV)
+                    + " probe=" + ExtMeshShaderDispatch.summary());
+        }
         System.out.println("========================");
+    }
+
+    private static void checkMeshVariant(
+            String name,
+            int quads,
+            boolean checkDepthBound,
+            boolean patched,
+            boolean taaPatch
+    ) {
+        Map<String, String> common = new HashMap<>();
+        common.put("MESHLET_QUADS", Integer.toString(quads));
+        common.put("MESHLET_VERTICES", Integer.toString(quads * 4));
+        common.put("MESHLET_PRIMITIVES", Integer.toString(quads * 2));
+        common.put("MAX_TASK_CHUNK", "65535");
+        if (checkDepthBound) {
+            common.put("CHECK_DEPTH_BOUND", "");
+        }
+        if (patched) {
+            common.put("PATCHED_SHADER", "");
+            common.put("PATCHED_SHADER_ALLOW_DERIVATIVES", "");
+        }
+        if (taaPatch) {
+            common.put("TAA_PATCH", "");
+        }
+
+        String taskSrc = injectDefines(ShaderLoader.parse("voxy:lod/mesh/meshlet.task"), common);
+        String meshSrc = injectDefines(ShaderLoader.parse("voxy:lod/mesh/meshlet.mesh"), common);
+        if (taaPatch) {
+            meshSrc += "\nvec2 taaShift() { return vec2(0.001, -0.001); }\n";
+        }
+        String fragSrc = injectDefines(ShaderLoader.parse("voxy:lod/mesh/meshlet.frag"), common);
+        if (patched) {
+            fragSrc += "\nlayout(location = 0) out vec4 stubOut;\nvoid voxy_emitFragment(VoxyFragmentParameters p) { stubOut = p.sampledColour; }\n";
+        }
+
+        int ts = compileStage(name + " (task)", ShaderType.TASK.gl, taskSrc);
+        int ms = compileStage(name + " (mesh)", ShaderType.MESH.gl, meshSrc);
+        int fs = compileStage(name + " (frag)", GL20C.GL_FRAGMENT_SHADER, fragSrc);
+        int prog = GL20C.glCreateProgram();
+        GL20C.glAttachShader(prog, ts);
+        GL20C.glAttachShader(prog, ms);
+        GL20C.glAttachShader(prog, fs);
+        GL20C.glLinkProgram(prog);
+        GL20C.glDetachShader(prog, ts);
+        GL20C.glDetachShader(prog, ms);
+        GL20C.glDetachShader(prog, fs);
+        GL20C.glDeleteShader(ts);
+        GL20C.glDeleteShader(ms);
+        GL20C.glDeleteShader(fs);
+        String log = GL20C.glGetProgramInfoLog(prog);
+        if (GL20C.glGetProgrami(prog, GL20C.GL_LINK_STATUS) != GL11C.GL_TRUE) {
+            GL20C.glDeleteProgram(prog);
+            fail(name + " link failed:\n" + log);
+        }
+        assertBindingLimits(name, prog, true);
+        GL20C.glDeleteProgram(prog);
     }
 
     private static void checkCompute(String name, String resourceId, Map<String, String> defines) {

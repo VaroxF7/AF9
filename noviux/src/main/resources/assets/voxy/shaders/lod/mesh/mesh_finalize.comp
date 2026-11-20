@@ -1,0 +1,59 @@
+#version 460 core
+
+layout(local_size_x = 1) in;
+
+#define MESH_CONTROL_BINDING 1
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/mesh/mesh_bindings.glsl>
+
+void emitRegion(uint regionIdx, uint totalRuns) {
+    uint maxChunk = uint(MAX_TASK_CHUNK);
+    uint remaining = totalRuns;
+    uint offset = 0u;
+    uint chunks = 0u;
+
+    for (uint c = 0u; c < 8u; c++) {
+        uint cnt = min(remaining, maxChunk);
+        #ifdef USE_EXT_MESH_SHADER
+        uint wBase = regionIdx * 24u + c * 3u;
+        indirectCmds[wBase + 0u] = cnt;
+        indirectCmds[wBase + 1u] = 1u;
+        indirectCmds[wBase + 2u] = 1u;
+        #else
+        uint wBase = regionIdx * 16u + c * 2u;
+        indirectCmds[wBase + 0u] = cnt;
+        indirectCmds[wBase + 1u] = offset;
+        #endif
+        if (cnt != 0u) {
+            chunks++;
+            remaining -= cnt;
+            offset += cnt;
+        }
+    }
+    regionDrawCounts[regionIdx] = chunks;
+}
+
+void main() {
+    uint farCnt = min(farOpaqueRunCount, uint(FAR_OPAQUE_CAP));
+    uint nearCnt = min(nearOpaqueRunCount, uint(NEAR_OPAQUE_CAP));
+    uint tFarCnt = min(temporalFarRunCount, uint(TEMPORAL_FAR_CAP));
+    uint tNearCnt = min(temporalNearRunCount, uint(TEMPORAL_NEAR_CAP));
+    uint transCnt = min(translucentDrawCount, uint(TRANSLUCENT_CAP));
+
+    farOpaqueRunCount = farCnt;
+    nearOpaqueRunCount = nearCnt;
+    temporalFarRunCount = tFarCnt;
+    temporalNearRunCount = tNearCnt;
+    translucentDrawCount = transCnt;
+
+    translucentDispatchX = (transCnt + 63u) / 64u;
+    translucentDispatchY = 1u;
+    translucentDispatchZ = 1u;
+
+    emitRegion(0u, farCnt);
+    emitRegion(1u, nearCnt);
+    emitRegion(2u, tFarCnt);
+    emitRegion(3u, tNearCnt);
+    emitRegion(4u, transCnt);
+}

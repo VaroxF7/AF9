@@ -1,0 +1,69 @@
+#version 460 core
+#ifdef USE_EXT_MESH_SHADER
+#extension GL_EXT_mesh_shader : require
+#else
+#extension GL_NV_mesh_shader : require
+#endif
+
+layout(local_size_x = 1) in;
+
+#define MESH_RUN_BUFFER_BINDING 5
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/mesh/mesh_bindings.glsl>
+
+#ifdef USE_EXT_MESH_SHADER
+struct TaskPayload {
+    vec3 sectionOrigin;
+    float lodScale;
+    uint quadStart;
+    uint quadCount;
+    uint lodLevel;
+    uint _pad;
+};
+taskPayloadSharedEXT TaskPayload OUT;
+#else
+taskNV out Task {
+    vec3 sectionOrigin;
+    float lodScale;
+    uint quadStart;
+    uint quadCount;
+    uint lodLevel;
+    uint _pad;
+} OUT;
+#endif
+
+void main() {
+    #ifdef USE_EXT_MESH_SHADER
+    uint runIndex = uint(gl_DrawID) * uint(MAX_TASK_CHUNK) + gl_WorkGroupID.x;
+    #else
+    uint runIndex = gl_WorkGroupID.x;
+    #endif
+
+    MeshRun run = meshRuns[runIndex];
+    if (run.quadCount == 0u) {
+        #ifdef USE_EXT_MESH_SHADER
+        EmitMeshTasksEXT(0u, 1u, 1u);
+        #else
+        gl_TaskCountNV = 0u;
+        #endif
+        return;
+    }
+
+    uint lodLevel = meshExtractDetail(run.sPos);
+    ivec3 baseSection = (meshExtractLoDPosition(run.sPos) << lodLevel) - baseSectionPos;
+
+    OUT.sectionOrigin = vec3(baseSection << 5);
+    OUT.lodScale = float(1u << lodLevel);
+    OUT.quadStart = run.quadStart;
+    OUT.quadCount = run.quadCount;
+    OUT.lodLevel = lodLevel;
+    OUT._pad = 0u;
+
+    uint meshGroups = (run.quadCount + uint(MESHLET_QUADS) - 1u) / uint(MESHLET_QUADS);
+    #ifdef USE_EXT_MESH_SHADER
+    EmitMeshTasksEXT(meshGroups, 1u, 1u);
+    #else
+    gl_TaskCountNV = meshGroups;
+    #endif
+}

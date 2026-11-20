@@ -1,0 +1,221 @@
+#version 460 core
+#ifdef USE_EXT_MESH_SHADER
+#extension GL_EXT_mesh_shader : require
+#else
+#extension GL_NV_mesh_shader : require
+#endif
+
+layout(local_size_x = 32) in;
+layout(triangles, max_vertices = MESHLET_VERTICES, max_primitives = MESHLET_PRIMITIVES) out;
+
+#define QUAD_BUFFER_BINDING 1
+#define MODEL_BUFFER_BINDING 3
+#define MODEL_COLOUR_BUFFER_BINDING 4
+#ifndef PATCHED_SHADER
+#define LIGHTING_UBO_BINDING 1
+#endif
+
+#import <voxy:lod/quad_format.glsl>
+#import <voxy:lod/block_model.glsl>
+#import <voxy:lod/mesh/mesh_bindings.glsl>
+
+#ifdef USE_EXT_MESH_SHADER
+struct TaskPayload {
+    vec3 sectionOrigin;
+    float lodScale;
+    uint quadStart;
+    uint quadCount;
+    uint lodLevel;
+    uint _pad;
+};
+taskPayloadSharedEXT TaskPayload IN;
+#else
+taskNV in Task {
+    vec3 sectionOrigin;
+    float lodScale;
+    uint quadStart;
+    uint quadCount;
+    uint lodLevel;
+    uint _pad;
+} IN;
+#endif
+
+layout(location = 0) out MeshOut {
+    flat uvec4 interData;
+    vec2 uv;
+} OUT[];
+
+vec2 taaShift();
+
+uint meshMakeQuadFlags(uint faceData, uint modelId, ivec2 quadSize, const in BlockModel model, uint face) {
+    uint flags = 0u;
+    flags |= modelId << 16u;
+    flags |= (uint(quadSize.x - 1) << 8u) | (uint(quadSize.y - 1) << 12u);
+    flags |= faceHasAlphaCuttout(faceData);
+    flags |= uint(any(greaterThan(quadSize, ivec2(1)))) & faceHasAlphaCuttoutOverride(faceData);
+    flags |= uint(!modelHasMipmaps(model)) << 1u;
+    flags |= faceTintState(faceData) << 2u;
+    flags |= face << 4u;
+    return flags;
+}
+
+uint meshPackVec4(vec4 v) {
+    uvec4 u = uvec4(v * 255.0) << uvec4(24u, 16u, 8u, 0u);
+    return u.x | u.y | u.z | u.w;
+}
+
+uvec3 meshMakeRemainingAttributes(const in BlockModel model, const in Quad rawQuad, uint lodLevel, uint face) {
+    uvec3 attributes = uvec3(0u);
+    uint lighting = extractLightId(rawQuad);
+    uint tintColour = model.colourTint;
+    if (modelHasBiomeLUT(model)) {
+        tintColour = colourData[tintColour + extractBiomeId(rawQuad)];
+    }
+
+    #ifdef PATCHED_SHADER
+    attributes.x = lighting;
+    attributes.y = tintColour;
+    #else
+    bool isTranslucent = modelIsTranslucent(model);
+    bool hasAO = modelHasMipmaps(model);
+    bool isShaded = hasAO;
+
+    vec4 tinting = getLighting(lighting);
+
+    uint conditionalTinting = 0u;
+    if (tintColour != uint(-1)) {
+        conditionalTinting = tintColour;
+    }
+
+    uint addin = 0u;
+    if (!isTranslucent) {
+        tinting.w = 0.0;
+        uint encodedData = face;
+        encodedData |= (lodLevel << 3u);
+        encodedData |= uint(hasAO) << 6u;
+        addin = encodedData;
+    }
+
+    #ifdef DARKENED_TINTING
+    if (isShaded) {
+        if ((face >> 1u) == 1u) {
+            tinting.xyz *= 0.8f;
+        } else if ((face >> 1u) == 2u) {
+            tinting.xyz *= 0.6f;
+        } else {
+            tinting.xyz *= 0.9f;
+        }
+    } else {
+        tinting.xyz *= 0.9f;
+    }
+    #else
+    if (isShaded) {
+        if ((face >> 1u) == 1u) {
+            tinting.xyz *= 0.8f;
+        } else if ((face >> 1u) == 2u) {
+            tinting.xyz *= 0.6f;
+        } else if (face == 0u) {
+            tinting.xyz *= 0.5f;
+        }
+    }
+    #endif
+
+    attributes.x = meshPackVec4(tinting);
+    attributes.y = conditionalTinting;
+    attributes.z = addin | (face << 8u);
+    #endif
+
+    return attributes;
+}
+
+void main() {
+    uint tid = gl_LocalInvocationID.x;
+    uint groupBase = gl_WorkGroupID.x * uint(MESHLET_QUADS);
+    uint qCount = min(uint(MESHLET_QUADS), IN.quadCount - groupBase);
+    uint baseQuad = IN.quadStart + groupBase;
+
+    #ifdef USE_EXT_MESH_SHADER
+    SetMeshOutputsEXT(qCount * 4u, qCount * 2u);
+    #else
+    if (tid == 0u) {
+        gl_PrimitiveCountNV = qCount * 2u;
+    }
+    #endif
+
+    if (tid < qCount) {
+        Quad rawQuad = quadData[baseQuad + tid];
+        uint face = extractFace(rawQuad);
+        uint modelId = extractStateId(rawQuad);
+        BlockModel model = modelData[modelId];
+        uint faceData = model.faceData[face];
+        ivec2 quadSize = extractSize(rawQuad);
+
+        uvec4 attr;
+        attr.x = meshMakeQuadFlags(faceData, modelId, quadSize, model, face);
+        attr.yzw = meshMakeRemainingAttributes(model, rawQuad, IN.lodLevel, face);
+
+        vec4 faceSize = meshGetFaceSize(faceData);
+        vec3 quadStart = extractPos(rawQuad);
+        uint axis = face >> 1u;
+        float depthOffset = extractFaceIndentation(faceData);
+        quadStart += meshSwizzleAxis(axis, vec3(faceSize.xz, mix(depthOffset, 1.0 - depthOffset, float(face & 1u))));
+
+        vec3 basePoint = quadStart * IN.lodScale + IN.sectionOrigin;
+        vec2 quadSizeAddin = faceSize.yw + vec2(quadSize) - 1.0;
+
+        vec4 p00 = MVP * vec4(basePoint, 1.0);
+        vec4 du = ((axis == 2u) ? MVP[1] : MVP[0]) * (quadSizeAddin.x * IN.lodScale);
+        vec4 dv = ((axis == 1u) ? MVP[1] : MVP[2]) * (quadSizeAddin.y * IN.lodScale);
+        vec4 p01 = p00 + dv;
+        vec4 p10 = p00 + du;
+        vec4 p11 = p10 + dv;
+
+        vec2 taaOffset = taaShift();
+        p00.xy += taaOffset * p00.w;
+        p01.xy += taaOffset * p01.w;
+        p10.xy += taaOffset * p10.w;
+        p11.xy += taaOffset * p11.w;
+
+        uint v0 = tid * 4u;
+        #ifdef USE_EXT_MESH_SHADER
+        gl_MeshVerticesEXT[v0 + 0u].gl_Position = p00;
+        gl_MeshVerticesEXT[v0 + 1u].gl_Position = p01;
+        gl_MeshVerticesEXT[v0 + 2u].gl_Position = p10;
+        gl_MeshVerticesEXT[v0 + 3u].gl_Position = p11;
+        #else
+        gl_MeshVerticesNV[v0 + 0u].gl_Position = p00;
+        gl_MeshVerticesNV[v0 + 1u].gl_Position = p01;
+        gl_MeshVerticesNV[v0 + 2u].gl_Position = p10;
+        gl_MeshVerticesNV[v0 + 3u].gl_Position = p11;
+        #endif
+
+        uint prim0 = tid * 2u;
+        uint prim1 = prim0 + 1u;
+        #ifdef USE_EXT_MESH_SHADER
+        gl_PrimitiveTriangleIndicesEXT[prim0] = uvec3(v0 + 1u, v0 + 2u, v0 + 0u);
+        gl_PrimitiveTriangleIndicesEXT[prim1] = uvec3(v0 + 2u, v0 + 1u, v0 + 3u);
+        #else
+        uint idx0 = prim0 * 3u;
+        gl_PrimitiveIndicesNV[idx0 + 0u] = v0 + 1u;
+        gl_PrimitiveIndicesNV[idx0 + 1u] = v0 + 2u;
+        gl_PrimitiveIndicesNV[idx0 + 2u] = v0 + 0u;
+        gl_PrimitiveIndicesNV[idx0 + 3u] = v0 + 2u;
+        gl_PrimitiveIndicesNV[idx0 + 4u] = v0 + 1u;
+        gl_PrimitiveIndicesNV[idx0 + 5u] = v0 + 3u;
+        #endif
+
+        OUT[v0 + 0u].interData = attr;
+        OUT[v0 + 1u].interData = attr;
+        OUT[v0 + 2u].interData = attr;
+        OUT[v0 + 3u].interData = attr;
+
+        OUT[v0 + 0u].uv = faceSize.xz;
+        OUT[v0 + 1u].uv = faceSize.xz + vec2(0.0, quadSizeAddin.y);
+        OUT[v0 + 2u].uv = faceSize.xz + vec2(quadSizeAddin.x, 0.0);
+        OUT[v0 + 3u].uv = faceSize.xz + quadSizeAddin;
+    }
+}
+
+#ifndef TAA_PATCH
+vec2 taaShift() { return vec2(0.0); }
+#endif

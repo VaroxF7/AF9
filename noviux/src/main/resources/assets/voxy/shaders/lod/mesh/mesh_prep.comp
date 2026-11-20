@@ -1,0 +1,27 @@
+#version 460 core
+
+layout(local_size_x = 1) in;
+
+#define MESH_CONTROL_BINDING 1
+#define INDIRECT_SECTION_LOOKUP_BINDING 2
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/mesh/mesh_bindings.glsl>
+
+void main() {
+    cmdGenDispatchX = (sectionCount + 63u) / 64u;
+    cmdGenDispatchY = 1u;
+    cmdGenDispatchZ = 1u;
+
+    farOpaqueRunCount = 0u;
+    nearOpaqueRunCount = 0u;
+    temporalFarRunCount = 0u;
+    temporalNearRunCount = 0u;
+    translucentDrawCount = 0u;
+
+    cullCount = 6u * 2u * 3u;
+    cullInstanceCount = sectionCount;
+    cullFirstIndex = (1u << 16u) * 6u * 2u;
+    cullBaseVertex = 0u;
+    cullBaseInstance = 0u;
+}

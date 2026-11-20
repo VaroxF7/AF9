@@ -1,0 +1,40 @@
+#version 460 core
+
+layout(local_size_x = 64) in;
+
+#define MESH_RUN_BUFFER_BINDING 1
+#define MESH_RUN_ACCESS writeonly
+#define MESH_CONTROL_BINDING 2
+#define SECTION_METADATA_BUFFER_BINDING 3
+#define INDIRECT_SECTION_LOOKUP_BINDING 4
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/mesh/mesh_bindings.glsl>
+
+layout(binding = TRANSLUCENT_DISTANCE_BUFFER_BINDING, std430) restrict buffer TranslucentCommandCount {
+    uint translucentCommandData[];
+};
+
+void main() {
+    uint gid = gl_GlobalInvocationID.x;
+    if (gid >= translucentDrawCount) {
+        return;
+    }
+
+    uint drawId = translucentCommandData[gid + uint(TRANSLUCENT_WRITE_BASE)];
+    SectionMeta meta = sectionData[indirectLookup[drawId]];
+    uint detail = extractDetail(meta);
+
+    uvec3 rel = uvec3(abs(extractPosition(meta) - (baseSectionPos >> detail)));
+    uint dist = (rel.x + rel.y + rel.z) << detail;
+    dist = uint(TRANSLUCENT_WRITE_BASE - 1) - min(dist, uint(TRANSLUCENT_WRITE_BASE - 1));
+
+    uint slot = atomicAdd(translucentCommandData[dist], 1u);
+    if (slot < uint(TRANSLUCENT_CAP)) {
+        meshRuns[uint(TRANSLUCENT_BASE) + slot] = MeshRun(
+            extractRawPos(meta),
+            extractQuadStart(meta),
+            meta.b.x & 0xFFFFu
+        );
+    }
+}
