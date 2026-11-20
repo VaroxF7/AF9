@@ -199,16 +199,23 @@ public final class NovigenWaterLife {
             }
         }
 
-        // floating plants in small natural groups (patches), only where the wide drift allows them
+        // floating plants in small natural groups (patches), only where the wide drift allows them and only in slack
+        // water: ponds, lakes, dead arms and run-off bays. A flowing river channel gets none.
         if (depth <= 4) {
             float lily = drift(noise, x, z, 23.0f, 830.0f) + wet;
             if (lily > -0.15f) {
                 int[] kind = new int[1];
                 float dens = LilyPatches.density(x, z, 0x1D1F7A11L, kind);
-                if (dens > 0.0f && rand.nextFloat() < dens) {
-                    p.set(x, topY + 1, z);
-                    if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.WATER)) {
-                        level.setBlock(p, floating(kind[0], rand), 2);
+                if (dens > 0.0f && slackWater(biomes, noise, x, z) > 0.0f) {
+                    boolean done = false;
+                    if (kind[0] == LilyPatches.KIND_LILY && (x & 1) == 0 && (z & 1) == 0 && rand.nextFloat() < dens * 0.8f) {
+                        done = hugePad(level, biomes, noise, water, i, j, x, z, topY, p);
+                    }
+                    if (!done && rand.nextFloat() < (kind[0] == LilyPatches.KIND_LILY ? dens * 0.2f : Math.min(1.0f, dens * 3.0f))) {
+                        p.set(x, topY + 1, z);
+                        if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.WATER)) {
+                            level.setBlock(p, floating(kind[0], rand), 2);
+                        }
                     }
                 }
             }
@@ -244,6 +251,76 @@ public final class NovigenWaterLife {
                 }
             }
         }
+    }
+
+    // BOP's huge lily pad is a 2x2 block made of four quarters (see biomesoplenty HugeLilyPadBlock). It is looked up by id,
+    // nothing of BOP is copied: its model, texture and licence stay with the mod itself.
+    private static Block hugePadBlock;
+    private static boolean hugePadChecked;
+
+    private static synchronized Block hugePad() {
+        if (!hugePadChecked) {
+            try {
+                net.minecraft.resources.ResourceLocation id = new net.minecraft.resources.ResourceLocation("biomesoplenty", "huge_lily_pad");
+                if (net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id)) {
+                    hugePadBlock = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(id);
+                }
+                hugePadChecked = true;
+            } catch (RuntimeException | LinkageError e) {
+                return null; // registry not available (unit tests): try again later
+            }
+        }
+        return hugePadBlock;
+    }
+
+    private static BlockState hugePadState(Block block, String quarter) {
+        BlockState s = block.defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH);
+        net.minecraft.world.level.block.state.properties.Property<?> prop = block.getStateDefinition().getProperty("quarter");
+        return prop == null ? s : withValue(s, prop, quarter);
+    }
+
+    private static <T extends Comparable<T>> BlockState withValue(BlockState s, net.minecraft.world.level.block.state.properties.Property<T> prop, String name) {
+        return prop.getValue(name).map(v -> s.setValue(prop, v)).orElse(s);
+    }
+
+    /** Places one huge lily pad on the 2x2 columns (x..x+1, z..z+1) when all four are open water at the same level. */
+    private static boolean hugePad(WorldGenLevel level, NovigenBiomeSource biomes, NoiseGenerator noise, boolean[][] water, int i, int j,
+            int x, int z, int topY, BlockPos.MutableBlockPos p) {
+        Block block = hugePad();
+        if (block == null) return false;
+        for (int a = 0; a < 2; a++) {
+            for (int b = 0; b < 2; b++) {
+                if (!water[i + a][j + b]) return false;
+                if (a + b > 0 && slackWater(biomes, noise, x + a, z + b) <= 0.0f) return false;
+                p.set(x + a, topY, z + b);
+                if (!level.getBlockState(p).is(Blocks.WATER)) return false;
+                p.set(x + a, topY + 1, z + b);
+                if (!level.getBlockState(p).isAir()) return false;
+                int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x + a, z + b);
+                int d = topY - floor + 1;
+                if (d < 1 || d > 4) return false;
+            }
+        }
+        // facing north: south_west is the anchor, north_west is one block north, then east
+        level.setBlock(p.set(x, topY + 1, z + 1), hugePadState(block, "south_west"), 2);
+        level.setBlock(p.set(x, topY + 1, z), hugePadState(block, "north_west"), 2);
+        level.setBlock(p.set(x + 1, topY + 1, z), hugePadState(block, "north_east"), 2);
+        level.setBlock(p.set(x + 1, topY + 1, z + 1), hugePadState(block, "south_east"), 2);
+        return true;
+    }
+
+    /**
+     * 0..1: how still the water is here. Ponds, lakes and other water that is not part of a river channel are fully slack;
+     * inside a river channel only the sheltered margin counts (pools, dead arms and run-off bays), never the flowing
+     * middle. Pure function of position, so every chunk agrees.
+     */
+    public static float slackWater(NovigenBiomeSource biomes, NoiseGenerator noise, int x, int z) {
+        float edgeT = NovigenTerrain.riverEdgeT(noise, x, z);
+        if (edgeT >= 1.0f) return 1.0f; // not a river channel at all: pond, lake or wide bay
+        if (edgeT < 0.6f) return 0.0f; // the flowing middle
+        float bay = drift(noise, x, z, 34.0f, 1710.0f) + NovigenTerrain.riverPool(noise, x, z) * 0.6f;
+        if (bay < 0.15f) return 0.0f; // straight reach: the current runs bank to bank
+        return Math.min(1.0f, (edgeT - 0.6f) * 2.5f);
     }
 
     private static BlockState floating(int kind, RandomSource rand) {
