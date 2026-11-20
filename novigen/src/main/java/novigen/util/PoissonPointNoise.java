@@ -69,6 +69,29 @@ public class PoissonPointNoise {
         }
     }
 
+    /** Per-point radius, so the land field can be a union of discs instead of a hard nearest-cell cut. */
+    public interface RadiusFunction {
+
+        double radius(int cellX, int cellZ);
+    }
+
+    /**
+     * Returns max over nearby points of (radius - distance). Unlike picking the nearest point first, this is
+     * continuous even when neighbouring points have different radii (no straight cliffs along Voronoi borders).
+     */
+    public double sampleMaxField(double x, double z, RadiusFunction radii) {
+        int queryCellX = floor(x / cellSize);
+        int queryCellZ = floor(z / cellSize);
+        double best = Double.NEGATIVE_INFINITY;
+        for (Candidate candidate : region(queryCellX, queryCellZ)) {
+            double dx = candidate.x - x;
+            double dz = candidate.z - z;
+            double value = radii.radius(candidate.cellX, candidate.cellZ) - Math.sqrt(dx * dx + dz * dz);
+            if (value > best) best = value;
+        }
+        return best;
+    }
+
     /** Output contains the nearest point in slots 0-4 and the second-nearest point in slots 5-9. */
     public void sampleTwo(double x, double z, double[] output) {
         int queryCellX = floor(x / cellSize);
