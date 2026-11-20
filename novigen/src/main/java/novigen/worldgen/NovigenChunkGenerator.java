@@ -461,6 +461,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenRuins.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, structureManager, level.getSeed());
         }
 
+        // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)
+        if (NovigenConfig.enableVillageSmeltery) {
+            NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager);
+        }
+
         // Half slabs on the steps of cave floors and ceilings (underground only)
         NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 
