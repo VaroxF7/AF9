@@ -83,4 +83,30 @@ class NovigenCaveFieldTest {
             }
         }
     }
+
+    @Test
+    void lavaTunnelsAreThinWindingAndOnlyNearTheWorldFloor() {
+        NovigenCaveField field = new NovigenCaveField(new OpenSimplexNoise(2024L));
+        long tunnel = 0;
+        long total = 0;
+        for (int x = 0; x < 600; x++) {
+            for (int z = 0; z < 600; z++) {
+                total++;
+                if (field.isLavaTunnel(x, MIN_Y + 16, z, MIN_Y)) tunnel++;
+                assertEquals(false, field.isLavaTunnel(x, MIN_Y + 3, z, MIN_Y));
+                assertEquals(false, field.isLavaTunnel(x, MIN_Y + 40, z, MIN_Y));
+            }
+        }
+        double share = (double) tunnel / total;
+        assertTrue(share > 0.01 && share < 0.25, "lava tunnel share " + share);
+    }
+
+    @Test
+    void caveDepthCutoffFadesInSmoothly() {
+        assertEquals(0f, NovigenCaveField.depthCutoff(0));
+        assertEquals(0f, NovigenCaveField.depthCutoff(13));
+        assertEquals(1f, NovigenCaveField.depthCutoff(26));
+        assertEquals(1f, NovigenCaveField.depthCutoff(80));
+        assertTrue(NovigenCaveField.depthCutoff(20) > 0.2f && NovigenCaveField.depthCutoff(20) < 0.8f);
+    }
 }
