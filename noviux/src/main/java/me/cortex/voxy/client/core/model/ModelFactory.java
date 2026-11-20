@@ -451,34 +451,52 @@ public class ModelFactory {
 
     /**
      * 1.20.1 leaf textures have transparent texels (the newer versions Voxy was written for do not). LOD leaves are baked solid, so the
-     * transparent texels turned into dark holes and the whole LOD canopy looked darker and blurrier than the real one. Fill the holes with the
-     * average colour of the opaque texels, same brightness as the real leaf average.
+     * transparent texels turned into dark holes and the whole LOD canopy looked darker and blurrier than the real one.
+     * Each hole is filled from the opaque leaf texels around it (a weighted mean over a 5x5 window that wraps around the tile edges, the leaf textures tile) mixed with
+     * the face average, a little darker than the leaf itself like the shaded inside of a real canopy. The old fill copied a random opaque texel into every hole
+     * (darkened to 70%), which put a salt and pepper pattern of dark pixels over every canopy. The opaque texels are not touched, so the leaf pattern stays crisp.
      */
     private static void fillLeafHoles(ColourDepthTextureData[] textureData) {
         for (var face : textureData) {
             if (face == null) continue;
             int[] c = face.colour();
+            int w = face.width(), h = face.height();
+            if (w <= 0 || h <= 0 || c.length != w * h) continue;
             long r = 0, g = 0, b = 0, n = 0;
             for (int px : c) {
                 if ((px >>> 24) < 128) continue;
                 r += px & 0xFF; g += (px >> 8) & 0xFF; b += (px >> 16) & 0xFF; n++;
             }
-            if (n == 0) continue;
-            int ar = (int) (r / n * 0.8f), ag = (int) (g / n * 0.8f), ab = (int) (b / n * 0.8f);
-            int fill = 0xFF000000 | (ab << 16) | (ag << 8) | ar;
-            //holes get the colour of another opaque texel of the same face (darkened) instead of one flat colour, so far leaves keep their leafy texture
-            int[] opaque = new int[(int) n];
-            int k = 0;
-            for (int px : c) if ((px >>> 24) >= 128) opaque[k++] = px;
-            for (int i = 0; i < c.length; i++) {
-                if ((c[i] >>> 24) < 128) {
-                    int src = opaque[(int) (((long) i * 2654435761L >>> 8) % n)];
-                    int rr = (int) ((src & 0xFF) * 0.7f), gg = (int) (((src >> 8) & 0xFF) * 0.7f), bb = (int) (((src >> 16) & 0xFF) * 0.7f);
+            if (n == 0 || n == c.length) continue;//nothing to take colour from / no holes
+            float avR = (float) r / n, avG = (float) g / n, avB = (float) b / n;
+            int[] src = c.clone();//holes are filled from the original opaque texels only, so the result does not depend on the order
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int i = x + y * w;
+                    if ((src[i] >>> 24) >= 128) continue;
+                    float wr = 0, wg = 0, wb = 0, ws = 0;
+                    for (int dy = -2; dy <= 2; dy++) {
+                        for (int dx = -2; dx <= 2; dx++) {
+                            if (dx == 0 && dy == 0) continue;
+                            int px = src[Math.floorMod(x + dx, w) + Math.floorMod(y + dy, h) * w];
+                            if ((px >>> 24) < 128) continue;
+                            float wt = 1f / (1f + dx * dx + dy * dy);
+                            wr += (px & 0xFF) * wt; wg += ((px >> 8) & 0xFF) * wt; wb += ((px >> 16) & 0xFF) * wt; ws += wt;
+                        }
+                    }
+                    float lr = ws > 0 ? wr / ws : avR, lg = ws > 0 ? wg / ws : avG, lb = ws > 0 ? wb / ws : avB;
+                    float mix = ws > 0 ? 0.65f : 0f;
+                    int rr = Math.min(255, Math.round((lr * mix + avR * (1f - mix)) * LEAF_HOLE_SHADE));
+                    int gg = Math.min(255, Math.round((lg * mix + avG * (1f - mix)) * LEAF_HOLE_SHADE));
+                    int bb = Math.min(255, Math.round((lb * mix + avB * (1f - mix)) * LEAF_HOLE_SHADE));
                     c[i] = 0xFF000000 | (bb << 16) | (gg << 8) | rr;
                 }
             }
         }
     }
+
+    /** brightness of a filled leaf hole relative to the surrounding leaf texels */
+    private static final float LEAF_HOLE_SHADE = 0.92f;
 
     private ModelBakeResultUpload processTextureBakeResult(int blockId, BlockState blockState, ColourDepthTextureData[] textureData, boolean isShaded, boolean darkenedTinting, ChunkSectionLayer layer) {
         if (blockState.is(BlockTags.LEAVES)) {

@@ -14,6 +14,13 @@ import java.util.LinkedHashMap;
 public final class GpuProfile {
     private GpuProfile() {}
 
+    /**
+     * GPU queries are debug facilities: a GL_PRIMITIVES_GENERATED query around the LOD draw plus about a dozen GL_TIMESTAMP queries a frame are driver work Voxy itself
+     * does not do (and a primitives query can keep AMD drivers from using their primitive culling path), so they only run with -Dnoviux.debugflags=true or the autotest.
+     * -Dnoviux.gpuprofile=true/false overrides that either way (A/B runs of the autotest with the queries switched off).
+     */
+    public static final boolean ENABLED = System.getProperty("noviux.gpuprofile") != null ? Boolean.getBoolean("noviux.gpuprofile") : Autotest.ENABLED || Boolean.getBoolean("noviux.debugflags");
+
     private static final int RING = 6, MAX_STAMPS = 20;
     private static final int GL_PRIMITIVES_GENERATED = 0x8C87;
 
@@ -36,6 +43,7 @@ public final class GpuProfile {
     }
 
     public static void begin() {
+        if (!ENABLED) return;
         try {
             collect();
             cur = (cur + 1) % RING;

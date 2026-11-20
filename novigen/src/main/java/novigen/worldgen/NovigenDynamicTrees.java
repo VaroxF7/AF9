@@ -161,6 +161,32 @@ final class NovigenDynamicTrees {
         }
     }
 
+    private static final String[] BUSH_COLD = {"dtbop:spruce_twiglet", "dtbop:maple_twiglet", "dtbop:spruce_undergrowth", "dynamictrees:oak_undergrowth"};
+    private static final String[] BUSH_TEMPERATE = {"dynamictrees:oak_undergrowth", "dtbop:oak_twiglet", "dtbop:flowering_oak_undergrowth", "dynamictrees:oak_undergrowth"};
+    private static final String[] BUSH_DRY = {"dtbop:acacia_undergrowth", "dtbop:acacia_twiglet", "dtbop:oak_twiglet"};
+    private static final String[] BUSH_JUNGLE = {"dynamictrees:jungle_undergrowth", "dtbop:jungle_twiglet", "dtbop:flowering_oak_undergrowth"};
+
+    /** Places a Dynamic Trees bush or shrub (undergrowth or twiglet species) picked by climate. False if none is installed or it did not fit. */
+    static boolean tryPlaceBush(WorldGenLevel level, ChunkPos chunkPos, Holder<Biome> biome, int tx, int ty, int tz,
+            BlockState ground, float temp, float rain, RandomSource rand) {
+        if (!isAvailable()) return false;
+        try {
+            String[] pool = temp < 0.2f ? BUSH_COLD : temp > 0.6f && rain > 0.2f ? BUSH_JUNGLE : (temp > 0.4f && rain < 0.1f ? BUSH_DRY : BUSH_TEMPERATE);
+            Object species = registryGet.invoke(speciesRegistry, new ResourceLocation(pool[rand.nextInt(pool.length)]));
+            if (species == null || species == nullSpecies) return false;
+            Object levelCtx = levelContextCreate.invoke(null, level);
+            if (levelCtx == null) return false;
+            Object bounds = safeBoundsCtor.newInstance(level, chunkPos);
+            BlockPos rootPos = new BlockPos(tx, ty - 1, tz);
+            if (!(Boolean) isAcceptableSoilForWg.invoke(species, level, rootPos, ground)) return false;
+            Object ctx = genCtxCtor.newInstance(levelCtx, species, new BlockPos(tx, ty, tz), rootPos.mutable(), biome,
+                    Direction.Plane.HORIZONTAL.getRandomDirection(rand), 2 + rand.nextInt(2), bounds);
+            return (Boolean) speciesGenerate.invoke(species, ctx);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private static ResourceLocation fallbackSpeciesId(NovigenTrees.TreeKind kind, RandomSource rand) {
         return switch (kind) {
             case TALL_SPRUCE -> rand.nextFloat() < 0.30f

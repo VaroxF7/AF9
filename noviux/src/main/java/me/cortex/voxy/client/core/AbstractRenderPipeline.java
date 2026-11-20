@@ -58,6 +58,15 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
     private final FullscreenBlit depthSetBlit = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/depth0.frag");
     private final FullscreenBlit depthCopy = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/depth_copy.frag");
 
+    private static final int DEPTH_SAMPLER = glGenSamplers();
+    static {
+        glSamplerParameteri(DEPTH_SAMPLER, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glSamplerParameteri(DEPTH_SAMPLER, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glSamplerParameteri(DEPTH_SAMPLER, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(DEPTH_SAMPLER, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(DEPTH_SAMPLER, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+    }
+
     protected AbstractRenderPipeline(AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, HierarchicalOcclusionTraverser traversal, BooleanSupplier frexSupplier) {
         this.frexStillHasWork = frexSupplier;
         this.nodeManager = nodeManager;
@@ -133,9 +142,17 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
 
         int depthTexture = glGetNamedFramebufferAttachmentParameteri(sourceFrameBuffer, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
         glBindTextureUnit(0, depthTexture);
+        //Like upstream Voxy (after 0.2.6): nearest sampling, and the source depth is only read in the part the pack renders into.
+        // A pack with a render scale and useViewportDims (Photon TAAU, default 0.75) draws the vanilla terrain into the bottom left
+        // width x height corner of its full size depth texture; sampling the whole texture stretched that mask over the LOD buffer,
+        // so the LOD was drawn over near vanilla terrain and holes opened where it should show.
+        glBindSampler(0, DEPTH_SAMPLER);
+        this.depthCopy.bind();
+        glUniform2f(1, ((float) width) / srcWidth, ((float) height) / srcHeight);
 
         glColorMask(false,false,false,false);
         this.depthCopy.blit();
+        glBindSampler(0, 0);
 
         /*
         if (Capabilities.INSTANCE.isMesa){

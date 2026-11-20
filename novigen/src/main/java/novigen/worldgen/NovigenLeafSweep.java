@@ -3,7 +3,6 @@ package novigen.worldgen;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -11,7 +10,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Last decoration pass: removes leaf blocks that hang in the air with no branch, trunk or ground to hold them.
@@ -21,9 +19,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  * cut by a neighbouring chunk. Dynamic Trees only drops such leaves when they are ticked, which never happens for
  * far chunks, so they stay visible as green blocks floating over water and on top of other canopies.
  * <p>
- * A group of touching leaf blocks of one kind is kept when any of its members touches a trunk, a branch (any
- * Dynamic Trees block) or other solid non-leaf ground (hedges and bushes). Leaves of a different kind do not hold
- * it, so a spruce top lying on a cherry canopy is still removed. Groups that reach the edge of the world-gen region
+ * A group (touching leaves of one kind plus the trunks and branches they touch) is kept only when it reaches solid
+ * ground (hedges and bushes sit on it, trees stand on it). A crown on a trunk that no longer reaches the ground is
+ * removed with it. Leaves of a different kind do not hold a group, so a spruce top lying on a cherry canopy is removed. Groups that reach the edge of the world-gen region
  * are kept, because their support may lie in a chunk that cannot be read yet.
  */
 final class NovigenLeafSweep {
@@ -63,7 +61,12 @@ final class NovigenLeafSweep {
         }
     }
 
-    /** Flood fills the group of same-kind leaves around {@code start}; true when something holds it up. */
+    /**
+     * Flood fills the group around {@code start}: leaves of the same kind plus every trunk or branch block they touch (and
+     * the trunk and branch blocks touching those). True when the group touches the ground (solid non-leaf, non-wood block,
+     * which includes Dynamic Trees rooty soil) or the edge of the readable region. A crown still attached to a trunk
+     * that itself hangs in the air is therefore removed together with it.
+     */
     private static boolean isSupported(
             WorldGenLevel level, ChunkPos center, BlockPos start, Block leafBlock,
             LongOpenHashSet seen, LongArrayList group, BlockPos.MutableBlockPos nb, int minY, int maxY
@@ -90,18 +93,21 @@ final class NovigenLeafSweep {
                 }
                 nb.set(nx, ny, nz);
                 BlockState s = level.getBlockState(nb);
+                boolean take;
                 if (s.is(BlockTags.LEAVES)) {
-                    if (s.getBlock() == leafBlock) {
-                        long l = nb.asLong();
-                        if (seen.add(l)) {
-                            queue.add(l);
-                            group.add(l);
-                        }
-                    }
-                    continue;
+                    take = s.getBlock() == leafBlock;
+                } else if (isWood(s)) {
+                    take = true;
+                } else {
+                    if (isGround(s)) supported = true;
+                    take = false;
                 }
-                if (holdsLeaves(s)) {
-                    supported = true;
+                if (take) {
+                    long l = nb.asLong();
+                    if (seen.add(l)) {
+                        queue.add(l);
+                        group.add(l);
+                    }
                 }
             }
             if (group.size() > MAX_GROUP) {
@@ -111,11 +117,16 @@ final class NovigenLeafSweep {
         return supported;
     }
 
-    private static boolean holdsLeaves(BlockState s) {
-        if (s.isAir() || !s.getFluidState().isEmpty()) return false;
+    /** Logs and Dynamic Trees branches (including thick-trunk shells). */
+    private static boolean isWood(BlockState s) {
         if (s.is(BlockTags.LOGS)) return true;
-        ResourceLocation key = ForgeRegistries.BLOCKS.getKey(s.getBlock());
-        if (key != null && key.getNamespace().startsWith("dynamictrees")) return true; // branches, rooty soil, trunk shells
+        String cls = s.getBlock().getClass().getName();
+        return cls.contains("BranchBlock") || cls.contains("TrunkShell");
+    }
+
+    /** Solid block that can hold a tree up: terrain, rocks, rooty soil. Not air, fluids, plants, leaves or wood. */
+    private static boolean isGround(BlockState s) {
+        if (s.isAir() || !s.getFluidState().isEmpty()) return false;
         return s.blocksMotion() && !s.canBeReplaced();
     }
 
@@ -123,7 +134,7 @@ final class NovigenLeafSweep {
         for (int i = 0; i < group.size(); i++) {
             pos.set(group.getLong(i));
             BlockState s = level.getBlockState(pos);
-            if (!s.is(BlockTags.LEAVES)) continue;
+            if (!s.is(BlockTags.LEAVES) && !isWood(s)) continue;
             level.setBlock(pos, s.getFluidState().isEmpty() ? Blocks.AIR.defaultBlockState() : s.getFluidState().createLegacyBlock(), 2);
         }
     }

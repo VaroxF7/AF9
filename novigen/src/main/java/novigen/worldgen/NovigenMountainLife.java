@@ -50,7 +50,7 @@ public final class NovigenMountainLife {
             int bz = minZ + 4 + rand.nextInt(8);
             int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
             if (by > seaLevel + 3 && by < snowLine - 12 && by < level.getMaxBuildHeight() - 12 && isFlat(level, bx, bz, by) && NovigenTrees.isSupported(level, bx, by, bz, 3, pos)
-                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, pos)) {
+                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, pos) && !NovigenTrees.snowTopNear(level, bx, by, bz, 4, seaLevel, pos)) {
                 pos.set(bx, by - 1, bz);
                 BlockState ground = level.getBlockState(pos);
                 if (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.PODZOL) || ground.is(Blocks.COARSE_DIRT)) {
