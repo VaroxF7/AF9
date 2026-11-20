@@ -27,7 +27,11 @@ import static org.lwjgl.opengl.GL11.glEnable;
 import static org.lwjgl.opengl.GL11C.GL_NEAREST;
 import static org.lwjgl.opengl.GL11C.GL_RGBA8;
 import static org.lwjgl.opengl.GL14.glBlendFuncSeparate;
-import static org.lwjgl.opengl.GL15.GL_READ_WRITE;
+import static org.lwjgl.opengl.GL15.GL_READ_ONLY;
+import static org.lwjgl.opengl.GL15.GL_WRITE_ONLY;
+import static org.lwjgl.opengl.GL42C.GL_FRAMEBUFFER_BARRIER_BIT;
+import static org.lwjgl.opengl.GL42C.GL_TEXTURE_FETCH_BARRIER_BIT;
+import static org.lwjgl.opengl.GL42C.glMemoryBarrier;
 import static org.lwjgl.opengl.GL30C.*;
 import static org.lwjgl.opengl.GL43.GL_DEPTH_STENCIL_TEXTURE_MODE;
 import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
@@ -95,11 +99,15 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         }
 
 
-        glBindImageTexture(0, this.colourSSAOTex.id, 0, false,0, GL_READ_WRITE, GL_RGBA8);
+        glUniform2i(5, viewport.width, viewport.height);
+        glBindImageTexture(0, this.colourSSAOTex.id, 0, false,0, GL_WRITE_ONLY, GL_RGBA8);
         glBindTextureUnit(1, this.fb.getDepthTex().id);
         glBindTextureUnit(2, this.colourTex.id);
 
-        glDispatchCompute((viewport.width+31)/32, (viewport.height+31)/32, 1);
+        glDispatchCompute((viewport.width+7)/8, (viewport.height+7)/8, 1);
+        //The translucent LOD blends into colourSSAOTex as a framebuffer attachment and finish() samples it: the image stores must land first
+        glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
+        glBindImageTexture(0, 0, 0, false, 0, GL_READ_ONLY, GL_RGBA8);
 
         glBindFramebuffer(GL_FRAMEBUFFER, this.fbSSAO.id);
     }
