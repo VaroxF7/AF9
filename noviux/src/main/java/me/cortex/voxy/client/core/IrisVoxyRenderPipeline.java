@@ -113,7 +113,9 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
             glClear(GL_COLOR_BUFFER_BIT);
         }
 
-        if (this.data.useViewportDims) {
+        //Upstream Voxy (after 0.2.6): with useViewportDims the pack renders into the bottom left viewport sized corner of its full size
+        // targets, so the source size stays the real one and the depth mask is read scaled; without it the sizes are taken as equal
+        if (!this.data.useViewportDims) {
             srcWidth = viewport.width;
             srcHeight = viewport.height;
         }
@@ -138,12 +140,22 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
 
     @Override
     protected void finish(Viewport<?> viewport, int sourceFrameBuffer, int srcWidth, int srcHeight) {
-        if (this.data.renderToVanillaDepth && srcWidth == viewport.width  && srcHeight == viewport.height) {//We can only depthblit out if destination size is the same
-            glColorMask(false, false, false, false);
-            AbstractRenderPipeline.transformBlitDepth(this.depthBlit,
-                    this.fbTranslucent.getDepthTex().id, sourceFrameBuffer,
-                    viewport, new Matrix4f(viewport.vanillaProjection).mul(viewport.modelView));
-            glColorMask(true, true, true, true);
+        if (this.data.renderToVanillaDepth) {
+            //Upstream Voxy (91c96528): with a render scale the depth goes into the bottom left viewport sized corner, where the pack renders
+            boolean mustFiddleViewport = srcWidth != viewport.width || srcHeight != viewport.height;
+            if (this.data.useViewportDims || !mustFiddleViewport) {
+                glColorMask(false, false, false, false);
+                if (mustFiddleViewport)
+                    glViewport(0, 0, viewport.width, viewport.height);
+                AbstractRenderPipeline.transformBlitDepth(this.depthBlit,
+                        this.fbTranslucent.getDepthTex().id, sourceFrameBuffer,
+                        viewport, new Matrix4f(viewport.vanillaProjection).mul(viewport.modelView));
+                if (mustFiddleViewport)
+                    glViewport(0, 0, srcWidth, srcHeight);
+                glColorMask(true, true, true, true);
+            } else {
+                glDisable(GL_STENCIL_TEST);
+            }
         } else {
             // normally disabled by AbstractRenderPipeline but since we are skipping it we do it here
             glDisable(GL_STENCIL_TEST);
