@@ -3,6 +3,7 @@ package me.cortex.voxy.client.core.rendering.hierachical;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import me.cortex.voxy.client.RenderStatistics;
 import me.cortex.voxy.client.config.VoxyConfig;
+import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.gl.shader.AutoBindingShader;
 import me.cortex.voxy.client.core.gl.shader.Shader;
@@ -36,7 +37,8 @@ public class HierarchicalOcclusionTraverser {
 
 
     private static final int MAX_ITERATIONS = WorldEngine.MAX_LOD_LAYER+1;
-    private static final int LOCAL_WORK_SIZE_BITS = 5;
+    //64 wide workgroups: AMD Windows OpenGL runs compute as Wave64 (32 wide groups left half of every wave idle), NVIDIA runs them as two warps
+    private static final int LOCAL_WORK_SIZE_BITS = 6;
 
     private final AsyncNodeManager nodeManager;
     private final NodeCleaner nodeCleaner;
@@ -75,6 +77,8 @@ public class HierarchicalOcclusionTraverser {
             .defineIf("DEBUG", HIERARCHICAL_SHADER_DEBUG)
             .define("MAX_ITERATIONS", MAX_ITERATIONS)
             .define("LOCAL_SIZE_BITS", LOCAL_WORK_SIZE_BITS)
+            //queue and render list reservations aggregated per subgroup (one atomic per subgroup instead of one per invocation)
+            .defineIf("SUBGROUP_AGGREGATE", Capabilities.INSTANCE.subgroup && !Boolean.getBoolean("noviux.noSubgroupAggregate"))
             .define("MAX_REQUEST_QUEUE_SIZE", MAX_REQUEST_QUEUE_SIZE)
 
             .define("HIZ_BINDING", 0)
@@ -296,7 +300,7 @@ public class HierarchicalOcclusionTraverser {
         //Dont need to use indirect to dispatch the first iteration
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT|GL_COMMAND_BARRIER_BIT|GL_BUFFER_UPDATE_BARRIER_BIT);
         glDispatchCompute(firstDispatchSize, 1,1);
-        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT|GL_COMMAND_BARRIER_BIT);
+        //(the barrier at the top of the loop orders this dispatch before the next one)
 
         //Dispatch max iterations
         for (int iter = 1; iter < MAX_ITERATIONS; iter++) {
@@ -312,12 +316,12 @@ public class HierarchicalOcclusionTraverser {
             glDispatchComputeIndirect(iter * 4 * 4);
         }
 
-        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT);
+        //Shader writes -> later dispatches/draws (SSBO, indirect) and the request queue download copy (buffer update)
+        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
     }
 
 
     private void downloadResetRequestQueue() {
-        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
         DownloadStream.INSTANCE.download(this.requestBuffer, this::forwardDownloadResult);
         nglClearNamedBufferSubData(this.requestBuffer.id, GL_R32UI, 0, 4, GL_RED_INTEGER, GL_UNSIGNED_INT, 0);
     }
