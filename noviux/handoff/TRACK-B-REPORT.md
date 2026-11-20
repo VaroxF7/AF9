@@ -130,6 +130,21 @@ Same branch, continued in a cloud container: **no GPU, no RX 9070 XT, nothing he
 
 **For Lucai:** `VoxyRenderSystem` changes are inside the `Track B Reverse-Z hook (begin/end)` block, plus 4 one-line call sites marked `Track B Reverse-Z`. `MDICSectionRenderer` has two marked lines (B19 uniform, `USE_REVERSE_Z` define).
 
+### 7.1b Re-checked and left as they are (item 5)
+
+| Item | Finding | Decision |
+|---|---|---|
+| **B13a** translucent dispatch count | `buildtranslucents.comp` still runs on cmdgen's indirect args (one group per 128 sections); groups past `translucentDrawCount` exit at their first instruction. Exact args would need cmdgen to write a second indirect triple after its atomics, i.e. one more barrier and dispatch dependency per frame, to save microseconds. | Unchanged. |
+| **NodeCleaner** "CAS spin-loop" | `sort_visibility.comp` is upstream's top-128 least-recently-visible selection (`atomicCompSwap` insertion). `NodeCleaner.tick` only dispatches it when less than **256 MB** of geometry capacity is free. Replacing it changes which LODs get evicted (behaviour, not speed), and it can't be validated without a VRAM-pressure scene on a GPU. | Unchanged. Revisit together with Track A's 256-quad arena, which changes the pressure point anyway. |
+| **B22c** `glPixelStorei` in `traverseInternal` | 5 unpack-state resets per traversal, labelled a Mesa workaround (unpack state leaking into `glClearNamedBufferSubData`). The game and other mods can change unpack state between frames, so doing it once is not safe, and the cost is 5 state calls. | Unchanged. It belongs in Track A's `FastGlStateGuard` (PBO / unpack guard) at integration. |
+
+### 7.1c What could not be verified here
+
+- **Nothing ran on a GPU or in game:** no frame was rendered with any switch, there are no performance numbers, and the AMD and NVIDIA shader compilers were not run (only Mesa llvmpipe and glslang).
+- **Neovis-specific API:** the build used Oculus 1.8.0 as the compile-only stand-in.
+- **Untestable without a GPU:** Reverse-Z depth precision and visual correctness, the `glClipControl` bracket interacting with other mods, SuperBatch draw-call savings, the VisBuffer image (mip selection, cut-outs, tinting).
+- **Shader packs:** no change expected (every new path is no-shader only or behind a switch), but not re-tested.
+
 ### 7.2 In-game tests for the RX 9070 XT (not done; nothing here was run on hardware)
 
 **Before every run:** disable the **Dynamic FPS** mod and set `pauseOnLostFocus:false` in `options.txt`, or the numbers are wrong.
