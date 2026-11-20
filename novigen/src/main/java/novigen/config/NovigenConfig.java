@@ -28,6 +28,7 @@ public final class NovigenConfig {
     public static boolean enableCobblestoneBoulders = true;
     public static boolean enableMountainLife = true;
     public static boolean enableRuins = true;
+    public static boolean enableVillageSmeltery = true;
     /** One ruin per this many chunks on average (higher = rarer). */
     public static int ruinRarity = 60;
     public static boolean enableFlightSpeedCommand = true;
@@ -88,6 +89,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_RUINS;
+    private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
     private static final ForgeConfigSpec.IntValue CFG_RUIN_RARITY;
     private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
@@ -149,6 +151,8 @@ public final class NovigenConfig {
                 .define("enableMountainLife", true);
         CFG_RUINS = b.comment("Weathered ruins (towers, foundations, columns, arches) in fitting land biomes.")
                 .define("enableRuins", true);
+        CFG_VILLAGE_SMELTERY = b.comment("Add a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).")
+                .define("enableVillageSmeltery", true);
         CFG_RUIN_RARITY = b.comment("One ruin per this many chunks on average (higher = rarer).")
                 .defineInRange("ruinRarity", 60, 8, 1000);
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
@@ -263,6 +267,10 @@ public final class NovigenConfig {
                 "Weathered ruins (broken towers, foundations, columns, arches) in fitting land biomes.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableRuins, v -> enableRuins = v);
+        addBool("enableVillageSmeltery", "Village Smeltery",
+                "Adds a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableVillageSmeltery, v -> enableVillageSmeltery = v);
         addInt("ruinRarity", "Ruin Rarity",
                 "One ruin per this many chunks on average (higher = rarer).",
                 NovigenCategory.SETTINGS, 60, 8, 1000, false,
@@ -488,6 +496,7 @@ public final class NovigenConfig {
         enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
         enableRuins = CFG_RUINS.get();
+        enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
         ruinRarity = CFG_RUIN_RARITY.get();
         enableFlightSpeedCommand = CFG_SPEED_CMD.get();
         generateCaves = CFG_CAVES.get();
@@ -541,6 +550,7 @@ public final class NovigenConfig {
         CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
         CFG_RUINS.set(enableRuins);
+        CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);
         CFG_RUIN_RARITY.set(ruinRarity);
         CFG_SPEED_CMD.set(enableFlightSpeedCommand);
         CFG_CAVES.set(generateCaves);
