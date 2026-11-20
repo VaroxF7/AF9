@@ -113,7 +113,7 @@ public final class NovigenCaveField {
             float chz = s(x / 110f, y / 74f, z / 110f, 61f, 5.5f, -33f);
             float sloped = 0.12f * depth; // stand-in for Tectonic's sloped_cheese: grows with depth under the surface
             float roofTerm = Math.max(0f, Math.min(0.5f, 1.5f - 0.64f * sloped));
-            float v = 4f * layer * layer + Math.max(-1f, Math.min(1f, 0.38f + chz)) + roofTerm;
+            float v = 4f * layer * layer + Math.max(-1f, Math.min(1f, 0.46f + chz)) + roofTerm;
             if (v < 0f && depth >= ROOF + 6) {
                 float pillar = s(x / 14f, y / 60f, z / 14f, 40f, -9f, 810f);
                 if (pillar < 0.6f) return true;
