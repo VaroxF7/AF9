@@ -357,7 +357,7 @@ public final class NovigenTerrain {
         float terr = (landHeight - seaLevel) / 2.0f;
         float tFrac = terr - (float) Math.floor(terr);
         float stepped = ((float) Math.floor(terr) + smooth(0.25f, 0.75f, tFrac)) * 2.0f + seaLevel;
-        landHeight = lerp(landHeight, stepped, 0.45f * flatness * (1.0f - lowland) * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
+        landHeight = lerp(landHeight, stepped, (NovigenConfig.tectonicTerrain ? 0.0f : 0.45f) * flatness * (1.0f - lowland) * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
 
         // Many small ponds in low open ground
         float pondNoise = noise.noise2(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
@@ -406,7 +406,7 @@ public final class NovigenTerrain {
             float fl = (float) Math.floor(q);
             float shelf = (fl + smooth(0.55f, 0.95f, q - fl)) * stepH;
             float mid = smooth(14.0f, 30.0f, rel) * (1.0f - smooth(50.0f, 85.0f, rel));
-            landHeight = lerp(landHeight, seaLevel + shelf, (NovigenConfig.tectonicTerrain ? 0.08f : 0.28f) * mid * smooth(0.05f, 0.45f, mountains));
+            landHeight = lerp(landHeight, seaLevel + shelf, (NovigenConfig.tectonicTerrain ? 0.0f : 0.28f) * mid * smooth(0.05f, 0.45f, mountains));
         }
 
         // Canyon regions replace the rolling land, blended at their edges
@@ -497,6 +497,18 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, riverH, surfaceAllowed);
         }
 
+        if (NovigenConfig.tectonicTerrain) {
+            // A smooth slope rounded to whole blocks makes long parallel straight rows of steps. A little fine noise (about one block, a few
+            // blocks across) breaks them into the uneven stair of natural ground; the water line and the shore are left alone, and the big ranges keep
+            // most of their clean layered rock (the jitter is 60% weaker on them).
+            float w = smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
+            if (w > 0.0f) {
+                float jit = noise.noise2(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
+                        + noise.noise2(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
+                        + noise.noise2(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f;
+                landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains));
+            }
+        }
         return Math.round(landHeight);
     }
 
