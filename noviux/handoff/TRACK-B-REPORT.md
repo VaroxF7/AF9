@@ -275,3 +275,13 @@ One run each, back to back, same world. Another game was running on the same GPU
 - The image matches the default renderer ([screenshot, default on top, perlane below](benchmarks-amd/meshamd-vs-default-2026-11-21.png)).
 - **Verdict:** the mesh path is correct and slightly faster; `perlane` (AMD's one-export-per-lane guidance) is the better of the two layouts.
 - **Before making it the default:** 3 runs each on an otherwise idle GPU, plus a Photon check (the backend falls back to the default with a shader pack).
+
+### 9.7 AMD mesh path is now the default (2026-11-21)
+At Janne's request the default backend is now `auto`. On an **AMD GPU whose driver exposes `GL_EXT_mesh_shader`, with no shader pack**, the opaque LOD is drawn by `MeshAmdBackend` with the `perlane` layout; everything else (NVIDIA, Intel, shader packs, drivers without the extension) keeps the legacy renderer, and a start failure falls back to it.
+- **Opt out:** `-Dnoviux.backend=legacy`.
+- **Older layout:** `-Dnoviux.meshamd.layout=wave64`.
+- **Still opt-in:** `supermdic`, `visbuf` and `reverseZ`.
+- **Vendor switch:** the startup log says which renderer was picked (`noviux: GPU AMD: AMD mesh shader renderer`).
+  - AMD → AMD mesh path.
+  - NVIDIA → the legacy renderer for now. **Lucai:** plug `MeshShaderBackend` in at the marked line in `TrackBBackends.createForVendor` when it is merged.
+  - Intel / other → legacy renderer.
