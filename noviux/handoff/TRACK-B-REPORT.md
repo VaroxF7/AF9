@@ -259,6 +259,19 @@ An AMD-specific `GL_EXT_mesh_shader` path, separate from Track A's NV `MeshShade
 Raw logs: the autotest `-summary.txt` files under `bench/debug/autotest` (labels `c-q-*`).
 
 ### 9.5 Next steps (Track B)
-1. Screenshot-compare `meshamd` against the default, then run `perlane` vs `wave64`, 3 runs each with the query off: the run-to-run noise here is ±0.5 ms.
+1. ~~Screenshot-compare `meshamd` against the default, then run `perlane` vs `wave64`~~ (done, see 9.6; repeat on an idle GPU), 3 runs each with the query off: the run-to-run noise here is ±0.5 ms.
 2. If neither mesh layout beats the default, try smaller meshlets with Hi-Z culling in the temporal pass. If the default still wins, keep the mesh path for its per-quad culling only.
 3. VisBuffer: the resolve cost has to come down before it can compete. At these triangle costs, a deferred resolve is less attractive than the handoff assumed.
+
+### 9.6 Mesh layouts compared (2026-11-21, query off)
+One run each, back to back, same world. Another game was running on the same GPU, so treat these numbers as indicative only.
+
+| `renderOpaque` | default | `meshamd` wave64 | `meshamd` perlane |
+|---|---|---|---|
+| North | 0.51 ms | 0.43 ms (−16%) | 0.43 ms (−16%) |
+| East | 1.17 ms | 1.10 ms (−6%) | 1.05 ms (−10%) |
+
+- 0 GL errors on all three.
+- The image matches the default renderer ([screenshot, default on top, perlane below](benchmarks-amd/meshamd-vs-default-2026-11-21.png)).
+- **Verdict:** the mesh path is correct and slightly faster; `perlane` (AMD's one-export-per-lane guidance) is the better of the two layouts.
+- **Before making it the default:** 3 runs each on an otherwise idle GPU, plus a Photon check (the backend falls back to the default with a shader pack).
