@@ -47,18 +47,20 @@ public final class NovigenMountains {
      * Uses warped multi-scale ridged noise so ranges meander organically with wide foothill aprons.
      */
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
-        float wx1 = wx + n.noise2(wx * 0.00095f + 311.0f, wz * 0.00095f - 197.0f) * 180.0f;
-        float wz1 = wz + n.noise2(wx * 0.00095f - 523.0f, wz * 0.00095f + 743.0f) * 180.0f;
+        // the Tectonic and Terralith styles (NovigenTectonics.style) have bigger massifs: every length of the blob is scaled, the coverage is not
+        float k = NovigenConfig.tectonicTerrain ? NovigenTectonics.massifScale() : 1.0f;
+        float wx1 = wx + n.noise2(wx * 0.00095f / k + 311.0f, wz * 0.00095f / k - 197.0f) * 180.0f * k;
+        float wz1 = wz + n.noise2(wx * 0.00095f / k - 523.0f, wz * 0.00095f / k + 743.0f) * 180.0f * k;
         if (NovigenConfig.tectonicTerrain) {
             // ragged outline: a second, tighter warp and lobes, so a massif has arms, bays and spurs and not the smooth oval of one blob
-            wx1 += n.noise2(wx / 170.0f + 53.0f, wz / 170.0f - 29.0f) * 75.0f;
-            wz1 += n.noise2(wx / 170.0f - 97.0f, wz / 170.0f + 61.0f) * 75.0f;
+            wx1 += n.noise2(wx / (170.0f * k) + 53.0f, wz / (170.0f * k) - 29.0f) * 75.0f * k;
+            wz1 += n.noise2(wx / (170.0f * k) - 97.0f, wz / (170.0f * k) + 61.0f) * 75.0f * k;
         }
         // Isolated massifs, never continuous regions: blobs of a few hundred blocks (the biggest allowed is about 500 across)
         // surrounded by plenty of lowland. Only the strongest peaks of this noise rise at all.
-        float blob = n.noise2(wx1 / 480.0f + 41.0f, wz1 / 480.0f - 83.0f) * 0.74f + n.noise2(wx1 / 200.0f - 9.0f, wz1 / 200.0f + 61.0f) * 0.26f;
+        float blob = n.noise2(wx1 / (480.0f * k) + 41.0f, wz1 / (480.0f * k) - 83.0f) * 0.74f + n.noise2(wx1 / (200.0f * k) - 9.0f, wz1 / (200.0f * k) + 61.0f) * 0.26f;
         if (NovigenConfig.tectonicTerrain) {
-            blob += n.noise2(wx1 / 95.0f - 301.0f, wz1 / 95.0f + 17.0f) * 0.11f;
+            blob += n.noise2(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
         }
         return smooth(0.40f, 0.62f, blob);
     }
@@ -287,6 +289,7 @@ public final class NovigenMountains {
         // Tall, monumental mountain relief (65..145 blocks above foothills)
         float rangeHeight = 128.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
         rangeHeight *= 1.0f + 0.12f * emerald;
+        if (NovigenConfig.tectonicTerrain) rangeHeight *= NovigenTectonics.rangeScale();
         float m = (float) Math.pow(mountains * tectonicEnvelope, 1.18);
         // the foot of the shape: with the tectonic shaping the valleys between the crests drop close to the foothills (the range outline follows
         // the ridge lines and not just the mask), otherwise they stay a fifth of the range height up
