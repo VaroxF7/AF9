@@ -645,14 +645,19 @@ public class NovigenBiomeSource extends BiomeSource {
 
     private static final int CAVE_SEA_LEVEL = 63;
     /**
-     * Perlin noise only reaches about +-0.68, so the old 0.48 cut-off made lush and dripstone caves about 0.2% of the
-     * underground each and deep dark about 0.1%: effectively never found. 0.22 gives about 12% each, 0.3 gives about
-     * 5% deep dark below y=-50.
+     * Cave biome shares, set from the measured noise distribution over the underground the rule covers (CaveBiomeShareTest): |n| above 0.12 is about
+     * 28% each for lush and dripstone caves (vanilla 1.18+ has them common, not rare patches); the rest of the mid underground stays plain caves.
+     * Before, 0.22 gave about 10% each.
      */
-    private static final float CAVE_BIOME_THRESHOLD = 0.22f;
-    /** About 17% of the deep underground; and deep dark starts at y=-16 so an ancient city, which is placed at y=-27, finds its biome. */
-    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.18f;
+    private static final float CAVE_BIOME_THRESHOLD = 0.12f;
+    /**
+     * About half of the deep underground (below y=-16) is deep dark, as in vanilla where it fills most of the depth in large regions; it starts at
+     * y=-16 so an ancient city, which is placed at y=-27, finds its biome. Before, 0.18 gave about 13%.
+     */
+    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.0f;
     private static final int CAVE_DEEP_DARK_MAX_Y = -16;
+    /** cave biomes start this far below the local surface (sea floor included), so the surface biome keeps its own top layer */
+    private static final int CAVE_SURFACE_MARGIN = 16;
     private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private int surfaceAt(int blockX, int blockZ) {
@@ -666,15 +671,17 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     /**
-     * Underground biomes (lush caves, dripstone caves, deep dark, Terralith caves) in noise patches well below the
-     * surface, so their features (moss, azalea, dripstone, Immersive Weathering's lush-cave moss and loam) generate.
+     * Underground biomes (lush caves, dripstone caves, deep dark, Terralith caves) in 3D noise volumes at least {@link #CAVE_SURFACE_MARGIN} blocks
+     * below the local surface or sea floor, so their features (moss, azalea, dripstone, sculk, Immersive Weathering's lush-cave moss and loam)
+     * generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave biome there, as in vanilla 1.18+.
      * Returns null when the position is not in a cave biome.
      */
     public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
         if (blockY > 50) return null;
         ensureInitialized();
         int surf = surfaceAt(blockX, blockZ);
-        if (surf < CAVE_SEA_LEVEL - 1 || blockY > surf - 16) return null;
+        //under oceans, rivers, lakes and low land too (they were skipped before: about 40% of all columns had no cave biomes at all)
+        if (blockY > surf - CAVE_SURFACE_MARGIN) return null;
         float n = climateNoise.noise3(blockX / 110.0f + 71.0f, blockY / 52.0f, blockZ / 110.0f - 33.0f);
         if (blockY < CAVE_DEEP_DARK_MAX_Y) {
             float d = climateNoise.noise3(blockX / 90.0f - 400.0f, blockY / 30.0f, blockZ / 90.0f + 150.0f);
