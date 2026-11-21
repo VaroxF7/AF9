@@ -198,6 +198,7 @@ final class NovigenDynamicTrees {
             case TALL_BIRCH -> new ResourceLocation("dynamictrees", "birch");
             case ACACIA -> new ResourceLocation("dynamictrees", "acacia");
             case JUNGLE_GIANT -> new ResourceLocation("dynamictrees", "jungle");
+            case MANGROVE -> new ResourceLocation("dynamictrees", "mangrove");
         };
     }
 }

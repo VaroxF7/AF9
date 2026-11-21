@@ -768,7 +768,7 @@ public class NovigenBiomeSource extends BiomeSource {
         int slot = Memo.slot(wx, wz);
         if (m.hKeys[slot] == key) return m.hVals[slot];
         double[] climate = climateAt(wx, wz);
-        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), climate[0], climate[1]);
+        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), climate[0], climate[1]);
         m.hKeys[slot] = key;
         m.hVals[slot] = h;
         return h;
@@ -1057,7 +1057,8 @@ public class NovigenBiomeSource extends BiomeSource {
         if (cached != null) return cached;
         Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
         boolean low = isLowBiome(b);
-        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0));
+        boolean mangrove = b.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
+        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0));
         if (flatCache.size() > 400_000) flatCache.clear();
         flatCache.put(key, f);
         return f;
@@ -1088,6 +1089,11 @@ public class NovigenBiomeSource extends BiomeSource {
     /** 0..1 how much the biome layer wants the ground low (swamps, marshes, floodplains), blended like {@link #flatness}. */
     public float lowland(int wx, int wz) {
         return bilinearClass(wx, wz, 2);
+    }
+
+    /** 0..1 how much the biome layer wants the ground flooded (mangrove swamps: shallow water over mud, with mud banks), blended like {@link #flatness}. */
+    public float flooded(int wx, int wz) {
+        return bilinearClass(wx, wz, 4);
     }
 
     /** Temperature the biome layer uses at a block (same value {@link #climateAt} feeds the biome selection, so terrain shape and snow follow the biomes). */
