@@ -8,6 +8,8 @@
     "client.LevelRendererCloudsMixin",
     "client.EmbeddiumOcclusionMixin",
     "client.EmbeddiumFluidMixin",
+    "client.EmbeddiumForgeLightPipelineMixin",
+    "client.SmoothQuadLighterMixin",
     "client.HiddenBlockStateMixin",
     "client.CreativeSearchTooltipMixin"
   ],
