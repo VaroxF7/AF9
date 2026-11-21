@@ -156,6 +156,13 @@ public final class NoviuxOptions {
 
         var clouds = new OptionGroup.Builder()
                 .add(cloudModeOption())
+                .add(OptionImpl.createBuilder(Integer.class, STORAGE)
+                        .setName(t("Cloud height"))
+                        .setTooltip(t("Height (Y) of the cloud layer, for the Vanilla and Better Clouds modes. Far left = Default: the dimension's own height (Y 192 in the overworld). With a shader pack the pack draws its own clouds and this has no effect."))
+                        .setControl(o -> new SliderControl(o, 48, 640, 16, v -> t(v <= 48 ? "Default" : "Y " + v)))
+                        .setBinding((c, v) -> c.cloudHeight = v <= 48 ? 0 : v, c -> c.cloudHeight <= 0 ? 48 : Math.max(64, Math.min(640, c.cloudHeight - c.cloudHeight % 16)))
+                        .setImpact(OptionImpact.LOW)
+                        .build())
                 .add(slider("Better Clouds opacity", "Opacity of Better Clouds (100% = the mod's default).", 20, 200, 5, "%",
                         (c, v) -> c.betterCloudsOpacityPercent = v, c -> c.betterCloudsOpacityPercent))
                 .add(slider("Better Clouds brightness", "Brightness of Better Clouds (100% = the mod's default).", 20, 200, 5, "%",

@@ -56,6 +56,14 @@ public final class NoviuxClouds {
         return Math.max(Math.max(lod, vanilla), 512f);
     }
 
+    /** height of the cloud layer: the cloud height setting, or the dimension's own (NaN = this dimension has no clouds) */
+    public static float cloudHeight(net.minecraft.client.multiplayer.ClientLevel level) {
+        float h = level.effects().getCloudHeight();
+        if (Float.isNaN(h)) return h;
+        int set = VoxyConfig.CONFIG.cloudHeight;
+        return set > 0 ? set : h;
+    }
+
     /** share of {@link #cloudLimitBlocks()} over which the clouds fade out: the LOD's own fade band when the LOD fades, else 15% */
     public static float cloudFadeBand() {
         return VoxyConfig.CONFIG.fadeStyle > 0 ? Math.max(0.05f, Math.min(0.6f, VoxyConfig.CONFIG.fadeBand)) : 0.15f;
@@ -244,7 +252,7 @@ public final class NoviuxClouds {
         if (me.cortex.voxy.client.core.util.IrisUtil.irisShaderPackEnabled()) return false;
         if (me.cortex.voxy.commonImpl.VoxyCommon.getInstance() == null) return false;
         if (RenderHolder.INSTANCE.voxy$getRenderSystem() == null) return false;
-        float h = level.effects().getCloudHeight();
+        float h = cloudHeight(level);
         if (Float.isNaN(h)) return false;
 
         ensureProgram();

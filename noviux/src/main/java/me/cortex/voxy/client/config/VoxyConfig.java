@@ -75,6 +75,8 @@ public class VoxyConfig {
     public boolean cloudsOverLods = true;
     /** Noviux cloud mode: 0 vanilla clouds (out to the LOD distance), 1 Better Clouds, 2 off. Replaces Embeddium's clouds option. */
     public int cloudMode = 0;
+    /** Noviux clouds: cloud layer height (absolute Y), 0 = the dimension's own height (192 in the overworld). Both cloud renderers, no shader pack. */
+    public int cloudHeight = 0;
     public int betterCloudsOpacityPercent = 100;
     public int betterCloudsBrightnessPercent = 100;
     /** Noviux: cross-fade vanilla terrain into LOD at the edge of the vanilla render distance (no shader pack) */
