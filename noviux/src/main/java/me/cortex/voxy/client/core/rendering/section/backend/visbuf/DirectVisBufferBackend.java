@@ -129,7 +129,23 @@ public class DirectVisBufferBackend extends MDICSectionRenderer {
         }
         glClearNamedFramebufferuiv(this.fbo, GL_COLOR, 0, new int[]{NONE, NONE, NONE, NONE});
         this.drawVis(viewport, 0, 4 * 3, Math.min((int) (this.geometryManager.getSectionCount() * 4.4 + 128), 400_000));
+        //Resolve now: the visibility buffer holds draw ids of the commands built last frame, and positionBuffer[drawId] (the section of each
+        // draw) still matches them only until buildDrawCalls rewrites it for this frame. Resolving after the temporal pass (as before) rebuilt
+        // these pixels' quads in the wrong sections wherever the visible list had shifted: black cut-out pixels and wrong tints.
+        this.resolveVisible(viewport);
+        //The temporal pass gets its own resolve (with this frame's draw ids): start it from an empty visibility buffer
+        glClearNamedFramebufferuiv(this.fbo, GL_COLOR, 0, new int[]{NONE, NONE, NONE, NONE});
         this.pipeline.setupAndBindOpaque(viewport);
+    }
+
+    private void resolveVisible(MDICViewport viewport) {
+        this.bindRenderingBuffers(viewport);
+        var mvp = new Matrix4f(viewport.MVP).translate(-viewport.innerTranslation.x, -viewport.innerTranslation.y, -viewport.innerTranslation.z);
+        this.resolve.resolve(this.visTex, this.colourTex, this.width, this.height, mvp);
+        glBindSampler(0, 0);
+        glBindTextureUnit(0, 0);
+        glBindSampler(1, 0);
+        glBindTextureUnit(1, 0);
     }
 
     @Override
@@ -141,14 +157,8 @@ public class DirectVisBufferBackend extends MDICSectionRenderer {
         }
         this.drawVis(viewport, TEMPORAL_OFFSET * 5L * 4, 4 * 5, Math.min(this.geometryManager.getSectionCount(), 100_000));
 
-        //Shade the visible pixels once (opaque + temporal)
-        this.bindRenderingBuffers(viewport);
-        var mvp = new Matrix4f(viewport.MVP).translate(-viewport.innerTranslation.x, -viewport.innerTranslation.y, -viewport.innerTranslation.z);
-        this.resolve.resolve(this.visTex, this.colourTex, this.width, this.height, mvp);
-        glBindSampler(0, 0);
-        glBindTextureUnit(0, 0);
-        glBindSampler(1, 0);
-        glBindTextureUnit(1, 0);
+        //Shade the pixels the temporal pass drew (this frame's draw ids, which positionBuffer now holds)
+        this.resolveVisible(viewport);
         this.pipeline.setupAndBindOpaque(viewport);
     }
 
