@@ -41,7 +41,7 @@ class SubterraneanBeardifierTest {
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        TestBootstrap.bootStrap();
     }
 
     private static ProtoChunk newChunk() {
