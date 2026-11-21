@@ -76,16 +76,16 @@ final class NovigenTectonics {
      * weirdness, plus rough jaggedness on the high parts. The valleys between the crests are wide, low and smooth.
      */
     static float mountainShape(NoiseGenerator n, float fx, float fz, float mountains) {
-        float pv = peaksValleys(weirdness(n, fx, fz, 210.0f, 13.0f, 29.0f));
+        float pv = peaksValleys(weirdness(n, fx, fz, 150.0f, 13.0f, 29.0f));
         float base = spline(pv, PV_X, PV_Y);
         // crests are higher where a second, slower fold agrees: some crests rise to real summits, others stay shoulder ridges
-        float pv2 = peaksValleys(weirdness(n, fx, fz, 380.0f, 71.0f, 5.0f));
+        float pv2 = peaksValleys(weirdness(n, fx, fz, 270.0f, 71.0f, 5.0f));
         float summit = smooth(0.25f, 0.95f, pv2) * smooth(0.45f, 1.0f, base);
         float height = clamp01(base * (0.86f + 0.14f * summit) + 0.10f * summit * summit);
         // jaggedness: rough rock on the high ground only (vanilla scales it by the crest height as well)
         float jag = n.noise2(fx / 21.0f + 211.0f, fz / 21.0f - 97.0f) * 0.55f + n.noise2(fx / 9.0f - 33.0f, fz / 9.0f + 140.0f) * 0.25f
                 + n.noise2(fx / 47.0f + 8.0f, fz / 47.0f + 61.0f) * 0.20f;
-        float amp = 0.065f * smooth(0.40f, 0.95f, height) * smooth(0.35f, 0.9f, mountains);
+        float amp = 0.05f * smooth(0.40f, 0.95f, height) * smooth(0.35f, 0.9f, mountains);
         return clamp01(height + jag * amp);
     }
 
@@ -95,7 +95,7 @@ final class NovigenTectonics {
      * smooth outline of the mountain mask.
      */
     static float crestAgreement(NoiseGenerator n, float fx, float fz) {
-        return smooth(-0.55f, 0.70f, peaksValleys(weirdness(n, fx, fz, 210.0f, 13.0f, 29.0f)));
+        return smooth(-0.55f, 0.70f, peaksValleys(weirdness(n, fx, fz, 150.0f, 13.0f, 29.0f)));
     }
 
     private static final float[] HILL_X = {-1.0f, -0.6f, -0.1f, 0.35f, 0.8f, 1.0f};
@@ -108,14 +108,17 @@ final class NovigenTectonics {
      */
     static float hillRelief(NoiseGenerator n, int wx, int wz) {
         float region = n.noise2(wx / 1100.0f + 57.0f, wz / 1100.0f - 123.0f) * 0.5f + 0.5f;
-        float weight = smooth(0.30f, 0.62f, region);
+        float weight = smooth(0.22f, 0.50f, region);
         if (weight <= 0.0f) return 0.0f;
         float fx = wx + n.noise2(wx / 240.0f + 5.0f, wz / 240.0f - 61.0f) * 55.0f;
         float fz = wz + n.noise2(wx / 240.0f - 91.0f, wz / 240.0f + 13.0f) * 55.0f;
-        float pv = peaksValleys(weirdness(n, fx, fz, 330.0f, 41.0f, 17.0f));
+        float pv = peaksValleys(weirdness(n, fx, fz, 460.0f, 41.0f, 17.0f));
         float shape = spline(pv, HILL_X, HILL_Y);
-        float amp = 18.0f + 38.0f * smooth(0.45f, 0.95f, n.noise2(wx / 760.0f - 211.0f, wz / 760.0f + 311.0f) * 0.5f + 0.5f);
-        float rough = (n.noise2(fx / 23.0f + 71.0f, fz / 23.0f - 5.0f) * 0.6f + n.noise2(fx / 10.0f - 19.0f, fz / 10.0f + 83.0f) * 0.25f) * 2.4f * shape;
-        return weight * (shape * amp + rough);
+        float amp = 28.0f + 46.0f * smooth(0.40f, 0.90f, n.noise2(wx / 760.0f - 211.0f, wz / 760.0f + 311.0f) * 0.5f + 0.5f);
+        float rough = (n.noise2(fx / 23.0f + 71.0f, fz / 23.0f - 5.0f) * 0.6f + n.noise2(fx / 10.0f - 19.0f, fz / 10.0f + 83.0f) * 0.25f) * 1.6f * shape;
+        // second, tighter fold: side ridges and gullies on the hill flanks, strongest on the middle slopes
+        float pv2 = peaksValleys(weirdness(n, fx, fz, 170.0f, 97.0f, 61.0f));
+        float flank = spline(pv2, HILL_X, HILL_Y) * 0.55f * (0.35f + 0.65f * shape) * 8.0f;
+        return weight * (shape * amp + flank + rough);
     }
 }

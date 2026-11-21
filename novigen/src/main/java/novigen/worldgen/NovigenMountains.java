@@ -49,9 +49,17 @@ public final class NovigenMountains {
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
         float wx1 = wx + n.noise2(wx * 0.00095f + 311.0f, wz * 0.00095f - 197.0f) * 180.0f;
         float wz1 = wz + n.noise2(wx * 0.00095f - 523.0f, wz * 0.00095f + 743.0f) * 180.0f;
+        if (NovigenConfig.tectonicTerrain) {
+            // ragged outline: a second, tighter warp and lobes, so a massif has arms, bays and spurs and not the smooth oval of one blob
+            wx1 += n.noise2(wx / 170.0f + 53.0f, wz / 170.0f - 29.0f) * 75.0f;
+            wz1 += n.noise2(wx / 170.0f - 97.0f, wz / 170.0f + 61.0f) * 75.0f;
+        }
         // Isolated massifs, never continuous regions: blobs of a few hundred blocks (the biggest allowed is about 500 across)
         // surrounded by plenty of lowland. Only the strongest peaks of this noise rise at all.
         float blob = n.noise2(wx1 / 480.0f + 41.0f, wz1 / 480.0f - 83.0f) * 0.74f + n.noise2(wx1 / 200.0f - 9.0f, wz1 / 200.0f + 61.0f) * 0.26f;
+        if (NovigenConfig.tectonicTerrain) {
+            blob += n.noise2(wx1 / 95.0f - 301.0f, wz1 / 95.0f + 17.0f) * 0.11f;
+        }
         return smooth(0.40f, 0.62f, blob);
     }
 
@@ -261,7 +269,7 @@ public final class NovigenMountains {
             float share = 0.85f * (1.0f - 0.7f * aridBias);
             shape = lerp(shape, tectonic * 0.85f + clamp01(eroded) * 0.15f, share);
             // outer slopes follow the ridges: the envelope shrinks along the valleys, never at the core of the range (mountains near 1)
-            tectonicEnvelope = 1.0f - 0.5f * (1.0f - mountains) * (1.0f - NovigenTectonics.crestAgreement(n, fx, fz));
+            tectonicEnvelope = 1.0f - 0.7f * (1.0f - mountains) * (1.0f - NovigenTectonics.crestAgreement(n, fx, fz));
         }
 
         // Emerald Mountains (cold high mountain class): tall, broad, rounded green massifs. Fewer gorges and no fluted needles than the
