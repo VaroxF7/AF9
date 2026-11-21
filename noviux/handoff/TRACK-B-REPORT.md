@@ -215,3 +215,50 @@ Still open for VisBuffer:
 - the one unreproduced native crash with `reverseZ`.
 
 It stays **off by default**.
+
+## 9. The real bottleneck, and the AMD mesh shader backend (2026-11-21)
+
+### 9.1 The "1.7 ms per million triangles" was the profiling query
+Same world and views, `GL_PRIMITIVES_GENERATED` on vs off (`-Dnoviux.gpuprofile.primitives=false`):
+
+| View | `renderOpaque`, query on | Query off |
+|---|---|---|
+| East (~8 M triangles) | 13.8 ms | 1.2–2.3 ms |
+| North | 3.4 ms | 0.4–0.9 ms |
+
+On AMD the query switches off the primitive culling path, as the handoff suspected. **Every earlier backend comparison (sections 8 and 8.1, the cloud session's verdicts) ran with the query on and is void.** Players never paid this cost: the query only runs in autotest / `-Dnoviux.debugflags`. **Benchmark with `-Dnoviux.gpuprofile.primitives=false` from now on.** The catch is that you then get no triangle count.
+
+### 9.2 Phase 0 probe: this driver has mesh shaders
+RX 9070 XT, Adrenalin OpenGL 26.11.2 exposes:
+- `GL_EXT_mesh_shader` and `GL_NV_mesh_shader`; all four `glDrawMeshTasks*EXT` entry points are exported;
+- `GL_NV_shader_atomic_int64`;
+- `GL_ARB_texture_filter_minmax`;
+- subgroup size 64, all subgroup features.
+
+### 9.3 `MeshAmdBackend` (`-Dnoviux.backend=meshamd`, off by default)
+An AMD-specific `GL_EXT_mesh_shader` path, separate from Track A's NV `MeshShaderBackend`. Files: `backend/mesh/MeshAmdBackend.java`, `shaders/lod/meshamd/`.
+- **Work items:** a compute pass turns cmdgen's bucket commands into work items of consecutive quads; one indirect mesh dispatch per pass.
+- **Per quad, in the mesh shader:** decoded once, then culled against the frustum sides and, for single-sided buckets, backfaces (per quad, which `GL_CULL_FACE` couldn't do here).
+- **Output:** surviving quads are packed, and the flat attributes go out per primitive. No task shader.
+- **Layouts:** `wave64` (64 lanes / 64 quads, default) and `perlane` (`-Dnoviux.meshamd.layout=perlane`: 128 lanes / 32 quads, one export per lane, which is AMD's guidance).
+
+**Status:** compiles and links on the AMD driver and renders in game with 0 GL errors. Not yet done:
+- a screenshot comparison against the default;
+- the `perlane` layout has not been run in game.
+
+### 9.4 Query-off results (east view, `renderOpaque` ms, two runs each where available)
+
+| Backend | Run 1 | Run 2 | Notes |
+|---|---|---|---|
+| default | 1.39 | 1.18 | |
+| `meshamd` (wave64) | 2.17 | 1.04 | Noisy: about equal to default, not yet a clear win |
+| `supermdic` | 1.80 | – | Slower than default |
+| `visbuf` | 0.48 raster | – | Whole hook 3.0 ms, north view 21 FPS: the resolve is expensive. Slower overall. |
+| `visbuf` + `reverseZ` | clean | clean | 2 more runs without the crash, 1 crash in 4 runs total; still unexplained |
+
+Raw logs: the autotest `-summary.txt` files under `bench/debug/autotest` (labels `c-q-*`).
+
+### 9.5 Next steps (Track B)
+1. Screenshot-compare `meshamd` against the default, then run `perlane` vs `wave64`, 3 runs each with the query off: the run-to-run noise here is ±0.5 ms.
+2. If neither mesh layout beats the default, try smaller meshlets with Hi-Z culling in the temporal pass. If the default still wins, keep the mesh path for its per-quad culling only.
+3. VisBuffer: the resolve cost has to come down before it can compete. At these triangle costs, a deferred resolve is less attractive than the handoff assumed.
