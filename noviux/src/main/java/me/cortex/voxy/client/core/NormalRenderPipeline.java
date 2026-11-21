@@ -127,14 +127,12 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
     protected void finish(Viewport<?> viewport, int sourceFrameBuffer, int srcWidth, int srcHeight) {
         this.finalBlit.bind();
         if (this.useEnvFog) {
-            //Noviux LOD haze. The vanilla chunks get no fog (render_vanilla_fog off), so the LOD fog starts at 0 exactly at the vanilla
-            // render distance (no wall at the seam) and reaches 1 at the edge of the LOD distance, where the last LOD then fades into the
-            // fog / sky colour instead of ending in a hard horizon. Squared ramp: light haze across the near LOD, dense only far out.
-            // (Before: start -8 blocks, ramp over 3 view distances, distance capped at 1.5 view distances, so the first LOD chunk was
-            // already ~33% fogged next to unfogged vanilla terrain and everything past 1.5 view distances sat at a flat ~50% grey.)
+            //Noviux LOD haze, the continuation of the haze the vanilla chunks get (ClientHooks.onFog: starts inside the render distance and is
+            // HAZE_AT_EDGE at the vanilla edge). The LODs start at that value at the vanilla render distance, so there is no seam, and a squared ramp
+            // takes it to 1 at the edge of the LOD distance, where the last LOD fades into the fog / sky colour instead of a hard horizon.
             float vd = Minecraft.getInstance().gameRenderer.getRenderDistance();
             float lodEnd = VoxyConfig.CONFIG.sectionRenderDistance*16*32 - (float)Math.sqrt(32*32);
-            float start = vd, end = Math.max(lodEnd, vd + 64.0f), curve = 2.0f;
+            float start = vd, end = Math.max(lodEnd, vd + 64.0f), curve = 2.0f, base = me.cortex.voxy.forge.ClientHooks.HAZE_AT_EDGE;
             boolean inFluid = false;
             try { inFluid = Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE; } catch (Throwable ignored) {}
             if (inFluid) {
@@ -142,11 +140,12 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
                 start = viewport.fogParameters.environmentalStart();
                 end = Math.max(viewport.fogParameters.environmentalEnd(), start + 1.0f);
                 curve = 1.0f;
+                base = 0.0f;
             }
             float invEndFogDelta = 1f/(end-start);
             glUniform3f(4, end, invEndFogDelta, -start*invEndFogDelta);
             glUniform3f(5, viewport.fogParameters.red(), viewport.fogParameters.green(), viewport.fogParameters.blue());
-            glUniform1f(8, curve);
+            glUniform2f(8, curve, base);
         }
         if (this.useFade) {
             int MODE = 1;//0:off, 1:xz, 2:xyz
