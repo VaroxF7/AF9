@@ -46,7 +46,7 @@ public final class BetterClouds {
     private static final int SUNRISE_START = -785, SUNRISE_END = 1163, SUNSET_START = 10837, SUNSET_END = 12785;
     private static final float DAY_BRIGHTNESS = 1f, NIGHT_BRIGHTNESS = 1f, GAMMA = 1f, SATURATION = 1f;
     private static final float OPACITY_FACTOR = 1f, OPACITY_EXPONENT = 1.5f;
-    private static final float WIND_EFFECT = 1f, WIND_SPEED = 1f, COLOR_VARIATION = 1f, SCALE_FALLOFF_MIN = 0.25f, FADE_EDGE = 0.15f;
+    private static final float WIND_EFFECT = 1f, WIND_SPEED = 1f, COLOR_VARIATION = 1f, SCALE_FALLOFF_MIN = 0.25f;
     private static final float SIZE_XZ = 16f, SIZE_Y = 8f;
 
     private static final boolean LAB_NO_CLOUDS = Boolean.getBoolean("noviux.lab.noClouds");
@@ -56,6 +56,7 @@ public final class BetterClouds {
     private static final int RING0 = 2560;
     private static boolean generatorFancy;
     private static int generatorDistance = -1;
+    private static int generatorEdge = -1;//fade edge compiled into the coverage shader (follows the LOD fade band setting)
 
     private static int coverageProgram, shadingProgram, depthProgram;
     private static int cubeVao, cubeVbo;
@@ -123,11 +124,14 @@ public final class BetterClouds {
 
     // ------------------------------------------------------------------ resources
     private static int blockDistance(Minecraft mc) {
-        //always covers every normal chunk and every LOD: the LOD distance plus the fade edge (the clouds fade out beyond the last LOD, not inside it), never less than the
-        // vanilla render distance (no range slider: the cloud mode option decides what is drawn; the rings keep the cost of the far part small)
-        float lod = VoxyConfig.CONFIG.sectionRenderDistance * 32f * 16f / (1f - FADE_EDGE);
-        int vanilla = mc.options.getEffectiveRenderDistance() * 16;
-        return Mth.clamp((int) lod, Math.max(768, (int) (vanilla / (1f - FADE_EDGE))), 16384);
+        //always covers every normal chunk and every LOD and ends at the LOD edge (NoviuxClouds.cloudLimitBlocks), fading over the LOD's own fade band
+        // (no range slider: the cloud mode option decides what is drawn; the rings keep the cost of the far part small)
+        return Mth.clamp((int) NoviuxClouds.cloudLimitBlocks(), 768, 16384);
+    }
+
+    /** blocks over which the clouds fade out before the edge (compiled into the coverage shader) */
+    private static int fadeEdge(int distance) {
+        return (int) (NoviuxClouds.cloudFadeBand() * distance);
     }
 
     private static int ringCount(int distance) {
@@ -231,7 +235,8 @@ public final class BetterClouds {
 
     private static void loadShaders() throws java.io.IOException {
         var mc = Minecraft.getInstance();
-        int edgeFade = (int) (FADE_EDGE * blockDistance(mc));
+        int edgeFade = fadeEdge(blockDistance(mc));
+        generatorEdge = edgeFade;
         depthProgram = link("betterclouds_depth.vsh", "betterclouds_depth.fsh", Map.of());
         coverageProgram = link("betterclouds_coverage.vsh", "betterclouds_coverage.fsh", Map.of(
                 "_SIZE_XZ_", Float.toString(SIZE_XZ),
@@ -320,15 +325,17 @@ public final class BetterClouds {
         boolean fancy = mc.options.getCloudsType() == CloudStatus.FANCY;
         var cfg = config(mc);
         //settings that need new geometry or a new buffer
-        if (generatorFancy != fancy || generatorDistance != cfg.blockDistance) {
-            boolean distanceChanged = generatorDistance != cfg.blockDistance;
+        int edge = fadeEdge(cfg.blockDistance);
+        if (generatorFancy != fancy || generatorDistance != cfg.blockDistance || generatorEdge != edge) {
+            boolean distanceChanged = generatorDistance != cfg.blockDistance || generatorEdge != edge;
             rebuildGenerators(mc, fancy);
             if (distanceChanged) {
                 //the fade edge is compiled into the coverage shader
                 generatorDistance = cfg.blockDistance;
+                generatorEdge = edge;
                 int old = coverageProgram;
                 try {
-                    int e = (int) (FADE_EDGE * generatorDistance);
+                    int e = edge;
                     int newProgram = link("betterclouds_coverage.vsh", "betterclouds_coverage.fsh", Map.of(
                             "_SIZE_XZ_", Float.toString(SIZE_XZ), "_SIZE_Y_", Float.toString(SIZE_Y), "_VISIBILITY_EDGE_", Integer.toString(e),
                             "_POSITIONAL_COLORING_", "1", "_DISTANT_HORIZONS_", "1", "_WORLD_CURVATURE_", "0"));
