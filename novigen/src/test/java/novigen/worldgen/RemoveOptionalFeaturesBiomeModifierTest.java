@@ -44,7 +44,7 @@ class RemoveOptionalFeaturesBiomeModifierTest {
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        TestBootstrap.bootStrap();
     }
 
     @Test

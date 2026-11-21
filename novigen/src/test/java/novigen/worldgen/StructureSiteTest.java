@@ -28,7 +28,7 @@ class StructureSiteTest {
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        TestBootstrap.bootStrap();
         NovigenConfig.generateCaves = false;
         Registry<Biome> biomes = ColumnParityTest.moddedBiomes();
         source = new NovigenBiomeSource(biomes.asLookup(), true);

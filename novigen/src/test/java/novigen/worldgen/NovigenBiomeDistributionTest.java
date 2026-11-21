@@ -32,7 +32,7 @@ class NovigenBiomeDistributionTest {
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        TestBootstrap.bootStrap();
         Registry<Biome> registry = ColumnParityTest.moddedBiomes();
         source = new NovigenBiomeSource(registry.asLookup(), true);
     }
