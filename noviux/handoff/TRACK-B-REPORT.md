@@ -281,3 +281,7 @@ At Janne's request the default backend is now `auto`. On an **AMD GPU whose driv
 - **Opt out:** `-Dnoviux.backend=legacy`.
 - **Older layout:** `-Dnoviux.meshamd.layout=wave64`.
 - **Still opt-in:** `supermdic`, `visbuf` and `reverseZ`.
+- **Vendor switch:** the startup log says which renderer was picked (`noviux: GPU AMD: AMD mesh shader renderer`).
+  - AMD → AMD mesh path.
+  - NVIDIA → the legacy renderer for now. **Lucai:** plug `MeshShaderBackend` in at the marked line in `TrackBBackends.createForVendor` when it is merged.
+  - Intel / other → legacy renderer.
