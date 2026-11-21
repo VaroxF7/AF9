@@ -23,7 +23,6 @@ public final class NovigenTitleBranding {
         return ModList.get()
                 .getModContainerById(NovigenApi.MOD_ID)
                 .map(c -> c.getModInfo().getVersion().toString())
-                .filter(v -> v.matches("\\d+\\.\\d+\\.\\d+"))
                 .orElse(NovigenApi.VERSION);
     }
 

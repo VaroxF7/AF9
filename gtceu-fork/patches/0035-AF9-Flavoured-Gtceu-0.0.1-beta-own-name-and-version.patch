@@ -1,0 +1,29 @@
+From ee03884d142457cf1ef382070afc2ca0da96e630 Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Sat, 21 Nov 2026 18:31:47 +0100
+Subject: [PATCH] AF9 Flavoured Gtceu 0.0.1-beta: own name and version
+
+The fork is shown as "AF9 Flavoured Gtceu" (mod list, tooltips) and numbered 0.0.1-beta, separate from upstream's GregTech
+7.5.3. The mod id stays gtceu. Mods that depend on a gtceu version range need a lower bound the new number satisfies.
+---
+ gradle.properties | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/gradle.properties b/gradle.properties
+index efa84ab..145488b 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -5,8 +5,8 @@ org.gradle.caching = true
+ 
+ # Mod Info
+ mod_id = gtceu
+-mod_name = GregTech
+-mod_version = 7.5.3-af9.34
++mod_name = AF9 Flavoured Gtceu
++mod_version = 0.0.1-beta
+ mod_description = GregTech CE Unofficial, ported from 1.12.2
+ mod_license = LGPL-3.0 license
+ mod_url = https://github.com/GregTechCEu/GregTech-Modern/
+-- 
+2.54.0.windows.1
+
