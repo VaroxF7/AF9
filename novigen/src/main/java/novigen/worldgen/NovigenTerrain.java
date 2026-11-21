@@ -208,6 +208,11 @@ public final class NovigenTerrain {
      * at their edges and big islands with lagoons and bays at their heart, in clusters with open water between. Pure
      * function of (noise, x, z): shared by the terrain, the biome source and SeedGen.
      */
+    /** 0..1: how much the archipelago region lies here (the cluster mask of {@link #islandField}). */
+    static float islandCluster(NoiseGenerator n, int wx, int wz) {
+        return smooth(0.34f, 0.72f, n.noise2(wx / 1500.0f + 411.0f, wz / 1500.0f - 173.0f) * 0.5f + 0.5f);
+    }
+
     public static float islandField(NoiseGenerator n, int wx, int wz) {
         float region = n.noise2(wx / 1500.0f + 411.0f, wz / 1500.0f - 173.0f) * 0.5f + 0.5f;
         float cluster = smooth(0.34f, 0.72f, region);
@@ -221,7 +226,9 @@ public final class NovigenTerrain {
                 + n.noise2(fx / 120.0f - 12.0f, fz / 120.0f + 8.0f) * 0.24f
                 + n.noise2(fx / 50.0f + 5.0f, fz / 50.0f - 23.0f) * 0.06f;
         float threshold = 0.52f - 0.36f * cluster * (0.55f + 0.45f * variety);
-        return (f - threshold) * 160.0f;
+        // In the weak edge of the region the whole field sinks (smoothly, to far below any island at the cluster edge), so a lone islet there
+        // shrinks away instead of standing up out of deep water with a cliff of its own
+        return (f - threshold) * 160.0f - 700.0f * (1.0f - smooth(0.02f, 0.70f, cluster));
     }
 
     /** Distance from the coast in blocks where the biome changes from ocean to deep ocean: about 300, wandering by up to 120 so it is no straight line. */
@@ -238,12 +245,36 @@ public final class NovigenTerrain {
      * The coast distance the terrain and the biome layer use: the continental coast with its dents and bays, raised by
      * archipelago islands out in the open sea (never right against a continent's own coast).
      */
+    /**
+     * The continent coast value at a (landmass-offset) position, with the sea side softened. The field is built from priority-sampled cells and is
+     * not continuous where the winning cell changes: the value can jump by hundreds within a block or two, which made a straight cliff of up to 30
+     * blocks on the sea floor (and a hard line in the biomes) along every such cell edge. Sea columns take the average of the value and a ring of
+     * eight samples 40 blocks out, so an edge becomes a ramp (a stair of small steps) over about 80 blocks. The weight of every sample is fixed, so
+     * the result is as continuous as the average of its parts, with no switch to trip over. Land (value 0 and up) is never changed.
+     */
+    public static float continentValue(ContinentalNoise continents, int lx, int lz) {
+        float c0 = continents.getValue(lx, lz);
+        if (c0 >= 0.0f) return c0;
+        final int r = 40, d = 28; // 28 = 40 / sqrt 2
+        float sum = c0 * 2.0f
+                + continents.getValue(lx + r, lz) + continents.getValue(lx - r, lz) + continents.getValue(lx, lz + r) + continents.getValue(lx, lz - r)
+                + continents.getValue(lx + d, lz + d) + continents.getValue(lx - d, lz + d) + continents.getValue(lx + d, lz - d) + continents.getValue(lx - d, lz - d);
+        return Math.min(sum / 10.0f, -1.0f);
+    }
+
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
         float coast = continentCoast + coastRagged(n, wx, wz);
         if (coast < -24.0f) {
             float island = islandField(n, wx, wz);
-            if (island > -60.0f && island > coast) {
-                coast = island;
+            if (island > 0.0f) {
+                if (island > coast) coast = island; // the island's own land, as before
+            } else if (island > -9000.0f) {
+                // Open sea around an island. The raw field climbs several units per block (it is noise times 160), so using it as the distance, and
+                // switching to it at -60, made the sea floor jump up to 30 blocks at a straight line around every island. As a distance in blocks it is
+                // scaled down to a believable slope (the field itself sinks where the archipelago region fades out), and the coast is the nearer of the two
+                // shores, so the floor rises from the continent's deep water to the island without any step.
+                float dist = -island * 0.3f;
+                if (-dist > coast) coast = -dist;
             }
         }
         return coast;
@@ -278,7 +309,7 @@ public final class NovigenTerrain {
         float m = mountainMask(noise, x, z);
         if (m <= 0.0f) return 0.0f;
         if (continents != null) {
-            m *= coastFade(effectiveCoast(noise, continents.getValue(x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z));
+            m *= coastFade(effectiveCoast(noise, continentValue(continents, x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z));
         }
         return m > 0.0f ? NovigenMountains.mountainElevation(noise, x, z, m, flat, temp, rain) : 0.0f;
     }
@@ -380,7 +411,7 @@ public final class NovigenTerrain {
         // (nothing within ~60 blocks, full strength from ~800), so beaches give way to plains and foothills before the peaks.
         float coastEff = Float.MAX_VALUE;
         if (continents != null) {
-            coastEff = effectiveCoast(noise, continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
+            coastEff = effectiveCoast(noise, continentValue(continents, wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
         }
         float mountains = mountainMask(noise, wx, wz) * coastFade(coastEff);
         // Hill country (Minecraft 1.18+ style rolling land with ridge and valley lines): between the plains and the big ranges, away from the

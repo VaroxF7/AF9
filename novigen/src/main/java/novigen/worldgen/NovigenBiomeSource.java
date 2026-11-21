@@ -831,10 +831,15 @@ public class NovigenBiomeSource extends BiomeSource {
         if (continental && continents != null) {
             int lx = blockX + NovigenConfig.landmassOffsetX;
             int lz = blockZ + NovigenConfig.landmassOffsetZ;
-            float coastDist = NovigenTerrain.effectiveCoast(terrainNoise, continents.getValue(lx, lz), blockX, blockZ);
+            float coastDist = NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(continents, lx, lz), blockX, blockZ);
             coastForMountains = coastDist;
             if (coastDist < 0.0f) {
-                if (coastDist < -NovigenTerrain.shallowOceanWidth(terrainNoise, blockX, blockZ)) {
+                // The edge between ocean and deep ocean is a feathered band, not a line: fine noise moves the comparison by up to ~40 blocks, so the
+                // two biomes (and their seagrass, kelp and colours) mix over some tens of blocks instead of a straight cut
+                float feather = terrainNoise.noise2(blockX / 13.0f + 17.0f, blockZ / 13.0f - 53.0f) * 26.0f
+                        + terrainNoise.noise2(blockX / 5.0f - 9.0f, blockZ / 5.0f + 31.0f) * 10.0f
+                        + terrainNoise.noise2(blockX / 37.0f + 3.0f, blockZ / 37.0f - 11.0f) * 14.0f;
+                if (coastDist + feather < -NovigenTerrain.shallowOceanWidth(terrainNoise, blockX, blockZ)) {
                     if (temp < -0.40) return deepFrozenOcean;
                     if (temp < -0.1) return deepColdOcean;
                     return temp > 0.1 ? deepLukewarmOcean : deepOcean;
