@@ -1,0 +1,25 @@
+build,mode,view,fps,avg_frame_ms,gl_errors,gpu_samples,setup_ms,renderOpaque_ms,innerPrimaryWork_ms,buildDrawCalls_ms,postOpaquePreTranslucent_ms,renderTranslucent_ms,finish_ms,hook_total_ms,lod_triangles
+origin/main + primitives toggle,no shader,level-n,144.9,6.90,0,64,0.07,3.02,0.67,0.34,0.02,0.01,0.02,4.32,2128006
+origin/main + primitives toggle,no shader,level-e,90.2,11.09,0,14,0.05,10.99,1.12,0.37,0.02,0.03,0.02,12.61,7249378
+origin/main + primitives toggle,no shader,level-s,90.0,11.11,0,74,0.06,9.40,1.05,0.20,0.02,0.07,0.04,10.85,6199738
+origin/main + primitives toggle,no shader,level-w,142.1,7.04,0,27,0.09,3.94,0.77,0.22,0.02,0.02,0.02,5.26,2673114
+origin/main + primitives toggle,no shader,down60,131.2,7.62,0,64,0.07,0.01,0.07,0.14,0.02,0.00,0.01,0.89,6474
+origin/main + primitives toggle,no shader,up45,138.1,7.24,0,75,0.07,0.02,0.10,0.01,0.02,0.01,0.01,1.00,6780
+perf/noviux-amd-rdna4 @ 804270e0,no shader,level-n,135.6,7.38,0,6,0.08,2.78,0.51,0.08,0.03,0.01,0.02,3.65,1728294
+perf/noviux-amd-rdna4 @ 804270e0,no shader,level-e,66.5,15.03,0,79,0.06,11.06,1.07,0.17,0.03,0.06,0.04,12.73,7004286
+perf/noviux-amd-rdna4 @ 804270e0,no shader,level-s,77.1,12.97,0,23,0.07,8.96,1.31,0.28,0.14,0.06,0.02,10.88,5832056
+perf/noviux-amd-rdna4 @ 804270e0,no shader,level-w,139.9,7.15,0,44,0.06,3.68,0.75,0.11,0.03,0.01,0.02,5.21,2359154
+perf/noviux-amd-rdna4 @ 804270e0,no shader,down60,138.5,7.22,0,46,0.13,0.00,0.12,0.01,0.05,0.00,0.03,1.03,1422
+perf/noviux-amd-rdna4 @ 804270e0,no shader,up45,128.0,7.82,0,54,0.13,0.03,0.12,0.02,0.04,0.01,0.03,1.25,7974
+origin/main,Photon 1.4 (fresh world),level-n,145.3,6.88,0,82,0.06,0.14,0.08,0.01,0.02,0.01,0.00,0.72,79986
+origin/main,Photon 1.4 (fresh world),level-e,145.5,6.87,0,73,0.05,0.14,0.12,0.02,0.02,0.01,0.00,0.76,83740
+origin/main,Photon 1.4 (fresh world),level-s,144.8,6.90,0,64,0.05,0.16,0.09,0.01,0.02,0.01,0.00,0.78,96509
+origin/main,Photon 1.4 (fresh world),level-w,145.4,6.88,0,60,0.04,0.14,0.10,0.01,0.02,0.01,0.00,0.65,82566
+origin/main,Photon 1.4 (fresh world),down60,147.1,6.80,0,57,0.04,0.39,0.18,0.06,0.18,0.02,0.00,1.04,334280
+origin/main,Photon 1.4 (fresh world),up45,145.1,6.89,0,48,0.03,0.00,0.07,0.01,0.02,0.00,0.00,0.63,26
+perf/noviux-amd-rdna4 @ a16dd32d,Photon 1.4 (fresh world),level-n,145.9,6.85,0,78,0.03,0.13,0.09,0.01,0.03,0.01,0.00,0.72,80168
+perf/noviux-amd-rdna4 @ a16dd32d,Photon 1.4 (fresh world),level-e,145.1,6.89,0,70,0.04,0.13,0.08,0.01,0.02,0.01,0.00,0.75,83260
+perf/noviux-amd-rdna4 @ a16dd32d,Photon 1.4 (fresh world),level-s,145.4,6.88,0,63,0.03,0.15,0.11,0.01,0.03,0.01,0.00,0.71,96237
+perf/noviux-amd-rdna4 @ a16dd32d,Photon 1.4 (fresh world),level-w,145.5,6.87,0,57,0.03,0.13,0.08,0.01,0.03,0.01,0.00,0.74,82242
+perf/noviux-amd-rdna4 @ a16dd32d,Photon 1.4 (fresh world),down60,146.5,6.82,0,61,0.04,0.39,0.13,0.03,0.16,0.02,0.00,0.97,338748
+perf/noviux-amd-rdna4 @ a16dd32d,Photon 1.4 (fresh world),up45,145.3,6.88,0,52,0.03,0.01,0.06,0.01,0.02,0.00,0.00,0.75,4

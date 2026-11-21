@@ -1,0 +1,21 @@
+#version 460 core
+//Track B AMD mesh backend, pass 2 (one invocation): turns the work item count into the mesh task dispatch (x, y, 1).
+// Mesh workgroup counts are only guaranteed up to 65535 per dimension, so large counts are laid out as rows of 32768.
+layout(local_size_x = 1) in;
+
+layout(binding = 0, std430) restrict buffer MeshWork {
+    uint workCount;
+    uint dispatchX;
+    uint dispatchY;
+    uint dispatchZ;
+};
+
+layout(location = 2) uniform uint maxWork;
+
+void main() {
+    uint n = min(workCount, maxWork);
+    workCount = n;
+    dispatchX = min(n, 32768u);
+    dispatchY = n == 0u ? 0u : (n + 32767u)/32768u;
+    dispatchZ = 1u;
+}

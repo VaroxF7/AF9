@@ -32,7 +32,7 @@ float linearDepth(float d, float n, float f) {
 
 #if DISTANT_HORIZONS
 uniform sampler2D u_dh_depth_texture;
-in float pass_dh_depth;
+noperspective in float pass_dh_depth;
 #endif
 
 void main() {

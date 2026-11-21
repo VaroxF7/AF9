@@ -1,6 +1,10 @@
 #version 460 core
+#ifdef SUBGROUP_AGGREGATE
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#endif
 
-//TODO: increase local size
+//LOCAL_SIZE_BITS = 6: 64 wide workgroups fill a whole AMD (Windows OpenGL) Wave64 and two NVIDIA warps
 #define LOCAL_SIZE_MSK ((1<<LOCAL_SIZE_BITS)-1)
 #define LOCAL_SIZE (1<<LOCAL_SIZE_BITS)
 layout(local_size_x=LOCAL_SIZE) in;//, local_size_y=1
@@ -60,17 +64,23 @@ void addRequest(inout UnpackedNode node) {
     }
 }
 
+//Children and the render entry are only recorded during the traversal, the queue writes happen once at the end of main() where every
+// invocation of the workgroup takes part (the subgroup aggregated atomics need uniform control flow)
+uint pendingChildCount = 0;
+uint pendingChildPtr = 0;
+bool pendingRender = false;
+uint pendingMesh = 0;
+#if defined(IS_DEBUG) || defined(HAS_STATISTICS)
+UnpackedNode pendingRenderNode;
+#endif
+
 void enqueueChildren(in UnpackedNode node) {
     if (childListIsEmpty(node)) {//Occures in a very rare case/instance so just handle it gracefully
         return;
     }
 
-    uint children = getChildCount(node);
-    pushNodesInit(children);
-    uint ptr = getChildPtr(node);
-    for (int i = 0; i < children; i++) {
-        pushNode(ptr+i);
-    }
+    pendingChildCount = getChildCount(node);
+    pendingChildPtr = getChildPtr(node);
 }
 
 void enqueueSelfForRender(in UnpackedNode node) {
@@ -78,19 +88,47 @@ void enqueueSelfForRender(in UnpackedNode node) {
     if (renderQueueIndex < renderQueueMaxSize) {
         lastRenderFrame[getId(node)] = frameId;
         if (!isEmptyMesh(node)) {
-            uint renderIndex = atomicAdd(renderQueueIndex, 1);
-            if (renderIndex < renderQueueMaxSize) {
-                renderQueue[renderIndex] = getMesh(node);
-
-                #ifdef IS_DEBUG
-                debugRenderNodeQueue[atomicAdd(debugRenderNodeQueueIndex, 1)] = node.nodeId;
-                #endif
-
-                #ifdef HAS_STATISTICS
-                atomicAdd(renderCounts[node.lodLevel], 1);
-                #endif
-            }
+            pendingRender = true;
+            pendingMesh = getMesh(node);
+            #if defined(IS_DEBUG) || defined(HAS_STATISTICS)
+            pendingRenderNode = node;
+            #endif
         }
+    }
+}
+
+void flushQueues() {
+    pushNodesInit(pendingChildCount);
+    for (uint i = 0; i < pendingChildCount; i++) {
+        pushNode(pendingChildPtr+i);
+    }
+
+    #ifdef SUBGROUP_AGGREGATE
+    uint want = pendingRender?1u:0u;
+    uint total = subgroupAdd(want);
+    uint prefix = subgroupExclusiveAdd(want);
+    uint base = 0;
+    if (subgroupElect() && total != 0) {
+        base = atomicAdd(renderQueueIndex, total);
+    }
+    base = subgroupMax(base);
+    uint renderIndex = base + prefix;
+    #else
+    uint renderIndex = 0;
+    if (pendingRender) {
+        renderIndex = atomicAdd(renderQueueIndex, 1);
+    }
+    #endif
+    if (pendingRender && renderIndex < renderQueueMaxSize) {
+        renderQueue[renderIndex] = pendingMesh;
+
+        #ifdef IS_DEBUG
+        debugRenderNodeQueue[atomicAdd(debugRenderNodeQueueIndex, 1)] = pendingRenderNode.nodeId;
+        #endif
+
+        #ifdef HAS_STATISTICS
+        atomicAdd(renderCounts[pendingRenderNode.lodLevel], 1);
+        #endif
     }
 }
 
@@ -149,11 +187,6 @@ void main() {
         unpackNode(node, nodeId);
 
         traverse(node);
-
-        /*
-        printf("GID:%d, NODE %d, %d, AA, %d, %d, %d, %d", gl_GlobalInvocationID.x, node, queueIdx, nodeQueueMetadata[queueIdx].x, nodeQueueMetadata[queueIdx].y, nodeQueueMetadata[queueIdx].z, nodeQueueMetadata[queueIdx].w);
-        pushNodesInit(1);
-        pushNode(node);
-        */
     }
+    flushQueues();
 }

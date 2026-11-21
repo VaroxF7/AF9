@@ -1,0 +1,64 @@
+#version 460 core
+//Track B AMD mesh backend (-Dnoviux.backend=meshamd), pass 1: one invocation per opaque / temporal draw command cmdgen wrote.
+// Every command (one face bucket of one section) becomes ceil(quads/QUADS_PER_ITEM) work items of up to QUADS_PER_ITEM consecutive quads, one mesh
+// workgroup each: uvec4(first quad, quad count, draw id, flags). Flag bit 0: double-sided bucket (never backface culled).
+layout(local_size_x = 64) in;
+
+#ifndef QUADS_PER_ITEM
+#define QUADS_PER_ITEM 64
+#endif
+
+#define DRAW_COUNT_BUFFER_BINDING 2
+#define SECTION_METADATA_BUFFER_BINDING 3
+#define INDIRECT_SECTION_LOOKUP_BINDING 5
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+
+layout(binding = 1, std430) readonly restrict buffer SourceCommands {
+    DrawCommand srcCmd[];
+};
+
+layout(binding = 0, std430) restrict buffer MeshWork {
+    uint workCount;
+    uint dispatchX;
+    uint dispatchY;
+    uint dispatchZ;
+    uvec4 work[];
+};
+
+layout(location = 0) uniform uint firstCommand;//0 (opaque) or TEMPORAL_OFFSET
+layout(location = 1) uniform uint temporal;//which count cmdgen's counter block holds: 0 opaqueDrawCount, 1 temporalOpaqueDrawCount
+layout(location = 2) uniform uint maxWork;
+
+void main() {
+    uint count = temporal != 0u ? temporalOpaqueDrawCount : opaqueDrawCount;
+    if (gl_GlobalInvocationID.x >= count) {
+        return;
+    }
+    DrawCommand cmd = srcCmd[firstCommand + gl_GlobalInvocationID.x];
+    uint quads = cmd.count/6u;
+    if (quads == 0u) {
+        return;
+    }
+    uint first = uint(cmd.baseVertex)>>2;
+    uint drawId = cmd.baseInstance;
+
+    //Bucket order inside a section is translucent, double-sided, then the 6 faces (cmdgen.comp); the double-sided bucket is the one that
+    // starts right after the translucent quads (when it has any quads)
+    SectionMeta meta = sectionData[indirectLookup[drawId]];
+    uint dsCount = (meta.b.x>>16)&0xFFFFu;
+    uint dsStart = extractQuadStart(meta) + (meta.b.x&0xFFFFu);
+    uint flags = (dsCount != 0u && first == dsStart) ? 1u : 0u;
+
+    uint items = (quads + uint(QUADS_PER_ITEM) - 1u)/uint(QUADS_PER_ITEM);
+    uint base = atomicAdd(workCount, items);
+    for (uint i = 0u; i < items; i++) {
+        uint dst = base + i;
+        if (dst >= maxWork) {
+            break;//capacity sized for the worst case (see MeshAmdBackend); never reached in practice
+        }
+        uint off = i*uint(QUADS_PER_ITEM);
+        work[dst] = uvec4(first + off, min(uint(QUADS_PER_ITEM), quads - off), drawId, flags);
+    }
+}

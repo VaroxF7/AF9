@@ -25,7 +25,8 @@ uniform mat4 u_mv_matrix;
 uniform mat4 u_mc_p_matrix;
 uniform mat4 u_dh_p_matrix;
 uniform vec4 u_lod; // x: LOD depth available, y: zero to one depth, z: reverse z
-out float pass_dh_depth;
+//window space depth (z/w) is linear in screen space: interpolate it without perspective correction
+noperspective out float pass_dh_depth;
 #else
 uniform mat4 u_mvp_matrix;
 #endif

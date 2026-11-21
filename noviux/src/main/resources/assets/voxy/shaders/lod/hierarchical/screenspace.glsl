@@ -42,6 +42,7 @@ vec3 maxBB = vec3(0.0f);
 bool insideFrustum = false;
 
 float screenSize = 0.0f;
+bool crossesCameraPlane = false;
 
 UnpackedNode node22;
 //Sets up screenspace with the given node id, returns true on success false on failure/should not continue
@@ -78,16 +79,34 @@ void setupScreenspace(in UnpackedNode node) {
     vec4 P011 = Axis[1] + P001;
     vec4 P111 = Axis[1] + P101;
 
+    //A corner on or behind the camera plane (w <= 0) flips sign in the perspective divide, so the projected bounds and the screen size
+    // would be garbage (a node around the camera could be Hi-Z culled or never descended into). Such a node covers the camera: treat it
+    // as filling the whole screen, never Hi-Z cull it and always descend.
+    if (min(min(min(P000.w, P100.w), min(P001.w, P101.w)), min(min(P010.w, P110.w), min(P011.w, P111.w))) <= 0.0f) {
+        minBB = vec3(0.0f);
+        maxBB = vec3(1.0f);
+        screenSize = 1.0e30f;
+        crossesCameraPlane = true;
+        return;
+    }
+    crossesCameraPlane = false;
 
     //Perspective divide + convert to screenspace (i.e. range 0->1 if within viewport)
-    vec3 p000 = (P000.xyz/P000.w) * 0.5f + 0.5f;
-    vec3 p100 = (P100.xyz/P100.w) * 0.5f + 0.5f;
-    vec3 p001 = (P001.xyz/P001.w) * 0.5f + 0.5f;
-    vec3 p101 = (P101.xyz/P101.w) * 0.5f + 0.5f;
-    vec3 p010 = (P010.xyz/P010.w) * 0.5f + 0.5f;
-    vec3 p110 = (P110.xyz/P110.w) * 0.5f + 0.5f;
-    vec3 p011 = (P011.xyz/P011.w) * 0.5f + 0.5f;
-    vec3 p111 = (P111.xyz/P111.w) * 0.5f + 0.5f;
+#ifdef USE_REVERSE_Z
+    //Track B Reverse-Z: GL_ZERO_TO_ONE clip control, the NDC depth already is the window depth (near 1, far 0)
+    #define TO_SCREEN(P) vec3((P.xy/P.w) * 0.5f + 0.5f, P.z/P.w)
+#else
+    #define TO_SCREEN(P) ((P.xyz/P.w) * 0.5f + 0.5f)
+#endif
+    vec3 p000 = TO_SCREEN(P000);
+    vec3 p100 = TO_SCREEN(P100);
+    vec3 p001 = TO_SCREEN(P001);
+    vec3 p101 = TO_SCREEN(P101);
+    vec3 p010 = TO_SCREEN(P010);
+    vec3 p110 = TO_SCREEN(P110);
+    vec3 p011 = TO_SCREEN(P011);
+    vec3 p111 = TO_SCREEN(P111);
+    #undef TO_SCREEN
 
 
     {//Compute exact screenspace size
@@ -128,6 +147,9 @@ bool outsideFrustum() {
 }
 
 bool isCulledByHiz() {
+    if (crossesCameraPlane) {
+        return false;
+    }
     ivec2 ssize = ivec2(packedHizSize>>16,packedHizSize&0xFFFF);
     vec2 size = (maxBB.xy-minBB.xy)*ssize;
     float miplevel = log2(max(max(size.x, size.y),1));
@@ -141,6 +163,16 @@ bool isCulledByHiz() {
     ivec2 mxbb = min(ivec2(maxBB.xy*ssize),ssize-1);
     ivec2 mnbb = ivec2(minBB.xy*ssize);
 
+#ifdef USE_REVERSE_Z
+    //Track B Reverse-Z: the Hi-Z holds the min (farthest) depth, the node's nearest depth is maxBB.z
+    float pointSample = 2.0f;
+    for (int x = mnbb.x; x<=mxbb.x; x++) {
+        for (int y = mnbb.y; y<=mxbb.y; y++) {
+            pointSample = min(texelFetch(hizDepthSampler, ivec2(x, y), ml).r, pointSample);
+        }
+    }
+    return pointSample>=maxBB.z;
+#else
     float pointSample = -1.0f;
     //float pointSample2 = 0.0f;
     for (int x = mnbb.x; x<=mxbb.x; x++) {
@@ -154,6 +186,7 @@ bool isCulledByHiz() {
     //pointSample = mix(pointSample, pointSample2, pointSample<=0.000001f);
 
     return pointSample<=minBB.z;
+#endif
 }
 
 

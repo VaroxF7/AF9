@@ -2,7 +2,7 @@ package me.cortex.voxy.client.core.rendering;
 
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.rendering.util.DepthFramebuffer;
-import me.cortex.voxy.client.core.rendering.util.HiZBuffer;
+import me.cortex.voxy.client.core.rendering.util.ComputeHiZBuffer;
 import me.cortex.voxy.client.compat.FogParameters;
 import net.minecraft.util.Mth;
 import org.joml.*;
@@ -10,8 +10,7 @@ import org.joml.*;
 import java.lang.reflect.Field;
 
 public abstract class Viewport <A extends Viewport<A>> {
-    //public final HiZBuffer2 hiZBuffer = new HiZBuffer2();
-    public final HiZBuffer hiZBuffer = new HiZBuffer();
+    public final ComputeHiZBuffer hiZBuffer = new ComputeHiZBuffer();
     public final DepthFramebuffer depthBoundingBuffer = new DepthFramebuffer();
 
     private static final Field planesField;
@@ -36,6 +35,8 @@ public abstract class Viewport <A extends Viewport<A>> {
     public double cameraY;
     public double cameraZ;
     public FogParameters fogParameters;
+    /** Track B Reverse-Z: this frame's LOD stages use GL_ZERO_TO_ONE with near = 1, far = 0 (set by VoxyRenderSystem from the pipeline) */
+    public boolean reverseZ;
 
     public final Matrix4f MVP = new Matrix4f();
     public final Vector3i section = new Vector3i();
@@ -88,6 +89,11 @@ public abstract class Viewport <A extends Viewport<A>> {
         return (A) this;
     }
 
+    public A setReverseZ(boolean reverseZ) {
+        this.reverseZ = reverseZ;
+        return (A) this;
+    }
+
     public A setFogParameters(FogParameters fogParameters) {
         this.fogParameters = fogParameters;
         return (A) this;
@@ -99,6 +105,13 @@ public abstract class Viewport <A extends Viewport<A>> {
 
         //Update the frustum
         this.frustum.set(this.MVP, false);
+        if (this.reverseZ) {
+            //Track B Reverse-Z: JOML extracts the near/far planes for [-w, w] clip z, the projection is zero to one reversed
+            ReverseZ.fixFrustumPlanes(this.MVP, this.frustumPlanes);
+        }
+        this.hiZBuffer.setReverseZ(this.reverseZ);
+        //Track B Reverse-Z: 32-bit float vanilla bound depth (the format change reallocates it in resize below)
+        this.depthBoundingBuffer.setDepthType(this.reverseZ ? org.lwjgl.opengl.GL30C.GL_DEPTH_COMPONENT32F : org.lwjgl.opengl.GL14C.GL_DEPTH_COMPONENT24);
 
         //Translation vectors
         int sx = Mth.floor(this.cameraX)>>5;
@@ -112,7 +125,7 @@ public abstract class Viewport <A extends Viewport<A>> {
                 (float) (this.cameraZ-(sz<<5)));
 
         if (this.depthBoundingBuffer.resize(this.width, this.height)) {
-            this.depthBoundingBuffer.clear(0.0f);
+            this.depthBoundingBuffer.clear(ReverseZ.near(this.reverseZ));
         }
 
         return (A) this;

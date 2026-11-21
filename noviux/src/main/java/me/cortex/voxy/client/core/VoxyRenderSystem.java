@@ -87,7 +87,18 @@ public class VoxyRenderSystem {
         return this.pipeline instanceof IrisVoxyRenderPipeline;
     }
 
+    // ---- Track B Reverse-Z hook (begin) ----------------------------------------------------------------------------------
+    // Minimal edit in a Track A file: the decision lives in the pipeline (NormalRenderPipeline, -Dnoviux.reverseZ=true, off by default;
+    // the Iris pipeline is always standard Z). Used here for the projection, the viewport flag and the glClipControl bracket.
+    public boolean isReverseZ() {
+        return this.pipeline.isReverseZ();
+    }
+    // ---- Track B Reverse-Z hook (end) ------------------------------------------------------------------------------------
+
     private static AbstractSectionRenderer<?,?> createSectionRenderer(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
+        //Track B (marked minimal edit): opt-in backends, -Dnoviux.backend=supermdic|visbuf; null = default. Moves into BackendSelector later.
+        var trackB = me.cortex.voxy.client.core.rendering.section.backend.TrackBBackends.create(pipeline, modelStore, geometryData);
+        if (trackB != null) return trackB;
         return new MDICSectionRenderer(pipeline, modelStore, (BasicSectionGeometryData) geometryData);//We only have MDIC backend... for now
     }
 
@@ -207,7 +218,7 @@ public class VoxyRenderSystem {
         //Voxy 0.2.6: fixed near 16 / far 16*3000 LOD projection
         float far = 16 * 3000;
         float near = 16;
-        var voxyProjection = computeProjectionMat(vanillaProjection, near, far);
+        var voxyProjection = computeProjectionMat(vanillaProjection, near, far, this.isReverseZ());//Track B Reverse-Z
 
         /*
         int[] dims = new int[4];
@@ -236,6 +247,7 @@ public class VoxyRenderSystem {
                 .setCamera(cameraX, cameraY, cameraZ)
                 .setScreenSize(width, height)
                 .setFogParameters(fogParameters)
+                .setReverseZ(this.isReverseZ())//Track B Reverse-Z (frustum planes, Hi-Z reduction, bound depth)
                 .update();
 
         if (VoxyClient.getOcclusionDebugState()==0) {
@@ -281,19 +293,29 @@ public class VoxyRenderSystem {
             throw new IllegalStateException("Cannot use the default framebuffer as cannot source from it");
         }
 
+        //Track B Reverse-Z: the LOD-internal stages (bound mask .. translucent) run zero to one; the pipeline restores
+        // GL_NEGATIVE_ONE_TO_ONE + GL_LEQUAL itself before finish() (the final blit writes the game's standard Z)
+        boolean reverseZ = this.isReverseZ() && viewport.reverseZ;
+        if (reverseZ) {
+            org.lwjgl.opengl.GL45C.glClipControl(org.lwjgl.opengl.GL45C.GL_LOWER_LEFT, org.lwjgl.opengl.GL45C.GL_ZERO_TO_ONE);
+        }
+
         this.pipeline.preSetup(viewport);
 
         TimingStatistics.E.start();
         if (this.visbleSectionStream != null && (!VoxyClient.disableSodiumChunkRender()) && !IrisUtil.irisShadowActive()) {
             this.boundOutlineRenderer.render(viewport, this.visbleSectionStream);
         } else {
-            viewport.depthBoundingBuffer.clear(0);
+            viewport.depthBoundingBuffer.clear(me.cortex.voxy.client.core.rendering.ReverseZ.near(viewport.reverseZ));//NEAR = nothing discarded (Track B Reverse-Z: 1)
         }
         TimingStatistics.E.stop();
 
         //The entire rendering pipeline (excluding the chunkbound thing)
         GPUTiming.INSTANCE.marker();
         this.pipeline.runPipeline(viewport, boundFB, dims[2], dims[3]);
+        if (reverseZ) {
+            AbstractRenderPipeline.restoreStandardDepth();//Track B Reverse-Z: already done before finish(), kept as a safety net
+        }
         GPUTiming.INSTANCE.marker();
 
         TimingStatistics.main.stop();
@@ -450,7 +472,7 @@ public class VoxyRenderSystem {
         ).mulLocal(makeProjectionMatrix(nearVoxy, 16*3000));
     }*/
 
-    private static Matrix4f computeProjectionMat(Matrix4fc base, float nearPlane, float farPlane) {
+    private static Matrix4f computeProjectionMat(Matrix4fc base, float nearPlane, float farPlane, boolean reverseZ) {
         //Voxy 0.2.6: undo the game's projection and apply the LOD near/far (standard Z). The game's perspective is rebuilt here instead of calling GameRenderer.getProjectionMatrix
         // (that goes through other mods' hooks and must not be called from inside the LOD draw)
         var gr = Minecraft.getInstance().gameRenderer;
@@ -460,6 +482,10 @@ public class VoxyRenderSystem {
         var extraProjection = rawMCProj.invert(new Matrix4f()).mul(base);
         float far = farPlane;
         float near = nearPlane;
+        if (reverseZ) {
+            //Track B Reverse-Z: [near, far] -> depth [1, 0] with GL_ZERO_TO_ONE (ReverseZ.setReverseDepthRow)
+            return extraProjection.mulLocal(me.cortex.voxy.client.core.rendering.ReverseZ.setReverseDepthRow(new Matrix4f(rawMCProj), near, far));
+        }
         return extraProjection.mulLocal(
                 new Matrix4f(rawMCProj)
                 .m22((far+near) / (near - far))

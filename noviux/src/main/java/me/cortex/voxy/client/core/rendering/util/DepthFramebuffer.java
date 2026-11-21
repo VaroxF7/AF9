@@ -10,7 +10,7 @@ import static org.lwjgl.opengl.GL14.GL_DEPTH_COMPONENT24;
 import static org.lwjgl.opengl.GL30C.*;
 
 public class DepthFramebuffer {
-    private final int depthType;
+    private int depthType;
     private GlTexture depthBuffer;
     public final GlFramebuffer framebuffer = new GlFramebuffer();
 
@@ -28,10 +28,24 @@ public class DepthFramebuffer {
                 this.depthBuffer.free();
             }
             this.depthBuffer = new GlTexture().store(this.depthType, 1, width, height);
-            this.framebuffer.bind(this.depthType == GL_DEPTH24_STENCIL8?GL_DEPTH_STENCIL_ATTACHMENT: GL_DEPTH_ATTACHMENT, this.depthBuffer).verify();
+            boolean hasStencil = this.depthType == GL_DEPTH24_STENCIL8 || this.depthType == GL_DEPTH32F_STENCIL8;//(Track B: 32F for Reverse-Z)
+            this.framebuffer.bind(hasStencil?GL_DEPTH_STENCIL_ATTACHMENT: GL_DEPTH_ATTACHMENT, this.depthBuffer).verify();
             return true;
         }
         return false;
+    }
+
+    /**
+     * Track B Reverse-Z: changes the depth format, the texture is reallocated by the next {@link #resize}. Only between formats with the same
+     * attachment point (with / without stencil), the framebuffer keeps its attachment slot.
+     */
+    public void setDepthType(int depthType) {
+        if (this.depthType == depthType) return;
+        this.depthType = depthType;
+        if (this.depthBuffer != null) {
+            this.depthBuffer.free();
+            this.depthBuffer = null;
+        }
     }
 
     public void clear() {

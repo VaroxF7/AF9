@@ -20,6 +20,11 @@ public final class GpuProfile {
      * -Dnoviux.gpuprofile=true/false overrides that either way (A/B runs of the autotest with the queries switched off).
      */
     public static final boolean ENABLED = System.getProperty("noviux.gpuprofile") != null ? Boolean.getBoolean("noviux.gpuprofile") : Autotest.ENABLED || Boolean.getBoolean("noviux.debugflags");
+    /**
+     * -Dnoviux.gpuprofile.primitives=false keeps the GL_TIMESTAMP stage timings but drops the GL_PRIMITIVES_GENERATED query, so an A/B run can measure what that
+     * query alone costs (on AMD it can switch off the primitive culling path) with the GPU stage times still recorded on both sides.
+     */
+    public static final boolean PRIMITIVES = ENABLED && !"false".equalsIgnoreCase(System.getProperty("noviux.gpuprofile.primitives", "true").trim());
 
     private static final int RING = 6, MAX_STAMPS = 20;
     private static final int GL_PRIMITIVES_GENERATED = 0x8C87;
@@ -50,8 +55,10 @@ public final class GpuProfile {
             Frame f = FRAMES[cur];
             f.n = 0;
             f.pending = false;
-            if (f.prim == 0) f.prim = GL15C.glGenQueries();
-            GL15C.glBeginQuery(GL_PRIMITIVES_GENERATED, f.prim);
+            if (PRIMITIVES) {
+                if (f.prim == 0) f.prim = GL15C.glGenQueries();
+                GL15C.glBeginQuery(GL_PRIMITIVES_GENERATED, f.prim);
+            }
             active = true;
             stamp("hook.start");
         } catch (Throwable t) {
@@ -71,7 +78,7 @@ public final class GpuProfile {
     public static void end() {
         if (!active) return;
         stamp("hook.end");
-        GL15C.glEndQuery(GL_PRIMITIVES_GENERATED);
+        if (PRIMITIVES) GL15C.glEndQuery(GL_PRIMITIVES_GENERATED);
         FRAMES[cur].pending = true;
         active = false;
     }
@@ -90,7 +97,7 @@ public final class GpuProfile {
                 prev = now;
             }
             NANOS.merge("hook.total", prev - first, Long::sum);
-            if (GL15C.glGetQueryObjecti(f.prim, GL15C.GL_QUERY_RESULT_AVAILABLE) != 0) triangles += GL33C.glGetQueryObjecti64(f.prim, GL15C.GL_QUERY_RESULT);
+            if (PRIMITIVES && f.prim != 0 && GL15C.glGetQueryObjecti(f.prim, GL15C.GL_QUERY_RESULT_AVAILABLE) != 0) triangles += GL33C.glGetQueryObjecti64(f.prim, GL15C.GL_QUERY_RESULT);
             samples++;
             f.pending = false;
         }
@@ -101,7 +108,7 @@ public final class GpuProfile {
         if (samples == 0) return "voxy gpu ms: no samples yet";
         var sb = new StringBuilder("voxy gpu ms (").append(samples).append(" sampled frames):");
         for (var e : NANOS.entrySet()) sb.append(' ').append(e.getKey()).append('=').append(String.format("%.2f", e.getValue() / (double) samples / 1.0e6));
-        sb.append(" | LOD triangles per frame=").append(triangles / samples);
+        sb.append(" | LOD triangles per frame=").append(PRIMITIVES ? String.valueOf(triangles / samples) : "off (noviux.gpuprofile.primitives=false)");
         NANOS.clear();
         samples = 0;
         triangles = 0;
