@@ -53,11 +53,11 @@ public class MeshAmdBackend extends MDICSectionRenderer {
     private static final int TEMPORAL_MAX_DRAWS = 100_000;
 
     /**
-     * Mesh workgroup layout. {@code wave64} (default): 64 lanes, 64 quads, each lane outputs its quad's 4 vertices / 2 triangles.
-     * {@code perlane} ({@code -Dnoviux.meshamd.layout=perlane}): 128 lanes, 32 quads, each lane exports exactly one vertex and at most one
+     * Mesh workgroup layout. {@code wave64} ({@code -Dnoviux.meshamd.layout=wave64}): 64 lanes, 64 quads, each lane outputs its quad's 4 vertices / 2 triangles.
+     * {@code perlane} (default, faster on the RX 9070 XT): 128 lanes, 32 quads, each lane exports exactly one vertex and at most one
      * triangle (AMD's mesh shader guidance), the quads decoded once into shared memory.
      */
-    private static final boolean PER_LANE = "perlane".equalsIgnoreCase(System.getProperty("noviux.meshamd.layout", "wave64").trim());
+    private static final boolean PER_LANE = "perlane".equalsIgnoreCase(System.getProperty("noviux.meshamd.layout", "perlane").trim());
 
     private final long drawMeshTasksIndirect;
     private final Shader worklistShader;
