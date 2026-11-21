@@ -1,0 +1,22 @@
+switch,view,fps,gl_errors,gpu_samples,renderOpaque_ms,innerPrimaryWork_ms,buildDrawCalls_ms,postOpaquePreTranslucent_ms,hook_total_ms,lod_triangles
+(none),level-n,147.0,0,70,3.34,0.26,0.08,0.02,4.03,1957382
+(none),level-e,96.5,0,31,9.93,0.45,0.15,0.03,10.84,5841248
+(none),down60,146.7,0,15,0.00,0.07,0.01,0.02,0.81,1422
+-Dnoviux.vanillaCull=true,level-n,144.7,0,48,3.41,0.32,0.08,0.03,4.11,2004960
+-Dnoviux.vanillaCull=true,level-e,77.5,0,12,11.42,0.96,0.10,0.03,12.77,6705286
+-Dnoviux.vanillaCull=true,down60,146.1,0,83,0.00,0.08,0.01,0.02,0.98,1422
+-Dnoviux.reverseZ=true,level-n,144.7,0,61,3.47,0.43,0.10,0.07,4.42,2018106
+-Dnoviux.reverseZ=true,level-e,75.9,0,7,11.92,0.74,0.17,0.05,13.22,7004670
+-Dnoviux.reverseZ=true,down60,146.4,0,75,0.01,0.11,0.01,0.09,0.94,1422
+-Dnoviux.backend=supermdic,level-n,140.1,0,34,3.73,0.10,0.14,0.03,4.20,2021160
+-Dnoviux.backend=supermdic,level-e,83.5,0,22,11.36,0.25,0.14,0.04,12.07,6493778
+-Dnoviux.backend=supermdic,down60,146.4,0,2,0.01,0.07,0.01,0.03,1.20,1422
+-Dnoviux.backend=supermdic -Dnoviux.supermdic.noFarSplit=true,level-n,146.1,0,12,3.54,0.20,0.12,0.03,4.15,2011362
+-Dnoviux.backend=supermdic -Dnoviux.supermdic.noFarSplit=true,level-e,76.0,0,60,12.15,0.39,0.15,0.03,12.99,7004490
+-Dnoviux.backend=supermdic -Dnoviux.supermdic.noFarSplit=true,down60,146.3,0,38,0.01,0.09,0.01,0.03,0.86,1422
+-Dnoviux.backend=visbuf,level-n,144.8,0,76,3.14,0.47,0.14,0.07,4.22,1804670
+-Dnoviux.backend=visbuf,level-e,77.5,0,29,11.95,0.57,0.13,0.07,12.99,7004466
+-Dnoviux.backend=visbuf,down60,146.6,0,5,0.02,0.11,0.01,0.06,0.91,1422
+-Dnoviux.backend=visbuf -Dnoviux.reverseZ=true (2nd run; 1st run crashed),level-n,146.0,0,18,3.46,0.24,0.09,0.05,4.08,2018158
+-Dnoviux.backend=visbuf -Dnoviux.reverseZ=true (2nd run; 1st run crashed),level-e,77.0,0,67,11.95,0.56,0.12,0.11,13.16,7004508
+-Dnoviux.backend=visbuf -Dnoviux.reverseZ=true (2nd run; 1st run crashed),down60,146.1,0,44,0.01,0.08,0.01,0.07,0.89,1422

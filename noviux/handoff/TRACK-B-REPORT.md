@@ -169,3 +169,31 @@ For each run, compare against the baseline: `glErrors` (must stay 0), the GPU st
 | `reverseZ` | Startup log `noviux: Reverse-Z on`. No z-fighting on far LOD, no LOD showing through near vanilla terrain, no change in which LOD is Hi-Z culled behind vanilla terrain (B1). SSAO, fog, world-edge fade and LOD-AA should look the same, and so should Noviux clouds and Better Clouds in front of LOD. With a shader pack on, the log must **not** say Reverse-Z is on. |
 | `backend=supermdic` | Log `noviux: SuperBatch MDIC backend on`; F3 shows `Noviux backend: SuperBatch MDIC`. Same image as default (no missing / flickering LOD, temporal pop-in unchanged). Main number: `renderOpaque` + `renderTemporal` GPU ms in the heavy east/south views (the ~1.5 ms per million triangles case), and `buildDrawCalls` (3 extra passes). If the log says the capacity was exceeded, rerun with `-Dnoviux.supermdic.maxQuads=8388608`. `noFarSplit` isolates the bound-fetch saving from the batching. |
 | `backend=visbuf` | Log `noviux: visibility buffer backend on`. **The image must match the default backend**: compare screenshots of the same view. Things to check: textures not blurred or over-sharp at grazing angles (mip selection from the analytical derivatives), no seams at merged-quad tile edges, cut-out leaves still cut out, tinted grass/leaves the same colour, SSAO the same. Numbers: `renderOpaque` + `renderTemporal` GPU ms (raster only now) plus the resolve (in `renderTemporal`), against default and against `supermdic`. |
+
+## 8. Hardware results for the cloud session's work (RX 9070 XT, 2026-11-21)
+
+Run by the local session on Janne's PC: section 7.2's tests, done.
+- **Build:** `gradlew build` with tests passes on Windows.
+- **Shaders:** all **38 shader variants** from `tools/checkall.sh` compile and link on the **AMD driver** (26.11.2), including the `SUBGROUP_AGGREGATE` ones that the cloud could only check with glslang.
+- **In game:** autotest on `noviux-bench-w20` (3.3 GB LOD), no shader pack, Dynamic FPS removed, `pauseOnLostFocus:false`. Views north, east and 60° down; 60 s warm-up, 4 s measuring per view.
+- **Raw data:** [`benchmarks-amd/rx9070xt-switches-2026-11-21.csv`](benchmarks-amd/rx9070xt-switches-2026-11-21.csv).
+
+LOD keeps streaming in between runs (east view 5.8 M → 7.0 M triangles), so the table compares `renderOpaque` per million triangles in the heavy east view.
+
+| Switch | GL errors | Image vs default | East view `renderOpaque` per M triangles | Verdict |
+|---|---|---|---|---|
+| (none) | 0 | — | 1.70 ms | baseline |
+| `vanillaCull=true` | 0 | same | 1.70 ms | Works, but no triangle drop in these views (camera above the vanilla area). Needs a ground-level test. |
+| `reverseZ=true` | 0 | **identical** (no z-fighting, clouds/fog/AA unchanged) | 1.70 ms | **Works.** Log shows `Reverse-Z on`. |
+| `backend=supermdic` | 0 | same | 1.75 ms | Works, but **no speed-up**: raster-bound, the batching doesn't move the ~1.7 ms/M triangle cost on this GPU. Hi-Z/traversal (`innerPrimaryWork`) was lower (0.25 vs 0.45 ms east), but that is within run-to-run noise. |
+| `supermdic` + `noFarSplit` | 0 | same | 1.73 ms | Same: skipping the bound fetch on far batches saves nothing measurable. |
+| `backend=visbuf` | 0 | **wrong**: see below | 1.71 ms | **Visual bugs**, no speed-up yet (post passes not fused). |
+| `visbuf` + `reverseZ` | 0 | (as `visbuf`) | 1.71 ms | **1st run: native crash** `0xC0000374` (heap corruption) ~5 s after joining, no Java exception, no `hs_err`. The 2nd run was clean. Not reproduced; treat it as an open risk (driver or a race in the VisBuffer + Reverse-Z path). |
+
+**VisBuffer bugs** ([screenshot, default on top, VisBuffer below](benchmarks-amd/visbuf-vs-default-2026-11-21.png)):
+1. **Black pixels on cut-out quads:** lily pads, flowers and grass along the river. The raster keeps a cut-out fragment (its exact-uv alpha test passes), but the resolve's reconstructed uv/mip lands on a transparent texel and writes black. Fix: do the cut-out alpha test in the resolve with the same `textureLod(.., 0)` uv as `quads.frag`, and, where the resolve's texel is transparent, fall back to the next sample rather than writing black. Or keep cut-out quads out of the visibility pass (raster them with the normal shader).
+2. **Tint mismatch:** grass and leaves come out browner/yellower than the default renderer, so the biome tint / `tintingState` / lighting path in `resolve.comp` differs from `quads.frag` (`computeColour`). Compare the two line by line, especially the partial-tint test (`tintingFunction == 1`) and the face shading.
+
+**Conclusion for the roadmap:** on the RX 9070 XT the LOD cost is the triangle raster itself (~1.7 ms per million triangles), unchanged by every switch. Draw batching (SuperBatch) and deferred shading (VisBuffer, still unfused) don't touch it. What can: **fewer triangles** (Hi-Z culling as in B1, meshlet/cluster culling, coarser far LODs) and **cheaper per-triangle work** (the Early-Z split needs Track A's no-cut-out flag; single-triangle quads). Worth an RGP trace next to see whether the limit is primitive setup or vertex work.
+
+**Defaults:** all switches stay **off**. Reverse-Z is the only one ready to be turned on by default after a shader-pack check (it is no-shader-only anyway). VisBuffer must not be turned on until both bugs are fixed.
