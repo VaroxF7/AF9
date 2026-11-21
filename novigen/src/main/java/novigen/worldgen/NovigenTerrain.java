@@ -383,6 +383,16 @@ public final class NovigenTerrain {
             coastEff = effectiveCoast(noise, continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
         }
         float mountains = mountainMask(noise, wx, wz) * coastFade(coastEff);
+        // Hill country (Minecraft 1.18+ style rolling land with ridge and valley lines): between the plains and the big ranges, away from the
+        // coast, damped by the biome layer's flatness and wetlands, and left to the ranges where they rise. Added after the terracing and the
+        // wetland pull so it is smooth, and before the ranges, valleys and rivers, which cut and carve through it.
+        if (NovigenConfig.tectonicTerrain) {
+            float hill = NovigenTectonics.hillRelief(noise, wx, wz);
+            if (hill > 0.0f) {
+                float damp = (1.0f - flat) * (1.0f - lowland) * smooth(40.0f, 420.0f, coastEff) * (1.0f - 0.85f * smooth(0.10f, 0.45f, mountains));
+                landHeight += hill * damp;
+            }
+        }
         if (mountains > 0.0f) {
             landHeight += limitedMountainElevation(noise, continents, wx, wz, mountains, flat, temp, rain);
         }
@@ -396,7 +406,7 @@ public final class NovigenTerrain {
             float fl = (float) Math.floor(q);
             float shelf = (fl + smooth(0.55f, 0.95f, q - fl)) * stepH;
             float mid = smooth(14.0f, 30.0f, rel) * (1.0f - smooth(50.0f, 85.0f, rel));
-            landHeight = lerp(landHeight, seaLevel + shelf, 0.28f * mid * smooth(0.05f, 0.45f, mountains));
+            landHeight = lerp(landHeight, seaLevel + shelf, (NovigenConfig.tectonicTerrain ? 0.08f : 0.28f) * mid * smooth(0.05f, 0.45f, mountains));
         }
 
         // Canyon regions replace the rolling land, blended at their edges
