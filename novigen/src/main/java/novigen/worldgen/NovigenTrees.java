@@ -33,7 +33,8 @@ public final class NovigenTrees {
         DARK_OAK,
         TALL_BIRCH,
         ACACIA,
-        JUNGLE_GIANT
+        JUNGLE_GIANT,
+        MANGROVE
     }
 
     private static float clamp01(float x) {
@@ -90,7 +91,21 @@ public final class NovigenTrees {
             int tx = dyn ? minX + 5 + rand.nextInt(6) : minX + 3 + rand.nextInt(10);
             int tz = dyn ? minZ + 5 + rand.nextInt(6) : minZ + 3 + rand.nextInt(10);
             int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx, tz);
-            if (ty <= seaLevel + 1 || ty >= level.getMaxBuildHeight() - 28) {
+            boolean wading = false;
+            if (ty <= seaLevel + 1) {
+                // Mangrove swamps are flooded: their trees stand on the mud in up to three blocks of water (Dynamic Trees' mangrove does too)
+                boolean mangroveSite = biomeSource.getBiomeAtBlock(tx, tz).unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
+                if (!mangroveSite) {
+                    continue;
+                }
+                int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, tx, tz);
+                if (ty - floor > 3 || floor < seaLevel - 4) {
+                    continue;
+                }
+                ty = floor;
+                wading = true;
+            }
+            if (ty >= level.getMaxBuildHeight() - 28) {
                 continue;
             }
 
@@ -138,7 +153,7 @@ public final class NovigenTrees {
 
             if (NovigenDynamicTrees.isAvailable()) {
                 // Dynamic Trees bend toward free space: only plant on level, open ground so trunks grow upright
-                if (!isUprightSite(level, tx, ty, tz, pos) || hasBranchConflict(level, chunkPos, tx, ty, tz, pos)) {
+                if (!isUprightSite(level, tx, ty, tz, pos, wading) || hasBranchConflict(level, chunkPos, tx, ty, tz, pos)) {
                     continue;
                 }
                 NovigenDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, ty, tz, ground, kind, rand);
@@ -197,6 +212,9 @@ public final class NovigenTrees {
                 || id.contains("desert") || id.contains("glacier") || id.contains("wasteland")) {
             return 0.0f;
         }
+        if (id.contains("mangrove")) {
+            return 0.5f;
+        }
         if (biome.is(Biomes.DARK_FOREST) || biome.is(Biomes.OLD_GROWTH_PINE_TAIGA)
                 || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA) || biome.is(BiomeTags.IS_JUNGLE)
                 || id.contains("redwood") || id.contains("rainforest") || id.contains("mystic_grove")) {
@@ -248,6 +266,9 @@ public final class NovigenTrees {
             }
             return r < 0.65f ? TreeKind.ACACIA : TreeKind.GRAND_OAK;
         }
+        if (id.contains("mangrove")) {
+            return TreeKind.MANGROVE;
+        }
         if (y > 118 || slope >= 2) {
             return rand.nextFloat() < 0.55f ? TreeKind.ALPINE_PINE : TreeKind.TALL_SPRUCE;
         }
@@ -294,11 +315,11 @@ public final class NovigenTrees {
      * Dynamic Trees growth leans away from solid neighbours and uphill terrain. A site is upright-safe when the
      * ground within two blocks is almost flat and the column above the trunk (3x3, 14 blocks) is free of solids.
      */
-    private static boolean isUprightSite(WorldGenLevel level, int tx, int ty, int tz, BlockPos.MutableBlockPos pos) {
+    private static boolean isUprightSite(WorldGenLevel level, int tx, int ty, int tz, BlockPos.MutableBlockPos pos, boolean wading) {
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 if (dx == 0 && dz == 0) continue;
-                int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx + dx, tz + dz);
+                int h = level.getHeight(wading ? Heightmap.Types.OCEAN_FLOOR_WG : Heightmap.Types.WORLD_SURFACE_WG, tx + dx, tz + dz);
                 if (Math.abs(h - ty) > 1) {
                     return false;
                 }
@@ -495,6 +516,8 @@ public final class NovigenTrees {
             case ACACIA -> placeAcacia(level, center, x, y, z, rand, pos);
             case JUNGLE_GIANT -> placeBroadleaf(level, center, x, y, z, Blocks.JUNGLE_LOG.defaultBlockState(),
                     persistent(Blocks.JUNGLE_LEAVES.defaultBlockState()), 16 + rand.nextInt(9), 6, rand, pos);
+            case MANGROVE -> placeBroadleaf(level, center, x, y, z, Blocks.MANGROVE_LOG.defaultBlockState(),
+                    persistent(Blocks.MANGROVE_LEAVES.defaultBlockState()), 8 + rand.nextInt(5), 4, rand, pos);
         }
     }
 

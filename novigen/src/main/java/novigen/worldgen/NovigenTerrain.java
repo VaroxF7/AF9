@@ -358,7 +358,7 @@ public final class NovigenTerrain {
 
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, double temp, double rain) {
-        return computeHeight(noise, continents, wx, wz, seaLevel, flat, 0.0f, temp, rain);
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, 0.0f, 0.0f, temp, rain);
     }
 
     /**
@@ -367,6 +367,15 @@ public final class NovigenTerrain {
      */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, double temp, double rain) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, lowland, 0.0f, temp, rain);
+    }
+
+    /**
+     * @param flooded 0..1 requested by the biome layer for mangrove swamps: the ground lies under shallow water (one to three blocks) with mud banks and
+     *                islets just above it, so the trees stand in the water and the biome is not a dry forest
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, double temp, double rain) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -404,6 +413,18 @@ public final class NovigenTerrain {
             // nearly level: a wide plateau with at most a rare half-block drift, so wetlands do not turn into grass terraces with dirt risers
             float table = seaLevel + 1.5f + noise.noise2(wx / 90.0f - 3.0f, wz / 90.0f + 12.0f) * 0.45f;
             landHeight = lerp(landHeight, Math.min(landHeight, table), lowland * 0.9f);
+        }
+
+        // Mangrove swamp: a mosaic of shallow pools (water one to three blocks deep) and mud banks a block or so above the water, with the
+        // channels between them winding. The shore blend and the river code below leave it flooded.
+        float floodedFloor = 0.0f;
+        if (flooded > 0.0f) {
+            float bankMask = smooth(0.46f, 0.62f, noise.noise2(wx / 30.0f + 311.0f, wz / 30.0f - 129.0f) * 0.5f + 0.5f
+                    + noise.noise2(wx / 11.0f - 7.0f, wz / 11.0f + 23.0f) * 0.07f);
+            float bed = seaLevel - 2.2f + noise.noise2(wx / 70.0f + 5.0f, wz / 70.0f - 31.0f) * 0.9f + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.3f;
+            float bankTop = seaLevel + 0.5f + (noise.noise2(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 1.1f;
+            floodedFloor = lerp(bed, bankTop, bankMask);
+            landHeight = lerp(landHeight, floodedFloor, flooded);
         }
 
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
@@ -507,7 +528,8 @@ public final class NovigenTerrain {
                     shoreHeight = seaLevel + 0.6f + noise.noise2(wx / 12.0f, wz / 12.0f) * 0.9f
                             + noise.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
                 }
-                landHeight = shoreHeight * (1.0f - t) + Math.max(landHeight, shoreHeight) * t;
+                float inland = lerp(Math.max(landHeight, shoreHeight), landHeight, flooded);
+                landHeight = shoreHeight * (1.0f - t) + inland * t;
             }
 
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
