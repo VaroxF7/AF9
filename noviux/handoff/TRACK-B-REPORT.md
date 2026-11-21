@@ -187,7 +187,7 @@ LOD keeps streaming in between runs (east view 5.8 M → 7.0 M triangles), so th
 | `reverseZ=true` | 0 | **identical** (no z-fighting, clouds/fog/AA unchanged) | 1.70 ms | **Works.** Log shows `Reverse-Z on`. |
 | `backend=supermdic` | 0 | same | 1.75 ms | Works, but **no speed-up**: raster-bound, the batching doesn't move the ~1.7 ms/M triangle cost on this GPU. Hi-Z/traversal (`innerPrimaryWork`) was lower (0.25 vs 0.45 ms east), but that is within run-to-run noise. |
 | `supermdic` + `noFarSplit` | 0 | same | 1.73 ms | Same: skipping the bound fetch on far batches saves nothing measurable. |
-| `backend=visbuf` | 0 | **wrong**: see below | 1.71 ms | **Visual bugs**, no speed-up yet (post passes not fused). |
+| `backend=visbuf` | 0 | **wrong** (fixed, see 8.1) | 1.71 ms | **Visual bugs**, no speed-up yet (post passes not fused). |
 | `visbuf` + `reverseZ` | 0 | (as `visbuf`) | 1.71 ms | **1st run: native crash** `0xC0000374` (heap corruption) ~5 s after joining, no Java exception, no `hs_err`. The 2nd run was clean. Not reproduced; treat it as an open risk (driver or a race in the VisBuffer + Reverse-Z path). |
 
 **VisBuffer bugs** ([screenshot, default on top, VisBuffer below](benchmarks-amd/visbuf-vs-default-2026-11-21.png)):
@@ -197,3 +197,21 @@ LOD keeps streaming in between runs (east view 5.8 M → 7.0 M triangles), so th
 **Conclusion for the roadmap:** on the RX 9070 XT the LOD cost is the triangle raster itself (~1.7 ms per million triangles), unchanged by every switch. Draw batching (SuperBatch) and deferred shading (VisBuffer, still unfused) don't touch it. What can: **fewer triangles** (Hi-Z culling as in B1, meshlet/cluster culling, coarser far LODs) and **cheaper per-triangle work** (the Early-Z split needs Track A's no-cut-out flag; single-triangle quads). Worth an RGP trace next to see whether the limit is primitive setup or vertex work.
 
 **Defaults:** all switches stay **off**. Reverse-Z is the only one ready to be turned on by default after a shader-pack check (it is no-shader-only anyway). VisBuffer must not be turned on until both bugs are fixed.
+
+### 8.1 VisBuffer bugs fixed (2026-11-21)
+
+Both VisBuffer bugs had **one cause**, so they are fixed in the same change.
+- **Cause:** the visibility buffer stores `(quad index, draw id)`, and the resolve finds a draw's section through `positionBuffer[drawId]`. The opaque pass draws *last frame's* commands but was resolved after `buildDrawCalls` had rewritten `positionBuffer` for *this* frame. Wherever the visible section list had shifted, quads were rebuilt in the wrong section, which caused both the black cut-out pixels and the tint mismatch.
+- **Fix:** resolve the opaque pass right after it is drawn, clear the visibility buffer, and give the temporal pass its own resolve with this frame's ids.
+
+| Check | Result |
+|---|---|
+| Image | Matches the default renderer: no black pixels, same tints ([screenshot, default on top, fixed VisBuffer below](benchmarks-amd/visbuf-fixed-vs-default-2026-11-21.png)). |
+| GL errors | 0 in every view. |
+| Cost | `renderOpaque` now includes the first resolve. Still no speed-up over default: the visibility raster carries the same per-triangle cost. |
+
+Still open for VisBuffer:
+- the post-pass fusion (TODO items 1–5 in section 7.1);
+- the one unreproduced native crash with `reverseZ`.
+
+It stays **off by default**.
