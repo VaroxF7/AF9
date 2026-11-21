@@ -25,20 +25,7 @@ public final class TrackBBackends {
 
     public static AbstractSectionRenderer<?, ?> create(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
         if (BACKEND.equals("auto")) {
-            //Default: AMD GPU + GL_EXT_mesh_shader + no shader pack -> MeshAmdBackend (same image as the legacy renderer, faster on the
-            // RX 9070 XT). Anything else, or any start failure, keeps the legacy renderer. -Dnoviux.backend=legacy turns it off.
-            var caps = me.cortex.voxy.client.core.gl.Capabilities.INSTANCE;
-            if (!caps.isAmd || !caps.extMeshShaders || pipeline instanceof IrisVoxyRenderPipeline
-                    || !(geometryData instanceof BasicSectionGeometryData geo)
-                    || me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend.drawFunction() == 0) {
-                return null;
-            }
-            try {
-                return new me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend(pipeline, modelStore, geo);
-            } catch (RuntimeException e) {
-                Logger.error("noviux: AMD mesh shader backend failed to start, using the default renderer", e);
-                return null;
-            }
+            return createForVendor(pipeline, modelStore, geometryData);
         }
         if (!BACKEND.equals("supermdic") && !BACKEND.equals("visbuf") && !BACKEND.equals("meshamd")) {
             return null;
@@ -67,5 +54,40 @@ public final class TrackBBackends {
 
     private static AbstractSectionRenderer<?, ?> createVisBuffer(AbstractRenderPipeline pipeline, ModelStore modelStore, BasicSectionGeometryData geo) {
         return new me.cortex.voxy.client.core.rendering.section.backend.visbuf.DirectVisBufferBackend(pipeline, modelStore, geo);
+    }
+
+    /**
+     * Default ({@code auto}): picks the renderer for the GPU vendor. Shader packs always keep the legacy renderer (the vendor paths draw
+     * with their own programs, which Iris patching does not know), and so does any path that fails to start.
+     * <ul>
+     *     <li><b>AMD</b> with GL_EXT_mesh_shader: {@code MeshAmdBackend} (Wave-tuned EXT mesh shaders, perlane layout);</li>
+     *     <li><b>NVIDIA</b>: the NVIDIA path is Track A's {@code MeshShaderBackend} (GL_NV_mesh_shader), not on main yet; until it lands
+     *     NVIDIA uses the legacy renderer. Plug it in at the marked line;</li>
+     *     <li>anything else (Intel, Mesa without the extension, older drivers): legacy renderer.</li>
+     * </ul>
+     */
+    private static AbstractSectionRenderer<?, ?> createForVendor(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
+        var caps = me.cortex.voxy.client.core.gl.Capabilities.INSTANCE;
+        String vendor = caps.isAmd ? "AMD" : caps.isNvidia ? "NVIDIA" : caps.isIntel ? "Intel" : "other";
+        if (pipeline instanceof IrisVoxyRenderPipeline || !(geometryData instanceof BasicSectionGeometryData geo)) {
+            Logger.info("noviux: GPU " + vendor + ", shader pack active: default renderer");
+            return null;
+        }
+        try {
+            if (caps.isAmd && caps.extMeshShaders && me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend.drawFunction() != 0) {
+                Logger.info("noviux: GPU AMD: AMD mesh shader renderer");
+                return new me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend(pipeline, modelStore, geo);
+            }
+            if (caps.isNvidia) {
+                //Track A: return the NVIDIA MeshShaderBackend here once it is on main
+                Logger.info("noviux: GPU NVIDIA: default renderer (the NVIDIA mesh shader renderer is not merged yet)");
+                return null;
+            }
+        } catch (RuntimeException e) {
+            Logger.error("noviux: the " + vendor + " renderer failed to start, using the default renderer", e);
+            return null;
+        }
+        Logger.info("noviux: GPU " + vendor + (caps.isAmd ? " without GL_EXT_mesh_shader" : "") + ": default renderer");
+        return null;
     }
 }
