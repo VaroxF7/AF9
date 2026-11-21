@@ -178,17 +178,32 @@ public final class ClientHooks {
         }
     }
 
+    /** Noviux haze: fog fraction where the vanilla chunks end and the LODs begin, and where inside the render distance (fraction of it) the haze starts */
+    public static final float HAZE_AT_EDGE = 0.22f;
+    public static final float HAZE_START = 0.25f;
+
     /** Like the Fabric FogRenderer mixin: remove the vanilla terrain fog so it does not hide the LODs (unless fog is right at the camera, e.g. underwater). */
     @SubscribeEvent
     public static void onFog(ViewportEvent.RenderFog event) {
         if (!VoxyConfig.CONFIG.isRenderingEnabled()) return;
-        if (VoxyConfig.CONFIG.renderVanillaFog) return;//Voxy 0.2.6 renderVanillaFog: vanilla keeps its own fog
+        boolean haze = VoxyConfig.CONFIG.useEnvironmentalFog;
+        if (VoxyConfig.CONFIG.renderVanillaFog && !haze) return;//Voxy 0.2.6 renderVanillaFog: vanilla keeps its own fog
         if (RenderHolder.INSTANCE.voxy$getRenderSystem() == null) return;
         if (event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) return;
         //only the plain air render-distance fog, keep water, lava, powder snow, blindness and the nether style close fog
         if (event.getType() != net.minecraft.world.level.material.FogType.NONE) return;
         float rdBlocks = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16f;
         if (event.getFarPlaneDistance() < rdBlocks * 0.9f) return;
+        if (haze) {
+            //Noviux haze: the vanilla chunks get the first part of the same fog the LODs continue (NormalRenderPipeline.finish): it starts well
+            // inside the render distance and has HAZE_AT_EDGE at the vanilla edge, so there is haze all around and no seam where the LODs begin
+            float vd = Minecraft.getInstance().gameRenderer.getRenderDistance();
+            float near = vd * HAZE_START;
+            event.setNearPlaneDistance(near);
+            event.setFarPlaneDistance(near + (vd - near) / HAZE_AT_EDGE);
+            event.setCanceled(true);
+            return;
+        }
         event.setNearPlaneDistance(99999999f);
         event.setFarPlaneDistance(99999999f);
         event.setCanceled(true);
