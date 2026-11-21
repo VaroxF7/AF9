@@ -352,7 +352,7 @@ public final class BetterClouds {
             }
         }
 
-        float cloudsHeight = level.effects().getCloudHeight();
+        float cloudsHeight = NoviuxClouds.cloudHeight(level);
         CAM.set(camX, camY, camZ);
 
         float raininess = Math.max(0.6f * level.getRainLevel(partialTick), level.getThunderLevel(partialTick));
