@@ -75,12 +75,8 @@ final class NovigenTectonics {
     /** Height 0..1 against the fold: a broad low valley floor, a long steady climb on the flanks, a rounded crown at the crests. */
     private static final float[] PV_Y = {0.00f, 0.05f, 0.22f, 0.42f, 0.68f, 0.92f, 1.00f};
 
-    /**
-     * 0..1 mountain shape for a range of full strength (the caller scales it by the mountain mask and the range height): spline of the folded
-     * weirdness, plus rough jaggedness on the high parts. The valleys between the crests are wide, low and smooth.
-     */
-    /** Mountain style: 0 = rounded folded ridges, 1 = Tectonic-like (long aligned ranges, broad shoulders), 2 = Terralith-like (cliff bands, jagged crowns). */
-    static int style = 0;
+    /** Mountain style (default 1): 0 = rounded folded ridges, 1 = Tectonic-like (long aligned ranges, broad shoulders), 2 = Terralith-like (cliff bands, jagged crowns). */
+    static int style = 1;
 
     /** Length scale of the mountain massifs of the style (1 = the original size of about 500 blocks across). */
     static float massifScale() {
@@ -105,6 +101,10 @@ final class NovigenTectonics {
 
     private static final float[] PV_Y_TECTONIC = {0.00f, 0.04f, 0.15f, 0.34f, 0.64f, 0.90f, 1.00f};
 
+    /**
+     * 0..1 mountain shape for a range of full strength (the caller scales it by the mountain mask and the range height): spline of the folded
+     * weirdness, plus rough jaggedness on the high parts. The valleys between the crests are wide, low and smooth.
+     */
     static float mountainShape(NoiseGenerator n, float fx, float fz, float mountains) {
         float gx = fx, gz = fz;
         if (style == 1) {
