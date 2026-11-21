@@ -1,0 +1,108 @@
+#version 460 core
+#extension GL_EXT_mesh_shader : require
+#extension GL_ARB_gpu_shader_int64 : enable
+//Track B AMD mesh backend (-Dnoviux.backend=meshamd): replaces quads3.vert + the shared index buffer with GL_EXT_mesh_shader, tuned for
+// RDNA 4 under AMD's Windows OpenGL driver (compute-style stages run as Wave64):
+//  - one workgroup = one Wave64 = up to 64 consecutive quads of one face bucket, one quad per lane;
+//  - each quad is decoded and its attributes built once (quads3.vert decodes every quad 4 times, once per vertex), and the flat
+//    attributes go out once per primitive (perprimitiveEXT) instead of through a provoking vertex;
+//  - per quad culling before anything is output: outside a side of the view frustum, or (single-sided buckets) facing away from the
+//    camera, which hardware backface culling could not do here (cmdgen only culls whole face buckets per section);
+//  - surviving quads are packed (shared counter), so the primitive assembler only sees visible triangles: at most 256 vertices / 128
+//    triangles per group (NGG's limit), a fully culled group outputs nothing;
+//  - no task shader: no amplification is needed and AMD's task payload ring is pure overhead here.
+// Fragment shading is quads.frag unchanged (MESH_AMD only switches its flat input to per-primitive).
+layout(local_size_x = 64) in;
+layout(triangles, max_vertices = 256, max_primitives = 128) out;
+
+#define QUAD_BUFFER_BINDING 1
+#define MODEL_BUFFER_BINDING 3
+#define MODEL_COLOUR_BUFFER_BINDING 4
+#define POSITION_SCRATCH_BINDING 5
+#define LIGHTING_SAMPLER_BINDING 1
+
+#define USE_INTERPOLATED_UV
+
+#import <voxy:lod/quad_format.glsl>
+#import <voxy:lod/block_model.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+#import <voxy:lod/quad_util.glsl>
+
+layout(binding = 0, std430) readonly restrict buffer MeshWork {
+    uint workCount;
+    uint dispatchX;
+    uint dispatchY;
+    uint dispatchZ;
+    uvec4 work[];
+};
+
+layout(location = 0) perprimitiveEXT flat out uvec4 interData[];
+layout(location = 1) out vec2 uv[];
+
+shared uint visibleCount;
+
+//normal axis of a face's plane in xyz (inverse of swizzelDataAxis: axis 0 -> y, 1 -> z, 2 -> x)
+uint normalComponent(uint axis) {
+    return axis == 0u ? 1u : (axis == 1u ? 2u : 0u);
+}
+
+void main() {
+    if (gl_LocalInvocationIndex == 0u) {
+        visibleCount = 0u;
+    }
+    barrier();
+
+    uint item = gl_WorkGroupID.y*gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    uvec4 w = item < workCount ? work[item] : uvec4(0u);
+    uint lane = gl_LocalInvocationIndex;
+
+    QuadData quad;
+    vec4 c0 = vec4(0), c1 = vec4(0), c2 = vec4(0), c3 = vec4(0);
+    bool visible = false;
+    uint slot = 0u;
+    if (lane < w.y) {
+        setupQuad(quad, quadData[w.x + lane], positionBuffer[w.z], true);
+        c0 = getQuadCornerPos(quad, 0u);
+        c1 = getQuadCornerPos(quad, 1u);
+        c2 = getQuadCornerPos(quad, 2u);
+        c3 = getQuadCornerPos(quad, 3u);
+        vec4 xs = vec4(c0.x, c1.x, c2.x, c3.x);
+        vec4 ys = vec4(c0.y, c1.y, c2.y, c3.y);
+        vec4 ws = vec4(c0.w, c1.w, c2.w, c3.w);
+        //Entirely beyond one side plane of the frustum (homogeneous half-space tests, valid for any w); the depth planes are left to the
+        // clipper so this holds for both standard and reverse Z
+        bool outside = all(lessThan(xs, -ws)) || all(greaterThan(xs, ws)) || all(lessThan(ys, -ws)) || all(greaterThan(ys, ws));
+        visible = !outside;
+        if (visible && (w.w & 1u) == 0u) {
+            //Single-sided: an odd face looks along +axis (its plane sits at 1-depthOffset of the block), an even face along -axis
+            uint face = (quad.attributeData.x>>4)&7u;
+            uint n = normalComponent(quad.axis);
+            float side = cameraSubPos[n] - quad.basePoint[n];
+            visible = (face&1u) != 0u ? side > -1.0e-3 : side < 1.0e-3;
+        }
+        if (visible) {
+            slot = atomicAdd(visibleCount, 1u);
+        }
+    }
+    barrier();
+
+    uint quads = visibleCount;
+    SetMeshOutputsEXT(quads*4u, quads*2u);
+    if (visible) {
+        uint v = slot*4u;
+        gl_MeshVerticesEXT[v + 0u].gl_Position = c0;
+        gl_MeshVerticesEXT[v + 1u].gl_Position = c1;
+        gl_MeshVerticesEXT[v + 2u].gl_Position = c2;
+        gl_MeshVerticesEXT[v + 3u].gl_Position = c3;
+        uv[v + 0u] = getCornerUV(quad, 0u);
+        uv[v + 1u] = getCornerUV(quad, 1u);
+        uv[v + 2u] = getCornerUV(quad, 2u);
+        uv[v + 3u] = getCornerUV(quad, 3u);
+        //corners: 0 (0,0), 1 (0,1), 2 (1,0), 3 (1,1)
+        uint p = slot*2u;
+        gl_PrimitiveTriangleIndicesEXT[p + 0u] = uvec3(v + 0u, v + 1u, v + 3u);
+        gl_PrimitiveTriangleIndicesEXT[p + 1u] = uvec3(v + 0u, v + 3u, v + 2u);
+        interData[p + 0u] = quad.attributeData;
+        interData[p + 1u] = quad.attributeData;
+    }
+}

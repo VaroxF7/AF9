@@ -1,0 +1,94 @@
+#version 460 core
+#extension GL_EXT_mesh_shader : require
+#extension GL_ARB_gpu_shader_int64 : enable
+//Track B AMD mesh backend, "one export per lane" layout (-Dnoviux.meshamd.layout=perlane): AMD's mesh shader guidance is that each lane
+// should write at most one vertex and one primitive (NGG exports per lane; more outputs than lanes make the compiler loop the exports).
+// 128 lanes = 2 Wave64, 32 quads per group: lanes 0-31 decode + cull one quad each (once per quad) into shared memory, then lane i exports
+// vertex i (128 = 32 quads x 4) and lanes 0-63 export one triangle each. Same work items, culling and fragment stage as quads.mesh.
+layout(local_size_x = 128) in;
+layout(triangles, max_vertices = 128, max_primitives = 64) out;
+
+#define QUAD_BUFFER_BINDING 1
+#define MODEL_BUFFER_BINDING 3
+#define MODEL_COLOUR_BUFFER_BINDING 4
+#define POSITION_SCRATCH_BINDING 5
+#define LIGHTING_SAMPLER_BINDING 1
+
+#define USE_INTERPOLATED_UV
+
+#import <voxy:lod/quad_format.glsl>
+#import <voxy:lod/block_model.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+#import <voxy:lod/quad_util.glsl>
+
+layout(binding = 0, std430) readonly restrict buffer MeshWork {
+    uint workCount;
+    uint dispatchX;
+    uint dispatchY;
+    uint dispatchZ;
+    uvec4 work[];
+};
+
+layout(location = 0) perprimitiveEXT flat out uvec4 interData[];
+layout(location = 1) out vec2 uv[];
+
+shared uint visibleCount;
+shared vec4 sPos[128];
+shared vec2 sUv[128];
+shared uvec4 sAttr[32];
+
+uint normalComponent(uint axis) {
+    return axis == 0u ? 1u : (axis == 1u ? 2u : 0u);
+}
+
+void main() {
+    uint lane = gl_LocalInvocationIndex;
+    if (lane == 0u) {
+        visibleCount = 0u;
+    }
+    barrier();
+
+    uint item = gl_WorkGroupID.y*gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    uvec4 w = item < workCount ? work[item] : uvec4(0u);
+
+    if (lane < 32u && lane < w.y) {
+        QuadData quad;
+        setupQuad(quad, quadData[w.x + lane], positionBuffer[w.z], true);
+        vec4 c0 = getQuadCornerPos(quad, 0u);
+        vec4 c1 = getQuadCornerPos(quad, 1u);
+        vec4 c2 = getQuadCornerPos(quad, 2u);
+        vec4 c3 = getQuadCornerPos(quad, 3u);
+        vec4 xs = vec4(c0.x, c1.x, c2.x, c3.x);
+        vec4 ys = vec4(c0.y, c1.y, c2.y, c3.y);
+        vec4 ws = vec4(c0.w, c1.w, c2.w, c3.w);
+        bool visible = !(all(lessThan(xs, -ws)) || all(greaterThan(xs, ws)) || all(lessThan(ys, -ws)) || all(greaterThan(ys, ws)));
+        if (visible && (w.w & 1u) == 0u) {
+            uint face = (quad.attributeData.x>>4)&7u;
+            uint n = normalComponent(quad.axis);
+            float side = cameraSubPos[n] - quad.basePoint[n];
+            visible = (face&1u) != 0u ? side > -1.0e-3 : side < 1.0e-3;
+        }
+        if (visible) {
+            uint slot = atomicAdd(visibleCount, 1u);
+            uint v = slot*4u;
+            sPos[v + 0u] = c0; sPos[v + 1u] = c1; sPos[v + 2u] = c2; sPos[v + 3u] = c3;
+            sUv[v + 0u] = getCornerUV(quad, 0u); sUv[v + 1u] = getCornerUV(quad, 1u);
+            sUv[v + 2u] = getCornerUV(quad, 2u); sUv[v + 3u] = getCornerUV(quad, 3u);
+            sAttr[slot] = quad.attributeData;
+        }
+    }
+    barrier();
+
+    uint quads = visibleCount;
+    SetMeshOutputsEXT(quads*4u, quads*2u);
+    if (lane < quads*4u) {
+        gl_MeshVerticesEXT[lane].gl_Position = sPos[lane];
+        uv[lane] = sUv[lane];
+    }
+    if (lane < quads*2u) {
+        uint v = (lane>>1)*4u;
+        //corners: 0 (0,0), 1 (0,1), 2 (1,0), 3 (1,1)
+        gl_PrimitiveTriangleIndicesEXT[lane] = (lane&1u) == 0u ? uvec3(v, v + 1u, v + 3u) : uvec3(v, v + 3u, v + 2u);
+        interData[lane] = sAttr[lane>>1];
+    }
+}

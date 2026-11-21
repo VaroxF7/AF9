@@ -1,4 +1,8 @@
 #version 460 core
+#ifdef MESH_AMD
+//Track B AMD mesh backend: the flat attributes come per primitive from meshamd/quads.mesh
+#extension GL_EXT_mesh_shader : require
+#endif
 //Use quad shuffling to compute fragment mip
 //#extension GL_KHR_shader_subgroup_quad: enable
 
@@ -11,7 +15,11 @@ layout(binding = 2) uniform sampler2D depthTex;
 //TODO: need to fix when merged quads have discardAlpha set to false but they span multiple tiles
 // however they are not a full block
 
+#ifdef MESH_AMD
+layout(location = 0) perprimitiveEXT flat in uvec4 interData;
+#else
 layout(location = 0) in flat uvec4 interData;
+#endif
 layout(location = 1) in vec2 uv;
 
 #ifdef DEBUG_RENDER
