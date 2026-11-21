@@ -114,6 +114,10 @@ public final class NoviuxOptions {
                         .setControl(TickBoxControl::new)
                         .setBinding((c, v) -> { c.useEnvironmentalFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.useEnvironmentalFog)
                         .setImpact(OptionImpact.VARIES).build())
+                .add(slider("Haze start", "Environmental fog: distance from you where the haze starts, in chunks. Nothing before it, then it builds up to full fog at the edge of the LOD distance. Applies at once.", 4, 64, 1, " chunks",
+                        (c, v) -> c.hazeStartChunks = v, c -> Math.max(4, Math.min(64, c.hazeStartChunks))))
+                .add(slider("Haze falloff", "Environmental fog: how the haze builds up after its start. 100% = evenly, higher = clearer for longer and denser far away. Applies at once.", 50, 400, 10, "%",
+                        (c, v) -> c.hazeFalloffPercent = v, c -> Math.max(50, Math.min(400, c.hazeFalloffPercent))))
                 .add(tick("Enable vanilla fog", "Keep vanilla's render distance fog on the normal terrain. Off (Voxy's default): the fog is pushed out so it does not hide the LODs.",
                         (c, v) -> c.renderVanillaFog = v, c -> c.renderVanillaFog))
                 .build();

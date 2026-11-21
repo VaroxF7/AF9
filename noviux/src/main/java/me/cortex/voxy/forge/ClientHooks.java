@@ -178,9 +178,12 @@ public final class ClientHooks {
         }
     }
 
-    /** Noviux haze: fog fraction where the vanilla chunks end and the LODs begin, and where inside the render distance (fraction of it) the haze starts */
-    public static final float HAZE_AT_EDGE = 0.22f;
-    public static final float HAZE_START = 0.25f;
+    /** Noviux haze (blocks from the camera): {start, end (full fog, the edge of the LOD distance), exponent of the ramp}; the settings are read every frame */
+    public static float[] hazeRange() {
+        float start = Math.max(1, VoxyConfig.CONFIG.hazeStartChunks) * 16f;
+        float lodEnd = VoxyConfig.CONFIG.sectionRenderDistance*16*32 - (float)Math.sqrt(32*32);
+        return new float[]{start, Math.max(lodEnd, start + 64.0f), Math.max(0.5f, VoxyConfig.CONFIG.hazeFalloffPercent / 100f)};
+    }
 
     /** Like the Fabric FogRenderer mixin: remove the vanilla terrain fog so it does not hide the LODs (unless fog is right at the camera, e.g. underwater). */
     @SubscribeEvent
@@ -195,12 +198,18 @@ public final class ClientHooks {
         float rdBlocks = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16f;
         if (event.getFarPlaneDistance() < rdBlocks * 0.9f) return;
         if (haze) {
-            //Noviux haze: the vanilla chunks get the first part of the same fog the LODs continue (NormalRenderPipeline.finish): it starts well
-            // inside the render distance and has HAZE_AT_EDGE at the vanilla edge, so there is haze all around and no seam where the LODs begin
+            //Noviux haze: the vanilla chunks get the part of the same fog the LODs continue (NormalRenderPipeline.finish) that lies inside the
+            // render distance: none at all when the haze starts beyond it, otherwise a linear ramp that has the same value at the vanilla edge
+            float[] h = hazeRange();
             float vd = Minecraft.getInstance().gameRenderer.getRenderDistance();
-            float near = vd * HAZE_START;
-            event.setNearPlaneDistance(near);
-            event.setFarPlaneDistance(near + (vd - near) / HAZE_AT_EDGE);
+            if (h[0] >= vd) {
+                event.setNearPlaneDistance(99999999f);
+                event.setFarPlaneDistance(99999999f);
+            } else {
+                float f0 = Math.max(0.02f, (float) Math.pow((vd - h[0]) / (h[1] - h[0]), h[2]));
+                event.setNearPlaneDistance(h[0]);
+                event.setFarPlaneDistance(h[0] + (vd - h[0]) / f0);
+            }
             event.setCanceled(true);
             return;
         }

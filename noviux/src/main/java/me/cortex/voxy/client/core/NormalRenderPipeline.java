@@ -127,12 +127,11 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
     protected void finish(Viewport<?> viewport, int sourceFrameBuffer, int srcWidth, int srcHeight) {
         this.finalBlit.bind();
         if (this.useEnvFog) {
-            //Noviux LOD haze, the continuation of the haze the vanilla chunks get (ClientHooks.onFog: starts inside the render distance and is
-            // HAZE_AT_EDGE at the vanilla edge). The LODs start at that value at the vanilla render distance, so there is no seam, and a squared ramp
-            // takes it to 1 at the edge of the LOD distance, where the last LOD fades into the fog / sky colour instead of a hard horizon.
-            float vd = Minecraft.getInstance().gameRenderer.getRenderDistance();
-            float lodEnd = VoxyConfig.CONFIG.sectionRenderDistance*16*32 - (float)Math.sqrt(32*32);
-            float start = vd, end = Math.max(lodEnd, vd + 64.0f), curve = 2.0f, base = me.cortex.voxy.forge.ClientHooks.HAZE_AT_EDGE;
+            //Noviux LOD haze: nothing before the start distance (settings, default 15 chunks), then a ramp to 100% at the edge of the LOD distance,
+            // so near and mid LODs look like the normal terrain and the far LODs fade into the fog / sky colour instead of a hard horizon.
+            // The vanilla chunks get the same fog where it reaches them (ClientHooks.onFog), so there is no step between terrain and LODs.
+            float[] haze = me.cortex.voxy.forge.ClientHooks.hazeRange();
+            float start = haze[0], end = haze[1], curve = haze[2], base = 0.0f;
             boolean inFluid = false;
             try { inFluid = Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE; } catch (Throwable ignored) {}
             if (inFluid) {
