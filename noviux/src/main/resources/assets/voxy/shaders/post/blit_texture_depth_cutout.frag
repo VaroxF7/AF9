@@ -12,6 +12,7 @@ layout(location = 6) uniform vec4 fadeParams;
 #ifdef USE_ENV_FOG
 layout(location = 4) uniform vec3 endParams;
 layout(location = 5) uniform vec3 fogColour;
+layout(location = 8) uniform float fogCurve;//exponent on the 0..1 fog ramp (2: LOD haze, 1: vanilla fluid fog)
 #endif
 #endif
 
@@ -125,7 +126,8 @@ void main() {
     #endif
     #ifdef USE_ENV_FOG
     {
-        float fogLerp = clamp(fma(min(length(point.xyz), endParams.x),endParams.y,endParams.z),0,1);//512 is 32*16 which is the render distance in blocks
+        float fogLerp = clamp(fma(min(length(point.xyz), endParams.x),endParams.y,endParams.z),0,1);
+        fogLerp = pow(fogLerp, fogCurve);
         colour.rgb = mix(colour.rgb, fogColour, fogLerp);
     }
     #endif
