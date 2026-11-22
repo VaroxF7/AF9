@@ -81,6 +81,8 @@ public final class ClientHooks {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         try {
+            me.cortex.voxy.seedgen.net.SharedSeed.clear();
+            me.cortex.voxy.seedgen.SeedSource.sharedSettingsChanged();
             me.cortex.voxy.seedgen.voxy.WorldClosing.closing();
             RenderHolder.INSTANCE.voxy$shutdownRenderer();
             RenderHolder.INSTANCE.voxy$setWorld(null);

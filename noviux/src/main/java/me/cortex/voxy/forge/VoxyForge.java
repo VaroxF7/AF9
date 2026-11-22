@@ -10,6 +10,9 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 @Mod("voxy")
 public final class VoxyForge {
     public VoxyForge() {
+        // both sides: the server shares its world generation settings with joining players (SeedGen on clients needs the seed)
+        me.cortex.voxy.seedgen.net.SeedNet.register();
+        MinecraftForge.EVENT_BUS.register(me.cortex.voxy.seedgen.net.SeedNet.class);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             VoxyForgeClient.init();
         }

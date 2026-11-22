@@ -43,11 +43,25 @@ public final class SeedSource {
     public static Long currentSeed() {
         Long typed = typedSeed;
         if (typed != null) return typed;
-        CompoundTag data = levelData();
-        if (data == null) return null;
-        CompoundTag gen = data.contains("WorldGenSettings", Tag.TAG_COMPOUND) ? data.getCompound("WorldGenSettings") : null;
+        CompoundTag gen = worldGen();
         if (gen != null && gen.contains("seed", Tag.TAG_LONG)) return gen.getLong("seed");
         return null;
+    }
+
+    /** a server sent new world generation settings (SeedNet): drop what was built from the old ones */
+    public static void sharedSettingsChanged() {
+        CACHE.clear();
+    }
+
+    /**
+     * WorldGenSettings of the world being played: the open single player world's level.dat, otherwise what the server shared on joining
+     * ({@link me.cortex.voxy.seedgen.net.SeedNet}); null when neither is known
+     */
+    private static CompoundTag worldGen() {
+        CompoundTag data = levelData();
+        if (data != null && data.contains("WorldGenSettings", Tag.TAG_COMPOUND)) return data.getCompound("WorldGenSettings");
+        if (Minecraft.getInstance().getSingleplayerServer() != null) return null;
+        return me.cortex.voxy.seedgen.net.SharedSeed.worldGen();
     }
 
     private static CompoundTag levelData() {
@@ -67,9 +81,9 @@ public final class SeedSource {
     /** the noise settings the dimension of the open single player world uses (overworld, amplified, large_biomes, ...), vanilla's default when unknown */
     private static ResourceLocation settingsOf(ResourceKey<Level> dimension) {
         ResourceLocation fallback = dimension.equals(Level.NETHER) ? new ResourceLocation("nether") : dimension.equals(Level.END) ? new ResourceLocation("end") : new ResourceLocation("overworld");
-        CompoundTag data = levelData();
-        if (data == null || !data.contains("WorldGenSettings", Tag.TAG_COMPOUND)) return fallback;
-        CompoundTag dims = data.getCompound("WorldGenSettings").getCompound("dimensions");
+        CompoundTag gen = worldGen();
+        if (gen == null) return fallback;
+        CompoundTag dims = gen.getCompound("dimensions");
         CompoundTag dim = dims.getCompound(dimension.location().toString());
         CompoundTag generator = dim.getCompound("generator");
         if (generator.contains("settings", Tag.TAG_STRING)) {
@@ -81,9 +95,9 @@ public final class SeedSource {
 
     /** the generator tag of the dimension in level.dat (type, settings, biome_source), null when unknown */
     private static CompoundTag generatorOf(ResourceKey<Level> dimension) {
-        CompoundTag data = levelData();
-        if (data == null || !data.contains("WorldGenSettings", Tag.TAG_COMPOUND)) return null;
-        CompoundTag dims = data.getCompound("WorldGenSettings").getCompound("dimensions");
+        CompoundTag gen = worldGen();
+        if (gen == null) return null;
+        CompoundTag dims = gen.getCompound("dimensions");
         CompoundTag dim = dims.getCompound(dimension.location().toString());
         return dim.contains("generator", Tag.TAG_COMPOUND) ? dim.getCompound("generator") : null;
     }
