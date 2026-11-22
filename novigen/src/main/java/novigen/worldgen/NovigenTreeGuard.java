@@ -108,6 +108,7 @@ final class NovigenTreeGuard {
             }
             p.set(cur);
             level.setBlock(p, air, 2);
+            NovigenSnowCleanup.clearAbove(level, p);
         }
         for (int head = 0; head < queue.size() && queue.size() < MAX_LEAVES; head++) {
             long cur = queue.getLong(head);
@@ -126,7 +127,10 @@ final class NovigenTreeGuard {
             if (Math.abs(BlockPos.getX(cur) - bx) > 9 || Math.abs(BlockPos.getZ(cur) - bz) > 9
                     || BlockPos.getY(cur) < by - 1 || BlockPos.getY(cur) > by + 40) continue;
             p.set(cur);
-            if (level.getBlockState(p).is(BlockTags.LEAVES)) level.setBlock(p, air, 2);
+            if (level.getBlockState(p).is(BlockTags.LEAVES)) {
+                level.setBlock(p, air, 2);
+                NovigenSnowCleanup.clearAbove(level, p);//the snow the freeze pass put on this crown
+            }
         }
     }
 

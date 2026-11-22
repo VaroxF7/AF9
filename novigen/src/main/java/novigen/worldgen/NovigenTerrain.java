@@ -254,11 +254,49 @@ public final class NovigenTerrain {
      * field is smooth it is unchanged (a symmetric average of a straight ramp is the ramp).
      */
     public static float continentValue(ContinentalNoise continents, int lx, int lz) {
+        if (CONTINENT_BLUR_OFF) return continents.getValue(lx, lz);
+        // The softened field is smooth over many blocks, so it is computed on a 16 block grid (each point costs nine samples of the continent field,
+        // whose point and island lookups are behind global locks) and interpolated bilinearly: a column costs four cached lookups instead of nine
+        // locked samples, which matters a lot when SeedGen workers and the chunk generator all ask at once.
+        int gx = Math.floorDiv(lx, GRID), gz = Math.floorDiv(lz, GRID);
+        float fx = (lx - gx * GRID) / (float) GRID, fz = (lz - gz * GRID) / (float) GRID;
+        float v00 = gridContinent(continents, gx, gz), v10 = gridContinent(continents, gx + 1, gz);
+        float v01 = gridContinent(continents, gx, gz + 1), v11 = gridContinent(continents, gx + 1, gz + 1);
+        return (v00 + (v10 - v00) * fx) * (1.0f - fz) + (v01 + (v11 - v01) * fx) * fz;
+    }
+
+    private static final boolean CONTINENT_BLUR_OFF = Boolean.getBoolean("novigen.noblur");
+    private static final int GRID = 16;
+    private static final int CACHE = 8192; // per thread, direct mapped
+
+    private static final class GridCache {
+        ContinentalNoise owner;
+        final long[] keys = new long[CACHE];
+        final float[] vals = new float[CACHE];
+        final boolean[] used = new boolean[CACHE];
+    }
+
+    private static final ThreadLocal<GridCache> GRID_CACHE = ThreadLocal.withInitial(GridCache::new);
+
+    private static float gridContinent(ContinentalNoise continents, int gx, int gz) {
+        GridCache c = GRID_CACHE.get();
+        if (c.owner != continents) { // another world or seed: forget everything
+            c.owner = continents;
+            java.util.Arrays.fill(c.used, false);
+        }
+        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 51) & (CACHE - 1);
+        if (c.used[slot] && c.keys[slot] == key) return c.vals[slot];
+        int lx = gx * GRID, lz = gz * GRID;
         final int r = 40, d = 28; // 28 = 40 / sqrt 2
         float sum = continents.getValue(lx, lz) * 2.0f
                 + continents.getValue(lx + r, lz) + continents.getValue(lx - r, lz) + continents.getValue(lx, lz + r) + continents.getValue(lx, lz - r)
                 + continents.getValue(lx + d, lz + d) + continents.getValue(lx - d, lz + d) + continents.getValue(lx + d, lz - d) + continents.getValue(lx - d, lz - d);
-        return sum / 10.0f;
+        float v = sum / 10.0f;
+        c.used[slot] = true;
+        c.keys[slot] = key;
+        c.vals[slot] = v;
+        return v;
     }
 
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
