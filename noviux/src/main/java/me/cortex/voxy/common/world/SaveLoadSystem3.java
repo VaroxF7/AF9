@@ -6,7 +6,7 @@ import me.cortex.voxy.common.util.MemoryBuffer;
 import me.cortex.voxy.common.util.ThreadLocalMemoryBuffer;
 import me.cortex.voxy.common.world.other.Mapper;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.system.MemoryUtil;
+import me.cortex.voxy.common.util.Mem;
 
 import java.util.Objects;
 
@@ -49,11 +49,11 @@ public class SaveLoadSystem3 {
         MemoryBuffer buffer = cache.memoryBuffer.createUntrackedUnfreeableReference();
         long ptr = buffer.address;
 
-        MemoryUtil.memPutLong(ptr, section.key); ptr += 8;
+        Mem.memPutLong(ptr, section.key); ptr += 8;
         long metadataPtr = ptr; ptr += 8;
 
         long blockPtr = ptr; ptr += WorldSection.SECTION_VOLUME*2;
-        long prev = data[0]; MemoryUtil.memPutLong(ptr, prev); ptr+=8; LUT.put(prev, (short) 0);
+        long prev = data[0]; Mem.memPutLong(ptr, prev); ptr+=8; LUT.put(prev, (short) 0);
         short mapping = 0;
         for (long block : data) {
             if (prev != block) {
@@ -61,10 +61,10 @@ public class SaveLoadSystem3 {
                 mapping = LUT.putIfAbsent(block, (short) LUT.size());
                 if (mapping == -1) {
                     mapping = (short) (LUT.size()-1);
-                    MemoryUtil.memPutLong(ptr, block); ptr+=8;
+                    Mem.memPutLong(ptr, block); ptr+=8;
                 }
             }
-            MemoryUtil.memPutShort(blockPtr, mapping); blockPtr+=2;
+            Mem.memPutShort(blockPtr, mapping); blockPtr+=2;
         }
         if (LUT.size() >= 1<<16) {
             throw new IllegalStateException();
@@ -76,7 +76,7 @@ public class SaveLoadSystem3 {
         metadata |= Byte.toUnsignedLong(section.getNonEmptyChildren())<<16;//Next byte
         //5 bytes free
 
-        MemoryUtil.memPutLong(metadataPtr, metadata);
+        Mem.memPutLong(metadataPtr, metadata);
         //TODO: do hash
 
         return buffer.subSize(ptr-buffer.address);//Does not get freed
@@ -84,7 +84,7 @@ public class SaveLoadSystem3 {
 
     public static boolean deserialize(WorldSection section, MemoryBuffer data) {
         long ptr = data.address;
-        long key = MemoryUtil.memGetLong(ptr); ptr += 8;
+        long key = Mem.memGetLong(ptr); ptr += 8;
 
         if (section.key != key) {
             //throw new IllegalStateException("Decompressed section not the same as requested. got: " + key + " expected: " + section.key);
@@ -92,13 +92,13 @@ public class SaveLoadSystem3 {
             return false;
         }
 
-        final long metadata = MemoryUtil.memGetLong(ptr); ptr += 8;
+        final long metadata = Mem.memGetLong(ptr); ptr += 8;
         section.nonEmptyChildren = (byte) ((metadata>>>16)&0xFF);
         final long lutBasePtr = ptr + WorldSection.SECTION_VOLUME * 2;
 
         final var blockData = section.data;
         for (int i = 0; i < WorldSection.SECTION_VOLUME; i++) {
-            blockData[i] = MemoryUtil.memGetLong(lutBasePtr + Short.toUnsignedLong(MemoryUtil.memGetShort(ptr)) * 8L);ptr += 2;
+            blockData[i] = Mem.memGetLong(lutBasePtr + Short.toUnsignedLong(Mem.memGetShort(ptr)) * 8L);ptr += 2;
         }
 
         if (section.lvl == 0) {
@@ -118,11 +118,11 @@ public class SaveLoadSystem3 {
     public static MemoryBuffer remap(MemoryBuffer inout, int[] blockStates, int @Nullable [] biomes) {
         if (blockStates == null) throw new IllegalArgumentException();
         long ptr = inout.address;
-        long key = MemoryUtil.memGetLong(ptr); ptr += 8;
+        long key = Mem.memGetLong(ptr); ptr += 8;
         //dont care about the key
 
 
-        long metadata = MemoryUtil.memGetLong(ptr); final long metadataPtr = ptr; ptr += 8;
+        long metadata = Mem.memGetLong(ptr); final long metadataPtr = ptr; ptr += 8;
         final int lutSize  = (int) (metadata&0xFFFF);
         final long lutBasePtr = ptr + WorldSection.SECTION_VOLUME * 2;
         long lutWritePtr = lutBasePtr;
@@ -140,25 +140,25 @@ public class SaveLoadSystem3 {
         //For perf reasons, split it into 2 different varients
         if (biomes == null) {
             for (int i = 0; i < lutSize; i++) {
-                long value = MemoryUtil.memGetLong(lutBasePtr+8L*i);
+                long value = Mem.memGetLong(lutBasePtr+8L*i);
                 long rvalue = Mapper.withBlock(value, blockStates[Mapper.getBlockId(value)]);
                 changed |= rvalue != value; value = rvalue;
                 short remapped = LUT.putIfAbsent(value, (short) LUT.size());
                 if (remapped == -1) {
                     remapped = (short) (LUT.size()-1);
-                    MemoryUtil.memPutLong(lutWritePtr, value); lutWritePtr+=8;
+                    Mem.memPutLong(lutWritePtr, value); lutWritePtr+=8;
                 }
                 lutRemap[i] = remapped;
             }
         } else {
             for (int i = 0; i < lutSize; i++) {
-                long value = MemoryUtil.memGetLong(lutBasePtr+8L*i);
+                long value = Mem.memGetLong(lutBasePtr+8L*i);
                 long rvalue = Mapper.withBlockBiome(value, blockStates[Mapper.getBlockId(value)], biomes[Mapper.getBiomeId(value)]);
                 changed |= rvalue != value; value = rvalue;
                 short remapped = LUT.putIfAbsent(value, (short) LUT.size());
                 if (remapped == -1) {
                     remapped = (short) (LUT.size()-1);
-                    MemoryUtil.memPutLong(lutWritePtr, value); lutWritePtr+=8;
+                    Mem.memPutLong(lutWritePtr, value); lutWritePtr+=8;
                 }
                 lutRemap[i] = remapped;
             }
@@ -169,13 +169,13 @@ public class SaveLoadSystem3 {
 
         //Stuff changed, remap the contents
         for (int i = 0; i < WorldSection.SECTION_VOLUME; i++) {
-            MemoryUtil.memPutShort(ptr, lutRemap[MemoryUtil.memGetShort(ptr)]);ptr += 2;
+            Mem.memPutShort(ptr, lutRemap[Mem.memGetShort(ptr)]);ptr += 2;
         }
 
         //Update the metadata for number of lut entries
         metadata &= ~0xFFFF;
         metadata |= LUT.size();
-        MemoryUtil.memPutLong(metadataPtr, metadata);
+        Mem.memPutLong(metadataPtr, metadata);
 
         ptr = lutWritePtr;
 

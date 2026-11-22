@@ -34,7 +34,7 @@ import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.chunk.storage.RegionFileVersion;
-import org.lwjgl.system.MemoryUtil;
+import me.cortex.voxy.common.util.Mem;
 
 import java.io.DataInputStream;
 import java.io.File;
@@ -294,7 +294,7 @@ public class WorldImporter implements IDataImporter {
             return;
         }
         for (int idx = 0; idx < 1024; idx++) {
-            int sectorMeta = Integer.reverseBytes(MemoryUtil.memGetInt(regionFile.address+idx*4));//Assumes little endian
+            int sectorMeta = Integer.reverseBytes(Mem.memGetInt(regionFile.address+idx*4));//Assumes little endian
             if (sectorMeta == 0) {
                 //Empty chunk
                 continue;
@@ -314,8 +314,8 @@ public class WorldImporter implements IDataImporter {
             {
                 long base = regionFile.address + sectorStart * 4096L;
                 int chunkLen = sectorCount * 4096;
-                int m = Integer.reverseBytes(MemoryUtil.memGetInt(base));
-                byte b = MemoryUtil.memGetByte(base + 4L);
+                int m = Integer.reverseBytes(Mem.memGetInt(base));
+                byte b = Mem.memGetByte(base + 4L);
                 if (m == 0) {
                     Logger.error("Chunk is allocated, but stream is missing");
                 } else {
@@ -367,7 +367,7 @@ public class WorldImporter implements IDataImporter {
             private long offset = 0;
             @Override
             public int read() {
-                return MemoryUtil.memGetByte(data.address + (this.offset++)) & 0xFF;
+                return Mem.memGetByte(data.address + (this.offset++)) & 0xFF;
             }
 
             @Override
