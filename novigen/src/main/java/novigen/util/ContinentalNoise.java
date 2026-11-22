@@ -250,7 +250,7 @@ public class ContinentalNoise {
         double warpedY = y + warpY.noise2((float) noiseX, (float) noiseY) * warpStrength
                 + warpY.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
         points.sample(warpedX + offsetX, warpedY + offsetY, sample);
-        double continent = continentField(sample[0], (int) sample[1], (int) sample[2]);
+        double continent = points.sampleMaxField(warpedX + offsetX, warpedY + offsetY, continentRadii);
 
         result.x = x;
         result.y = y;
@@ -353,10 +353,14 @@ public class ContinentalNoise {
         return result;
     }
 
-    private double continentField(double distance, int cellX, int cellY) {
-        double width = minimumContinentWidth + random01(cellX, cellY, 0) * continentWidthRange;
-        return Math.min(voronoiRadius, width) + continentDilation - distance;
-    }
+    private final PoissonPointNoise.RadiusFunction continentRadii = new PoissonPointNoise.RadiusFunction() {
+
+        @Override
+        public double radius(int cellX, int cellY) {
+            double width = minimumContinentWidth + random01(cellX, cellY, 0) * continentWidthRange;
+            return Math.min(voronoiRadius, width) + continentDilation;
+        }
+    };
 
     private static double continentDilation(double minimumWidth, double maximumWidth, double radiusLimit,
             double minimumOceanWidth, double oceanLimit) {
