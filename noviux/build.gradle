@@ -27,6 +27,7 @@ legacyForge {
     }
     runs {
         client { client() }
+        server { server() }
     }
 }
 
