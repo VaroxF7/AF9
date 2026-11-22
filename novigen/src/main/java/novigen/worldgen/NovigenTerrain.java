@@ -351,33 +351,45 @@ public final class NovigenTerrain {
         return m > 0.0f ? NovigenMountains.mountainElevation(noise, x, z, m, flat, temp, rain) : 0.0f;
     }
 
-    /** Probe distances and the steepest allowed mountain slope (blocks of rise per block) at each of them. */
-    private static final int[] PROBE_DIST = {4, 10, 24, 56};
-    private static final float[] PROBE_SLOPE = {1.0f, 0.9f, 0.8f, 0.7f};
-    private static final int[][] PROBE = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+    /** Ring radii of the slope limiter and the rise (blocks per block of radius) a column may stand above the ring's average. */
+    private static final int[] RING_R = {6, 16, 40};
+    private static final float[] RING_S = {0.45f, 0.40f, 0.35f};
+    private static final int RING_N = 12;
+    /** Width (blocks) over which the limiter's ceiling blends in, so it never leaves a crease. */
+    private static final float SMIN_K = 8.0f;
+
+    /** Polynomial smooth minimum: min(a, b), rounded over a band of width k where the two are close. */
+    private static float smin(float a, float b, float k) {
+        float h = Math.max(k - Math.abs(a - b), 0.0f) / k;
+        return Math.min(a, b) - h * h * k * 0.25f;
+    }
 
     /**
-     * Mountain relief with a hard slope limit: the relief at a column can never exceed the relief at any probed neighbour
-     * plus slope times distance (a Lipschitz envelope, taken at 4, 10, 24 and 56 blocks in eight directions). Cliff faces
-     * and lone pillars are cut down to a believable ramp, and every range climbs from the plains through foothills. It is a
-     * pure function of the noise and the position, so the chunk generator and SeedGen LODs agree.
+     * Mountain relief with cliffs and lone pillars cut down: a column may stand at most a set height above the average relief of a ring of
+     * twelve samples around it (6, 16 and 40 blocks out), and the ceiling blends in smoothly. The average is a blur of the relief, so the
+     * ceiling is a smooth surface and the result has no copies of the terrain in it. (The earlier limiter took the minimum over single
+     * probes, "neighbour plus slope times distance": every probe is the relief shifted by its offset, so the flanks became shifted copies of
+     * the foothill outline stacked up the slope, the staircase and sawtooth ridges, and whole massifs sank by up to 40 blocks.) Broad even
+     * slopes are left alone (a straight ramp equals its ring average). Pure function of the noise and the position, so the chunk generator and
+     * SeedGen LODs agree.
      */
     static float limitedMountainElevation(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, float mountains,
             float flat, double temp, double rain) {
         float e = NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
-        float limit = e;
-        for (int k = 0; k < PROBE_DIST.length; k++) {
-            int r = PROBE_DIST[k];
-            if (e <= PROBE_SLOPE[k] * r) continue; // this ring cannot cut anything yet
-            // Every ring is turned by a different angle: eight fixed directions made the envelope an octagon, whose straight 45 degree
-            // edges showed up as long straight ramps wherever the limiter cut a cliff; turned rings make it a 32-sided figure, nearly round
-            for (int j = 0; j < 8; j++) {
-                double ang = j * (Math.PI / 4.0) + k * (Math.PI / 16.0);
-                float en = mountainReliefAt(noise, continents, wx + (int) Math.round(Math.cos(ang) * r), wz + (int) Math.round(Math.sin(ang) * r), flat, temp, rain);
-                limit = Math.min(limit, en + PROBE_SLOPE[k] * r);
+        float ceil = Float.MAX_VALUE;
+        for (int k = 0; k < RING_R.length; k++) {
+            int r = RING_R[k];
+            float allow = RING_S[k] * r;
+            if (e + SMIN_K <= allow) continue; // the ring average is never below 0, so this ring cannot reach the column
+            float sum = 0.0f;
+            for (int j = 0; j < RING_N; j++) {
+                double ang = (j + 0.5 * k) * (2.0 * Math.PI / RING_N); // each ring turned half a step against the last
+                sum += mountainReliefAt(noise, continents, wx + (int) Math.round(Math.cos(ang) * r), wz + (int) Math.round(Math.sin(ang) * r), flat, temp, rain);
             }
+            float c = sum / RING_N + allow;
+            ceil = ceil == Float.MAX_VALUE ? c : smin(ceil, c, SMIN_K);
         }
-        return limit;
+        return ceil == Float.MAX_VALUE ? e : Math.max(0.0f, smin(e, ceil, SMIN_K));
     }
 
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel) {
