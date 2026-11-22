@@ -97,7 +97,7 @@ class GlslCompileAndLimitsTest {
             assertBindingLimits("terrainPatched", terrainPatched, true);
             GL20C.glDeleteProgram(terrainPatched);
 
-            // 2. Track B SuperBatch & VisBuffer compute shaders
+            // 2. Track B SuperBatch & Phase 3 VisBuffer + 64-bit SW Micro-Quad Rasterizer shaders
             checkCompute("superbatch/compact.comp", "voxy:lod/superbatch/compact.comp", Map.of(
                     "MAX_RUNS", "131072", "FALLBACK_CAP", "400000", "OPAQUE_MAX", "400000",
                     "TEMPORAL_MAX", "100000", "TEMPORAL_OFFSET", "500000"
@@ -106,7 +106,18 @@ class GlslCompileAndLimitsTest {
             checkCompute("superbatch/cmds.comp", "voxy:lod/superbatch/cmds.comp", Map.of(
                     "CHUNK_QUADS", "16380", "MAX_CHUNKS", "129", "FALLBACK_CAP", "400000"
             ));
-            checkCompute("visbuf/resolve.comp", "voxy:lod/visbuf/resolve.comp", Map.of());
+            checkCompute("visbuf/resolve.comp (StandardZ)", "voxy:lod/visbuf/resolve.comp", Map.of());
+            checkCompute("visbuf/resolve.comp (ReverseZ)", "voxy:lod/visbuf/resolve.comp", Map.of("USE_REVERSE_Z", ""));
+            checkCompute("visbuf/swclassify.comp", "voxy:lod/visbuf/swclassify.comp", Map.of());
+            checkCompute("visbuf/swfinalize.comp", "voxy:lod/visbuf/swfinalize.comp", Map.of());
+            checkGraphics("visbuf/swmerge (StandardZ)", "voxy:post/fullscreen2.vert", "voxy:lod/visbuf/swmerge.frag", Map.of(), false);
+            checkGraphics("visbuf/swmerge (ReverseZ)", "voxy:post/fullscreen2.vert", "voxy:lod/visbuf/swmerge.frag", Map.of("USE_REVERSE_Z", ""), false);
+            checkGraphics("visbuf SuperBatch Overflow", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag",
+                    Map.of("VISBUFFER", "", "SUPERBATCH", "", "NO_BOUND_TEST", ""), true);
+            if (cap.GL_NV_shader_atomic_int64) {
+                checkCompute("visbuf/swrast.comp (StandardZ + atomic_int64)", "voxy:lod/visbuf/swrast.comp", Map.of());
+                checkCompute("visbuf/swrast.comp (ReverseZ + atomic_int64)", "voxy:lod/visbuf/swrast.comp", Map.of("USE_REVERSE_Z", ""));
+            }
 
             // 3. Upgraded AMD MeshAmdBackend compute shaders (+ EXT mesh shaders when supported)
             checkCompute("meshamd/worklist.comp (no-sg)", "voxy:lod/meshamd/worklist.comp", Map.of("QUADS_PER_ITEM", "32"));
@@ -167,13 +178,16 @@ class GlslCompileAndLimitsTest {
                 Map<String, String> travAgg = new HashMap<>(travBase);
                 travAgg.put("SUBGROUP_AGGREGATE", "");
                 checkCompute("traversal_dev.comp (subgroup-agg)", "voxy:lod/hierarchical/traversal_dev.comp", travAgg, true);
+                travAgg.put("USE_HIZ_MINMAX", "");
+                checkCompute("traversal_dev.comp (subgroup-agg + hizMinmax)", "voxy:lod/hierarchical/traversal_dev.comp", travAgg, true);
                 travAgg.put("USE_REVERSE_Z", "");
-                checkCompute("traversal_dev.comp (subgroup-agg + ReverseZ)", "voxy:lod/hierarchical/traversal_dev.comp", travAgg, true);
+                checkCompute("traversal_dev.comp (subgroup-agg + hizMinmax + ReverseZ)", "voxy:lod/hierarchical/traversal_dev.comp", travAgg, true);
             }
 
-            // 6. Utility & Post passes (Standard-Z + Reverse-Z)
-            checkCompute("memcpy.comp", "voxy:util/memcpy.comp", Map.of(
-                    "INPUT_HEADER_BUFFER_BINDING", "0", "INPUT_DATA_BUFFER_BINDING", "1", "OUTPUT_BUFFER_BINDING", "2"
+            // 6. Utility & Post passes (Standard-Z + Reverse-Z + Meshlet AABB memcpy)
+            checkCompute("memcpy.comp (with meshlet AABBs)", "voxy:util/memcpy.comp", Map.of(
+                    "INPUT_HEADER_BUFFER_BINDING", "0", "INPUT_DATA_BUFFER_BINDING", "1",
+                    "OUTPUT_BUFFER_BINDING", "2", "MESHLET_AABB_BUFFER_BINDING", "3"
             ));
             checkCompute("lightmap_lut.comp", "voxy:util/lightmap_lut.comp", Map.of());
             checkCompute("ssao.comp (StandardZ)", "voxy:post/ssao.comp", Map.of());
@@ -244,16 +258,26 @@ class GlslCompileAndLimitsTest {
             assertEquals(cap.GL_NV_mesh_shader, ExtMeshShaderDispatch.isNvMeshShaderAvailable(),
                     "ExtMeshShaderDispatch NV availability mismatch");
             assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "ExtMeshShaderDispatch probe raised GL error");
+            boolean hasBary = cap.GL_NV_fragment_shader_barycentric;
+            boolean hasMinmax = cap.GL_ARB_texture_filter_minmax || cap.GL_EXT_texture_filter_minmax;
+            if (hasMinmax) {
+                verifyHardwareFilterMinmaxSampler();
+            }
             if (ExtMeshShaderDispatch.isNvMeshShaderAvailable()) {
-                checkMeshVariant("mesh Near Normal 32q", 32, true, false, false, false, false, true);
-                checkMeshVariant("mesh Far-Solid EarlyZ Normal 32q", 32, false, true, false, false, false, true);
-                checkMeshVariant("mesh Far-Cutout Normal 32q", 32, false, false, false, false, false, true);
-                checkMeshVariant("mesh Near Normal 32q ReverseZ", 32, true, false, false, false, true, true);
-                checkMeshVariant("mesh Far-Solid EarlyZ Normal 32q ReverseZ", 32, false, true, false, false, true, true);
-                checkMeshVariant("mesh Far-Solid EarlyZ Normal 16q", 16, false, true, false, false, false, true);
-                checkMeshVariant("mesh Near Patched 32q+TAA", 32, true, false, true, true, false, true);
-                checkMeshVariant("mesh Far-Solid Patched 32q", 32, false, true, true, false, false, true);
-                checkMeshVariant("mesh Far-Cutout Patched 32q", 32, false, false, true, false, false, false);
+                checkMeshVariant("mesh Near Normal 32q", 32, true, false, false, false, false, true, false, false, hasMinmax);
+                checkMeshVariant("mesh Far-Solid EarlyZ Normal 32q", 32, false, true, false, false, false, true, false, false, hasMinmax);
+                checkMeshVariant("mesh Far-Cutout Normal 32q", 32, false, false, false, false, false, true, false, false, hasMinmax);
+                checkMeshVariant("mesh Near Normal 32q ReverseZ", 32, true, false, false, false, true, true, hasBary, false, hasMinmax);
+                checkMeshVariant("mesh Far-Solid EarlyZ Normal 32q ReverseZ+Bary", 32, false, true, false, false, true, true, hasBary, false, hasMinmax);
+                checkMeshVariant("mesh Far-Solid EarlyZ Normal 16q+Bary", 16, false, true, false, false, false, true, hasBary, false, hasMinmax);
+                checkMeshVariant("mesh Near Patched 32q+TAA+Bary", 32, true, false, true, true, false, true, hasBary, false, hasMinmax);
+                checkMeshVariant("mesh Far-Solid Patched 32q+Bary", 32, false, true, true, false, false, true, hasBary, false, hasMinmax);
+                checkMeshVariant("mesh Far-Cutout Patched 32q", 32, false, false, true, false, false, false, false, false, hasMinmax);
+                if (hasBary) {
+                    checkMeshVariant("mesh Near Normal 32q SingleTri", 32, true, false, false, false, false, true, true, true, hasMinmax);
+                    checkMeshVariant("mesh Far-Solid Normal 32q SingleTri", 32, false, true, false, false, false, true, true, true, hasMinmax);
+                    checkMeshVariant("mesh Near Patched 32q+TAA SingleTri", 32, true, false, true, true, false, true, true, true, hasMinmax);
+                }
             }
         } finally {
             if (window != 0L) {
@@ -390,6 +414,62 @@ class GlslCompileAndLimitsTest {
         GL20C.glDeleteShader(ms);
     }
 
+    private static void verifyHardwareFilterMinmaxSampler() {
+        while (GL11C.glGetError() != GL11C.GL_NO_ERROR) {}
+        int tex = GL45C.glCreateTextures(GL11C.GL_TEXTURE_2D);
+        int sampMax = GL33C.glGenSamplers();
+        int sampMin = GL33C.glGenSamplers();
+        int outBuf = GL45C.glCreateBuffers();
+        int prog = 0;
+        try {
+            GL45C.glTextureStorage2D(tex, 1, GL30C.GL_R32F, 2, 2);
+            GL45C.glTextureSubImage2D(tex, 0, 0, 0, 2, 2, GL11C.GL_RED, GL11C.GL_FLOAT, new float[]{0.2f, 0.9f, 0.4f, 0.6f});
+            GL33C.glSamplerParameteri(sampMax, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR_MIPMAP_NEAREST);
+            GL33C.glSamplerParameteri(sampMax, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR);
+            GL33C.glSamplerParameteri(sampMax, 0x9366, 0x8008); // GL_TEXTURE_REDUCTION_MODE_ARB = GL_MAX
+            GL33C.glSamplerParameteri(sampMin, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_LINEAR_MIPMAP_NEAREST);
+            GL33C.glSamplerParameteri(sampMin, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_LINEAR);
+            GL33C.glSamplerParameteri(sampMin, 0x9366, 0x8007); // GL_TEXTURE_REDUCTION_MODE_ARB = GL_MIN
+
+            GL45C.glNamedBufferStorage(outBuf, 8L, GL44C.GL_DYNAMIC_STORAGE_BIT);
+            String cs = """
+                    #version 460 core
+                    layout(local_size_x = 1) in;
+                    layout(binding = 0) uniform sampler2D sMax;
+                    layout(binding = 1) uniform sampler2D sMin;
+                    layout(binding = 0, std430) writeonly buffer Out { float res[2]; };
+                    void main() {
+                        res[0] = textureLod(sMax, vec2(0.5, 0.5), 0.0).r;
+                        res[1] = textureLod(sMin, vec2(0.5, 0.5), 0.0).r;
+                    }
+                    """;
+            prog = compileAndLinkCompute("filter_minmax_probe", cs);
+            GL20C.glUseProgram(prog);
+            GL45C.glBindTextureUnit(0, tex);
+            GL33C.glBindSampler(0, sampMax);
+            GL45C.glBindTextureUnit(1, tex);
+            GL33C.glBindSampler(1, sampMin);
+            GL30C.glBindBufferBase(GL43C.GL_SHADER_STORAGE_BUFFER, 0, outBuf);
+            GL43C.glDispatchCompute(1, 1, 1);
+            GL42C.glMemoryBarrier(GL43C.GL_SHADER_STORAGE_BARRIER_BIT | GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
+            float[] out = new float[2];
+            GL45C.glGetNamedBufferSubData(outBuf, 0L, out);
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "ARB_texture_filter_minmax GPU probe raised GL error");
+            assertEquals(0.9f, out[0], 1e-5f, "ARB_texture_filter_minmax GL_MAX mismatch");
+            assertEquals(0.2f, out[1], 1e-5f, "ARB_texture_filter_minmax GL_MIN mismatch");
+        } finally {
+            GL33C.glBindSampler(0, 0);
+            GL33C.glBindSampler(1, 0);
+            GL45C.glBindTextureUnit(0, 0);
+            GL45C.glBindTextureUnit(1, 0);
+            if (prog != 0) GL20C.glDeleteProgram(prog);
+            GL15C.glDeleteBuffers(outBuf);
+            GL33C.glDeleteSamplers(sampMax);
+            GL33C.glDeleteSamplers(sampMin);
+            GL11C.glDeleteTextures(tex);
+        }
+    }
+
     private static void checkMeshVariant(
             String name,
             int quads,
@@ -398,17 +478,23 @@ class GlslCompileAndLimitsTest {
             boolean patched,
             boolean taaPatch,
             boolean reverseZ,
-            boolean subpixelCull
+            boolean subpixelCull,
+            boolean barycentricUv,
+            boolean singleTri,
+            boolean hizMinmax
     ) {
         Map<String, String> common = new HashMap<>();
         common.put("MESHLET_QUADS", Integer.toString(quads));
-        common.put("MESHLET_VERTICES", Integer.toString(quads * 4));
-        common.put("MESHLET_PRIMITIVES", Integer.toString(quads * 2));
+        common.put("MESHLET_VERTICES", Integer.toString(singleTri ? quads * 3 : quads * 4));
+        common.put("MESHLET_PRIMITIVES", Integer.toString(singleTri ? quads : quads * 2));
         common.put("MAX_TASK_CHUNK", "65535");
         if (checkDepthBound) common.put("CHECK_DEPTH_BOUND", "");
         if (farSolidEarlyZ) common.put("FAR_SOLID_EARLYZ", "");
         if (reverseZ) common.put("USE_REVERSE_Z", "");
         if (subpixelCull) common.put("SUBPIXEL_CULL", "");
+        if (barycentricUv) common.put("USE_BARYCENTRIC_UV", "");
+        if (singleTri) common.put("USE_SINGLE_TRI", "");
+        if (hizMinmax) common.put("USE_HIZ_MINMAX", "");
         if (patched) {
             common.put("PATCHED_SHADER", "");
             common.put("PATCHED_SHADER_ALLOW_DERIVATIVES", "");

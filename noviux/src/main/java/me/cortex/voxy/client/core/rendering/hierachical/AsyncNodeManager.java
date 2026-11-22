@@ -177,6 +177,7 @@ public class AsyncNodeManager {
             .define("INPUT_HEADER_BUFFER_BINDING", 0)
             .define("INPUT_DATA_BUFFER_BINDING", 1)
             .define("OUTPUT_BUFFER_BINDING", 2)
+            .define("MESHLET_AABB_BUFFER_BINDING", 3)
             .add(ShaderType.COMPUTE, "voxy:util/memcpy.comp")
             .compile();
 
@@ -538,6 +539,7 @@ public class AsyncNodeManager {
                 glBindBufferRange(GL_SHADER_STORAGE_BUFFER, 0, UploadStream.INSTANCE.getRawBufferId(), ptr, copies*16L);
                 glBindBufferRange(GL_SHADER_STORAGE_BUFFER, 1, UploadStream.INSTANCE.getRawBufferId(), ptr+copies*16L, scratchSize);
                 glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, store.getGeometryBuffer().id);
+                glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, store.getMeshletAabbBuffer().id);
 
                 if (copies > 500) {
                     Logger.warn("Large amount of copies, lag will probably happen: " + copies);

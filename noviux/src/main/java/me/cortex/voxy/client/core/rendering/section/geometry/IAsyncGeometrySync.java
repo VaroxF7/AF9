@@ -17,4 +17,7 @@ public interface IAsyncGeometrySync extends IGeometryData {
     GlBuffer getGeometryBuffer();
 
     GlBuffer getMetadataBuffer();
+
+    /** Parallel 30-bit quantized local AABB per 32-quad aligned block (4 B per 256 B of geometry = 1.56% VRAM). */
+    GlBuffer getMeshletAabbBuffer();
 }

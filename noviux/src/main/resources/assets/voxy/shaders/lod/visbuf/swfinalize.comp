@@ -1,0 +1,57 @@
+#version 460 core
+// Phase 3 Tier 3B finalize helper:
+//   mode == 0: computes swDispatch(x, y, 1) from swWorkCount after swclassify.comp
+//   mode == 1: converts swOverflowCount into DrawElementsIndirect commands (chunks of 16380 quads) after swrast.comp
+layout(local_size_x = 1) in;
+
+struct DrawCommand {
+    uint count;
+    uint instanceCount;
+    uint firstIndex;
+    int baseVertex;
+    uint baseInstance;
+};
+
+layout(binding = 0, std430) restrict buffer SwState {
+    uint hwCmdCount;
+    uint swWorkCount;
+    uint swQuadCount;
+    uint swOverflowCount;
+    uint swDispatchX;
+    uint swDispatchY;
+    uint swDispatchZ;
+    uint overflowDrawCount;
+};
+
+layout(binding = 1, std430) writeonly restrict buffer OverflowDrawCommands {
+    DrawCommand overflowCmds[];
+};
+
+layout(location = 0) uniform uint mode;
+layout(location = 1) uniform uint maxSwWork;
+layout(location = 2) uniform uint maxOverflowQuads;
+layout(location = 3) uniform uint maxOverflowChunks;
+
+const uint CHUNK_QUADS = 16380u;
+
+void main() {
+    if (mode == 0u) {
+        uint n = min(swWorkCount, maxSwWork);
+        swWorkCount = n;
+        swDispatchX = min(n, 32768u);
+        swDispatchY = n == 0u ? 0u : (n + 32767u) / 32768u;
+        swDispatchZ = 1u;
+    } else {
+        uint rem = min(swOverflowCount, maxOverflowQuads);
+        uint baseQuad = 0u;
+        uint draws = 0u;
+        while (rem > 0u && draws < maxOverflowChunks) {
+            uint chunk = min(rem, CHUNK_QUADS);
+            overflowCmds[draws] = DrawCommand(chunk * 6u, 1u, 0u, int(baseQuad << 2u), 0u);
+            baseQuad += chunk;
+            rem -= chunk;
+            draws++;
+        }
+        overflowDrawCount = draws;
+    }
+}

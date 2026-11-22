@@ -68,4 +68,42 @@ class SectionAabbPackingTest {
         assertEquals(14, (solid >>> 20) & 31);
         assertEquals(2, (solid >>> 25) & 31);
     }
+
+    @Test
+    void mortonSpatialClusteringPreservesAllQuadsAndGroupsBy3DOctants() {
+        long[] input = new long[48];
+        for (int i = 0; i < input.length; i++) {
+            int x = (i * 7) & 31;
+            int y = (i * 13) & 31;
+            int z = (i * 19) & 31;
+            long pos = ((long) x << 21) | ((long) y << 16) | ((long) z << 11) | (i & 7);
+            long payload = ((long) (i + 1) << 32) | pos;
+            input[i] = payload;
+        }
+        long srcBuf = org.lwjgl.system.MemoryUtil.nmemAlloc(input.length * 8L);
+        long dstBuf = org.lwjgl.system.MemoryUtil.nmemAlloc(input.length * 8L);
+        try {
+            for (int i = 0; i < input.length; i++) {
+                org.lwjgl.system.MemoryUtil.memPutLong(srcBuf + i * 8L, input[i]);
+            }
+            int[] scratch = new int[64];
+            RenderDataFactory.scatterMortonSpatial(srcBuf, dstBuf, input.length, scratch);
+
+            int prevBin = -1;
+            java.util.HashSet<Long> expected = new java.util.HashSet<>();
+            for (long v : input) expected.add(v);
+            java.util.HashSet<Long> actual = new java.util.HashSet<>();
+            for (int i = 0; i < input.length; i++) {
+                long q = org.lwjgl.system.MemoryUtil.memGetLong(dstBuf + i * 8L);
+                int bin = RenderDataFactory.quadMortonBin6(q);
+                assertTrue(bin >= prevBin, "Morton bin order violated: " + bin + " < " + prevBin);
+                prevBin = bin;
+                actual.add(q);
+            }
+            assertEquals(expected, actual, "Morton scatter dropped or duplicated quads");
+        } finally {
+            org.lwjgl.system.MemoryUtil.nmemFree(srcBuf);
+            org.lwjgl.system.MemoryUtil.nmemFree(dstBuf);
+        }
+    }
 }

@@ -91,6 +91,10 @@ public class ModelStore {
         return this.atlasRows;
     }
 
+    public GlBuffer getModelBuffer() {
+        return this.modelBuffer;
+    }
+
     public void free() {
         this.modelBuffer.free();
         this.modelColourBuffer.free();

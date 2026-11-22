@@ -11,6 +11,7 @@ import me.cortex.voxy.client.core.gl.shader.Shader;
 import me.cortex.voxy.client.core.gl.shader.ShaderLoader;
 import me.cortex.voxy.client.core.gl.shader.ShaderType;
 import me.cortex.voxy.client.core.model.ModelStore;
+import me.cortex.voxy.client.core.rendering.hierachical.HierarchicalOcclusionTraverser;
 import me.cortex.voxy.client.core.rendering.section.AbstractSectionRenderer;
 import me.cortex.voxy.client.core.rendering.section.geometry.BasicSectionGeometryData;
 import me.cortex.voxy.client.core.rendering.util.DownloadStream;
@@ -39,6 +40,8 @@ import static org.lwjgl.opengl.GL31C.GL_UNIFORM_BUFFER;
 import static org.lwjgl.opengl.GL32C.GL_FIRST_VERTEX_CONVENTION;
 import static org.lwjgl.opengl.GL32C.glProvokingVertex;
 import static org.lwjgl.opengl.GL33C.glBindSampler;
+import static org.lwjgl.opengl.GL33C.glDeleteSamplers;
+import static org.lwjgl.opengl.GL33C.glGenSamplers;
 import static org.lwjgl.opengl.GL40C.GL_DRAW_INDIRECT_BUFFER;
 import static org.lwjgl.opengl.GL42C.*;
 import static org.lwjgl.opengl.GL43C.*;
@@ -49,7 +52,8 @@ import static org.lwjgl.opengl.NVRepresentativeFragmentTest.GL_REPRESENTATIVE_FR
  * Hardware Mesh Shader backend targeting NVIDIA RTX GPUs (GL_NV_mesh_shader)
  * and supporting opportunistic GL_EXT_mesh_shader dispatch. Features:
  * <ul>
- *     <li>32-run Warp32 task batching (100% warp occupancy, 32x fewer task dispatches, O(1) ballot run lookup);</li>
+ *     <li>32-run Warp32 task batching + 3D Morton-clustered per-meshlet AABB frustum &amp; 1-tap ARB_texture_filter_minmax Hi-Z culling;</li>
+ *     <li>GL_NV_fragment_shader_barycentric UV attribute stripping (-33% vertex export bandwidth, optional -Dnoviux.meshSingleTri=true);</li>
  *     <li>Zero-LDS Warp32 per-quad backface, 6-plane frustum (Standard-Z + Reverse-Z), and conservative sub-pixel culling;</li>
  *     <li>True hardware Early-Z Far-Solid pass ({@code layout(early_fragment_tests) in;}, zero discard, zero depthTex/alpha fetch);</li>
  *     <li>Full compatibility with both NormalRenderPipeline and Iris/Neovis shader packs (voxy_emitFragment + TAA_PATCH).</li>
@@ -64,6 +68,9 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
     private final int meshletQuads;
     private final boolean useFarSplit;
     private final boolean useSubpixelCull;
+    private final boolean useBarycentricUv;
+    private final boolean useSingleTri;
+    private final boolean useHizMinmax;
     private final int maxTaskChunk;
 
     private final Shader prepShader;
@@ -82,6 +89,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
     private final boolean farCutoutPatched;
     private final boolean translucentPatched;
     private final LightmapLutUbo lightmapLut;
+    private final int hizSampler = glGenSamplers();
 
     private final GlBuffer uniform = new GlBuffer(1024).zero();
     private final GlBuffer distanceCountBuffer = new GlBuffer((long) (TRANSLUCENT_WRITE_BASE + MeshViewport.TRANSLUCENT_CAP) * 4L).zero();
@@ -101,8 +109,13 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         this.meshletQuads = parseMeshletQuads(System.getProperty("noviux.meshletQuads"));
         this.useFarSplit = parseBoolProperty("noviux.meshFarSplit", true);
         this.useSubpixelCull = parseBoolProperty("noviux.meshSubpixelCull", true);
+        this.useBarycentricUv = Capabilities.INSTANCE.nvBarryCoords && parseBoolProperty("noviux.meshBarycentric", true);
+        this.useSingleTri = this.useBarycentricUv && parseBoolProperty("noviux.meshSingleTri", false);
+        this.useHizMinmax = HierarchicalOcclusionTraverser.isHizMinmaxEnabled();
         int maxTasks = ExtMeshShaderDispatch.maxDrawMeshTasksCount();
         this.maxTaskChunk = maxTasks > 0 ? Math.min(65_535, maxTasks) : 65_535;
+
+        HierarchicalOcclusionTraverser.configureHizSampler(this.hizSampler, pipeline.isReverseZ());
 
         this.prepShader = Shader.make()
                 .add(ShaderType.COMPUTE, "voxy:lod/mesh/mesh_prep.comp")
@@ -178,13 +191,19 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         boolean darkenedTinting = level != null && level.effects().constantAmbientLight();
         boolean reverseZ = pipeline.isReverseZ();
 
+        int maxVerts = this.useSingleTri ? this.meshletQuads * 3 : this.meshletQuads * 4;
+        int maxPrims = this.useSingleTri ? this.meshletQuads : this.meshletQuads * 2;
+
         Shader.Builder<Shader> baseBuilder = Shader.make()
                 .defineIf("USE_EXT_MESH_SHADER", this.useExtMesh)
                 .defineIf("USE_REVERSE_Z", reverseZ)
+                .defineIf("USE_HIZ_MINMAX", this.useHizMinmax)
                 .defineIf("SUBPIXEL_CULL", this.useSubpixelCull)
+                .defineIf("USE_BARYCENTRIC_UV", this.useBarycentricUv)
+                .defineIf("USE_SINGLE_TRI", this.useSingleTri)
                 .define("MESHLET_QUADS", this.meshletQuads)
-                .define("MESHLET_VERTICES", this.meshletQuads * 4)
-                .define("MESHLET_PRIMITIVES", this.meshletQuads * 2)
+                .define("MESHLET_VERTICES", maxVerts)
+                .define("MESHLET_PRIMITIVES", maxPrims)
                 .define("MAX_TASK_CHUNK", this.maxTaskChunk)
                 .defineIf("TAA_PATCH", taa != null)
                 .defineIf("DARKENED_TINTING", darkenedTinting)
@@ -232,6 +251,9 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
                 + " meshletQuads=" + this.meshletQuads
                 + " farEarlyZ=" + this.useFarSplit
                 + " subpixelCull=" + this.useSubpixelCull
+                + " barycentricUv=" + this.useBarycentricUv
+                + " singleTri=" + this.useSingleTri
+                + " hizMinmax=" + this.useHizMinmax
                 + " reverseZ=" + reverseZ
                 + " patched=" + this.nearOpaquePatched);
     }
@@ -284,11 +306,6 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         return Boolean.parseBoolean(raw.trim());
     }
 
-    /**
-     * Computes the squared distance threshold beyond which LOD sections cannot intersect vanilla terrain
-     * and can safely skip depthTex fetches. Returns -1 when depthBoundingBuffer is cleared to near, or 1e30
-     * when far split is disabled.
-     */
     public static float computeFarSplitDistanceSq(float vanillaRdBlocks, boolean farSplitEnabled, boolean depthBoundEmpty) {
         if (!farSplitEnabled) {
             return 1.0e30f;
@@ -302,7 +319,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         return (float) (d * d);
     }
 
-    private void uploadUniformBuffer(MeshViewport viewport) {
+    private void uploadUniformBuffer(MeshViewport viewport, boolean enableHizCull) {
         long ptr = UploadStream.INSTANCE.upload(this.uniform, 0, 1024);
 
         var mat = new Matrix4f(viewport.MVP);
@@ -329,6 +346,9 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         boolean depthBoundEmpty = VoxyClient.disableSodiumChunkRender() || IrisUtil.irisShadowActive();
         float dMaxSq = computeFarSplitDistanceSq(VoxyRenderSystem.getVanillaRenderDistance(), this.useFarSplit, depthBoundEmpty);
         int rows = Math.max(1, this.modelStore.getAtlasRows());
+        int packedHiz = (enableHizCull && viewport.hiZBuffer.isAllocated()) ? viewport.hiZBuffer.getPackedLevels() : 0;
+        int hizMaxLvl = (packedHiz != 0) ? viewport.hiZBuffer.getMaxLevel() : 0;
+
         // offset 96..127
         MemoryUtil.memPutFloat(ptr, 1.0f / (3.0f * ModelStore.ATLAS_COLS));
         MemoryUtil.memPutFloat(ptr + 4L, 1.0f / (2.0f * rows));
@@ -336,21 +356,26 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         MemoryUtil.memPutFloat(ptr + 12L, dMaxSq);
         MemoryUtil.memPutFloat(ptr + 16L, (float) viewport.width);
         MemoryUtil.memPutFloat(ptr + 20L, (float) viewport.height);
-        MemoryUtil.memPutFloat(ptr + 24L, 0.0f);
-        MemoryUtil.memPutFloat(ptr + 28L, 0.0f);
+        MemoryUtil.memPutInt(ptr + 24L, packedHiz);
+        MemoryUtil.memPutInt(ptr + 28L, hizMaxLvl);
 
         UploadStream.INSTANCE.commit();
     }
 
-    private void bindSharedRenderResources(MeshViewport viewport, boolean patched) {
+    private void bindSharedRenderResources(MeshViewport viewport, boolean patched, boolean bindHiz) {
         glBindBufferBase(GL_UNIFORM_BUFFER, 0, this.uniform.id);
         if (!patched && this.lightmapLut != null) {
             this.lightmapLut.bindUbo(1);
         }
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, this.geometryManager.getGeometryBuffer().id);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, this.geometryManager.getMeshletAabbBuffer().id);
         this.modelStore.bind(3, 4, 0);
         glBindSampler(2, 0);
         glBindTextureUnit(2, viewport.depthBoundingBuffer.getDepthTex().id);
+        if (bindHiz && viewport.hiZBuffer.isAllocated()) {
+            glBindTextureUnit(3, viewport.hiZBuffer.getHizTextureId());
+            glBindSampler(3, this.hizSampler);
+        }
 
         glBindBuffer(GL_DRAW_INDIRECT_BUFFER, viewport.meshControlBuffer.id);
         glBindBuffer(GL_PARAMETER_BUFFER_ARB, viewport.meshControlBuffer.id);
@@ -384,6 +409,8 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         glBindTextureUnit(0, 0);
         glBindSampler(2, 0);
         glBindTextureUnit(2, 0);
+        glBindSampler(3, 0);
+        glBindTextureUnit(3, 0);
         glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
         glBindBuffer(GL_PARAMETER_BUFFER_ARB, 0);
     }
@@ -393,7 +420,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         if (this.geometryManager.getSectionCount() == 0) {
             return;
         }
-        this.uploadUniformBuffer(viewport);
+        this.uploadUniformBuffer(viewport, false);
         if (this.lightmapLut != null) {
             this.lightmapLut.update();
         }
@@ -403,7 +430,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
         glBindVertexArray(GlVertexArray.STATIC_VAO);
         this.pipeline.setupAndBindOpaque(viewport);
-        this.bindSharedRenderResources(viewport, this.nearOpaquePatched);
+        this.bindSharedRenderResources(viewport, this.nearOpaquePatched, false);
 
         glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT);
 
@@ -424,7 +451,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         if (this.geometryManager.getSectionCount() == 0) {
             return;
         }
-        this.uploadUniformBuffer(viewport);
+        this.uploadUniformBuffer(viewport, false);
 
         {
             this.prepShader.bind();
@@ -525,14 +552,17 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         if (this.geometryManager.getSectionCount() == 0) {
             return;
         }
+        // Fresh current-frame Hi-Z pyramid is live here -> enable per-meshlet 1-tap ARB_texture_filter_minmax Hi-Z culling!
+        this.uploadUniformBuffer(viewport, true);
+
         glDisable(GL_CULL_FACE);
         glEnable(GL_DEPTH_TEST);
         glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
         glBindVertexArray(GlVertexArray.STATIC_VAO);
         this.pipeline.setupAndBindOpaque(viewport);
-        this.bindSharedRenderResources(viewport, this.nearOpaquePatched);
+        this.bindSharedRenderResources(viewport, this.nearOpaquePatched, true);
 
-        glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT);
+        glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
 
         this.drawRegion(viewport, this.nearOpaqueShader, this.nearOpaquePatched,
                 MeshViewport.REGION_TEMPORAL_NEAR, MeshViewport.TEMPORAL_NEAR_BASE, MeshViewport.TEMPORAL_NEAR_CAP);
@@ -550,6 +580,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         if (this.geometryManager.getSectionCount() == 0) {
             return;
         }
+        this.uploadUniformBuffer(viewport, false);
 
         glEnable(GL_BLEND);
         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -558,7 +589,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         glProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
         glBindVertexArray(GlVertexArray.STATIC_VAO);
         this.pipeline.setupAndBindTranslucent(viewport);
-        this.bindSharedRenderResources(viewport, this.translucentPatched);
+        this.bindSharedRenderResources(viewport, this.translucentPatched, false);
 
         glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT);
 
@@ -576,7 +607,9 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         lines.add("Backend: MeshShader (" + (this.useExtMesh ? "EXT" : "NV")
                 + ", 32r-task, " + this.meshletQuads + "q"
                 + (this.useFarSplit ? "+farEarlyZ" : "")
-                + (this.useSubpixelCull ? "+subpx" : "") + ")");
+                + (this.useSubpixelCull ? "+subpx" : "")
+                + (this.useBarycentricUv ? (this.useSingleTri ? "+bary1tri" : "+bary") : "")
+                + (this.useHizMinmax ? "+hiz1tap" : "") + ")");
     }
 
     @Override
@@ -607,6 +640,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         this.uniform.free();
         this.distanceCountBuffer.free();
         this.statisticsBuffer.free();
+        glDeleteSamplers(this.hizSampler);
         if (this.lightmapLut != null) {
             this.lightmapLut.free();
         }

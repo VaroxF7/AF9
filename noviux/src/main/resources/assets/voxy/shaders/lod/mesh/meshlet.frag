@@ -1,6 +1,9 @@
 #version 460 core
+#ifdef USE_BARYCENTRIC_UV
+#extension GL_NV_fragment_shader_barycentric : require
+#endif
 
-#if defined(FAR_SOLID_EARLYZ) && !defined(PATCHED_SHADER)
+#if defined(FAR_SOLID_EARLYZ) && !defined(PATCHED_SHADER) && !defined(USE_SINGLE_TRI)
 layout(early_fragment_tests) in;
 #endif
 
@@ -9,10 +12,16 @@ layout(binding = 0) uniform sampler2D blockModelAtlas;
 layout(binding = 2) uniform sampler2D depthTex;
 #endif
 
+#ifdef USE_BARYCENTRIC_UV
+layout(location = 0) in MeshOut {
+    flat uvec4 interData;
+} IN;
+#else
 layout(location = 0) in MeshOut {
     flat uvec4 interData;
     vec2 uv;
 } IN;
+#endif
 
 #ifndef PATCHED_SHADER
 layout(location = 0) out vec4 outColour;
@@ -92,19 +101,37 @@ vec4 computeColour(vec2 texturePos, vec4 colour, bool hadMipmaps) {
 #endif
 
 void main() {
-    // Clamp tile bounds analytically instead of modf + edge discard
     vec2 maxTile = vec2((IN.interData.x >> 8u) & 0xFu, (IN.interData.x >> 12u) & 0xFu);
-    vec2 tile = clamp(floor(IN.uv), vec2(0.0), maxTile);
-    vec2 uvLocal = clamp(IN.uv - tile, vec2(0.0), vec2(0.9999));
-    vec2 texPos = uvLocal * invFaceAtlas + getBaseUV();
 
-    // Compute screen-space derivatives in uniform control flow BEFORE depth-bound discard
-    vec2 uvSmol = IN.uv * invFaceAtlas;
+    #ifdef USE_BARYCENTRIC_UV
+    #ifdef USE_SINGLE_TRI
+    // Single-tri emits (v2=2*dv, v1=2*du, v0=p00), so (s, t) = 2.0 * gl_BaryCoordNV.yx
+    vec2 st = 2.0 * gl_BaryCoordNV.yx;
+    #else
+    // Exact perspective-correct continuous (s, t) across both triangles of the quad with ZERO interpolated vec2 uv
+    vec2 st = ((gl_PrimitiveID & 1) == 0) ? gl_BaryCoordNV.yx : (1.0 - gl_BaryCoordNV.yx);
+    #endif
+    vec4 faceSize = meshGetFaceSize(IN.interData.w >> 16u);
+    vec2 quadSizeAddin = faceSize.yw + maxTile;
+    vec2 fragUv = faceSize.xz + quadSizeAddin * st;
+    #else
+    vec2 fragUv = IN.uv;
+    #endif
+
+    // Compute screen-space derivatives in uniform control flow BEFORE any discard
+    vec2 uvSmol = fragUv * invFaceAtlas;
     vec2 dx = dFdx(uvSmol);
     vec2 dy = dFdy(uvSmol);
 
     #ifndef PATCHED_SHADER_ALLOW_DERIVATIVES
     if (gl_HelperInvocation) {
+        return;
+    }
+    #endif
+
+    #ifdef USE_SINGLE_TRI
+    if (any(greaterThan(st, vec2(1.0)))) {
+        discard;
         return;
     }
     #endif
@@ -120,6 +147,10 @@ void main() {
         return;
     }
     #endif
+
+    vec2 tile = clamp(floor(fragUv), vec2(0.0), maxTile);
+    vec2 uvLocal = clamp(fragUv - tile, vec2(0.0), vec2(0.9999));
+    vec2 texPos = uvLocal * invFaceAtlas + getBaseUV();
 
     bool mips = useMipmaps();
     vec4 colour = mips ? textureGrad(blockModelAtlas, texPos, dx, dy) : textureLod(blockModelAtlas, texPos, 0.0);

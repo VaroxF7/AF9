@@ -150,16 +150,37 @@ bool isCulledByHiz() {
     if (crossesCameraPlane) {
         return false;
     }
-    ivec2 ssize = ivec2(packedHizSize>>16,packedHizSize&0xFFFF);
-    vec2 size = (maxBB.xy-minBB.xy)*ssize;
+    ivec2 hizSize = ivec2(packedHizSize>>16,packedHizSize&0xFFFF);
+    vec2 size = (maxBB.xy-minBB.xy)*vec2(hizSize);
+    int maxLevel = textureQueryLevels(hizDepthSampler)-1;
+
+#ifdef USE_HIZ_MINMAX
+    // 1-tap hardware 2x2 min/max reduction via GL_ARB_texture_filter_minmax (replaces 4..16 serial texelFetch taps)
+    int ml = clamp(int(ceil(log2(max(max(size.x, size.y), 1.0)))) - 1, 0, maxLevel);
+    ivec2 mipSize = max(ivec2(1), hizSize >> ml);
+    ivec2 mn = clamp(ivec2(floor(minBB.xy * vec2(mipSize))), ivec2(0), mipSize - 1);
+    ivec2 mx = clamp(ivec2(floor(maxBB.xy * vec2(mipSize))), ivec2(0), mipSize - 1);
+    if (mx.x - mn.x > 1 || mx.y - mn.y > 1) {
+        ml = min(ml + 1, maxLevel);
+        mipSize = max(ivec2(1), hizSize >> ml);
+        mn = clamp(ivec2(floor(minBB.xy * vec2(mipSize))), ivec2(0), mipSize - 1);
+        mx = clamp(ivec2(floor(maxBB.xy * vec2(mipSize))), ivec2(0), mipSize - 1);
+    }
+    vec2 tapUv = (vec2(mn) + 0.5 + 0.5 * vec2(mx - mn)) / vec2(mipSize);
+    float pointSample = textureLod(hizDepthSampler, tapUv, float(ml)).r;
+#ifdef USE_REVERSE_Z
+    return pointSample >= maxBB.z;
+#else
+    return pointSample <= minBB.z;
+#endif
+#else
     float miplevel = log2(max(max(size.x, size.y),1));
 
     miplevel = floor(miplevel)-1;
-    //miplevel = clamp(miplevel, 0, 6);
-    miplevel = clamp(miplevel, 0, textureQueryLevels(hizDepthSampler)-1);
+    miplevel = clamp(miplevel, 0, maxLevel);
 
     int ml = int(miplevel);
-    ssize = max(ivec2(1), ssize>>ml);
+    ivec2 ssize = max(ivec2(1), hizSize>>ml);
     ivec2 mxbb = min(ivec2(maxBB.xy*ssize),ssize-1);
     ivec2 mnbb = ivec2(minBB.xy*ssize);
 
@@ -174,18 +195,14 @@ bool isCulledByHiz() {
     return pointSample>=maxBB.z;
 #else
     float pointSample = -1.0f;
-    //float pointSample2 = 0.0f;
     for (int x = mnbb.x; x<=mxbb.x; x++) {
         for (int y = mnbb.y; y<=mxbb.y; y++) {
             float sp = texelFetch(hizDepthSampler, ivec2(x, y), ml).r;
-            //pointSample2 = max(sp, pointSample2);
-            //sp = mix(sp, pointSample, 0.9999999f<=sp);
             pointSample = max(sp, pointSample);
         }
     }
-    //pointSample = mix(pointSample, pointSample2, pointSample<=0.000001f);
-
     return pointSample<=minBB.z;
+#endif
 #endif
 }
 

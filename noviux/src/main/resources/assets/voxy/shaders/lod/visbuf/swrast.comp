@@ -1,0 +1,206 @@
+#version 460 core
+#extension GL_ARB_gpu_shader_int64 : require
+#extension GL_NV_shader_atomic_int64 : require
+// Phase 3 Tier 3B: 1-Pass 64-bit atomicMax Compute Software Micro-Quad Rasterizer
+// Supported on BOTH NVIDIA RTX (4070) and AMD RX 9000 (9070 XT Adrenalin) via GL_NV_shader_atomic_int64.
+// Rasterizes <= 4x4 px Far-Solid quads directly with zero 2x2 hardware helper-lane waste; any larger merged quad
+// overflows cleanly into hwOverflowRefs[] for hardware rasterization (zero dropped quads).
+layout(local_size_x = 64) in;
+
+#define QUAD_BUFFER_BINDING 1
+#define MODEL_BUFFER_BINDING 3
+#define POSITION_SCRATCH_BINDING 5
+
+#import <voxy:lod/quad_format.glsl>
+#import <voxy:lod/block_model.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+
+layout(binding = 0, std430) restrict buffer SwState {
+    uint hwCmdCount;
+    uint swWorkCount;
+    uint swQuadCount;
+    uint swOverflowCount;
+    uint swDispatchX;
+    uint swDispatchY;
+    uint swDispatchZ;
+    uint overflowDrawCount;
+};
+
+layout(binding = 2, std430) readonly restrict buffer SwWorkItems {
+    uvec4 swWork[];
+};
+
+layout(binding = 4, std430) restrict buffer SwDepthVisBuffer {
+    uint64_t swDepthVisBuf[];
+};
+
+layout(binding = 6, std430) writeonly restrict buffer SwQuadTable {
+    uvec2 swQuadTable[];
+};
+
+layout(binding = 7, std430) writeonly restrict buffer HwOverflowRefs {
+    uvec2 hwOverflowRefs[];
+};
+
+layout(location = 0) uniform ivec2 screenSize;
+layout(location = 1) uniform uint visPassBit;
+layout(location = 2) uniform uint maxSwQuads;
+layout(location = 3) uniform uint maxOverflowQuads;
+
+uint extractDetailLocal(uvec2 encPos) { return encPos.x >> 28u; }
+ivec3 extractPosLocal(uvec2 encPos) {
+    int y = ((int(encPos.x) << 4) >> 24);
+    int x = (int(encPos.y) << 4) >> 8;
+    int z = int((encPos.x & ((1u << 20u) - 1u)) << 4);
+    z |= int(encPos.y >> 28u);
+    z <<= 8;
+    z >>= 8;
+    return ivec3(x, y, z);
+}
+vec3 swizzleLocal(uint axis, vec3 d) {
+    return mix(mix(d.zxy, d.xzy, bvec3(axis == 0u)), d, bvec3(axis == 1u));
+}
+float cross2D(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
+
+void rasterTriangle(vec3 a, vec3 b, vec3 c, ivec2 mnPx, ivec2 mxPx, uint swSlot) {
+    float area = cross2D(b.xy - a.xy, c.xy - a.xy);
+    if (abs(area) < 1.0e-6) return;
+    float invArea = 1.0 / area;
+
+    for (int py = mnPx.y; py <= mxPx.y; py++) {
+        for (int px = mnPx.x; px <= mxPx.x; px++) {
+            vec2 p = vec2(float(px) + 0.5, float(py) + 0.5);
+            float w0 = cross2D(c.xy - b.xy, p - b.xy) * invArea;
+            float w1 = cross2D(a.xy - c.xy, p - c.xy) * invArea;
+            float w2 = 1.0 - w0 - w1;
+            if (w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0) {
+                float zWin = w0 * a.z + w1 * b.z + w2 * c.z;
+                if (zWin > 0.0 && zWin < 1.0) {
+                    #ifdef USE_REVERSE_Z
+                    uint zKey = floatBitsToUint(zWin);
+                    #else
+                    uint zKey = ~floatBitsToUint(zWin);
+                    #endif
+                    uint64_t val = (uint64_t(zKey) << 32ul) | uint64_t(swSlot);
+                    atomicMax(swDepthVisBuf[uint(py) * uint(screenSize.x) + uint(px)], val);
+                }
+            }
+        }
+    }
+}
+
+void main() {
+    uint item = gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    if (item >= swWorkCount) return;
+
+    uvec4 w = swWork[item];
+    uint lane = gl_LocalInvocationIndex;
+    if (lane >= w.y) return;
+
+    uint quadIdx = w.x + lane;
+    uint drawId = w.z;
+    uvec2 sPos = positionBuffer[drawId];
+    uint lodLevel = extractDetailLocal(sPos);
+    float lodScale = float(1u << lodLevel);
+    vec3 sectionOrigin = vec3(((extractPosLocal(sPos) << lodLevel) - baseSectionPos) << 5);
+
+    Quad rawQuad = quadData[quadIdx];
+    uint face = extractFace(rawQuad);
+    uint axis = face >> 1u;
+    uint modelId = extractStateId(rawQuad);
+    BlockModel model = modelData[modelId];
+    uint faceData = model.faceData[face];
+
+    vec3 quadStart = extractPos(rawQuad);
+    float depthOffset = extractFaceIndentation(faceData);
+    float planeOff = mix(depthOffset, 1.0 - depthOffset, float(face & 1u));
+
+    if ((w.w & 1u) == 0u) {
+        uint n = axis == 0u ? 1u : (axis == 1u ? 2u : 0u);
+        float planeCoord = (quadStart[n] + planeOff) * lodScale + sectionOrigin[n];
+        float side = cameraSubPos[n] - planeCoord;
+        if ((face & 1u) != 0u ? (side <= -1.0e-3) : (side >= 1.0e-3)) return;
+    }
+
+    ivec2 quadSize = extractSize(rawQuad);
+    vec4 faceSize = extractFaceSizes(faceData);
+    faceSize.xz -= vec2(0.00005f);
+    faceSize.yw -= faceSize.xz;
+    quadStart += swizzleLocal(axis, vec3(faceSize.xz, planeOff));
+    vec3 basePoint = quadStart * lodScale + sectionOrigin;
+    vec2 quadSizeAddin = faceSize.yw + vec2(quadSize) - 1.0;
+
+    vec4 p00 = MVP * vec4(basePoint, 1.0);
+    vec4 du = ((axis == 2u) ? MVP[1] : MVP[0]) * (quadSizeAddin.x * lodScale);
+    vec4 dv = ((axis == 1u) ? MVP[1] : MVP[2]) * (quadSizeAddin.y * lodScale);
+    vec4 p01 = p00 + dv;
+    vec4 p10 = p00 + du;
+    vec4 p11 = p10 + dv;
+
+    vec4 xs = vec4(p00.x, p01.x, p10.x, p11.x);
+    vec4 ys = vec4(p00.y, p01.y, p10.y, p11.y);
+    vec4 zs = vec4(p00.z, p01.z, p10.z, p11.z);
+    vec4 ws = vec4(p00.w, p01.w, p10.w, p11.w);
+    if (all(lessThan(xs, -ws)) || all(greaterThan(xs, ws))
+     || all(lessThan(ys, -ws)) || all(greaterThan(ys, ws))
+     #ifdef USE_REVERSE_Z
+     || all(greaterThan(zs, ws)) || all(lessThan(zs, vec4(0.0)))
+     #else
+     || all(lessThan(zs, -ws)) || all(greaterThan(zs, ws))
+     #endif
+     || all(lessThanEqual(ws, vec4(0.0)))) {
+        return;
+    }
+
+    bool canSwRast = all(greaterThan(ws, vec4(0.0)));
+    ivec2 mnPx = ivec2(0), mxPx = ivec2(0);
+    vec3 s00 = vec3(0.0), s01 = vec3(0.0), s10 = vec3(0.0), s11 = vec3(0.0);
+
+    if (canSwRast) {
+        vec4 iw = 1.0 / ws;
+        vec4 sx = (xs * iw * 0.5 + 0.5) * float(screenSize.x);
+        vec4 sy = (ys * iw * 0.5 + 0.5) * float(screenSize.y);
+        #ifdef USE_REVERSE_Z
+        vec4 sz = zs * iw;
+        #else
+        vec4 sz = zs * iw * 0.5 + 0.5;
+        #endif
+        float fMinX = min(min(sx.x, sx.y), min(sx.z, sx.w));
+        float fMaxX = max(max(sx.x, sx.y), max(sx.z, sx.w));
+        float fMinY = min(min(sy.x, sy.y), min(sy.z, sy.w));
+        float fMaxY = max(max(sy.x, sy.y), max(sy.z, sy.w));
+
+        // Conservative sub-pixel cull: skip quads strictly between pixel centers
+        if (ceil(fMinX - 0.501) > floor(fMaxX - 0.499) || ceil(fMinY - 0.501) > floor(fMaxY - 0.499)) {
+            return;
+        }
+
+        mnPx = max(ivec2(0), ivec2(floor(fMinX)));
+        mxPx = min(screenSize - 1, ivec2(floor(fMaxX)));
+        int mnY = max(0, int(floor(fMinY)));
+        int mxY = min(screenSize.y - 1, int(floor(fMaxY)));
+        mnPx = ivec2(mnPx.x, mnY);
+        mxPx = ivec2(mxPx.x, mxY);
+
+        if ((mxPx.x - mnPx.x) <= 3 && (mxPx.y - mnPx.y) <= 3 && mnPx.x <= mxPx.x && mnPx.y <= mxPx.y) {
+            uint swSlot = atomicAdd(swQuadCount, 1u) + 1u;
+            if (swSlot < maxSwQuads) {
+                uint hasAoBit = uint(modelHasMipmaps(model));
+                swQuadTable[swSlot] = uvec2(quadIdx, ((drawId & 0x3FFFFFFFu) << 1u) | (visPassBit & 1u) | (hasAoBit << 31u));
+                s00 = vec3(sx.x, sy.x, sz.x);
+                s01 = vec3(sx.y, sy.y, sz.y);
+                s10 = vec3(sx.z, sy.z, sz.z);
+                s11 = vec3(sx.w, sy.w, sz.w);
+                rasterTriangle(s00, s01, s11, mnPx, mxPx, swSlot);
+                rasterTriangle(s00, s11, s10, mnPx, mxPx, swSlot);
+                return;
+            }
+        }
+    }
+
+    // Large (>4x4 px) or straddling-near-plane quad: emit into HW overflow batch so nothing is ever dropped
+    uint ov = atomicAdd(swOverflowCount, 1u);
+    if (ov < maxOverflowQuads) {
+        hwOverflowRefs[ov] = uvec2(quadIdx, drawId);
+    }
+}

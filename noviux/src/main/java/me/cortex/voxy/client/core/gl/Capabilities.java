@@ -60,6 +60,8 @@ public class Capabilities {
     public final boolean textureFilterMinmax;
     /** any fragment barycentric extension (NV, EXT or AMD explicit vertex parameter) */
     public final boolean fragmentBarycentric;
+    /** GL_NV_shader_atomic_int64 (supported on both NVIDIA RTX and AMD RX 9000 Windows Adrenalin) */
+    public final boolean shaderAtomicInt64;
     /** GL_SUBGROUP_SIZE_KHR (0 without GL_KHR_shader_subgroup); AMD Windows OpenGL reports 64 for compute */
     public final int subgroupSize;
     /** GL_SUBGROUP_SUPPORTED_FEATURES_KHR bits (1 basic, 2 vote, 4 arithmetic, 8 ballot, ...) */
@@ -87,6 +89,7 @@ public class Capabilities {
         this.extMeshShaders = extensions.contains("GL_EXT_mesh_shader");
         this.textureFilterMinmax = extensions.contains("GL_ARB_texture_filter_minmax") || extensions.contains("GL_EXT_texture_filter_minmax");
         this.fragmentBarycentric = extensions.contains("GL_NV_fragment_shader_barycentric") || extensions.contains("GL_EXT_fragment_shader_barycentric") || extensions.contains("GL_AMD_shader_explicit_vertex_parameter");
+        this.shaderAtomicInt64 = extensions.contains("GL_NV_shader_atomic_int64");
         this.useAtiMeminfo = !cap.GL_NVX_gpu_memory_info && atiMem;
         this.canQueryGpuMemory = cap.GL_NVX_gpu_memory_info || atiMem;
         //this.INT64_t = cap.GL_ARB_gpu_shader_int64 || cap.GL_AMD_gpu_shader_int64;

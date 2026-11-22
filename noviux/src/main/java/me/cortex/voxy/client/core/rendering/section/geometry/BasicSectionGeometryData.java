@@ -15,10 +15,17 @@ public class BasicSectionGeometryData implements IAsyncGeometrySync {
     public static final int SECTION_METADATA_SIZE = 32;
     private final GlBuffer sectionMetadataBuffer;
     private final GlBuffer geometryBuffer;
+    private final GlBuffer meshletAabbBuffer;
     public final boolean isExternalGeometryBuffer;
 
     private final int maxSectionCount;
     private int currentSectionCount;
+
+    private static GlBuffer createMeshletAabbBuffer(long geometryCapacityBytes) {
+        // 1 uint32 (4 B) per 32-quad aligned block (256 B) = 1.56% overhead
+        long blockCount = Math.max(1L, ((geometryCapacityBytes / 8L) + 31L) / 32L);
+        return new GlBuffer(blockCount * 4L).zero();
+    }
 
     public BasicSectionGeometryData(int maxSectionCount, GlBuffer geometryBuffer) {
         this.maxSectionCount = maxSectionCount;
@@ -28,6 +35,7 @@ public class BasicSectionGeometryData implements IAsyncGeometrySync {
             throw new IllegalStateException();
         }
         this.geometryBuffer = geometryBuffer;
+        this.meshletAabbBuffer = createMeshletAabbBuffer(geometryBuffer.size());
         this.isExternalGeometryBuffer = true;
     }
 
@@ -74,6 +82,7 @@ public class BasicSectionGeometryData implements IAsyncGeometrySync {
             }
         }
         this.geometryBuffer = buffer;
+        this.meshletAabbBuffer = createMeshletAabbBuffer(buffer.size());
         long delta = System.currentTimeMillis() - start;
         Logger.info("Successfully allocated the geometry buffer in " + delta + "ms");
     }
@@ -109,6 +118,11 @@ public class BasicSectionGeometryData implements IAsyncGeometrySync {
     }
 
     @Override
+    public GlBuffer getMeshletAabbBuffer() {
+        return this.meshletAabbBuffer;
+    }
+
+    @Override
     public int getSectionCount() {
         return this.currentSectionCount;
     }
@@ -128,6 +142,7 @@ public class BasicSectionGeometryData implements IAsyncGeometrySync {
     @Override
     public void free() {
         this.sectionMetadataBuffer.free();
+        this.meshletAabbBuffer.free();
 
         long gpuMemory = 0;
         if (Capabilities.INSTANCE.canQueryGpuMemory) {

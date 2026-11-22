@@ -11,8 +11,10 @@ layout(local_size_x = 32) in;
 layout(triangles, max_vertices = MESHLET_VERTICES, max_primitives = MESHLET_PRIMITIVES) out;
 
 #define QUAD_BUFFER_BINDING 1
+#define MESHLET_AABB_BUFFER_BINDING 2
 #define MODEL_BUFFER_BINDING 3
 #define MODEL_COLOUR_BUFFER_BINDING 4
+#define HIZ_TEXTURE_BINDING 3
 #ifndef PATCHED_SHADER
 #define LIGHTING_UBO_BINDING 1
 #endif
@@ -34,10 +36,17 @@ taskNV in Task {
 } IN;
 #endif
 
+#ifdef USE_BARYCENTRIC_UV
+// Strip interpolated vec2 uv completely on NVIDIA RTX (GL_NV_fragment_shader_barycentric): -33% vertex export bandwidth!
+layout(location = 0) out MeshOut {
+    flat uvec4 interData;
+} OUT[];
+#else
 layout(location = 0) out MeshOut {
     flat uvec4 interData;
     vec2 uv;
 } OUT[];
+#endif
 
 vec2 taaShift();
 
@@ -58,7 +67,7 @@ uint meshPackVec4(vec4 v) {
     return u.x | u.y | u.z | u.w;
 }
 
-uvec3 meshMakeRemainingAttributes(const in BlockModel model, const in Quad rawQuad, uint lodLevel, uint face) {
+uvec3 meshMakeRemainingAttributes(const in BlockModel model, const in Quad rawQuad, uint lodLevel, uint face, uint faceData) {
     uvec3 attributes = uvec3(0u);
     uint lighting = extractLightId(rawQuad);
     uint tintColour = model.colourTint;
@@ -69,6 +78,7 @@ uvec3 meshMakeRemainingAttributes(const in BlockModel model, const in Quad rawQu
     #ifdef PATCHED_SHADER
     attributes.x = lighting;
     attributes.y = tintColour;
+    attributes.z = (faceData & 0xFFFFu) << 16u;
     #else
     bool isTranslucent = modelIsTranslucent(model);
     bool hasAO = modelHasMipmaps(model);
@@ -116,7 +126,8 @@ uvec3 meshMakeRemainingAttributes(const in BlockModel model, const in Quad rawQu
 
     attributes.x = meshPackVec4(tinting);
     attributes.y = conditionalTinting;
-    attributes.z = addin | (face << 8u);
+    // Upper 16 bits carry faceSize nibbles (faceData & 0xFFFF) for zero-fetch barycentric UV reconstruction
+    attributes.z = addin | (face << 8u) | ((faceData & 0xFFFFu) << 16u);
     #endif
 
     return attributes;
@@ -145,6 +156,26 @@ void main() {
     uint qCount = min(uint(MESHLET_QUADS), totalQuads - groupBase);
     uint baseQuad = meta.x + groupBase;
 
+    // Early per-meshlet AABB frustum + 1-tap ARB_texture_filter_minmax Hi-Z cull for multi-meshlet runs
+    // (Single-meshlet runs were already culled inside meshlet.task)
+    if (totalQuads > uint(MESHLET_QUADS)) {
+        bool meshletCulled = false;
+        if (tid == 0u) {
+            meshletCulled = meshAabbCulled(baseQuad, qCount, sectionOrigin, lodScale);
+        }
+        meshletCulled = subgroupBroadcastFirst(meshletCulled);
+        if (meshletCulled) {
+            #ifdef USE_EXT_MESH_SHADER
+            SetMeshOutputsEXT(0u, 0u);
+            #else
+            if (tid == 0u) {
+                gl_PrimitiveCountNV = 0u;
+            }
+            #endif
+            return;
+        }
+    }
+
     bool visible = false;
     Quad rawQuad = uvec2(0u);
     uint face = 0u;
@@ -155,6 +186,9 @@ void main() {
     vec4 faceSize = vec4(0.0);
     vec2 quadSizeAddin = vec2(0.0);
     vec4 p00 = vec4(0.0), p01 = vec4(0.0), p10 = vec4(0.0), p11 = vec4(0.0);
+    #ifdef USE_SINGLE_TRI
+    vec4 duVec = vec4(0.0), dvVec = vec4(0.0);
+    #endif
 
     if (tid < qCount) {
         rawQuad = quadData[baseQuad + tid];
@@ -188,6 +222,10 @@ void main() {
             p00 = MVP * vec4(basePoint, 1.0);
             vec4 du = ((axis == 2u) ? MVP[1] : MVP[0]) * (quadSizeAddin.x * lodScale);
             vec4 dv = ((axis == 1u) ? MVP[1] : MVP[2]) * (quadSizeAddin.y * lodScale);
+            #ifdef USE_SINGLE_TRI
+            duVec = du;
+            dvVec = dv;
+            #endif
             p01 = p00 + dv;
             p10 = p00 + du;
             p11 = p10 + dv;
@@ -238,6 +276,15 @@ void main() {
     uint surviving = subgroupBallotBitCount(visMask);
     uint slot = subgroupBallotExclusiveBitCount(visMask);
 
+    #ifdef USE_SINGLE_TRI
+    #ifdef USE_EXT_MESH_SHADER
+    SetMeshOutputsEXT(surviving * 3u, surviving);
+    #else
+    if (tid == 0u) {
+        gl_PrimitiveCountNV = surviving;
+    }
+    #endif
+    #else
     #ifdef USE_EXT_MESH_SHADER
     SetMeshOutputsEXT(surviving * 4u, surviving * 2u);
     #else
@@ -245,13 +292,43 @@ void main() {
         gl_PrimitiveCountNV = surviving * 2u;
     }
     #endif
+    #endif
 
     if (visible) {
-        // Compute biome/lightmap attributes ONLY for surviving quads
         uvec4 attr;
         attr.x = meshMakeQuadFlags(faceData, modelId, quadSize, model, face);
-        attr.yzw = meshMakeRemainingAttributes(model, rawQuad, lodLevel, face);
+        attr.yzw = meshMakeRemainingAttributes(model, rawQuad, lodLevel, face, faceData);
 
+        #ifdef USE_SINGLE_TRI
+        // Single oversized right triangle per quad (50% fewer primitives, 25% fewer vertices),
+        // winding (v2, v1, v0) matches 2-tri prim0 so gl_FrontFacing stays identical for Iris/Photon!
+        vec4 q0 = p00;
+        vec4 q1 = p00 + duVec * 2.0;
+        vec4 q2 = p00 + dvVec * 2.0;
+        #ifdef TAA_PATCH
+        vec2 taaOff2 = taaShift();
+        q1.xy += taaOff2 * (2.0 * duVec.w);
+        q2.xy += taaOff2 * (2.0 * dvVec.w);
+        #endif
+        uint v0 = slot * 3u;
+        #ifdef USE_EXT_MESH_SHADER
+        gl_MeshVerticesEXT[v0 + 0u].gl_Position = q0;
+        gl_MeshVerticesEXT[v0 + 1u].gl_Position = q1;
+        gl_MeshVerticesEXT[v0 + 2u].gl_Position = q2;
+        gl_PrimitiveTriangleIndicesEXT[slot] = uvec3(v0 + 2u, v0 + 1u, v0 + 0u);
+        #else
+        gl_MeshVerticesNV[v0 + 0u].gl_Position = q0;
+        gl_MeshVerticesNV[v0 + 1u].gl_Position = q1;
+        gl_MeshVerticesNV[v0 + 2u].gl_Position = q2;
+        uint idx0 = slot * 3u;
+        gl_PrimitiveIndicesNV[idx0 + 0u] = v0 + 2u;
+        gl_PrimitiveIndicesNV[idx0 + 1u] = v0 + 1u;
+        gl_PrimitiveIndicesNV[idx0 + 2u] = v0 + 0u;
+        #endif
+        OUT[v0 + 0u].interData = attr;
+        OUT[v0 + 1u].interData = attr;
+        OUT[v0 + 2u].interData = attr;
+        #else
         uint v0 = slot * 4u;
         #ifdef USE_EXT_MESH_SHADER
         gl_MeshVerticesEXT[v0 + 0u].gl_Position = p00;
@@ -270,6 +347,10 @@ void main() {
         #ifdef USE_EXT_MESH_SHADER
         gl_PrimitiveTriangleIndicesEXT[prim0] = uvec3(v0 + 1u, v0 + 2u, v0 + 0u);
         gl_PrimitiveTriangleIndicesEXT[prim1] = uvec3(v0 + 2u, v0 + 1u, v0 + 3u);
+        #ifdef USE_BARYCENTRIC_UV
+        gl_MeshPrimitivesEXT[prim0].gl_PrimitiveID = 0;
+        gl_MeshPrimitivesEXT[prim1].gl_PrimitiveID = 1;
+        #endif
         #else
         uint idx0 = prim0 * 3u;
         gl_PrimitiveIndicesNV[idx0 + 0u] = v0 + 1u;
@@ -278,6 +359,10 @@ void main() {
         gl_PrimitiveIndicesNV[idx0 + 3u] = v0 + 2u;
         gl_PrimitiveIndicesNV[idx0 + 4u] = v0 + 1u;
         gl_PrimitiveIndicesNV[idx0 + 5u] = v0 + 3u;
+        #ifdef USE_BARYCENTRIC_UV
+        gl_MeshPrimitivesNV[prim0].gl_PrimitiveID = 0;
+        gl_MeshPrimitivesNV[prim1].gl_PrimitiveID = 1;
+        #endif
         #endif
 
         OUT[v0 + 0u].interData = attr;
@@ -285,10 +370,13 @@ void main() {
         OUT[v0 + 2u].interData = attr;
         OUT[v0 + 3u].interData = attr;
 
+        #ifndef USE_BARYCENTRIC_UV
         OUT[v0 + 0u].uv = faceSize.xz;
         OUT[v0 + 1u].uv = faceSize.xz + vec2(0.0, quadSizeAddin.y);
         OUT[v0 + 2u].uv = faceSize.xz + vec2(quadSizeAddin.x, 0.0);
         OUT[v0 + 3u].uv = faceSize.xz + quadSizeAddin;
+        #endif
+        #endif
     }
 }
 

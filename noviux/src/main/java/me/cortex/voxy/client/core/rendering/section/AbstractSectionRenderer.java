@@ -28,4 +28,12 @@ public abstract class AbstractSectionRenderer <T extends Viewport<T>, J extends 
     }
 
     public void addDebug(List<String> lines) {}
+
+    /** True if this backend fuses SSAO into its own post-opaque resolve pass (e.g., DirectVisBufferBackend). */
+    public boolean handlesSsaoResolve() {
+        return false;
+    }
+
+    /** Executes fused material + SSAO resolve directly into {@code colourSsaoTex} when {@link #handlesSsaoResolve()} is true. */
+    public void runFusedSsaoResolve(T viewport, int depthTex, int colourSsaoTex) {}
 }

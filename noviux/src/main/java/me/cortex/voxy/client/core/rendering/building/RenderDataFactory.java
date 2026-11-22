@@ -98,6 +98,7 @@ public class RenderDataFactory {
     private final MemoryBuffer quadBuffer = new MemoryBuffer(8*(8*(1<<16)));//6 faces + dual direction + translucents
     private final long quadBufferPtr = this.quadBuffer.address;
     private final int[] quadCounters = new int[8];
+    private final int[] mortonBinOffsets = new int[64];
 
 
     /** Bit 30 of packed section AABB (bits 0..29 hold min/size): set when no opaque quad in the section can alpha-discard. */
@@ -1779,7 +1780,14 @@ public class RenderDataFactory {
         for (int buffer = 0; buffer < 8; buffer++) {// translucent, double sided quads, 6 faces
             offsets[buffer] = coff;
             int size = this.quadCounters[buffer];
-            UnsafeUtil.memcpy(this.quadBufferPtr + (buffer*(8*(1<<16))), ptr + coff*8L, (size* 8L));
+            long srcBase = this.quadBufferPtr + (buffer * (8L * (1 << 16)));
+            long dstBase = ptr + coff * 8L;
+            if (buffer >= 2 && size > 32) {
+                // O(N) zero-alloc 64-bin 3D Morton spatial clustering: packs nearby quads into tight 8x8x8 meshlets
+                scatterMortonSpatial(srcBase, dstBase, size, this.mortonBinOffsets);
+            } else if (size > 0) {
+                UnsafeUtil.memcpy(srcBase, dstBase, size * 8L);
+            }
             coff += size;
         }
 
@@ -1805,6 +1813,36 @@ public class RenderDataFactory {
     static int packSectionAabb(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean noCutout) {
         int aabb = packSectionAabb(minX, minY, minZ, maxX, maxY, maxZ);
         return noCutout ? (aabb | AABB_NO_CUTOUT_BIT) : aabb;
+    }
+
+    /** Computes a 6-bit 3D Z-order (Morton) bin index over the section's 4x4x4 grid of 8x8x8 sub-cubes. */
+    static int quadMortonBin6(long quad) {
+        int qx = (int) ((quad >>> 24) & 3L); // (x >> 3) from bits 21..25
+        int qy = (int) ((quad >>> 19) & 3L); // (y >> 3) from bits 16..20
+        int qz = (int) ((quad >>> 14) & 3L); // (z >> 3) from bits 11..15
+        int bx = ((qx & 1) | ((qx & 2) << 2));
+        int by = ((qy & 1) | ((qy & 2) << 2));
+        int bz = ((qz & 1) | ((qz & 2) << 2));
+        return bx | (by << 1) | (bz << 2);
+    }
+
+    /** Zero-allocation O(N) counting sort scattering quads into 3D Morton spatial order for tight meshlet AABBs. */
+    static void scatterMortonSpatial(long srcBase, long dstBase, int count, int[] binOffsets) {
+        Arrays.fill(binOffsets, 0);
+        for (int i = 0; i < count; i++) {
+            binOffsets[quadMortonBin6(MemoryUtil.memGetLong(srcBase + i * 8L))]++;
+        }
+        int running = 0;
+        for (int b = 0; b < 64; b++) {
+            int c = binOffsets[b];
+            binOffsets[b] = running;
+            running += c;
+        }
+        for (int i = 0; i < count; i++) {
+            long quad = MemoryUtil.memGetLong(srcBase + i * 8L);
+            int dstIdx = binOffsets[quadMortonBin6(quad)]++;
+            MemoryUtil.memPutLong(dstBase + dstIdx * 8L, quad);
+        }
     }
 
     public void free() {

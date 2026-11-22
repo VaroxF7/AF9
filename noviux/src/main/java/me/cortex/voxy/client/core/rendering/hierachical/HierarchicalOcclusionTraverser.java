@@ -71,7 +71,15 @@ public class HierarchicalOcclusionTraverser {
     private static final int RENDER_TRACKER_BINDING = BINDING_COUNTER++;
     private static final int STATISTICS_BUFFER_BINDING = BINDING_COUNTER++;
 
+    // GL_ARB_texture_filter_minmax / GL_EXT_texture_filter_minmax constants
+    public static final int GL_TEXTURE_REDUCTION_MODE_ARB = 0x9366;
+    public static final int GL_MIN_EXT = 0x8007;
+    public static final int GL_MAX_EXT = 0x8008;
+    private static final boolean USE_HIZ_MINMAX = Capabilities.INSTANCE.textureFilterMinmax
+            && Boolean.parseBoolean(System.getProperty("noviux.hizMinmax", "true").trim());
+
     private final int hizSampler = glGenSamplers();
+    private final int hizSamplerReverseZ = glGenSamplers();
 
     private final AutoBindingShader traversal = makeTraversal(false);
     //Track B Reverse-Z variant (USE_REVERSE_Z in screenspace.glsl: zero to one depth, min Hi-Z), only compiled with -Dnoviux.reverseZ=true,
@@ -81,6 +89,7 @@ public class HierarchicalOcclusionTraverser {
     private static AutoBindingShader makeTraversal(boolean reverseZ) {
         return Shader.makeAuto(PRINTF_processor)
             .defineIf("USE_REVERSE_Z", reverseZ)
+            .defineIf("USE_HIZ_MINMAX", USE_HIZ_MINMAX)
             .defineIf("DEBUG", HIERARCHICAL_SHADER_DEBUG)
             .define("MAX_ITERATIONS", MAX_ITERATIONS)
             .define("LOCAL_SIZE_BITS", LOCAL_WORK_SIZE_BITS)
@@ -118,10 +127,11 @@ public class HierarchicalOcclusionTraverser {
         this.nodeBuffer = new GlBuffer(nodeManager.maxNodeCount*16L).fill(-1);
 
 
-        glSamplerParameteri(this.hizSampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
-        glSamplerParameteri(this.hizSampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glSamplerParameteri(this.hizSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glSamplerParameteri(this.hizSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        configureHizSampler(this.hizSampler, false);
+        configureHizSampler(this.hizSamplerReverseZ, true);
+        if (USE_HIZ_MINMAX) {
+            Logger.info("noviux: 1-tap hardware Hi-Z enabled (GL_ARB_texture_filter_minmax)");
+        }
 
         for (var shader : new AutoBindingShader[]{this.traversal, this.traversalReverseZ}) {
             if (shader == null) continue;
@@ -222,12 +232,29 @@ public class HierarchicalOcclusionTraverser {
         }
     }
 
+    public static void configureHizSampler(int sampler, boolean reverseZ) {
+        if (USE_HIZ_MINMAX) {
+            glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_NEAREST);
+            glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glSamplerParameteri(sampler, GL_TEXTURE_REDUCTION_MODE_ARB, reverseZ ? GL_MIN_EXT : GL_MAX_EXT);
+        } else {
+            glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
+            glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        }
+        glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    }
+
+    public static boolean isHizMinmaxEnabled() {
+        return USE_HIZ_MINMAX;
+    }
+
     private void bindings(Viewport<?> viewport) {
         glBindBuffer(GL_DISPATCH_INDIRECT_BUFFER, this.queueMetaBuffer.id);
 
         //Bind the hiz buffer
         glBindTextureUnit(0, viewport.hiZBuffer.getHizTextureId());
-        glBindSampler(0, this.hizSampler);
+        glBindSampler(0, viewport.reverseZ ? this.hizSamplerReverseZ : this.hizSampler);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, RENDER_QUEUE_BINDING, viewport.getRenderList().id);
     }
 
@@ -382,6 +409,7 @@ public class HierarchicalOcclusionTraverser {
         this.scratchQueueA.free();
         this.scratchQueueB.free();
         glDeleteSamplers(this.hizSampler);
+        glDeleteSamplers(this.hizSamplerReverseZ);
     }
 
     private static final long SCRATCH = MemoryUtil.nmemAlloc(32);//32 bytes of scratch memory

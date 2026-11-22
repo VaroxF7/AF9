@@ -100,6 +100,13 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
 
     @Override
     protected void postOpaquePreTranslucent(Viewport<?> viewport) {
+        if (this.sectionRenderer != null && this.sectionRenderer.handlesSsaoResolve()) {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            var rs = (me.cortex.voxy.client.core.rendering.section.AbstractSectionRenderer) this.sectionRenderer;
+            rs.runFusedSsaoResolve(viewport, this.fb.getDepthTex().id, this.colourSSAOTex.id);
+            glBindFramebuffer(GL_FRAMEBUFFER, this.fbSSAO.id);
+            return;
+        }
         this.ssaoCompute.bind();
         try (var stack = MemoryStack.stackPush()) {
             long ptr = stack.nmalloc(4*4*4);

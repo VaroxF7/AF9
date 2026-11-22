@@ -148,7 +148,15 @@ public class ComputeHiZBuffer {
     }
 
     public int getHizTextureId() {
-        return this.texture.id;
+        return this.texture != null ? this.texture.id : 0;
+    }
+
+    public boolean isAllocated() {
+        return this.texture != null && this.levels > 0;
+    }
+
+    public int getMaxLevel() {
+        return Math.max(0, this.levels - 1);
     }
 
     /** level 0 size in pixels (width << 16 | height), as screenspace.glsl reads it */

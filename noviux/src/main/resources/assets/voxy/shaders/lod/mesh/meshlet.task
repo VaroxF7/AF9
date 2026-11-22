@@ -8,10 +8,12 @@
 #extension GL_KHR_shader_subgroup_arithmetic : require
 #extension GL_KHR_shader_subgroup_ballot : require
 
-// 32-run Warp32 task batching: 100% warp occupancy, 32x fewer task dispatches, 1 KB task payload
+// 32-run Warp32 task batching + per-meshlet AABB frustum & 1-tap ARB_texture_filter_minmax Hi-Z culling
 layout(local_size_x = 32) in;
 
+#define MESHLET_AABB_BUFFER_BINDING 2
 #define MESH_RUN_BUFFER_BINDING 5
+#define HIZ_TEXTURE_BINDING 3
 
 #import <voxy:lod/section.glsl>
 #import <voxy:lod/mesh/mesh_bindings.glsl>
@@ -43,16 +45,21 @@ void main() {
     uint qCount = rawCountFlags & 0x7FFFFFFFu;
     uint groups = qCount == 0u ? 0u : ((qCount + uint(MESHLET_QUADS) - 1u) / uint(MESHLET_QUADS));
 
-    uint prefixEnd = subgroupInclusiveAdd(groups);
-    uint totalGroups = min(subgroupAdd(groups), 65535u);
-
     uint lodLevel = 0u;
     vec4 origScale = vec4(0.0);
     if (qCount != 0u) {
         lodLevel = meshExtractDetail(run.sPos);
         ivec3 baseSection = (meshExtractLoDPosition(run.sPos) << lodLevel) - baseSectionPos;
         origScale = vec4(vec3(baseSection << 5), float(1u << lodLevel));
+
+        // Cull single-meshlet runs directly in Task shader BEFORE spawning any Mesh workgroup
+        if (groups == 1u && meshAabbCulled(run.quadStart, qCount, origScale.xyz, origScale.w)) {
+            groups = 0u;
+        }
     }
+
+    uint prefixEnd = subgroupInclusiveAdd(groups);
+    uint totalGroups = min(subgroupAdd(groups), 65535u);
 
     OUT.originScale[tid] = origScale;
     OUT.runMeta[tid] = uvec4(run.quadStart, rawCountFlags, lodLevel, prefixEnd);

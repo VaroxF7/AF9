@@ -1,0 +1,97 @@
+#version 460 core
+// Phase 3 Tier 3B classifier: splits cmdgen draw commands into:
+//   - HW VisBuffer indirect draws (Near, Cutout, or close Far-Solid sections)
+//   - SW 64-bit atomicMax micro-quad work items (distant Far-Solid sections where 1-voxel quads <= ~4 px)
+layout(local_size_x = 64) in;
+
+#define DRAW_COUNT_BUFFER_BINDING 2
+#define SECTION_METADATA_BUFFER_BINDING 3
+#define INDIRECT_SECTION_LOOKUP_BINDING 5
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+
+layout(binding = 1, std430) readonly restrict buffer SourceCommands {
+    DrawCommand srcCmd[];
+};
+
+layout(binding = 0, std430) restrict buffer SwState {
+    uint hwCmdCount;
+    uint swWorkCount;
+    uint swQuadCount;
+    uint swOverflowCount;
+    uint swDispatchX;
+    uint swDispatchY;
+    uint swDispatchZ;
+    uint overflowDrawCount;
+};
+
+layout(binding = 4, std430) writeonly restrict buffer HwCommands {
+    DrawCommand hwCmd[];
+};
+
+layout(binding = 6, std430) writeonly restrict buffer SwWorkItems {
+    uvec4 swWork[]; // (firstQuad, quadCount, drawId, flags: bit0=doubleSided)
+};
+
+layout(location = 0) uniform uint firstCommand;
+layout(location = 1) uniform uint temporal;
+layout(location = 2) uniform float dMaxBoundSq;
+layout(location = 3) uniform float microDistScale; // focalPx / 4.0: section is micro if closestDist > lodScale * microDistScale
+layout(location = 4) uniform uint maxHwCmds;
+layout(location = 5) uniform uint maxSwWork;
+
+const uint SW_QUADS_PER_ITEM = 64u;
+
+void main() {
+    uint count = temporal != 0u ? temporalOpaqueDrawCount : opaqueDrawCount;
+    uint gid = gl_GlobalInvocationID.x;
+    if (gid >= count) {
+        return;
+    }
+
+    DrawCommand cmd = srcCmd[firstCommand + gid];
+    uint quads = cmd.count / 6u;
+    if (quads == 0u) {
+        return;
+    }
+
+    uint drawId = cmd.baseInstance;
+    SectionMeta meta = sectionData[indirectLookup[drawId]];
+    uint detail = extractDetail(meta);
+    ivec3 ipos = extractPosition(meta);
+    ivec3 aabbOffset = extractAABBOffset(meta);
+    ivec3 aabbSize = extractAABBSize(meta);
+    vec3 aabbMinCam = vec3((((ipos << detail) - baseSectionPos) << 5) + (aabbOffset << detail)) - cameraSubPos;
+    vec3 aabbMaxCam = aabbMinCam + vec3(aabbSize << detail);
+    vec3 closest = clamp(vec3(0.0), aabbMinCam, aabbMaxCam);
+    float distSq = dot(closest, closest);
+
+    float microMinDist = float(1u << detail) * microDistScale;
+    bool routeSw = sectionNoCutout(meta) && (distSq > dMaxBoundSq) && (distSq > microMinDist * microMinDist);
+
+    if (routeSw) {
+        uint first = uint(cmd.baseVertex) >> 2u;
+        uint dsCount = (meta.b.x >> 16u) & 0xFFFFu;
+        uint dsStart = extractQuadStart(meta) + (meta.b.x & 0xFFFFu);
+        uint flags = (dsCount != 0u && first == dsStart) ? 1u : 0u;
+        uint items = (quads + SW_QUADS_PER_ITEM - 1u) / SW_QUADS_PER_ITEM;
+        uint base = atomicAdd(swWorkCount, items);
+        if (base + items <= maxSwWork) {
+            for (uint i = 0u; i < items; i++) {
+                uint off = i * SW_QUADS_PER_ITEM;
+                swWork[base + i] = uvec4(first + off, min(SW_QUADS_PER_ITEM, quads - off), drawId, flags);
+            }
+            return;
+        } else if (base < maxSwWork) {
+            for (uint i = base; i < maxSwWork; i++) {
+                swWork[i] = uvec4(0u);
+            }
+        }
+    }
+
+    uint h = atomicAdd(hwCmdCount, 1u);
+    if (h < maxHwCmds) {
+        hwCmd[h] = cmd;
+    }
+}
