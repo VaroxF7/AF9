@@ -6,8 +6,7 @@ import me.cortex.voxy.common.config.storage.StorageBackend;
 import me.cortex.voxy.common.config.storage.StorageConfig;
 import me.cortex.voxy.common.util.MemoryBuffer;
 import me.cortex.voxy.common.world.WorldEngine;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
+import me.cortex.voxy.common.util.Mem;
 import org.rocksdb.*;
 
 import java.nio.ByteBuffer;
@@ -116,17 +115,28 @@ public class RocksDBStorageBackend extends StorageBackend {
         }
     }
 
+    // 8 byte key buffers per thread (were LWJGL stack allocations; a dedicated server has no LWJGL). Direct, so RocksDB reads them in place.
+    private static final ThreadLocal<ByteBuffer> KEY_A = ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(8).order(java.nio.ByteOrder.nativeOrder()));
+    private static final ThreadLocal<ByteBuffer> KEY_B = ThreadLocal.withInitial(() -> ByteBuffer.allocateDirect(8).order(java.nio.ByteOrder.nativeOrder()));
+
+    private static ByteBuffer scratch8(ThreadLocal<ByteBuffer> holder) {
+        ByteBuffer buffer = holder.get();
+        buffer.clear();
+        buffer.putLong(0, 0L);
+        return buffer;
+    }
+
     @Override
     public void iteratePositions(int level, LongConsumer consumer) {
-        try (var stack = MemoryStack.stackPush()) {
+        {
             try (var iter = this.db.newIterator(this.worldSections, this.sectionReadOps)) {
-                ByteBuffer keyBuff = stack.calloc(8);
-                long keyBuffPtr = MemoryUtil.memAddress(keyBuff);
+                ByteBuffer keyBuff = scratch8(KEY_A);
+                long keyBuffPtr = Mem.memAddress(keyBuff);
                 //TODO: this can be optimized if needed by useing a prefix-seek https://github.com/facebook/rocksdb/wiki/Prefix-Seek
 
                 if (level != -1) {//-1 means iterate all
-                    var seekBuff = stack.calloc(8);
-                    MemoryUtil.memPutLong(MemoryUtil.memAddress(seekBuff), Long.reverseBytes(Integer.toUnsignedLong(level) << 60));
+                    var seekBuff = scratch8(KEY_B);
+                    Mem.memPutLong(Mem.memAddress(seekBuff), Long.reverseBytes(Integer.toUnsignedLong(level) << 60));
                     iter.seek(seekBuff);//we seak to the first level
                 } else {
                     iter.seekToFirst();
@@ -134,7 +144,7 @@ public class RocksDBStorageBackend extends StorageBackend {
                 while (iter.isValid()) {
                     keyBuff.clear();
                     iter.key(keyBuff);
-                    long key = Long.reverseBytes(MemoryUtil.memGetLong(keyBuffPtr));
+                    long key = Long.reverseBytes(Mem.memGetLong(keyBuffPtr));
                     if (level != -1 && WorldEngine.getLevel(key) != level) {
                         break;
                     }
@@ -147,17 +157,17 @@ public class RocksDBStorageBackend extends StorageBackend {
 
     @Override
     public MemoryBuffer getSectionData(long key, MemoryBuffer scratch) {
-        try (var stack = MemoryStack.stackPush()){
-            var buffer = stack.malloc(8);
+        try {
+            var buffer = scratch8(KEY_A);
             //HATE JAVA HATE JAVA HATE JAVA, Long.reverseBytes()
             //THIS WILL ONLY WORK ON LITTLE ENDIAN SYSTEM AAAAAAAAA ;-;
 
-            MemoryUtil.memPutLong(MemoryUtil.memAddress(buffer), Long.reverseBytes(swizzlePos(key)));
+            Mem.memPutLong(Mem.memAddress(buffer), Long.reverseBytes(swizzlePos(key)));
 
             var result = this.db.get(this.worldSections,
                     this.sectionReadOps,
                     buffer,
-                    MemoryUtil.memByteBuffer(scratch.address, (int) (scratch.size)));
+                    Mem.memByteBuffer(scratch.address, (int) (scratch.size)));
 
             if (result == RocksDB.NOT_FOUND) {
                 return null;
@@ -171,9 +181,9 @@ public class RocksDBStorageBackend extends StorageBackend {
 
     @Override
     public void setSectionData(long key, MemoryBuffer data) {
-        try (var stack = MemoryStack.stackPush()) {
-            var keyBuff = stack.calloc(8);
-            MemoryUtil.memPutLong(MemoryUtil.memAddress(keyBuff), Long.reverseBytes(swizzlePos(key)));
+        try {
+            var keyBuff = scratch8(KEY_A);
+            Mem.memPutLong(Mem.memAddress(keyBuff), Long.reverseBytes(swizzlePos(key)));
             this.db.put(this.worldSections, this.sectionWriteOps, keyBuff, data.asByteBuffer());
         } catch (RocksDBException e) {
             throw new RuntimeException(e);

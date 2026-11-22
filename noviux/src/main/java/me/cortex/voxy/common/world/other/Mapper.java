@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import org.lwjgl.system.MemoryUtil;
+import me.cortex.voxy.common.util.Mem;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -221,11 +221,11 @@ public class Mapper {
         this.blockLock.unlock();
 
         byte[] serialized = entry.serialize();
-        ByteBuffer buffer = MemoryUtil.memAlloc(serialized.length);
+        ByteBuffer buffer = Mem.memAlloc(serialized.length);
         buffer.put(serialized);
         buffer.rewind();
         this.storage.putIdMapping(entry.id | (BLOCK_STATE_TYPE<<30), buffer);
-        MemoryUtil.memFree(buffer);
+        Mem.memFree(buffer);
         //this.storage.flush();
 
         if (this.newStateCallback!=null)this.newStateCallback.accept(entry);
@@ -245,11 +245,11 @@ public class Mapper {
         this.biomeLock.unlock();
 
         byte[] serialized = entry.serialize();
-        ByteBuffer buffer = MemoryUtil.memAlloc(serialized.length);
+        ByteBuffer buffer = Mem.memAlloc(serialized.length);
         buffer.put(serialized);
         buffer.rewind();
         this.storage.putIdMapping(entry.id | (BIOME_TYPE<<30), buffer);
-        MemoryUtil.memFree(buffer);
+        Mem.memFree(buffer);
         //this.storage.flush();
 
         if (this.newBiomeCallback!=null)this.newBiomeCallback.accept(entry);
@@ -347,11 +347,11 @@ public class Mapper {
                 throw new IllegalStateException("State Id NOT THE SAME, very critically bad. arr:" + this.blockId2stateEntry.indexOf(entry) + " entry: " + entry.id);
             }
             byte[] serialized = entry.serialize();
-            ByteBuffer buffer = MemoryUtil.memAlloc(serialized.length);
+            ByteBuffer buffer = Mem.memAlloc(serialized.length);
             buffer.put(serialized);
             buffer.rewind();
             this.storage.putIdMapping(entry.id | (BLOCK_STATE_TYPE<<30), buffer);
-            MemoryUtil.memFree(buffer);
+            Mem.memFree(buffer);
         }
 
         for (var entry : biomes) {
@@ -360,11 +360,11 @@ public class Mapper {
             }
 
             byte[] serialized = entry.serialize();
-            ByteBuffer buffer = MemoryUtil.memAlloc(serialized.length);
+            ByteBuffer buffer = Mem.memAlloc(serialized.length);
             buffer.put(serialized);
             buffer.rewind();
             this.storage.putIdMapping(entry.id | (BIOME_TYPE<<30), buffer);
-            MemoryUtil.memFree(buffer);
+            Mem.memFree(buffer);
         }
 
         this.storage.flush();
