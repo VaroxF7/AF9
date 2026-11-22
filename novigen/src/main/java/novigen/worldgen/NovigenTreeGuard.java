@@ -44,15 +44,18 @@ final class NovigenTreeGuard {
                         below.set(x, y - 2, z);
                         under = level.getBlockState(below);
                     }
-                    if (!badGround(level, chunkPos, x, y, z, under, seaLevel, pos)) continue;
+                    if (!badGround(level, chunkPos, x, y, z, under, below.immutable(), seaLevel, pos)) continue;
                     removeTree(level, chunkPos, x, y, z);
                 }
             }
         }
     }
 
-    private static boolean badGround(WorldGenLevel level, ChunkPos chunkPos, int x, int y, int z, BlockState under, int seaLevel, BlockPos.MutableBlockPos pos) {
+    private static boolean badGround(WorldGenLevel level, ChunkPos chunkPos, int x, int y, int z, BlockState under, BlockPos underPos, int seaLevel, BlockPos.MutableBlockPos pos) {
         boolean high = y > seaLevel + 40;
+        // A Dynamic Trees root counts as soil only when it is not made of, or standing on, rock (rooty stone, a skin of dirt on a cliff face):
+        // its namespace says nothing about what it imitates, and DT's own world generation grows trees on stone too.
+        if (NovigenSiteRules.isRoot(under) && NovigenSiteRules.rootOnRock(level, under, underPos, seaLevel)) return true;
         if (NovigenTrees.isSnowCover(under)) {
             // snowy lowland biomes keep their trees on snow blocks; snow on a mountain top does not
             return high || !under.is(Blocks.SNOW_BLOCK);

@@ -169,7 +169,7 @@ public final class NovigenTrees {
                 int rx = minX + 2 + rand.nextInt(12);
                 int rz = minZ + 2 + rand.nextInt(12);
                 int ry = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, rx, rz);
-                if (ry > seaLevel + 1 && ry < 145) {
+                if (ry > seaLevel + 1 && NovigenSiteRules.boulderSiteOk(level, rx, ry, rz, seaLevel)) {
                     pos.set(rx, ry - 1, rz);
                     BlockState ground = level.getBlockState(pos);
                     if ((ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)
