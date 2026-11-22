@@ -24,7 +24,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import novigen.api.NovigenApi;
-import novigen.client.gui.NovigenSettingsScreen;
 import novigen.command.SpeedCommand;
 import novigen.config.NovigenConfig;
 import novigen.worldgen.NovigenBiomeSource;
@@ -88,13 +87,8 @@ public class NovigenMod {
         LEGACY_BIOME_SOURCES.register(modBus);
         LEGACY_CHUNK_GENERATORS.register(modBus);
 
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            ModLoadingContext.get().registerExtensionPoint(
-                    ConfigScreenHandler.ConfigScreenFactory.class,
-                    () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new NovigenSettingsScreen(parent))
-            );
-            novigen.client.gui.NovigenTitleBranding.register();
-        });
+        // client-only work is in its own class: a client class named in this one (even inside a lambda) is loaded by the verifier and Forge refuses that on a dedicated server
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> novigen.client.NovigenClientInit::register);
 
         MinecraftForge.EVENT_BUS.addListener(this::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
