@@ -80,8 +80,11 @@ final class NovigenTectonics {
 
     /** Length scale of the mountain massifs of the style (1 = the original size of about 500 blocks across). */
     static float massifScale() {
-        return style == 1 ? 2.2f : style == 2 ? 1.6f : 1.0f;
+        return (style == 1 ? 2.2f : style == 2 ? 1.6f : 1.0f) * WIDEN;
     }
+
+    /** How much wider the ranges are than the original: the mask and the shape inside it are stretched by this in both directions (the heights are not). */
+    static final float WIDEN = 1.6f;
 
     /** Range height scale of the style (the caller multiplies the range height by it). */
     static float rangeScale() {
