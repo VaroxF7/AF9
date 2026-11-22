@@ -62,6 +62,11 @@ public final class NovigenMountains {
         if (NovigenConfig.tectonicTerrain) {
             blob += n.noise2(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
         }
+        if (NovigenConfig.tectonicTerrain) {
+            // the Emerald region (cold or not, the biome decides) is the biggest of the ranges: its footprint grows where the region noise is high
+            float eg = smooth(0.0f, 0.30f, emeraldRegion(n, wx, wz));
+            return smooth(0.40f - 0.07f * eg, 0.62f - 0.05f * eg, blob);
+        }
         return smooth(0.40f, 0.62f, blob);
     }
 
@@ -171,8 +176,8 @@ public final class NovigenMountains {
      */
     public static float mountainElevation(
             NoiseGenerator n,
-            int wx,
-            int wz,
+            int wxReal,
+            int wzReal,
             float mountains,
             float flat,
             double temp,
@@ -181,6 +186,12 @@ public final class NovigenMountains {
         if (mountains <= 0.0f) {
             return 0.0f;
         }
+
+        // The ranges are wider: the shape is sampled at the position divided by WIDEN, so every length of it (ridges, valleys, summits, the
+        // warps) grows by that factor in both directions while the heights stay as they are. The mask (massif footprint) grows with it, see
+        // NovigenTectonics.massifScale; the Emerald region noise stays in real coordinates, it is what the biome source reads.
+        final float widen = NovigenConfig.tectonicTerrain ? NovigenTectonics.WIDEN : 1.0f;
+        final float wx = wxReal / widen, wz = wzReal / widen;
 
         // Multi-scale domain warp unique to each range
         float fx = wx + n.noise2(wx * 0.0014f + 713.0f, wz * 0.0014f - 291.0f) * 135.0f;
@@ -277,7 +288,7 @@ public final class NovigenMountains {
         // Emerald Mountains (cold high mountain class): tall, broad, rounded green massifs. Fewer gorges and no fluted needles than the
         // other cold shapes, wide shoulders that climb steadily to several big summits, and the crests lifted above the usual range height.
         // The mountain mask and the m^1.18 ramp below still build the range up from foothills, so nothing here can spike at a coast or edge.
-        float emerald = emeraldWeight(n, wx, wz, temp);
+        float emerald = emeraldWeight(n, wxReal, wzReal, temp);
         if (emerald > 0.0f) {
             // rounded: the damped body, squared-off so the lower flanks stay gentle, and the summits only a modest lift on top
             float shoulders = lerp(clamp01(eroded), smooth(0.0f, 1.0f, clamp01(eroded)), 0.35f); // a touch of S-curve: gentle foot, steady climb, rounded crown
