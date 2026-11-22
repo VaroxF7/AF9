@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import me.cortex.voxy.common.world.WorldEngine;
@@ -27,6 +28,7 @@ import me.cortex.voxy.seedgen.terrain.TerrainSettings;
 import me.cortex.voxy.seedgen.terrain.TileGenerator;
 import me.cortex.voxy.seedgen.terrain.WorldBasis;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -417,19 +419,25 @@ public final class SeedFill {
    /**
     * The fill runs flat out on every worker, and each tile it builds is a full chunk generation (features, trees, rivers of other mods, lighting) that
     * competes with the chunks the player is waiting for: the integrated server fell tens of seconds behind ("Can't keep up" 35 to 43 s) while the
-    * fill ran. So a worker waits (up to 1.5 s per tile, so the fill never stops for good) while the server's main thread has a backlog of chunk tasks
-    * or its average tick takes longer than a tick should.
+    * fill ran. So a worker waits (up to 1.5 s per tile, so the fill never stops for good) while the game is generating or loading real chunks.
+    *
+    * <p>The main thread's backlog and tick time alone missed the common case: a player flying into new terrain. The server thread then sits in
+    * getChunk waiting for the chunk (no backlog, and the tick only looks slow afterwards) while the real generation runs on Minecraft's worldgen
+    * workers, the background executor, which the fill was out-competing (a spark profile: 9% of the server thread blocked on chunks the player had
+    * moved into, the fill busy on all its threads at the same time). Work queued on or running in that executor is real chunks being made, so the
+    * fill now waits for it as well, also when it builds tiles without the server's pipeline.
     */
    private void yieldToRealChunks(ServerLevel level) {
-      if (level == null) {
-         return;
-      }
       try {
          int waited = 0;
          while(!this.stopRequested && waited < 30) {
-            int pending = level.getChunkSource().getPendingTasksCount();
-            float tickMs = level.getServer().getAverageTickTime();
-            if (pending <= 12 && tickMs <= 55.0F) {
+            boolean serverBusy = false;
+            if (level != null) {
+               int pending = level.getChunkSource().getPendingTasksCount();
+               float tickMs = level.getServer().getAverageTickTime();
+               serverBusy = pending > 12 || tickMs > 55.0F;
+            }
+            if (!serverBusy && !realWorldgenBusy()) {
                return;
             }
             Thread.sleep(50L);
@@ -438,6 +446,14 @@ public final class SeedFill {
       } catch (InterruptedException var5) {
          Thread.currentThread().interrupt();
       }
+   }
+
+   /** True while Minecraft's worldgen executor (where the real chunks are generated and loaded) has work queued or running. Thread-safe reads. */
+   private static boolean realWorldgenBusy() {
+      if (Util.backgroundExecutor() instanceof ForkJoinPool pool) {
+         return pool.getActiveThreadCount() > 0 || pool.hasQueuedSubmissions() || pool.getQueuedTaskCount() > 0L;
+      }
+      return false;
    }
 
    private void work(TileGenerator terrain, WorldEngine engine, long[] tiles, AtomicInteger next, int batch, boolean refining) {

@@ -37,6 +37,9 @@ public final class VoxySeedGenConfig {
     public int coarseLevels = 11;
     public int fillRadius = 256;
     public int threads = defaultThreads();
+    /** 0 in files written before the version was stored (Gson keeps this initializer for a missing field), see {@link #load()}; save() writes the current one */
+    public int configVersion = 0;
+    private static final int CONFIG_VERSION = 1;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static volatile VoxySeedGenConfig instance;
 
@@ -64,6 +67,12 @@ public final class VoxySeedGenConfig {
         return Math.max(1, Runtime.getRuntime().availableProcessors() / 4);
     }
 
+    /** The default before version 1 (about half the cores). Every save wrote it into the file, so a file holding exactly this was never chosen by the player. */
+    private static int oldDefaultThreads() {
+        int half = Runtime.getRuntime().availableProcessors() / 2;
+        return Math.max(1, half - Math.max(1, half / 6));
+    }
+
     public static int maxThreads() { return Math.max(1, Runtime.getRuntime().availableProcessors()); }
 
     public TerrainSettings terrainSettings() { return new TerrainSettings(this.structures, this.trees, this.waterFeatures, this.foliage); }
@@ -79,6 +88,12 @@ public final class VoxySeedGenConfig {
             if (loaded == null) return new VoxySeedGenConfig();
             loaded.fillRadius = Mth.clamp(loaded.fillRadius, MIN_RADIUS, loaded.maxFillRadius());
             loaded.distantReach = Mth.clamp(loaded.distantReach, MIN_DISTANT_REACH, MAX_DISTANT_REACH);
+            if (loaded.configVersion < 1) {
+                // the old default thread count kept running in every existing config (the new, lower default never reached them)
+                if (loaded.threads == oldDefaultThreads()) loaded.threads = defaultThreads();
+                loaded.threads = Mth.clamp(loaded.threads, 1, maxThreads());
+                loaded.save();
+            }
             loaded.threads = Mth.clamp(loaded.threads, 1, maxThreads());
             return loaded;
         } catch (RuntimeException | IOException e) {
@@ -88,6 +103,7 @@ public final class VoxySeedGenConfig {
     }
 
     public void save() {
+        this.configVersion = CONFIG_VERSION;
         try {
             Files.createDirectories(file().getParent());
             try (Writer writer = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
