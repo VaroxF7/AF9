@@ -12,6 +12,7 @@ final class VoxyForgeClient {
     private VoxyForgeClient() {}
 
     static void init() {
+        me.cortex.voxy.lodsync.client.LodSyncClient.init();
         FMLJavaModLoadingContext.get().getModEventBus().addListener(ClientHooks::clientSetup);
         MinecraftForge.EVENT_BUS.register(ClientHooks.class);
         MinecraftForge.EVENT_BUS.register(SaturationPass.class);

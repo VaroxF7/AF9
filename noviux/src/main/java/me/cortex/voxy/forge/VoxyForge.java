@@ -15,6 +15,9 @@ public final class VoxyForge {
         MinecraftForge.EVENT_BUS.register(me.cortex.voxy.seedgen.net.SeedNet.class);
         // both sides: the server (dedicated, or the host's game) records LODs of every loaded chunk to hand to players
         MinecraftForge.EVENT_BUS.register(me.cortex.voxy.server.LodServer.class);
+        // both sides: multiplayer LOD sync (the server lists, sends and accepts LOD sections; see lodsync)
+        me.cortex.voxy.lodsync.LodNet.register();
+        MinecraftForge.EVENT_BUS.register(me.cortex.voxy.lodsync.LodSyncServer.class);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             VoxyForgeClient.init();
         }
