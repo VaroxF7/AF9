@@ -135,6 +135,43 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             carveMountainRivers(chunk);
         }
         applySubterraneanBeardifier(chunk, structureManager);
+        clearFloatingLayers(chunk);
+    }
+
+    /**
+     * The surface paint lays snow and sand layers (and a few plants) on the top of a column before the carvers run, and a cave, a ravine or a
+     * cave entrance that cuts the surface takes the block under such a layer and leaves it hanging in the air: whole mountain tops had snow layers
+     * floating a few blocks above the ground. After the carvers every layer or cover plant with air directly under it is removed.
+     */
+    private void clearFloatingLayers(ChunkAccess chunk) {
+        int minY = getMinY();
+        int maxY = minY + getGenDepth() - 1;
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int top = NovigenColumns.clampSurface(computeHeight(minX + lx, minZ + lz, seaLevel), minY, maxY);
+                for (int y = Math.min(top + 3, maxY - 1); y >= Math.max(minY + 1, top - 2); y--) {
+                    pos.set(lx, y, lz);
+                    BlockState state = chunk.getBlockState(pos);
+                    if (state.isAir() || !isLayerOrCoverPlant(state)) {
+                        continue;
+                    }
+                    below.set(lx, y - 1, lz);
+                    if (chunk.getBlockState(below).isAir()) {
+                        chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isLayerOrCoverPlant(BlockState s) {
+        return s.is(Blocks.SNOW) || s.getBlock() instanceof novigen.block.SandLayerBlock || s.is(Blocks.GRASS) || s.is(Blocks.FERN)
+                || s.is(Blocks.DANDELION) || s.is(Blocks.AZURE_BLUET);
     }
 
     private void applySubterraneanBeardifier(ChunkAccess chunk, StructureManager structureManager) {
