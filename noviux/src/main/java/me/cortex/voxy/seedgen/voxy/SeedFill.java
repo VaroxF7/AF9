@@ -76,6 +76,8 @@ public final class SeedFill {
    private final FillStats stats = new FillStats();
    private volatile Thread coordinator;
    private volatile boolean stopRequested;
+   /** set when the host's world got shared while this fill built from the server's real chunks: the fill restarts building from the seed */
+   private volatile boolean restartWithoutServer;
    private volatile boolean nearFieldQuiet;
    private volatile boolean sweptCircle;
    private volatile boolean announce = true;
@@ -351,6 +353,12 @@ public final class SeedFill {
          }
 
          RUNNING.compareAndSet(this, null);
+         if (this.restartWithoutServer) {
+            VoxySeedGen.LOGGER.info("Voxy SeedGen: other players are in this world now, the fill continues from the seed instead of the server's real chunks");
+            int radius = this.radius, threads = this.threads;
+            boolean announce = this.announce;
+            this.client.execute(() -> this.tell(start(radius, threads, announce)));
+         }
       }
    }
 
@@ -428,6 +436,12 @@ public final class SeedFill {
     * fill now waits for it as well, also when it builds tiles without the server's pipeline.
     */
    private void yieldToRealChunks(ServerLevel level) {
+      if (level != null && !this.restartWithoutServer && SeedSource.hostingOthers()) {
+         // the world was opened to other players: stop building through its server (see SeedSource.serverLevelFor) and start over from the seed
+         this.restartWithoutServer = true;
+         this.stopRequested = true;
+         return;
+      }
       try {
          int waited = 0;
          while(!this.stopRequested && waited < 30) {
