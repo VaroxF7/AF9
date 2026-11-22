@@ -224,9 +224,10 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             }
         }
 
-        // trees and ground cover on dry land, matching NovigenTrees clearing/slope/treeline/density rules
+        // trees and ground cover on dry land (plus wading mangroves standing on shallow mud in flooded mangrove swamps)
         int top = groundEnd;
-        if (surfaceY >= sea) {
+        boolean wadingMangrove = surfaceY < sea && surfaceY >= sea - 3 && biomeId.contains("mangrove");
+        if (surfaceY >= sea || wadingMangrove) {
             BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
             if (settings.trees() && surfaceY < 156 && maxDiff < 4 && isTreeGround(surfaceBlock)) {
                 double baseDensity = novigenBiomeTreeDensity(biome, biomeId);
@@ -257,7 +258,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                     }
                 }
             }
-            if (settings.foliage() && stride == 1 && top == groundEnd && top < height) {
+            if (!wadingMangrove && settings.foliage() && stride == 1 && top == groundEnd && top < height) {
                 BlockState[] plant = FoliageCover.at(this.seed, wx, minY + top, wz, surfaceBlock, BiomeTrees.foliageFor(biome));
                 if (plant != null) {
                     for (BlockState state : plant) {
@@ -297,7 +298,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
 
     private static boolean isTreeGround(BlockState state) {
         return state == GRASS || state == DIRT || state == COARSE_DIRT || state == SNOW_BLOCK
-                || state.is(Blocks.PODZOL) || state.is(Blocks.MOSS_BLOCK);
+                || state.is(Blocks.PODZOL) || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.MUD);
     }
 
     /** Matches {@code NovigenTrees.biomeTreeDensity} so LODs never hallucinate forests in sparse or treeless biomes. */
@@ -307,6 +308,9 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 || biome.is(Biomes.ICE_SPIKES) || biome.is(Biomes.STONY_SHORE)
                 || id.contains("desert") || id.contains("glacier") || id.contains("wasteland")) {
             return 0.0;
+        }
+        if (id.contains("mangrove")) {
+            return 0.5;
         }
         if (biome.is(Biomes.DARK_FOREST) || biome.is(Biomes.OLD_GROWTH_PINE_TAIGA)
                 || biome.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA) || biome.is(BiomeTags.IS_JUNGLE)
