@@ -72,3 +72,4 @@ novigen/*.log
 
 # AF9 Flavoured Gtceu jars built by gtceu-fork/build.sh
 gtceu-fork/dist/
+noviux/run/
