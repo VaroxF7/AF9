@@ -1146,13 +1146,18 @@ public class NodeManager {
         }
     }
 
+    private static int EMPTY_MASK_WARNINGS = 0;
+
     private void makeLeafChildRequest(int nodeId) {
         long pos = this.nodeData.nodePosition(nodeId);
         byte childExistence = this.nodeData.getNodeChildExistence(nodeId);
 
         if (childExistence == 0) {
             if (!this.topLevelNodes.contains(pos)) {//Top level nodes are special, as they can have a request with child existence of 0 for performance reasons
-                Logger.warn("Not creating a leaf request with existence mask of 0 at pos", WorldEngine.pprintPos(pos));
+                // normal with LODs from a server (a coarse section arrives before its finer ones), and repeated every frame: the first few only
+                if (EMPTY_MASK_WARNINGS < 20 && ++EMPTY_MASK_WARNINGS <= 20) {
+                    Logger.warn("Not creating a leaf request with existence mask of 0 at pos", WorldEngine.pprintPos(pos) + (EMPTY_MASK_WARNINGS == 20 ? " (further ones are not logged)" : ""));
+                }
                 this.nodeData.unmarkRequestInFlight(nodeId);
                 this.invalidateNode(nodeId);
                 return;

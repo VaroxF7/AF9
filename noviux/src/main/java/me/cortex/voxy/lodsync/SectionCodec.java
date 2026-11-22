@@ -91,6 +91,10 @@ public final class SectionCodec {
                 if (!SaveLoadSystem3.deserialize(section, use)) return false;
                 // a finest-level section says itself whether it has blocks (from its block count, not from what the sender wrote)
                 if (section.lvl == 0) section.updateLvl0State();
+                // a coarser section claims only the children this store really has: the sender's bits name children that may not have
+                // arrived here yet, and the renderer then went down to a level it had no data for and drew nothing (holes, and a flood of
+                // "existence mask of 0" warnings). A child that arrives later sets its bit itself (propagateUp).
+                else section._unsafeSetNonEmptyChildren(localChildren(engine, section));
                 engine.markDirty(section, WorldEngine.DEFAULT_UPDATE_FLAGS, 0x3F);
                 propagateUp(engine, section);
             } finally {
@@ -100,6 +104,21 @@ public final class SectionCodec {
         } finally {
             use.free();
         }
+    }
+
+    private static byte localChildren(WorldEngine engine, WorldSection section) {
+        int mask = 0;
+        for (int dx = 0; dx < 2; dx++) for (int dy = 0; dy < 2; dy++) for (int dz = 0; dz < 2; dz++) {
+            int cx = section.x * 2 + dx, cy = section.y * 2 + dy, cz = section.z * 2 + dz;
+            WorldSection child = engine.acquireIfExists(section.lvl - 1, cx, cy, cz);
+            if (child == null) continue;
+            try {
+                if (child.getNonEmptyChildren() != 0) mask |= 1 << WorldSection.getChildIndex(cx, cy, cz);
+            } finally {
+                child.release();
+            }
+        }
+        return (byte) mask;
     }
 
     /** the parents' "which children have something" bits follow the new section, as Voxy's own updater does */

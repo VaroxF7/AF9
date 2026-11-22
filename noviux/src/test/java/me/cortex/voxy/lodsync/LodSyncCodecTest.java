@@ -167,4 +167,39 @@ class LodSyncCodecTest {
         assertEquals(1, SectionCodec.regionX(r0));
         assertEquals(-1, SectionCodec.regionZ(r0));
     }
+
+    @Test
+    void coarseSectionClaimsOnlyChildrenThatArrived() {
+        WorldEngine server = engine(), client = engine();
+        Mapper sm = server.getMapper(), cm = client.getMapper();
+        int stone = sm.getIdForBlockState(Blocks.STONE.defaultBlockState()), plains = sm.getIdForBiomeName("minecraft:plains");
+        long child = WorldEngine.getWorldSectionId(0, 4, 0, 6), parent = WorldEngine.getWorldSectionId(1, 2, 0, 3);
+        for (long id : new long[]{child, parent}) {
+            WorldSection sec = server.acquire(id);
+            for (int i = 0; i < 32; i++) sec.set(i, 0, i, Mapper.composeMappingId((byte) 15, stone, plains));
+            if (sec.lvl == 0) { sec.addNonEmptyBlockCount(32); sec.updateLvl0State(); }
+            else sec._unsafeSetNonEmptyChildren((byte) 0xFF); // the server has all eight
+            server.storage.saveSection(sec);
+            sec.release();
+        }
+        int[] blocks = new int[64], biomes = new int[64];
+        java.util.Arrays.fill(blocks, -1);
+        java.util.Arrays.fill(biomes, -1);
+        blocks[0] = 0;
+        blocks[stone] = cm.getIdForBlockState(Blocks.STONE.defaultBlockState());
+        biomes[plains] = cm.getIdForBiomeName("minecraft:plains");
+        biomes[0] = cm.getIdForBiomeName("minecraft:plains");
+
+        SectionCodec.Encoded p = SectionCodec.read(server, parent);
+        assertTrue(SectionCodec.write(client, parent, p.data(), p.rawSize(), blocks, biomes));
+        WorldSection got = client.acquire(parent);
+        assertEquals(0, got.getNonEmptyChildren(), "no child here yet, so none is claimed");
+        got.release();
+
+        SectionCodec.Encoded c = SectionCodec.read(server, child);
+        assertTrue(SectionCodec.write(client, child, c.data(), c.rawSize(), blocks, biomes));
+        got = client.acquire(parent);
+        assertEquals(1 << WorldSection.getChildIndex(4, 0, 6), got.getNonEmptyChildren() & 0xFF, "the arrived child sets its bit");
+        got.release();
+    }
 }
