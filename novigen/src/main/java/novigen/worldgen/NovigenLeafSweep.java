@@ -136,6 +136,7 @@ final class NovigenLeafSweep {
             BlockState s = level.getBlockState(pos);
             if (!s.is(BlockTags.LEAVES) && !isWood(s)) continue;
             level.setBlock(pos, s.getFluidState().isEmpty() ? Blocks.AIR.defaultBlockState() : s.getFluidState().createLegacyBlock(), 2);
+            NovigenSnowCleanup.clearAbove(level, pos);//the snow the freeze pass put on this crown
         }
     }
 
