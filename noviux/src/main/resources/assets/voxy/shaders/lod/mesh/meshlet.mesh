@@ -4,6 +4,8 @@
 #else
 #extension GL_NV_mesh_shader : require
 #endif
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_ballot : require
 
 layout(local_size_x = 32) in;
 layout(triangles, max_vertices = MESHLET_VERTICES, max_primitives = MESHLET_PRIMITIVES) out;
@@ -21,22 +23,14 @@ layout(triangles, max_vertices = MESHLET_VERTICES, max_primitives = MESHLET_PRIM
 
 #ifdef USE_EXT_MESH_SHADER
 struct TaskPayload {
-    vec3 sectionOrigin;
-    float lodScale;
-    uint quadStart;
-    uint quadCount;
-    uint lodLevel;
-    uint _pad;
+    vec4 originScale[32];
+    uvec4 runMeta[32];
 };
 taskPayloadSharedEXT TaskPayload IN;
 #else
 taskNV in Task {
-    vec3 sectionOrigin;
-    float lodScale;
-    uint quadStart;
-    uint quadCount;
-    uint lodLevel;
-    uint _pad;
+    vec4 originScale[32];
+    uvec4 runMeta[32];
 } IN;
 #endif
 
@@ -130,53 +124,135 @@ uvec3 meshMakeRemainingAttributes(const in BlockModel model, const in Quad rawQu
 
 void main() {
     uint tid = gl_LocalInvocationID.x;
-    uint groupBase = gl_WorkGroupID.x * uint(MESHLET_QUADS);
-    uint qCount = min(uint(MESHLET_QUADS), IN.quadCount - groupBase);
-    uint baseQuad = IN.quadStart + groupBase;
+    uint myGroup = gl_WorkGroupID.x;
+
+    // O(1) Warp32 run lookup via subgroup ballot over the 32-run prefix sum (zero loops, zero LDS)
+    uvec4 geMask = subgroupBallot(myGroup < IN.runMeta[tid].w);
+    uint r = subgroupBallotFindLSB(geMask);
+    uint prevEnd = (r == 0u) ? 0u : IN.runMeta[r - 1u].w;
+    uint localMeshlet = myGroup - prevEnd;
+
+    vec4 originScale = IN.originScale[r];
+    uvec4 meta = IN.runMeta[r];
+    vec3 sectionOrigin = originScale.xyz;
+    float lodScale = originScale.w;
+    uint rawCountFlags = meta.y;
+    uint totalQuads = rawCountFlags & 0x7FFFFFFFu;
+    bool doubleSided = (rawCountFlags & 0x80000000u) != 0u;
+    uint lodLevel = meta.z;
+
+    uint groupBase = localMeshlet * uint(MESHLET_QUADS);
+    uint qCount = min(uint(MESHLET_QUADS), totalQuads - groupBase);
+    uint baseQuad = meta.x + groupBase;
+
+    bool visible = false;
+    Quad rawQuad = uvec2(0u);
+    uint face = 0u;
+    uint modelId = 0u;
+    BlockModel model;
+    uint faceData = 0u;
+    ivec2 quadSize = ivec2(1);
+    vec4 faceSize = vec4(0.0);
+    vec2 quadSizeAddin = vec2(0.0);
+    vec4 p00 = vec4(0.0), p01 = vec4(0.0), p10 = vec4(0.0), p11 = vec4(0.0);
+
+    if (tid < qCount) {
+        rawQuad = quadData[baseQuad + tid];
+        face = extractFace(rawQuad);
+        uint axis = face >> 1u;
+        modelId = extractStateId(rawQuad);
+        model = modelData[modelId];
+        faceData = model.faceData[face];
+
+        vec3 quadStart = extractPos(rawQuad);
+        float depthOffset = extractFaceIndentation(faceData);
+        float planeOff = mix(depthOffset, 1.0 - depthOffset, float(face & 1u));
+
+        // 1. Exact per-quad backface culling BEFORE MVP transform & attribute lookups (single-sided runs only)
+        visible = true;
+        if (!doubleSided) {
+            uint n = (axis == 0u) ? 1u : ((axis == 1u) ? 2u : 0u);
+            float planeCoord = (quadStart[n] + planeOff) * lodScale + sectionOrigin[n];
+            float side = cameraSubPos[n] - planeCoord;
+            visible = ((face & 1u) != 0u) ? (side > -1.0e-3) : (side < 1.0e-3);
+        }
+
+        if (visible) {
+            quadSize = extractSize(rawQuad);
+            faceSize = meshGetFaceSize(faceData);
+            quadStart += meshSwizzleAxis(axis, vec3(faceSize.xz, planeOff));
+            vec3 basePoint = quadStart * lodScale + sectionOrigin;
+            quadSizeAddin = faceSize.yw + vec2(quadSize) - 1.0;
+
+            // 1x mat4*vec4 + 2 axis-column scales (75% less vertex transform ALU)
+            p00 = MVP * vec4(basePoint, 1.0);
+            vec4 du = ((axis == 2u) ? MVP[1] : MVP[0]) * (quadSizeAddin.x * lodScale);
+            vec4 dv = ((axis == 1u) ? MVP[1] : MVP[2]) * (quadSizeAddin.y * lodScale);
+            p01 = p00 + dv;
+            p10 = p00 + du;
+            p11 = p10 + dv;
+
+            #ifdef TAA_PATCH
+            vec2 taaOffset = taaShift();
+            p00.xy += taaOffset * p00.w;
+            p01.xy += taaOffset * p01.w;
+            p10.xy += taaOffset * p10.w;
+            p11.xy += taaOffset * p11.w;
+            #endif
+
+            // 2. Exact 6-plane homogeneous frustum culling (Standard-Z and Reverse-Z)
+            vec4 xs = vec4(p00.x, p01.x, p10.x, p11.x);
+            vec4 ys = vec4(p00.y, p01.y, p10.y, p11.y);
+            vec4 zs = vec4(p00.z, p01.z, p10.z, p11.z);
+            vec4 ws = vec4(p00.w, p01.w, p10.w, p11.w);
+            bool outside = all(lessThan(xs, -ws)) || all(greaterThan(xs, ws))
+                        || all(lessThan(ys, -ws)) || all(greaterThan(ys, ws))
+                        #ifdef USE_REVERSE_Z
+                        || all(greaterThan(zs, ws)) || all(lessThan(zs, vec4(0.0)))
+                        #else
+                        || all(lessThan(zs, -ws)) || all(greaterThan(zs, ws))
+                        #endif
+                        || all(lessThanEqual(ws, vec4(0.0)));
+            visible = !outside;
+
+            // 3. Conservative sub-pixel micro-quad culling (skips distant quads strictly between pixel centers)
+            #ifdef SUBPIXEL_CULL
+            if (visible && all(greaterThan(ws, vec4(0.0)))) {
+                vec4 invW = 1.0 / ws;
+                vec4 px = (xs * invW * 0.5 + 0.5) * viewportSize.x;
+                vec4 py = (ys * invW * 0.5 + 0.5) * viewportSize.y;
+                float minX = min(min(px.x, px.y), min(px.z, px.w));
+                float maxX = max(max(px.x, px.y), max(px.z, px.w));
+                float minY = min(min(py.x, py.y), min(py.z, py.w));
+                float maxY = max(max(py.x, py.y), max(py.z, py.w));
+                if (ceil(minX - 0.501) > floor(maxX - 0.499) || ceil(minY - 0.501) > floor(maxY - 0.499)) {
+                    visible = false;
+                }
+            }
+            #endif
+        }
+    }
+
+    // Zero-LDS, zero-barrier, zero-atomic Warp32 subgroup ballot stream compaction
+    uvec4 visMask = subgroupBallot(visible);
+    uint surviving = subgroupBallotBitCount(visMask);
+    uint slot = subgroupBallotExclusiveBitCount(visMask);
 
     #ifdef USE_EXT_MESH_SHADER
-    SetMeshOutputsEXT(qCount * 4u, qCount * 2u);
+    SetMeshOutputsEXT(surviving * 4u, surviving * 2u);
     #else
     if (tid == 0u) {
-        gl_PrimitiveCountNV = qCount * 2u;
+        gl_PrimitiveCountNV = surviving * 2u;
     }
     #endif
 
-    if (tid < qCount) {
-        Quad rawQuad = quadData[baseQuad + tid];
-        uint face = extractFace(rawQuad);
-        uint modelId = extractStateId(rawQuad);
-        BlockModel model = modelData[modelId];
-        uint faceData = model.faceData[face];
-        ivec2 quadSize = extractSize(rawQuad);
-
+    if (visible) {
+        // Compute biome/lightmap attributes ONLY for surviving quads
         uvec4 attr;
         attr.x = meshMakeQuadFlags(faceData, modelId, quadSize, model, face);
-        attr.yzw = meshMakeRemainingAttributes(model, rawQuad, IN.lodLevel, face);
+        attr.yzw = meshMakeRemainingAttributes(model, rawQuad, lodLevel, face);
 
-        vec4 faceSize = meshGetFaceSize(faceData);
-        vec3 quadStart = extractPos(rawQuad);
-        uint axis = face >> 1u;
-        float depthOffset = extractFaceIndentation(faceData);
-        quadStart += meshSwizzleAxis(axis, vec3(faceSize.xz, mix(depthOffset, 1.0 - depthOffset, float(face & 1u))));
-
-        vec3 basePoint = quadStart * IN.lodScale + IN.sectionOrigin;
-        vec2 quadSizeAddin = faceSize.yw + vec2(quadSize) - 1.0;
-
-        vec4 p00 = MVP * vec4(basePoint, 1.0);
-        vec4 du = ((axis == 2u) ? MVP[1] : MVP[0]) * (quadSizeAddin.x * IN.lodScale);
-        vec4 dv = ((axis == 1u) ? MVP[1] : MVP[2]) * (quadSizeAddin.y * IN.lodScale);
-        vec4 p01 = p00 + dv;
-        vec4 p10 = p00 + du;
-        vec4 p11 = p10 + dv;
-
-        vec2 taaOffset = taaShift();
-        p00.xy += taaOffset * p00.w;
-        p01.xy += taaOffset * p01.w;
-        p10.xy += taaOffset * p10.w;
-        p11.xy += taaOffset * p11.w;
-
-        uint v0 = tid * 4u;
+        uint v0 = slot * 4u;
         #ifdef USE_EXT_MESH_SHADER
         gl_MeshVerticesEXT[v0 + 0u].gl_Position = p00;
         gl_MeshVerticesEXT[v0 + 1u].gl_Position = p01;
@@ -189,7 +265,7 @@ void main() {
         gl_MeshVerticesNV[v0 + 3u].gl_Position = p11;
         #endif
 
-        uint prim0 = tid * 2u;
+        uint prim0 = slot * 2u;
         uint prim1 = prim0 + 1u;
         #ifdef USE_EXT_MESH_SHADER
         gl_PrimitiveTriangleIndicesEXT[prim0] = uvec3(v0 + 1u, v0 + 2u, v0 + 0u);

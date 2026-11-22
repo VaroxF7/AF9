@@ -1,17 +1,31 @@
 #version 460 core
+#ifdef MESH_AMD
+//Track B AMD mesh backend: the flat attributes come per primitive from meshamd/quads.mesh
+#extension GL_EXT_mesh_shader : require
+#endif
 //Use quad shuffling to compute fragment mip
 //#extension GL_KHR_shader_subgroup_quad: enable
 
 
+#ifdef FAR_SOLID_EARLYZ
+layout(early_fragment_tests) in;
+#endif
+
 layout(binding = 0) uniform sampler2D blockModelAtlas;
+#if !defined(NO_BOUND_TEST) && !defined(FAR_SOLID_EARLYZ)
 layout(binding = 2) uniform sampler2D depthTex;
+#endif
 
 //#define DEBUG_RENDER
 
 //TODO: need to fix when merged quads have discardAlpha set to false but they span multiple tiles
 // however they are not a full block
 
+#ifdef MESH_AMD
+layout(location = 0) perprimitiveEXT flat in uvec4 interData;
+#else
 layout(location = 0) in flat uvec4 interData;
+#endif
 layout(location = 1) in vec2 uv;
 
 #ifdef DEBUG_RENDER
@@ -19,7 +33,11 @@ layout(location = 7) in flat uint quadDebug;
 #endif
 
 
-#ifndef PATCHED_SHADER
+#ifdef VISBUFFER
+//Track B DirectVisBufferBackend: only visibility (and the depth) is written here, FusedResolvePass (visbuf/resolve.comp) shades
+layout(location = 2) in flat uvec2 visId;
+layout(location = 0) out uvec2 outVis;
+#elif !defined(PATCHED_SHADER)
 layout(location = 0) out vec4 outColour;
 #else
 
@@ -61,10 +79,13 @@ uint getModelId() {
     return interData.x>>16;
 }
 
-vec2 getBaseUV() {
+vec2 getAtlasGrid() {
+    return vec2(256.0, float(textureSize(blockModelAtlas, 0).y >> 5));
+}
+
+vec2 getBaseUV(vec2 atlasGrid) {
     uint face = getFace();
     uint modelId = interData.x>>16;
-    vec2 atlasGrid = vec2(256.0, float(textureSize(blockModelAtlas, 0).y >> 5));
     vec2 modelUV = vec2(modelId&0xFFu, (modelId>>8)&0xFFu) / atlasGrid;
     return modelUV + (vec2(face>>1, face&1u) / (vec2(3.0, 2.0) * atlasGrid));
 }
@@ -107,58 +128,60 @@ vec4 computeColour(vec2 texturePos, vec4 colour) {
 
 
 void main() {
-    //vec2 uv = vec2(0);
-    //Tile is the tile we are in
-    vec2 invFaceAtlas = 1.0 / (vec2(3.0, 2.0) * vec2(256.0, float(textureSize(blockModelAtlas, 0).y >> 5)));
-    vec2 tile;
-    vec2 uv2 = modf(uv, tile) * invFaceAtlas;
-    vec4 colour;
-    vec2 texPos = uv2 + getBaseUV();
-    if (useMipmaps()) {
-        vec2 uvSmol = uv * invFaceAtlas;
-        vec2 dx = dFdx(uvSmol);//vec2(lDx, dDx);
-        vec2 dy = dFdy(uvSmol);//vec2(lDy, dDy);
-        colour = textureGrad(blockModelAtlas, texPos, dx, dy);
-    } else {
-        colour = textureLod(blockModelAtlas, texPos, 0);
-    }
+    //Tile is the tile of the merged quad we are in. floor + clamp instead of modf: avoids atlas bleed on start edge and end-edge discards.
+    vec2 atlasGrid = getAtlasGrid();
+    vec2 invFaceAtlas = 1.0 / (vec2(3.0, 2.0) * atlasGrid);
+    vec2 maxTile = vec2((interData.x>>8)&0xFu, (interData.x>>12)&0xFu);
+    vec2 tile = clamp(floor(uv), vec2(0), maxTile);
+    vec2 uv2 = clamp(uv - tile, vec2(0), vec2(1.0-1.0e-5)) * invFaceAtlas;
+    vec2 texPos = uv2 + getBaseUV(atlasGrid);
+    //Derivatives first, in uniform control flow (the atlas read itself only happens for fragments that survive the tests below)
+    vec2 uvSmol = uv * invFaceAtlas;
+    vec2 dx = dFdx(uvSmol);
+    vec2 dy = dFdy(uvSmol);
 
-    //If we are in shaders and are a helper invocation, just exit, as it enables extra performance gains for small sized
-    // fragments, we do this here after derivative computation
-    //Trying it with all shaders
-    //#ifdef PATCHED_SHADER
     #ifndef PATCHED_SHADER_ALLOW_DERIVATIVES
     if (gl_HelperInvocation) {
         return;
     }
     #endif
-    //#endif
 
-    if (any(notEqual(clamp(tile, vec2(0), vec2((interData.x>>8)&0xFu, (interData.x>>12)&0xFu)), tile))) {
-        discard;
-        return;
-    }
-
-    //Check the minimum bounding texture and ensure we are greater than it
+    //Check the minimum bounding texture BEFORE touching the block atlas
+    #if !defined(NO_BOUND_TEST) && !defined(FAR_SOLID_EARLYZ)
+    #ifdef USE_REVERSE_Z
+    if (gl_FragCoord.z > texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {
+    #else
     if (gl_FragCoord.z < texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {
+    #endif
         discard;
         return;
     }
+    #endif
 
-
-    //Also, small quad is really fking over the mipping level somehow
+    #ifdef VISBUFFER
+    //the cut-out test must stay here so the depth buffer is exact; the colour is the resolve pass's job
     if (useCutout() && (textureLod(blockModelAtlas, texPos, 0).a <= 0.1f)) {
-        //This is stupidly stupidly bad for divergence
-        //TODO: FIXME, basicly what this do is sample the exact pixel (no lod) for discarding, this stops mipmapping fucking it over
+        discard;
+        return;
+    }
+    outVis = visId;
+    #else
+
+    vec4 colour;
+    bool mips = useMipmaps();
+    if (mips) {
+        colour = textureGrad(blockModelAtlas, texPos, dx, dy);
+    } else {
+        colour = textureLod(blockModelAtlas, texPos, 0);
+    }
+
+    #ifndef FAR_SOLID_EARLYZ
+    //Sample mip 0 for alpha cutout so mipmapping never blurs leaves/foliage holes
+    if (useCutout() && ((mips ? textureLod(blockModelAtlas, texPos, 0).a : colour.a) <= 0.1f)) {
         #ifndef DEBUG_RENDER
         discard;
         return;
         #endif
-    }
-
-    #ifndef PATCHED_SHADER_ALLOW_DERIVATIVES
-    if (gl_HelperInvocation) {
-        return;
     }
     #endif
 
@@ -196,6 +219,7 @@ void main() {
     voxy_emitFragment(VoxyFragmentParameters(colour, tile, texPos, face, modelId, getLightmap(), tint, getModelCustomId(model)));
 
     #endif
+    #endif //VISBUFFER
 }
 
 

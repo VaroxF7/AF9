@@ -56,7 +56,7 @@ class ColumnParityTest {
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        TestBootstrap.bootStrap();
         NovigenConfig.generateCaves = false;
         biomeRegistry = moddedBiomes();
         source = new NovigenBiomeSource(biomeRegistry.asLookup(), true);

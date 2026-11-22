@@ -28,7 +28,7 @@ class NovigenBiomeTemperatureTest {
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        TestBootstrap.bootStrap();
         coldBiomes = Set.of(
                 Biomes.SNOWY_PLAINS, Biomes.ICE_SPIKES, Biomes.SNOWY_TAIGA, Biomes.SNOWY_SLOPES,
                 Biomes.FROZEN_PEAKS, Biomes.JAGGED_PEAKS, Biomes.GROVE, Biomes.TAIGA,

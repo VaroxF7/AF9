@@ -3,6 +3,7 @@ layout(binding = 0, std140) uniform SceneUniform {
     ivec3 baseSectionPos;
     uint frameId;
     vec3 cameraSubPos;
+    float vanillaCullRadius;//Track B (B19): blocks, <= 0 = off. Packs into cameraSubPos' std140 padding (offset 92), so the layout is unchanged
 };
 
 //TODO: see if making the stride 2*4*4 bytes or something cause you get that 16 byte write

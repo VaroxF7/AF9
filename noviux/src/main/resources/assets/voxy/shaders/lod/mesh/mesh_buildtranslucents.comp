@@ -15,6 +15,8 @@ layout(binding = TRANSLUCENT_DISTANCE_BUFFER_BINDING, std430) restrict buffer Tr
     uint translucentCommandData[];
 };
 
+const uint FLAG_DOUBLE_SIDED = 0x80000000u;
+
 void main() {
     uint gid = gl_GlobalInvocationID.x;
     if (gid >= translucentDrawCount) {
@@ -31,10 +33,12 @@ void main() {
 
     uint slot = atomicAdd(translucentCommandData[dist], 1u);
     if (slot < uint(TRANSLUCENT_CAP)) {
+        uint qCnt = meta.b.x & 0xFFFFu;
+        // Translucent quads keep bit 31 set so meshlet.mesh never backface-culls water/glass
         meshRuns[uint(TRANSLUCENT_BASE) + slot] = MeshRun(
             extractRawPos(meta),
             extractQuadStart(meta),
-            meta.b.x & 0xFFFFu
+            qCnt != 0u ? (qCnt | FLAG_DOUBLE_SIDED) : 0u
         );
     }
 }

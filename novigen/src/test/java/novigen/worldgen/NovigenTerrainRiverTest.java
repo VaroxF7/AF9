@@ -44,7 +44,7 @@ class NovigenTerrainRiverTest {
         int pillarBlocksSeen = 0;
 
         net.minecraft.SharedConstants.tryDetectVersion();
-        net.minecraft.server.Bootstrap.bootStrap();
+        TestBootstrap.bootStrap();
         net.minecraft.world.level.block.state.BlockState[] colStates = new net.minecraft.world.level.block.state.BlockState[height];
 
         for (int x = -4000; x <= 4000; x += 6) {

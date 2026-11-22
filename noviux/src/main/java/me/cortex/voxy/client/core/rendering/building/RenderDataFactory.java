@@ -100,6 +100,9 @@ public class RenderDataFactory {
     private final int[] quadCounters = new int[8];
 
 
+    /** Bit 30 of packed section AABB (bits 0..29 hold min/size): set when no opaque quad in the section can alpha-discard. */
+    public static final int AABB_NO_CUTOUT_BIT = 1 << 30;
+
     private int minX;
     private int minY;
     private int minZ;
@@ -108,6 +111,7 @@ public class RenderDataFactory {
     private int maxZ;
 
     private int quadCount = 0;
+    private boolean sectionHasCutout = false;
 
     //Wont work for double sided quads
     private final class Mesher extends ScanMesher2D {
@@ -158,6 +162,17 @@ public class RenderDataFactory {
 
             int axisSide = auxData&1;
             int type = (auxData>>1)&3;//Translucent, double side, directional
+
+            if (type != 0 && !RenderDataFactory.this.sectionHasCutout) {
+                if (type == 1) {
+                    RenderDataFactory.this.sectionHasCutout = true;
+                } else {
+                    int modelId = (int) ((data >>> 26) & 0xFFFFL);
+                    if (ModelQueries.mayCutout(RenderDataFactory.this.modelMan.getModelMetadataFromClientId(modelId))) {
+                        RenderDataFactory.this.sectionHasCutout = true;
+                    }
+                }
+            }
 
             if (VERIFY_MESHING) {
                 if (type == 3) {
@@ -1692,6 +1707,7 @@ public class RenderDataFactory {
         //We must reset _everything_ that could have changed as we dont exactly know the state due to how the model id exception
         // throwing system works
         this.quadCount = 0;
+        this.sectionHasCutout = false;
 
         {//Reset all the block meshes
             this.blockMesher.reset();
@@ -1767,7 +1783,7 @@ public class RenderDataFactory {
             coff += size;
         }
 
-        int aabb = packSectionAabb(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
+        int aabb = packSectionAabb(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ, !this.sectionHasCutout);
 
         return new BuiltSection(section.key, section.getNonEmptyChildren(), aabb, buff, offsets);
     }
@@ -1784,6 +1800,11 @@ public class RenderDataFactory {
         aabb |= sy << 20;
         aabb |= sz << 25;
         return aabb;
+    }
+
+    static int packSectionAabb(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, boolean noCutout) {
+        int aabb = packSectionAabb(minX, minY, minZ, maxX, maxY, maxZ);
+        return noCutout ? (aabb | AABB_NO_CUTOUT_BIT) : aabb;
     }
 
     public void free() {

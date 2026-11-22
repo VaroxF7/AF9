@@ -13,9 +13,27 @@ class BackendSelectorTest {
         assertEquals(BackendSelector.BackendMode.AUTO, BackendSelector.parseMode(""));
         assertEquals(BackendSelector.BackendMode.AUTO, BackendSelector.parseMode("unknown"));
         assertEquals(BackendSelector.BackendMode.MESH, BackendSelector.parseMode("MESH"));
+        assertEquals(BackendSelector.BackendMode.MESH_AMD, BackendSelector.parseMode(" meshamd "));
         assertEquals(BackendSelector.BackendMode.VISBUF, BackendSelector.parseMode(" visbuf "));
         assertEquals(BackendSelector.BackendMode.SUPERMDIC, BackendSelector.parseMode("supermdic"));
         assertEquals(BackendSelector.BackendMode.LEGACY, BackendSelector.parseMode("legacy"));
+    }
+
+    @Test
+    void selectAutoModeRoutesByVendorAndShaderPack() {
+        // NVIDIA RTX: uses MeshShaderBackend for BOTH no-shader and Iris/Neovis shader packs
+        assertEquals(BackendSelector.BackendMode.MESH, BackendSelector.selectAutoMode(true, false, true, false, false));
+        assertEquals(BackendSelector.BackendMode.MESH, BackendSelector.selectAutoMode(true, false, true, false, true));
+        // Older NVIDIA without NV_mesh_shader -> CleanMDICBackend
+        assertEquals(BackendSelector.BackendMode.LEGACY, BackendSelector.selectAutoMode(true, false, false, false, false));
+
+        // AMD RX 9000 (RDNA 4): uses MeshAmdBackend without shader packs, CleanMDICBackend with shader packs
+        assertEquals(BackendSelector.BackendMode.MESH_AMD, BackendSelector.selectAutoMode(false, true, true, true, false));
+        assertEquals(BackendSelector.BackendMode.LEGACY, BackendSelector.selectAutoMode(false, true, true, true, true));
+        assertEquals(BackendSelector.BackendMode.LEGACY, BackendSelector.selectAutoMode(false, true, false, false, false));
+
+        // Intel / other: CleanMDICBackend
+        assertEquals(BackendSelector.BackendMode.LEGACY, BackendSelector.selectAutoMode(false, false, false, false, false));
     }
 
     @Test

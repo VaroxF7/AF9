@@ -181,12 +181,50 @@ public final class SubterraneanBeardifier {
         if (rigids.isEmpty() && junctions.isEmpty()) {
             return null;
         }
+        Beardifier beardifier = new Beardifier(rigids.iterator(), junctions.iterator());
+        clearForeignBeardifierData(beardifier);
         return new Context(
-                new Beardifier(rigids.iterator(), junctions.iterator()),
+                beardifier,
                 clearBoxes,
                 List.copyOf(junctions),
                 yBounds[0],
                 yBounds[1]);
+    }
+
+    private static volatile java.lang.reflect.Method[] yungSetters;
+
+    /**
+     * YUNG's API mixes extra per-beardifier data into {@link Beardifier} and reads it in every {@code compute()}, but only fills it when the
+     * beardifier comes from {@code Beardifier.forStructuresInChunk}. A beardifier built directly (as here) keeps null iterators there and
+     * YUNG's density hook throws a NullPointerException ("ObjectListIterator.back(int)" on null), crashing world generation near
+     * subterranean structures. Hand it empty iterators: Novigen's pieces are not YUNG structures, so YUNG adds nothing. Reflection keeps
+     * YUNG an optional mod; without it this does nothing.
+     */
+    private static void clearForeignBeardifierData(Beardifier beardifier) {
+        java.lang.reflect.Method[] setters = yungSetters;
+        if (setters == null) {
+            java.lang.reflect.Method rigid = null, junction = null;
+            for (java.lang.reflect.Method m : beardifier.getClass().getMethods()) {
+                if (m.getParameterCount() != 1 || !it.unimi.dsi.fastutil.objects.ObjectListIterator.class.isAssignableFrom(m.getParameterTypes()[0])) {
+                    continue;
+                }
+                if (m.getName().equals("setEnhancedRigidIterator")) rigid = m;
+                else if (m.getName().equals("setEnhancedJunctionIterator")) junction = m;
+            }
+            setters = new java.lang.reflect.Method[]{rigid, junction};
+            yungSetters = setters;
+            if (rigid != null || junction != null) {
+                org.slf4j.LoggerFactory.getLogger("novigen").info("Novigen: YUNG's API beardifier hook found, subterranean beardifiers get empty YUNG data");
+            }
+        }
+        for (java.lang.reflect.Method m : setters) {
+            if (m == null) continue;
+            try {
+                m.invoke(beardifier, new it.unimi.dsi.fastutil.objects.ObjectArrayList<>().iterator());
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                //leave it: at worst the old behaviour
+            }
+        }
     }
 
     public static void applyToChunk(

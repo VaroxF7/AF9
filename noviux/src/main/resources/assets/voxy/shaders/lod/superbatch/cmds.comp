@@ -1,0 +1,48 @@
+#version 460 core
+//Track B SuperBatch pass 3: a batch of N compacted quads becomes ceil(N/CHUNK_QUADS) draws over the shared 16 bit quad index buffer
+// (gl_VertexID = index + baseVertex is the compacted vertex id). Also writes the draw counts the MDIC calls read.
+layout(local_size_x = 64) in;
+
+#define SUPERBATCH_STATE_BINDING 0
+#import <voxy:lod/superbatch/superbatch.glsl>
+
+struct DrawCommand {
+    uint  count;
+    uint  instanceCount;
+    uint  firstIndex;
+    int  baseVertex;
+    uint  baseInstance;
+};
+
+layout(binding = 1, std430) writeonly restrict buffer OutCommands {
+    DrawCommand outCmd[];//[b*MAX_CHUNKS, (b+1)*MAX_CHUNKS)
+};
+layout(binding = 2, std430) writeonly restrict buffer OutCounts {
+    uint drawCounts[BATCH_COUNT];
+    uint fallbackDrawCounts[2];
+};
+
+void main() {
+    for (uint b = 0u; b < BATCH_COUNT; b++) {
+        //excess quads were redirected to the fallback list, the batch itself is full up to its capacity at most
+        uint total = min(batchQuadCount[b], batchCap[b]);
+        uint chunks = min((total + CHUNK_QUADS - 1u)/CHUNK_QUADS, MAX_CHUNKS);
+        for (uint k = gl_LocalInvocationID.x; k < chunks; k += gl_WorkGroupSize.x) {
+            uint first = k*CHUNK_QUADS;
+            DrawCommand cmd;
+            cmd.count = min(CHUNK_QUADS, total - first)*6u;
+            cmd.instanceCount = 1u;
+            cmd.firstIndex = 0u;
+            cmd.baseVertex = int((batchBase[b] + first)*4u);
+            cmd.baseInstance = 0u;
+            outCmd[b*MAX_CHUNKS + k] = cmd;
+        }
+        if (gl_LocalInvocationID.x == 0u) {
+            drawCounts[b] = chunks;
+        }
+    }
+    if (gl_LocalInvocationID.x == 0u) {
+        fallbackDrawCounts[0] = min(fallbackCount[0], FALLBACK_CAP);
+        fallbackDrawCounts[1] = min(fallbackCount[1], FALLBACK_CAP);
+    }
+}

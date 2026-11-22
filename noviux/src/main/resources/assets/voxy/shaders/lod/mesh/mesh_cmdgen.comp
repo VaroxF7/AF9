@@ -41,17 +41,23 @@ layout(binding = STATISTICS_BUFFER_BINDING, std430) restrict buffer statisticsBu
     } while (false)
 #endif
 
+// Cap each run at 16384 quads so a 32-run task workgroup can never exceed 32*1024 = 32768 < 65535 mesh groups
+const uint MAX_RUN_QUADS = 16384u;
+const uint FLAG_DOUBLE_SIDED = 0x80000000u;
+
 void main() {
     uint gid = gl_GlobalInvocationID.x;
     bool inBounds = gid < sectionCount;
 
     bool shouldRender = false;
     bool renderTemporally = false;
-    bool isFar = false;
+    bool isFarSolid = false;
+    bool isFarCutout = false;
+    bool isNear = false;
     uint localRuns = 0u;
     uvec2 rawPos = uvec2(0u);
-    uint runStarts[4];
-    uint runCounts[4];
+    uint runStarts[12];
+    uint runCounts[12];
 
     if (inBounds) {
         uint sectionId = indirectLookup[gid];
@@ -59,112 +65,180 @@ void main() {
         shouldRender = (dat & 0x7fffffffu) == frameId;
 
         if (shouldRender) {
-            renderTemporally = (dat & 0x80000000u) == 0u;
             SectionMeta meta = sectionData[sectionId];
-            rawPos = extractRawPos(meta);
             uint detail = extractDetail(meta);
             ivec3 ipos = extractPosition(meta);
-            ivec3 relative = ipos - (baseSectionPos >> detail);
+            vec3 sectionCornerCam = vec3(((ipos << detail) - baseSectionPos) << 5) - cameraSubPos;
 
-            // Exact squared distance from camera to closest point on section AABB
-            ivec3 aabbOffset = extractAABBOffset(meta);
-            ivec3 aabbSize = extractAABBSize(meta);
-            vec3 aabbMinCam = vec3((((ipos << detail) - baseSectionPos) << 5) + (aabbOffset << detail)) - cameraSubPos;
-            vec3 aabbMaxCam = aabbMinCam + vec3(aabbSize << detail);
-            vec3 closest = clamp(vec3(0.0), aabbMinCam, aabbMaxCam);
-            isFar = dot(closest, closest) > dMaxBoundSq;
-
-            #ifdef HAS_STATISTICS
-            atomicAdd(visibleSectionCounts[detail], 1u);
-            uint totalQuads = 0u;
-            #endif
-
-            uint ptr = extractQuadStart(meta);
-            uvec4 counts = meta.b;
-
-            // Translucent bucket
-            uint transCnt = counts.x & 0xFFFFu;
-            if (transCnt != 0u) {
-                uint transIdx = atomicAdd(translucentDrawCount, 1u);
-                if (transIdx < uint(TRANSLUCENT_CAP)) {
-                    translucentCommandData[transIdx + uint(TRANSLUCENT_WRITE_BASE)] = gid;
-                    uvec3 absRel = uvec3(abs(relative));
-                    uint distToCamera = (absRel.x + absRel.y + absRel.z) << detail;
-                    distToCamera = uint(TRANSLUCENT_WRITE_BASE - 1) - min(distToCamera, uint(TRANSLUCENT_WRITE_BASE - 1));
-                    atomicAdd(translucentCommandData[distToCamera], 1u);
+            // B19: 3D spherical vanilla-distance cull (opt-in via -Dnoviux.vanillaCull=true)
+            if (vanillaCullRadius > 0.0) {
+                vec3 hi = sectionCornerCam + vec3(float(32u << detail));
+                vec3 farCorner = max(abs(sectionCornerCam), abs(hi));
+                if (dot(farCorner, farCorner) <= vanillaCullRadius * vanillaCullRadius) {
+                    shouldRender = false;
                 }
-                #ifdef HAS_STATISTICS
-                totalQuads += transCnt;
-                #endif
             }
-            ptr += transCnt;
 
-            // Collect contiguous runs across the 7 opaque buckets:
-            // [0]=DoubleSided, [1]=Down, [2]=Up, [3]=North, [4]=South, [5]=West, [6]=East
-            uint bCnt[7];
-            bool bEn[7];
-            bCnt[0] = (counts.x >> 16u) & 0xFFFFu; bEn[0] = bCnt[0] != 0u;
-            bCnt[1] = counts.y & 0xFFFFu;          bEn[1] = (bCnt[1] != 0u) && (relative.y > -1);
-            bCnt[2] = (counts.y >> 16u) & 0xFFFFu; bEn[2] = (bCnt[2] != 0u) && (relative.y < 1);
-            bCnt[3] = counts.z & 0xFFFFu;          bEn[3] = (bCnt[3] != 0u) && (relative.z > -1);
-            bCnt[4] = (counts.z >> 16u) & 0xFFFFu; bEn[4] = (bCnt[4] != 0u) && (relative.z < 1);
-            bCnt[5] = counts.w & 0xFFFFu;          bEn[5] = (bCnt[5] != 0u) && (relative.x > -1);
-            bCnt[6] = (counts.w >> 16u) & 0xFFFFu; bEn[6] = (bCnt[6] != 0u) && (relative.x < 1);
+            if (shouldRender) {
+                renderTemporally = (dat & 0x80000000u) == 0u;
+                rawPos = extractRawPos(meta);
+                ivec3 relative = ipos - (baseSectionPos >> detail);
 
-            uint openStart = 0u;
-            uint openCount = 0u;
-            for (int i = 0; i < 7; i++) {
-                uint c = bCnt[i];
-                if (bEn[i]) {
-                    if (openCount == 0u) {
-                        openStart = ptr;
+                // Exact squared distance from camera to closest point on section AABB
+                ivec3 aabbOffset = extractAABBOffset(meta);
+                ivec3 aabbSize = extractAABBSize(meta);
+                vec3 aabbMinCam = sectionCornerCam + vec3(aabbOffset << detail);
+                vec3 aabbMaxCam = aabbMinCam + vec3(aabbSize << detail);
+                vec3 closest = clamp(vec3(0.0), aabbMinCam, aabbMaxCam);
+                bool isFar = dot(closest, closest) > dMaxBoundSq;
+                bool noCutout = sectionNoCutout(meta);
+                isFarSolid = isFar && noCutout;
+                isFarCutout = isFar && !noCutout;
+                isNear = !isFar;
+
+                #ifdef HAS_STATISTICS
+                atomicAdd(visibleSectionCounts[detail], 1u);
+                uint totalQuads = 0u;
+                #endif
+
+                uint ptr = extractQuadStart(meta);
+                uvec4 counts = meta.b;
+
+                // Translucent bucket
+                uint transCnt = counts.x & 0xFFFFu;
+                if (transCnt != 0u) {
+                    uint transIdx = atomicAdd(translucentDrawCount, 1u);
+                    if (transIdx < uint(TRANSLUCENT_CAP)) {
+                        translucentCommandData[transIdx + uint(TRANSLUCENT_WRITE_BASE)] = gid;
+                        uvec3 absRel = uvec3(abs(relative));
+                        uint distToCamera = (absRel.x + absRel.y + absRel.z) << detail;
+                        distToCamera = uint(TRANSLUCENT_WRITE_BASE - 1) - min(distToCamera, uint(TRANSLUCENT_WRITE_BASE - 1));
+                        atomicAdd(translucentCommandData[distToCamera], 1u);
                     }
-                    openCount += c;
                     #ifdef HAS_STATISTICS
-                    totalQuads += c;
+                    totalQuads += transCnt;
                     #endif
-                } else if (c != 0u && openCount != 0u) {
+                }
+                ptr += transCnt;
+
+                // Bucket 0: Double-sided quads (kept separate with bit 31 = 1 so directional buckets can per-quad backface cull)
+                uint dsCnt = (counts.x >> 16u) & 0xFFFFu;
+                if (dsCnt != 0u) {
+                    uint rem = dsCnt;
+                    uint p = ptr;
+                    while (rem != 0u && localRuns < 12u) {
+                        uint chunk = min(rem, MAX_RUN_QUADS);
+                        runStarts[localRuns] = p;
+                        runCounts[localRuns] = chunk | FLAG_DOUBLE_SIDED;
+                        localRuns++;
+                        p += chunk;
+                        rem -= chunk;
+                    }
+                    #ifdef HAS_STATISTICS
+                    totalQuads += dsCnt;
+                    #endif
+                }
+                ptr += dsCnt;
+
+                // Buckets 1..6: Single-sided directional faces [Down, Up, North, South, West, East]
+                uint bCnt[6];
+                bool bEn[6];
+                bCnt[0] = counts.y & 0xFFFFu;          bEn[0] = (bCnt[0] != 0u) && (relative.y > -1);
+                bCnt[1] = (counts.y >> 16u) & 0xFFFFu; bEn[1] = (bCnt[1] != 0u) && (relative.y < 1);
+                bCnt[2] = counts.z & 0xFFFFu;          bEn[2] = (bCnt[2] != 0u) && (relative.z > -1);
+                bCnt[3] = (counts.z >> 16u) & 0xFFFFu; bEn[3] = (bCnt[3] != 0u) && (relative.z < 1);
+                bCnt[4] = counts.w & 0xFFFFu;          bEn[4] = (bCnt[4] != 0u) && (relative.x > -1);
+                bCnt[5] = (counts.w >> 16u) & 0xFFFFu; bEn[5] = (bCnt[5] != 0u) && (relative.x < 1);
+
+                uint openStart = 0u;
+                uint openCount = 0u;
+                for (int i = 0; i < 6; i++) {
+                    uint c = bCnt[i];
+                    if (bEn[i]) {
+                        #ifdef HAS_STATISTICS
+                        totalQuads += c;
+                        #endif
+                        if (openCount == 0u) {
+                            openStart = ptr;
+                        }
+                        uint rem = c;
+                        uint p = ptr;
+                        while (rem != 0u) {
+                            uint space = MAX_RUN_QUADS - openCount;
+                            if (rem <= space) {
+                                openCount += rem;
+                                rem = 0u;
+                            } else {
+                                openCount += space;
+                                p += space;
+                                rem -= space;
+                                if (localRuns < 12u) {
+                                    runStarts[localRuns] = openStart;
+                                    runCounts[localRuns] = openCount;
+                                    localRuns++;
+                                }
+                                openStart = p;
+                                openCount = 0u;
+                            }
+                        }
+                    } else if (c != 0u && openCount != 0u) {
+                        if (localRuns < 12u) {
+                            runStarts[localRuns] = openStart;
+                            runCounts[localRuns] = openCount;
+                            localRuns++;
+                        }
+                        openCount = 0u;
+                    }
+                    ptr += c;
+                }
+                if (openCount != 0u && localRuns < 12u) {
                     runStarts[localRuns] = openStart;
                     runCounts[localRuns] = openCount;
                     localRuns++;
-                    openCount = 0u;
                 }
-                ptr += c;
-            }
-            if (openCount != 0u) {
-                runStarts[localRuns] = openStart;
-                runCounts[localRuns] = openCount;
-                localRuns++;
-            }
 
-            #ifdef HAS_STATISTICS
-            atomicAdd(quadCounts[detail], totalQuads);
-            #endif
+                #ifdef HAS_STATISTICS
+                atomicAdd(quadCounts[detail], totalQuads);
+                #endif
+            }
         }
     }
 
-    uint farCnt = (shouldRender && isFar) ? localRuns : 0u;
-    uint nearCnt = (shouldRender && !isFar) ? localRuns : 0u;
-    uint tFarCnt = (shouldRender && renderTemporally && isFar) ? localRuns : 0u;
-    uint tNearCnt = (shouldRender && renderTemporally && !isFar) ? localRuns : 0u;
+    uint farSolidCnt  = (shouldRender && isFarSolid)  ? localRuns : 0u;
+    uint farCutoutCnt = (shouldRender && isFarCutout) ? localRuns : 0u;
+    uint nearCnt      = (shouldRender && isNear)      ? localRuns : 0u;
+    uint tFarSolidCnt  = (shouldRender && renderTemporally && isFarSolid)  ? localRuns : 0u;
+    uint tFarCutoutCnt = (shouldRender && renderTemporally && isFarCutout) ? localRuns : 0u;
+    uint tNearCnt      = (shouldRender && renderTemporally && isNear)      ? localRuns : 0u;
 
     #ifdef HAS_SUBGROUP
-    uint farIdx, nearIdx, tFarIdx, tNearIdx;
-    SUBGROUP_ALLOC(farOpaqueRunCount, farCnt, farIdx);
+    uint farSolidIdx, farCutoutIdx, nearIdx, tFarSolidIdx, tFarCutoutIdx, tNearIdx;
+    SUBGROUP_ALLOC(farSolidOpaqueRunCount, farSolidCnt, farSolidIdx);
+    SUBGROUP_ALLOC(farCutoutOpaqueRunCount, farCutoutCnt, farCutoutIdx);
     SUBGROUP_ALLOC(nearOpaqueRunCount, nearCnt, nearIdx);
-    SUBGROUP_ALLOC(temporalFarRunCount, tFarCnt, tFarIdx);
+    SUBGROUP_ALLOC(temporalFarSolidRunCount, tFarSolidCnt, tFarSolidIdx);
+    SUBGROUP_ALLOC(temporalFarCutoutRunCount, tFarCutoutCnt, tFarCutoutIdx);
     SUBGROUP_ALLOC(temporalNearRunCount, tNearCnt, tNearIdx);
     #else
-    uint farIdx = farCnt != 0u ? atomicAdd(farOpaqueRunCount, farCnt) : 0u;
-    uint nearIdx = nearCnt != 0u ? atomicAdd(nearOpaqueRunCount, nearCnt) : 0u;
-    uint tFarIdx = tFarCnt != 0u ? atomicAdd(temporalFarRunCount, tFarCnt) : 0u;
-    uint tNearIdx = tNearCnt != 0u ? atomicAdd(temporalNearRunCount, tNearCnt) : 0u;
+    uint farSolidIdx   = farSolidCnt != 0u   ? atomicAdd(farSolidOpaqueRunCount, farSolidCnt)     : 0u;
+    uint farCutoutIdx  = farCutoutCnt != 0u  ? atomicAdd(farCutoutOpaqueRunCount, farCutoutCnt)   : 0u;
+    uint nearIdx       = nearCnt != 0u       ? atomicAdd(nearOpaqueRunCount, nearCnt)             : 0u;
+    uint tFarSolidIdx  = tFarSolidCnt != 0u  ? atomicAdd(temporalFarSolidRunCount, tFarSolidCnt)  : 0u;
+    uint tFarCutoutIdx = tFarCutoutCnt != 0u ? atomicAdd(temporalFarCutoutRunCount, tFarCutoutCnt): 0u;
+    uint tNearIdx      = tNearCnt != 0u      ? atomicAdd(temporalNearRunCount, tNearCnt)          : 0u;
     #endif
 
-    if (farCnt != 0u) {
+    if (farSolidCnt != 0u) {
         for (uint k = 0u; k < localRuns; k++) {
-            if (farIdx + k < uint(FAR_OPAQUE_CAP)) {
-                meshRuns[uint(FAR_OPAQUE_BASE) + farIdx + k] = MeshRun(rawPos, runStarts[k], runCounts[k]);
+            if (farSolidIdx + k < uint(FAR_SOLID_CAP)) {
+                meshRuns[uint(FAR_SOLID_BASE) + farSolidIdx + k] = MeshRun(rawPos, runStarts[k], runCounts[k]);
+            }
+        }
+    }
+    if (farCutoutCnt != 0u) {
+        for (uint k = 0u; k < localRuns; k++) {
+            if (farCutoutIdx + k < uint(FAR_CUTOUT_CAP)) {
+                meshRuns[uint(FAR_CUTOUT_BASE) + farCutoutIdx + k] = MeshRun(rawPos, runStarts[k], runCounts[k]);
             }
         }
     }
@@ -175,10 +249,17 @@ void main() {
             }
         }
     }
-    if (tFarCnt != 0u) {
+    if (tFarSolidCnt != 0u) {
         for (uint k = 0u; k < localRuns; k++) {
-            if (tFarIdx + k < uint(TEMPORAL_FAR_CAP)) {
-                meshRuns[uint(TEMPORAL_FAR_BASE) + tFarIdx + k] = MeshRun(rawPos, runStarts[k], runCounts[k]);
+            if (tFarSolidIdx + k < uint(TEMPORAL_FAR_SOLID_CAP)) {
+                meshRuns[uint(TEMPORAL_FAR_SOLID_BASE) + tFarSolidIdx + k] = MeshRun(rawPos, runStarts[k], runCounts[k]);
+            }
+        }
+    }
+    if (tFarCutoutCnt != 0u) {
+        for (uint k = 0u; k < localRuns; k++) {
+            if (tFarCutoutIdx + k < uint(TEMPORAL_FAR_CUTOUT_CAP)) {
+                meshRuns[uint(TEMPORAL_FAR_CUTOUT_BASE) + tFarCutoutIdx + k] = MeshRun(rawPos, runStarts[k], runCounts[k]);
             }
         }
     }

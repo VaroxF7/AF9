@@ -2,20 +2,22 @@
 // Strictly stays within Iris/Neovis binding ceilings: UBO 0..4, SSBO 0..5, Sampler 0..5.
 
 layout(binding = 0, std140) uniform SceneUniform {
-    mat4 MVP;
-    ivec3 baseSectionPos;
-    uint frameId;
-    vec3 cameraSubPos;
-    float dMaxBoundSq;
-    vec2 invFaceAtlas;
-    float atlasRows;
-    float _pad0;
+    mat4 MVP;                // offset   0
+    ivec3 baseSectionPos;    // offset  64
+    uint frameId;            // offset  76
+    vec3 cameraSubPos;       // offset  80
+    float vanillaCullRadius; // offset  92 (matches gl46/bindings.glsl for B19 + cull/raster.vert)
+    vec2 invFaceAtlas;       // offset  96
+    float atlasRows;         // offset 104
+    float dMaxBoundSq;       // offset 108
+    vec2 viewportSize;       // offset 112
+    vec2 _pad0;              // offset 120
 };
 
 struct MeshRun {
     uvec2 sPos;
     uint quadStart;
-    uint quadCount;
+    uint quadCount;          // bits 0..30: quad count, bit 31: 1 = double-sided / translucent (skip backface cull)
 };
 
 #ifdef BLOCK_MODEL_TEXTURE_BINDING
@@ -34,33 +36,37 @@ layout(binding = QUAD_BUFFER_BINDING, std430) readonly restrict buffer QuadBuffe
 
 #ifdef MESH_CONTROL_BINDING
 layout(binding = MESH_CONTROL_BINDING, std430) restrict buffer MeshControlBuffer {
-    uint cmdGenDispatchX;
-    uint cmdGenDispatchY;
-    uint cmdGenDispatchZ;
+    uint cmdGenDispatchX;          // offset   0
+    uint cmdGenDispatchY;          // offset   4
+    uint cmdGenDispatchZ;          // offset   8
+    uint _padCmdGen;               // offset  12
 
-    uint farOpaqueRunCount;
-    uint nearOpaqueRunCount;
-    uint temporalFarRunCount;
-    uint temporalNearRunCount;
-    uint translucentDrawCount;
+    uint farSolidOpaqueRunCount;   // offset  16
+    uint farCutoutOpaqueRunCount;  // offset  20
+    uint nearOpaqueRunCount;       // offset  24
+    uint temporalFarSolidRunCount; // offset  28
+    uint temporalFarCutoutRunCount;// offset  32
+    uint temporalNearRunCount;     // offset  36
+    uint translucentDrawCount;     // offset  40
+    uint _padCounts;               // offset  44
 
-    uint cullCount;
-    uint cullInstanceCount;
-    uint cullFirstIndex;
-    uint cullBaseVertex;
-    uint cullBaseInstance;
+    uint cullCount;                // offset  48
+    uint cullInstanceCount;        // offset  52
+    uint cullFirstIndex;           // offset  56
+    uint cullBaseVertex;           // offset  60
+    uint cullBaseInstance;         // offset  64
 
-    uint translucentDispatchX;
-    uint translucentDispatchY;
-    uint translucentDispatchZ;
+    uint translucentDispatchX;     // offset  68
+    uint translucentDispatchY;     // offset  72
+    uint translucentDispatchZ;     // offset  76
 
-    uint regionDrawCounts[5];
-    uint _ctrlPad[3];
+    uint regionDrawCounts[7];      // offset  80..107
+    uint _ctrlPad;                 // offset 108..111
 
-    // Up to 5 regions * 8 chunks * 3 uints = 120 uints
-    // NV layout: region r at offset 96 + r*64 bytes -> uint idx r*16 + c*2 + {count, first}
-    // EXT layout: region r at offset 96 + r*96 bytes -> uint idx r*24 + c*3 + {x, y, z}
-    uint indirectCmds[120];
+    // 7 regions * 4 chunks * 3 uints = 84 uints (336 bytes) at byte offset 112..447
+    // NV layout:  region r at byte offset 112 + r*32 -> uint idx r*8  + c*2 + {count, first}
+    // EXT layout: region r at byte offset 112 + r*48 -> uint idx r*12 + c*3 + {x, y, z}
+    uint indirectCmds[84];
 };
 #endif
 
@@ -117,7 +123,6 @@ vec4 getLighting(uint index) {
 }
 #endif
 
-// Quad geometry decode helpers (self-contained so Track B's quad_util.glsl remains untouched)
 uint meshExtractDetail(uvec2 encPos) {
     return encPos.x >> 28u;
 }

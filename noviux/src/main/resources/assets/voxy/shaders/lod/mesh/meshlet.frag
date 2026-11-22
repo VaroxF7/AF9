@@ -1,5 +1,9 @@
 #version 460 core
 
+#if defined(FAR_SOLID_EARLYZ) && !defined(PATCHED_SHADER)
+layout(early_fragment_tests) in;
+#endif
+
 layout(binding = 0) uniform sampler2D blockModelAtlas;
 #ifdef CHECK_DEPTH_BOUND
 layout(binding = 2) uniform sampler2D depthTex;
@@ -94,16 +98,10 @@ void main() {
     vec2 uvLocal = clamp(IN.uv - tile, vec2(0.0), vec2(0.9999));
     vec2 texPos = uvLocal * invFaceAtlas + getBaseUV();
 
-    vec4 colour;
-    bool mips = useMipmaps();
-    if (mips) {
-        vec2 uvSmol = IN.uv * invFaceAtlas;
-        vec2 dx = dFdx(uvSmol);
-        vec2 dy = dFdy(uvSmol);
-        colour = textureGrad(blockModelAtlas, texPos, dx, dy);
-    } else {
-        colour = textureLod(blockModelAtlas, texPos, 0.0);
-    }
+    // Compute screen-space derivatives in uniform control flow BEFORE depth-bound discard
+    vec2 uvSmol = IN.uv * invFaceAtlas;
+    vec2 dx = dFdx(uvSmol);
+    vec2 dy = dFdy(uvSmol);
 
     #ifndef PATCHED_SHADER_ALLOW_DERIVATIVES
     if (gl_HelperInvocation) {
@@ -111,13 +109,22 @@ void main() {
     }
     #endif
 
+    // Reject fragments behind vanilla depth bound BEFORE sampling the block model atlas
     #ifdef CHECK_DEPTH_BOUND
+    #ifdef USE_REVERSE_Z
+    if (gl_FragCoord.z > texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {
+    #else
     if (gl_FragCoord.z < texelFetch(depthTex, ivec2(gl_FragCoord.xy), 0).r) {
+    #endif
         discard;
         return;
     }
     #endif
 
+    bool mips = useMipmaps();
+    vec4 colour = mips ? textureGrad(blockModelAtlas, texPos, dx, dy) : textureLod(blockModelAtlas, texPos, 0.0);
+
+    #ifndef FAR_SOLID_EARLYZ
     if (useCutout()) {
         float alpha0 = mips ? textureLod(blockModelAtlas, texPos, 0.0).a : colour.a;
         if (alpha0 <= 0.1f) {
@@ -125,6 +132,7 @@ void main() {
             return;
         }
     }
+    #endif
 
     #ifndef PATCHED_SHADER
     outColour = computeColour(texPos, colour, mips);

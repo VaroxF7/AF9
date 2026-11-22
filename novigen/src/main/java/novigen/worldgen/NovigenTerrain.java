@@ -208,6 +208,11 @@ public final class NovigenTerrain {
      * at their edges and big islands with lagoons and bays at their heart, in clusters with open water between. Pure
      * function of (noise, x, z): shared by the terrain, the biome source and SeedGen.
      */
+    /** 0..1: how much the archipelago region lies here (the cluster mask of {@link #islandField}). */
+    static float islandCluster(NoiseGenerator n, int wx, int wz) {
+        return smooth(0.34f, 0.72f, n.noise2(wx / 1500.0f + 411.0f, wz / 1500.0f - 173.0f) * 0.5f + 0.5f);
+    }
+
     public static float islandField(NoiseGenerator n, int wx, int wz) {
         float region = n.noise2(wx / 1500.0f + 411.0f, wz / 1500.0f - 173.0f) * 0.5f + 0.5f;
         float cluster = smooth(0.34f, 0.72f, region);
@@ -221,7 +226,9 @@ public final class NovigenTerrain {
                 + n.noise2(fx / 120.0f - 12.0f, fz / 120.0f + 8.0f) * 0.24f
                 + n.noise2(fx / 50.0f + 5.0f, fz / 50.0f - 23.0f) * 0.06f;
         float threshold = 0.52f - 0.36f * cluster * (0.55f + 0.45f * variety);
-        return (f - threshold) * 160.0f;
+        // In the weak edge of the region the whole field sinks (smoothly, to far below any island at the cluster edge), so a lone islet there
+        // shrinks away instead of standing up out of deep water with a cliff of its own
+        return (f - threshold) * 160.0f - 700.0f * (1.0f - smooth(0.02f, 0.70f, cluster));
     }
 
     /** Distance from the coast in blocks where the biome changes from ocean to deep ocean: about 300, wandering by up to 120 so it is no straight line. */
@@ -238,12 +245,35 @@ public final class NovigenTerrain {
      * The coast distance the terrain and the biome layer use: the continental coast with its dents and bays, raised by
      * archipelago islands out in the open sea (never right against a continent's own coast).
      */
+    /**
+     * The continent coast value at a (landmass-offset) position, softened. The field is built from priority-sampled cells and is not continuous
+     * where the winning cell changes: the value can jump by hundreds within a block or two, which made a straight cliff of up to 30 blocks on the
+     * sea floor, a straight wall where a mountain range meets the sea, and a hard line in the biomes along every such cell edge. Every column takes
+     * the average of its own value and a ring of eight samples 40 blocks out, so an edge becomes a ramp (a stair of small steps) over about 80 blocks.
+     * The weight of every sample is fixed, so the result is as continuous as the average of its parts, with no switch to trip over, and where the
+     * field is smooth it is unchanged (a symmetric average of a straight ramp is the ramp).
+     */
+    public static float continentValue(ContinentalNoise continents, int lx, int lz) {
+        final int r = 40, d = 28; // 28 = 40 / sqrt 2
+        float sum = continents.getValue(lx, lz) * 2.0f
+                + continents.getValue(lx + r, lz) + continents.getValue(lx - r, lz) + continents.getValue(lx, lz + r) + continents.getValue(lx, lz - r)
+                + continents.getValue(lx + d, lz + d) + continents.getValue(lx - d, lz + d) + continents.getValue(lx + d, lz - d) + continents.getValue(lx - d, lz - d);
+        return sum / 10.0f;
+    }
+
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
         float coast = continentCoast + coastRagged(n, wx, wz);
         if (coast < -24.0f) {
             float island = islandField(n, wx, wz);
-            if (island > -60.0f && island > coast) {
-                coast = island;
+            if (island > 0.0f) {
+                if (island * 0.3f > coast) coast = island * 0.3f; // the island's own land, in blocks like the sea around it
+            } else if (island > -9000.0f) {
+                // Open sea around an island. The raw field climbs several units per block (it is noise times 160), so using it as the distance, and
+                // switching to it at -60, made the sea floor jump up to 30 blocks at a straight line around every island. As a distance in blocks it is
+                // scaled down to a believable slope (the field itself sinks where the archipelago region fades out), and the coast is the nearer of the two
+                // shores, so the floor rises from the continent's deep water to the island without any step.
+                float dist = -island * 0.3f;
+                if (-dist > coast) coast = -dist;
             }
         }
         return coast;
@@ -278,7 +308,7 @@ public final class NovigenTerrain {
         float m = mountainMask(noise, x, z);
         if (m <= 0.0f) return 0.0f;
         if (continents != null) {
-            m *= coastFade(effectiveCoast(noise, continents.getValue(x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z));
+            m *= coastFade(effectiveCoast(noise, continentValue(continents, x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z));
         }
         return m > 0.0f ? NovigenMountains.mountainElevation(noise, x, z, m, flat, temp, rain) : 0.0f;
     }
@@ -301,10 +331,12 @@ public final class NovigenTerrain {
         for (int k = 0; k < PROBE_DIST.length; k++) {
             int r = PROBE_DIST[k];
             if (e <= PROBE_SLOPE[k] * r) continue; // this ring cannot cut anything yet
-            for (int[] d : PROBE) {
-                float len = (d[0] != 0 && d[1] != 0) ? 1.4142f : 1.0f;
-                float en = mountainReliefAt(noise, continents, wx + d[0] * r, wz + d[1] * r, flat, temp, rain);
-                limit = Math.min(limit, en + PROBE_SLOPE[k] * r * len);
+            // Every ring is turned by a different angle: eight fixed directions made the envelope an octagon, whose straight 45 degree
+            // edges showed up as long straight ramps wherever the limiter cut a cliff; turned rings make it a 32-sided figure, nearly round
+            for (int j = 0; j < 8; j++) {
+                double ang = j * (Math.PI / 4.0) + k * (Math.PI / 16.0);
+                float en = mountainReliefAt(noise, continents, wx + (int) Math.round(Math.cos(ang) * r), wz + (int) Math.round(Math.sin(ang) * r), flat, temp, rain);
+                limit = Math.min(limit, en + PROBE_SLOPE[k] * r);
             }
         }
         return limit;
@@ -327,7 +359,7 @@ public final class NovigenTerrain {
 
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, double temp, double rain) {
-        return computeHeight(noise, continents, wx, wz, seaLevel, flat, 0.0f, temp, rain);
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, 0.0f, 0.0f, temp, rain);
     }
 
     /**
@@ -336,6 +368,15 @@ public final class NovigenTerrain {
      */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, double temp, double rain) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, lowland, 0.0f, temp, rain);
+    }
+
+    /**
+     * @param flooded 0..1 requested by the biome layer for mangrove swamps: the ground lies under shallow water (one to three blocks) with mud banks and
+     *                islets just above it, so the trees stand in the water and the biome is not a dry forest
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, double temp, double rain) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -357,7 +398,7 @@ public final class NovigenTerrain {
         float terr = (landHeight - seaLevel) / 2.0f;
         float tFrac = terr - (float) Math.floor(terr);
         float stepped = ((float) Math.floor(terr) + smooth(0.25f, 0.75f, tFrac)) * 2.0f + seaLevel;
-        landHeight = lerp(landHeight, stepped, 0.45f * flatness * (1.0f - lowland) * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
+        landHeight = lerp(landHeight, stepped, (NovigenConfig.tectonicTerrain ? 0.0f : 0.45f) * flatness * (1.0f - lowland) * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
 
         // Many small ponds in low open ground
         float pondNoise = noise.noise2(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
@@ -375,14 +416,36 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, Math.min(landHeight, table), lowland * 0.9f);
         }
 
+        // Mangrove swamp: a mosaic of shallow pools (water one to three blocks deep) and mud banks a block or so above the water, with the
+        // channels between them winding. The shore blend and the river code below leave it flooded.
+        float floodedFloor = 0.0f;
+        if (flooded > 0.0f) {
+            float bankMask = smooth(0.46f, 0.62f, noise.noise2(wx / 30.0f + 311.0f, wz / 30.0f - 129.0f) * 0.5f + 0.5f
+                    + noise.noise2(wx / 11.0f - 7.0f, wz / 11.0f + 23.0f) * 0.07f);
+            float bed = seaLevel - 2.2f + noise.noise2(wx / 70.0f + 5.0f, wz / 70.0f - 31.0f) * 0.9f + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.3f;
+            float bankTop = seaLevel + 0.5f + (noise.noise2(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 1.1f;
+            floodedFloor = lerp(bed, bankTop, bankMask);
+            landHeight = lerp(landHeight, floodedFloor, flooded);
+        }
+
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
         // Standing rule: terrain builds up gradually from the sea. Mountain strength fades in with the distance from the coast
         // (nothing within ~60 blocks, full strength from ~800), so beaches give way to plains and foothills before the peaks.
         float coastEff = Float.MAX_VALUE;
         if (continents != null) {
-            coastEff = effectiveCoast(noise, continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
+            coastEff = effectiveCoast(noise, continentValue(continents, wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
         }
         float mountains = mountainMask(noise, wx, wz) * coastFade(coastEff);
+        // Hill country (Minecraft 1.18+ style rolling land with ridge and valley lines): between the plains and the big ranges, away from the
+        // coast, damped by the biome layer's flatness and wetlands, and left to the ranges where they rise. Added after the terracing and the
+        // wetland pull so it is smooth, and before the ranges, valleys and rivers, which cut and carve through it.
+        if (NovigenConfig.tectonicTerrain) {
+            float hill = NovigenTectonics.hillRelief(noise, wx, wz);
+            if (hill > 0.0f) {
+                float damp = (1.0f - flat) * (1.0f - lowland) * smooth(40.0f, 420.0f, coastEff) * (1.0f - 0.85f * smooth(0.10f, 0.45f, mountains));
+                landHeight += hill * damp;
+            }
+        }
         if (mountains > 0.0f) {
             landHeight += limitedMountainElevation(noise, continents, wx, wz, mountains, flat, temp, rain);
         }
@@ -396,7 +459,7 @@ public final class NovigenTerrain {
             float fl = (float) Math.floor(q);
             float shelf = (fl + smooth(0.55f, 0.95f, q - fl)) * stepH;
             float mid = smooth(14.0f, 30.0f, rel) * (1.0f - smooth(50.0f, 85.0f, rel));
-            landHeight = lerp(landHeight, seaLevel + shelf, 0.28f * mid * smooth(0.05f, 0.45f, mountains));
+            landHeight = lerp(landHeight, seaLevel + shelf, (NovigenConfig.tectonicTerrain ? 0.0f : 0.28f) * mid * smooth(0.05f, 0.45f, mountains));
         }
 
         // Canyon regions replace the rolling land, blended at their edges
@@ -466,7 +529,8 @@ public final class NovigenTerrain {
                     shoreHeight = seaLevel + 0.6f + noise.noise2(wx / 12.0f, wz / 12.0f) * 0.9f
                             + noise.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
                 }
-                landHeight = shoreHeight * (1.0f - t) + Math.max(landHeight, shoreHeight) * t;
+                float inland = lerp(Math.max(landHeight, shoreHeight), landHeight, flooded);
+                landHeight = shoreHeight * (1.0f - t) + inland * t;
             }
 
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
@@ -487,6 +551,18 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, riverH, surfaceAllowed);
         }
 
+        if (NovigenConfig.tectonicTerrain) {
+            // A smooth slope rounded to whole blocks makes long parallel straight rows of steps. A little fine noise (about one block, a few
+            // blocks across) breaks them into the uneven stair of natural ground; the water line and the shore are left alone, and the big ranges keep
+            // most of their clean layered rock (the jitter is 60% weaker on them).
+            float w = smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
+            if (w > 0.0f) {
+                float jit = noise.noise2(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
+                        + noise.noise2(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
+                        + noise.noise2(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f;
+                landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains));
+            }
+        }
         return Math.round(landHeight);
     }
 

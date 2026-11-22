@@ -32,7 +32,7 @@ float linearDepth(float d, float n, float f) {
 
 #if DISTANT_HORIZONS
 uniform sampler2D u_dh_depth_texture;
-in float pass_dh_depth;
+noperspective in float pass_dh_depth;
 #endif
 
 void main() {
@@ -41,7 +41,14 @@ void main() {
     out_one = 0.0;
 
     float depth = texelFetch(u_depth_texture, ivec2(gl_FragCoord.xy), 0).r;
-    if(depth < 1.0 && linearDepth(gl_FragCoord.z, u_proj.x, u_proj.y) > linearDepth(depth, u_proj.z, u_proj.w)) discard;
+    // Noviux: the LOD blit writes the LOD into this depth buffer in the vanilla projection, clamped just below 1 beyond the vanilla far plane.
+    // Such a pixel reads back as "terrain at the far plane" and cut every cloud beyond it off; with the LOD depth available it is left to the
+    // LOD depth test below, which has the real distance.
+    if(depth < 1.0) {
+        float sceneLinear = linearDepth(depth, u_proj.z, u_proj.w);
+        bool clampedLod = u_lod.x > 0.5 && sceneLinear > 0.98 * u_proj.w;
+        if(!clampedLod && linearDepth(gl_FragCoord.z, u_proj.x, u_proj.y) > sceneLinear) discard;
+    }
 
 #if DISTANT_HORIZONS
     // pass_dh_depth is always 0 if the depth texture cloud not be set.

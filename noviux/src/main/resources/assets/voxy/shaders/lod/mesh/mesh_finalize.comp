@@ -1,27 +1,30 @@
 #version 460 core
 
-layout(local_size_x = 1) in;
+layout(local_size_x = 32) in;
 
 #define MESH_CONTROL_BINDING 1
+#define MESH_RUN_BUFFER_BINDING 2
+#define MESH_RUN_ACCESS writeonly
 
 #import <voxy:lod/section.glsl>
 #import <voxy:lod/mesh/mesh_bindings.glsl>
 
 void emitRegion(uint regionIdx, uint totalRuns) {
+    uint taskGroups = (totalRuns + 31u) / 32u;
     uint maxChunk = uint(MAX_TASK_CHUNK);
-    uint remaining = totalRuns;
+    uint remaining = taskGroups;
     uint offset = 0u;
     uint chunks = 0u;
 
-    for (uint c = 0u; c < 8u; c++) {
+    for (uint c = 0u; c < 4u; c++) {
         uint cnt = min(remaining, maxChunk);
         #ifdef USE_EXT_MESH_SHADER
-        uint wBase = regionIdx * 24u + c * 3u;
+        uint wBase = regionIdx * 12u + c * 3u;
         indirectCmds[wBase + 0u] = cnt;
         indirectCmds[wBase + 1u] = 1u;
         indirectCmds[wBase + 2u] = 1u;
         #else
-        uint wBase = regionIdx * 16u + c * 2u;
+        uint wBase = regionIdx * 8u + c * 2u;
         indirectCmds[wBase + 0u] = cnt;
         indirectCmds[wBase + 1u] = offset;
         #endif
@@ -34,26 +37,53 @@ void emitRegion(uint regionIdx, uint totalRuns) {
     regionDrawCounts[regionIdx] = chunks;
 }
 
+void zeroTail(uint base, uint cnt, uint cap, uint tid) {
+    uint aligned = min((cnt + 31u) & ~31u, cap);
+    uint idx = cnt + tid;
+    if (idx < aligned) {
+        meshRuns[base + idx] = MeshRun(uvec2(0u), 0u, 0u);
+    }
+}
+
 void main() {
-    uint farCnt = min(farOpaqueRunCount, uint(FAR_OPAQUE_CAP));
-    uint nearCnt = min(nearOpaqueRunCount, uint(NEAR_OPAQUE_CAP));
-    uint tFarCnt = min(temporalFarRunCount, uint(TEMPORAL_FAR_CAP));
-    uint tNearCnt = min(temporalNearRunCount, uint(TEMPORAL_NEAR_CAP));
-    uint transCnt = min(translucentDrawCount, uint(TRANSLUCENT_CAP));
+    uint tid = gl_LocalInvocationID.x;
 
-    farOpaqueRunCount = farCnt;
-    nearOpaqueRunCount = nearCnt;
-    temporalFarRunCount = tFarCnt;
-    temporalNearRunCount = tNearCnt;
-    translucentDrawCount = transCnt;
+    uint farSolidCnt   = min(farSolidOpaqueRunCount,   uint(FAR_SOLID_CAP));
+    uint farCutoutCnt  = min(farCutoutOpaqueRunCount,  uint(FAR_CUTOUT_CAP));
+    uint nearCnt       = min(nearOpaqueRunCount,       uint(NEAR_OPAQUE_CAP));
+    uint tFarSolidCnt  = min(temporalFarSolidRunCount, uint(TEMPORAL_FAR_SOLID_CAP));
+    uint tFarCutoutCnt = min(temporalFarCutoutRunCount,uint(TEMPORAL_FAR_CUTOUT_CAP));
+    uint tNearCnt      = min(temporalNearRunCount,     uint(TEMPORAL_NEAR_CAP));
+    uint transCnt      = min(translucentDrawCount,     uint(TRANSLUCENT_CAP));
 
-    translucentDispatchX = (transCnt + 63u) / 64u;
-    translucentDispatchY = 1u;
-    translucentDispatchZ = 1u;
+    // Pad the tail of every region to a multiple of 32 so 32-run task batches never read stale previous-frame runs
+    zeroTail(uint(FAR_SOLID_BASE),           farSolidCnt,   uint(FAR_SOLID_CAP),           tid);
+    zeroTail(uint(FAR_CUTOUT_BASE),          farCutoutCnt,  uint(FAR_CUTOUT_CAP),          tid);
+    zeroTail(uint(NEAR_OPAQUE_BASE),         nearCnt,       uint(NEAR_OPAQUE_CAP),         tid);
+    zeroTail(uint(TEMPORAL_FAR_SOLID_BASE),  tFarSolidCnt,  uint(TEMPORAL_FAR_SOLID_CAP),  tid);
+    zeroTail(uint(TEMPORAL_FAR_CUTOUT_BASE), tFarCutoutCnt, uint(TEMPORAL_FAR_CUTOUT_CAP), tid);
+    zeroTail(uint(TEMPORAL_NEAR_BASE),       tNearCnt,      uint(TEMPORAL_NEAR_CAP),       tid);
+    zeroTail(uint(TRANSLUCENT_BASE),         transCnt,      uint(TRANSLUCENT_CAP),         tid);
 
-    emitRegion(0u, farCnt);
-    emitRegion(1u, nearCnt);
-    emitRegion(2u, tFarCnt);
-    emitRegion(3u, tNearCnt);
-    emitRegion(4u, transCnt);
+    if (tid == 0u) {
+        farSolidOpaqueRunCount   = farSolidCnt;
+        farCutoutOpaqueRunCount  = farCutoutCnt;
+        nearOpaqueRunCount       = nearCnt;
+        temporalFarSolidRunCount = tFarSolidCnt;
+        temporalFarCutoutRunCount= tFarCutoutCnt;
+        temporalNearRunCount     = tNearCnt;
+        translucentDrawCount     = transCnt;
+
+        translucentDispatchX = (transCnt + 63u) / 64u;
+        translucentDispatchY = 1u;
+        translucentDispatchZ = 1u;
+
+        emitRegion(0u, farSolidCnt);
+        emitRegion(1u, farCutoutCnt);
+        emitRegion(2u, nearCnt);
+        emitRegion(3u, tFarSolidCnt);
+        emitRegion(4u, tFarCutoutCnt);
+        emitRegion(5u, tNearCnt);
+        emitRegion(6u, transCnt);
+    }
 }

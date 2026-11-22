@@ -40,8 +40,9 @@ import static org.lwjgl.opengl.NVRepresentativeFragmentTest.GL_REPRESENTATIVE_FR
 
 //Uses MDIC to render the sections
 public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, BasicSectionGeometryData> {
-    private static final int TRANSLUCENT_OFFSET = 400_000;//in draw calls
-    private static final int TEMPORAL_OFFSET = 500_000;//in draw calls
+    //(Track B: protected for SuperBatchMDICBackend, which reads the commands cmdgen writes)
+    protected static final int TRANSLUCENT_OFFSET = 400_000;//in draw calls
+    protected static final int TEMPORAL_OFFSET = 500_000;//in draw calls
     private static final int STATISTICS_BUFFER_BINDING = 8;
     private final Shader terrainShader;
     private final Shader translucentTerrainShader;
@@ -81,7 +82,7 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
 
             .compile();
 
-    private final GlBuffer uniform = new GlBuffer(1024).zero();//TODO move to viewport?
+    protected final GlBuffer uniform = new GlBuffer(1024).zero();//TODO move to viewport? (Track B: protected for SuperBatchMDICBackend)
 
     //TODO: needs to be in the viewport, since it contains the compute indirect call/values
     private final GlBuffer distanceCountBuffer = new GlBuffer(1024*4+100_000*4).zero();//TODO move to viewport?
@@ -89,7 +90,7 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
     //Statistics
     private final GlBuffer statisticsBuffer = new GlBuffer(1024).zero();
 
-    private final AbstractRenderPipeline pipeline;
+    protected final AbstractRenderPipeline pipeline;//(Track B: protected for SuperBatchMDICBackend)
     public MDICSectionRenderer(AbstractRenderPipeline pipeline, ModelStore modelStore, BasicSectionGeometryData geometryData) {
         super(modelStore, geometryData);
         this.pipeline = pipeline;
@@ -103,6 +104,8 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
         var builder = Shader.make()
                 .defineIf("TAA_PATCH", taa != null)
                 .defineIf("DEBUG_RENDER", false)
+
+                .defineIf("USE_REVERSE_Z", pipeline.isReverseZ())//Track B Reverse-Z: quads.frag's vanilla bound test flips
 
                 .defineIf("DARKENED_TINTING", Minecraft.getInstance().level.effects().constantAmbientLight())//TODO: FIXME: this is really jank atm
 
@@ -141,7 +144,7 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
         }
     }
 
-    private void uploadUniformBuffer(MDICViewport viewport) {
+    protected void uploadUniformBuffer(MDICViewport viewport) {//(Track B: protected for SuperBatchMDICBackend)
         long ptr = UploadStream.INSTANCE.upload(this.uniform, 0, 1024);
         
         var mat = new Matrix4f(viewport.MVP);
@@ -156,12 +159,14 @@ public class MDICSectionRenderer extends AbstractSectionRenderer<MDICViewport, B
         }
         MemoryUtil.memPutInt(ptr, viewport.frameId&0x7fffffff); ptr += 4;
         viewport.innerTranslation.getToAddress(ptr); ptr += 4*3;
+        //Track B (B19): SceneUniform.vanillaCullRadius (std140 offset 92), read by cmdgen.comp; 0 = off (default, -Dnoviux.vanillaCull=true)
+        MemoryUtil.memPutFloat(ptr, me.cortex.voxy.forge.VanillaCull.radiusBlocks()); ptr += 4;
 
         UploadStream.INSTANCE.commit();
     }
 
 
-    private void bindRenderingBuffers(MDICViewport viewport) {
+    protected void bindRenderingBuffers(MDICViewport viewport) {//(Track B: protected for SuperBatchMDICBackend)
         glBindBufferBase(GL_UNIFORM_BUFFER, 0, this.uniform.id);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, this.geometryManager.getGeometryBuffer().id);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, this.geometryManager.getMetadataBuffer().id);

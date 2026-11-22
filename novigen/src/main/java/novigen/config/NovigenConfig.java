@@ -27,6 +27,8 @@ public final class NovigenConfig {
     // --- Settings / Features ---
     public static boolean enableCobblestoneBoulders = true;
     public static boolean enableMountainLife = true;
+    /** Terrain shaped like Minecraft 1.18+ (folded peaks and valleys, jagged crests) in the ranges, plus hill country between the plains and the ranges. */
+    public static boolean tectonicTerrain = true;
     public static boolean enableRuins = true;
     public static boolean enableVillageSmeltery = true;
     /** One ruin per this many chunks on average (higher = rarer). */
@@ -88,6 +90,7 @@ public final class NovigenConfig {
     // Backing ForgeConfigSpec values
     private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
+    private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
     private static final ForgeConfigSpec.BooleanValue CFG_RUINS;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
     private static final ForgeConfigSpec.IntValue CFG_RUIN_RARITY;
@@ -149,6 +152,8 @@ public final class NovigenConfig {
         CFG_BOULDERS = b.comment("Generate Cobblestone Boulders on the surface.").define("enableCobblestoneBoulders", true);
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) and rock boulders on and around mountain ranges.")
                 .define("enableMountainLife", true);
+        CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
+                .define("tectonicTerrain", true);
         CFG_RUINS = b.comment("Weathered ruins (towers, foundations, columns, arches) in fitting land biomes.")
                 .define("enableRuins", true);
         CFG_VILLAGE_SMELTERY = b.comment("Add a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).")
@@ -263,6 +268,10 @@ public final class NovigenConfig {
                 "Alpine plants, shrubs, moss and rock boulders (with snow caps) on and around mountain ranges.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
+        addBool("tectonicTerrain", "Tectonic Terrain",
+                "Mountains and hills shaped like Minecraft 1.18+ terrain: long ridges and valleys, rough crests, hill country between plains and ranges. Only affects chunks that are not generated yet.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> tectonicTerrain, v -> tectonicTerrain = v);
         addBool("enableRuins", "Enable Ruins",
                 "Weathered ruins (broken towers, foundations, columns, arches) in fitting land biomes.",
                 NovigenCategory.SETTINGS, true, false,
@@ -495,6 +504,7 @@ public final class NovigenConfig {
     public static void loadFromSpec() {
         enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
+        tectonicTerrain = CFG_TECTONIC.get();
         enableRuins = CFG_RUINS.get();
         enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
         ruinRarity = CFG_RUIN_RARITY.get();
@@ -549,6 +559,7 @@ public final class NovigenConfig {
     public static void saveToSpec() {
         CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
+        CFG_TECTONIC.set(tectonicTerrain);
         CFG_RUINS.set(enableRuins);
         CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);
         CFG_RUIN_RARITY.set(ruinRarity);

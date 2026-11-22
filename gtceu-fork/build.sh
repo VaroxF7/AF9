@@ -35,4 +35,7 @@ if ! ./gradlew publishToMavenLocal -Pmod_version="$version" -x test > "$log" 2>&
     grep -E -A6 "error:|What went wrong|FAILED" "$log" | grep -v "^\s*at " | head -45 >&2
     exit 1
 fi
-echo "GTCEu fork $version published to mavenLocal"
+# the jar for the game, named after the mod (the maven artifact keeps its coordinates)
+mkdir -p "$here/dist"
+cp "$work/build/libs/gtceu-1.20.1-$version.jar" "$here/dist/AF9-Flavoured-Gtceu-$version.jar"
+echo "GTCEu fork $version published to mavenLocal; jar for the game: gtceu-fork/dist/AF9-Flavoured-Gtceu-$version.jar"

@@ -541,6 +541,13 @@ public final class NovigenColumns {
             }
         }
 
+        // Mangrove swamp: mud banks (a little grass on the higher spots), mud under the water
+        if (biomeId.contains("mangrove") && !rock && maxDiff < 3) {
+            boolean grassy = topY > seaLevel + 1 && detailNoise > 0.25f;
+            topBlock = grassy ? GRASS : MUD;
+            fillerBlock = grassy ? DIRT : MUD;
+        }
+
         // Emerald Mountains: lush grass with moss patches on the gentler green slopes (rock faces, scree and snow above are painted by the rules above)
         if (biomeId.equals("novigen:emerald_mountains") && topBlock == GRASS && maxDiff < 3) {
             float mossy = noise.noise2(wx / 13.0f + 5.0f, wz / 13.0f - 29.0f) + detailNoise * 0.4f;
@@ -613,7 +620,9 @@ public final class NovigenColumns {
         float t = (float) Math.max(-0.6, Math.min(0.8, temp));
         // Hot climates (desert, savanna, jungle ranges) have no permanent snow: the line runs up out of reach from about 0.2 on
         int hot = Math.round((float) Math.max(0.0, temp - 0.2) * 260.0f);
-        return seaLevel + 84 + Math.round(t * 36.0f) + hot + Math.round(detailNoise * 8.0f);
+        // The snow on the tops of the high mountains is permanent in every climate: the line never lies above 140 blocks over the sea, so
+        // even a hot desert or jungle range keeps a white cap (the highest summits are 200 or more above it)
+        return Math.min(seaLevel + 84 + Math.round(t * 36.0f) + hot, seaLevel + 140) + Math.round(detailNoise * 8.0f);
     }
 
     /**
@@ -649,7 +658,10 @@ public final class NovigenColumns {
         float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);
         float temp = (float) biomes.climateAt(wx, wz)[0];
         BlockState top;
-        if (NovigenTerrain.riverChannel(noise, wx, wz) > 0.5f) {
+        boolean mangroveBed = biomes.getBiomeAtBlock(wx, wz).unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
+        if (mangroveBed && depth <= 6) {
+            top = MUD;
+        } else if (NovigenTerrain.riverChannel(noise, wx, wz) > 0.5f) {
             // a river bed: smooth, sand with only broad gravel patches
             top = temp < -0.40f || n2 < -0.5f ? GRAVEL : SAND;
         } else if (temp < -0.40f) {

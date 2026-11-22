@@ -13,9 +13,11 @@ void main() {
     cmdGenDispatchY = 1u;
     cmdGenDispatchZ = 1u;
 
-    farOpaqueRunCount = 0u;
+    farSolidOpaqueRunCount = 0u;
+    farCutoutOpaqueRunCount = 0u;
     nearOpaqueRunCount = 0u;
-    temporalFarRunCount = 0u;
+    temporalFarSolidRunCount = 0u;
+    temporalFarCutoutRunCount = 0u;
     temporalNearRunCount = 0u;
     translucentDrawCount = 0u;
 

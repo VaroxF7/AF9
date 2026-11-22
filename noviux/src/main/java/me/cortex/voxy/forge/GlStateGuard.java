@@ -48,7 +48,7 @@ public final class GlStateGuard {
     private final int[] samplers = new int[MAX_UNITS];
 
     private int arrayBuf, elementBuf, unpackPbo, packPbo;
-    private int unpackRowLen, unpackSkipPixels, unpackSkipRows, unpackAlign;
+    private int unpackRowLen, unpackImageHeight, unpackSkipPixels, unpackSkipRows, unpackSkipImages, unpackAlign;
     private int drawIndirect, dispatchIndirect, paramBuffer, uboGeneral, ssboGeneral;
     private int clipOrigin, clipDepthMode;
 
@@ -190,8 +190,10 @@ public final class GlStateGuard {
             s.packPbo = GL11C.glGetInteger(GL21C.GL_PIXEL_PACK_BUFFER_BINDING);
             s.unpackPbo = GL11C.glGetInteger(GL21C.GL_PIXEL_UNPACK_BUFFER_BINDING);
             s.unpackRowLen = GL11C.glGetInteger(GL11C.GL_UNPACK_ROW_LENGTH);
+            s.unpackImageHeight = GL11C.glGetInteger(GL12C.GL_UNPACK_IMAGE_HEIGHT);
             s.unpackSkipPixels = GL11C.glGetInteger(GL11C.GL_UNPACK_SKIP_PIXELS);
             s.unpackSkipRows = GL11C.glGetInteger(GL11C.GL_UNPACK_SKIP_ROWS);
+            s.unpackSkipImages = GL11C.glGetInteger(GL12C.GL_UNPACK_SKIP_IMAGES);
             s.unpackAlign = GL11C.glGetInteger(GL11C.GL_UNPACK_ALIGNMENT);
             // Ensure raw CPU pointer glTextureSubImage2D in ModelFactory.processUploads() cannot collide with a foreign PBO
             if (s.unpackPbo != 0) {
@@ -270,8 +272,10 @@ public final class GlStateGuard {
                 GL15C.glBindBuffer(GL43C.GL_DISPATCH_INDIRECT_BUFFER, buf(this.dispatchIndirect));
                 GL45C.glClipControl(this.clipOrigin, this.clipDepthMode);
                 GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, this.unpackRowLen);
+                GL11C.glPixelStorei(GL12C.GL_UNPACK_IMAGE_HEIGHT, this.unpackImageHeight);
                 GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_PIXELS, this.unpackSkipPixels);
                 GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_ROWS, this.unpackSkipRows);
+                GL11C.glPixelStorei(GL12C.GL_UNPACK_SKIP_IMAGES, this.unpackSkipImages);
                 GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, this.unpackAlign);
                 GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, buf(this.unpackPbo));
                 GL15C.glBindBuffer(GL21C.GL_PIXEL_PACK_BUFFER, buf(this.packPbo));

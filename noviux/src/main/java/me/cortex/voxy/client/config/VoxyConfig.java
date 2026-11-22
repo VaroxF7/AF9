@@ -37,6 +37,10 @@ public class VoxyConfig {
     public boolean renderVanillaFog = false;
     /** Voxy 0.2.6 "environmental fog": the LODs get vanilla's atmospheric fog (start -8, end half the view distance, fog colour) */
     public boolean useEnvironmentalFog = false;
+    /** Noviux haze (environmental fog): distance from the player in chunks where the haze starts (0% before it) */
+    public int hazeStartChunks = 15;
+    /** Noviux haze: how fast it builds up from there to 100% at the edge of the LOD distance; 100 = linear, higher = clearer for longer, then denser far out */
+    public int hazeFalloffPercent = 200;
     /** LOD quality 0-100 chosen by the user. With dynamic quality on this is the best quality allowed, it is only lowered when the frame rate is low */
     public int qualityPercent = 63;
     /** 2 = quality percent is a log scale of the Voxy subDivisionSize (100% = 28, 63% = 64 = the Voxy default, 0% = 256) */
@@ -71,6 +75,8 @@ public class VoxyConfig {
     public boolean cloudsOverLods = true;
     /** Noviux cloud mode: 0 vanilla clouds (out to the LOD distance), 1 Better Clouds, 2 off. Replaces Embeddium's clouds option. */
     public int cloudMode = 0;
+    /** Noviux clouds: cloud layer height (absolute Y), 0 = the dimension's own height (192 in the overworld). Both cloud renderers, no shader pack. */
+    public int cloudHeight = 0;
     public int betterCloudsOpacityPercent = 100;
     public int betterCloudsBrightnessPercent = 100;
     /** Noviux: cross-fade vanilla terrain into LOD at the edge of the vanilla render distance (no shader pack) */

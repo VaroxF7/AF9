@@ -4,8 +4,12 @@
 #else
 #extension GL_NV_mesh_shader : require
 #endif
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#extension GL_KHR_shader_subgroup_ballot : require
 
-layout(local_size_x = 1) in;
+// 32-run Warp32 task batching: 100% warp occupancy, 32x fewer task dispatches, 1 KB task payload
+layout(local_size_x = 32) in;
 
 #define MESH_RUN_BUFFER_BINDING 5
 
@@ -14,56 +18,52 @@ layout(local_size_x = 1) in;
 
 #ifdef USE_EXT_MESH_SHADER
 struct TaskPayload {
-    vec3 sectionOrigin;
-    float lodScale;
-    uint quadStart;
-    uint quadCount;
-    uint lodLevel;
-    uint _pad;
+    vec4 originScale[32]; // xyz = sectionOrigin, w = lodScale
+    uvec4 runMeta[32];    // x = quadStart, y = quadCount|(doubleSided<<31), z = lodLevel, w = prefixEnd
 };
 taskPayloadSharedEXT TaskPayload OUT;
 #else
 taskNV out Task {
-    vec3 sectionOrigin;
-    float lodScale;
-    uint quadStart;
-    uint quadCount;
-    uint lodLevel;
-    uint _pad;
+    vec4 originScale[32];
+    uvec4 runMeta[32];
 } OUT;
 #endif
 
 void main() {
+    uint tid = gl_LocalInvocationID.x;
     #ifdef USE_EXT_MESH_SHADER
-    uint runIndex = uint(gl_DrawID) * uint(MAX_TASK_CHUNK) + gl_WorkGroupID.x;
+    uint batchIdx = uint(gl_DrawID) * uint(MAX_TASK_CHUNK) + gl_WorkGroupID.x;
     #else
-    uint runIndex = gl_WorkGroupID.x;
+    uint batchIdx = gl_WorkGroupID.x;
     #endif
 
+    uint runIndex = batchIdx * 32u + tid;
     MeshRun run = meshRuns[runIndex];
-    if (run.quadCount == 0u) {
-        #ifdef USE_EXT_MESH_SHADER
-        EmitMeshTasksEXT(0u, 1u, 1u);
-        #else
-        gl_TaskCountNV = 0u;
-        #endif
-        return;
+    uint rawCountFlags = run.quadCount;
+    uint qCount = rawCountFlags & 0x7FFFFFFFu;
+    uint groups = qCount == 0u ? 0u : ((qCount + uint(MESHLET_QUADS) - 1u) / uint(MESHLET_QUADS));
+
+    uint prefixEnd = subgroupInclusiveAdd(groups);
+    uint totalGroups = min(subgroupAdd(groups), 65535u);
+
+    uint lodLevel = 0u;
+    vec4 origScale = vec4(0.0);
+    if (qCount != 0u) {
+        lodLevel = meshExtractDetail(run.sPos);
+        ivec3 baseSection = (meshExtractLoDPosition(run.sPos) << lodLevel) - baseSectionPos;
+        origScale = vec4(vec3(baseSection << 5), float(1u << lodLevel));
     }
 
-    uint lodLevel = meshExtractDetail(run.sPos);
-    ivec3 baseSection = (meshExtractLoDPosition(run.sPos) << lodLevel) - baseSectionPos;
+    OUT.originScale[tid] = origScale;
+    OUT.runMeta[tid] = uvec4(run.quadStart, rawCountFlags, lodLevel, prefixEnd);
 
-    OUT.sectionOrigin = vec3(baseSection << 5);
-    OUT.lodScale = float(1u << lodLevel);
-    OUT.quadStart = run.quadStart;
-    OUT.quadCount = run.quadCount;
-    OUT.lodLevel = lodLevel;
-    OUT._pad = 0u;
+    barrier();
 
-    uint meshGroups = (run.quadCount + uint(MESHLET_QUADS) - 1u) / uint(MESHLET_QUADS);
     #ifdef USE_EXT_MESH_SHADER
-    EmitMeshTasksEXT(meshGroups, 1u, 1u);
+    EmitMeshTasksEXT(totalGroups, 1u, 1u);
     #else
-    gl_TaskCountNV = meshGroups;
+    if (tid == 0u) {
+        gl_TaskCountNV = totalGroups;
+    }
     #endif
 }

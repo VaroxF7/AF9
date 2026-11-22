@@ -10,7 +10,7 @@ import static org.lwjgl.opengl.GL14.GL_DEPTH_COMPONENT24;
 import static org.lwjgl.opengl.GL30C.*;
 
 public class DepthFramebuffer {
-    private final int depthType;
+    private int depthType;
     private GlTexture depthBuffer;
     public final GlFramebuffer framebuffer = new GlFramebuffer();
 
@@ -33,6 +33,19 @@ public class DepthFramebuffer {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Track B Reverse-Z: changes the depth format, the texture is reallocated by the next {@link #resize}. Only between formats with the same
+     * attachment point (with / without stencil), the framebuffer keeps its attachment slot.
+     */
+    public void setDepthType(int depthType) {
+        if (this.depthType == depthType) return;
+        this.depthType = depthType;
+        if (this.depthBuffer != null) {
+            this.depthBuffer.free();
+            this.depthBuffer = null;
+        }
     }
 
     public void clear() {

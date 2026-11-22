@@ -82,4 +82,9 @@ public abstract class ModelQueries {
     public static long lightEmission(long meta) {
         return (meta>>(8*6+7))&0xFL;
     }
+
+    /** True if any face of this model can ever trigger alpha cutout discard in fragment shaders. */
+    public static boolean mayCutout(long meta) {
+        return ((meta >>> 60) & 1L) != 0;
+    }
 }

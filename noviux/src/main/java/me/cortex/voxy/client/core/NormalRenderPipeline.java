@@ -27,7 +27,11 @@ import static org.lwjgl.opengl.GL11.glEnable;
 import static org.lwjgl.opengl.GL11C.GL_NEAREST;
 import static org.lwjgl.opengl.GL11C.GL_RGBA8;
 import static org.lwjgl.opengl.GL14.glBlendFuncSeparate;
-import static org.lwjgl.opengl.GL15.GL_READ_WRITE;
+import static org.lwjgl.opengl.GL15.GL_READ_ONLY;
+import static org.lwjgl.opengl.GL15.GL_WRITE_ONLY;
+import static org.lwjgl.opengl.GL42C.GL_FRAMEBUFFER_BARRIER_BIT;
+import static org.lwjgl.opengl.GL42C.GL_TEXTURE_FETCH_BARRIER_BIT;
+import static org.lwjgl.opengl.GL42C.glMemoryBarrier;
 import static org.lwjgl.opengl.GL30C.*;
 import static org.lwjgl.opengl.GL43.GL_DEPTH_STENCIL_TEXTURE_MODE;
 import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
@@ -37,13 +41,16 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
     private GlTexture colourTex;
     private GlTexture colourSSAOTex;
     private final GlFramebuffer fbSSAO = new GlFramebuffer();
-    private final DepthFramebuffer fb = new DepthFramebuffer(GL_DEPTH24_STENCIL8);
+    //Track B Reverse-Z (-Dnoviux.reverseZ=true, off by default): 32-bit float depth, near = 1, far = 0
+    private final boolean reverseZ = me.cortex.voxy.client.core.rendering.ReverseZ.REQUESTED;
+    private final DepthFramebuffer fb = new DepthFramebuffer(this.reverseZ ? GL_DEPTH32F_STENCIL8 : GL_DEPTH24_STENCIL8);
 
     private final boolean useEnvFog;
     private final boolean useFade;
     private final FullscreenBlit finalBlit;
 
     private final Shader ssaoCompute = Shader.make()
+            .defineIf("USE_REVERSE_Z", this.reverseZ)
             .add(ShaderType.COMPUTE, "voxy:post/ssao.comp")
             .compile();
 
@@ -52,7 +59,15 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         this.useEnvFog = VoxyConfig.CONFIG.useEnvironmentalFog;
         this.useFade = VoxyConfig.CONFIG.fadeStyle > 0;
         this.finalBlit = new FullscreenBlit("voxy:post/blit_texture_depth_cutout.frag",
-                a->a.defineIf("USE_ENV_FOG", this.useEnvFog).defineIf("HAS_FADE", this.useFade).define("EMIT_COLOUR"));
+                a->a.defineIf("USE_ENV_FOG", this.useEnvFog).defineIf("HAS_FADE", this.useFade).define("EMIT_COLOUR").defineIf("USE_REVERSE_Z", this.reverseZ));
+        if (this.reverseZ) {
+            me.cortex.voxy.common.Logger.info("noviux: Reverse-Z on (no shader pipeline): GL_ZERO_TO_ONE + GL_DEPTH32F_STENCIL8 for the LOD stages");
+        }
+    }
+
+    @Override
+    public boolean isReverseZ() {
+        return this.reverseZ;
     }
 
     @Override
@@ -95,11 +110,15 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         }
 
 
-        glBindImageTexture(0, this.colourSSAOTex.id, 0, false,0, GL_READ_WRITE, GL_RGBA8);
+        glUniform2i(5, viewport.width, viewport.height);
+        glBindImageTexture(0, this.colourSSAOTex.id, 0, false,0, GL_WRITE_ONLY, GL_RGBA8);
         glBindTextureUnit(1, this.fb.getDepthTex().id);
         glBindTextureUnit(2, this.colourTex.id);
 
-        glDispatchCompute((viewport.width+31)/32, (viewport.height+31)/32, 1);
+        glDispatchCompute((viewport.width+7)/8, (viewport.height+7)/8, 1);
+        //The translucent LOD blends into colourSSAOTex as a framebuffer attachment and finish() samples it: the image stores must land first
+        glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
+        glBindImageTexture(0, 0, 0, false, 0, GL_READ_ONLY, GL_RGBA8);
 
         glBindFramebuffer(GL_FRAMEBUFFER, this.fbSSAO.id);
     }
@@ -108,21 +127,24 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
     protected void finish(Viewport<?> viewport, int sourceFrameBuffer, int srcWidth, int srcHeight) {
         this.finalBlit.bind();
         if (this.useEnvFog) {
-            //Voxy 0.2.6 environmental fog, 1:1 (FogRenderer's "environmental" values: 1.21's atmospheric fog is start -8, end half the view distance;
-            // with the camera in a fluid vanilla's own close fog values are used)
-            float vd = Minecraft.getInstance().gameRenderer.getRenderDistance();
-            //the 1.21 atmospheric fog end (half the view distance) saturates the fog at 0.5 view distances, which painted every LOD in the sky colour on 1.20.1: ramp the haze over 3 view distances instead, so the LOD stays readable and fades softly (fog is capped at 1.5 view distances)
-            float start = -8.0f, end = vd * 3.0f;
+            //Noviux LOD haze: nothing before the start distance (settings, default 15 chunks), then a ramp to 100% at the edge of the LOD distance,
+            // so near and mid LODs look like the normal terrain and the far LODs fade into the fog / sky colour instead of a hard horizon.
+            // The vanilla chunks get the same fog where it reaches them (ClientHooks.onFog), so there is no step between terrain and LODs.
+            float[] haze = me.cortex.voxy.forge.ClientHooks.hazeRange();
+            float start = haze[0], end = haze[1], curve = haze[2], base = 0.0f;
             boolean inFluid = false;
             try { inFluid = Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE; } catch (Throwable ignored) {}
             if (inFluid) {
+                //in water / lava / powder snow: vanilla's own close fog, linear
                 start = viewport.fogParameters.environmentalStart();
-                end = viewport.fogParameters.environmentalEnd();
+                end = Math.max(viewport.fogParameters.environmentalEnd(), start + 1.0f);
+                curve = 1.0f;
+                base = 0.0f;
             }
             float invEndFogDelta = 1f/(end-start);
-            float endDistance = vd*1.5f;
-            glUniform3f(4, endDistance, invEndFogDelta, Math.abs(start)*invEndFogDelta);
+            glUniform3f(4, end, invEndFogDelta, -start*invEndFogDelta);
             glUniform3f(5, viewport.fogParameters.red(), viewport.fogParameters.green(), viewport.fogParameters.blue());
+            glUniform2f(8, curve, base);
         }
         if (this.useFade) {
             int MODE = 1;//0:off, 1:xz, 2:xyz
@@ -136,7 +158,7 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
         }
         glUniform2f(7, VoxyConfig.CONFIG.lodAntiAliasing ? 1f : 0f, 1f);
 
-        me.cortex.voxy.forge.NoviuxClouds.publishLodDepth(this.fb.getDepthTex().id, viewport.width, viewport.height, new Matrix4f(viewport.MVP), false, false);
+        me.cortex.voxy.forge.NoviuxClouds.publishLodDepth(this.fb.getDepthTex().id, viewport.width, viewport.height, new Matrix4f(viewport.MVP), this.reverseZ, this.reverseZ);
         me.cortex.voxy.client.core.compat.DhUniformBridge.publishDepthTex(this.fb.getDepthTex().id);
         glBindTextureUnit(3, this.colourSSAOTex.id);
 

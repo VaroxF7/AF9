@@ -1,0 +1,130 @@
+#version 460 core
+#ifdef HAS_SUBGROUP
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_ballot : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#endif
+
+// Upgraded AMD mesh worklist pass: splits opaque/temporal commands into 3 buckets:
+//   0 = NEAR       (checks vanilla depthTex + cutout)
+//   1 = FAR_SOLID  (beyond vanilla bound AND cutout-free -> hardware early_fragment_tests, zero discard!)
+//   2 = FAR_CUTOUT (beyond vanilla bound, keeps cutout)
+// Uses Wave64/Warp32 subgroup-aggregated atomic allocation (64x fewer global atomics on RDNA 4).
+layout(local_size_x = 64) in;
+
+#ifndef QUADS_PER_ITEM
+#define QUADS_PER_ITEM 32
+#endif
+
+#define DRAW_COUNT_BUFFER_BINDING 2
+#define SECTION_METADATA_BUFFER_BINDING 3
+#define INDIRECT_SECTION_LOOKUP_BINDING 5
+
+#import <voxy:lod/section.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+
+layout(binding = 1, std430) readonly restrict buffer SourceCommands {
+    DrawCommand srcCmd[];
+};
+
+struct BucketCtrl {
+    uint workCount;
+    uint dispatchX;
+    uint dispatchY;
+    uint dispatchZ;
+};
+
+layout(binding = 0, std430) restrict buffer MeshWork {
+    BucketCtrl ctrl[3];
+    uint bucketBase[3];
+    uint bucketCap[3];
+    uint _pad0;
+    uint _pad1;
+    uvec4 work[];
+};
+
+layout(location = 0) uniform uint firstCommand;//0 (opaque) or TEMPORAL_OFFSET
+layout(location = 1) uniform uint temporal;    //0 = opaqueDrawCount, 1 = temporalOpaqueDrawCount
+layout(location = 2) uniform float dMaxBoundSq;//squared distance beyond which depthTex can be skipped
+
+#ifdef HAS_SUBGROUP
+#define SUBGROUP_ALLOC(counter, localCount, outIdx) \
+    do { \
+        uint wgSum_ = subgroupAdd(localCount); \
+        uint wgBase_ = 0u; \
+        if (wgSum_ != 0u && subgroupElect()) { \
+            wgBase_ = atomicAdd(counter, wgSum_); \
+        } \
+        wgBase_ = subgroupBroadcastFirst(wgBase_); \
+        outIdx = wgBase_ + subgroupExclusiveAdd(localCount); \
+    } while (false)
+#endif
+
+void main() {
+    uint count = temporal != 0u ? temporalOpaqueDrawCount : opaqueDrawCount;
+    uint gid = gl_GlobalInvocationID.x;
+
+    uint quads = 0u;
+    uint first = 0u;
+    uint drawId = 0u;
+    uint flags = 0u;
+    uint items = 0u;
+    uint bucket = 0u;
+
+    if (gid < count) {
+        DrawCommand cmd = srcCmd[firstCommand + gid];
+        quads = cmd.count / 6u;
+        if (quads != 0u) {
+            first = uint(cmd.baseVertex) >> 2u;
+            drawId = cmd.baseInstance;
+
+            SectionMeta meta = sectionData[indirectLookup[drawId]];
+            uint dsCount = (meta.b.x >> 16u) & 0xFFFFu;
+            uint dsStart = extractQuadStart(meta) + (meta.b.x & 0xFFFFu);
+            flags = (dsCount != 0u && first == dsStart) ? 1u : 0u;
+
+            // Classify Near vs Far-Solid (Early-Z) vs Far-Cutout using exact section AABB distance
+            uint detail = extractDetail(meta);
+            ivec3 ipos = extractPosition(meta);
+            ivec3 aabbOffset = extractAABBOffset(meta);
+            ivec3 aabbSize = extractAABBSize(meta);
+            vec3 aabbMinCam = vec3((((ipos << detail) - baseSectionPos) << 5) + (aabbOffset << detail)) - cameraSubPos;
+            vec3 aabbMaxCam = aabbMinCam + vec3(aabbSize << detail);
+            vec3 closest = clamp(vec3(0.0), aabbMinCam, aabbMaxCam);
+            bool isFar = dot(closest, closest) > dMaxBoundSq;
+            if (isFar) {
+                bucket = sectionNoCutout(meta) ? 1u : 2u;
+            }
+            items = (quads + uint(QUADS_PER_ITEM) - 1u) / uint(QUADS_PER_ITEM);
+        }
+    }
+
+    uint nearItems = (items != 0u && bucket == 0u) ? items : 0u;
+    uint farSolidItems = (items != 0u && bucket == 1u) ? items : 0u;
+    uint farCutoutItems = (items != 0u && bucket == 2u) ? items : 0u;
+
+    #ifdef HAS_SUBGROUP
+    uint nearBase, farSolidBase, farCutoutBase;
+    SUBGROUP_ALLOC(ctrl[0].workCount, nearItems, nearBase);
+    SUBGROUP_ALLOC(ctrl[1].workCount, farSolidItems, farSolidBase);
+    SUBGROUP_ALLOC(ctrl[2].workCount, farCutoutItems, farCutoutBase);
+    #else
+    uint nearBase = nearItems != 0u ? atomicAdd(ctrl[0].workCount, nearItems) : 0u;
+    uint farSolidBase = farSolidItems != 0u ? atomicAdd(ctrl[1].workCount, farSolidItems) : 0u;
+    uint farCutoutBase = farCutoutItems != 0u ? atomicAdd(ctrl[2].workCount, farCutoutItems) : 0u;
+    #endif
+
+    if (items != 0u) {
+        uint base = bucket == 0u ? nearBase : (bucket == 1u ? farSolidBase : farCutoutBase);
+        uint dstOffset = bucketBase[bucket];
+        uint cap = bucketCap[bucket];
+        for (uint i = 0u; i < items; i++) {
+            uint dst = base + i;
+            if (dst >= cap) {
+                break;
+            }
+            uint off = i * uint(QUADS_PER_ITEM);
+            work[dstOffset + dst] = uvec4(first + off, min(uint(QUADS_PER_ITEM), quads - off), drawId, flags);
+        }
+    }
+}

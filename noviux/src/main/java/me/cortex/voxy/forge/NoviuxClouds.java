@@ -46,6 +46,29 @@ public final class NoviuxClouds {
         frame++;
     }
 
+    /**
+     * Where the clouds end: the LOD distance (the same edge NormalRenderPipeline fades the LOD at), never less than the vanilla render distance.
+     * Both cloud renderers stop here, horizontally, like the LOD.
+     */
+    public static float cloudLimitBlocks() {
+        float lod = VoxyConfig.CONFIG.sectionRenderDistance * 32f * 16f - 32f;
+        float vanilla = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16f;
+        return Math.max(Math.max(lod, vanilla), 512f);
+    }
+
+    /** height of the cloud layer: the cloud height setting, or the dimension's own (NaN = this dimension has no clouds) */
+    public static float cloudHeight(net.minecraft.client.multiplayer.ClientLevel level) {
+        float h = level.effects().getCloudHeight();
+        if (Float.isNaN(h)) return h;
+        int set = VoxyConfig.CONFIG.cloudHeight;
+        return set > 0 ? set : h;
+    }
+
+    /** share of {@link #cloudLimitBlocks()} over which the clouds fade out: the LOD's own fade band when the LOD fades, else 15% */
+    public static float cloudFadeBand() {
+        return VoxyConfig.CONFIG.fadeStyle > 0 ? Math.max(0.05f, Math.min(0.6f, VoxyConfig.CONFIG.fadeBand)) : 0.15f;
+    }
+
     /** called by the LOD pipeline after it drew: depth texture in LOD projection space and the matrix to turn it back into camera relative positions */
     public static void publishLodDepth(int depthTex, int w, int h, Matrix4f mvp, boolean reverseZ, boolean zeroToOne) {
         lodFrame = frame;
@@ -101,18 +124,21 @@ public final class NoviuxClouds {
             layout(location = 5) uniform vec4 uLod;        //lod size / screen size (xy), use lod depth (z), reverse z (w)
             layout(location = 6) uniform vec4 uLod2;       //zero to one depth (x)
             layout(location = 7) uniform vec3 uOrg;        //where the eye really is, relative to the camera position: view bobbing moves the eye, the world (and so the clouds) must move with it
+            layout(location = 8) uniform vec2 uFade;       //fade start (blocks, horizontal), vanilla far plane distance
             layout(binding = 0) uniform sampler2D uClouds;
             layout(binding = 1) uniform sampler2D uMainDepth;
             layout(binding = 2) uniform sampler2D uLodDepth;
             layout(location = 0) out vec4 outColour;
 
+            ivec2 cloudSize;//textureSize(uClouds) once per pixel, not once per raymarch step
+
             bool filled(ivec2 c) {
-                ivec2 sz = textureSize(uClouds, 0);
-                ivec2 m = ivec2(((c.x % sz.x) + sz.x) % sz.x, ((c.y % sz.y) + sz.y) % sz.y);
+                ivec2 m = ivec2(((c.x % cloudSize.x) + cloudSize.x) % cloudSize.x, ((c.y % cloudSize.y) + cloudSize.y) % cloudSize.y);
                 return texelFetch(uClouds, m, 0).a > 0.05;
             }
 
             void main() {
+                cloudSize = textureSize(uClouds, 0);
                 vec2 screen = vec2(textureSize(uMainDepth, 0));
                 vec2 ndc = gl_FragCoord.xy / screen * 2.0 - 1.0;
                 vec4 a = uInvVP * vec4(ndc, -1.0, 1.0);
@@ -125,6 +151,9 @@ public final class NoviuxClouds {
                 if (dm < 1.0) {
                     vec4 p = uInvVP * vec4(ndc, dm * 2.0 - 1.0, 1.0);
                     scene = length(p.xyz / p.w - uOrg);
+                    //the LOD blit writes the LOD into this depth buffer in the vanilla projection, clamped just below 1 beyond the vanilla far plane:
+                    // such a pixel reads back as "something at the far plane" and cut the clouds off there. The LOD depth below has its real distance.
+                    if (uLod.z > 0.5 && scene > 0.98 * uFade.y) scene = 1.0e30;
                 }
                 if (uLod.z > 0.5) {
                     float dl = texelFetch(uLodDepth, ivec2(gl_FragCoord.xy * uLod.xy), 0).r;
@@ -136,20 +165,24 @@ public final class NoviuxClouds {
                     }
                 }
 
+                //the clouds end where the LOD ends, measured horizontally like the LOD's own edge fade
+                float horiz = max(length(dir.xz), 1.0e-4);
+                float tLimit = uCloud.z / horiz;
+
                 float yb = uCloud.x - (uCam.y + uOrg.y);
                 float yt = uCloud.y - (uCam.y + uOrg.y);
                 float t0, t1;
                 if (abs(dir.y) < 1.0e-5) {
                     if (yb > 0.0 || yt < 0.0) discard;
-                    t0 = 0.0; t1 = uCloud.z;
+                    t0 = 0.0; t1 = tLimit;
                 } else {
                     float ta = yb / dir.y, tb = yt / dir.y;
                     t0 = max(min(ta, tb), 0.0);
                     t1 = max(ta, tb);
                 }
-                t1 = min(min(t1, uCloud.z), scene);
+                t1 = min(min(t1, tLimit), scene);
                 if (uCloud.w < 0.5) t1 = t0;//fast clouds: a single flat layer
-                if (t1 < t0 || t0 >= scene || t0 > uCloud.z) discard;
+                if (t1 < t0 || t0 >= scene || t0 > tLimit) discard;
 
                 //walk the 12 block cells the ray crosses inside the layer
                 vec3 start = dir * t0;
@@ -178,7 +211,7 @@ public final class NoviuxClouds {
                     else if (axis == 1) shade = 0.8;
                     else shade = dir.y < 0.0 ? 0.7 : 1.0;//entered from below: underside, from above: top
                 }
-                float fade = 1.0 - smoothstep(0.85 * uCloud.z, uCloud.z, tCur);
+                float fade = 1.0 - smoothstep(uFade.x, uCloud.z, tCur * horiz);
                 outColour = vec4(uColour.rgb * shade, uColour.a * fade);
             }
             """;
@@ -219,7 +252,7 @@ public final class NoviuxClouds {
         if (me.cortex.voxy.client.core.util.IrisUtil.irisShaderPackEnabled()) return false;
         if (me.cortex.voxy.commonImpl.VoxyCommon.getInstance() == null) return false;
         if (RenderHolder.INSTANCE.voxy$getRenderSystem() == null) return false;
-        float h = level.effects().getCloudHeight();
+        float h = cloudHeight(level);
         if (Float.isNaN(h)) return false;
 
         ensureProgram();
@@ -230,8 +263,9 @@ public final class NoviuxClouds {
         var col = level.getCloudColor(partialTick);
         boolean fancy = mc.options.getCloudsType() == CloudStatus.FANCY;
         boolean haveLod = lodFrame == frame && lodDepthTex != 0;
-        //covers every normal chunk and every LOD, fading out only beyond the last LOD
-        float maxDist = Math.max(2048f, Math.max(VoxyConfig.CONFIG.sectionRenderDistance * 32f * 16f, mc.options.getEffectiveRenderDistance() * 16f) / 0.85f);
+        //covers every normal chunk and every LOD and fades out over the LOD's own fade band, ending at the LOD edge
+        float maxDist = cloudLimitBlocks();
+        float fadeStart = maxDist * (1f - cloudFadeBand());
 
         Matrix4f view = new Matrix4f(poseStack.last().pose());
         Matrix4f invVp = new Matrix4f(projection).mul(view).invert();
@@ -252,6 +286,7 @@ public final class NoviuxClouds {
             GL20C.glUniformMatrix4fv(4, false, m);
             GL20C.glUniform4f(5, haveLod ? (float) lodW / target.width : 1f, haveLod ? (float) lodH / target.height : 1f, haveLod ? 1f : 0f, lodReverse ? 1f : 0f);
             GL20C.glUniform4f(6, lodZeroOne ? 1f : 0f, 0, 0, 0);
+            GL20C.glUniform2f(8, fadeStart, mc.gameRenderer.getDepthFar());
             {//the eye position relative to the camera (view bobbing moves it, and the world with it)
                 //the eye is where every view ray starts: the point that projects to clip (0,0,1,0). Right for bobbing in the view matrix and in the projection (1.20.1 puts it there)
                 var eyeH = new org.joml.Matrix4d(projection).mul(new org.joml.Matrix4d(view)).invert().transform(new org.joml.Vector4d(0, 0, 1, 0));

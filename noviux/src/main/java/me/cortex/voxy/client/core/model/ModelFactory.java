@@ -642,6 +642,7 @@ public class ModelFactory {
         metadata |= cullsSame?32:0;
 
         boolean fullyOpaque = true;
+        boolean modelMayCutout = false;
         boolean isFallingFluid = isFluid && blockState.getFluidState().hasProperty(net.minecraft.world.level.material.FlowingFluid.FALLING)
                 && blockState.getFluidState().getValue(net.minecraft.world.level.material.FlowingFluid.FALLING);
 
@@ -722,7 +723,9 @@ public class ModelFactory {
             needsAlphaDiscard &= layer != ChunkSectionLayer.TRANSLUCENT;//Translucent doesnt have alpha discard
             faceModelData |= needsAlphaDiscard?1<<22:0;
 
-            faceModelData |= ((!faceCoversFullBlock)&&layer != ChunkSectionLayer.TRANSLUCENT)?1<<23:0;//Alpha discard override, translucency doesnt have alpha discard
+            boolean alphaCutoutOverride = (!faceCoversFullBlock) && layer != ChunkSectionLayer.TRANSLUCENT;
+            faceModelData |= alphaCutoutOverride?1<<23:0;//Alpha discard override, translucency doesnt have alpha discard
+            modelMayCutout |= needsAlphaDiscard || alphaCutoutOverride;
 
             //Bits 24,25 are tint metadata
             if (tintSources!=null) {//We have a tint
@@ -746,6 +749,8 @@ public class ModelFactory {
         metadata |= ((long)getBlockLightEmission(blockState))<<(48+7);
         //local port: bit 59 = flowing (non-source) fluid, the mesher keeps its side faces (RenderDataFactory.fluidAbove)
         metadata |= (isFluid && !blockState.getFluidState().isSource()) ? (1L << 59) : 0L;
+        //bit 60 = true if any face of this model can ever trigger alpha cutout discard in fragment shaders
+        metadata |= modelMayCutout ? (1L << 60) : 0L;
 
         this.metadataCache[modelId] = metadata;
 

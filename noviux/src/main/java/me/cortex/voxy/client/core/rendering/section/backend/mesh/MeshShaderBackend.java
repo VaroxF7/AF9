@@ -20,6 +20,7 @@ import me.cortex.voxy.client.core.rendering.util.UploadStream;
 import me.cortex.voxy.client.core.util.IrisUtil;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.world.WorldEngine;
+import me.cortex.voxy.forge.VanillaCull;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryUtil;
@@ -46,8 +47,13 @@ import static org.lwjgl.opengl.NVRepresentativeFragmentTest.GL_REPRESENTATIVE_FR
 
 /**
  * Hardware Mesh Shader backend targeting NVIDIA RTX GPUs (GL_NV_mesh_shader)
- * and supporting opportunistic GL_EXT_mesh_shader dispatch. Preserves full compatibility with both
- * NormalRenderPipeline and Iris/Neovis shader packs (voxy_emitFragment + TAA_PATCH).
+ * and supporting opportunistic GL_EXT_mesh_shader dispatch. Features:
+ * <ul>
+ *     <li>32-run Warp32 task batching (100% warp occupancy, 32x fewer task dispatches, O(1) ballot run lookup);</li>
+ *     <li>Zero-LDS Warp32 per-quad backface, 6-plane frustum (Standard-Z + Reverse-Z), and conservative sub-pixel culling;</li>
+ *     <li>True hardware Early-Z Far-Solid pass ({@code layout(early_fragment_tests) in;}, zero discard, zero depthTex/alpha fetch);</li>
+ *     <li>Full compatibility with both NormalRenderPipeline and Iris/Neovis shader packs (voxy_emitFragment + TAA_PATCH).</li>
+ * </ul>
  */
 public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, BasicSectionGeometryData> {
     private static final int TRANSLUCENT_WRITE_BASE = 1024;
@@ -57,6 +63,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
     private final boolean useExtMesh;
     private final int meshletQuads;
     private final boolean useFarSplit;
+    private final boolean useSubpixelCull;
     private final int maxTaskChunk;
 
     private final Shader prepShader;
@@ -66,11 +73,13 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
     private final Shader finalizeShader;
     private final Shader translucentGenShader;
 
-    private final Shader farOpaqueShader;
     private final Shader nearOpaqueShader;
+    private final Shader farSolidOpaqueShader;
+    private final Shader farCutoutOpaqueShader;
     private final Shader translucentShader;
-    private final boolean farOpaquePatched;
     private final boolean nearOpaquePatched;
+    private final boolean farSolidPatched;
+    private final boolean farCutoutPatched;
     private final boolean translucentPatched;
     private final LightmapLutUbo lightmapLut;
 
@@ -91,6 +100,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
 
         this.meshletQuads = parseMeshletQuads(System.getProperty("noviux.meshletQuads"));
         this.useFarSplit = parseBoolProperty("noviux.meshFarSplit", true);
+        this.useSubpixelCull = parseBoolProperty("noviux.meshSubpixelCull", true);
         int maxTasks = ExtMeshShaderDispatch.maxDrawMeshTasksCount();
         this.maxTaskChunk = maxTasks > 0 ? Math.min(65_535, maxTasks) : 65_535;
 
@@ -105,12 +115,16 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
 
         this.commandGenShader = Shader.make()
                 .defineIf("HAS_SUBGROUP", Capabilities.INSTANCE.subgroup)
-                .define("FAR_OPAQUE_BASE", MeshViewport.FAR_OPAQUE_BASE)
-                .define("FAR_OPAQUE_CAP", MeshViewport.FAR_OPAQUE_CAP)
+                .define("FAR_SOLID_BASE", MeshViewport.FAR_SOLID_BASE)
+                .define("FAR_SOLID_CAP", MeshViewport.FAR_SOLID_CAP)
+                .define("FAR_CUTOUT_BASE", MeshViewport.FAR_CUTOUT_BASE)
+                .define("FAR_CUTOUT_CAP", MeshViewport.FAR_CUTOUT_CAP)
                 .define("NEAR_OPAQUE_BASE", MeshViewport.NEAR_OPAQUE_BASE)
                 .define("NEAR_OPAQUE_CAP", MeshViewport.NEAR_OPAQUE_CAP)
-                .define("TEMPORAL_FAR_BASE", MeshViewport.TEMPORAL_FAR_BASE)
-                .define("TEMPORAL_FAR_CAP", MeshViewport.TEMPORAL_FAR_CAP)
+                .define("TEMPORAL_FAR_SOLID_BASE", MeshViewport.TEMPORAL_FAR_SOLID_BASE)
+                .define("TEMPORAL_FAR_SOLID_CAP", MeshViewport.TEMPORAL_FAR_SOLID_CAP)
+                .define("TEMPORAL_FAR_CUTOUT_BASE", MeshViewport.TEMPORAL_FAR_CUTOUT_BASE)
+                .define("TEMPORAL_FAR_CUTOUT_CAP", MeshViewport.TEMPORAL_FAR_CUTOUT_CAP)
                 .define("TEMPORAL_NEAR_BASE", MeshViewport.TEMPORAL_NEAR_BASE)
                 .define("TEMPORAL_NEAR_CAP", MeshViewport.TEMPORAL_NEAR_CAP)
                 .define("TRANSLUCENT_WRITE_BASE", TRANSLUCENT_WRITE_BASE)
@@ -129,10 +143,19 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         this.finalizeShader = Shader.make()
                 .defineIf("USE_EXT_MESH_SHADER", this.useExtMesh)
                 .define("MAX_TASK_CHUNK", this.maxTaskChunk)
-                .define("FAR_OPAQUE_CAP", MeshViewport.FAR_OPAQUE_CAP)
+                .define("FAR_SOLID_BASE", MeshViewport.FAR_SOLID_BASE)
+                .define("FAR_SOLID_CAP", MeshViewport.FAR_SOLID_CAP)
+                .define("FAR_CUTOUT_BASE", MeshViewport.FAR_CUTOUT_BASE)
+                .define("FAR_CUTOUT_CAP", MeshViewport.FAR_CUTOUT_CAP)
+                .define("NEAR_OPAQUE_BASE", MeshViewport.NEAR_OPAQUE_BASE)
                 .define("NEAR_OPAQUE_CAP", MeshViewport.NEAR_OPAQUE_CAP)
-                .define("TEMPORAL_FAR_CAP", MeshViewport.TEMPORAL_FAR_CAP)
+                .define("TEMPORAL_FAR_SOLID_BASE", MeshViewport.TEMPORAL_FAR_SOLID_BASE)
+                .define("TEMPORAL_FAR_SOLID_CAP", MeshViewport.TEMPORAL_FAR_SOLID_CAP)
+                .define("TEMPORAL_FAR_CUTOUT_BASE", MeshViewport.TEMPORAL_FAR_CUTOUT_BASE)
+                .define("TEMPORAL_FAR_CUTOUT_CAP", MeshViewport.TEMPORAL_FAR_CUTOUT_CAP)
+                .define("TEMPORAL_NEAR_BASE", MeshViewport.TEMPORAL_NEAR_BASE)
                 .define("TEMPORAL_NEAR_CAP", MeshViewport.TEMPORAL_NEAR_CAP)
+                .define("TRANSLUCENT_BASE", MeshViewport.TRANSLUCENT_BASE)
                 .define("TRANSLUCENT_CAP", MeshViewport.TRANSLUCENT_CAP)
                 .add(ShaderType.COMPUTE, "voxy:lod/mesh/mesh_finalize.comp")
                 .compile();
@@ -153,9 +176,12 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         }
         var level = Minecraft.getInstance().level;
         boolean darkenedTinting = level != null && level.effects().constantAmbientLight();
+        boolean reverseZ = pipeline.isReverseZ();
 
         Shader.Builder<Shader> baseBuilder = Shader.make()
                 .defineIf("USE_EXT_MESH_SHADER", this.useExtMesh)
+                .defineIf("USE_REVERSE_Z", reverseZ)
+                .defineIf("SUBPIXEL_CULL", this.useSubpixelCull)
                 .define("MESHLET_QUADS", this.meshletQuads)
                 .define("MESHLET_VERTICES", this.meshletQuads * 4)
                 .define("MESHLET_PRIMITIVES", this.meshletQuads * 2)
@@ -169,22 +195,28 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         String opaqueFrag = pipeline.patchOpaqueShader(this, baseFrag);
         opaqueFrag = opaqueFrag == null ? baseFrag : opaqueFrag;
 
-        CompiledVariant nearCompiled = compileMeshProgram(baseBuilder, opaqueFrag, baseFrag, true);
+        CompiledVariant nearCompiled = compileMeshProgram(baseBuilder, opaqueFrag, baseFrag, true, false);
         this.nearOpaqueShader = nearCompiled.shader;
         this.nearOpaquePatched = nearCompiled.patched;
 
         if (this.useFarSplit) {
-            CompiledVariant farCompiled = compileMeshProgram(baseBuilder, opaqueFrag, baseFrag, false);
-            this.farOpaqueShader = farCompiled.shader;
-            this.farOpaquePatched = farCompiled.patched;
+            CompiledVariant farSolidCompiled = compileMeshProgram(baseBuilder, opaqueFrag, baseFrag, false, true);
+            this.farSolidOpaqueShader = farSolidCompiled.shader;
+            this.farSolidPatched = farSolidCompiled.patched;
+
+            CompiledVariant farCutoutCompiled = compileMeshProgram(baseBuilder, opaqueFrag, baseFrag, false, false);
+            this.farCutoutOpaqueShader = farCutoutCompiled.shader;
+            this.farCutoutPatched = farCutoutCompiled.patched;
         } else {
-            this.farOpaqueShader = this.nearOpaqueShader;
-            this.farOpaquePatched = this.nearOpaquePatched;
+            this.farSolidOpaqueShader = this.nearOpaqueShader;
+            this.farSolidPatched = this.nearOpaquePatched;
+            this.farCutoutOpaqueShader = this.nearOpaqueShader;
+            this.farCutoutPatched = this.nearOpaquePatched;
         }
 
         String transFrag = pipeline.patchTranslucentShader(this, baseFrag);
         if (transFrag != null) {
-            CompiledVariant transCompiled = compileMeshProgram(baseBuilder, transFrag, baseFrag, true);
+            CompiledVariant transCompiled = compileMeshProgram(baseBuilder, transFrag, baseFrag, true, false);
             this.translucentShader = transCompiled.shader;
             this.translucentPatched = transCompiled.patched;
         } else {
@@ -192,30 +224,40 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
             this.translucentPatched = this.nearOpaquePatched;
         }
 
-        boolean needsLut = !this.nearOpaquePatched || !this.farOpaquePatched || !this.translucentPatched;
+        boolean needsLut = !this.nearOpaquePatched || !this.farSolidPatched || !this.farCutoutPatched || !this.translucentPatched;
         this.lightmapLut = needsLut ? new LightmapLutUbo() : null;
 
         Logger.info("MeshShaderBackend active: api=" + (this.useExtMesh ? "EXT" : "NV")
+                + " warp32TaskBatch=32"
                 + " meshletQuads=" + this.meshletQuads
-                + " farSplit=" + this.useFarSplit
+                + " farEarlyZ=" + this.useFarSplit
+                + " subpixelCull=" + this.useSubpixelCull
+                + " reverseZ=" + reverseZ
                 + " patched=" + this.nearOpaquePatched);
     }
 
     private record CompiledVariant(Shader shader, boolean patched) {}
 
-    private static CompiledVariant compileMeshProgram(Shader.Builder<Shader> baseBuilder, String candidateFrag, String fallbackFrag, boolean checkDepthBound) {
+    private static CompiledVariant compileMeshProgram(
+            Shader.Builder<Shader> baseBuilder,
+            String candidateFrag,
+            String fallbackFrag,
+            boolean checkDepthBound,
+            boolean farSolidEarlyZ
+    ) {
         boolean patched = candidateFrag != fallbackFrag;
         try {
             Shader compiled = baseBuilder.clone()
                     .defineIf("PATCHED_SHADER", patched)
                     .defineIf("CHECK_DEPTH_BOUND", checkDepthBound)
+                    .defineIf("FAR_SOLID_EARLYZ", farSolidEarlyZ)
                     .addSource(ShaderType.FRAGMENT, candidateFrag)
                     .compile();
             return new CompiledVariant(compiled, patched);
         } catch (RuntimeException e) {
             if (patched) {
                 Logger.error("Failed to compile patched mesh fragment shader, falling back to unpatched normal path", e);
-                return compileMeshProgram(baseBuilder, fallbackFrag, fallbackFrag, checkDepthBound);
+                return compileMeshProgram(baseBuilder, fallbackFrag, fallbackFrag, checkDepthBound, farSolidEarlyZ);
             }
             throw e;
         }
@@ -244,7 +286,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
 
     /**
      * Computes the squared distance threshold beyond which LOD sections cannot intersect vanilla terrain
-     * and can safely skip depthTex fetches. Returns -1 when depthBoundingBuffer is cleared to 0, or 1e30
+     * and can safely skip depthTex fetches. Returns -1 when depthBoundingBuffer is cleared to near, or 1e30
      * when far split is disabled.
      */
     public static float computeFarSplitDistanceSq(float vanillaRdBlocks, boolean farSplitEnabled, boolean depthBoundEmpty) {
@@ -280,14 +322,22 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
         viewport.innerTranslation.getToAddress(ptr);
         ptr += 12L;
 
+        // offset 92: B19 vanillaCullRadius (matches gl46/bindings.glsl)
+        MemoryUtil.memPutFloat(ptr, VanillaCull.radiusBlocks());
+        ptr += 4L;
+
         boolean depthBoundEmpty = VoxyClient.disableSodiumChunkRender() || IrisUtil.irisShadowActive();
         float dMaxSq = computeFarSplitDistanceSq(VoxyRenderSystem.getVanillaRenderDistance(), this.useFarSplit, depthBoundEmpty);
         int rows = Math.max(1, this.modelStore.getAtlasRows());
-        MemoryUtil.memPutFloat(ptr, dMaxSq);
-        MemoryUtil.memPutFloat(ptr + 4L, 1.0f / (3.0f * ModelStore.ATLAS_COLS));
-        MemoryUtil.memPutFloat(ptr + 8L, 1.0f / (2.0f * rows));
-        MemoryUtil.memPutFloat(ptr + 12L, (float) rows);
-        MemoryUtil.memPutFloat(ptr + 16L, 0.0f);
+        // offset 96..127
+        MemoryUtil.memPutFloat(ptr, 1.0f / (3.0f * ModelStore.ATLAS_COLS));
+        MemoryUtil.memPutFloat(ptr + 4L, 1.0f / (2.0f * rows));
+        MemoryUtil.memPutFloat(ptr + 8L, (float) rows);
+        MemoryUtil.memPutFloat(ptr + 12L, dMaxSq);
+        MemoryUtil.memPutFloat(ptr + 16L, (float) viewport.width);
+        MemoryUtil.memPutFloat(ptr + 20L, (float) viewport.height);
+        MemoryUtil.memPutFloat(ptr + 24L, 0.0f);
+        MemoryUtil.memPutFloat(ptr + 28L, 0.0f);
 
         UploadStream.INSTANCE.commit();
     }
@@ -357,11 +407,13 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
 
         glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT);
 
-        // Render near opaque first to populate hardware depth before far opaque
+        // Front-to-back ordering: Near -> Far Solid (Hardware Early-Z) -> Far Cutout
         this.drawRegion(viewport, this.nearOpaqueShader, this.nearOpaquePatched,
                 MeshViewport.REGION_NEAR_OPAQUE, MeshViewport.NEAR_OPAQUE_BASE, MeshViewport.NEAR_OPAQUE_CAP);
-        this.drawRegion(viewport, this.farOpaqueShader, this.farOpaquePatched,
-                MeshViewport.REGION_FAR_OPAQUE, MeshViewport.FAR_OPAQUE_BASE, MeshViewport.FAR_OPAQUE_CAP);
+        this.drawRegion(viewport, this.farSolidOpaqueShader, this.farSolidPatched,
+                MeshViewport.REGION_FAR_SOLID_OPAQUE, MeshViewport.FAR_SOLID_BASE, MeshViewport.FAR_SOLID_CAP);
+        this.drawRegion(viewport, this.farCutoutOpaqueShader, this.farCutoutPatched,
+                MeshViewport.REGION_FAR_CUTOUT_OPAQUE, MeshViewport.FAR_CUTOUT_BASE, MeshViewport.FAR_CUTOUT_CAP);
 
         glEnable(GL_CULL_FACE);
         this.unbindAfterDraw();
@@ -450,6 +502,7 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
 
             this.finalizeShader.bind();
             glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, viewport.meshControlBuffer.id);
+            glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, viewport.meshRunBuffer.id);
             glDispatchCompute(1, 1, 1);
             glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
 
@@ -483,8 +536,10 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
 
         this.drawRegion(viewport, this.nearOpaqueShader, this.nearOpaquePatched,
                 MeshViewport.REGION_TEMPORAL_NEAR, MeshViewport.TEMPORAL_NEAR_BASE, MeshViewport.TEMPORAL_NEAR_CAP);
-        this.drawRegion(viewport, this.farOpaqueShader, this.farOpaquePatched,
-                MeshViewport.REGION_TEMPORAL_FAR, MeshViewport.TEMPORAL_FAR_BASE, MeshViewport.TEMPORAL_FAR_CAP);
+        this.drawRegion(viewport, this.farSolidOpaqueShader, this.farSolidPatched,
+                MeshViewport.REGION_TEMPORAL_FAR_SOLID, MeshViewport.TEMPORAL_FAR_SOLID_BASE, MeshViewport.TEMPORAL_FAR_SOLID_CAP);
+        this.drawRegion(viewport, this.farCutoutOpaqueShader, this.farCutoutPatched,
+                MeshViewport.REGION_TEMPORAL_FAR_CUTOUT, MeshViewport.TEMPORAL_FAR_CUTOUT_BASE, MeshViewport.TEMPORAL_FAR_CUTOUT_CAP);
 
         glEnable(GL_CULL_FACE);
         this.unbindAfterDraw();
@@ -519,8 +574,9 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
     public void addDebug(List<String> lines) {
         super.addDebug(lines);
         lines.add("Backend: MeshShader (" + (this.useExtMesh ? "EXT" : "NV")
-                + ", " + this.meshletQuads + "q"
-                + (this.useFarSplit ? "+farSplit" : "") + ")");
+                + ", 32r-task, " + this.meshletQuads + "q"
+                + (this.useFarSplit ? "+farEarlyZ" : "")
+                + (this.useSubpixelCull ? "+subpx" : "") + ")");
     }
 
     @Override
@@ -530,11 +586,16 @@ public class MeshShaderBackend extends AbstractSectionRenderer<MeshViewport, Bas
 
     @Override
     public void free() {
-        if (this.translucentShader != this.nearOpaqueShader && this.translucentShader != this.farOpaqueShader) {
+        if (this.translucentShader != this.nearOpaqueShader
+                && this.translucentShader != this.farSolidOpaqueShader
+                && this.translucentShader != this.farCutoutOpaqueShader) {
             this.translucentShader.free();
         }
-        if (this.farOpaqueShader != this.nearOpaqueShader) {
-            this.farOpaqueShader.free();
+        if (this.farCutoutOpaqueShader != this.nearOpaqueShader && this.farCutoutOpaqueShader != this.farSolidOpaqueShader) {
+            this.farCutoutOpaqueShader.free();
+        }
+        if (this.farSolidOpaqueShader != this.nearOpaqueShader) {
+            this.farSolidOpaqueShader.free();
         }
         this.nearOpaqueShader.free();
         this.prepShader.free();

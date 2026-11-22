@@ -1,0 +1,191 @@
+#version 460 core
+#extension GL_EXT_mesh_shader : require
+#extension GL_ARB_gpu_shader_int64 : enable
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_ballot : require
+
+// Upgraded AMD RDNA 4 mesh shader (wave64 layout: 64 lanes / 64 quads):
+// - 1x mat4*vec4 + 2 axis-column scales;
+// - 4 KB LightmapLutUbo (L0 scalar cache);
+// - Early per-quad backface cull, 6-plane frustum cull (Standard-Z + Reverse-Z), conservative sub-pixel cull;
+// - Subgroup ballot compaction (zero LDS atomics, zero barriers when Wave64).
+layout(local_size_x = 64) in;
+layout(triangles, max_vertices = 256, max_primitives = 128) out;
+
+#define QUAD_BUFFER_BINDING 1
+#define MODEL_BUFFER_BINDING 3
+#define MODEL_COLOUR_BUFFER_BINDING 4
+#define POSITION_SCRATCH_BINDING 5
+#define LIGHTING_UBO_BINDING 1
+
+#define USE_INTERPOLATED_UV
+
+#import <voxy:lod/quad_format.glsl>
+#import <voxy:lod/block_model.glsl>
+#import <voxy:lod/gl46/bindings.glsl>
+#import <voxy:lod/quad_util.glsl>
+
+struct BucketCtrl {
+    uint workCount;
+    uint dispatchX;
+    uint dispatchY;
+    uint dispatchZ;
+};
+
+layout(binding = 0, std430) readonly restrict buffer MeshWork {
+    BucketCtrl ctrl[3];
+    uint bucketBase[3];
+    uint bucketCap[3];
+    uint _pad0;
+    uint _pad1;
+    uvec4 work[];
+};
+
+layout(location = 0) uniform uint bucketIdx;
+#ifdef SUBPIXEL_CULL
+layout(location = 1) uniform vec2 viewportSize;
+#endif
+
+layout(location = 0) perprimitiveEXT flat out uvec4 interData[];
+layout(location = 1) out vec2 uv[];
+
+shared uint sgCounts[8];
+
+uint normalComponent(uint axis) {
+    return axis == 0u ? 1u : (axis == 1u ? 2u : 0u);
+}
+
+void main() {
+    uint lane = gl_LocalInvocationIndex;
+    uint item = gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    uint totalWork = ctrl[bucketIdx].workCount;
+    uvec4 w = item < totalWork ? work[bucketBase[bucketIdx] + item] : uvec4(0u);
+
+    bool visible = false;
+    Quad rawQuad = uvec2(0u);
+    uint face = 0u;
+    uint modelId = 0u;
+    BlockModel model;
+    uint faceData = 0u;
+    ivec2 quadSize = ivec2(1);
+    vec4 faceSize = vec4(0.0);
+    vec2 quadSizeAddin = vec2(0.0);
+    uint lodLevel = 0u;
+    vec4 p00 = vec4(0.0), p01 = vec4(0.0), p10 = vec4(0.0), p11 = vec4(0.0);
+
+    if (lane < w.y) {
+        uvec2 sPosEnc = positionBuffer[w.z];
+        lodLevel = extractDetail(sPosEnc);
+        float lodScale = float(1u << lodLevel);
+        vec3 sectionOrigin = vec3(((extractLoDPosition(sPosEnc) << lodLevel) - baseSectionPos) << 5);
+
+        rawQuad = quadData[w.x + lane];
+        face = extractFace(rawQuad);
+        uint axis = face >> 1u;
+        modelId = extractStateId(rawQuad);
+        model = modelData[modelId];
+        faceData = model.faceData[face];
+
+        vec3 quadStart = extractPos(rawQuad);
+        float depthOffset = extractFaceIndentation(faceData);
+        float planeOff = mix(depthOffset, 1.0 - depthOffset, float(face & 1u));
+
+        visible = true;
+        if ((w.w & 1u) == 0u) {
+            uint n = normalComponent(axis);
+            float planeCoord = (quadStart[n] + planeOff) * lodScale + sectionOrigin[n];
+            float side = cameraSubPos[n] - planeCoord;
+            visible = (face & 1u) != 0u ? (side > -1.0e-3) : (side < 1.0e-3);
+        }
+
+        if (visible) {
+            quadSize = extractSize(rawQuad);
+            faceSize = getFaceSize(faceData);
+            quadStart += swizzelDataAxis(axis, vec3(faceSize.xz, planeOff));
+            vec3 basePoint = quadStart * lodScale + sectionOrigin;
+            quadSizeAddin = faceSize.yw + vec2(quadSize) - 1.0;
+
+            p00 = MVP * vec4(basePoint, 1.0);
+            vec4 du = ((axis == 2u) ? MVP[1] : MVP[0]) * (quadSizeAddin.x * lodScale);
+            vec4 dv = ((axis == 1u) ? MVP[1] : MVP[2]) * (quadSizeAddin.y * lodScale);
+            p01 = p00 + dv;
+            p10 = p00 + du;
+            p11 = p10 + dv;
+
+            vec4 xs = vec4(p00.x, p01.x, p10.x, p11.x);
+            vec4 ys = vec4(p00.y, p01.y, p10.y, p11.y);
+            vec4 zs = vec4(p00.z, p01.z, p10.z, p11.z);
+            vec4 ws = vec4(p00.w, p01.w, p10.w, p11.w);
+            bool outside = all(lessThan(xs, -ws)) || all(greaterThan(xs, ws))
+                        || all(lessThan(ys, -ws)) || all(greaterThan(ys, ws))
+                        #ifdef USE_REVERSE_Z
+                        || all(greaterThan(zs, ws)) || all(lessThan(zs, vec4(0.0)))
+                        #else
+                        || all(lessThan(zs, -ws)) || all(greaterThan(zs, ws))
+                        #endif
+                        || all(lessThanEqual(ws, vec4(0.0)));
+            visible = !outside;
+
+            #ifdef SUBPIXEL_CULL
+            if (visible && all(greaterThan(ws, vec4(0.0)))) {
+                vec4 invW = 1.0 / ws;
+                vec4 px = (xs * invW * 0.5 + 0.5) * viewportSize.x;
+                vec4 py = (ys * invW * 0.5 + 0.5) * viewportSize.y;
+                float minX = min(min(px.x, px.y), min(px.z, px.w));
+                float maxX = max(max(px.x, px.y), max(px.z, px.w));
+                float minY = min(min(py.x, py.y), min(py.z, py.w));
+                float maxY = max(max(py.x, py.y), max(py.z, py.w));
+                if (ceil(minX - 0.501) > floor(maxX - 0.499) || ceil(minY - 0.501) > floor(maxY - 0.499)) {
+                    visible = false;
+                }
+            }
+            #endif
+        }
+    }
+
+    uvec4 visMask = subgroupBallot(visible);
+    uint sgCount = subgroupBallotBitCount(visMask);
+    uint slot = subgroupBallotExclusiveBitCount(visMask);
+    uint quads = sgCount;
+
+    uint numSg = 64u / gl_SubgroupSize;
+    if (numSg > 1u) {
+        uint sgId = lane / gl_SubgroupSize;
+        if (subgroupElect()) {
+            sgCounts[sgId] = sgCount;
+        }
+        barrier();
+        uint prefix = 0u;
+        uint total = 0u;
+        for (uint s = 0u; s < numSg; s++) {
+            uint c = sgCounts[s];
+            if (s < sgId) prefix += c;
+            total += c;
+        }
+        slot += prefix;
+        quads = total;
+    }
+
+    SetMeshOutputsEXT(quads * 4u, quads * 2u);
+    if (visible) {
+        uvec4 attr;
+        attr.x = makeQuadFlags(faceData, modelId, quadSize, model, face);
+        attr.yzw = makeRemainingAttributes(model, rawQuad, lodLevel, face);
+
+        uint v = slot * 4u;
+        gl_MeshVerticesEXT[v + 0u].gl_Position = p00;
+        gl_MeshVerticesEXT[v + 1u].gl_Position = p01;
+        gl_MeshVerticesEXT[v + 2u].gl_Position = p10;
+        gl_MeshVerticesEXT[v + 3u].gl_Position = p11;
+        uv[v + 0u] = faceSize.xz;
+        uv[v + 1u] = faceSize.xz + vec2(0.0, quadSizeAddin.y);
+        uv[v + 2u] = faceSize.xz + vec2(quadSizeAddin.x, 0.0);
+        uv[v + 3u] = faceSize.xz + quadSizeAddin;
+
+        uint p = slot * 2u;
+        gl_PrimitiveTriangleIndicesEXT[p + 0u] = uvec3(v + 0u, v + 1u, v + 3u);
+        gl_PrimitiveTriangleIndicesEXT[p + 1u] = uvec3(v + 0u, v + 3u, v + 2u);
+        interData[p + 0u] = attr;
+        interData[p + 1u] = attr;
+    }
+}

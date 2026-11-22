@@ -1,0 +1,28 @@
+#version 460 core
+// Upgraded AMD mesh backend, pass 2: computes indirect (x, y, 1) mesh dispatches for all 3 buckets (NEAR, FAR_SOLID, FAR_CUTOUT).
+layout(local_size_x = 1) in;
+
+struct BucketCtrl {
+    uint workCount;
+    uint dispatchX;
+    uint dispatchY;
+    uint dispatchZ;
+};
+
+layout(binding = 0, std430) restrict buffer MeshWork {
+    BucketCtrl ctrl[3];
+    uint bucketBase[3];
+    uint bucketCap[3];
+    uint _pad0;
+    uint _pad1;
+};
+
+void main() {
+    for (uint b = 0u; b < 3u; b++) {
+        uint n = min(ctrl[b].workCount, bucketCap[b]);
+        ctrl[b].workCount = n;
+        ctrl[b].dispatchX = min(n, 32768u);
+        ctrl[b].dispatchY = n == 0u ? 0u : (n + 32767u) / 32768u;
+        ctrl[b].dispatchZ = 1u;
+    }
+}

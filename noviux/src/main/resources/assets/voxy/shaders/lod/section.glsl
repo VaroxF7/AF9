@@ -44,3 +44,9 @@ ivec3 extractAABBOffset(SectionMeta meta) {
 ivec3 extractAABBSize(SectionMeta meta) {
     return ((ivec3(meta.a.z)>>ivec3(15,20,25))&31)+1;//The size is + 1 cause its always at least 1x1x1
 }
+
+// Bit 30 of meta.a.z (packed AABB) is set when every opaque quad in the section is guaranteed cutout-free,
+// enabling hardware early_fragment_tests (zero discard, zero alpha fetch) on far solid passes.
+bool sectionNoCutout(SectionMeta meta) {
+    return (meta.a.z & (1u << 30u)) != 0u;
+}

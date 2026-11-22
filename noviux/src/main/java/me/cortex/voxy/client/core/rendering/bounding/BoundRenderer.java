@@ -30,13 +30,28 @@ import static org.lwjgl.opengl.GL42.glDrawElementsInstancedBaseInstance;
 public class BoundRenderer {
     private final GlBuffer uniformBuffer = new GlBuffer(128);
     private final Shader rasterShader;
+    //Track B Reverse-Z variant (USE_REVERSE_Z: the bias moves the depth up, towards NEAR = 1), compiled on first use
+    private Shader rasterShaderReverse;
     public BoundRenderer() {
+        this.rasterShader = compile(false);
+    }
+
+    private Shader compile(boolean reverseZ) {
         String vert = ShaderLoader.parse("voxy:chunkoutline/outline.vsh");
-        this.rasterShader = Shader.makeAuto()
+        return Shader.makeAuto()
+                .defineIf("USE_REVERSE_Z", reverseZ)
                 .addSource(ShaderType.VERTEX, vert)
                 .add(ShaderType.FRAGMENT, "voxy:chunkoutline/outline.fsh")
                 .compile()
                 .ubo(0, this.uniformBuffer);
+    }
+
+    private Shader shader(boolean reverseZ) {
+        if (!reverseZ) return this.rasterShader;
+        if (this.rasterShaderReverse == null) {
+            this.rasterShaderReverse = this.compile(true);
+        }
+        return this.rasterShaderReverse;
     }
 
     //Bind and render, changing as little gl state as possible so that the caller may configure how it wants to render
@@ -44,17 +59,19 @@ public class BoundRenderer {
         store.preRender(viewport);
         int count = store.getCount();
         if (count == 0) {
-            viewport.depthBoundingBuffer.clear(0.0f);
+            viewport.depthBoundingBuffer.clear(me.cortex.voxy.client.core.rendering.ReverseZ.near(viewport.reverseZ));
             return;
         }
-        ((AutoBindingShader)this.rasterShader).ssbo(1, store.getBuffer());
+        ((AutoBindingShader)this.shader(viewport.reverseZ)).ssbo(1, store.getBuffer());
         final float renderDistance = Minecraft.getInstance().options.getEffectiveRenderDistance()*16;//In blocks
         this.renderInner(viewport, renderDistance, count);
         store.postRender(viewport);
     }
 
     private void renderInner(Viewport<?> viewport, float renderDistanceBlocks, int chunkCount) {
-        viewport.depthBoundingBuffer.clear(0.0f);
+        //The bound holds the farthest back face of the loaded vanilla sections; cleared to NEAR (nothing is discarded where no section is)
+        boolean reverseZ = viewport.reverseZ;
+        viewport.depthBoundingBuffer.clear(me.cortex.voxy.client.core.rendering.ReverseZ.near(reverseZ));
         if (chunkCount == 0) {
             return;
         }
@@ -91,12 +108,12 @@ public class BoundRenderer {
             //"reverse depth buffer" it goes from 0->1 where 1 is far away
             glEnable(GL_CULL_FACE);
             glEnable(GL_DEPTH_TEST);
-            glDepthFunc(GL_GREATER);
+            glDepthFunc(reverseZ ? GL_LESS : GL_GREATER);//Track B Reverse-Z: farther is smaller
         }
 
         glBindVertexArray(GlVertexArray.STATIC_VAO);
         viewport.depthBoundingBuffer.bind();
-        this.rasterShader.bind();
+        this.shader(reverseZ).bind();
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, SharedIndexBuffer.INSTANCE_BB_BYTE.id());
 
         //Batch the draws into groups of size 32
@@ -121,6 +138,7 @@ public class BoundRenderer {
 
     public void free() {
         this.rasterShader.free();
+        if (this.rasterShaderReverse != null) this.rasterShaderReverse.free();
         this.uniformBuffer.free();
     }
 }

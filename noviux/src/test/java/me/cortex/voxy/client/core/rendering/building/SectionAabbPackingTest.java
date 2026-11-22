@@ -2,7 +2,7 @@ package me.cortex.voxy.client.core.rendering.building;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class SectionAabbPackingTest {
 
@@ -50,5 +50,22 @@ class SectionAabbPackingTest {
         assertEquals(31, (aabb >>> 15) & 31);
         assertEquals(31, (aabb >>> 20) & 31);
         assertEquals(31, (aabb >>> 25) & 31);
+    }
+
+    @Test
+    void noCutoutBit30PreservesAllAabbBoundsBits() {
+        int solid = RenderDataFactory.packSectionAabb(3, 17, 29, 32, 32, 32, true);
+        int cutout = RenderDataFactory.packSectionAabb(3, 17, 29, 32, 32, 32, false);
+
+        assertNotEquals(0, solid & RenderDataFactory.AABB_NO_CUTOUT_BIT);
+        assertEquals(0, cutout & RenderDataFactory.AABB_NO_CUTOUT_BIT);
+        // Bits 0..29 must be bit-for-bit identical so extractAABBOffset/extractAABBSize never see bit 30
+        assertEquals(cutout & 0x3FFFFFFF, solid & 0x3FFFFFFF);
+        assertEquals(3, solid & 31);
+        assertEquals(17, (solid >>> 5) & 31);
+        assertEquals(29, (solid >>> 10) & 31);
+        assertEquals(28, (solid >>> 15) & 31);
+        assertEquals(14, (solid >>> 20) & 31);
+        assertEquals(2, (solid >>> 25) & 31);
     }
 }

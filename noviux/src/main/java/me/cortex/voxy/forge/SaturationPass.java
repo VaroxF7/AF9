@@ -15,6 +15,8 @@ import org.lwjgl.opengl.GL45C;
 /**
  * Noviux saturation boost for the normal (no shader pack) game: one cheap full screen pass at the end of the level render. Purely cosmetic and client only.
  * Off while a shader pack is active, and when the saturation is 100% (no pass, no copy).
+ * Normally an 8x8 compute pass that rewrites the main colour texture in place (imageLoad/imageStore, no copy). That needs the texture to be GL_RGBA8 (the
+ * image format below); when another mod gave the main target a different format the old path runs: full screen copy + draw.
  */
 public final class SaturationPass {
     private SaturationPass() {}
@@ -37,9 +39,28 @@ public final class SaturationPass {
             + "    outColour = c;\n"
             + "}\n";
 
+    private static final String COMP = "#version 430 core\n"
+            + "layout(local_size_x = 8, local_size_y = 8) in;\n"
+            + "layout(binding = 0, rgba8) uniform restrict image2D colourImg;\n"
+            + "layout(location = 0) uniform float saturation;\n"
+            + "layout(location = 1) uniform ivec2 size;\n"
+            + "void main() {\n"
+            + "    ivec2 p = ivec2(gl_GlobalInvocationID.xy);\n"
+            + "    if (any(greaterThanEqual(p, size))) return;\n"
+            + "    vec4 c = imageLoad(colourImg, p);\n"
+            + "    float luma = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));\n"
+            + "    c.rgb = clamp(mix(vec3(luma), c.rgb, saturation), 0.0, 1.0);\n"
+            + "    imageStore(colourImg, p, c);\n"
+            + "}\n";
+
     private static int program, vao, scratchTex, scratchW, scratchH;
     private static int uColour, uSaturation;
     private static boolean failed;
+    private static int computeProgram;
+    private static boolean computeFailed;
+    /** main colour texture whose format was checked, and whether it is GL_RGBA8 */
+    private static int checkedTex = -1, checkedW, checkedH;
+    private static boolean checkedRgba8;
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
@@ -57,6 +78,7 @@ public final class SaturationPass {
         GlStateGuard guard = null;
         try {
             guard = GlStateGuard.capture();
+            if (runCompute(target.getColorTextureId(), w, h, sat)) return;
             if (program == 0) init();
             if (scratchTex == 0 || scratchW != w || scratchH != h) {
                 if (scratchTex != 0) GL11C.glDeleteTextures(scratchTex);
@@ -94,6 +116,52 @@ public final class SaturationPass {
                 try { guard.restore(); } catch (Throwable t) { Logger.error("GL state restore failed", t); }
             }
         }
+    }
+
+    /** in place compute path; false: not usable here (format, driver), the caller draws the old way */
+    private static boolean runCompute(int colourTex, int w, int h, float sat) {
+        if (computeFailed || colourTex <= 0) return false;
+        if (colourTex != checkedTex || w != checkedW || h != checkedH) {
+            //once per (re)created target: the image unit format must match the texture's internal format
+            int fmt = GL45C.glGetTextureLevelParameteri(colourTex, 0, GL11C.GL_TEXTURE_INTERNAL_FORMAT);
+            checkedRgba8 = fmt == GL11C.GL_RGBA8;
+            checkedTex = colourTex;
+            checkedW = w;
+            checkedH = h;
+            if (!checkedRgba8) Logger.info("noviux saturation: main colour format 0x" + Integer.toHexString(fmt) + " is not RGBA8, using the copy + draw path");
+        }
+        if (!checkedRgba8) return false;
+        try {
+            if (computeProgram == 0) computeProgram = initCompute();
+        } catch (Throwable t) {
+            computeFailed = true;
+            Logger.error("Noviux saturation compute path unavailable, using the copy + draw path", t);
+            return false;
+        }
+        GL20C.glUseProgram(computeProgram);
+        GL20C.glUniform1f(0, sat);
+        GL20C.glUniform2i(1, w, h);
+        org.lwjgl.opengl.GL42C.glBindImageTexture(0, colourTex, 0, false, 0, GL20C.GL_READ_WRITE, GL11C.GL_RGBA8);
+        GL43C.glDispatchCompute((w + 7) / 8, (h + 7) / 8, 1);
+        //everything after reads the colour texture as a texture, framebuffer, blit or read back
+        org.lwjgl.opengl.GL42C.glMemoryBarrier(org.lwjgl.opengl.GL42C.GL_TEXTURE_FETCH_BARRIER_BIT | org.lwjgl.opengl.GL42C.GL_FRAMEBUFFER_BARRIER_BIT
+                | org.lwjgl.opengl.GL42C.GL_TEXTURE_UPDATE_BARRIER_BIT | org.lwjgl.opengl.GL42C.GL_PIXEL_BUFFER_BARRIER_BIT | org.lwjgl.opengl.GL42C.GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+        org.lwjgl.opengl.GL42C.glBindImageTexture(0, 0, 0, false, 0, GL20C.GL_READ_ONLY, GL11C.GL_RGBA8);
+        return true;
+    }
+
+    private static int initCompute() {
+        int cs = compile(GL43C.GL_COMPUTE_SHADER, COMP);
+        int p = GL20C.glCreateProgram();
+        GL20C.glAttachShader(p, cs);
+        GL20C.glLinkProgram(p);
+        GL20C.glDeleteShader(cs);
+        if (GL20C.glGetProgrami(p, GL20C.GL_LINK_STATUS) == 0) {
+            String log = GL20C.glGetProgramInfoLog(p);
+            GL20C.glDeleteProgram(p);
+            throw new IllegalStateException("saturation compute link: " + log);
+        }
+        return p;
     }
 
     private static void init() {

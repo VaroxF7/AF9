@@ -28,7 +28,7 @@ Jade tooltips).
     [[dependencies.${mod_id}]]
         modId = "gtceu"
         mandatory = true
-        versionRange = "[${gtceu_version},)"
+        versionRange = "[0.0.1-beta,)"
         ordering = "AFTER"
         side = "BOTH"
     # the Asteroid Field's dimension and planets are Ad Astra data: its dimension types, noise settings and planet

@@ -10,6 +10,7 @@ import me.cortex.voxy.client.core.model.ModelBakerySubsystem;
 import me.cortex.voxy.client.core.rendering.RenderDistanceTracker;
 import me.cortex.voxy.client.core.rendering.Viewport;
 import me.cortex.voxy.client.core.rendering.ViewportSelector;
+import me.cortex.voxy.client.core.rendering.bench.PerfBenchmarkHarness;
 import me.cortex.voxy.client.core.rendering.bounding.BoundRenderer;
 import me.cortex.voxy.client.core.rendering.bounding.StreamedBoundStore;
 import me.cortex.voxy.client.core.rendering.building.RenderGenerationService;
@@ -71,6 +72,8 @@ public class VoxyRenderSystem {
     private final ViewportSelector<?> viewportSelector;
 
     private final AbstractRenderPipeline pipeline;
+    private final String sectionRendererName;
+    private final PerfBenchmarkHarness frameBench = new PerfBenchmarkHarness();
 
     /** frames where the LOD is skipped: keep the shader pack from reading the LOD depth of an older frame */
     public void clearIrisTargetsForSkippedFrame() {
@@ -85,6 +88,14 @@ public class VoxyRenderSystem {
     public boolean isIrisPipeline() {
         return this.pipeline instanceof IrisVoxyRenderPipeline;
     }
+
+    // ---- Track B Reverse-Z hook (begin) ----------------------------------------------------------------------------------
+    // Minimal edit in a Track A file: the decision lives in the pipeline (NormalRenderPipeline, -Dnoviux.reverseZ=true, off by default;
+    // the Iris pipeline is always standard Z). Used here for the projection, the viewport flag and the glClipControl bracket.
+    public boolean isReverseZ() {
+        return this.pipeline.isReverseZ();
+    }
+    // ---- Track B Reverse-Z hook (end) ------------------------------------------------------------------------------------
 
     private static AbstractSectionRenderer<?,?> createSectionRenderer(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
         return BackendSelector.create(pipeline, modelStore, geometryData);
@@ -148,6 +159,7 @@ public class VoxyRenderSystem {
             this.pipeline.setupExtraModelBakeryData(this.modelService);//Configure the model service
 
             var sectionRenderer = createSectionRenderer(this.pipeline, this.modelService.getStore(), this.geometryData);
+            this.sectionRendererName = sectionRenderer.getClass().getSimpleName();
             this.pipeline.setSectionRenderer(sectionRenderer);
             this.viewportSelector = new ViewportSelector<>(sectionRenderer::createViewport);
 
@@ -206,7 +218,7 @@ public class VoxyRenderSystem {
         //Voxy 0.2.6: fixed near 16 / far 16*3000 LOD projection
         float far = 16 * 3000;
         float near = 16;
-        var voxyProjection = computeProjectionMat(vanillaProjection, near, far);
+        var voxyProjection = computeProjectionMat(vanillaProjection, near, far, this.isReverseZ());//Track B Reverse-Z
 
         /*
         int[] dims = new int[4];
@@ -235,6 +247,7 @@ public class VoxyRenderSystem {
                 .setCamera(cameraX, cameraY, cameraZ)
                 .setScreenSize(width, height)
                 .setFogParameters(fogParameters)
+                .setReverseZ(this.isReverseZ())//Track B Reverse-Z (frustum planes, Hi-Z reduction, bound depth)
                 .update();
 
         if (VoxyClient.getOcclusionDebugState()==0) {
@@ -256,6 +269,7 @@ public class VoxyRenderSystem {
 
         TimingStatistics.resetSamplers();
 
+        long frameStartNs = System.nanoTime();
         TimingStatistics.all.start();
         TimingStatistics.main.start();
 
@@ -273,18 +287,28 @@ public class VoxyRenderSystem {
             throw new IllegalStateException("Cannot use the default framebuffer as cannot source from it");
         }
 
+        //Track B Reverse-Z: the LOD-internal stages (bound mask .. translucent) run zero to one; the pipeline restores
+        // GL_NEGATIVE_ONE_TO_ONE + GL_LEQUAL itself before finish() (the final blit writes the game's standard Z)
+        boolean reverseZ = this.isReverseZ() && viewport.reverseZ;
+        if (reverseZ) {
+            org.lwjgl.opengl.GL45C.glClipControl(org.lwjgl.opengl.GL45C.GL_LOWER_LEFT, org.lwjgl.opengl.GL45C.GL_ZERO_TO_ONE);
+        }
+
         this.pipeline.preSetup(viewport);
 
         TimingStatistics.E.start();
         if (this.visbleSectionStream != null && (!VoxyClient.disableSodiumChunkRender()) && !IrisUtil.irisShadowActive()) {
             this.boundOutlineRenderer.render(viewport, this.visbleSectionStream);
         } else {
-            viewport.depthBoundingBuffer.clear(0);
+            viewport.depthBoundingBuffer.clear(me.cortex.voxy.client.core.rendering.ReverseZ.near(viewport.reverseZ));//NEAR = nothing discarded (Track B Reverse-Z: 1)
         }
         TimingStatistics.E.stop();
 
         //The entire rendering pipeline (excluding the chunkbound thing)
         this.pipeline.runPipeline(viewport, boundFB, dims[2], dims[3]);
+        if (reverseZ) {
+            AbstractRenderPipeline.restoreStandardDepth();//Safety net if pipeline aborted before finish()
+        }
 
         TimingStatistics.main.stop();
         TimingStatistics.postDynamic.start();
@@ -320,6 +344,7 @@ public class VoxyRenderSystem {
 
         TimingStatistics.all.stop();
         TimingStatistics.update();
+        this.frameBench.recordSampleNanos(System.nanoTime() - frameStartNs);
 
         //TimingStatistics.I.start();
         //glFlush();
@@ -420,15 +445,20 @@ public class VoxyRenderSystem {
         return 16.0f * 3000.0f;
     }
 
-    private static Matrix4f computeProjectionMat(Matrix4fc base, float nearPlane, float farPlane) {
-        return computeAnalyticalProjection(base, 0.05f, Minecraft.getInstance().gameRenderer.getDepthFar(), nearPlane, farPlane);
+    private static Matrix4f computeProjectionMat(Matrix4fc base, float nearPlane, float farPlane, boolean reverseZ) {
+        return computeAnalyticalProjection(base, 0.05f, Minecraft.getInstance().gameRenderer.getDepthFar(), nearPlane, farPlane, reverseZ);
+    }
+
+    static Matrix4f computeAnalyticalProjection(Matrix4fc base, float vanillaNear, float vanillaFar, float nearPlane, float farPlane) {
+        return computeAnalyticalProjection(base, vanillaNear, vanillaFar, nearPlane, farPlane, false);
     }
 
     /**
      * Analytically extracts perspective focal scales (sx, sy) from the game's projection matrix instead of
      * calling GameRenderer.getFov(...) a second time (which double-steps stateful zoom mods such as ok_zoomer/Zoomify).
+     * Supports both standard Z ([-1, 1]) and Reverse-Z ([1, 0] with GL_ZERO_TO_ONE).
      */
-    static Matrix4f computeAnalyticalProjection(Matrix4fc base, float vanillaNear, float vanillaFar, float nearPlane, float farPlane) {
+    static Matrix4f computeAnalyticalProjection(Matrix4fc base, float vanillaNear, float vanillaFar, float nearPlane, float farPlane, boolean reverseZ) {
         float sx = (float) Math.sqrt(base.m00() * base.m00() + base.m10() * base.m10() + base.m20() * base.m20());
         float sy = (float) Math.sqrt(base.m01() * base.m01() + base.m11() * base.m11() + base.m21() * base.m21());
         if (sx > 1.0e-4f && sy > 1.0e-4f && Float.isFinite(sx) && Float.isFinite(sy)) {
@@ -437,12 +467,20 @@ public class VoxyRenderSystem {
             boolean rigid = Math.abs(bob.m03()) < 1.0e-3f && Math.abs(bob.m13()) < 1.0e-3f
                     && Math.abs(bob.m23()) < 1.0e-3f && Math.abs(bob.m33() - 1.0f) < 1.0e-3f;
             if (rigid) {
-                return perspectiveFromScale(sx, sy, nearPlane, farPlane).mul(bob);
+                Matrix4f lodProj = perspectiveFromScale(sx, sy, nearPlane, farPlane);
+                if (reverseZ) {
+                    me.cortex.voxy.client.core.rendering.ReverseZ.setReverseDepthRow(lodProj, nearPlane, farPlane);
+                }
+                return lodProj.mul(bob);
             }
         }
         Matrix4f fallback = new Matrix4f(base);
-        fallback.m22((farPlane + nearPlane) / (nearPlane - farPlane));
-        fallback.m32(2.0f * farPlane * nearPlane / (nearPlane - farPlane));
+        if (reverseZ) {
+            me.cortex.voxy.client.core.rendering.ReverseZ.setReverseDepthRow(fallback, nearPlane, farPlane);
+        } else {
+            fallback.m22((farPlane + nearPlane) / (nearPlane - farPlane));
+            fallback.m32(2.0f * farPlane * nearPlane / (nearPlane - farPlane));
+        }
         return fallback;
     }
 
@@ -484,6 +522,7 @@ public class VoxyRenderSystem {
             this.pipeline.addDebug(debug);
         }
         {
+            debug.add(this.frameBench.snapshot().formatSummary("LOD hook"));
             debug.add("Voxy frame runtime (millis): " + TimingStatistics.dynamic.pVal() + ", " + TimingStatistics.main.pVal()+ ", " + TimingStatistics.postDynamic.pVal()+ ", " + TimingStatistics.all.pVal());
             debug.add("Extra time: " + TimingStatistics.A.pVal() + ", " + TimingStatistics.B.pVal() + ", " + TimingStatistics.C.pVal() + ", " + TimingStatistics.D.pVal());
             debug.add("Extra 2 time: " + TimingStatistics.E.pVal() + ", " + TimingStatistics.F.pVal() + ", " + TimingStatistics.G.pVal() + ", " + TimingStatistics.H.pVal() + ", " + TimingStatistics.I.pVal());
@@ -492,6 +531,7 @@ public class VoxyRenderSystem {
     }
 
     public void shutdown() {
+        PerfBenchmarkHarness.writeCsvIfConfigured(this.sectionRendererName, this.frameBench.snapshot());
         Logger.info("Flushing download stream");
         DownloadStream.INSTANCE.flushWaitClear();
         Logger.info("Shutting down rendering");

@@ -37,7 +37,6 @@ import static org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER;
 import static org.lwjgl.opengl.GL30C.glBindFramebuffer;
 import static org.lwjgl.opengl.GL42.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL42.GL_LEQUAL;
-import static org.lwjgl.opengl.GL42.GL_NOTEQUAL;
 import static org.lwjgl.opengl.GL42.glDepthFunc;
 import static org.lwjgl.opengl.GL42.*;
 import static org.lwjgl.opengl.GL45.glClearNamedFramebufferfi;
@@ -54,9 +53,14 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
 
     protected AbstractSectionRenderer<?,?> sectionRenderer;
 
-    private final FullscreenBlit depthMaskBlit = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/noop.frag");
-    private final FullscreenBlit depthSetBlit = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/depth0.frag");
-    private final FullscreenBlit depthCopy = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/depth_copy.frag");
+    //Single pass vanilla mask: NEAR depth + stencil 0 wherever the game drew terrain (setup_stencil_depth.frag)
+    private final FullscreenBlit depthStencilSetup = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/setup_stencil_depth.frag");
+    //Puts the FAR depth back under the vanilla mask once the LOD culling is done (fullscreen2.vert emits z = 1, FAR in standard Z)
+    private final FullscreenBlit depthMaskReset = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/noop.frag");
+    private int maskedDepthTargetFb = -1;
+    //Track B Reverse-Z variants (USE_REVERSE_Z: NEAR = 1, FAR = 0), created on first use, only when isReverseZ()
+    private FullscreenBlit depthStencilSetupReverse;
+    private FullscreenBlit depthMaskResetReverse;
 
     private static final int DEPTH_SAMPLER = glGenSamplers();
     static {
@@ -72,6 +76,21 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
         this.nodeManager = nodeManager;
         this.nodeCleaner = nodeCleaner;
         this.traversal = traversal;
+    }
+
+    /**
+     * Track B Reverse-Z: true when this pipeline runs the LOD stages with GL_ZERO_TO_ONE clip control and a near = 1 / far = 0 depth
+     * (see {@link me.cortex.voxy.client.core.rendering.ReverseZ}). Fixed for the lifetime of the pipeline. Only NormalRenderPipeline can
+     * return true (-Dnoviux.reverseZ=true); shader pack pipelines stay standard Z.
+     */
+    public boolean isReverseZ() {
+        return false;
+    }
+
+    /** Track B Reverse-Z: back to the game's GL_NEGATIVE_ONE_TO_ONE clip control and GL_LEQUAL (before finish() and when the frame ends) */
+    public static void restoreStandardDepth() {
+        org.lwjgl.opengl.GL45C.glClipControl(org.lwjgl.opengl.GL45C.GL_LOWER_LEFT, org.lwjgl.opengl.GL45C.GL_NEGATIVE_ONE_TO_ONE);
+        glDepthFunc(GL_LEQUAL);
     }
 
     //Allows pipelines to configure model baking system
@@ -123,22 +142,35 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
         }
         rs.renderTemporal(viewport);
 
+        this.resetVanillaMaskDepth();
+
         this.postOpaquePreTranslucent(viewport);
         this.mark("postOpaquePreTranslucent");
 
         rs.renderTranslucent(viewport);
         this.mark("renderTranslucent");
 
+        if (this.isReverseZ()) {
+            //Track B Reverse-Z: the final blit and everything after it (clouds, the game) is standard Z again
+            restoreStandardDepth();
+        }
         this.finish(viewport, sourceFrameBuffer, srcWidth, srcHeight);
         this.mark("finish");
         glBindFramebuffer(GL_FRAMEBUFFER, sourceFrameBuffer);
     }
 
+    /**
+     * Seeds the LOD depth/stencil from the game's depth in one fullscreen pass: wherever vanilla terrain was drawn the stencil becomes 0 (the LOD never draws there)
+     * and the depth becomes NEAR, so the Hi-Z pyramid and the section occlusion raster treat vanilla terrain as an occluder and LOD sections hidden behind it are culled.
+     * Upstream Voxy did this in three passes and the last one ran with GL_DEPTH_TEST disabled, which suppresses every depth write (GL 4.6 17.3.4): the NEAR depth never
+     * landed and vanilla terrain never occluded anything. Everything after the culling (SSAO, the final blit, clouds, shader packs) still sees FAR there, see
+     * {@link #resetVanillaMaskDepth()}.
+     */
     protected void initDepthStencil(int sourceFrameBuffer, int targetFb, int srcWidth, int srcHeight, int width, int height) {
-        glClearNamedFramebufferfi(targetFb, GL_DEPTH_STENCIL, 0, 1.0f, 1);
-        // using blit to copy depth from mismatched depth formats is not portable so instead a full screen pass is performed for a depth copy
-        // the mismatched formats in this case is the d32 to d24s8
+        boolean reverseZ = this.isReverseZ();
+        glClearNamedFramebufferfi(targetFb, GL_DEPTH_STENCIL, 0, reverseZ ? 0.0f : 1.0f, 1);//FAR (Track B Reverse-Z: 0)
         glBindFramebuffer(GL30.GL_FRAMEBUFFER, targetFb);
+        this.maskedDepthTargetFb = targetFb;
 
         int depthTexture = glGetNamedFramebufferAttachmentParameteri(sourceFrameBuffer, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
         glBindTextureUnit(0, depthTexture);
@@ -147,44 +179,68 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
         // width x height corner of its full size depth texture; sampling the whole texture stretched that mask over the LOD buffer,
         // so the LOD was drawn over near vanilla terrain and holes opened where it should show.
         glBindSampler(0, DEPTH_SAMPLER);
-        this.depthCopy.bind();
+        FullscreenBlit setupBlit = this.depthStencilSetup;
+        if (reverseZ) {//Track B Reverse-Z: writes NEAR = 1
+            if (this.depthStencilSetupReverse == null) {
+                this.depthStencilSetupReverse = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/setup_stencil_depth.frag", a->a.define("USE_REVERSE_Z"));
+            }
+            setupBlit = this.depthStencilSetupReverse;
+        }
+        setupBlit.bind();
         glUniform2f(1, ((float) width) / srcWidth, ((float) height) / srcHeight);
+        glUniform4f(3, 0, 0, 0, 0);//seam band off (SeamFade is disabled)
 
         glColorMask(false,false,false,false);
-        this.depthCopy.blit();
-        glBindSampler(0, 0);
-
-        /*
-        if (Capabilities.INSTANCE.isMesa){
-            glClearStencil(1);
-            glClear(GL_STENCIL_BUFFER_BIT);
-        }*/
-
-        //This whole thing is hell, we basicly want to create a mask stenicel/depth mask specificiclly
-        // in theory we could do this in a single pass by passing in the depth buffer from the sourceFrambuffer
-        // but the current implmentation does a 2 pass system
         glEnable(GL_STENCIL_TEST);
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
         glStencilFunc(GL_ALWAYS, 0, 0xFF);
         glStencilMask(0xFF);
-
+        //The depth test must be enabled for gl_FragDepth to be written at all; ALWAYS makes it a plain store
         glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_NOTEQUAL);//If != 1 pass
-        //We do here
-        this.depthMaskBlit.blit();
+        glDepthFunc(GL_ALWAYS);
+        glDepthMask(true);
+
+        setupBlit.blit();
+        glBindSampler(0, 0);
+
         glDisable(GL_DEPTH_TEST);
-
-        //Blit depth 0 where stencil is 0
-        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-        glStencilFunc(GL_EQUAL, 0, 0xFF);
-
-        this.depthSetBlit.blit();
-
-        glDepthFunc(GL_LEQUAL);
+        glDepthFunc(reverseZ ? GL_GEQUAL : GL_LEQUAL);//Track B Reverse-Z: nearer is larger
         glColorMask(true,true,true,true);
 
         //Make voxy terrain render only where there isnt mc terrain
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        glStencilFunc(GL_EQUAL, 1, 0xFF);
+    }
+
+    /**
+     * After the LOD culling (Hi-Z build, traversal, section occlusion raster, temporal draw) the NEAR depth under the vanilla mask has done its job: put FAR back there
+     * (stencil 0 pixels only) so the SSAO, the final depth blit, the cloud depth test and the shader pack depth samplers see exactly the depth they saw before.
+     */
+    private void resetVanillaMaskDepth() {
+        if (this.maskedDepthTargetFb == -1) return;
+        glBindFramebuffer(GL30.GL_FRAMEBUFFER, this.maskedDepthTargetFb);
+        glColorMask(false,false,false,false);
+        glEnable(GL_STENCIL_TEST);
+        glStencilMask(0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        glStencilFunc(GL_EQUAL, 0, 0xFF);
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_ALWAYS);
+        glDepthMask(true);
+
+        if (this.isReverseZ()) {
+            //Track B Reverse-Z: fullscreen2.vert's z = 1 would be NEAR with GL_ZERO_TO_ONE, write FAR = 0 explicitly
+            if (this.depthMaskResetReverse == null) {
+                this.depthMaskResetReverse = new FullscreenBlit("voxy:post/fullscreen2.vert", "voxy:post/write_far_depth.frag", a->a.define("USE_REVERSE_Z"));
+            }
+            this.depthMaskResetReverse.blit();
+        } else {
+            this.depthMaskReset.blit();
+        }
+
+        glDisable(GL_DEPTH_TEST);
+        glDepthFunc(this.isReverseZ() ? GL_GEQUAL : GL_LEQUAL);
+        glColorMask(true,true,true,true);
         glStencilFunc(GL_EQUAL, 1, 0xFF);
     }
 
@@ -241,9 +297,10 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
     @Override
     protected void free0() {
         this.sectionRenderer.free();
-        this.depthMaskBlit.delete();
-        this.depthSetBlit.delete();
-        this.depthCopy.delete();
+        this.depthStencilSetup.delete();
+        this.depthMaskReset.delete();
+        if (this.depthStencilSetupReverse != null) this.depthStencilSetupReverse.delete();
+        if (this.depthMaskResetReverse != null) this.depthMaskResetReverse.delete();
         super.free0();
     }
 

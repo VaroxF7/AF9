@@ -5,27 +5,37 @@ import me.cortex.voxy.client.core.rendering.Viewport;
 import me.cortex.voxy.client.core.rendering.hierachical.HierarchicalOcclusionTraverser;
 
 /**
- * Viewport state and indirect mesh-task run buffers for MeshShaderBackend.
+ * Viewport state and indirect 32-run mesh-task buffers for MeshShaderBackend.
+ * Splits opaque & temporal geometry into Near, Far-Solid (hardware Early-Z), and Far-Cutout regions.
  */
 public class MeshViewport extends Viewport<MeshViewport> {
     public static final long RUN_STRIDE_BYTES = 16L;
 
-    public static final int REGION_FAR_OPAQUE = 0;
-    public static final int REGION_NEAR_OPAQUE = 1;
-    public static final int REGION_TEMPORAL_FAR = 2;
-    public static final int REGION_TEMPORAL_NEAR = 3;
-    public static final int REGION_TRANSLUCENT = 4;
+    public static final int REGION_FAR_SOLID_OPAQUE = 0;
+    public static final int REGION_FAR_CUTOUT_OPAQUE = 1;
+    public static final int REGION_NEAR_OPAQUE = 2;
+    public static final int REGION_TEMPORAL_FAR_SOLID = 3;
+    public static final int REGION_TEMPORAL_FAR_CUTOUT = 4;
+    public static final int REGION_TEMPORAL_NEAR = 5;
+    public static final int REGION_TRANSLUCENT = 6;
 
-    public static final int FAR_OPAQUE_BASE = 0;
-    public static final int FAR_OPAQUE_CAP = 262_144;
+    // All capacities are exact multiples of 32 for 32-run Warp32 task batching
+    public static final int FAR_SOLID_BASE = 0;
+    public static final int FAR_SOLID_CAP = 262_144;
 
-    public static final int NEAR_OPAQUE_BASE = FAR_OPAQUE_BASE + FAR_OPAQUE_CAP;
+    public static final int FAR_CUTOUT_BASE = FAR_SOLID_BASE + FAR_SOLID_CAP;
+    public static final int FAR_CUTOUT_CAP = 131_072;
+
+    public static final int NEAR_OPAQUE_BASE = FAR_CUTOUT_BASE + FAR_CUTOUT_CAP;
     public static final int NEAR_OPAQUE_CAP = 131_072;
 
-    public static final int TEMPORAL_FAR_BASE = NEAR_OPAQUE_BASE + NEAR_OPAQUE_CAP;
-    public static final int TEMPORAL_FAR_CAP = 131_072;
+    public static final int TEMPORAL_FAR_SOLID_BASE = NEAR_OPAQUE_BASE + NEAR_OPAQUE_CAP;
+    public static final int TEMPORAL_FAR_SOLID_CAP = 131_072;
 
-    public static final int TEMPORAL_NEAR_BASE = TEMPORAL_FAR_BASE + TEMPORAL_FAR_CAP;
+    public static final int TEMPORAL_FAR_CUTOUT_BASE = TEMPORAL_FAR_SOLID_BASE + TEMPORAL_FAR_SOLID_CAP;
+    public static final int TEMPORAL_FAR_CUTOUT_CAP = 65_536;
+
+    public static final int TEMPORAL_NEAR_BASE = TEMPORAL_FAR_CUTOUT_BASE + TEMPORAL_FAR_CUTOUT_CAP;
     public static final int TEMPORAL_NEAR_CAP = 65_536;
 
     public static final int TRANSLUCENT_BASE = TEMPORAL_NEAR_BASE + TEMPORAL_NEAR_CAP;
@@ -33,11 +43,11 @@ public class MeshViewport extends Viewport<MeshViewport> {
 
     public static final int TOTAL_RUN_CAPACITY = TRANSLUCENT_BASE + TRANSLUCENT_CAP;
 
-    public static final long CTRL_CULL_CMD_OFFSET = 32L;
-    public static final long CTRL_TRANSLUCENT_DISPATCH_OFFSET = 52L;
-    public static final long CTRL_DRAW_COUNT_BASE = 64L;
-    public static final long CTRL_INDIRECT_CMD_BASE = 96L;
-    public static final int MAX_CHUNKS_PER_REGION = 8;
+    public static final long CTRL_CULL_CMD_OFFSET = 48L;
+    public static final long CTRL_TRANSLUCENT_DISPATCH_OFFSET = 68L;
+    public static final long CTRL_DRAW_COUNT_BASE = 80L;
+    public static final long CTRL_INDIRECT_CMD_BASE = 112L;
+    public static final int MAX_CHUNKS_PER_REGION = 4;
 
     public final GlBuffer meshControlBuffer = new GlBuffer(1024).zero();
     public final GlBuffer meshRunBuffer = new GlBuffer(TOTAL_RUN_CAPACITY * RUN_STRIDE_BYTES).zero();

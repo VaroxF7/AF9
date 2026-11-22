@@ -3,10 +3,10 @@ package me.cortex.voxy.client.core.gl;
 import me.cortex.voxy.client.core.gl.shader.ShaderLoader;
 import me.cortex.voxy.client.core.gl.shader.ShaderType;
 import me.cortex.voxy.client.core.rendering.section.backend.mesh.ExtMeshShaderDispatch;
+import me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshViewport;
 import me.cortex.voxy.forge.GlStateGuard;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.*;
 import org.lwjgl.system.MemoryStack;
@@ -18,7 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Headless 1x1 GLFW OpenGL 4.6 Core shader-compilation, hardware-capability probe,
- * and binding-ceiling regression gate (runs in ./gradlew test without launching Minecraft).
+ * and binding-ceiling regression gate across ALL Track A + Track B + upgraded shaders
+ * (runs in ./gradlew test without launching Minecraft).
  */
 class GlslCompileAndLimitsTest {
 
@@ -75,16 +76,15 @@ class GlslCompileAndLimitsTest {
 
             logGpuCapabilities(cap);
 
-            // 1. Normal LOD terrain graphics program
-            int terrainNormal = compileAndLinkGraphics(
-                    "terrainNormal",
-                    injectDefines(ShaderLoader.parse("voxy:lod/gl46/quads3.vert"), Map.of()),
-                    injectDefines(ShaderLoader.parse("voxy:lod/gl46/quads.frag"), Map.of())
-            );
-            assertBindingLimits("terrainNormal", terrainNormal, true);
-            GL20C.glDeleteProgram(terrainNormal);
+            // 1. Legacy/Track B terrain graphics variants (Normal, Reverse-Z, Far-Solid Early-Z, SuperBatch, VisBuffer, Patched)
+            checkGraphics("terrainNormal", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag", Map.of(), true);
+            checkGraphics("terrainNormal (ReverseZ)", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag", Map.of("USE_REVERSE_Z", ""), true);
+            checkGraphics("terrain Far-Solid EarlyZ", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag", Map.of("FAR_SOLID_EARLYZ", ""), true);
+            checkGraphics("terrain SuperBatch Near", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag", Map.of("SUPERBATCH", ""), true);
+            checkGraphics("terrain SuperBatch Far", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag", Map.of("SUPERBATCH", "", "NO_BOUND_TEST", ""), true);
+            checkGraphics("terrain VisBuffer", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag", Map.of("VISBUFFER", ""), true);
+            checkGraphics("terrain VisBuffer (ReverseZ)", "voxy:lod/gl46/quads3.vert", "voxy:lod/gl46/quads.frag", Map.of("VISBUFFER", "", "USE_REVERSE_Z", ""), true);
 
-            // 2. Patched LOD terrain graphics program (Iris/Neovis voxy_emitFragment contract)
             String patchedFragSrc = injectDefines(
                     ShaderLoader.parse("voxy:lod/gl46/quads.frag"),
                     Map.of("PATCHED_SHADER", "", "PATCHED_SHADER_ALLOW_DERIVATIVES", "")
@@ -97,42 +97,59 @@ class GlslCompileAndLimitsTest {
             assertBindingLimits("terrainPatched", terrainPatched, true);
             GL20C.glDeleteProgram(terrainPatched);
 
-            // 3. cmdgen.comp
+            // 2. Track B SuperBatch & VisBuffer compute shaders
+            checkCompute("superbatch/compact.comp", "voxy:lod/superbatch/compact.comp", Map.of(
+                    "MAX_RUNS", "131072", "FALLBACK_CAP", "400000", "OPAQUE_MAX", "400000",
+                    "TEMPORAL_MAX", "100000", "TEMPORAL_OFFSET", "500000"
+            ));
+            checkCompute("superbatch/expand.comp", "voxy:lod/superbatch/expand.comp", Map.of("MAX_RUNS", "131072"));
+            checkCompute("superbatch/cmds.comp", "voxy:lod/superbatch/cmds.comp", Map.of(
+                    "CHUNK_QUADS", "16380", "MAX_CHUNKS", "129", "FALLBACK_CAP", "400000"
+            ));
+            checkCompute("visbuf/resolve.comp", "voxy:lod/visbuf/resolve.comp", Map.of());
+
+            // 3. Upgraded AMD MeshAmdBackend compute shaders (+ EXT mesh shaders when supported)
+            checkCompute("meshamd/worklist.comp (no-sg)", "voxy:lod/meshamd/worklist.comp", Map.of("QUADS_PER_ITEM", "32"));
+            if (cap.GL_KHR_shader_subgroup) {
+                checkCompute("meshamd/worklist.comp (subgroup)", "voxy:lod/meshamd/worklist.comp", Map.of("QUADS_PER_ITEM", "32", "HAS_SUBGROUP", ""));
+            }
+            checkCompute("meshamd/dispatch.comp", "voxy:lod/meshamd/dispatch.comp", Map.of());
+            if (ExtMeshShaderDispatch.isExtMeshShaderAvailable()) {
+                checkAmdExtMeshVariant("meshamd quads128 Near", "voxy:lod/meshamd/quads128.mesh", Map.of("MESH_AMD", "", "SUBPIXEL_CULL", ""));
+                checkAmdExtMeshVariant("meshamd quads128 Far-Solid EarlyZ", "voxy:lod/meshamd/quads128.mesh", Map.of("MESH_AMD", "", "SUBPIXEL_CULL", "", "NO_BOUND_TEST", "", "FAR_SOLID_EARLYZ", ""));
+                checkAmdExtMeshVariant("meshamd quads128 ReverseZ", "voxy:lod/meshamd/quads128.mesh", Map.of("MESH_AMD", "", "SUBPIXEL_CULL", "", "USE_REVERSE_Z", ""));
+                checkAmdExtMeshVariant("meshamd quads64 Near", "voxy:lod/meshamd/quads.mesh", Map.of("MESH_AMD", "", "SUBPIXEL_CULL", ""));
+                checkAmdExtMeshVariant("meshamd quads64 Far-Solid EarlyZ", "voxy:lod/meshamd/quads.mesh", Map.of("MESH_AMD", "", "SUBPIXEL_CULL", "", "NO_BOUND_TEST", "", "FAR_SOLID_EARLYZ", ""));
+            } else if (ExtMeshShaderDispatch.isNvMeshShaderAvailable()) {
+                // Cross-validate AMD EXT mesh shader bodies on NVIDIA GL_NV_mesh_shader compiler
+                checkAmdMeshSyntaxViaNvShim("meshamd quads128 (NV-shim)", "voxy:lod/meshamd/quads128.mesh", Map.of("SUBPIXEL_CULL", ""));
+                checkAmdMeshSyntaxViaNvShim("meshamd quads128 ReverseZ (NV-shim)", "voxy:lod/meshamd/quads128.mesh", Map.of("SUBPIXEL_CULL", "", "USE_REVERSE_Z", ""));
+                checkAmdMeshSyntaxViaNvShim("meshamd quads128 no-subpx (NV-shim)", "voxy:lod/meshamd/quads128.mesh", Map.of());
+                checkAmdMeshSyntaxViaNvShim("meshamd quads64 (NV-shim)", "voxy:lod/meshamd/quads.mesh", Map.of("SUBPIXEL_CULL", ""));
+                checkAmdMeshSyntaxViaNvShim("meshamd quads64 ReverseZ (NV-shim)", "voxy:lod/meshamd/quads.mesh", Map.of("SUBPIXEL_CULL", "", "USE_REVERSE_Z", ""));
+            }
+
+            // 4. Core MDIC compute & cull
             checkCompute("cmdgen.comp", "voxy:lod/gl46/cmdgen.comp", Map.of(
-                    "TRANSLUCENT_WRITE_BASE", "1024",
-                    "TEMPORAL_OFFSET", "500000",
-                    "TRANSLUCENT_DISTANCE_BUFFER_BINDING", "7"
+                    "TRANSLUCENT_WRITE_BASE", "1024", "TEMPORAL_OFFSET", "500000", "TRANSLUCENT_DISTANCE_BUFFER_BINDING", "7"
             ));
-
-            // 4. prep.comp
             checkCompute("prep.comp", "voxy:lod/gl46/prep.comp", Map.of());
-
-            // 5. buildtranslucents.comp
             checkCompute("buildtranslucents.comp", "voxy:lod/gl46/buildtranslucents.comp", Map.of(
-                    "TRANSLUCENT_WRITE_BASE", "1024",
-                    "TRANSLUCENT_DISTANCE_BUFFER_BINDING", "5",
-                    "TRANSLUCENT_OFFSET", "400000"
+                    "TRANSLUCENT_WRITE_BASE", "1024", "TRANSLUCENT_DISTANCE_BUFFER_BINDING", "5", "TRANSLUCENT_OFFSET", "400000"
             ));
+            checkGraphics("cull/raster", "voxy:lod/gl46/cull/raster.vert", "voxy:lod/gl46/cull/raster.frag", Map.of(), false);
 
-            // 6. cull/raster
-            int cull = compileAndLinkGraphics(
-                    "cull/raster",
-                    ShaderLoader.parse("voxy:lod/gl46/cull/raster.vert"),
-                    ShaderLoader.parse("voxy:lod/gl46/cull/raster.frag")
-            );
-            assertBindingLimits("cull/raster", cull, false);
-            GL20C.glDeleteProgram(cull);
-
-            // 7. Prefix sums (subgroup shader checked when GL_KHR_shader_subgroup is supported)
+            // 5. Prefix sums, Compute Hi-Z (B7: enforces <= 8 image units on NVIDIA), Traversal (B6 Wave64 + Reverse-Z)
             if (cap.GL_KHR_shader_subgroup) {
                 checkCompute("inital3.comp", "voxy:util/prefixsum/inital3.comp", Map.of("IO_BUFFER", "0"));
             }
             checkCompute("simple.comp", "voxy:util/prefixsum/simple.comp", Map.of("IO_BUFFER", "0"));
+            checkCompute("hiz.comp (StandardZ)", "voxy:hiz/hiz.comp", Map.of());
+            checkCompute("hiz.comp (ReverseZ)", "voxy:hiz/hiz.comp", Map.of("USE_REVERSE_Z", ""));
 
-            // 8. Hierarchical traversal (strips printf debug calls just like PrintfDebugUtil.PRINTF_processor)
-            checkCompute("traversal_dev.comp", "voxy:lod/hierarchical/traversal_dev.comp", Map.ofEntries(
+            Map<String, String> travBase = Map.ofEntries(
                     Map.entry("MAX_ITERATIONS", "5"),
-                    Map.entry("LOCAL_SIZE_BITS", "5"),
+                    Map.entry("LOCAL_SIZE_BITS", "6"),
                     Map.entry("MAX_REQUEST_QUEUE_SIZE", "50"),
                     Map.entry("HIZ_BINDING", "0"),
                     Map.entry("SCENE_UNIFORM_BINDING", "1"),
@@ -144,54 +161,48 @@ class GlslCompileAndLimitsTest {
                     Map.entry("NODE_QUEUE_SOURCE_BINDING", "7"),
                     Map.entry("NODE_QUEUE_SINK_BINDING", "8"),
                     Map.entry("RENDER_TRACKER_BINDING", "9")
-            ), true);
+            );
+            checkCompute("traversal_dev.comp (no-agg)", "voxy:lod/hierarchical/traversal_dev.comp", travBase, true);
+            if (cap.GL_KHR_shader_subgroup) {
+                Map<String, String> travAgg = new HashMap<>(travBase);
+                travAgg.put("SUBGROUP_AGGREGATE", "");
+                checkCompute("traversal_dev.comp (subgroup-agg)", "voxy:lod/hierarchical/traversal_dev.comp", travAgg, true);
+                travAgg.put("USE_REVERSE_Z", "");
+                checkCompute("traversal_dev.comp (subgroup-agg + ReverseZ)", "voxy:lod/hierarchical/traversal_dev.comp", travAgg, true);
+            }
 
-            // 9. memcpy.comp
+            // 6. Utility & Post passes (Standard-Z + Reverse-Z)
             checkCompute("memcpy.comp", "voxy:util/memcpy.comp", Map.of(
-                    "INPUT_HEADER_BUFFER_BINDING", "0",
-                    "INPUT_DATA_BUFFER_BINDING", "1",
-                    "OUTPUT_BUFFER_BINDING", "2"
+                    "INPUT_HEADER_BUFFER_BINDING", "0", "INPUT_DATA_BUFFER_BINDING", "1", "OUTPUT_BUFFER_BINDING", "2"
             ));
-
-            // 10. lightmap_lut.comp
             checkCompute("lightmap_lut.comp", "voxy:util/lightmap_lut.comp", Map.of());
+            checkCompute("ssao.comp (StandardZ)", "voxy:post/ssao.comp", Map.of());
+            checkCompute("ssao.comp (ReverseZ)", "voxy:post/ssao.comp", Map.of("USE_REVERSE_Z", ""));
+            checkGraphics("setup_stencil_depth (StandardZ)", "voxy:post/fullscreen2.vert", "voxy:post/setup_stencil_depth.frag", Map.of(), false);
+            checkGraphics("setup_stencil_depth (ReverseZ)", "voxy:post/fullscreen2.vert", "voxy:post/setup_stencil_depth.frag", Map.of("USE_REVERSE_Z", ""), false);
+            checkGraphics("write_far_depth (ReverseZ)", "voxy:post/fullscreen2.vert", "voxy:post/write_far_depth.frag", Map.of("USE_REVERSE_Z", ""), false);
+            checkGraphics("blit_texture_depth_cutout (StandardZ)", "voxy:post/fullscreen.vert", "voxy:post/blit_texture_depth_cutout.frag",
+                    Map.of("USE_ENV_FOG", "", "HAS_FADE", "", "EMIT_COLOUR", ""), false);
+            checkGraphics("blit_texture_depth_cutout (ReverseZ)", "voxy:post/fullscreen.vert", "voxy:post/blit_texture_depth_cutout.frag",
+                    Map.of("USE_ENV_FOG", "", "HAS_FADE", "", "EMIT_COLOUR", "", "USE_REVERSE_Z", ""), false);
 
-            // 11. post/ssao.comp
-            checkCompute("ssao.comp", "voxy:post/ssao.comp", Map.of());
-
-            // 12. Post fullscreen passes
-            int setupStencil = compileAndLinkGraphics(
-                    "setup_stencil_depth",
-                    ShaderLoader.parse("voxy:post/fullscreen.vert"),
-                    ShaderLoader.parse("voxy:post/setup_stencil_depth.frag")
-            );
-            assertBindingLimits("setup_stencil_depth", setupStencil, false);
-            GL20C.glDeleteProgram(setupStencil);
-
-            int blitCutout = compileAndLinkGraphics(
-                    "blit_texture_depth_cutout",
-                    ShaderLoader.parse("voxy:post/fullscreen.vert"),
-                    injectDefines(
-                            ShaderLoader.parse("voxy:post/blit_texture_depth_cutout.frag"),
-                            Map.of("USE_ENV_FOG", "", "HAS_FADE", "", "EMIT_COLOUR", "")
-                    )
-            );
-            assertBindingLimits("blit_texture_depth_cutout", blitCutout, false);
-            GL20C.glDeleteProgram(blitCutout);
-
-            // 13. Mesh Shader backend compute shaders
+            // 7. Upgraded MeshShaderBackend compute shaders (7 regions + 32-run Warp32 task batching + Far-Solid Early-Z)
             checkCompute("mesh_prep.comp", "voxy:lod/mesh/mesh_prep.comp", Map.of());
             Map<String, String> meshCmdGenDefs = Map.ofEntries(
-                    Map.entry("FAR_OPAQUE_BASE", "0"),
-                    Map.entry("FAR_OPAQUE_CAP", "262144"),
-                    Map.entry("NEAR_OPAQUE_BASE", "262144"),
-                    Map.entry("NEAR_OPAQUE_CAP", "131072"),
-                    Map.entry("TEMPORAL_FAR_BASE", "393216"),
-                    Map.entry("TEMPORAL_FAR_CAP", "131072"),
-                    Map.entry("TEMPORAL_NEAR_BASE", "524288"),
-                    Map.entry("TEMPORAL_NEAR_CAP", "65536"),
+                    Map.entry("FAR_SOLID_BASE", Integer.toString(MeshViewport.FAR_SOLID_BASE)),
+                    Map.entry("FAR_SOLID_CAP", Integer.toString(MeshViewport.FAR_SOLID_CAP)),
+                    Map.entry("FAR_CUTOUT_BASE", Integer.toString(MeshViewport.FAR_CUTOUT_BASE)),
+                    Map.entry("FAR_CUTOUT_CAP", Integer.toString(MeshViewport.FAR_CUTOUT_CAP)),
+                    Map.entry("NEAR_OPAQUE_BASE", Integer.toString(MeshViewport.NEAR_OPAQUE_BASE)),
+                    Map.entry("NEAR_OPAQUE_CAP", Integer.toString(MeshViewport.NEAR_OPAQUE_CAP)),
+                    Map.entry("TEMPORAL_FAR_SOLID_BASE", Integer.toString(MeshViewport.TEMPORAL_FAR_SOLID_BASE)),
+                    Map.entry("TEMPORAL_FAR_SOLID_CAP", Integer.toString(MeshViewport.TEMPORAL_FAR_SOLID_CAP)),
+                    Map.entry("TEMPORAL_FAR_CUTOUT_BASE", Integer.toString(MeshViewport.TEMPORAL_FAR_CUTOUT_BASE)),
+                    Map.entry("TEMPORAL_FAR_CUTOUT_CAP", Integer.toString(MeshViewport.TEMPORAL_FAR_CUTOUT_CAP)),
+                    Map.entry("TEMPORAL_NEAR_BASE", Integer.toString(MeshViewport.TEMPORAL_NEAR_BASE)),
+                    Map.entry("TEMPORAL_NEAR_CAP", Integer.toString(MeshViewport.TEMPORAL_NEAR_CAP)),
                     Map.entry("TRANSLUCENT_WRITE_BASE", "1024"),
-                    Map.entry("TRANSLUCENT_CAP", "98304"),
+                    Map.entry("TRANSLUCENT_CAP", Integer.toString(MeshViewport.TRANSLUCENT_CAP)),
                     Map.entry("TRANSLUCENT_DISTANCE_BUFFER_BINDING", "6")
             );
             checkCompute("mesh_cmdgen.comp (no-subgroup)", "voxy:lod/mesh/mesh_cmdgen.comp", meshCmdGenDefs);
@@ -200,31 +211,49 @@ class GlslCompileAndLimitsTest {
                 sgDefs.put("HAS_SUBGROUP", "");
                 checkCompute("mesh_cmdgen.comp (subgroup)", "voxy:lod/mesh/mesh_cmdgen.comp", sgDefs);
             }
-            checkCompute("mesh_finalize.comp (NV)", "voxy:lod/mesh/mesh_finalize.comp", Map.of(
-                    "MAX_TASK_CHUNK", "65535",
-                    "FAR_OPAQUE_CAP", "262144",
-                    "NEAR_OPAQUE_CAP", "131072",
-                    "TEMPORAL_FAR_CAP", "131072",
-                    "TEMPORAL_NEAR_CAP", "65536",
-                    "TRANSLUCENT_CAP", "98304"
-            ));
+            Map<String, String> finalizeDefs = Map.ofEntries(
+                    Map.entry("MAX_TASK_CHUNK", "65535"),
+                    Map.entry("FAR_SOLID_BASE", Integer.toString(MeshViewport.FAR_SOLID_BASE)),
+                    Map.entry("FAR_SOLID_CAP", Integer.toString(MeshViewport.FAR_SOLID_CAP)),
+                    Map.entry("FAR_CUTOUT_BASE", Integer.toString(MeshViewport.FAR_CUTOUT_BASE)),
+                    Map.entry("FAR_CUTOUT_CAP", Integer.toString(MeshViewport.FAR_CUTOUT_CAP)),
+                    Map.entry("NEAR_OPAQUE_BASE", Integer.toString(MeshViewport.NEAR_OPAQUE_BASE)),
+                    Map.entry("NEAR_OPAQUE_CAP", Integer.toString(MeshViewport.NEAR_OPAQUE_CAP)),
+                    Map.entry("TEMPORAL_FAR_SOLID_BASE", Integer.toString(MeshViewport.TEMPORAL_FAR_SOLID_BASE)),
+                    Map.entry("TEMPORAL_FAR_SOLID_CAP", Integer.toString(MeshViewport.TEMPORAL_FAR_SOLID_CAP)),
+                    Map.entry("TEMPORAL_FAR_CUTOUT_BASE", Integer.toString(MeshViewport.TEMPORAL_FAR_CUTOUT_BASE)),
+                    Map.entry("TEMPORAL_FAR_CUTOUT_CAP", Integer.toString(MeshViewport.TEMPORAL_FAR_CUTOUT_CAP)),
+                    Map.entry("TEMPORAL_NEAR_BASE", Integer.toString(MeshViewport.TEMPORAL_NEAR_BASE)),
+                    Map.entry("TEMPORAL_NEAR_CAP", Integer.toString(MeshViewport.TEMPORAL_NEAR_CAP)),
+                    Map.entry("TRANSLUCENT_BASE", Integer.toString(MeshViewport.TRANSLUCENT_BASE)),
+                    Map.entry("TRANSLUCENT_CAP", Integer.toString(MeshViewport.TRANSLUCENT_CAP))
+            );
+            checkCompute("mesh_finalize.comp (NV)", "voxy:lod/mesh/mesh_finalize.comp", finalizeDefs);
+            Map<String, String> finalizeExtDefs = new HashMap<>(finalizeDefs);
+            finalizeExtDefs.put("USE_EXT_MESH_SHADER", "");
+            checkCompute("mesh_finalize.comp (EXT)", "voxy:lod/mesh/mesh_finalize.comp", finalizeExtDefs);
+
             checkCompute("mesh_buildtranslucents.comp", "voxy:lod/mesh/mesh_buildtranslucents.comp", Map.of(
                     "TRANSLUCENT_WRITE_BASE", "1024",
                     "TRANSLUCENT_DISTANCE_BUFFER_BINDING", "5",
-                    "TRANSLUCENT_BASE", "589824",
-                    "TRANSLUCENT_CAP", "98304"
+                    "TRANSLUCENT_BASE", Integer.toString(MeshViewport.TRANSLUCENT_BASE),
+                    "TRANSLUCENT_CAP", Integer.toString(MeshViewport.TRANSLUCENT_CAP)
             ));
 
-            // 14. Mesh Shader graphics variants (verified live when GL_NV_mesh_shader is present)
+            // 8. Upgraded MeshShaderBackend graphics variants live on GL_NV_mesh_shader
             assertEquals(cap.GL_NV_mesh_shader, ExtMeshShaderDispatch.isNvMeshShaderAvailable(),
                     "ExtMeshShaderDispatch NV availability mismatch");
-            assertEquals(GL11C.glGetError(), GL11C.GL_NO_ERROR, "ExtMeshShaderDispatch probe raised GL error");
+            assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "ExtMeshShaderDispatch probe raised GL error");
             if (ExtMeshShaderDispatch.isNvMeshShaderAvailable()) {
-                checkMeshVariant("mesh Far Normal 32q", 32, false, false, false);
-                checkMeshVariant("mesh Near Normal 32q", 32, true, false, false);
-                checkMeshVariant("mesh Far Normal 16q", 16, false, false, false);
-                checkMeshVariant("mesh Near Patched 32q+TAA", 32, true, true, true);
-                checkMeshVariant("mesh Far Patched 32q", 32, false, true, false);
+                checkMeshVariant("mesh Near Normal 32q", 32, true, false, false, false, false, true);
+                checkMeshVariant("mesh Far-Solid EarlyZ Normal 32q", 32, false, true, false, false, false, true);
+                checkMeshVariant("mesh Far-Cutout Normal 32q", 32, false, false, false, false, false, true);
+                checkMeshVariant("mesh Near Normal 32q ReverseZ", 32, true, false, false, false, true, true);
+                checkMeshVariant("mesh Far-Solid EarlyZ Normal 32q ReverseZ", 32, false, true, false, false, true, true);
+                checkMeshVariant("mesh Far-Solid EarlyZ Normal 16q", 16, false, true, false, false, false, true);
+                checkMeshVariant("mesh Near Patched 32q+TAA", 32, true, false, true, true, false, true);
+                checkMeshVariant("mesh Far-Solid Patched 32q", 32, false, true, true, false, false, true);
+                checkMeshVariant("mesh Far-Cutout Patched 32q", 32, false, false, true, false, false, false);
             }
         } finally {
             if (window != 0L) {
@@ -251,7 +280,6 @@ class GlslCompileAndLimitsTest {
 
             while (GL11C.glGetError() != GL11C.GL_NO_ERROR) {}
 
-            // Clear/restore across all 4 capture profiles + nested capture pooling
             GlStateGuard outer = GlStateGuard.captureForLod(true);
             assertEquals(GL11C.GL_NO_ERROR, GL11C.glGetError(), "captureForLod(true) raised GL error");
             GlStateGuard inner = GlStateGuard.captureForLod(false);
@@ -302,7 +330,7 @@ class GlslCompileAndLimitsTest {
                 + " NV_frag_barycentric=" + (cap.GL_NV_fragment_shader_barycentric && exts.contains("GL_NV_fragment_shader_barycentric"))
                 + " EXT_frag_barycentric=" + exts.contains("GL_EXT_fragment_shader_barycentric")
                 + " ARB_texture_filter_minmax=" + (cap.GL_ARB_texture_filter_minmax && exts.contains("GL_ARB_texture_filter_minmax"))
-                + " EXT_texture_filter_minmax=" + (cap.GL_EXT_texture_filter_minmax && exts.contains("GL_EXT_texture_filter_minmax"))
+                + " EXT_texture_filter_minmax=" + exts.contains("GL_EXT_texture_filter_minmax")
                 + " NV_shader_atomic_int64=" + (cap.GL_NV_shader_atomic_int64 && exts.contains("GL_NV_shader_atomic_int64"))
                 + " EXT_shader_atomic_int64=" + exts.contains("GL_EXT_shader_atomic_int64")
                 + " NV_representative_fragment_test=" + (cap.GL_NV_representative_fragment_test && exts.contains("GL_NV_representative_fragment_test"))
@@ -319,28 +347,73 @@ class GlslCompileAndLimitsTest {
         System.out.println("========================");
     }
 
+    private static void checkGraphics(String name, String vertId, String fragId, Map<String, String> defs, boolean enforceIrisCeiling) {
+        int prog = compileAndLinkGraphics(
+                name,
+                injectDefines(ShaderLoader.parse(vertId), defs),
+                injectDefines(ShaderLoader.parse(fragId), defs)
+        );
+        assertBindingLimits(name, prog, enforceIrisCeiling);
+        GL20C.glDeleteProgram(prog);
+    }
+
+    private static void checkAmdExtMeshVariant(String name, String meshId, Map<String, String> defs) {
+        int ms = compileStage(name + " (mesh)", ShaderType.MESH.gl, injectDefines(ShaderLoader.parse(meshId), defs));
+        int fs = compileStage(name + " (frag)", GL20C.GL_FRAGMENT_SHADER, injectDefines(ShaderLoader.parse("voxy:lod/gl46/quads.frag"), defs));
+        int prog = GL20C.glCreateProgram();
+        GL20C.glAttachShader(prog, ms);
+        GL20C.glAttachShader(prog, fs);
+        GL20C.glLinkProgram(prog);
+        GL20C.glDetachShader(prog, ms);
+        GL20C.glDetachShader(prog, fs);
+        GL20C.glDeleteShader(ms);
+        GL20C.glDeleteShader(fs);
+        String log = GL20C.glGetProgramInfoLog(prog);
+        if (GL20C.glGetProgrami(prog, GL20C.GL_LINK_STATUS) != GL11C.GL_TRUE) {
+            GL20C.glDeleteProgram(prog);
+            fail(name + " link failed:\n" + log);
+        }
+        assertBindingLimits(name, prog, true);
+        GL20C.glDeleteProgram(prog);
+    }
+
+    private static void checkAmdMeshSyntaxViaNvShim(String name, String meshId, Map<String, String> defs) {
+        String src = injectDefines(ShaderLoader.parse(meshId), defs)
+                .replace("GL_EXT_mesh_shader", "GL_NV_mesh_shader")
+                .replace("local_size_x = 128", "local_size_x = 32")
+                .replace("local_size_x = 64", "local_size_x = 32")
+                .replace("perprimitiveEXT", "perprimitiveNV")
+                .replace("gl_MeshVerticesEXT", "gl_MeshVerticesNV")
+                .replaceAll("SetMeshOutputsEXT\\([^,]+,\\s*([^)]+)\\);", "if (gl_LocalInvocationIndex == 0u) gl_PrimitiveCountNV = ($1);")
+                .replaceAll("gl_PrimitiveTriangleIndicesEXT\\[([^\\]]+)\\]\\s*=\\s*([^;]+);", "gl_PrimitiveIndicesNV[($1)*3u] = ($2).x;");
+        int ms = compileStage(name, ShaderType.MESH.gl, src);
+        GL20C.glDeleteShader(ms);
+    }
+
     private static void checkMeshVariant(
             String name,
             int quads,
             boolean checkDepthBound,
+            boolean farSolidEarlyZ,
             boolean patched,
-            boolean taaPatch
+            boolean taaPatch,
+            boolean reverseZ,
+            boolean subpixelCull
     ) {
         Map<String, String> common = new HashMap<>();
         common.put("MESHLET_QUADS", Integer.toString(quads));
         common.put("MESHLET_VERTICES", Integer.toString(quads * 4));
         common.put("MESHLET_PRIMITIVES", Integer.toString(quads * 2));
         common.put("MAX_TASK_CHUNK", "65535");
-        if (checkDepthBound) {
-            common.put("CHECK_DEPTH_BOUND", "");
-        }
+        if (checkDepthBound) common.put("CHECK_DEPTH_BOUND", "");
+        if (farSolidEarlyZ) common.put("FAR_SOLID_EARLYZ", "");
+        if (reverseZ) common.put("USE_REVERSE_Z", "");
+        if (subpixelCull) common.put("SUBPIXEL_CULL", "");
         if (patched) {
             common.put("PATCHED_SHADER", "");
             common.put("PATCHED_SHADER_ALLOW_DERIVATIVES", "");
         }
-        if (taaPatch) {
-            common.put("TAA_PATCH", "");
-        }
+        if (taaPatch) common.put("TAA_PATCH", "");
 
         String taskSrc = injectDefines(ShaderLoader.parse("voxy:lod/mesh/meshlet.task"), common);
         String meshSrc = injectDefines(ShaderLoader.parse("voxy:lod/mesh/meshlet.mesh"), common);
