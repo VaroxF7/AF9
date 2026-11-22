@@ -44,12 +44,13 @@ public final class NovigenMountainLife {
         int snowLine = seaLevel + 84 + Math.round(Math.max(-0.6f, Math.min(0.8f, temp)) * 36.0f);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-        // boulders: rare, and only on flat open ground (never on slopes, cliffs or snow)
+        // boulders: rare, and only on flat open low ground: never on slopes, cliffs or their ledges and tops, summits or snow (NovigenSiteRules)
         if (rand.nextInt(mask > 0.3f ? 8 : 24) == 0) {
             int bx = minX + 4 + rand.nextInt(8);
             int bz = minZ + 4 + rand.nextInt(8);
             int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
-            if (by > seaLevel + 3 && by < snowLine - 12 && by < level.getMaxBuildHeight() - 12 && isFlat(level, bx, bz, by) && NovigenTrees.isSupported(level, bx, by, bz, 3, pos)
+            if (by > seaLevel + 3 && by < snowLine - 12 && by < level.getMaxBuildHeight() - 12 && NovigenSiteRules.boulderSiteOk(level, bx, by, bz, seaLevel)
+                    && isFlat(level, bx, bz, by) && NovigenTrees.isSupported(level, bx, by, bz, 3, pos)
                     && !NovigenTrees.hasTreeNear(level, bx, by, bz, pos) && !NovigenTrees.snowTopNear(level, bx, by, bz, 4, seaLevel, pos)) {
                 pos.set(bx, by - 1, bz);
                 BlockState ground = level.getBlockState(pos);
