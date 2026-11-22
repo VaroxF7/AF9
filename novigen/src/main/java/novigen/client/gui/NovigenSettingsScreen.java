@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Full-screen Novigen Settings Screen (GT:NH 2.9 options).
- * Registered as Novigen's Forge ConfigScreenFactory and also accessible via {@link novigen.api.NovigenApi#createSettingsScreen(Screen)}.
+ * Registered as Novigen's Forge ConfigScreenFactory and also accessible via {@link novigen.client.NovigenClientApi#createSettingsScreen(Screen)}.
  */
 public class NovigenSettingsScreen extends Screen {
 
