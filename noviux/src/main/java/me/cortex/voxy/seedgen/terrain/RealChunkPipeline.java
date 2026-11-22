@@ -94,6 +94,8 @@ public final class RealChunkPipeline implements AutoCloseable {
 
     private static final int DEFAULT_START_CACHE_SIZE = 16384;
     private static final int WRITE_LOCK_RADIUS = 2;
+    private static final int MAX_RETAINED_POISSON_CHUNKS =
+            Math.max(0, Integer.getInteger("noviux.dtPoissonRetainMax", 262_144));
 
     private final ServerLevel level;
     private final ChunkGenerator generator;
@@ -109,6 +111,7 @@ public final class RealChunkPipeline implements AutoCloseable {
     private final ReentrantLock serializedGenLock;
     private final C2meBridge c2meBridge;
     private final DynamicTreesBridge dynamicTreesBridge;
+    private final DynamicTreeDeterminism.PoissonRetentionQueue poissonRetention;
     private final boolean generateStructures;
 
     public RealChunkPipeline(ServerLevel level, int threads, BooleanSupplier cancelled) {
@@ -129,6 +132,13 @@ public final class RealChunkPipeline implements AutoCloseable {
         this.generateStructures = level.getServer().getWorldData().worldGenOptions().generateStructures();
         this.c2meBridge = C2meBridge.detect();
         this.dynamicTreesBridge = DynamicTreesBridge.detect(level);
+        if (this.dynamicTreesBridge != null) {
+            // Bind BiomeRadiusCoordinator to ServerLevel up front rather than a transient WorldGenRegion.
+            this.dynamicTreesBridge.ensureProviderInitialized();
+            this.poissonRetention = new DynamicTreeDeterminism.PoissonRetentionQueue(MAX_RETAINED_POISSON_CHUNKS);
+        } else {
+            this.poissonRetention = null;
+        }
         this.serializedGenLock = (this.c2meBridge != null && this.c2meBridge.isSerializedGenerator(this.generator))
                 ? new ReentrantLock()
                 : null;
@@ -480,16 +490,29 @@ public final class RealChunkPipeline implements AutoCloseable {
     }
 
     private void onSlotEvicted(PinnedSlotCache.Slot<ChunkData> slot) {
-        if (dynamicTreesBridge != null && !level.getChunkSource().hasChunk(slot.payload().cx, slot.payload().cz)) {
-            dynamicTreesBridge.unloadChunk(slot.payload().cx, slot.payload().cz);
+        // Retain DynamicTrees' 16-byte PoissonDiscChunkSet across slot evictions (up to MAX_RETAINED_POISSON_CHUNKS,
+        // ~12 MB for 262K chunks) so real server chunks generated later in the session reuse the exact same (x, z)
+        // tree positions that SeedGen wrote into the LODs instead of regenerating shifted Poisson discs.
+        if (dynamicTreesBridge != null && poissonRetention != null) {
+            ChunkData d = slot.payload();
+            if (!level.getChunkSource().hasChunk(d.cx, d.cz)) {
+                poissonRetention.retain(d.cx, d.cz, (oldCx, oldCz) -> {
+                    if (!level.getChunkSource().hasChunk(oldCx, oldCz)) {
+                        dynamicTreesBridge.unloadChunk(oldCx, oldCz);
+                    }
+                });
+            }
         }
     }
 
     @Override
     public void close() {
-        List<PinnedSlotCache.Slot<ChunkData>> remaining = slotCache.clearAll();
-        for (PinnedSlotCache.Slot<ChunkData> slot : remaining) {
-            onSlotEvicted(slot);
+        // Intentionally leave retained DynamicTrees Poisson discs in LevelPoissonDiscProvider while the world stays
+        // open so chunks visited after SeedGen finishes still match their LODs; DynamicTrees' WorldGenEventHandler
+        // clears the entire providerMap automatically on LevelEvent.Unload.
+        slotCache.clearAll();
+        if (poissonRetention != null) {
+            poissonRetention.clear();
         }
         startCache.clear();
     }
@@ -1029,6 +1052,13 @@ public final class RealChunkPipeline implements AutoCloseable {
                 return new DynamicTreesBridge(discProvider, ctx, getProvider, unload);
             } catch (Throwable ignored) {
                 return null;
+            }
+        }
+
+        void ensureProviderInitialized() {
+            try {
+                getProvider.invoke(discProvider, levelContext);
+            } catch (Throwable ignored) {
             }
         }
 

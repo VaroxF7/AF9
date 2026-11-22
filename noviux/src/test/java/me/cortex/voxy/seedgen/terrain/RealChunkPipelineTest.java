@@ -136,4 +136,39 @@ class RealChunkPipelineTest {
         }
         assertEquals(16, cache.size());
     }
+
+    @Test
+    void dynamicTreeSeedMixerIsDeterministicAndCoordinateSensitive() {
+        long s1 = DynamicTreeDeterminism.mixTreeSeed(2114088839511785313L, 128, 72, -304);
+        long s2 = DynamicTreeDeterminism.mixTreeSeed(2114088839511785313L, 128, 72, -304);
+        long sAdjX = DynamicTreeDeterminism.mixTreeSeed(2114088839511785313L, 129, 72, -304);
+        long sAdjY = DynamicTreeDeterminism.mixTreeSeed(2114088839511785313L, 128, 73, -304);
+        long sAdjZ = DynamicTreeDeterminism.mixTreeSeed(2114088839511785313L, 128, 72, -303);
+        long sWorld = DynamicTreeDeterminism.mixTreeSeed(999L, 128, 72, -304);
+
+        assertEquals(s1, s2);
+        assertTrue(s1 != sAdjX && s1 != sAdjY && s1 != sAdjZ && s1 != sWorld);
+    }
+
+    @Test
+    void poissonRetentionQueuePreservesChunksUntilCapThenPrunesEldest() {
+        List<String> pruned = new ArrayList<>();
+        var queue = new DynamicTreeDeterminism.PoissonRetentionQueue(3);
+
+        queue.retain(10, -20, (x, z) -> pruned.add(x + "," + z));
+        queue.retain(11, -20, (x, z) -> pruned.add(x + "," + z));
+        queue.retain(12, -20, (x, z) -> pruned.add(x + "," + z));
+        assertEquals(3, queue.size());
+        assertEquals(0, pruned.size());
+
+        // Touching an existing chunk moves it to MRU without pruning.
+        queue.retain(10, -20, (x, z) -> pruned.add(x + "," + z));
+        assertEquals(3, queue.size());
+        assertEquals(0, pruned.size());
+
+        // Exceeding cap prunes the oldest (11, -20).
+        queue.retain(13, -20, (x, z) -> pruned.add(x + "," + z));
+        assertEquals(3, queue.size());
+        assertEquals(List.of("11,-20"), pruned);
+    }
 }
