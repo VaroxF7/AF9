@@ -122,14 +122,31 @@ public final class SeedSource {
         return level != null && isNovigen(level.dimension());
     }
 
-    /** Returns the integrated {@link ServerLevel} for {@code dimension} in singleplayer, or {@code null} in multiplayer. */
+    /**
+     * Returns the integrated {@link ServerLevel} for {@code dimension} in single player, or {@code null} in multiplayer. Also null while the integrated
+     * world is shared with other players (opened to LAN, hosted through Essential, or anyone else online): building LODs from real chunks then runs
+     * on the server that every player's chunks come from and starved it (TPS 3 in an Essential-hosted world), so the host then builds from the seed
+     * like every other player does.
+     */
     public static ServerLevel serverLevelFor(ResourceKey<Level> dimension) {
         Minecraft client = Minecraft.getInstance();
         if (client == null || dimension == null) {
             return null;
         }
         var server = client.getSingleplayerServer();
-        return server != null ? server.getLevel(dimension) : null;
+        if (server == null || sharedWithOthers(server)) return null;
+        return server.getLevel(dimension);
+    }
+
+    /** the integrated server is open to other players (published) or has more than one player online */
+    public static boolean sharedWithOthers(net.minecraft.client.server.IntegratedServer server) {
+        return server.isPublished() || server.getPlayerCount() > 1;
+    }
+
+    /** true while this game hosts a world other players are in (or can join) */
+    public static boolean hostingOthers() {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        return server != null && sharedWithOthers(server);
     }
 
     /** True when ephemeral real-chunk generation is available via an integrated {@link ServerLevel}. */
