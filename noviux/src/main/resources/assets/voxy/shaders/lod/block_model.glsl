@@ -42,3 +42,14 @@ bool modelIsTranslucent(BlockModel model) {
 bool modelHasMipmaps(BlockModel model) {
     return ((model.flagsA)&8u) != 0;
 }
+
+//Noviux: leaf blocks (lit like foliage under shader packs)
+bool modelIsFoliage(BlockModel model) {
+    return ((model.flagsA)&16u) != 0;
+}
+
+//Noviux: models that always sample mipmaps although they are not "shaded" (flag 8 is the shaded flag and doubles as the mipmap switch):
+// leaves of resource packs with shade:false leaf models, and fluids (the fluid bake never marks a quad as shaded)
+bool modelForceMipmaps(BlockModel model) {
+    return ((model.flagsA)&32u) != 0;
+}

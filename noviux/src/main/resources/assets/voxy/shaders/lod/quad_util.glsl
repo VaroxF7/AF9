@@ -58,7 +58,10 @@ uint makeQuadFlags(uint faceData, uint modelId, ivec2 quadSize, const in BlockMo
         flags |= uint(any(greaterThan(quadSize, ivec2(1)))) & faceHasAlphaCuttoutOverride(faceData);
     }
 
-    flags |= uint(!modelHasMipmaps(model))<<1;//Not mipmaps
+    //Noviux: leaves and fluids always sample mipmaps. The mip flag is the model's "shaded" flag, resource packs with bushy leaf models (shade:false) turned it
+    // off for leaves, and fluid bakes never set it: those LOD surfaces were sampled at mip 0 from far away, every texel aliased into a 1-2 px mosaic
+    // (leaf canopy) or streaks and moire (water seen from a bit higher up, where the footprint is no longer stretched by a grazing angle)
+    flags |= uint(!(modelHasMipmaps(model) || modelForceMipmaps(model)))<<1;//Not mipmaps
 
     flags |= faceTintState(faceData)<<2;
     flags |= face<<4;//Face
