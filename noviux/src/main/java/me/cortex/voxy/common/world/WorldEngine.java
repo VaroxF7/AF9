@@ -35,6 +35,17 @@ public final class WorldEngine {
         this.dirtyCallback = callback;
     }
 
+    /** extra listeners told about every changed section, next to the renderer's dirty callback (multiplayer LOD sync) */
+    private final java.util.concurrent.CopyOnWriteArrayList<ISectionChangeCallback> changeListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public void addChangeListener(ISectionChangeCallback listener) {
+        this.changeListeners.addIfAbsent(listener);
+    }
+
+    public void removeChangeListener(ISectionChangeCallback listener) {
+        this.changeListeners.remove(listener);
+    }
+
     public void setSaveCallback(ISectionSaveCallback callback) {
         this.saveCallback = callback;
     }
@@ -124,6 +135,9 @@ public final class WorldEngine {
         }
         if (this.dirtyCallback != null) {
             this.dirtyCallback.accept(section, changeState, neighborMsk);
+        }
+        for (var listener : this.changeListeners) {
+            listener.accept(section, changeState, neighborMsk);
         }
         if ((changeState&UPDATE_TYPE_DONT_SAVE)==0) {
             section.markDirty();

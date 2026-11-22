@@ -295,6 +295,25 @@ public class Mapper {
         return entry.id;
     }
 
+    /** id of a biome by its registry name ("minecraft:plains"), registered if new; for biomes that arrive over the network */
+    public int getIdForBiomeName(String biomeId) {
+        var entry = this.biome2biomeEntry.get(biomeId);
+        if (entry == null) {
+            entry = this.registerNewBiome(biomeId);
+        }
+        return entry.id;
+    }
+
+    /** registry name of a biome id, null if unknown */
+    public String getBiomeName(int biomeId) {
+        this.biomeLock.lock();
+        try {
+            return biomeId >= 0 && biomeId < this.biomeId2biomeEntry.size() ? this.biomeId2biomeEntry.get(biomeId).biome : null;
+        } finally {
+            this.biomeLock.unlock();
+        }
+    }
+
     public static long composeMappingId(byte light, int blockId, int biomeId) {
         if (blockId == AIR) {//Dont care about biome for air
             return Byte.toUnsignedLong(light)<<56;
