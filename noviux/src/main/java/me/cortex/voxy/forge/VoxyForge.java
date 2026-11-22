@@ -13,6 +13,8 @@ public final class VoxyForge {
         // both sides: the server shares its world generation settings with joining players (SeedGen on clients needs the seed)
         me.cortex.voxy.seedgen.net.SeedNet.register();
         MinecraftForge.EVENT_BUS.register(me.cortex.voxy.seedgen.net.SeedNet.class);
+        // both sides: the server (dedicated, or the host's game) records LODs of every loaded chunk to hand to players
+        MinecraftForge.EVENT_BUS.register(me.cortex.voxy.server.LodServer.class);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             VoxyForgeClient.init();
         }

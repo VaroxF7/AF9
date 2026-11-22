@@ -17,10 +17,20 @@ public final class Mem {
 
     public static final boolean LWJGL = hasLwjgl();
 
+    /**
+     * LWJGL only in the game client: a dedicated server may still have LWJGL's classes on its class path (the dev server does) but never its
+     * native library, so MemoryUtil would fail there on first use.
+     */
     private static boolean hasLwjgl() {
+        if (Boolean.getBoolean("noviux.noLwjglMemory")) return false; // forces the server path, for tests
+        try {
+            if (!net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) return false;
+        } catch (Throwable t) {
+            // outside Forge (unit tests): decide by the classes alone
+        }
         try {
             Class.forName("org.lwjgl.system.MemoryUtil", false, Mem.class.getClassLoader());
-            return !Boolean.getBoolean("noviux.noLwjglMemory"); // the property forces the server path, for tests
+            return true;
         } catch (Throwable t) {
             return false;
         }
