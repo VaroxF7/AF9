@@ -32,7 +32,7 @@ legacyForge {
 }
 
 // Pure-Java LOD core (no Minecraft types) is unit-tested without a game.
-configurations { shade; implementation.extendsFrom shade }
+configurations { shade; implementation.extendsFrom shade; additionalRuntimeClasspath.extendsFrom shade }
 dependencies {
     shade 'org.rocksdb:rocksdbjni:9.7.3'
     shade 'com.github.luben:zstd-jni:1.5.6-6'
