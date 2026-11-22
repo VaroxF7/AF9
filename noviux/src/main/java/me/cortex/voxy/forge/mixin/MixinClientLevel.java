@@ -39,6 +39,10 @@ public abstract class MixinClientLevel {
         int z = pos.getZ() & 15;
         if (x == 0 || x == 15 || y == 0 || y == 15 || z == 0 || z == 15) {//only when the change is on the border of the section
             var csp = SectionPos.of(pos);
+            if (net.minecraftforge.fml.ModList.get().isLoaded("embeddium")
+                    && me.cortex.voxy.forge.SodiumIngestBridge.isSectionBuiltByEmbeddium(csp)) {
+                return;
+            }
             var chunk = self.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.FULL, false);
             if (chunk != null) {
                 int idx = chunk.getSectionIndexFromSectionY(csp.y());
@@ -47,7 +51,7 @@ public abstract class MixinClientLevel {
                 var lp = self.getLightEngine();
                 var blp = lp.getLayerListener(LightLayer.BLOCK).getDataLayerData(csp);
                 var slp = lp.getLayerListener(LightLayer.SKY).getDataLayerData(csp);
-                VoxelIngestService.rawIngest(wi, section, csp.x(), csp.y(), csp.z(), blp == null ? null : blp.copy(), slp == null ? null : slp.copy());
+                VoxelIngestService.rawIngest(wi, section, csp.x(), csp.y(), csp.z(), blp, slp);
             }
         }
     }

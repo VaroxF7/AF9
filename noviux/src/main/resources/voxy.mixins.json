@@ -12,7 +12,11 @@
     "MixinVisibleChunkCollector",
     "MixinDefaultChunkRenderer",
     "MixinBlockOcclusionCache",
-    "MixinClientLevel"
+    "MixinClientLevel",
+    "MixinChunkJobQueue",
+    "MixinChunkBuilder",
+    "MixinRenderSectionManager",
+    "MixinChunkBuilderMeshingTask"
   ],
   "injectors": {
     "defaultRequire": 0

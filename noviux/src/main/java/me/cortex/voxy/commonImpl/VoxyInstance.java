@@ -239,6 +239,9 @@ public abstract class VoxyInstance {
             this.activeWorldLock.unlockRead(stamp);
         }
 
+        if (this.threadPool.getNumThreads() == 0 && !me.cortex.voxy.common.thread.SodiumChunkThreadCoordinator.hasActiveWorkers()) {
+            this.setNumThreads(1);
+        }
         try {this.ingestService.shutdown();} catch (Exception e) {Logger.error(e);}
         try {this.savingService.shutdown();} catch (Exception e) {Logger.error(e);}
 

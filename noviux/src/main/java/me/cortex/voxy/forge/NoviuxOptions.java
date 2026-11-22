@@ -197,6 +197,11 @@ public final class NoviuxOptions {
                             c.cullLeaves = v;
                             Minecraft.getInstance().execute(() -> Minecraft.getInstance().levelRenderer.allChanged());
                         }, c -> c.cullLeaves))
+                .add(tick("Share Embeddium builder threads", "ON (recommended): idle Embeddium chunk builder threads run Voxy ingest, meshing and saving while always giving Embeddium chunk builds strict priority. OFF: keep only dedicated Voxy worker threads.",
+                        (c, v) -> {
+                            c.dontUseSodiumBuilderThreads = !v;
+                            me.cortex.voxy.common.thread.SodiumChunkThreadCoordinator.onConfigChanged();
+                        }, c -> !c.dontUseSodiumBuilderThreads))
                 .build();
 
         var vram = buildVramGroup();

@@ -86,6 +86,7 @@ public final class ClientHooks {
             RenderHolder.INSTANCE.voxy$setWorld(null);
             LOADED.clear();
             PENDING.clear();
+            ChunkIngestTracker.clear();
             FarFeeder.reset();
             if (ClientSessionEvents.inSession) ClientSessionEvents.sessionEnd();
         } catch (Throwable t) {
@@ -102,6 +103,7 @@ public final class ClientHooks {
             LOADED.clear();
             LOAD_TIME.clear();
             PENDING.clear();
+            ChunkIngestTracker.clear();
             RenderHolder.INSTANCE.voxy$setWorld(level);
             ModCompat.reloadRules();
             Logger.info(ModCompat.summary());
@@ -111,6 +113,7 @@ public final class ClientHooks {
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!event.getLevel().isClientSide() || !(event.getChunk() instanceof LevelChunk chunk)) return;
+        ChunkIngestTracker.onChunkLoaded(chunk.getPos().x, chunk.getPos().z, chunk.getMinSection(), chunk.getMaxSection());
         var sections = chunk.getSections();
         int[] ys = new int[sections.length];
         int n = 0;
@@ -140,11 +143,25 @@ public final class ClientHooks {
     @SubscribeEvent
     public static void onChunkUnload(ChunkEvent.Unload event) {
         if (!event.getLevel().isClientSide() || !(event.getChunk() instanceof LevelChunk chunk)) return;
-        LOADED.remove(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z));
-        LOAD_TIME.remove(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z));
-        if (VoxyConfig.CONFIG.ingestEnabled && VoxyCommon.getInstance() != null) {
+        int cx = chunk.getPos().x;
+        int cz = chunk.getPos().z;
+        LOADED.remove(ChunkPos.asLong(cx, cz));
+        LOAD_TIME.remove(ChunkPos.asLong(cx, cz));
+        int minSec = chunk.getMinSection();
+        int maxSec = chunk.getMaxSection();
+        boolean[] needsIngest = new boolean[Math.max(0, maxSec - minSec)];
+        boolean anyUnfinished = ChunkIngestTracker.onChunkUnloaded(cx, cz, minSec, maxSec, needsIngest);
+        if (anyUnfinished && VoxyConfig.CONFIG.ingestEnabled && VoxyCommon.getInstance() != null) {
             try {
-                VoxelIngestService.tryAutoIngestChunk(chunk);
+                VoxelIngestService.tryIngestChunk(
+                        me.cortex.voxy.commonImpl.WorldIdentifier.of(chunk.getLevel()),
+                        chunk,
+                        y -> {
+                            int idx = y - minSec;
+                            return idx >= 0 && idx < needsIngest.length && needsIngest[idx];
+                        },
+                        true
+                );
             } catch (Throwable t) {
                 Logger.error("Ingest on unload failed", t);
             }
@@ -158,23 +175,34 @@ public final class ClientHooks {
             PENDING.clear();
             return;
         }
-        //light data arrives a bit after the chunk, retry for a short while
-        int budget = 8;
-        int size = PENDING.size();
-        for (int i = 0; i < size && budget > 0; i++) {
+        //light data arrives a bit after the chunk, retry for a short while; do not starve ready chunks behind unlit ones
+        int ingestBudget = 8;
+        int pollLimit = Math.min(PENDING.size(), 64);
+        for (int i = 0; i < pollLimit && ingestBudget > 0; i++) {
             var p = PENDING.poll();
             if (p == null) break;
-            //chunk was unloaded again (it is ingested on unload): drop it for free instead of retrying it 200 times behind a growing backlog
-            if (!LOADED.containsKey(ChunkPos.asLong(p.chunk().getPos().x, p.chunk().getPos().z))) continue;
+            var chunk = p.chunk();
+            int cx = chunk.getPos().x;
+            int cz = chunk.getPos().z;
+            //chunk was unloaded again: drop it for free instead of retrying behind a growing backlog
+            if (!LOADED.containsKey(ChunkPos.asLong(cx, cz))) continue;
             boolean ok;
             try {
-                ok = VoxelIngestService.tryAutoIngestChunk(p.chunk());
+                ok = VoxelIngestService.tryIngestChunk(
+                        me.cortex.voxy.commonImpl.WorldIdentifier.of(chunk.getLevel()),
+                        chunk,
+                        y -> ChunkIngestTracker.claimForChunkLoad(cx, y, cz),
+                        false
+                );
             } catch (Throwable t) {
                 Logger.error("Ingest failed", t);
                 ok = true;
             }
-            budget--;
-            if (!ok && p.tries() < 200) PENDING.add(new Pending(p.chunk(), p.tries() + 1));
+            if (ok) {
+                ingestBudget--;
+            } else if (p.tries() < 200) {
+                PENDING.add(new Pending(chunk, p.tries() + 1));
+            }
         }
     }
 

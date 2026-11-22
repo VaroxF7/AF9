@@ -104,9 +104,18 @@ public class WorldConversionFactory {
         return c;
     }
 
+    public static VoxelizedSection convertAir(VoxelizedSection section, ILightingSupplier lightSupplier) {
+        var data = section.section;
+        for (int i = 0; i <= 0xFFF; i++) {
+            data[i] = Mapper.airWithLight(lightSupplier.supply(i & 0xF, (i >> 8) & 0xF, (i >> 4) & 0xF));
+        }
+        section.lvl0NonAirCount = 0;
+        return section;
+    }
+
     public static VoxelizedSection convert(VoxelizedSection section,
                                            Mapper stateMapper,
-                                           PalettedContainer<BlockState> blockContainer,
+                                           PalettedContainerRO<BlockState> blockContainer,
                                            PalettedContainerRO<Holder<Biome>> biomeContainer,
                                            ILightingSupplier lightSupplier) {
         return convert(section, stateMapper, blockContainer, biomeContainer, lightSupplier, false, 0);
@@ -114,11 +123,15 @@ public class WorldConversionFactory {
 
     public static VoxelizedSection convert(VoxelizedSection section,
                                            Mapper stateMapper,
-                                           PalettedContainer<BlockState> blockContainer,
+                                           PalettedContainerRO<BlockState> blockContainer,
                                            PalettedContainerRO<Holder<Biome>> biomeContainer,
                                            ILightingSupplier lightSupplier,
                                            boolean shouldZoom,
                                            long zoomSeed) {
+        if (blockContainer == null) {
+            return convertAir(section, lightSupplier);
+        }
+
         //Cheat by creating a local pallet then read the data directly
         var cache = THREAD_LOCAL.get();
         var blockCache = cache.getLocalMapping(stateMapper);
@@ -127,29 +140,21 @@ public class WorldConversionFactory {
         var data = section.section;
         var zoomCells = cache.zoomCellCache;
 
-        var vp = blockContainer.data.palette();
-        var pc = cache.getPaletteCache(vp.getSize());
-        GlobalPalette<BlockState> bps = null;
-
-        int pcc = 0;
-        if (blockContainer.data.palette() instanceof GlobalPalette<BlockState> _bps) {
-            bps = _bps;
-            pcc = bps.getSize();
-        } else {
-            pcc = setupLocalPalette(vp, blockCache, stateMapper, pc);
-            pcc = Math.max(0,pcc-1);
-        }
-
         {
             int i = 0;
             int inital = -1;
-            for (int y = 0; y < 4; y++) {
-                for (int z = 0; z < 4; z++) {
-                    for (int x = 0; x < 4; x++) {
-                        int bid = stateMapper.getIdForBiome(biomeContainer.get(x, y, z));
-                        biomes[i++] = bid;
-                        if (inital==-1) inital = bid;
-                        shouldZoom &= inital == bid;//Evil hacky trick, we only need to zoom if on a biome boarder
+            if (biomeContainer == null) {
+                java.util.Arrays.fill(biomes, 0);
+                shouldZoom = false;
+            } else {
+                for (int y = 0; y < 4; y++) {
+                    for (int z = 0; z < 4; z++) {
+                        for (int x = 0; x < 4; x++) {
+                            int bid = stateMapper.getIdForBiome(biomeContainer.get(x, y, z));
+                            biomes[i++] = bid;
+                            if (inital == -1) inital = bid;
+                            shouldZoom &= inital == bid;//Evil hacky trick, we only need to zoom if on a biome boarder
+                        }
                     }
                 }
             }
@@ -159,50 +164,82 @@ public class WorldConversionFactory {
             }
         }
 
-
         int nonZeroCnt = 0;
-        if (blockContainer.data.storage() instanceof SimpleBitStorage bStor) {
-            var bDat = bStor.getRaw();
-            int iterPerLong = (64 / bStor.getBits()) - 1;
+        if (blockContainer instanceof PalettedContainer<BlockState> pcContainer) {
+            var vp = pcContainer.data.palette();
+            var pc = cache.getPaletteCache(vp.getSize());
+            GlobalPalette<BlockState> bps = null;
 
-            int MSK = (1 << bStor.getBits()) - 1;
-            int eBits = bStor.getBits();
-
-            long sample = 0;
-            int c = 0;
-            int dec = 0;
-            for (int i = 0; i <= 0xFFF; i++) {
-                if (dec-- == 0) {
-                    sample = bDat[c++];
-                    dec = iterPerLong;
-                }
-                int bId;
-                if (bps == null) {
-                    bId = pc[Math.min((int) (sample & MSK), pcc)];
-                } else {
-                    bId = stateMapper.getIdForBlockState(bps.valueFor((int) (sample&MSK)));
-                }
-                sample >>>= eBits;
-
-                byte light = lightSupplier.supply(i&0xF, (i>>8)&0xF, (i>>4)&0xF);
-                nonZeroCnt += (bId != 0)?1:0;
-                data[i] = Mapper.composeMappingId(light, bId, biomes[me.cortex.voxy.common.util.Bits.compress(i,0b1100_1100_1100)]);
+            int pcc = 0;
+            if (vp instanceof GlobalPalette<BlockState> _bps) {
+                bps = _bps;
+                pcc = bps.getSize();
+            } else {
+                pcc = setupLocalPalette(vp, blockCache, stateMapper, pc);
+                pcc = Math.max(0, pcc - 1);
             }
-        } else {
-            if (!(blockContainer.data.storage() instanceof ZeroBitStorage)) {
-                throw new IllegalStateException();
-            }
-            int bId = pc[0];
-            if (bId == 0) {//Its air
+
+            if (pcContainer.data.storage() instanceof SimpleBitStorage bStor) {
+                var bDat = bStor.getRaw();
+                int iterPerLong = (64 / bStor.getBits()) - 1;
+
+                int MSK = (1 << bStor.getBits()) - 1;
+                int eBits = bStor.getBits();
+
+                long sample = 0;
+                int c = 0;
+                int dec = 0;
                 for (int i = 0; i <= 0xFFF; i++) {
-                    data[i] = Mapper.airWithLight(lightSupplier.supply(i&0xF, (i>>8)&0xF, (i>>4)&0xF));
+                    if (dec-- == 0) {
+                        sample = bDat[c++];
+                        dec = iterPerLong;
+                    }
+                    int bId;
+                    if (bps == null) {
+                        bId = pc[Math.min((int) (sample & MSK), pcc)];
+                    } else {
+                        bId = stateMapper.getIdForBlockState(bps.valueFor((int) (sample & MSK)));
+                    }
+                    sample >>>= eBits;
+
+                    byte light = lightSupplier.supply(i & 0xF, (i >> 8) & 0xF, (i >> 4) & 0xF);
+                    nonZeroCnt += (bId != 0) ? 1 : 0;
+                    data[i] = Mapper.composeMappingId(light, bId, biomes[me.cortex.voxy.common.util.Bits.compress(i, 0b1100_1100_1100)]);
                 }
             } else {
-                nonZeroCnt = 4096;
-                for (int i = 0; i <= 0xFFF; i++) {
-                    byte light = lightSupplier.supply(i&0xF, (i>>8)&0xF, (i>>4)&0xF);
-                    data[i] = Mapper.composeMappingId(light, bId, biomes[me.cortex.voxy.common.util.Bits.compress(i,0b1100_1100_1100)]);
+                if (!(pcContainer.data.storage() instanceof ZeroBitStorage)) {
+                    throw new IllegalStateException();
                 }
+                int bId = pc[0];
+                if (bId == 0) {//Its air
+                    for (int i = 0; i <= 0xFFF; i++) {
+                        data[i] = Mapper.airWithLight(lightSupplier.supply(i & 0xF, (i >> 8) & 0xF, (i >> 4) & 0xF));
+                    }
+                } else {
+                    nonZeroCnt = 4096;
+                    for (int i = 0; i <= 0xFFF; i++) {
+                        byte light = lightSupplier.supply(i & 0xF, (i >> 8) & 0xF, (i >> 4) & 0xF);
+                        data[i] = Mapper.composeMappingId(light, bId, biomes[me.cortex.voxy.common.util.Bits.compress(i, 0b1100_1100_1100)]);
+                    }
+                }
+            }
+        } else {
+            for (int i = 0; i <= 0xFFF; i++) {
+                int x = i & 0xF;
+                int y = (i >> 8) & 0xF;
+                int z = (i >> 4) & 0xF;
+                BlockState state = blockContainer.get(x, y, z);
+                int bId = 0;
+                if (state != null) {
+                    bId = blockCache.getOrDefault(state, -1);
+                    if (bId == -1) {
+                        bId = stateMapper.getIdForBlockState(state);
+                        blockCache.put(state, bId);
+                    }
+                }
+                byte light = lightSupplier.supply(x, y, z);
+                nonZeroCnt += (bId != 0) ? 1 : 0;
+                data[i] = Mapper.composeMappingId(light, bId, biomes[me.cortex.voxy.common.util.Bits.compress(i, 0b1100_1100_1100)]);
             }
         }
         section.lvl0NonAirCount = nonZeroCnt;

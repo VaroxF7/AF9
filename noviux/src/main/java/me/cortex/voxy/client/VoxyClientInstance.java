@@ -38,6 +38,15 @@ public class VoxyClientInstance extends VoxyInstance {
         super();
         this.config = PENDING_CONFIG;
         this.basePath = PENDING_BASE;
+        me.cortex.voxy.common.thread.SodiumChunkThreadCoordinator.configureCallbacks(
+                () -> !VoxyConfig.CONFIG.dontUseSodiumBuilderThreads,
+                () -> {
+                    var inst = me.cortex.voxy.commonImpl.VoxyCommon.getInstance();
+                    if (inst != null && inst.isRunning()) {
+                        inst.updateDedicatedThreads();
+                    }
+                }
+        );
         this.updateDedicatedThreads();
     }
 
@@ -48,8 +57,11 @@ public class VoxyClientInstance extends VoxyInstance {
 
     @Override
     public void updateDedicatedThreads() {
-        //LOD building must never fight the game for cores: at most a quarter of the cores (min 2), the workers already run at low priority
-        this.setNumThreads(Math.min(VoxyConfig.CONFIG.serviceThreads, Math.max(2, me.cortex.voxy.common.util.cpu.CpuLayout.getCoreCount() / 4)));
+        //LOD building must never fight the game for cores: at most a quarter of the cores (min 2), and when sharing Embeddium builder threads we subtract active shared workers cleanly
+        int desiredTotal = Math.min(VoxyConfig.CONFIG.serviceThreads, Math.max(2, me.cortex.voxy.common.util.cpu.CpuLayout.getCoreCount() / 4));
+        int sharedWorkers = VoxyConfig.CONFIG.dontUseSodiumBuilderThreads ? 0 : me.cortex.voxy.common.thread.SodiumChunkThreadCoordinator.getActiveWorkerCount();
+        int dedicated = sharedWorkers > 0 ? Math.max(0, desiredTotal - sharedWorkers) : desiredTotal;
+        this.setNumThreads(dedicated);
     }
 
     @Override
