@@ -361,6 +361,8 @@ public final class LodSyncServer {
             synchronized (peer) { peer.sendTokens -= 16 + list.ids().length * 10; }
         }
         while (true) {
+            // real chunks first: only while the connection has nothing piled up, so a LOD never queues in front of the chunks around a player
+            if (!connectionIdle(peer.player)) return;
             long id;
             synchronized (peer) {
                 if (peer.sendTokens <= 0 || peer.want.isEmpty()) return;
@@ -401,6 +403,15 @@ public final class LodSyncServer {
             LodNet.send(peer.player, new LodNet.Section(dimName, id, version, enc.rawSize(), enc.data(),
                     stateIds.stream().mapToInt(Integer::intValue).toArray(), states.toArray(new CompoundTag[0]),
                     biomeIds.stream().mapToInt(Integer::intValue).toArray(), biomes.toArray(new String[0])));
+        }
+    }
+
+    private static boolean connectionIdle(ServerPlayer player) {
+        try {
+            var channel = player.connection.connection.channel();
+            return channel == null || channel.isWritable();
+        } catch (Throwable t) {
+            return true;
         }
     }
 

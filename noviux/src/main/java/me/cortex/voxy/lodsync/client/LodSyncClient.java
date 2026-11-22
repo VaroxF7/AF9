@@ -315,12 +315,15 @@ public final class LodSyncClient implements LodNet.ClientSink {
             if (!ask.isEmpty()) LodNet.CHANNEL.sendToServer(new LodNet.RegionsWanted(dim, ask.stream().mapToLong(Long::longValue).toArray()));
         }
 
-        // 2. sections: keep a bounded number asked for; skip what lies inside the real view (those chunks arrive themselves)
+        // 2. sections: skip what lies inside the real view (those chunks arrive themselves). Real chunks come first: LODs share the connection
+        // with them (a relayed Essential connection is slow), so nothing new is asked for while real chunks around the player are still missing,
+        // and only a few sections are asked for at a time, so the ones already on their way never hold up a real chunk for long.
         s.outstanding.long2LongEntrySet().removeIf(e -> now - e.getLongValue() > 60_000_000_000L);
         double near = (mc.options.getEffectiveRenderDistance() + 1) * 16.0;
         double far = radiusChunks * 16.0;
-        if (s.outstanding.size() < 256 && !s.want.isEmpty()) {
-            long[] batch = new long[Math.min(256, 512 - s.outstanding.size())];
+        boolean waitingForChunks = missingRealChunks(level, player, Math.min(8, mc.options.getEffectiveRenderDistance()));
+        if (!waitingForChunks && s.outstanding.size() < MAX_OUTSTANDING / 2 && !s.want.isEmpty()) {
+            long[] batch = new long[MAX_OUTSTANDING - s.outstanding.size()];
             int n = 0;
             while (n < batch.length && !s.want.isEmpty()) {
                 long id = s.want.removeFirstLong();
@@ -332,9 +335,9 @@ public final class LodSyncClient implements LodNet.ClientSink {
             if (n > 0) LodNet.CHANNEL.sendToServer(new LodNet.SectionsWanted(dim, Arrays.copyOf(batch, n)));
         }
 
-        // 3. uploads: what this game made itself and the server lacks, paced to what the server accepts
+        // 3. uploads: what this game made itself and the server lacks, paced to what the server accepts (also held while real chunks are missing)
         int upRate = h.uploadBytesPerSecond();
-        if (upRate > 0) {
+        if (upRate > 0 && !waitingForChunks) {
             s.uploadTokens = Math.min(upRate, s.uploadTokens + upRate * dt);
             while (s.uploadTokens > 0 && !s.uploadQueue.isEmpty()) {
                 long id = s.uploadQueue.removeFirstLong();
@@ -403,6 +406,22 @@ public final class LodSyncClient implements LodNet.ClientSink {
         states.clear();
         bids.clear();
         biomes.clear();
+    }
+
+    /** sections asked for and not yet received, at most */
+    private static final int MAX_OUTSTANDING = 48;
+
+    /** true while a chunk within {@code radius} chunks of the player has not arrived from the server yet */
+    private static boolean missingRealChunks(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.player.Player player, int radius) {
+        int pcx = player.blockPosition().getX() >> 4, pcz = player.blockPosition().getZ() >> 4;
+        var source = level.getChunkSource();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius) continue;
+                if (!source.hasChunk(pcx + dx, pcz + dz)) return true;
+            }
+        }
+        return false;
     }
 
     private Session startSession(net.minecraft.client.multiplayer.ClientLevel level, String dim) {
