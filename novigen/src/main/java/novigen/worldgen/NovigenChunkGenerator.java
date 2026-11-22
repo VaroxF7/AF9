@@ -603,6 +603,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Very last: drop leaf clumps that float with no trunk, branch or ground under them (orphaned crowns)
         NovigenLeafSweep.sweep(level, chunkPos);
+
+        // And the snow layers that were lying on removed trees or crowns (or anything else that is gone): no snow floating in the air
+        NovigenSnowCleanup.dropUnsupported(level, chunkPos);
     }
 
     /**
