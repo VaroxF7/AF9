@@ -37,6 +37,8 @@ public final class VoxySeedGenConfig {
     public int coarseLevels = 11;
     public int fillRadius = 256;
     public int threads = defaultThreads();
+    /** a server or host sends its world generation settings (seed) to joining players, so their SeedGen works (see SeedNet) */
+    public boolean shareSeedWithPlayers = true;
     /** 0 in files written before the version was stored (Gson keeps this initializer for a missing field), see {@link #load()}; save() writes the current one */
     public int configVersion = 0;
     private static final int CONFIG_VERSION = 1;
