@@ -60,8 +60,8 @@ public final class VoxySeedGenConfig {
     }
 
     public static int defaultThreads() {
-        int half = Runtime.getRuntime().availableProcessors() / 2;
-        return Math.max(1, half - Math.max(1, half / 6));
+        // a quarter of the cores: the fill competes with the chunks the player is waiting for (and with every lock the world generators share)
+        return Math.max(1, Runtime.getRuntime().availableProcessors() / 4);
     }
 
     public static int maxThreads() { return Math.max(1, Runtime.getRuntime().availableProcessors()); }

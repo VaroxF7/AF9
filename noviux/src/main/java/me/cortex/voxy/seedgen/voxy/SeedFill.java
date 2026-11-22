@@ -414,6 +414,32 @@ public final class SeedFill {
       this.fpsWorst = fpsReadings == 0 ? 0 : fpsLowest;
    }
 
+   /**
+    * The fill runs flat out on every worker, and each tile it builds is a full chunk generation (features, trees, rivers of other mods, lighting) that
+    * competes with the chunks the player is waiting for: the integrated server fell tens of seconds behind ("Can't keep up" 35 to 43 s) while the
+    * fill ran. So a worker waits (up to 1.5 s per tile, so the fill never stops for good) while the server's main thread has a backlog of chunk tasks
+    * or its average tick takes longer than a tick should.
+    */
+   private void yieldToRealChunks(ServerLevel level) {
+      if (level == null) {
+         return;
+      }
+      try {
+         int waited = 0;
+         while(!this.stopRequested && waited < 30) {
+            int pending = level.getChunkSource().getPendingTasksCount();
+            float tickMs = level.getServer().getAverageTickTime();
+            if (pending <= 12 && tickMs <= 55.0F) {
+               return;
+            }
+            Thread.sleep(50L);
+            ++waited;
+         }
+      } catch (InterruptedException var5) {
+         Thread.currentThread().interrupt();
+      }
+   }
+
    private void work(TileGenerator terrain, WorldEngine engine, long[] tiles, AtomicInteger next, int batch, boolean refining) {
       RealChunkPipeline pipeline = this.realPipeline;
       ServerLevel serverLevel = this.realServerLevel;
@@ -431,6 +457,7 @@ public final class SeedFill {
                int to = Math.min(from + batch, tiles.length);
 
                for(int index = from; index < to && !this.stopRequested; ++index) {
+                  this.yieldToRealChunks(serverLevel);
                   long tile = tiles[index];
                   int tileX = (int)(tile >> 32);
                   int tileZ = (int)tile;
