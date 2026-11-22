@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -106,10 +107,14 @@ public final class RadiationWatch {
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int dx = -BLOCK_RANGE; dx <= BLOCK_RANGE; dx++) {
-            for (int dy = -BLOCK_RANGE; dy <= BLOCK_RANGE; dy++) {
-                for (int dz = -BLOCK_RANGE; dz <= BLOCK_RANGE; dz++) {
+            for (int dz = -BLOCK_RANGE; dz <= BLOCK_RANGE; dz++) {
+                // only chunks that are already loaded: level.getBlockState would load (or generate) a missing one and stall the server
+                // thread until it is ready, which happened while a player flew into new terrain
+                LevelChunk chunk = level.getChunkSource().getChunkNow((cx + dx) >> 4, (cz + dz) >> 4);
+                if (chunk == null) continue;
+                for (int dy = -BLOCK_RANGE; dy <= BLOCK_RANGE; dy++) {
                     pos.set(cx + dx, cy + dy, cz + dz);
-                    BlockState state = level.getBlockState(pos);
+                    BlockState state = chunk.getBlockState(pos);
                     if (state.isAir() || !(state.getBlock() instanceof MaterialBlock block) ||
                             !isRadioactive(block.material)) {
                         continue;
