@@ -246,20 +246,19 @@ public final class NovigenTerrain {
      * archipelago islands out in the open sea (never right against a continent's own coast).
      */
     /**
-     * The continent coast value at a (landmass-offset) position, with the sea side softened. The field is built from priority-sampled cells and is
-     * not continuous where the winning cell changes: the value can jump by hundreds within a block or two, which made a straight cliff of up to 30
-     * blocks on the sea floor (and a hard line in the biomes) along every such cell edge. Sea columns take the average of the value and a ring of
-     * eight samples 40 blocks out, so an edge becomes a ramp (a stair of small steps) over about 80 blocks. The weight of every sample is fixed, so
-     * the result is as continuous as the average of its parts, with no switch to trip over. Land (value 0 and up) is never changed.
+     * The continent coast value at a (landmass-offset) position, softened. The field is built from priority-sampled cells and is not continuous
+     * where the winning cell changes: the value can jump by hundreds within a block or two, which made a straight cliff of up to 30 blocks on the
+     * sea floor, a straight wall where a mountain range meets the sea, and a hard line in the biomes along every such cell edge. Every column takes
+     * the average of its own value and a ring of eight samples 40 blocks out, so an edge becomes a ramp (a stair of small steps) over about 80 blocks.
+     * The weight of every sample is fixed, so the result is as continuous as the average of its parts, with no switch to trip over, and where the
+     * field is smooth it is unchanged (a symmetric average of a straight ramp is the ramp).
      */
     public static float continentValue(ContinentalNoise continents, int lx, int lz) {
-        float c0 = continents.getValue(lx, lz);
-        if (c0 >= 0.0f) return c0;
         final int r = 40, d = 28; // 28 = 40 / sqrt 2
-        float sum = c0 * 2.0f
+        float sum = continents.getValue(lx, lz) * 2.0f
                 + continents.getValue(lx + r, lz) + continents.getValue(lx - r, lz) + continents.getValue(lx, lz + r) + continents.getValue(lx, lz - r)
                 + continents.getValue(lx + d, lz + d) + continents.getValue(lx - d, lz + d) + continents.getValue(lx + d, lz - d) + continents.getValue(lx - d, lz - d);
-        return Math.min(sum / 10.0f, -1.0f);
+        return sum / 10.0f;
     }
 
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
@@ -267,7 +266,7 @@ public final class NovigenTerrain {
         if (coast < -24.0f) {
             float island = islandField(n, wx, wz);
             if (island > 0.0f) {
-                if (island > coast) coast = island; // the island's own land, as before
+                if (island * 0.3f > coast) coast = island * 0.3f; // the island's own land, in blocks like the sea around it
             } else if (island > -9000.0f) {
                 // Open sea around an island. The raw field climbs several units per block (it is noise times 160), so using it as the distance, and
                 // switching to it at -60, made the sea floor jump up to 30 blocks at a straight line around every island. As a distance in blocks it is
@@ -332,10 +331,12 @@ public final class NovigenTerrain {
         for (int k = 0; k < PROBE_DIST.length; k++) {
             int r = PROBE_DIST[k];
             if (e <= PROBE_SLOPE[k] * r) continue; // this ring cannot cut anything yet
-            for (int[] d : PROBE) {
-                float len = (d[0] != 0 && d[1] != 0) ? 1.4142f : 1.0f;
-                float en = mountainReliefAt(noise, continents, wx + d[0] * r, wz + d[1] * r, flat, temp, rain);
-                limit = Math.min(limit, en + PROBE_SLOPE[k] * r * len);
+            // Every ring is turned by a different angle: eight fixed directions made the envelope an octagon, whose straight 45 degree
+            // edges showed up as long straight ramps wherever the limiter cut a cliff; turned rings make it a 32-sided figure, nearly round
+            for (int j = 0; j < 8; j++) {
+                double ang = j * (Math.PI / 4.0) + k * (Math.PI / 16.0);
+                float en = mountainReliefAt(noise, continents, wx + (int) Math.round(Math.cos(ang) * r), wz + (int) Math.round(Math.sin(ang) * r), flat, temp, rain);
+                limit = Math.min(limit, en + PROBE_SLOPE[k] * r);
             }
         }
         return limit;

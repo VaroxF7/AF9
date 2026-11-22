@@ -620,7 +620,9 @@ public final class NovigenColumns {
         float t = (float) Math.max(-0.6, Math.min(0.8, temp));
         // Hot climates (desert, savanna, jungle ranges) have no permanent snow: the line runs up out of reach from about 0.2 on
         int hot = Math.round((float) Math.max(0.0, temp - 0.2) * 260.0f);
-        return seaLevel + 84 + Math.round(t * 36.0f) + hot + Math.round(detailNoise * 8.0f);
+        // The snow on the tops of the high mountains is permanent in every climate: the line never lies above 140 blocks over the sea, so
+        // even a hot desert or jungle range keeps a white cap (the highest summits are 200 or more above it)
+        return Math.min(seaLevel + 84 + Math.round(t * 36.0f) + hot, seaLevel + 140) + Math.round(detailNoise * 8.0f);
     }
 
     /**
