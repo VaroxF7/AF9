@@ -2,25 +2,26 @@
 
 Bushy leaves for **every** leaf block in the pack: vanilla, Dynamic Trees and the mods' own leaves.
 
-Novileaves is a small **add-on** that goes on top of **rainbow's foliage: polytone edition v2.1** by PoeticRainbow
+Novileaves is AF9's **fork of "rainbow's foliage: polytone edition" v2.1 (1.20.1)** by **PoeticRainbow**
 (<https://modrinth.com/resourcepack/rainbows-foliage>, source <https://github.com/PoeticRainbow/rainbows-foliage>).
-Rainbow's Foliage already gives the bushy look to vanilla, Dynamic Trees, BOP, Twilight Forest and ~50 other
-namespaces (936 blockstates). Novileaves covers the 19 full-block leaf blocks in the AF9 mod list it misses.
+All foliage art, models, blockstates and Polytone data in `assets/` come from that pack; the leaves added by AF9 are listed below.
+Requires the Polytone mod (free-angle rotations).
 
-Load order: Novileaves **above** rainbow's foliage (polytone). Requires the Polytone mod (free-angle rotations).
+## Licence, permission and credits
 
-## Licence and credits
+* Rainbow's Foliage is **All Rights Reserved** by PoeticRainbow (Modrinth). The original author gave Janne (VaroxF7)
+  **permission (relayed by Janne, 2026-11-26)** to fork and modify the pack for AF9 as "Novileaves".
+  Credit for the original work stays with **PoeticRainbow**; do not remove the credits and links in `pack.mcmeta` and this file.
+* Because the licence is All Rights Reserved, the permission covers AF9 only. Do not reuse or re-publish the original parts
+  beyond AF9 without asking PoeticRainbow again. Get written confirmation from the author before any public release
+  (e.g. a message or issue reply) and keep it with this file.
+* Files added by AF9 (the generator, `assets/novileaves/`, and the 19 blockstates listed below) are original AF9 work and
+  reference textures of Ad Astra, GTCEu, Thermal, Tinkers' Construct and Biomes O' Plenty without containing them.
 
-* Rainbow's Foliage is **All Rights Reserved** (Modrinth), and its GitHub repo has no licence file.
-  Therefore **none of its files are copied or modified here**; Novileaves only *refers* to its bushy models/textures by
-  resource id, exactly as its author invites ("add support by putting your pack on top of rainbow's foliage").
-  Do **not** copy the base pack into this repo or ship it with a release without PoeticRainbow's permission.
-  Ship Novileaves together with a link to the original pack, not a bundled copy.
-* Everything in this folder (the generator, the three-crossed-planes bushy model, the blockstates) is original AF9 work.
-  It references, but does not contain, textures of Ad Astra, GTCEu, Thermal, Tinkers' Construct and Biomes O' Plenty.
-* If a copy of the original pack's parts is ever wanted, ask PoeticRainbow first.
+## What AF9 added on top of the original
 
-## What it adds
+The original already covers vanilla, Dynamic Trees, BOP, Twilight Forest and ~50 other namespaces. Novileaves adds the 19 full-block
+leaf blocks in the AF9 mod list that it missed:
 
 | Leaf block | How |
 | --- | --- |

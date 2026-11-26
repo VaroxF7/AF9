@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generates the Novileaves add-on pack (blockstates + two bushy models).
+"""Generates the AF9-added parts of Novileaves (19 blockstates + bushy models).
 
-Novileaves is an OVERLAY on top of "rainbow's foliage: polytone edition" (PoeticRainbow).
-It contains none of that pack's files: it only adds bushy leaf blockstates for leaf
-blocks that pack does not cover, and (where possible) points at the bushy models and
-textures that pack already ships.  Run:  python3 novileaves/generate.py
+Novileaves is AF9's fork of "rainbow's foliage: polytone edition" by PoeticRainbow
+(used with the author's permission, see README.md).  The leaves below are the ones the
+original does not cover; they point at its bushy models/textures where it has them.
+Run:  python3 novileaves/generate.py
 """
 import json, os, random
 
