@@ -1,0 +1,40 @@
+# Novileaves
+
+Bushy leaves for **every** leaf block in the pack: vanilla, Dynamic Trees and the mods' own leaves.
+
+Novileaves is AF9's **fork of "rainbow's foliage: polytone edition" v2.1 (1.20.1)** by **PoeticRainbow**
+(<https://modrinth.com/resourcepack/rainbows-foliage>, source <https://github.com/PoeticRainbow/rainbows-foliage>).
+All foliage art, models, blockstates and Polytone data in `assets/` come from that pack; the leaves added by AF9 are listed below.
+Requires the Polytone mod (free-angle rotations).
+
+## Licence, permission and credits
+
+* Rainbow's Foliage is **All Rights Reserved** by PoeticRainbow (Modrinth). The original author gave Janne (VaroxF7)
+  **permission (relayed by Janne, 2026-11-26)** to fork and modify the pack for AF9 as "Novileaves".
+  Credit for the original work stays with **PoeticRainbow**; do not remove the credits and links in `pack.mcmeta` and this file.
+* Because the licence is All Rights Reserved, the permission covers AF9 only. Do not reuse or re-publish the original parts
+  beyond AF9 without asking PoeticRainbow again. Get written confirmation from the author before any public release
+  (e.g. a message or issue reply) and keep it with this file.
+* Files added by AF9 (the generator, `assets/novileaves/`, and the 19 blockstates listed below) are original AF9 work and
+  reference textures of Ad Astra, GTCEu, Thermal, Tinkers' Construct and Biomes O' Plenty without containing them.
+
+## What AF9 added on top of the original
+
+The original already covers vanilla, Dynamic Trees, BOP, Twilight Forest and ~50 other namespaces. Novileaves adds the 19 full-block
+leaf blocks in the AF9 mod list that it missed:
+
+| Leaf block | How |
+| --- | --- |
+| `dtenvironmental:` cheerful_plum, moody_plum, plum, pine, willow, wisteria (+blue/pink/purple/white) | reuses the bushy models of the matching `environmental:` leaves |
+| `dttconstruct:` earth/ender/sky slime leaves | reuses `tconstruct:block/slimy_leaves_bushy` |
+| `dtbop:palm_leaves` | reuses `biomesoplenty:block/palm_leaves_bushy` (replaces the frond multipart) |
+| `ad_astra:glacian_leaves`, `gtceu:rubber_leaves`, `thermal:rubberwood_leaves`, `tconstruct:blood_slime_leaves`, `biomesoplenty:null_leaves` | own bushy model (`novileaves:block/bushy_leaves_notint`) on the mod's own 16x16 texture, no biome tint |
+
+Not covered on purpose: leaf piles, leaf carpets and hanging leaves (not full cubes).
+
+Regenerate with `python3 novileaves/generate.py`.
+
+## Not tested in game
+
+Needs a look in game (rubber leaves from GTCEu in particular: if they use a biome tint, switch the model to a tinted variant).
+LOD leaf fuzz is handled in Noviux, not here.
