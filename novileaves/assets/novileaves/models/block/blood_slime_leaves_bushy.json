@@ -1,0 +1,6 @@
+{
+ "parent": "novileaves:block/bushy_leaves_notint",
+ "textures": {
+  "all": "tconstruct:block/slime/foliage/wart"
+ }
+}
