@@ -4,33 +4,33 @@
 	filename: "low_voltage"
 	group: "1DA67E79B40AB130"
 	icon: "gtceu:lv_machine_hull"
-	id: "F42DCCA221885336"
+	id: "759EF61B964AA12A"
 	order_index: 3
 	progression_mode: "flexible"
 	quest_links: [
 		{
-			id: "6C3FDBD732BB89C6"
+			id: "9310922375A0D61D"
 			linked_quest: "5CCF45CC22CC6AE3"
-			x: -4.5d
-			y: -3.0d
+			x: -4.00d
+			y: -3.50d
 		}
 		{
-			id: "7F5CEB8078A52302"
+			id: "CA99F39FEDC6CB8F"
 			linked_quest: "4F26B4A0A4C98AFE"
-			x: -3.0d
-			y: -3.0d
+			x: -2.00d
+			y: -3.50d
 		}
 		{
-			id: "C595C78747B7D456"
+			id: "84CA4AA7869262FD"
 			linked_quest: "7F843AD2227F4F37"
-			x: -1.5d
-			y: -3.0d
+			x: 0.00d
+			y: -3.50d
 		}
 		{
-			id: "1CC82AA4DCA09B9E"
+			id: "9B38CFD7AA9EA165"
 			linked_quest: "55DB5626611A5810"
-			x: 0.0d
-			y: -3.0d
+			x: 2.00d
+			y: -3.50d
 		}
 	]
 	quests: [
@@ -43,774 +43,1735 @@
 				"{af9.quest.lv.hub.3}"
 			]
 			icon: "gtceu:lv_machine_hull"
-			id: "8CF983CD27CAA78A"
+			id: "8C6294EDC7CFF16A"
 			rewards: [{
-				id: "594770A8F799DAE7"
+				id: "09BBBBAAC6F04144"
 				type: "xp"
 				xp: 200
 			}]
 			shape: "gear"
-			size: 2.0d
+			size: 2.5d
 			subtitle: "{af9.quest.lv.hub.subtitle}"
 			tasks: [
 				{
-					id: "FE69263FDE701E41"
+					id: "9A235251609C3FBD"
 					type: "checkmark"
 				}
 			]
 			title: "{af9.quest.lv.hub.title}"
-			x: 0.0d
-			y: 0.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.macerator.1}"
-			]
-			dependencies: ["8CF983CD27CAA78A"]
-			icon: "gtceu:lv_macerator"
-			id: "689A83414F480237"
-			rewards: [{
-				id: "E52DAC98F05C7055"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.macerator.subtitle}"
-			tasks: [
-				{
-					id: "F45B8919BCA411E4"
-					item: "gtceu:lv_macerator"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.macerator.title}"
-			x: -3.0d
-			y: 0.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.alloy.1}"
-			]
-			dependencies: ["689A83414F480237"]
-			icon: "gtceu:lv_alloy_smelter"
-			id: "46B44802A32A1B9B"
-			rewards: [{
-				id: "4CB03E3CB1F4BCB4"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.alloy.subtitle}"
-			tasks: [
-				{
-					id: "F6D2398B9ABEDACD"
-					item: "gtceu:lv_alloy_smelter"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.alloy.title}"
-			x: -4.5d
-			y: 1.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.arc.1}"
-			]
-			dependencies: ["46B44802A32A1B9B"]
-			icon: "gtceu:lv_arc_furnace"
-			id: "2B0C2F08A0FF3F57"
-			rewards: [{
-				id: "9A908A9B06F4BF17"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.arc.subtitle}"
-			tasks: [
-				{
-					id: "6C59F759DB219EB7"
-					item: "gtceu:lv_arc_furnace"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.arc.title}"
-			x: -6.0d
-			y: 3.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.wire.1}"
-			]
-			dependencies: ["46B44802A32A1B9B"]
-			icon: "gtceu:lv_wiremill"
-			id: "58437C030D36F3A4"
-			rewards: [{
-				id: "7ECEFA471799E351"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.wire.subtitle}"
-			tasks: [
-				{
-					id: "95A01B7901EFFD0A"
-					item: "gtceu:lv_wiremill"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.wire.title}"
-			x: -3.0d
-			y: 3.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.bender.1}"
-			]
-			dependencies: ["58437C030D36F3A4"]
-			icon: "gtceu:lv_bender"
-			id: "08BAD7D361808634"
-			rewards: [{
-				id: "D516AA74E549B04C"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.bender.subtitle}"
-			tasks: [
-				{
-					id: "CD2E0A43210F7A88"
-					item: "gtceu:lv_bender"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.bender.title}"
-			x: -3.0d
-			y: 4.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.lathe.1}"
-			]
-			dependencies: ["08BAD7D361808634"]
-			icon: "gtceu:lv_lathe"
-			id: "CD8CF1920D677026"
-			rewards: [{
-				id: "2DD707C11671E7E9"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.lathe.subtitle}"
-			tasks: [
-				{
-					id: "99925F8B23222CE6"
-					item: "gtceu:lv_lathe"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.lathe.title}"
-			x: -4.5d
-			y: 4.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.compressor.1}"
-			]
-			dependencies: ["CD8CF1920D677026"]
-			icon: "gtceu:lv_compressor"
-			id: "A7279A757F5A3D29"
-			rewards: [{
-				id: "68DE5900D2616C6E"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.compressor.subtitle}"
-			tasks: [
-				{
-					id: "E944AA13158A8566"
-					item: "gtceu:lv_compressor"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.compressor.title}"
-			x: -6.0d
-			y: 4.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.extractor.1}"
-			]
-			dependencies: ["8CF983CD27CAA78A"]
-			icon: "gtceu:lv_extractor"
-			id: "777EA7C393EA6FAB"
-			rewards: [{
-				id: "7DDF00350D4E8C61"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.extractor.subtitle}"
-			tasks: [
-				{
-					id: "22EFF3E486D8BF58"
-					item: "gtceu:lv_extractor"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.extractor.title}"
-			x: -3.0d
-			y: -1.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.mixer.1}"
-			]
-			dependencies: ["777EA7C393EA6FAB"]
-			icon: "gtceu:lv_mixer"
-			id: "EFB04BE3235836D8"
-			rewards: [{
-				id: "FBC8D45C2529A482"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.mixer.subtitle}"
-			tasks: [
-				{
-					id: "169BEEA90A8AD47A"
-					item: "gtceu:lv_mixer"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.mixer.title}"
-			x: -4.5d
-			y: -1.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.polarizer.1}"
-			]
-			dependencies: ["EFB04BE3235836D8"]
-			icon: "gtceu:lv_polarizer"
-			id: "A8A548EB13E7A3A0"
-			rewards: [{
-				id: "B986171E68057675"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.polarizer.subtitle}"
-			tasks: [
-				{
-					id: "A1BEF8D88FA7D15D"
-					item: "gtceu:lv_polarizer"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.polarizer.title}"
-			x: -6.0d
-			y: -1.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.electrolyzer.1}"
-			]
-			dependencies: ["777EA7C393EA6FAB"]
-			icon: "gtceu:lv_electrolyzer"
-			id: "FD0C388F7FA2C3EF"
-			rewards: [{
-				id: "5294D555B5B8D4C3"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.electrolyzer.subtitle}"
-			tasks: [
-				{
-					id: "8D4811ABBB9DCE37"
-					item: "gtceu:lv_electrolyzer"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.electrolyzer.title}"
-			x: -3.0d
-			y: -3.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.centrifuge.1}"
-			]
-			dependencies: ["FD0C388F7FA2C3EF"]
-			icon: "gtceu:lv_centrifuge"
-			id: "A3AD8FC58D039D0D"
-			rewards: [{
-				id: "091F530A5D3E5638"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.centrifuge.subtitle}"
-			tasks: [
-				{
-					id: "5E3AB87878D8AE30"
-					item: "gtceu:lv_centrifuge"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.centrifuge.title}"
-			x: -4.5d
-			y: -3.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.chem.1}"
-			]
-			dependencies: ["A3AD8FC58D039D0D"]
-			icon: "gtceu:lv_chemical_reactor"
-			id: "B309068CE273CD43"
-			rewards: [{
-				id: "8D38745301D996EF"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.chem.subtitle}"
-			tasks: [
-				{
-					id: "455536C6BDBB2747"
-					item: "gtceu:lv_chemical_reactor"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.chem.title}"
-			x: -6.0d
-			y: -3.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.circuit_asm.1}"
-			]
-			dependencies: ["8CF983CD27CAA78A"]
-			icon: "gtceu:lv_circuit_assembler"
-			id: "0756BF11CCEB66AB"
-			rewards: [{
-				id: "A361309737B6B1EB"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.circuit_asm.subtitle}"
-			tasks: [
-				{
-					id: "38081DE5F3877338"
-					item: "gtceu:lv_circuit_assembler"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.circuit_asm.title}"
-			x: 0.0d
-			y: 3.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.prog.1}"
-			]
-			dependencies: ["0756BF11CCEB66AB"]
-			icon: "gtceu:programmed_circuit"
-			id: "1CB34A3A05614730"
-			rewards: [{
-				id: "0E698B9C66B2FC0B"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.prog.subtitle}"
-			tasks: [
-				{
-					id: "A07226A54E5849EB"
-					item: "gtceu:programmed_circuit"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.prog.title}"
-			x: 0.0d
-			y: 4.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.ebf.1}"
-			]
-			dependencies: ["8CF983CD27CAA78A"]
-			icon: "gtceu:electric_blast_furnace"
-			id: "610091B4171B28E2"
-			rewards: [{
-				id: "9FC43D2CBEA66459"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.ebf.subtitle}"
-			tasks: [
-				{
-					id: "C646D57FF998D35B"
-					item: "gtceu:electric_blast_furnace"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.ebf.title}"
-			x: 3.0d
-			y: 0.0d
-		}
-		{
-			description: [
-				"{af9.quest.lv.cupro.1}"
-			]
-			dependencies: ["610091B4171B28E2"]
-			icon: "gtceu:cupronickel_coil_block"
-			id: "21CE10BA07B0A27D"
-			rewards: [{
-				id: "4AADEF6BF2E53ACF"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.cupro.subtitle}"
-			tasks: [
-				{
-					id: "9573115CADBD0D85"
-					item: "gtceu:cupronickel_coil_block"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.cupro.title}"
-			x: 4.5d
-			y: 1.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.maint.1}"
-			]
-			dependencies: ["610091B4171B28E2"]
-			icon: "gtceu:maintenance_hatch"
-			id: "03B5A258F023C86D"
-			rewards: [{
-				id: "A924C2DF22CAFFC8"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.maint.subtitle}"
-			tasks: [
-				{
-					id: "74E1654E3F938C98"
-					item: "gtceu:maintenance_hatch"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.maint.title}"
-			x: 4.5d
-			y: -1.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.bus.1}"
-			]
-			dependencies: ["03B5A258F023C86D"]
-			icon: "gtceu:lv_input_bus"
-			id: "620F74537C12E3EF"
-			rewards: [{
-				id: "2ACDC6A21A1DAD7D"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.bus.subtitle}"
-			tasks: [
-				{
-					id: "1952271E765707FA"
-					item: "gtceu:lv_input_bus"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.bus.title}"
-			x: 6.0d
-			y: -1.5d
-		}
-		{
-			description: [
-				"{af9.quest.lv.hatch_out.1}"
-			]
-			dependencies: ["620F74537C12E3EF"]
-			icon: "gtceu:lv_output_hatch"
-			id: "14AEEB9837411C63"
-			rewards: [{
-				id: "2AA438D015DAC11C"
-				type: "xp"
-				xp: 50
-			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.hatch_out.subtitle}"
-			tasks: [
-				{
-					id: "0E76C7AD2F435928"
-					item: "gtceu:lv_output_hatch"
-					type: "item"
-				}
-			]
-			title: "{af9.quest.lv.hatch_out.title}"
-			x: 7.5d
-			y: -1.5d
+			x: 0.00d
+			y: 0.00d
 		}
 		{
 			description: [
 				"{af9.quest.lv.steam.1}"
 			]
-			dependencies: ["610091B4171B28E2"]
+			dependencies: ["8C6294EDC7CFF16A"]
 			icon: "gtceu:lv_steam_turbine"
-			id: "E4F66555FC764923"
+			id: "AF271B011368D4DD"
 			rewards: [{
-				id: "1440B6355270A42E"
+				id: "F8DF32A647DA4351"
 				type: "xp"
 				xp: 50
 			}]
-			size: 1.0d
+			shape: "hexagon"
+			size: 1.5d
 			subtitle: "{af9.quest.lv.steam.subtitle}"
 			tasks: [
 				{
-					id: "268F240A6B9AD51A"
+					id: "BAB5FA6521B52082"
 					item: "gtceu:lv_steam_turbine"
 					type: "item"
 				}
 			]
 			title: "{af9.quest.lv.steam.title}"
-			x: 6.0d
-			y: 0.0d
+			x: 3.82d
+			y: 1.18d
 		}
 		{
 			description: [
 				"{af9.quest.lv.boiler.1}"
 			]
-			dependencies: ["E4F66555FC764923"]
+			dependencies: ["AF271B011368D4DD"]
 			icon: "gtceu:steel_large_boiler"
-			id: "F714DD65A4D8E01D"
+			id: "12E1638168482A3E"
 			rewards: [{
-				id: "855DAAE1E93C9139"
+				id: "D7B7D35C1B573DEF"
 				type: "xp"
 				xp: 50
 			}]
+			shape: "square"
 			size: 1.0d
 			subtitle: "{af9.quest.lv.boiler.subtitle}"
 			tasks: [
 				{
-					id: "AFEF4A76CACF4F72"
+					id: "7105E9E785D7227D"
 					item: "gtceu:steel_large_boiler"
 					type: "item"
 				}
 			]
 			title: "{af9.quest.lv.boiler.title}"
-			x: 7.5d
-			y: 0.0d
+			x: 3.26d
+			y: 3.00d
 		}
 		{
 			description: [
 				"{af9.quest.lv.comb.1}"
 			]
-			dependencies: ["E4F66555FC764923"]
+			dependencies: ["AF271B011368D4DD"]
 			icon: "gtceu:lv_combustion"
-			id: "41B2755829770EE6"
+			id: "A37059769EB150BA"
 			rewards: [{
-				id: "604C3B2B0801A611"
+				id: "DE1C777C9AA7213C"
 				type: "xp"
 				xp: 50
 			}]
-			size: 1.0d
+			shape: "hexagon"
+			size: 1.5d
 			subtitle: "{af9.quest.lv.comb.subtitle}"
 			tasks: [
 				{
-					id: "A0BFD2A95883EADD"
+					id: "28F06326A6104780"
 					item: "gtceu:lv_combustion"
 					type: "item"
 				}
 			]
 			title: "{af9.quest.lv.comb.title}"
-			x: 6.0d
-			y: 1.5d
+			x: 6.02d
+			y: 1.86d
 		}
 		{
 			description: [
 				"{af9.quest.lv.gas.1}"
 			]
-			dependencies: ["41B2755829770EE6"]
+			dependencies: ["A37059769EB150BA"]
 			icon: "gtceu:lv_gas_turbine"
-			id: "5FC2575EF8B56EDF"
+			id: "BCB4E165FB54189B"
 			rewards: [{
-				id: "D942B9EE07AA4637"
+				id: "8D9A2654456B361F"
 				type: "xp"
 				xp: 50
 			}]
+			shape: "square"
 			size: 1.0d
 			subtitle: "{af9.quest.lv.gas.subtitle}"
 			tasks: [
 				{
-					id: "29D2DED71E12E657"
+					id: "53062696A27CD06B"
 					item: "gtceu:lv_gas_turbine"
 					type: "item"
 				}
 			]
 			title: "{af9.quest.lv.gas.title}"
-			x: 7.5d
-			y: 1.5d
+			x: 5.46d
+			y: 3.68d
 		}
 		{
 			description: [
-				"{af9.quest.lv.hatch_in.1}"
+				"{af9.quest.lv.hatch.1}"
 			]
-			dependencies: ["620F74537C12E3EF"]
+			dependencies: ["A37059769EB150BA"]
 			icon: "gtceu:lv_energy_input_hatch"
-			id: "F8196CE23E99FFAD"
+			id: "6A48D98C726AF433"
 			rewards: [{
-				id: "BA6549B7D86EED73"
+				id: "213B8BAF474E47AE"
 				type: "xp"
 				xp: 50
 			}]
-			size: 1.0d
-			subtitle: "{af9.quest.lv.hatch_in.subtitle}"
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.hatch.subtitle}"
 			tasks: [
 				{
-					id: "C584B4E41018DA16"
+					id: "0D0DB3153A083FD7"
 					item: "gtceu:lv_energy_input_hatch"
 					type: "item"
 				}
 			]
-			title: "{af9.quest.lv.hatch_in.title}"
-			x: 6.0d
-			y: 3.0d
+			title: "{af9.quest.lv.hatch.title}"
+			x: 8.22d
+			y: 2.54d
+		}
+		{
+			description: [
+				"{af9.quest.lv.unit.1}"
+			]
+			dependencies: ["6A48D98C726AF433"]
+			icon: "gtceu:lv_power_unit"
+			id: "D909BC8B080E68A7"
+			rewards: [{
+				id: "C291D0BE82DDE280"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.unit.subtitle}"
+			tasks: [
+				{
+					id: "C19E821DB39D6EBC"
+					item: "gtceu:lv_power_unit"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.unit.title}"
+			x: 7.65d
+			y: 4.36d
+		}
+		{
+			description: [
+				"{af9.quest.lv.cable.1}"
+			]
+			dependencies: ["6A48D98C726AF433"]
+			icon: "gtceu:lv_machine_hull"
+			id: "56FACD2B745F9D38"
+			optional: true
+			rewards: [{
+				id: "0154AF61C7360235"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.cable.subtitle}"
+			tasks: [
+				{
+					id: "03B7B65768A174DF"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.cable.title}"
+			x: 8.61d
+			y: 5.17d
+		}
+		{
+			description: [
+				"{af9.quest.lv.power.1}"
+			]
+			dependencies: ["6A48D98C726AF433"]
+			icon: "minecraft:nether_star"
+			id: "51B2875CF36A9570"
+			rewards: [{
+				id: "DAD1A74C24178493"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.lv.power.subtitle}"
+			tasks: [
+				{
+					id: "E3278EB21FB7395C"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.power.title}"
+			x: 10.41d
+			y: 3.22d
+		}
+		{
+			description: [
+				"{af9.quest.lv.macer.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:lv_macerator"
+			id: "7AA06A1AAF1D75B0"
+			rewards: [{
+				id: "A7DC0E08948C31A5"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.macer.subtitle}"
+			tasks: [
+				{
+					id: "DE907E87A72D5E38"
+					item: "gtceu:lv_macerator"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.macer.title}"
+			x: 1.46d
+			y: 3.72d
+		}
+		{
+			description: [
+				"{af9.quest.lv.washer.1}"
+			]
+			dependencies: ["7AA06A1AAF1D75B0"]
+			icon: "gtceu:lv_ore_washer"
+			id: "0DAAA7C2D76C17E2"
+			rewards: [{
+				id: "D7A1C476994F2772"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.washer.subtitle}"
+			tasks: [
+				{
+					id: "3E382C99C788B744"
+					item: "gtceu:lv_ore_washer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.washer.title}"
+			x: -0.31d
+			y: 4.42d
+		}
+		{
+			description: [
+				"{af9.quest.lv.sifter.1}"
+			]
+			dependencies: ["7AA06A1AAF1D75B0"]
+			icon: "gtceu:lv_sifter"
+			id: "3064C582AF38980B"
+			rewards: [{
+				id: "C28139DDB1DB29A7"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.sifter.subtitle}"
+			tasks: [
+				{
+					id: "8F27A9BF902FF055"
+					item: "gtceu:lv_sifter"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.sifter.title}"
+			x: 3.23d
+			y: 3.03d
+		}
+		{
+			description: [
+				"{af9.quest.lv.alloy.1}"
+			]
+			dependencies: ["7AA06A1AAF1D75B0"]
+			icon: "gtceu:lv_alloy_smelter"
+			id: "F2DF3C2D6922A0D3"
+			rewards: [{
+				id: "FFBBC282E13D27AD"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.alloy.subtitle}"
+			tasks: [
+				{
+					id: "E6718AB5EE436FE0"
+					item: "gtceu:lv_alloy_smelter"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.alloy.title}"
+			x: 2.30d
+			y: 5.87d
+		}
+		{
+			description: [
+				"{af9.quest.lv.arc.1}"
+			]
+			dependencies: ["F2DF3C2D6922A0D3"]
+			icon: "gtceu:lv_arc_furnace"
+			id: "4959460CA838E3C3"
+			rewards: [{
+				id: "EBA7D17FB4FD3FC1"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.arc.subtitle}"
+			tasks: [
+				{
+					id: "ACD8C587A0158129"
+					item: "gtceu:lv_arc_furnace"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.arc.title}"
+			x: 0.53d
+			y: 6.56d
+		}
+		{
+			description: [
+				"{af9.quest.lv.wire.1}"
+			]
+			dependencies: ["F2DF3C2D6922A0D3"]
+			icon: "gtceu:lv_wiremill"
+			id: "DC10BA69B2F3056F"
+			rewards: [{
+				id: "C614C91B999E9C13"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.wire.subtitle}"
+			tasks: [
+				{
+					id: "699AA3178F0A5631"
+					item: "gtceu:lv_wiremill"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.wire.title}"
+			x: 3.14d
+			y: 8.01d
+		}
+		{
+			description: [
+				"{af9.quest.lv.bend.1}"
+			]
+			dependencies: ["DC10BA69B2F3056F"]
+			icon: "gtceu:lv_bender"
+			id: "27BF90E913119FF9"
+			rewards: [{
+				id: "F86F6A1D173EBD19"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.bend.subtitle}"
+			tasks: [
+				{
+					id: "C21767E72DF11A10"
+					item: "gtceu:lv_bender"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.bend.title}"
+			x: 1.37d
+			y: 8.70d
+		}
+		{
+			description: [
+				"{af9.quest.lv.lathe.1}"
+			]
+			dependencies: ["DC10BA69B2F3056F"]
+			icon: "gtceu:lv_lathe"
+			id: "B3688AE57D6C14BE"
+			rewards: [{
+				id: "775D1BC47A2C2140"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.lathe.subtitle}"
+			tasks: [
+				{
+					id: "C1AABE9FB6E2DAEC"
+					item: "gtceu:lv_lathe"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.lathe.title}"
+			x: 4.90d
+			y: 7.32d
+		}
+		{
+			description: [
+				"{af9.quest.lv.comp.1}"
+			]
+			dependencies: ["DC10BA69B2F3056F"]
+			icon: "gtceu:lv_compressor"
+			id: "D5BACC65A3B328DF"
+			rewards: [{
+				id: "654C9AF73C345546"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.comp.subtitle}"
+			tasks: [
+				{
+					id: "477B3B1998B5728B"
+					item: "gtceu:lv_compressor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.comp.title}"
+			x: 3.97d
+			y: 10.15d
+		}
+		{
+			description: [
+				"{af9.quest.lv.hammer.1}"
+			]
+			dependencies: ["D5BACC65A3B328DF"]
+			icon: "gtceu:lv_forge_hammer"
+			id: "95C99A674491D852"
+			rewards: [{
+				id: "9B193BB4D5542F22"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.hammer.subtitle}"
+			tasks: [
+				{
+					id: "9B6BECF02F2E9B7E"
+					item: "gtceu:lv_forge_hammer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.hammer.title}"
+			x: 2.20d
+			y: 10.84d
+		}
+		{
+			description: [
+				"{af9.quest.lv.ext.1}"
+			]
+			dependencies: ["D5BACC65A3B328DF"]
+			icon: "gtceu:lv_extractor"
+			id: "45037C93D28262DF"
+			rewards: [{
+				id: "094E2AAFD6F9EBB0"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.ext.subtitle}"
+			tasks: [
+				{
+					id: "FCD8450BB74AC615"
+					item: "gtceu:lv_extractor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.ext.title}"
+			x: 4.81d
+			y: 12.29d
+		}
+		{
+			description: [
+				"{af9.quest.lv.sol.1}"
+			]
+			dependencies: ["45037C93D28262DF"]
+			icon: "gtceu:lv_fluid_solidifier"
+			id: "77E2DED11C8647DD"
+			rewards: [{
+				id: "1BDF23CEE171C770"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.sol.subtitle}"
+			tasks: [
+				{
+					id: "B32DB58C6C84CFA9"
+					item: "gtceu:lv_fluid_solidifier"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.sol.title}"
+			x: 3.04d
+			y: 12.98d
+		}
+		{
+			description: [
+				"{af9.quest.lv.claveau.1}"
+			]
+			dependencies: ["45037C93D28262DF"]
+			icon: "gtceu:lv_autoclave"
+			id: "8C62F58E0FBC1C1A"
+			rewards: [{
+				id: "5E69C6AC6E3027CF"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.claveau.subtitle}"
+			tasks: [
+				{
+					id: "4B33BCD56D5EA8DC"
+					item: "gtceu:lv_autoclave"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.claveau.title}"
+			x: 5.65d
+			y: 14.43d
+		}
+		{
+			description: [
+				"{af9.quest.lv.park.1}"
+			]
+			dependencies: ["8C62F58E0FBC1C1A"]
+			icon: "minecraft:nether_star"
+			id: "710ACC4619E6265B"
+			rewards: [{
+				id: "1B96D14B5C8C3A0D"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.lv.park.subtitle}"
+			tasks: [
+				{
+					id: "E5E0A16B998C31B7"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.park.title}"
+			x: 6.49d
+			y: 16.57d
+		}
+		{
+			description: [
+				"{af9.quest.lv.bronze.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:bronze_ingot"
+			id: "3A05C81C516F9CBD"
+			rewards: [{
+				id: "3F39B8CF5D4ABD3A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.bronze.subtitle}"
+			tasks: [
+				{
+					id: "705ACCD39AD86965"
+					item: "gtceu:bronze_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.bronze.title}"
+			x: -2.00d
+			y: 3.46d
+		}
+		{
+			description: [
+				"{af9.quest.lv.brass.1}"
+			]
+			dependencies: ["3A05C81C516F9CBD"]
+			icon: "gtceu:brass_ingot"
+			id: "70E6DFF4E8B07C54"
+			rewards: [{
+				id: "E9C8C8485B0B7CCB"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.brass.subtitle}"
+			tasks: [
+				{
+					id: "BA4B873B48524B7D"
+					item: "gtceu:brass_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.brass.title}"
+			x: -3.65d
+			y: 2.51d
+		}
+		{
+			description: [
+				"{af9.quest.lv.steel.1}"
+			]
+			dependencies: ["3A05C81C516F9CBD"]
+			icon: "gtceu:steel_ingot"
+			id: "4CE64A80BB67548B"
+			rewards: [{
+				id: "BE4C7C58E672D14B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.steel.subtitle}"
+			tasks: [
+				{
+					id: "86B13C3E6FF50BB0"
+					item: "gtceu:steel_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.steel.title}"
+			x: -3.15d
+			y: 5.45d
+		}
+		{
+			description: [
+				"{af9.quest.lv.coke.1}"
+			]
+			dependencies: ["4CE64A80BB67548B"]
+			icon: "gtceu:coke_gem"
+			id: "66F23AE2C8FC5D7C"
+			rewards: [{
+				id: "9F67D1202A2AADB9"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.coke.subtitle}"
+			tasks: [
+				{
+					id: "6C2A0C70FC79A5BA"
+					item: "gtceu:coke_gem"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.coke.title}"
+			x: -4.80d
+			y: 4.50d
+		}
+		{
+			description: [
+				"{af9.quest.lv.alloytip.1}"
+			]
+			dependencies: ["4CE64A80BB67548B"]
+			icon: "gtceu:lv_machine_hull"
+			id: "917A2930619F2169"
+			optional: true
+			rewards: [{
+				id: "76D12553462C455A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.alloytip.subtitle}"
+			tasks: [
+				{
+					id: "1392E23B58A75EAE"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.alloytip.title}"
+			x: -5.81d
+			y: 5.25d
+		}
+		{
+			description: [
+				"{af9.quest.lv.metal.1}"
+			]
+			dependencies: ["4CE64A80BB67548B"]
+			icon: "minecraft:nether_star"
+			id: "2C1132D8C545CD5B"
+			rewards: [{
+				id: "8D0E8EC8E7DAD07F"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.lv.metal.subtitle}"
+			tasks: [
+				{
+					id: "854F7C5D60CFD70F"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.metal.title}"
+			x: -4.31d
+			y: 7.44d
+		}
+		{
+			description: [
+				"{af9.quest.lv.tube.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:vacuum_tube"
+			id: "7CA4AA9963BBEC87"
+			rewards: [{
+				id: "EC6CBF2D47943109"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.tube.subtitle}"
+			tasks: [
+				{
+					id: "A3DE6E68D949A467"
+					item: "gtceu:vacuum_tube"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.tube.title}"
+			x: -3.96d
+			y: 0.59d
+		}
+		{
+			description: [
+				"{af9.quest.lv.resistor.1}"
+			]
+			dependencies: ["7CA4AA9963BBEC87"]
+			icon: "gtceu:resistor"
+			id: "BDFC243EA9171B7B"
+			rewards: [{
+				id: "D78DDE69AC264408"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.resistor.subtitle}"
+			tasks: [
+				{
+					id: "64F2F0929385364E"
+					item: "gtceu:resistor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.resistor.title}"
+			x: -4.24d
+			y: -1.29d
+		}
+		{
+			description: [
+				"{af9.quest.lv.board.1}"
+			]
+			dependencies: ["7CA4AA9963BBEC87"]
+			icon: "gtceu:resin_printed_circuit_board"
+			id: "B43DB42A6AA9E71C"
+			rewards: [{
+				id: "85F7DD3503FA1730"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.board.subtitle}"
+			tasks: [
+				{
+					id: "22DE71357161F7C7"
+					item: "gtceu:resin_printed_circuit_board"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.board.title}"
+			x: -3.67d
+			y: 2.47d
+		}
+		{
+			description: [
+				"{af9.quest.lv.asm.1}"
+			]
+			dependencies: ["7CA4AA9963BBEC87"]
+			icon: "gtceu:lv_circuit_assembler"
+			id: "154DA522666D3A48"
+			rewards: [{
+				id: "C68A6EFFA52E36A2"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.asm.subtitle}"
+			tasks: [
+				{
+					id: "917E447C886BED3C"
+					item: "gtceu:lv_circuit_assembler"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.asm.title}"
+			x: -6.23d
+			y: 0.93d
+		}
+		{
+			description: [
+				"{af9.quest.lv.prog.1}"
+			]
+			dependencies: ["154DA522666D3A48"]
+			icon: "gtceu:programmed_circuit"
+			id: "C453A1FD74877F19"
+			rewards: [{
+				id: "BB64977CC6139D03"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.prog.subtitle}"
+			tasks: [
+				{
+					id: "E8A22DA73B4B822A"
+					item: "gtceu:programmed_circuit"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.prog.title}"
+			x: -6.51d
+			y: -0.95d
+		}
+		{
+			description: [
+				"{af9.quest.lv.basic.1}"
+			]
+			dependencies: ["154DA522666D3A48"]
+			icon: "gtceu:basic_electronic_circuit"
+			id: "73F858EECEF12EEA"
+			rewards: [{
+				id: "E84F00616105E6A0"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.basic.subtitle}"
+			tasks: [
+				{
+					id: "7188AC72406AD4E1"
+					item: "gtceu:basic_electronic_circuit"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.basic.title}"
+			x: -8.50d
+			y: 1.27d
+		}
+		{
+			description: [
+				"{af9.quest.lv.coil.1}"
+			]
+			dependencies: ["73F858EECEF12EEA"]
+			icon: "gtceu:lv_voltage_coil"
+			id: "A8FA70B2D8C3A096"
+			rewards: [{
+				id: "16EDAE01D989EB7A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.coil.subtitle}"
+			tasks: [
+				{
+					id: "77F8653DC1B51E99"
+					item: "gtceu:lv_voltage_coil"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.coil.title}"
+			x: -8.79d
+			y: -0.60d
+		}
+		{
+			description: [
+				"{af9.quest.lv.motor.1}"
+			]
+			dependencies: ["73F858EECEF12EEA"]
+			icon: "gtceu:lv_electric_motor"
+			id: "33BC92BE063A5AE4"
+			rewards: [{
+				id: "D72F3A265C03637B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.motor.subtitle}"
+			tasks: [
+				{
+					id: "D99B75B60E727AAA"
+					item: "gtceu:lv_electric_motor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.motor.title}"
+			x: -10.78d
+			y: 1.62d
+		}
+		{
+			description: [
+				"{af9.quest.lv.piston.1}"
+			]
+			dependencies: ["33BC92BE063A5AE4"]
+			icon: "gtceu:lv_electric_piston"
+			id: "02E3A83864593B0A"
+			rewards: [{
+				id: "167D8F8789814064"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.piston.subtitle}"
+			tasks: [
+				{
+					id: "94B1ED3956F23B5D"
+					item: "gtceu:lv_electric_piston"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.piston.title}"
+			x: -11.06d
+			y: -0.26d
+		}
+		{
+			description: [
+				"{af9.quest.lv.pump.1}"
+			]
+			dependencies: ["33BC92BE063A5AE4"]
+			icon: "gtceu:lv_electric_pump"
+			id: "E8240EE1FB1A47C6"
+			rewards: [{
+				id: "0AFC1A5876B7FC2D"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.pump.subtitle}"
+			tasks: [
+				{
+					id: "43BCD7A46B931293"
+					item: "gtceu:lv_electric_pump"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.pump.title}"
+			x: -10.50d
+			y: 3.49d
+		}
+		{
+			description: [
+				"{af9.quest.lv.parts.1}"
+			]
+			dependencies: ["33BC92BE063A5AE4"]
+			icon: "minecraft:nether_star"
+			id: "0FD7E0726630FCA5"
+			rewards: [{
+				id: "31BD594878851B37"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.lv.parts.subtitle}"
+			tasks: [
+				{
+					id: "3F575B2330DC7E70"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.parts.title}"
+			x: -13.05d
+			y: 1.96d
+		}
+		{
+			description: [
+				"{af9.quest.lv.chem.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:lv_chemical_reactor"
+			id: "7076030302836386"
+			rewards: [{
+				id: "250C6F0BD2F1B67D"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.chem.subtitle}"
+			tasks: [
+				{
+					id: "3A1935BA63D6B3D1"
+					item: "gtceu:lv_chemical_reactor"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.chem.title}"
+			x: -2.93d
+			y: -2.72d
+		}
+		{
+			description: [
+				"{af9.quest.lv.elec.1}"
+			]
+			dependencies: ["7076030302836386"]
+			icon: "gtceu:lv_electrolyzer"
+			id: "45431C8488EA9B17"
+			rewards: [{
+				id: "03458C06BE124977"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.elec.subtitle}"
+			tasks: [
+				{
+					id: "0C09E03D807AEA58"
+					item: "gtceu:lv_electrolyzer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.elec.title}"
+			x: -1.64d
+			y: -4.11d
+		}
+		{
+			description: [
+				"{af9.quest.lv.centri.1}"
+			]
+			dependencies: ["7076030302836386"]
+			icon: "gtceu:lv_centrifuge"
+			id: "0EF2B24093441FFB"
+			rewards: [{
+				id: "BDFBF7EAF323B405"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.centri.subtitle}"
+			tasks: [
+				{
+					id: "91709C56C1251101"
+					item: "gtceu:lv_centrifuge"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.centri.title}"
+			x: -4.22d
+			y: -1.33d
+		}
+		{
+			description: [
+				"{af9.quest.lv.mixer.1}"
+			]
+			dependencies: ["7076030302836386"]
+			icon: "gtceu:lv_mixer"
+			id: "1BC6C7EB6E69D224"
+			rewards: [{
+				id: "C93447C681E3822E"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.mixer.subtitle}"
+			tasks: [
+				{
+					id: "FAFD24BC6FC4B463"
+					item: "gtceu:lv_mixer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.mixer.title}"
+			x: -4.61d
+			y: -4.29d
+		}
+		{
+			description: [
+				"{af9.quest.lv.dist.1}"
+			]
+			dependencies: ["1BC6C7EB6E69D224"]
+			icon: "gtceu:lv_distillery"
+			id: "BA801020503752ED"
+			rewards: [{
+				id: "4CC5C4E98FE96E60"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.dist.subtitle}"
+			tasks: [
+				{
+					id: "995429E1ECCBBDEB"
+					item: "gtceu:lv_distillery"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.dist.title}"
+			x: -3.32d
+			y: -5.68d
+		}
+		{
+			description: [
+				"{af9.quest.lv.rubber.1}"
+			]
+			dependencies: ["1BC6C7EB6E69D224"]
+			icon: "gtceu:raw_rubber_dust"
+			id: "3DCB4955B38D4C2E"
+			rewards: [{
+				id: "43D244FE9BB62847"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.rubber.subtitle}"
+			tasks: [
+				{
+					id: "DFD6F333741296FA"
+					item: "gtceu:raw_rubber_dust"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.rubber.title}"
+			x: -6.30d
+			y: -5.85d
+		}
+		{
+			description: [
+				"{af9.quest.lv.brew.1}"
+			]
+			dependencies: ["3DCB4955B38D4C2E"]
+			icon: "gtceu:lv_brewery"
+			id: "FB4813A3D1F4ED7F"
+			rewards: [{
+				id: "D51C745B2F03E4CE"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.brew.subtitle}"
+			tasks: [
+				{
+					id: "CFEF40392C87D031"
+					item: "gtceu:lv_brewery"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.brew.title}"
+			x: -5.01d
+			y: -7.25d
+		}
+		{
+			description: [
+				"{af9.quest.lv.gasc.1}"
+			]
+			dependencies: ["3DCB4955B38D4C2E"]
+			icon: "gtceu:lv_gas_collector"
+			id: "347C0211048592F9"
+			rewards: [{
+				id: "FFBFDFCFE1E85264"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.gasc.subtitle}"
+			tasks: [
+				{
+					id: "CFC33CF78387BD95"
+					item: "gtceu:lv_gas_collector"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.gasc.title}"
+			x: -7.98d
+			y: -7.42d
+		}
+		{
+			description: [
+				"{af9.quest.lv.canner.1}"
+			]
+			dependencies: ["347C0211048592F9"]
+			icon: "gtceu:lv_canner"
+			id: "10EB5CEF2ECEDF54"
+			rewards: [{
+				id: "3AFD4D6BC051F6BA"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.canner.subtitle}"
+			tasks: [
+				{
+					id: "5DD5C85437C11816"
+					item: "gtceu:lv_canner"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.canner.title}"
+			x: -6.69d
+			y: -8.81d
+		}
+		{
+			description: [
+				"{af9.quest.lv.tank.1}"
+			]
+			dependencies: ["347C0211048592F9"]
+			icon: "gtceu:lv_super_tank"
+			id: "773789B8D7A6F46B"
+			rewards: [{
+				id: "A012CEF6E903E077"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.lv.tank.subtitle}"
+			tasks: [
+				{
+					id: "54247BC6EAFC6A7E"
+					item: "gtceu:lv_super_tank"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.tank.title}"
+			x: -9.67d
+			y: -8.99d
+		}
+		{
+			description: [
+				"{af9.quest.lv.ebf.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:electric_blast_furnace"
+			id: "557F1EF0B9D248A1"
+			rewards: [{
+				id: "CE76BE329861BE3E"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.ebf.subtitle}"
+			tasks: [
+				{
+					id: "813175B7686C646E"
+					item: "gtceu:electric_blast_furnace"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.ebf.title}"
+			x: 0.30d
+			y: -3.99d
+		}
+		{
+			description: [
+				"{af9.quest.lv.cupro.1}"
+			]
+			dependencies: ["557F1EF0B9D248A1"]
+			icon: "gtceu:cupronickel_coil_block"
+			id: "B01476F003D6C80B"
+			rewards: [{
+				id: "04D5D711D3AAE9F9"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.cupro.subtitle}"
+			tasks: [
+				{
+					id: "1A323A0626F8FBD7"
+					item: "gtceu:cupronickel_coil_block"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.cupro.title}"
+			x: 2.20d
+			y: -3.85d
+		}
+		{
+			description: [
+				"{af9.quest.lv.maint.1}"
+			]
+			dependencies: ["557F1EF0B9D248A1"]
+			icon: "gtceu:maintenance_hatch"
+			id: "59092530D4AC9269"
+			rewards: [{
+				id: "3703755D1783C20B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "hexagon"
+			size: 1.5d
+			subtitle: "{af9.quest.lv.maint.subtitle}"
+			tasks: [
+				{
+					id: "E2641623E45DB123"
+					item: "gtceu:maintenance_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.maint.title}"
+			x: 0.48d
+			y: -6.28d
+		}
+		{
+			description: [
+				"{af9.quest.lv.bus.1}"
+			]
+			dependencies: ["59092530D4AC9269"]
+			icon: "gtceu:lv_input_bus"
+			id: "D9FC5543C27D5DFC"
+			rewards: [{
+				id: "56DDE25A3F334D2A"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.bus.subtitle}"
+			tasks: [
+				{
+					id: "65FA2B2044972AFD"
+					item: "gtceu:lv_input_bus"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.bus.title}"
+			x: 2.37d
+			y: -6.14d
+		}
+		{
+			description: [
+				"{af9.quest.lv.obus.1}"
+			]
+			dependencies: ["59092530D4AC9269"]
+			icon: "gtceu:lv_output_bus"
+			id: "503072B06E8AC71F"
+			rewards: [{
+				id: "999DF5C73400EA1B"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.obus.subtitle}"
+			tasks: [
+				{
+					id: "F13D255AF64777DC"
+					item: "gtceu:lv_output_bus"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.obus.title}"
+			x: -1.42d
+			y: -6.43d
+		}
+		{
+			description: [
+				"{af9.quest.lv.ohatch.1}"
+			]
+			dependencies: ["59092530D4AC9269"]
+			icon: "gtceu:lv_output_hatch"
+			id: "E714E7A28CFA745B"
+			rewards: [{
+				id: "F90C54501512DF18"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "square"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.ohatch.subtitle}"
+			tasks: [
+				{
+					id: "F4BE99DE6C65BCA3"
+					item: "gtceu:lv_output_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.ohatch.title}"
+			x: 3.89d
+			y: -6.02d
+		}
+		{
+			description: [
+				"{af9.quest.lv.muffle.1}"
+			]
+			dependencies: ["59092530D4AC9269"]
+			icon: "gtceu:lv_muffler_hatch"
+			id: "B28C24C2955415ED"
+			optional: true
+			rewards: [{
+				id: "C5379C143ABC7B0C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.muffle.subtitle}"
+			tasks: [
+				{
+					id: "C7606A590DE5FA48"
+					item: "gtceu:lv_muffler_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.lv.muffle.title}"
+			x: 2.96d
+			y: -7.25d
+		}
+		{
+			description: [
+				"{af9.quest.lv.heat.1}"
+			]
+			dependencies: ["59092530D4AC9269"]
+			icon: "minecraft:nether_star"
+			id: "5D904D697F70987D"
+			rewards: [{
+				id: "F5D266928D70A08D"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.lv.heat.subtitle}"
+			tasks: [
+				{
+					id: "1E1DDE1B53786A18"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.heat.title}"
+			x: 0.65d
+			y: -8.58d
 		}
 		{
 			description: [
 				"{af9.quest.lv.oc.1}"
 			]
-			dependencies: ["0756BF11CCEB66AB"]
+			dependencies: ["8C6294EDC7CFF16A"]
 			icon: "gtceu:lv_machine_hull"
-			id: "4917EE4815CA54D7"
+			id: "27C8FA70EBA9ACB4"
+			optional: true
 			rewards: [{
-				id: "EB7F692EA476A665"
+				id: "133DE803740FA6A4"
 				type: "xp"
 				xp: 50
 			}]
-			shape: "hexagon"
+			shape: "rsquare"
 			size: 1.0d
 			subtitle: "{af9.quest.lv.oc.subtitle}"
 			tasks: [
 				{
-					id: "E0DCA516AE8C40EB"
+					id: "A7646AE6D87C0818"
 					type: "checkmark"
 				}
 			]
 			title: "{af9.quest.lv.oc.title}"
-			x: -1.5d
-			y: 6.0d
+			x: 4.66d
+			y: -0.27d
 		}
 		{
 			description: [
 				"{af9.quest.lv.over.1}"
 			]
-			dependencies: ["4917EE4815CA54D7"]
+			dependencies: ["8C6294EDC7CFF16A"]
 			icon: "gtceu:lv_machine_hull"
-			id: "F7CC16AC060EF58A"
+			id: "1445F35D65646B5E"
+			optional: true
 			rewards: [{
-				id: "1FDDFA7925CBE47A"
+				id: "DB03A3CB0812E66E"
 				type: "xp"
 				xp: 50
 			}]
-			shape: "hexagon"
+			shape: "rsquare"
 			size: 1.0d
 			subtitle: "{af9.quest.lv.over.subtitle}"
 			tasks: [
 				{
-					id: "85BAFC3D3A8C50A0"
+					id: "0F619C29715FD7FF"
 					type: "checkmark"
 				}
 			]
 			title: "{af9.quest.lv.over.title}"
-			x: 0.0d
-			y: 6.0d
+			x: 1.96d
+			y: -4.23d
 		}
 		{
 			description: [
 				"{af9.quest.lv.covers.1}"
 			]
-			dependencies: ["F7CC16AC060EF58A"]
+			dependencies: ["8C6294EDC7CFF16A"]
 			icon: "gtceu:lv_conveyor_module"
-			id: "0054E279CE10994A"
+			id: "50BF6B98817F06F8"
+			optional: true
 			rewards: [{
-				id: "2C275D005569A36C"
+				id: "7DA8080284C69752"
 				type: "xp"
 				xp: 50
 			}]
-			shape: "hexagon"
+			shape: "rsquare"
 			size: 1.0d
 			subtitle: "{af9.quest.lv.covers.subtitle}"
 			tasks: [
 				{
-					id: "DA47D1F90A4001B0"
-					type: "checkmark"
+					id: "F173638777FF7A61"
+					item: "gtceu:lv_conveyor_module"
+					type: "item"
 				}
 			]
 			title: "{af9.quest.lv.covers.title}"
-			x: 1.5d
-			y: 6.0d
+			x: 6.56d
+			y: -1.56d
+		}
+		{
+			description: [
+				"{af9.quest.lv.jei.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:lv_machine_hull"
+			id: "4C0A3FCAFFE28022"
+			optional: true
+			rewards: [{
+				id: "AB77621577B3D0F8"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.jei.subtitle}"
+			tasks: [
+				{
+					id: "4EB3EC4CB0BE8874"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.jei.title}"
+			x: 3.86d
+			y: -5.53d
+		}
+		{
+			description: [
+				"{af9.quest.lv.tools.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:lv_machine_hull"
+			id: "EBB60678B2A6FB7D"
+			optional: true
+			rewards: [{
+				id: "D4F4E8B7B859211C"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.tools.subtitle}"
+			tasks: [
+				{
+					id: "47BC38A25173F15D"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.tools.title}"
+			x: 8.46d
+			y: -2.85d
+		}
+		{
+			description: [
+				"{af9.quest.lv.shift.1}"
+			]
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:lv_machine_hull"
+			id: "1EA2CC6E26FA0B6D"
+			optional: true
+			rewards: [{
+				id: "FD8D17D3D4008C71"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "rsquare"
+			size: 1.0d
+			subtitle: "{af9.quest.lv.shift.subtitle}"
+			tasks: [
+				{
+					id: "8C62B78FDBA33DC2"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.shift.title}"
+			x: 5.76d
+			y: -6.82d
 		}
 		{
 			description: [
 				"{af9.quest.lv.solder.1}"
 			]
-			dependencies: ["0756BF11CCEB66AB"]
-			icon: "gtceu:soldering_alloy_ingot"
-			id: "C8EB2F798424F431"
+			dependencies: ["8C6294EDC7CFF16A"]
+			icon: "gtceu:lv_machine_hull"
+			id: "ACFD7CE030901871"
+			optional: true
 			rewards: [{
-				id: "4E30DBFD9D39082E"
+				id: "7B61C5F4491633B9"
 				type: "xp"
 				xp: 50
 			}]
+			shape: "rsquare"
 			size: 1.0d
 			subtitle: "{af9.quest.lv.solder.subtitle}"
 			tasks: [
 				{
-					id: "3CB5B0E9DACAF2BF"
-					item: "gtceu:soldering_alloy_ingot"
-					type: "item"
+					id: "C37865A7DB94440E"
+					type: "checkmark"
 				}
 			]
 			title: "{af9.quest.lv.solder.title}"
-			x: 3.0d
-			y: 3.0d
+			x: 10.36d
+			y: -4.15d
+		}
+		{
+			description: [
+				"{af9.quest.lv.tips.1}"
+			]
+			dependencies: ["ACFD7CE030901871"]
+			icon: "minecraft:nether_star"
+			id: "19367CC81F9683A6"
+			rewards: [{
+				id: "804D1C72B95126C3"
+				type: "xp"
+				xp: 100
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.lv.tips.subtitle}"
+			tasks: [
+				{
+					id: "45F96BB65912B52A"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.lv.tips.title}"
+			x: 10.91d
+			y: -7.43d
 		}
 		{
 			description: [
 				"{af9.quest.lv.next.1}"
 			]
-			dependencies: ["B309068CE273CD43" "610091B4171B28E2" "F8196CE23E99FFAD"]
+			dependencies: ["19367CC81F9683A6"]
 			icon: "gtceu:mv_machine_hull"
-			id: "983C9D543C9C4EA1"
+			id: "E58686C097D426F9"
 			rewards: [{
-				id: "BD4437FB7E5C6089"
+				id: "B262AC1F12732F0F"
 				type: "xp"
-				xp: 50
+				xp: 200
 			}]
 			shape: "gear"
-			size: 1.5d
+			size: 2.5d
 			subtitle: "{af9.quest.lv.next.subtitle}"
 			tasks: [
 				{
-					id: "F3E977360BBBF528"
+					id: "05A295307D9522F4"
 					type: "checkmark"
 				}
 			]
 			title: "{af9.quest.lv.next.title}"
-			x: 0.0d
-			y: 8.5d
+			x: 0.00d
+			y: -26.00d
 		}
 	]
 	subtitle: ["{af9.quest.lv.chapter.subtitle}"]
