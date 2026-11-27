@@ -62,6 +62,48 @@
 			x: -11.5d
 			y: 8.5d
 		}
+		{
+			id: "9F1C9935719F9212"
+			linked_quest: "0E4F3F552705CD69"
+			x: 3.0d
+			y: 10.5d
+		}
+		{
+			id: "3E98C4F640E1EC96"
+			linked_quest: "6092F361A16F97FB"
+			x: 4.5d
+			y: 10.5d
+		}
+		{
+			id: "17C497DC0311B3B0"
+			linked_quest: "47D0FFA3E008C78F"
+			x: 6.0d
+			y: 10.5d
+		}
+		{
+			id: "5009F30D9BA83D9C"
+			linked_quest: "39C59CAE19EF1DAE"
+			x: 7.5d
+			y: 10.5d
+		}
+		{
+			id: "C4220E931C962909"
+			linked_quest: "4062A22A6E51F461"
+			x: 10.5d
+			y: 15.0d
+		}
+		{
+			id: "7CCAA901C61F162F"
+			linked_quest: "78A295D4D1A21BCA"
+			x: 15.0d
+			y: 13.5d
+		}
+		{
+			id: "C1D96D1AF775A447"
+			linked_quest: "7B27B87A520E38B0"
+			x: 13.5d
+			y: 15.0d
+		}
 	]
 	quests: [
 		{
@@ -1327,6 +1369,435 @@
 			title: "{af9.quest.hv.ceramic.evBoard.title}"
 			x: 1.5d
 			y: -2.5d
+		}
+		{
+			description: [
+				"{af9.quest.hv.hub.1}"
+				""
+				"{af9.quest.hv.hub.2}"
+				""
+				"{af9.quest.hv.hub.3}"
+			]
+			icon: "gtceu:hv_machine_hull"
+			id: "97B1165F0971B7C4"
+			rewards: [{
+				id: "72488B810DFAFE39"
+				type: "xp"
+				xp: 200
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.hv.hub.subtitle}"
+			tasks: [{
+				id: "EF4D6EE6DDA4DD1E"
+				type: "checkmark"
+			}]
+			title: "{af9.quest.hv.hub.title}"
+			x: 0.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["97B1165F0971B7C4"]
+			description: [
+				"{af9.quest.hv.asm.1}"
+				""
+				"{af9.quest.hv.asm.2}"
+			]
+			icon: "gtceu:hv_assembler"
+			id: "D13C513A42F8EDA1"
+			rewards: [{
+				id: "E14C1D7E84488709"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.asm.subtitle}"
+			tasks: [{
+				id: "BC2C8E3E93AFD954"
+				item: "gtceu:hv_assembler"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.asm.title}"
+			x: -3.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["D13C513A42F8EDA1"]
+			description: [
+				"{af9.quest.hv.mix.1}"
+			]
+			icon: "gtceu:hv_mixer"
+			id: "8A8318174D645FA6"
+			rewards: [{
+				id: "F9FC2F72A562D07C"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.mix.subtitle}"
+			tasks: [{
+				id: "8B9B7CEFAD989A70"
+				item: "gtceu:hv_mixer"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.mix.title}"
+			x: -4.5d
+			y: 13.5d
+		}
+		{
+			dependencies: ["8A8318174D645FA6"]
+			description: [
+				"{af9.quest.hv.chem.1}"
+			]
+			icon: "gtceu:hv_chemical_reactor"
+			id: "25ABD89BD67E4D92"
+			rewards: [{
+				id: "4630DE19BF77D38D"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.chem.subtitle}"
+			tasks: [{
+				id: "B25A55F4796CE0E9"
+				item: "gtceu:hv_chemical_reactor"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.chem.title}"
+			x: -6.0d
+			y: 13.5d
+		}
+		{
+			dependencies: ["D13C513A42F8EDA1"]
+			description: [
+				"{af9.quest.hv.las.1}"
+			]
+			icon: "gtceu:hv_laser_engraver"
+			id: "48A7C8252ABC5619"
+			rewards: [{
+				id: "86AD910108D213B7"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.las.subtitle}"
+			tasks: [{
+				id: "79C919C108050A4E"
+				item: "gtceu:hv_laser_engraver"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.las.title}"
+			x: -3.0d
+			y: 15.0d
+		}
+		{
+			dependencies: ["48A7C8252ABC5619" "8A8318174D645FA6"]
+			description: [
+				"{af9.quest.hv.cca.1}"
+			]
+			icon: "gtceu:hv_circuit_assembler"
+			id: "3CBB7DAA64C184FA"
+			rewards: [{
+				id: "3DBF2458C92830E1"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.cca.subtitle}"
+			tasks: [{
+				id: "82E2E271C93DE18F"
+				item: "gtceu:hv_circuit_assembler"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.cca.title}"
+			x: -4.5d
+			y: 15.0d
+		}
+		{
+			dependencies: ["25ABD89BD67E4D92"]
+			description: [
+				"{af9.quest.hv.elec.1}"
+			]
+			icon: "gtceu:hv_electrolyzer"
+			id: "F15CE760F3E452F2"
+			rewards: [{
+				id: "627E79C72B420DD8"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.elec.subtitle}"
+			tasks: [{
+				id: "4087C813F045F6E0"
+				item: "gtceu:hv_electrolyzer"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.elec.title}"
+			x: -6.0d
+			y: 15.0d
+		}
+		{
+			dependencies: ["25ABD89BD67E4D92"]
+			description: [
+				"{af9.quest.hv.cent.1}"
+			]
+			icon: "gtceu:hv_centrifuge"
+			id: "ECA9BAD1449E78E4"
+			rewards: [{
+				id: "E973D4D0D37E6749"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.cent.subtitle}"
+			tasks: [{
+				id: "466B3AA827A0018A"
+				item: "gtceu:hv_centrifuge"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.cent.title}"
+			x: -7.5d
+			y: 13.5d
+		}
+		{
+			dependencies: ["D13C513A42F8EDA1"]
+			description: [
+				"{af9.quest.hv.maint.1}"
+				""
+				"{af9.quest.hv.maint.2}"
+			]
+			icon: "gtceu:configurable_maintenance_hatch"
+			id: "CBC16F01162794BF"
+			rewards: [{
+				id: "68B49734B70DA03B"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.maint.subtitle}"
+			tasks: [{
+				id: "233911C082F5E35D"
+				item: "gtceu:configurable_maintenance_hatch"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.maint.title}"
+			x: -1.5d
+			y: 15.0d
+		}
+		{
+			dependencies: ["3CBB7DAA64C184FA" "F15CE760F3E452F2" "ECA9BAD1449E78E4" "CBC16F01162794BF"]
+			description: [
+				"{af9.quest.hv.evhull.1}"
+				""
+				"{af9.quest.hv.evhull.2}"
+			]
+			icon: "gtceu:ev_machine_hull"
+			id: "76E9C8092966493D"
+			rewards: [{
+				id: "A06BCDFE753340FD"
+				type: "xp"
+				xp: 150
+			}]
+			size: 1.5d
+			subtitle: "{af9.quest.hv.evhull.subtitle}"
+			tasks: [{
+				id: "3C51ACD4E4479493"
+				item: "gtceu:ev_machine_hull"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.evhull.title}"
+			x: -3.0d
+			y: 16.5d
+		}
+		{
+			dependencies: ["97B1165F0971B7C4"]
+			description: [
+				"{af9.quest.hv.rkt.1}"
+			]
+			icon: "ad_astra:launch_pad"
+			id: "F4D6D23508BD9D96"
+			rewards: [{
+				id: "C53C9FD548740684"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.rkt.subtitle}"
+			tasks: [{
+				id: "825DC254FC639B8B"
+				type: "checkmark"
+			}]
+			title: "{af9.quest.hv.rkt.title}"
+			x: 3.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["F4D6D23508BD9D96"]
+			description: [
+				"{af9.quest.hv.moon.1}"
+				""
+				"{af9.quest.hv.moon.2}"
+			]
+			icon: "ad_astra:moon_sand"
+			id: "29EC148CEAD50263"
+			rewards: [{
+				id: "1B5D04FF86DD8A43"
+				type: "xp"
+				xp: 200
+			}]
+			size: 1.5d
+			subtitle: "{af9.quest.hv.moon.subtitle}"
+			tasks: [{
+				dimension: "ad_astra:moon"
+				id: "B42F9784AAD7C8A8"
+				type: "dimension"
+			}]
+			title: "{af9.quest.hv.moon.title}"
+			x: 6.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["29EC148CEAD50263"]
+			description: [
+				"{af9.quest.hv.sand.1}"
+			]
+			icon: "gtceu:moon_sand_dust"
+			id: "343A2C9FBED3E91C"
+			rewards: [{
+				id: "AC39E5F4E2A22AF7"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.sand.subtitle}"
+			tasks: [{
+				id: "18A0E3334436A18F"
+				item: "gtceu:moon_sand_dust"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.sand.title}"
+			x: 9.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["29EC148CEAD50263"]
+			description: [
+				"{af9.quest.hv.desh.1}"
+			]
+			icon: "gtceu:desh_ingot"
+			id: "959575FE0A734D03"
+			rewards: [{
+				id: "234FBB23DCF91C31"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.desh.subtitle}"
+			tasks: [{
+				id: "ADAAB2C3504C2658"
+				item: "gtceu:desh_ingot"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.desh.title}"
+			x: 6.0d
+			y: 13.5d
+		}
+		{
+			dependencies: ["959575FE0A734D03" "D13C513A42F8EDA1"]
+			description: [
+				"{af9.quest.hv.t2.1}"
+			]
+			icon: "ad_astra:desh_engine"
+			id: "BDCDC219FE72C33B"
+			rewards: [{
+				id: "7CBDD8D71463B16D"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.t2.subtitle}"
+			tasks: [{
+				id: "93393EF32B14EA2B"
+				item: "ad_astra:desh_engine"
+				type: "item"
+			}, {
+				id: "1236B08B153AC151"
+				item: "ad_astra:desh_tank"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.t2.title}"
+			x: 9.0d
+			y: 13.5d
+		}
+		{
+			dependencies: ["343A2C9FBED3E91C" "25ABD89BD67E4D92" "ECA9BAD1449E78E4"]
+			description: [
+				"{af9.quest.hv.rutile.1}"
+			]
+			icon: "gtceu:rutile_dust"
+			id: "7D791A3CA63CF5F9"
+			rewards: [{
+				id: "DD482BDF064C8D98"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.rutile.subtitle}"
+			tasks: [{
+				id: "D6DBC7A1ABB4AFCD"
+				item: "gtceu:rutile_dust"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.rutile.title}"
+			x: 12.0d
+			y: 12.0d
+		}
+		{
+			dependencies: ["7D791A3CA63CF5F9"]
+			description: [
+				"{af9.quest.hv.ticl4.1}"
+			]
+			icon: "gtceu:titanium_tetrachloride_bucket"
+			id: "B79DB4DF2694E1F7"
+			rewards: [{
+				id: "B37301C69980FBBC"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.hv.ticl4.subtitle}"
+			tasks: [{
+				id: "D28491690A6BF001"
+				item: "gtceu:titanium_tetrachloride_bucket"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.ticl4.title}"
+			x: 13.5d
+			y: 13.5d
+		}
+		{
+			dependencies: ["B79DB4DF2694E1F7"]
+			description: [
+				"{af9.quest.hv.ti.1}"
+			]
+			icon: "gtceu:titanium_ingot"
+			id: "CC9FF851B6AB9F1A"
+			rewards: [{
+				id: "38113EBC4BF74313"
+				type: "xp"
+				xp: 300
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.hv.ti.subtitle}"
+			tasks: [{
+				id: "54FFCAA8470B02AA"
+				item: "gtceu:titanium_ingot"
+				type: "item"
+			}]
+			title: "{af9.quest.hv.ti.title}"
+			x: 15.0d
+			y: 12.0d
 		}
 	]
 	title: "{atm9.chapters.29.title}"
