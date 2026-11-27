@@ -2200,6 +2200,158 @@
 			x: -8.0d
 			y: 0.0d
 		}
+		{
+			description: [
+				"{af9.quest.iv.hub.1}"
+				""
+				"{af9.quest.iv.hub.2}"
+			]
+			dependencies: ["EE56224FDC05D048"]
+			icon: "gtceu:iv_machine_hull"
+			id: "31C5E62C05F453EB"
+			rewards: [{
+				id: "59BC4A7673F65CEF"
+				type: "xp"
+				xp: 200
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.iv.hub.subtitle}"
+			tasks: [
+				{
+					id: "AA1B3D610C611F96"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.iv.hub.title}"
+			x: 0.0d
+			y: 15.0d
+		}
+		{
+			description: [
+				"{af9.quest.iv.cir.1}"
+			]
+			dependencies: ["31C5E62C05F453EB"]
+			icon: "gtceu:iv_circuit_assembler"
+			id: "7794BA1038BAC6BF"
+			rewards: [{
+				id: "5CBF9148D745EC1E"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.iv.cir.subtitle}"
+			tasks: [
+				{
+					id: "AFAFF67E4DAC403E"
+					item: "gtceu:iv_circuit_assembler"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.iv.cir.title}"
+			x: -4.5d
+			y: 16.5d
+		}
+		{
+			description: [
+				"{af9.quest.iv.par.1}"
+			]
+			dependencies: ["31C5E62C05F453EB"]
+			icon: "gtceu:iv_parallel_hatch"
+			id: "7939B6BDAA6FBA06"
+			rewards: [{
+				id: "DCAE8A84185483A3"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.iv.par.subtitle}"
+			tasks: [
+				{
+					id: "8F4A3361177425E2"
+					item: "gtceu:iv_parallel_hatch"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.iv.par.title}"
+			x: 3.0d
+			y: 15.0d
+		}
+		{
+			description: [
+				"{af9.quest.iv.tank.1}"
+			]
+			dependencies: ["31C5E62C05F453EB"]
+			icon: "gtceu:iv_quantum_tank"
+			id: "A0C97FF3C8808F2C"
+			rewards: [{
+				id: "0C4DA2E74D38ED64"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.iv.tank.subtitle}"
+			tasks: [
+				{
+					id: "FE8AF12B26345149"
+					item: "gtceu:iv_quantum_tank"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.iv.tank.title}"
+			x: 0.0d
+			y: 18.0d
+		}
+		{
+			description: [
+				"{af9.quest.iv.pu.1}"
+			]
+			dependencies: ["31C5E62C05F453EB"]
+			icon: "gtceu:iv_power_unit"
+			id: "BFFA7307C2199CB4"
+			rewards: [{
+				id: "F3462209026DBFA2"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.iv.pu.subtitle}"
+			tasks: [
+				{
+					id: "C18DCF6C7A93E175"
+					item: "gtceu:iv_power_unit"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.iv.pu.title}"
+			x: -3.0d
+			y: 18.0d
+		}
+		{
+			description: [
+				"{af9.quest.iv.next.1}"
+			]
+			dependencies: ["7794BA1038BAC6BF" "7939B6BDAA6FBA06" "A0C97FF3C8808F2C"]
+			icon: "gtceu:luv_machine_hull"
+			id: "61A2E0A70F638520"
+			rewards: [{
+				id: "13E81B62B8FDDAC3"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "gear"
+			size: 1.5d
+			subtitle: "{af9.quest.iv.next.subtitle}"
+			tasks: [
+				{
+					id: "AA85FE6EEC7BBC52"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.iv.next.title}"
+			x: 0.0d
+			y: 21.0d
+		}
 	]
 	title: "{atm9.chapters.31.title}"
 }

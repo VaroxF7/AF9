@@ -863,6 +863,383 @@
 			x: 1.5d
 			y: 0.0d
 		}
+		{
+			description: [
+				"{af9.quest.mv.hub.1}"
+				""
+				"{af9.quest.mv.hub.2}"
+			]
+			dependencies: ["983C9D543C9C4EA1"]
+			icon: "gtceu:mv_machine_hull"
+			id: "8260407C740FAC04"
+			rewards: [{
+				id: "DA2BE36DEFD1ED92"
+				type: "xp"
+				xp: 200
+			}]
+			shape: "gear"
+			size: 2.0d
+			subtitle: "{af9.quest.mv.hub.subtitle}"
+			tasks: [
+				{
+					id: "9120FFDC8703E934"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.mv.hub.title}"
+			x: -1.5d
+			y: 13.0d
+		}
+		{
+			description: [
+				"{af9.quest.mv.asm.1}"
+			]
+			dependencies: ["8260407C740FAC04"]
+			icon: "gtceu:mv_assembler"
+			id: "7041BE309173A4AA"
+			rewards: [{
+				id: "53CC38752D4F0DDA"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.asm.subtitle}"
+			tasks: [
+				{
+					id: "C71075648C1DA9BF"
+					item: "gtceu:mv_assembler"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.asm.title}"
+			x: -4.5d
+			y: 13.0d
+		}
+		{
+			description: [
+				"{af9.quest.mv.mix.1}"
+			]
+			dependencies: ["7041BE309173A4AA"]
+			icon: "gtceu:mv_mixer"
+			id: "25F1D9B5937CA1E5"
+			rewards: [{
+				id: "A3338D3755A0768B"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.mix.subtitle}"
+			tasks: [
+				{
+					id: "7EF45BC277566675"
+					item: "gtceu:mv_mixer"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.mix.title}"
+			x: -6.0d
+			y: 14.5d
+		}
+		{
+			description: [
+				"{af9.quest.mv.circ.1}"
+			]
+			dependencies: ["7041BE309173A4AA"]
+			icon: "gtceu:mv_circuit_assembler"
+			id: "BC0C7C1CBE79290C"
+			rewards: [{
+				id: "5CB6EB21F8319B50"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.circ.subtitle}"
+			tasks: [
+				{
+					id: "C9763646494C62A8"
+					item: "gtceu:mv_circuit_assembler"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.circ.title}"
+			x: -4.5d
+			y: 14.5d
+		}
+		{
+			description: [
+				"{af9.quest.mv.alu.1}"
+			]
+			dependencies: ["8260407C740FAC04"]
+			icon: "gtceu:aluminium_ingot"
+			id: "823CC98C9F3F05E3"
+			rewards: [{
+				id: "1460731139CBCD5B"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.alu.subtitle}"
+			tasks: [
+				{
+					id: "F9B08902BE0E2FED"
+					item: "gtceu:aluminium_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.alu.title}"
+			x: -1.5d
+			y: 16.0d
+		}
+		{
+			description: [
+				"{af9.quest.mv.vsteel.1}"
+			]
+			dependencies: ["823CC98C9F3F05E3"]
+			icon: "gtceu:vanadium_steel_ingot"
+			id: "7D2EFA685A41BF68"
+			rewards: [{
+				id: "9BD4E744908793F9"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.vsteel.subtitle}"
+			tasks: [
+				{
+					id: "5D17F5A640ED6BD2"
+					item: "gtceu:vanadium_steel_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.vsteel.title}"
+			x: 0.0d
+			y: 17.5d
+		}
+		{
+			description: [
+				"{af9.quest.mv.anneal.1}"
+			]
+			dependencies: ["823CC98C9F3F05E3"]
+			icon: "gtceu:annealed_copper_ingot"
+			id: "0B333569AC0C8332"
+			rewards: [{
+				id: "AE5230843BDD8792"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.anneal.subtitle}"
+			tasks: [
+				{
+					id: "AE33202B952B2342"
+					item: "gtceu:annealed_copper_ingot"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.anneal.title}"
+			x: -3.0d
+			y: 17.5d
+		}
+		{
+			description: [
+				"{af9.quest.mv.smelter.1}"
+			]
+			dependencies: ["8260407C740FAC04"]
+			icon: "gtceu:multi_smelter"
+			id: "6370C25623DE31CB"
+			rewards: [{
+				id: "59CC96FEC96C1D32"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.smelter.subtitle}"
+			tasks: [
+				{
+					id: "9C3206E36EF7636F"
+					item: "gtceu:multi_smelter"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.smelter.title}"
+			x: 1.5d
+			y: 13.0d
+		}
+		{
+			description: [
+				"{af9.quest.mv.pyro.1}"
+			]
+			dependencies: ["6370C25623DE31CB"]
+			icon: "gtceu:pyrolyse_oven"
+			id: "B67216381E9F481F"
+			rewards: [{
+				id: "99909F452FA3B9BF"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.pyro.subtitle}"
+			tasks: [
+				{
+					id: "5C8CE8F29D219D39"
+					item: "gtceu:pyrolyse_oven"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.pyro.title}"
+			x: 3.0d
+			y: 14.5d
+		}
+		{
+			description: [
+				"{af9.quest.mv.rig.1}"
+			]
+			dependencies: ["B67216381E9F481F"]
+			icon: "gtceu:mv_fluid_drilling_rig"
+			id: "74C2E5525084CE00"
+			rewards: [{
+				id: "0EDF6E0B6D4259B0"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.rig.subtitle}"
+			tasks: [
+				{
+					id: "D51BDE651FECA026"
+					item: "gtceu:mv_fluid_drilling_rig"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.rig.title}"
+			x: 4.5d
+			y: 16.0d
+		}
+		{
+			description: [
+				"{af9.quest.mv.buffer.1}"
+			]
+			dependencies: ["8260407C740FAC04"]
+			icon: "gtceu:mv_battery_hull"
+			id: "28062779005B835C"
+			rewards: [{
+				id: "33E7E59437DCAB38"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.buffer.subtitle}"
+			tasks: [
+				{
+					id: "BC2782823EE826F5"
+					item: "gtceu:mv_battery_hull"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.buffer.title}"
+			x: -4.5d
+			y: 16.0d
+		}
+		{
+			description: [
+				"{af9.quest.mv.steam.1}"
+			]
+			dependencies: ["28062779005B835C"]
+			icon: "gtceu:mv_steam_turbine"
+			id: "A38B4F3FC2773BB1"
+			rewards: [{
+				id: "392EC909288BC425"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.steam.subtitle}"
+			tasks: [
+				{
+					id: "3360D9D3A565931F"
+					item: "gtceu:mv_steam_turbine"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.steam.title}"
+			x: -6.0d
+			y: 17.5d
+		}
+		{
+			description: [
+				"{af9.quest.mv.gas.1}"
+			]
+			dependencies: ["A38B4F3FC2773BB1"]
+			icon: "gtceu:mv_gas_turbine"
+			id: "8A9FD94028CEAC59"
+			rewards: [{
+				id: "C5BA0F7FAA73019E"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.gas.subtitle}"
+			tasks: [
+				{
+					id: "CB8F20113712123A"
+					item: "gtceu:mv_gas_turbine"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.gas.title}"
+			x: -7.5d
+			y: 16.0d
+		}
+		{
+			description: [
+				"{af9.quest.mv.comb.1}"
+			]
+			dependencies: ["8A9FD94028CEAC59"]
+			icon: "gtceu:mv_combustion"
+			id: "26607171B32B50E5"
+			rewards: [{
+				id: "213E6DA5CDFC1D64"
+				type: "xp"
+				xp: 50
+			}]
+			size: 1.0d
+			subtitle: "{af9.quest.mv.comb.subtitle}"
+			tasks: [
+				{
+					id: "0717738CDB35551E"
+					item: "gtceu:mv_combustion"
+					type: "item"
+				}
+			]
+			title: "{af9.quest.mv.comb.title}"
+			x: -7.5d
+			y: 14.5d
+		}
+		{
+			description: [
+				"{af9.quest.mv.next.1}"
+			]
+			dependencies: ["BC0C7C1CBE79290C" "823CC98C9F3F05E3" "6370C25623DE31CB"]
+			icon: "gtceu:hv_machine_hull"
+			id: "75F8CD10502CB8EE"
+			rewards: [{
+				id: "33D2DF475F5075DD"
+				type: "xp"
+				xp: 50
+			}]
+			shape: "gear"
+			size: 1.5d
+			subtitle: "{af9.quest.mv.next.subtitle}"
+			tasks: [
+				{
+					id: "014C52FB4F62721C"
+					type: "checkmark"
+				}
+			]
+			title: "{af9.quest.mv.next.title}"
+			x: -1.5d
+			y: 20.5d
+		}
 	]
 	title: "{atm9.chapters.28.title}"
 }
