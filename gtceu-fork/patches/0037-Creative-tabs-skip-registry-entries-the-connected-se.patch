@@ -1,0 +1,51 @@
+From e871b3efe0f0f19a37754b32477fdafccdf8bee5 Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Sat, 28 Nov 2026 21:28:27 +0000
+Subject: [PATCH] Creative tabs skip registry entries the connected server does
+ not have (0.0.3-beta)
+
+On a server whose registry lacks some of the fork's blocks (ore stone types from a KubeJS script, a different jar), the client's registry holds the server's blocks only. The display items generator called RegistryEntry.get() on every Registrate block and item, which threw for the missing ones, so opening the creative inventory (E) crashed the game and JEI lost the tab.
+---
+ gradle.properties                                            | 2 +-
+ .../gregtechceu/gtceu/common/data/GTCreativeModeTabs.java    | 5 +++++
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/gradle.properties b/gradle.properties
+index 6e5c872..441ce3b 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -6,7 +6,7 @@ org.gradle.caching = true
+ # Mod Info
+ mod_id = gtceu
+ mod_name = AF9 Flavoured Gtceu
+-mod_version = 0.0.2-beta
++mod_version = 0.0.3-beta
+ mod_description = GregTech CE Unofficial, ported from 1.12.2
+ mod_license = LGPL-3.0 license
+ mod_url = https://github.com/GregTechCEu/GregTech-Modern/
+diff --git a/src/main/java/com/gregtechceu/gtceu/common/data/GTCreativeModeTabs.java b/src/main/java/com/gregtechceu/gtceu/common/data/GTCreativeModeTabs.java
+index a024f47..3c29079 100644
+--- a/src/main/java/com/gregtechceu/gtceu/common/data/GTCreativeModeTabs.java
++++ b/src/main/java/com/gregtechceu/gtceu/common/data/GTCreativeModeTabs.java
+@@ -93,6 +93,9 @@ public class GTCreativeModeTabs {
+             for (var entry : registrate.getAll(Registries.BLOCK)) {
+                 if (!registrate.isInCreativeTab(entry, tab))
+                     continue;
++                // on a server without this block, the client's registry holds the server's blocks only
++                if (!entry.isPresent())
++                    continue;
+                 Item item = entry.get().asItem();
+                 if (item == Items.AIR)
+                     continue;
+@@ -115,6 +118,8 @@ public class GTCreativeModeTabs {
+             for (var entry : registrate.getAll(Registries.ITEM)) {
+                 if (!registrate.isInCreativeTab(entry, tab))
+                     continue;
++                if (!entry.isPresent())
++                    continue;
+                 Item item = entry.get();
+                 if (item instanceof BlockItem)
+                     continue;
+-- 
+2.43.0
+
