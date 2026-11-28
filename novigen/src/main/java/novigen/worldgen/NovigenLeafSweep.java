@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /**
  * Last decoration pass: removes leaf blocks that hang in the air with no branch, trunk or ground to hold them.
  * <p>
- * Those orphans come from several places: a later feature (ruins, fallen logs, caves) clearing a trunk
+ * Those orphans come from several places: a later feature (fallen logs, caves) clearing a trunk
  * but not its crown, Dynamic Trees growth that stopped or was clipped at a chunk edge, and trees whose trunk was
  * cut by a neighbouring chunk. Dynamic Trees only drops such leaves when they are ticked, which never happens for
  * far chunks, so they stay visible as green blocks floating over water and on top of other canopies.

@@ -577,11 +577,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // TFC-style rock provinces and strata, after every ore vein is in place
         NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
-        // Weathered ruins in fitting land biomes (terrain untouched, so SeedGen LOD parity holds)
-        if (NovigenConfig.enableRuins) {
-            NovigenRuins.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, structureManager, level.getSeed());
-        }
-
         // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)
         if (NovigenConfig.enableVillageSmeltery) {
             NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager);
