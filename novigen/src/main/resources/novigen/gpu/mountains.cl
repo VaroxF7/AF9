@@ -377,7 +377,9 @@ static inline float nov_mountain_relief_at(NP, __global const float* grid, int g
                                           int x, int z, float flat, float temp, float rain) {
     float m = nov_mountain_mask(NA, x, z);
     if (m <= 0.0f) return 0.0f;
+#if NOV_CONTINENTAL
     m *= nov_coast_fade(nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, x + offX, z + offZ), x, z));
+#endif
     return m > 0.0f ? nov_mountain_elevation(NA, x, z, m, flat, temp, rain) : 0.0f;
 }
 
