@@ -342,7 +342,7 @@ public final class NovigenTrees {
     /**
      * Dynamic Trees grow "carefully" during worldgen: the moment a branch would touch another tree's branch (or a solid
      * block) the whole growth stops, leaving a bare trunk with a stub arm sticking out sideways and no leaves. So keep
-     * the whole crown volume (6 blocks around, 24 up) free of other trunks and branches before planting.
+     * the whole crown volume (6 blocks around, 24 up) free of other trunks, branches and roots before planting.
      */
     private static boolean hasBranchConflict(
             WorldGenLevel level, ChunkPos center, int tx, int ty, int tz, BlockPos.MutableBlockPos pos
@@ -351,11 +351,12 @@ public final class NovigenTrees {
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 if (!inRegion(center, tx + dx, tz + dz)) continue;
+                pos.set(tx + dx, ty - 1, tz + dz);
+                if (NovigenSiteRules.isRoot(level.getBlockState(pos))) return true;
                 for (int dy = 0; dy <= 24; dy++) {
                     pos.set(tx + dx, ty + dy, tz + dz);
                     BlockState s = level.getBlockState(pos);
-                    if (s.isAir()) continue;
-                    if (s.is(BlockTags.LOGS) || s.getBlock().getClass().getName().contains("BranchBlock")) {
+                    if (!s.isAir() && NovigenLeafSweep.isWood(s)) {
                         return true;
                     }
                 }
@@ -373,8 +374,7 @@ public final class NovigenTrees {
                 if (!inRegion(center, tx + dx, tz + dz)) continue;
                 for (int dy = 0; dy <= 3; dy++) {
                     pos.set(tx + dx, ty + dy, tz + dz);
-                    BlockState s = level.getBlockState(pos);
-                    if (s.is(BlockTags.LOGS) || s.getBlock().getClass().getName().contains("BranchBlock")) {
+                    if (NovigenLeafSweep.isWood(level.getBlockState(pos))) {
                         return true;
                     }
                 }

@@ -78,7 +78,7 @@ final class NovigenSiteRules {
             }
         }
         BlockState primitive = primitiveSoil(root);
-        if (primitive != null && !primitive.isAir() && !isGoodSoil(primitive)) return true;
+        if (primitive != null && !primitive.isAir() && !primitive.is(Blocks.WATER) && !isGoodSoil(primitive)) return true;
         if (rootPos.getY() > seaLevel + THIN_SOIL_ABOVE_SEA) {
             BlockState below = level.getBlockState(rootPos.below());
             if (!isGoodSoil(below) && !isSubsoil(below)) return true;
@@ -87,6 +87,7 @@ final class NovigenSiteRules {
     }
 
     private static boolean isGoodSoil(BlockState s) {
+        if (s.is(Blocks.MANGROVE_ROOTS) || s.is(Blocks.MUDDY_MANGROVE_ROOTS)) return true;
         return NovigenTrees.isSoilBelow(s) && !isRoot(s);
     }
 

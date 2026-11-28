@@ -83,5 +83,27 @@ class NovigenSiteRulesTest {
         assertFalse(NovigenSiteRules.rootOnRock(null, Blocks.DIRT.defaultBlockState(), pos, SEA));
         assertFalse(NovigenSiteRules.rootOnRock(null, Blocks.GRASS_BLOCK.defaultBlockState(), pos, SEA));
         assertFalse(NovigenSiteRules.rootOnRock(null, Blocks.SAND.defaultBlockState(), pos, SEA));
+        assertFalse(NovigenSiteRules.rootOnRock(null, Blocks.MANGROVE_ROOTS.defaultBlockState(), pos, SEA));
+        assertFalse(NovigenSiteRules.rootOnRock(null, Blocks.MUDDY_MANGROVE_ROOTS.defaultBlockState(), pos, SEA));
+    }
+
+    @Test
+    void highlandMangroveRootsStayValidAboveRootsOrMud() {
+        BlockPos high = new BlockPos(0, SEA + 50, 0);
+        var rootOverRoots = (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[]{WorldGenLevel.class}, (proxy, method, args) -> {
+            if (method.getName().equals("getBlockState") || method.getName().equals("m_8055_")) {
+                return Blocks.MANGROVE_ROOTS.defaultBlockState();
+            }
+            throw new UnsupportedOperationException(method.getName());
+        });
+        assertFalse(NovigenSiteRules.rootOnRock(rootOverRoots, Blocks.MANGROVE_ROOTS.defaultBlockState(), high, SEA));
+
+        var rootOverStone = (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[]{WorldGenLevel.class}, (proxy, method, args) -> {
+            if (method.getName().equals("getBlockState") || method.getName().equals("m_8055_")) {
+                return Blocks.STONE.defaultBlockState();
+            }
+            throw new UnsupportedOperationException(method.getName());
+        });
+        assertTrue(NovigenSiteRules.rootOnRock(rootOverStone, Blocks.MANGROVE_ROOTS.defaultBlockState(), high, SEA));
     }
 }
