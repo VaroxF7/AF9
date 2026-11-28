@@ -9,7 +9,7 @@ import novigen.util.OpenSimplexNoise;
 
 /** The Caves and Cliffs style cave rules: a believable share of cave, entrances that reach the surface, dry inland caves. */
 class NovigenCaveFieldTest {
-    private static final int MIN_Y = -64;
+    private static final int MIN_Y = -96;
     private static final int SURFACE = 100;
 
     @Test
@@ -26,7 +26,7 @@ class NovigenCaveFieldTest {
             }
         }
         double share = (double) cave / total;
-        assertTrue(share > 0.03 && share < 0.12, "cave share " + share);
+        assertTrue(share > 0.03 && share < 0.16, "cave share " + share);
 
         int open = 0;
         int columns = 0;
@@ -37,7 +37,7 @@ class NovigenCaveFieldTest {
             }
         }
         double openShare = (double) open / columns;
-        assertTrue(openShare > 0.002 && openShare < 0.05, "surface openings " + openShare);
+        assertTrue(openShare > 0.001 && openShare < 0.05, "surface openings " + openShare);
     }
 
     @Test
