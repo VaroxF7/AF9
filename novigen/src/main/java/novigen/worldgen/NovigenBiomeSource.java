@@ -774,6 +774,14 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(wx, wz);
         int slot = Memo.slot(wx, wz);
         if (m.hKeys[slot] == key) return m.hVals[slot];
+        if (NovigenConfig.gpuHeight) {
+            int gpu = GpuHeightService.tryHeight(this, wx, wz, seaLevel);
+            if (gpu != Integer.MIN_VALUE) {
+                m.hKeys[slot] = key;
+                m.hVals[slot] = gpu;
+                return gpu;
+            }
+        }
         double[] climate = climateAt(wx, wz);
         int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), climate[0], climate[1]);
         m.hKeys[slot] = key;
