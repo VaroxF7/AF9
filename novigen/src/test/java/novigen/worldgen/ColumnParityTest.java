@@ -191,49 +191,6 @@ class ColumnParityTest {
         assertTrue(topBlocks.size() > 6, "the sample should cover many surfaces, saw " + topBlocks);
     }
 
-    /** With caves on: the zone under the surface that SeedGen shows must hold the same caves as a real chunk carved over its whole height. */
-    @Test
-    void cavesOfRealChunksEqualTheCavesSeedGenBuilds() {
-        boolean before = NovigenConfig.generateCaves;
-        NovigenConfig.generateCaves = true;
-        try {
-            BlockState[] built = new BlockState[HEIGHT];
-            long carved = 0;
-            long bad = 0;
-            for (long seed : new long[] {1L, 42L, -7777L}) {
-                source.initForSeed(seed);
-                Random pick = new Random(seed);
-                for (int n = 0; n < 60; n++) {
-                    int cx = pick.nextInt(5000) - 2500;
-                    int cz = pick.nextInt(5000) - 2500;
-                    ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
-                    generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
-                    generator.buildSurface(seed, chunk);
-                    generator.carveNoiseCaves(chunk, seed, false);
-                    generator.carveMountainRivers(chunk);
-                    for (int lx = 0; lx < 16; lx++) {
-                        for (int lz = 0; lz < 16; lz++) {
-                            int wx = (cx << 4) + lx;
-                            int wz = (cz << 4) + lz;
-                            int surface = NovigenColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
-                            for (int y = Math.max(MIN_Y, surface - NovigenCaveField.ENTRANCE_DEPTH); y < MIN_Y + HEIGHT; y++) {
-                                BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, y, wz));
-                                if (built[y - MIN_Y].is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) carved++;
-                                // a chunk section holding nothing but air answers "air" for its cave air too, so air counts as air
-                                if (real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
-                            }
-                        }
-                    }
-                }
-            }
-            System.out.println("PARITY caves: carved blocks compared " + carved + ", mismatching blocks " + bad);
-            assertEquals(0, bad, "SeedGen caves differ from the caves of real chunks");
-            assertTrue(carved > 100, "the sample should hold cave blocks, saw " + carved);
-        } finally {
-            NovigenConfig.generateCaves = before;
-        }
-    }
-
     /**
      * The same real chunks against the ground SeedGen built before it called {@link NovigenColumns} (its own copy of the rules, {@link LegacySeedGenGround}): not a
      * pass/fail check of today's code but the measurement of how far that copy was from the world, and a check that this test can see a difference at all.

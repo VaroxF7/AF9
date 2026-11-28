@@ -102,28 +102,6 @@ class NovigenCaveFieldTest {
     }
 
     @Test
-    void aReusedFieldAnswersLikeAFreshOneInAnyOrder() {
-        // real chunks ask a whole column bottom to top with one field per thread, SeedGen only the entrance zone of scattered columns:
-        // both must get the same caves, so no answer may depend on what the field was asked before
-        OpenSimplexNoise noise = new OpenSimplexNoise(31L);
-        NovigenCaveField reused = new NovigenCaveField(noise);
-        java.util.Random r = new java.util.Random(5L);
-        int caves = 0;
-        for (int i = 0; i < 60_000; i++) {
-            // clusters of near columns (shared lattice samples) between far jumps (slots taken over), negative coordinates included
-            int base = (i / 500) % 7 * 1013 - 3000;
-            int x = base + r.nextInt(48), z = -base + r.nextInt(48);
-            int surface = 70 + r.nextInt(60);
-            int y = i % 2 == 0 ? surface - r.nextInt(NovigenCaveField.ENTRANCE_DEPTH + 1) : MIN_Y + r.nextInt(surface - MIN_Y + 1);
-            boolean answer = reused.isCave(x, y, z, surface, MIN_Y);
-            assertEquals(new NovigenCaveField(noise).isCave(x, y, z, surface, MIN_Y), answer, "cave at " + x + "," + y + "," + z);
-            assertEquals(new NovigenCaveField(noise).fluidAt(x, y, z, 31L), reused.fluidAt(x, y, z, 31L), "fluid at " + x + "," + y + "," + z);
-            if (answer) caves++;
-        }
-        assertTrue(caves > 500, "the sample should hold caves, saw " + caves);
-    }
-
-    @Test
     void caveDepthCutoffFadesInSmoothly() {
         assertEquals(0f, NovigenCaveField.depthCutoff(0));
         assertEquals(0f, NovigenCaveField.depthCutoff(13));

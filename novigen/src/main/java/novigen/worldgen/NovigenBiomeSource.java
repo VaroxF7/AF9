@@ -618,19 +618,6 @@ public class NovigenBiomeSource extends BiomeSource {
         return terrainNoise;
     }
 
-    private final ThreadLocal<NovigenCaveField> caveFields = new ThreadLocal<>();
-
-    /** This thread's cave field for the current seed: it keeps its noise samples, so it is reused across columns and chunks and never shared. */
-    NovigenCaveField caveField() {
-        NoiseGenerator noise = getTerrainNoise();
-        NovigenCaveField field = this.caveFields.get();
-        if (field == null || field.noise() != noise) {
-            field = new NovigenCaveField(noise);
-            this.caveFields.set(field);
-        }
-        return field;
-    }
-
     public CellNoise getBiomeCell() {
         ensureInitialized();
         return biomeCell;
