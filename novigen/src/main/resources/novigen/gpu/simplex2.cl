@@ -132,3 +132,20 @@ __kernel void simplex2_batch(__global const int* perm, __global const int* perm2
     if (gid >= count) return;
     out[gid] = nov_simplex_noise2(perm, perm2d, grad2d, xs[gid], ys[gid]);
 }
+
+// Benchmark kernel (go/no-go for the height port): one work item per column of a width x width block, summing `samples` simplex noise2 values the way
+// computeHeight does (wx / scale + offset, float division), so the transfer per sample is one column's worth, as in a real height kernel.
+__kernel void simplex_sum_columns(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
+                                  __global const float* scales, __global const float* offX, __global const float* offZ,
+                                  const int samples, const int wx0, const int wz0, const int width,
+                                  __global float* out, const int count) {
+    int gid = get_global_id(0);
+    if (gid >= count) return;
+    int wx = wx0 + (gid % width);
+    int wz = wz0 + (gid / width);
+    float sum = 0.0f;
+    for (int k = 0; k < samples; k++) {
+        sum += nov_simplex_noise2(perm, perm2d, grad2d, wx / scales[k] + offX[k], wz / scales[k] + offZ[k]) * (float) (k + 1);
+    }
+    out[gid] = sum;
+}

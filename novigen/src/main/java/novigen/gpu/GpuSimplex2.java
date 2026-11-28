@@ -59,6 +59,56 @@ public final class GpuSimplex2 implements AutoCloseable {
         return result;
     }
 
+    /**
+     * Go/no-go benchmark support: for each column of a {@code width x width} block starting at (wx0, wz0), {@code sum += noise2(wx / scales[k] + offX[k],
+     * wz / scales[k] + offZ[k]) * (k + 1)} over all k, in order, on the device. The CPU reference is {@link #cpuColumnSum}.
+     */
+    public float[] columnSums(float[] scales, float[] offX, float[] offZ, int wx0, int wz0, int width) {
+        int count = width * width;
+        float[] result = new float[count];
+        ByteBuffer bs = GpuBuffers.floats(scales);
+        ByteBuffer bx = GpuBuffers.floats(offX);
+        ByteBuffer bz = GpuBuffers.floats(offZ);
+        long inS = this.gpu.readOnlyBuffer(bs);
+        long inX = this.gpu.readOnlyBuffer(bx);
+        long inZ = this.gpu.readOnlyBuffer(bz);
+        long out = this.gpu.writeOnlyBuffer(4L * count);
+        ByteBuffer readBack = MemoryUtil.memAlloc(4 * count).order(ByteOrder.nativeOrder());
+        long kernel2 = this.gpu.createKernel(this.program, "simplex_sum_columns");
+        try {
+            this.gpu.setArgs(kernel2, this.perm, this.perm2d, this.gradients, inS, inX, inZ);
+            this.gpu.setIntArg(kernel2, 6, scales.length);
+            this.gpu.setIntArg(kernel2, 7, wx0);
+            this.gpu.setIntArg(kernel2, 8, wz0);
+            this.gpu.setIntArg(kernel2, 9, width);
+            GpuDevice.check(CL10.clSetKernelArg1p(kernel2, 10, out), "clSetKernelArg1p(out)");
+            this.gpu.setIntArg(kernel2, 11, count);
+            this.gpu.run(kernel2, count);
+            this.gpu.read(out, readBack);
+            readBack.asFloatBuffer().get(result);
+        } finally {
+            CL10.clReleaseKernel(kernel2);
+            MemoryUtil.memFree(readBack);
+            MemoryUtil.memFree(bs);
+            MemoryUtil.memFree(bx);
+            MemoryUtil.memFree(bz);
+            this.gpu.release(inS);
+            this.gpu.release(inX);
+            this.gpu.release(inZ);
+            this.gpu.release(out);
+        }
+        return result;
+    }
+
+    /** The same column sum on the CPU (one column), for parity and for the CPU side of the benchmark. */
+    public static float cpuColumnSum(OpenSimplexNoise noise, float[] scales, float[] offX, float[] offZ, int wx, int wz) {
+        float sum = 0.0f;
+        for (int k = 0; k < scales.length; k++) {
+            sum += noise.noise2(wx / scales[k] + offX[k], wz / scales[k] + offZ[k]) * (float) (k + 1);
+        }
+        return sum;
+    }
+
     @Override
     public void close() {
         this.gpu.release(this.perm);
