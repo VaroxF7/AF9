@@ -48,6 +48,21 @@ public class OpenSimplexNoise implements NoiseGenerator {
         }
     }
 
+    /** Copy of the permutation table the 2D noise indexes (for the GPU kernel, which must read the very same table). */
+    public int[] gpuPerm() {
+        return perm.clone();
+    }
+
+    /** Copy of the gradient index table the 2D noise indexes. */
+    public int[] gpuPerm2D() {
+        return perm2D.clone();
+    }
+
+    /** Copy of the 2D gradient table (dodecagon, two doubles per entry). */
+    public static double[] gpuGradients2D() {
+        return gradients2D.clone();
+    }
+
     // Alias for 1D
     public float noise1(float x) {
         return (float) noise(x, 0.5);

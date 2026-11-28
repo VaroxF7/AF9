@@ -91,7 +91,7 @@ final class NovigenTectonics {
         return style == 1 ? 1.18f : style == 2 ? 1.10f : 1.0f;
     }
 
-    private static final float STYLE1_COS = (float) Math.cos(0.62), STYLE1_SIN = (float) Math.sin(0.62);
+    static final float STYLE1_COS = (float) Math.cos(0.62), STYLE1_SIN = (float) Math.sin(0.62);
 
     /** Tectonic-like ranges run along one direction (like a mountain belt): the fold's coordinates are rotated and stretched about 1.8 times along it. */
     private static float alignU(float fx, float fz) {

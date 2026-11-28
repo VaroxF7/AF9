@@ -58,12 +58,24 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // OpenCL binding for the GPU kernels (novigen.gpu). Pure Java, it dlopens the platform driver through the LWJGL core that Minecraft already loads,
+    // so it is compile-only here and the GPU parity test brings its own copy plus the natives. Same LWJGL version Minecraft 1.20.1 ships.
+    compileOnly platform("org.lwjgl:lwjgl-bom:${lwjgl_version}")
+    compileOnly 'org.lwjgl:lwjgl'
+    compileOnly 'org.lwjgl:lwjgl-opencl'
+    testImplementation platform("org.lwjgl:lwjgl-bom:${lwjgl_version}")
+    testImplementation 'org.lwjgl:lwjgl'
+    testImplementation 'org.lwjgl:lwjgl-opencl'
+    testRuntimeOnly 'org.lwjgl:lwjgl::natives-windows'
+    testRuntimeOnly 'org.lwjgl:lwjgl::natives-linux'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
 }
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    systemProperty 'novigen.gpu.required', System.getProperty('novigen.gpu.required', 'false')
+    systemProperty 'novigen.gpu.bench', System.getProperty('novigen.gpu.bench', 'false')
     maxHeapSize = '2G'
     testLogging { showStandardStreams = true; events 'passed', 'failed' }
 }
