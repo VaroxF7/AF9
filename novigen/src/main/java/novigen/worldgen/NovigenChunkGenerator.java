@@ -297,7 +297,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
         int seaLevel = getSeaLevel();
-        NovigenCaveField field = new NovigenCaveField(novigenBiomeSource.getTerrainNoise());
+        NovigenCaveField field = novigenBiomeSource.caveField();
         ChunkColumn column = new ChunkColumn();
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
