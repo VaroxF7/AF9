@@ -278,7 +278,7 @@ public final class NovigenTerrain {
 
     private static final ThreadLocal<GridCache> GRID_CACHE = ThreadLocal.withInitial(GridCache::new);
 
-    private static float gridContinent(ContinentalNoise continents, int gx, int gz) {
+    static float gridContinent(ContinentalNoise continents, int gx, int gz) {
         GridCache c = GRID_CACHE.get();
         if (c.owner != continents) { // another world or seed: forget everything
             c.owner = continents;
@@ -357,6 +357,15 @@ public final class NovigenTerrain {
     private static final int RING_N = 12;
     /** Width (blocks) over which the limiter's ceiling blends in, so it never leaves a crease. */
     private static final float SMIN_K = 8.0f;
+
+    /** The ring radii and sample count of the slope limiter, for the GPU kernel header (which must use the very same tables). */
+    static int[] RING_R_VALUES() {
+        return RING_R.clone();
+    }
+
+    static int RING_N_VALUE() {
+        return RING_N;
+    }
 
     /** Polynomial smooth minimum: min(a, b), rounded over a band of width k where the two are close. */
     static float smin(float a, float b, float k) {

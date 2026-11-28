@@ -1,0 +1,426 @@
+// Novigen GPU kernels: mountains, hill relief, canyon mask, continent grid lookup and the mountain slope limiter, ported line for line from
+// NovigenMountains, NovigenTectonics and NovigenTerrain. Concatenated after simplex2.cl and terrain_parts.cl, behind a generated header that
+// defines NOV_TECTONIC (0/1), NOV_STYLE, NOV_WIDEN, NOV_MASSIF_SCALE, NOV_RANGE_SCALE, NOV_STYLE1_COS, NOV_STYLE1_SIN (exact Java floats, hex literals)
+// and the ring offset tables NOV_RING_DX / NOV_RING_DZ (the CPU's own Math.round(cos * r), computed once on the host).
+//
+// Math.pow/cos/sin/sqrt are evaluated in double like Java; the parity test counts any column where that ever shows in a float.
+
+static inline float nov_clamp01(float x) {
+    return fmax(0.0f, fmin(1.0f, x));
+}
+
+static inline float nov_ridged(NP, float x, float z) {
+    float v = NZ(x, z);
+    return 1.0f - (float) sqrt((double) (v * v + 0.0144f)) + 0.04f;
+}
+
+static inline float nov_emerald_region(NP, int wx, int wz) {
+    return NZ(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
+}
+
+static inline float nov_emerald_weight(NP, int wx, int wz, float temp) {
+    return nov_smooth(0.0f, 0.28f, nov_emerald_region(NA, wx, wz)) * nov_smooth(-0.08f, -0.22f, temp);
+}
+
+static inline float nov_mountain_mask(NP, int wx, int wz) {
+#if NOV_TECTONIC
+    const float k = NOV_MASSIF_SCALE;
+#else
+    const float k = 1.0f;
+#endif
+    float wx1 = wx + NZ(wx * 0.00095f / k + 311.0f, wz * 0.00095f / k - 197.0f) * 180.0f * k;
+    float wz1 = wz + NZ(wx * 0.00095f / k - 523.0f, wz * 0.00095f / k + 743.0f) * 180.0f * k;
+#if NOV_TECTONIC
+    wx1 += NZ(wx / (170.0f * k) + 53.0f, wz / (170.0f * k) - 29.0f) * 75.0f * k;
+    wz1 += NZ(wx / (170.0f * k) - 97.0f, wz / (170.0f * k) + 61.0f) * 75.0f * k;
+#endif
+    float blob = NZ(wx1 / (480.0f * k) + 41.0f, wz1 / (480.0f * k) - 83.0f) * 0.74f + NZ(wx1 / (200.0f * k) - 9.0f, wz1 / (200.0f * k) + 61.0f) * 0.26f;
+#if NOV_TECTONIC
+    blob += NZ(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
+    float eg = nov_smooth(0.0f, 0.30f, nov_emerald_region(NA, wx, wz));
+    return nov_smooth(0.40f - 0.07f * eg, 0.62f - 0.05f * eg, blob);
+#else
+    return nov_smooth(0.40f, 0.62f, blob);
+#endif
+}
+
+static inline float nov_eroded_relief(NP, float x, float z) {
+    float sum = 0.0f;
+    float norm = 0.0f;
+    float amp = 0.5f;
+    float freq = 1.0f / 330.0f;
+    float gxAcc = 0.0f;
+    float gzAcc = 0.0f;
+    float ox = 0.0f;
+    float oz = 0.0f;
+    for (int o = 0; o < 5; o++) {
+        float px = x * freq + ox;
+        float pz = z * freq + oz;
+        float v = nov_ridged(NA, px, pz);
+        float e = 0.07f;
+        float gx = (nov_ridged(NA, px + e, pz) - nov_ridged(NA, px - e, pz)) / (2.0f * e);
+        float gz = (nov_ridged(NA, px, pz + e) - nov_ridged(NA, px, pz - e)) / (2.0f * e);
+        gxAcc += gx * amp;
+        gzAcc += gz * amp;
+        float damp = 1.0f / (1.0f + 1.6f * (gxAcc * gxAcc + gzAcc * gzAcc));
+        sum += amp * v * v * damp;
+        norm += amp;
+        freq *= 2.07f;
+        amp *= 0.52f;
+        ox += 17.3f;
+        oz -= 11.9f;
+    }
+    return nov_clamp01(sum / norm * 1.55f);
+}
+
+static inline float nov_peak_field(NP, float x, float z) {
+    float a = nov_ridged(NA, x / 140.0f + 301.0f, z / 140.0f - 157.0f);
+    float b = nov_ridged(NA, x / 71.0f - 43.0f, z / 71.0f + 229.0f);
+    float p = nov_clamp01(a * 0.72f + b * 0.28f);
+    return nov_smooth(0.45f, 0.95f, p * p);
+}
+
+static inline float nov_gorge_crease(NP, float x, float z) {
+    float wx = x + NZ(x / 210.0f + 5.0f, z / 210.0f - 9.0f) * 70.0f;
+    float wz = z + NZ(x / 210.0f - 31.0f, z / 210.0f + 17.0f) * 70.0f;
+    float v = NZ(wx / 150.0f + 77.0f, wz / 150.0f - 41.0f);
+    float a = (float) sqrt((double) (v * v + 0.0064f)) - 0.08f;
+    return 1.0f - nov_smooth(0.0f, 0.30f, a);
+}
+
+// ---- NovigenTectonics
+
+__constant float NOV_PV_X[7] = {-1.0f, -0.78f, -0.35f, 0.0f, 0.38f, 0.74f, 1.0f};
+__constant float NOV_PV_Y[7] = {0.00f, 0.05f, 0.22f, 0.42f, 0.68f, 0.92f, 1.00f};
+__constant float NOV_PV_Y_TECTONIC[7] = {0.00f, 0.04f, 0.15f, 0.34f, 0.64f, 0.90f, 1.00f};
+__constant float NOV_HILL_X[6] = {-1.0f, -0.6f, -0.1f, 0.35f, 0.8f, 1.0f};
+__constant float NOV_HILL_Y[6] = {0.00f, 0.10f, 0.34f, 0.66f, 0.92f, 1.00f};
+
+static inline float nov_tangent(__constant const float* xs, __constant const float* ys, int n, int k) {
+    if (k == 0) return (ys[1] - ys[0]) / (xs[1] - xs[0]);
+    if (k == n - 1) return (ys[n - 1] - ys[n - 2]) / (xs[n - 1] - xs[n - 2]);
+    float a = (ys[k] - ys[k - 1]) / (xs[k] - xs[k - 1]);
+    float b = (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]);
+    if (a * b <= 0.0f) return 0.0f;
+    return 2.0f * a * b / (a + b);
+}
+
+static inline float nov_spline(float x, __constant const float* xs, __constant const float* ys, int n) {
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[n - 1]) return ys[n - 1];
+    int i = 0;
+    while (x > xs[i + 1]) i++;
+    float m0 = nov_tangent(xs, ys, n, i);
+    float m1 = nov_tangent(xs, ys, n, i + 1);
+    float h = xs[i + 1] - xs[i];
+    float t = (x - xs[i]) / h;
+    float t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m1;
+}
+
+static inline float nov_weirdness(NP, float x, float z, float scale, float seedX, float seedZ) {
+    float wx = x + NZ(x / 310.0f + seedX, z / 310.0f - seedZ) * 70.0f;
+    float wz = z + NZ(x / 310.0f - seedZ, z / 310.0f + seedX) * 70.0f;
+    float w = NZ(wx / scale + seedX * 0.37f, wz / scale + seedZ * 0.21f) * 0.78f
+            + NZ(wx / (scale * 0.43f) - seedZ * 0.11f, wz / (scale * 0.43f) + seedX * 0.17f) * 0.22f;
+    return fmax(-1.0f, fmin(1.0f, w * 1.45f));
+}
+
+static inline float nov_peaks_valleys(float w) {
+    return -3.0f * (fabs(fabs(w) - 2.0f / 3.0f) - 1.0f / 3.0f);
+}
+
+static inline float nov_align_u(float fx, float fz) {
+    return (fx * NOV_STYLE1_COS + fz * NOV_STYLE1_SIN) * 0.55f;
+}
+
+static inline float nov_align_v(float fx, float fz) {
+    return -fx * NOV_STYLE1_SIN + fz * NOV_STYLE1_COS;
+}
+
+static inline float nov_mountain_shape(NP, float fx, float fz, float mountains) {
+    float gx = fx, gz = fz;
+#if NOV_STYLE == 1
+    gx = nov_align_u(fx, fz);
+    gz = nov_align_v(fx, fz);
+#endif
+#if NOV_STYLE == 1
+    float s1 = 190.0f;
+    float s2 = 330.0f;
+#elif NOV_STYLE == 2
+    float s1 = 170.0f;
+    float s2 = 300.0f;
+#else
+    float s1 = 150.0f;
+    float s2 = 270.0f;
+#endif
+    float pv = nov_peaks_valleys(nov_weirdness(NA, gx, gz, s1, 13.0f, 29.0f));
+#if NOV_STYLE == 1
+    float base = nov_spline(pv, NOV_PV_X, NOV_PV_Y_TECTONIC, 7);
+#else
+    float base = nov_spline(pv, NOV_PV_X, NOV_PV_Y, 7);
+#endif
+    float pv2 = nov_peaks_valleys(nov_weirdness(NA, gx, gz, s2, 71.0f, 5.0f));
+    float summit = nov_smooth(0.25f, 0.95f, pv2) * nov_smooth(0.45f, 1.0f, base);
+#if NOV_STYLE == 0
+    float height = nov_clamp01(base * (0.86f + 0.14f * summit) + 0.10f * summit * summit);
+#else
+    float height = nov_clamp01(base * (0.86f + 0.14f * summit) + 0.16f * summit * summit);
+#endif
+#if NOV_STYLE == 2
+    float bands = 6.0f;
+    float tb = height * bands;
+    float fl = (float) floor((double) tb);
+    float face = fl + nov_smooth(0.50f, 0.80f, tb - fl);
+    float stepped = nov_clamp01(face / bands);
+    height = nov_tlerp(height, stepped, 0.62f * nov_smooth(0.12f, 0.45f, height));
+#endif
+    float jag = NZ(fx / 21.0f + 211.0f, fz / 21.0f - 97.0f) * 0.55f + NZ(fx / 9.0f - 33.0f, fz / 9.0f + 140.0f) * 0.25f
+            + NZ(fx / 47.0f + 8.0f, fz / 47.0f + 61.0f) * 0.20f;
+#if NOV_STYLE == 2
+    float jagAmp = 0.115f;
+#elif NOV_STYLE == 1
+    float jagAmp = 0.075f;
+#else
+    float jagAmp = 0.05f;
+#endif
+    float amp = jagAmp * nov_smooth(0.40f, 0.95f, height) * nov_smooth(0.35f, 0.9f, mountains);
+    return nov_clamp01(height + jag * amp);
+}
+
+static inline float nov_crest_agreement(NP, float fx, float fz) {
+    float gx = fx, gz = fz;
+#if NOV_STYLE == 1
+    gx = nov_align_u(fx, fz);
+    gz = nov_align_v(fx, fz);
+    float s1 = 190.0f;
+#elif NOV_STYLE == 2
+    float s1 = 170.0f;
+#else
+    float s1 = 150.0f;
+#endif
+    return nov_smooth(-0.55f, 0.70f, nov_peaks_valleys(nov_weirdness(NA, gx, gz, s1, 13.0f, 29.0f)));
+}
+
+static inline float nov_hill_relief(NP, int wx, int wz) {
+    float region = NZ(wx / 1100.0f + 57.0f, wz / 1100.0f - 123.0f) * 0.5f + 0.5f;
+    float weight = nov_smooth(0.22f, 0.50f, region);
+    if (weight <= 0.0f) return 0.0f;
+    float fx = wx + NZ(wx / 240.0f + 5.0f, wz / 240.0f - 61.0f) * 55.0f;
+    float fz = wz + NZ(wx / 240.0f - 91.0f, wz / 240.0f + 13.0f) * 55.0f;
+    float pv = nov_peaks_valleys(nov_weirdness(NA, fx, fz, 460.0f, 41.0f, 17.0f));
+    float shape = nov_spline(pv, NOV_HILL_X, NOV_HILL_Y, 6);
+    float amp = 28.0f + 46.0f * nov_smooth(0.40f, 0.90f, NZ(wx / 760.0f - 211.0f, wz / 760.0f + 311.0f) * 0.5f + 0.5f);
+    float rough = (NZ(fx / 23.0f + 71.0f, fz / 23.0f - 5.0f) * 0.6f + NZ(fx / 10.0f - 19.0f, fz / 10.0f + 83.0f) * 0.25f) * 1.6f * shape;
+    float pv2 = nov_peaks_valleys(nov_weirdness(NA, fx, fz, 170.0f, 97.0f, 61.0f));
+    float flank = nov_spline(pv2, NOV_HILL_X, NOV_HILL_Y, 6) * 0.55f * (0.35f + 0.65f * shape) * 8.0f;
+    return weight * (shape * amp + flank + rough);
+}
+
+// ---- NovigenMountains.mountainElevation
+
+static inline float nov_mountain_elevation(NP, int wxReal, int wzReal, float mountains, float flat, float temp, float rain) {
+    if (mountains <= 0.0f) {
+        return 0.0f;
+    }
+#if NOV_TECTONIC
+    const float widen = NOV_WIDEN;
+#else
+    const float widen = 1.0f;
+#endif
+    const float wx = wxReal / widen, wz = wzReal / widen;
+
+    float fx = wx + NZ(wx * 0.0014f + 713.0f, wz * 0.0014f - 291.0f) * 135.0f;
+    float fz = wz + NZ(wx * 0.0014f - 1337.0f, wz * 0.0014f + 4021.0f) * 135.0f;
+    float gx = fx + NZ(wx * 0.0055f + 97.0f, wz * 0.0055f + 211.0f) * 28.0f;
+    float gz = fz + NZ(wx * 0.0055f - 313.0f, wz * 0.0055f - 89.0f) * 28.0f;
+
+    float r1 = nov_ridged(NA, fx / 195.0f, fz / 195.0f);
+    float r2 = nov_ridged(NA, gx / 88.0f + 55.0f, gz / 88.0f - 23.0f);
+    float r3 = nov_ridged(NA, gx / 38.0f - 7.0f, gz / 38.0f + 19.0f);
+    float flutes = nov_ridged(NA, gx / 17.0f + 131.0f, gz / 17.0f - 67.0f);
+
+    float gully = fabs(NZ(gx / 28.0f + 401.0f, gz / 28.0f - 277.0f));
+    float gullyCarve = (1.0f - nov_smooth(0.0f, 0.35f, gully)) * 0.18f;
+
+    float alpineShape = (r1 * r1 * 0.56f + r2 * r2 * 0.28f * (0.35f + r1) + r3 * r3 * 0.11f + flutes * 0.05f);
+    alpineShape = fmax(0.0f, alpineShape - gullyCarve * (1.0f - r1 * 0.5f));
+
+    float spirePeak = (float) pow((double) nov_clamp01(r1 * 0.68f + r2 * 0.32f), 1.95)
+            + flutes * flutes * 0.13f * nov_smooth(0.35f, 0.85f, r1);
+    float cirqueRaw = nov_clamp01(0.5f + 0.5f * NZ(fx / 150.0f - 210.0f, fz / 150.0f + 330.0f));
+    float cirqueBowl = nov_smooth(0.52f, 0.88f, cirqueRaw) * nov_smooth(0.25f, 0.70f, mountains) * (1.0f - r1 * 0.55f);
+    float spireShape = fmax(0.12f, spirePeak - cirqueBowl * 0.38f);
+
+    float arete = fmin(r1, r2) * 0.55f + (r1 * r2) * 0.45f;
+    float hornShape = (float) pow((double) nov_clamp01(arete * 0.78f + r3 * 0.22f), 1.35)
+            + flutes * 0.06f - gullyCarve * 0.65f;
+    hornShape = fmax(0.0f, hornShape);
+
+    float rawMesa = nov_clamp01(r1 * 0.65f + r2 * 0.25f + r3 * 0.10f);
+    float mesaSteps = 3.5f;
+    float scaledMesa = rawMesa * mesaSteps;
+    float floorMesa = (float) floor((double) scaledMesa);
+    float fracMesa = scaledMesa - floorMesa;
+    float steppedMesa = (floorMesa + nov_smooth(0.18f, 0.52f, fracMesa)) / mesaSteps;
+    float mesaShape = nov_tlerp(rawMesa, steppedMesa, 0.72f) + flutes * 0.05f * (1.0f - fracMesa);
+
+    float dirAngle = NZ(wx / 1100.0f + 88.0f, wz / 1100.0f - 44.0f) * 3.14159f;
+    float dx = (float) cos((double) dirAngle);
+    float dz = (float) sin((double) dirAngle);
+    float asym = NZ((fx + dx * 28.0f) / 180.0f, (fz + dz * 28.0f) / 180.0f)
+            - NZ((fx - dx * 28.0f) / 180.0f, (fz - dz * 28.0f) / 180.0f);
+    float scarpDrop = nov_smooth(-0.10f, 0.35f, asym);
+    float faultShape = nov_tlerp(alpineShape * 0.75f, fmax(0.0f, r1 * 0.70f + r2 * 0.22f - scarpDrop * 0.48f), 0.85f)
+            + flutes * 0.07f * scarpDrop;
+
+    float style = nov_clamp01(0.5f + 0.5f * NZ(wx / 1400.0f + 19.0f, wz / 1400.0f - 73.0f));
+    float coldBias = nov_smooth(-0.05f, -0.40f, temp);
+    float aridBias = nov_smooth(0.15f, 0.50f, temp) * (1.0f - nov_smooth(-0.10f, 0.25f, rain));
+
+    float tempBlend = nov_tlerp(alpineShape, hornShape, nov_smooth(0.20f, 0.60f, style));
+    tempBlend = nov_tlerp(tempBlend, faultShape, nov_smooth(0.65f, 0.92f, style));
+    float coldBlend = nov_tlerp(hornShape, spireShape, 0.65f + 0.35f * style);
+    float cone = (float) pow((double) nov_clamp01(r1 * 0.62f + r2 * 0.38f), 1.7);
+    float rim = 0.74f;
+    float volcanicShape = cone > rim ? fmax(0.30f, rim - (cone - rim) * 1.5f) : cone;
+    float aridBlend = nov_tlerp(volcanicShape, nov_tlerp(mesaShape, faultShape, nov_smooth(0.45f, 0.85f, style)), 0.25f);
+
+    float shape = nov_tlerp(tempBlend, coldBlend, coldBias);
+    shape = nov_tlerp(shape, aridBlend, aridBias);
+
+    float eroded = nov_eroded_relief(NA, fx, fz);
+    float peaks = nov_peak_field(NA, fx, fz);
+    float body = (float) pow((double) eroded, 1.25);
+    eroded = nov_clamp01(body * (0.80f + 0.55f * peaks) + 0.22f * peaks * nov_smooth(0.30f, 0.75f, eroded));
+    float crease = nov_gorge_crease(NA, fx, fz) * nov_smooth(0.12f, 0.55f, mountains);
+    float northern = nov_clamp01(eroded) - crease * (0.04f + 0.12f * (1.0f - eroded));
+    shape = nov_tlerp(shape, fmax(0.0f, northern), 0.90f * (1.0f - aridBias));
+
+    float tectonicEnvelope = 1.0f;
+#if NOV_TECTONIC
+    {
+        float tectonic = nov_mountain_shape(NA, fx, fz, mountains);
+        float share = 0.85f * (1.0f - 0.7f * aridBias);
+        shape = nov_tlerp(shape, tectonic * 0.85f + nov_clamp01(eroded) * 0.15f, share);
+        tectonicEnvelope = 1.0f - 0.7f * (1.0f - mountains) * (1.0f - nov_crest_agreement(NA, fx, fz));
+    }
+#endif
+
+    float emerald = nov_emerald_weight(NA, wxReal, wzReal, temp);
+    if (emerald > 0.0f) {
+        float shoulders = nov_tlerp(nov_clamp01(eroded), nov_smooth(0.0f, 1.0f, nov_clamp01(eroded)), 0.35f);
+        float domes = nov_clamp01(shoulders * (0.80f + 0.20f * peaks) + 0.05f * peaks * peaks);
+        float emeraldShape = fmax(0.0f, domes - crease * 0.25f * (1.0f - domes));
+        shape = nov_tlerp(shape, emeraldShape, 0.88f * emerald);
+    }
+
+    float rangeHeight = 128.0f + (NZ(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
+    rangeHeight *= 1.0f + 0.12f * emerald;
+#if NOV_TECTONIC
+    rangeHeight *= NOV_RANGE_SCALE;
+#endif
+    float m = (float) pow((double) (mountains * tectonicEnvelope), 1.18);
+#if NOV_TECTONIC
+    const float foot = 0.07f;
+#else
+    const float foot = 0.20f;
+#endif
+    return m * (foot + (1.0f - foot) * shape) * rangeHeight * (1.0f - 0.78f * flat);
+}
+
+// ---- canyon mask (NovigenTerrain.canyonMask)
+
+static inline float nov_canyon_mask(NP, int wx, int wz, float temp) {
+    float climate = nov_smooth(0.26f, 0.38f, temp);
+    if (climate <= 0.0f) return 0.0f;
+    float cx = nov_warp_x(NA, wx, wz, 0.0022f, 160.0f);
+    float cz = nov_warp_z(NA, wx, wz, 0.0022f, 160.0f);
+    cx += NZ(wx * 0.018f + 19.0f, wz * 0.018f - 43.0f) * 28.0f;
+    cz += NZ(wx * 0.018f - 71.0f, wz * 0.018f + 91.0f) * 28.0f;
+    float region = nov_smooth(0.24f, 0.62f, NZ(cx / 900.0f + 300.0f, cz / 900.0f - 700.0f));
+    return region * (1.0f - nov_smooth(0.02f, 0.45f, nov_mountain_mask(NA, wx, wz))) * climate;
+}
+
+// ---- continent grid lookup (NovigenTerrain.continentValue on a grid the CPU computed)
+//
+// grid[(gz - gridZ0) * gridW + (gx - gridX0)] holds NovigenTerrain.gridContinent(gx, gz), the 16-block grid of the blurred continent field.
+
+static inline int nov_floor_div(int a, int b) {
+    int q = a / b;
+    return ((a % b != 0) && ((a < 0) != (b < 0))) ? q - 1 : q;
+}
+
+static inline float nov_continent_value(__global const float* grid, int gridX0, int gridZ0, int gridW, int lx, int lz) {
+    int gx = nov_floor_div(lx, 16), gz = nov_floor_div(lz, 16);
+    float fx = (lx - gx * 16) / (float) 16;
+    float fz = (lz - gz * 16) / (float) 16;
+    int i = (gz - gridZ0) * gridW + (gx - gridX0);
+    float v00 = grid[i], v10 = grid[i + 1];
+    float v01 = grid[i + gridW], v11 = grid[i + gridW + 1];
+    return (v00 + (v10 - v00) * fx) * (1.0f - fz) + (v01 + (v11 - v01) * fx) * fz;
+}
+
+static inline float nov_coast_fade(float coastDist) {
+    return nov_smooth(60.0f, 800.0f, coastDist);
+}
+
+// ---- slope limiter (NovigenTerrain.limitedMountainElevation)
+
+__constant int NOV_RING_R[3] = {6, 16, 40};
+__constant float NOV_RING_S[3] = {0.45f, 0.40f, 0.35f};
+__constant int NOV_RING_DX[36] = NOV_RING_DX_INIT;
+__constant int NOV_RING_DZ[36] = NOV_RING_DZ_INIT;
+#define NOV_SMIN_K 8.0f
+
+static inline float nov_mountain_relief_at(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
+                                          int x, int z, float flat, float temp, float rain) {
+    float m = nov_mountain_mask(NA, x, z);
+    if (m <= 0.0f) return 0.0f;
+    m *= nov_coast_fade(nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, x + offX, z + offZ), x, z));
+    return m > 0.0f ? nov_mountain_elevation(NA, x, z, m, flat, temp, rain) : 0.0f;
+}
+
+static inline float nov_limited_mountain_elevation(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
+                                                  int wx, int wz, float mountains, float flat, float temp, float rain) {
+    float e = nov_mountain_elevation(NA, wx, wz, mountains, flat, temp, rain);
+    float ceil_ = FLT_MAX;
+    for (int k = 0; k < 3; k++) {
+        int r = NOV_RING_R[k];
+        float allow = NOV_RING_S[k] * r;
+        if (e + NOV_SMIN_K <= allow) continue;
+        float sum = 0.0f;
+        for (int j = 0; j < 12; j++) {
+            sum += nov_mountain_relief_at(NA, grid, gridX0, gridZ0, gridW, offX, offZ, wx + NOV_RING_DX[k * 12 + j], wz + NOV_RING_DZ[k * 12 + j], flat, temp, rain);
+        }
+        float c = sum / 12 + allow;
+        ceil_ = ceil_ == FLT_MAX ? c : nov_smin(ceil_, c, NOV_SMIN_K);
+    }
+    return ceil_ == FLT_MAX ? e : fmax(0.0f, nov_smin(e, ceil_, NOV_SMIN_K));
+}
+
+// Test kernel: per column 8 floats. wxs/wzs/flats/temps/rains per column, and the shared continent grid.
+#define MPARTS 8
+__kernel void mountain_parts(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
+                             __global const int* wxs, __global const int* wzs, __global const float* flats, __global const float* temps,
+                             __global const float* rains, __global const float* grid,
+                             const int gridX0, const int gridZ0, const int gridW, const int offX, const int offZ,
+                             __global float* out, const int count) {
+    int gid = get_global_id(0);
+    if (gid >= count) return;
+    int wx = wxs[gid], wz = wzs[gid];
+    float flat = flats[gid], temp = temps[gid], rain = rains[gid];
+    __global float* o = out + gid * MPARTS;
+    float mask = nov_mountain_mask(NA, wx, wz);
+    o[0] = mask;
+    o[1] = nov_hill_relief(NA, wx, wz);
+    o[2] = nov_canyon_mask(NA, wx, wz, temp);
+    float coastEff = nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, wx + offX, wz + offZ), wx, wz);
+    o[3] = coastEff;
+    float mountains = mask * nov_coast_fade(coastEff);
+    o[4] = mountains;
+    o[5] = nov_mountain_elevation(NA, wx, wz, mountains, flat, temp, rain);
+    o[6] = mountains > 0.0f
+            ? nov_limited_mountain_elevation(NA, grid, gridX0, gridZ0, gridW, offX, offZ, wx, wz, mountains, flat, temp, rain) : 0.0f;
+    o[7] = nov_emerald_weight(NA, wx, wz, temp);
+}
