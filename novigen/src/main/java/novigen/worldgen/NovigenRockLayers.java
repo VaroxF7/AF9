@@ -92,11 +92,12 @@ public final class NovigenRockLayers {
         long hash;
     }
 
-    private static Region regionAt(NoiseGenerator noise, int x, int y, int z) {
+    private static Region regionAt(NoiseGenerator noise, int x, int y, int z, double wobbleX, double wobbleZ) {
         // domain warp in 3D: the region borders are smooth, rounded blobs that change slowly with depth (no vertical walls, no spikes);
         // a small fine wobble makes the border ragged over a few blocks
-        double wx = x + 34.0 * noise.noise3(x / 95.0f + 211.0f, y / 75.0f, z / 95.0f - 57.0f) + 3.0 * noise.noise2(x / 11.0f + 5.0f, z / 11.0f - 9.0f);
-        double wz = z + 34.0 * noise.noise3(x / 95.0f - 133.0f, y / 75.0f + 40.0f, z / 95.0f + 301.0f) + 3.0 * noise.noise2(x / 11.0f - 41.0f, z / 11.0f + 17.0f);
+        // (the wobble is a function of x and z only, so a column computes it once: 3 * noise2 in x and in z)
+        double wx = x + 34.0 * noise.noise3(x / 95.0f + 211.0f, y / 75.0f, z / 95.0f - 57.0f) + wobbleX;
+        double wz = z + 34.0 * noise.noise3(x / 95.0f - 133.0f, y / 75.0f + 40.0f, z / 95.0f + 301.0f) + wobbleZ;
         int gx = (int) Math.floor(wx / REGION);
         int gz = (int) Math.floor(wz / REGION);
         Region best = null;
@@ -126,7 +127,10 @@ public final class NovigenRockLayers {
         private final NoiseGenerator noise;
         private final int x, z;
         private final boolean coast;
+        private final double wobbleX, wobbleZ;
         private int bucket = Integer.MIN_VALUE;
+        private long regionHash;
+        private boolean haveRegion;
         private String rock;
 
         Plan(NovigenBiomeSource biomes, int x, int z, int topY) {
@@ -135,6 +139,8 @@ public final class NovigenRockLayers {
             this.x = x;
             this.z = z;
             this.coast = topY < 58; // sea floors and the shore: limestone, chalk, basalt
+            this.wobbleX = 3.0 * noise.noise2(x / 11.0f + 5.0f, z / 11.0f - 9.0f);
+            this.wobbleZ = 3.0 * noise.noise2(x / 11.0f - 41.0f, z / 11.0f + 17.0f);
         }
 
         /** Rock id at this height, or null for vanilla stone. */
@@ -142,10 +148,15 @@ public final class NovigenRockLayers {
             int b = y >> 2;
             if (b != bucket) {
                 bucket = b;
-                Region r = regionAt(noise, x, b << 2, z);
-                double[] c = biomes.climateAt((int) Math.round(r.cx), (int) Math.round(r.cz));
-                int group = coast ? COAST : groupOf(c[0], c[1]);
-                rock = group == COAST ? rockOfCoast(r.hash) : rockOfRegion(r.hash, group);
+                Region r = regionAt(noise, x, b << 2, z, wobbleX, wobbleZ);
+                // the region (its centre, climate and so its rock) is a function of its cell hash: same hash as the bucket before = same rock
+                if (!haveRegion || r.hash != regionHash) {
+                    haveRegion = true;
+                    regionHash = r.hash;
+                    double[] c = biomes.climateAt((int) Math.round(r.cx), (int) Math.round(r.cz));
+                    int group = coast ? COAST : groupOf(c[0], c[1]);
+                    rock = group == COAST ? rockOfCoast(r.hash) : rockOfRegion(r.hash, group);
+                }
             }
             return rock;
         }
