@@ -114,7 +114,7 @@ public final class NovigenColumns {
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
         // TFC-style rock layers on the stone the surface rules left (the real chunks do the same after their ores)
-        NovigenRockLayers.applyColumn(col, biomes.getTerrainNoise(), wx, wz, surfaceY);
+        NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
     }

@@ -10,9 +10,9 @@ import novigen.NovigenRocks;
 import novigen.util.NoiseGenerator;
 
 /**
- * TerraFirmaCraft-style rock provinces and strata (own algorithm; the rock blocks and textures come from TFC, EUPL-1.2).
- * Large provinces are sedimentary, metamorphic, or igneous (intrusive or extrusive); inside one, tilted horizontal layers
- * of its rocks stack with height. Runs AFTER the biome decoration, so GregTechCEu's ore veins (which target plain stone)
+ * Stone regions (own algorithm; the rock blocks and textures come from TFC, EUPL-1.2): the stone layer is split into regions of about
+ * 16x16 chunks, each with one main stone picked from the climate of the region's centre (desert, temperate, cold, coast), see
+ * docs/novigen-stone-regions.md. Region borders are smooth rounded blobs. Runs AFTER the biome decoration, so GregTechCEu's ore veins (which target plain stone)
  * are already in place and keep working: only plain stone above y 0 is replaced, ore blocks, deepslate, dirt and caves stay.
  * About one layer in five stays vanilla stone.
  */
@@ -39,44 +39,128 @@ public final class NovigenRockLayers {
         return st;
     }
 
-    /**
-     * What one column's rock layers are. Rock changes follow the contours of low-frequency noise (so edges wind like natural
-     * outcrops, no straight lines), one rock dominates a wide area, layers are thick (about 28 blocks), tilt and ripple with
-     * noise, and the layer boundary is ragged by a per-block jitter so rocks interleave over a few blocks instead of a hard cut.
-     */
-    private static final class Plan {
-        final String[] group;
-        final int province;
-        final float base; // -1..1, where in the province's rock list this place sits
-        final float tilt;
-        final int x;
-        final int z;
+    // ---- stone regions: one main stone per region of about 16x16 chunks, chosen by the climate at the region's centre
+    /** Region size in blocks (16 chunks). */
+    static final int REGION = 256;
+    private static final float JITTER = 0.34f; // region centres move this far (in regions) from the grid, so the blobs are not squares
 
-        Plan(NoiseGenerator noise, int x, int z) {
+    /** Climate groups: index into {@link #TABLES}. */
+    static final int TEMPERATE = 0, COLD = 1, DESERT = 2, COAST = 3;
+
+    /** Rock and weight pairs per climate group; a null rock is vanilla stone. See docs/novigen-stone-regions.md. */
+    private static final String[][] TABLE_ROCKS = {
+        {null, "granite", "gabbro", "andesite", "shale", "dolomite", "rhyolite", "chalk", "quartzite", "phyllite", "schist", "gneiss", "marble", "diorite", "slate"},
+        {"marble", null, "shale", "dolomite", "granite", "rhyolite", "diorite", "gneiss", "slate", "quartzite", "basalt"},
+        {"claystone", "conglomerate", "limestone", "chert", "chalk", "dolomite", "basalt", "rhyolite", "quartzite"},
+        {"limestone", "chalk", "basalt", null, "claystone", "dacite", "conglomerate"},
+    };
+    private static final int[][] TABLE_WEIGHTS = {
+        {3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1},
+        {3, 3, 3, 3, 3, 2, 2, 2, 1, 1, 1},
+        {3, 3, 3, 2, 2, 2, 1, 1, 1},
+        {3, 3, 3, 2, 2, 1, 1},
+    };
+
+    /** The climate group of a place: cold below -0.2, desert when hot and dry, temperate otherwise. */
+    static int groupOf(double temp, double rain) {
+        if (temp < -0.2) return COLD;
+        if (temp > 0.25 && rain < -0.05) return DESERT;
+        return TEMPERATE;
+    }
+
+    /** The rock (null = vanilla stone) of a region: its climate group's weighted table, with one region in five using a neighbouring climate's table. */
+    static String rockOfRegion(long hash, int group) {
+        int g = group;
+        if (((hash >>> 40) & 0xFF) < 51) { // one in five: a stone from another climate, so a far-away rock sometimes turns up (travel)
+            g = (group + 1 + (int) ((hash >>> 48) % 2)) % 3;
+        }
+        String[] rocks = TABLE_ROCKS[g];
+        int[] w = TABLE_WEIGHTS[g];
+        int sum = 0;
+        for (int v : w) sum += v;
+        int r = (int) ((hash >>> 8) % sum);
+        for (int i = 0; i < rocks.length; i++) {
+            r -= w[i];
+            if (r < 0) return rocks[i];
+        }
+        return null;
+    }
+
+    /** One stone region: its jittered centre (x, z) and a hash of its cell. */
+    private static final class Region {
+        double cx, cz;
+        long hash;
+    }
+
+    private static Region regionAt(NoiseGenerator noise, int x, int y, int z) {
+        // domain warp in 3D: the region borders are smooth, rounded blobs that change slowly with depth (no vertical walls, no spikes);
+        // a small fine wobble makes the border ragged over a few blocks
+        double wx = x + 34.0 * noise.noise3(x / 95.0f + 211.0f, y / 75.0f, z / 95.0f - 57.0f) + 3.0 * noise.noise2(x / 11.0f + 5.0f, z / 11.0f - 9.0f);
+        double wz = z + 34.0 * noise.noise3(x / 95.0f - 133.0f, y / 75.0f + 40.0f, z / 95.0f + 301.0f) + 3.0 * noise.noise2(x / 11.0f - 41.0f, z / 11.0f + 17.0f);
+        int gx = (int) Math.floor(wx / REGION);
+        int gz = (int) Math.floor(wz / REGION);
+        Region best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int cx = gx + dx, cz = gz + dz;
+                long h = mix(cx, cz, 977L);
+                double px = (cx + 0.5 + ((((h >>> 11) & 0xFFFF) / 65535.0) - 0.5) * 2.0 * JITTER) * REGION;
+                double pz = (cz + 0.5 + ((((h >>> 27) & 0xFFFF) / 65535.0) - 0.5) * 2.0 * JITTER) * REGION;
+                double d = (wx - px) * (wx - px) + (wz - pz) * (wz - pz);
+                if (d < bestD) {
+                    bestD = d;
+                    if (best == null) best = new Region();
+                    best.cx = px;
+                    best.cz = pz;
+                    best.hash = h;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** What one column's rock is, per height. Regions are looked up per 4 blocks of height. */
+    private static final class Plan {
+        private final NovigenBiomeSource biomes;
+        private final NoiseGenerator noise;
+        private final int x, z;
+        private final boolean coast;
+        private int bucket = Integer.MIN_VALUE;
+        private String rock;
+
+        Plan(NovigenBiomeSource biomes, int x, int z, int topY) {
+            this.biomes = biomes;
+            this.noise = biomes.getTerrainNoise();
             this.x = x;
             this.z = z;
-            float p = noise.noise2(x / 650.0f + 503.0f, z / 650.0f - 311.0f);
-            if (p < -0.35f) { group = NovigenRocks.IGNEOUS_INTRUSIVE; province = 0; }
-            else if (p < 0.05f) { group = NovigenRocks.SEDIMENTARY; province = 1; }
-            else if (p < 0.4f) { group = NovigenRocks.METAMORPHIC; province = 2; }
-            else { group = NovigenRocks.IGNEOUS_EXTRUSIVE; province = 3; }
-            float b = noise.noise2(x / 420.0f - 77.0f, z / 420.0f + 233.0f) + noise.noise2(x / 130.0f + 5.0f, z / 130.0f - 19.0f) * 0.22f;
-            base = Math.max(-1.0f, Math.min(1.0f, b * 1.4f));
-            // low-frequency tilt of the strata plus a gentle ripple, never flat stripes
-            tilt = noise.noise2(x / 170.0f + 17.0f, z / 170.0f + 71.0f) * 18.0f + noise.noise2(x / 41.0f - 3.0f, z / 41.0f + 29.0f) * 3.0f;
+            this.coast = topY < 58; // sea floors and the shore: limestone, chalk, basalt
         }
 
         /** Rock id at this height, or null for vanilla stone. */
         String rock(int y) {
-            long j = mix(x, y, z * 31L + 5L);
-            int jitter = (int) ((j >>> 33) % 5) - 2; // -2..2: layers interleave over a few blocks
-            int band = Math.floorDiv((int) (y + tilt) + jitter, 28);
-            long h = mix(band, province, 11L);
-            float offs = ((h >>> 24) & 0xFFFF) / 65535.0f * 0.5f - 0.25f; // small step from layer to layer: one rock dominates
-            float v = Math.max(-1.0f, Math.min(1.0f, base * 0.8f + offs));
-            int slots = group.length + 1 + group.length / 4; // the extras are vanilla stone
-            int pick = Math.min(slots - 1, (int) ((v * 0.5f + 0.5f) * slots));
-            return pick >= group.length ? null : group[pick];
+            int b = y >> 2;
+            if (b != bucket) {
+                bucket = b;
+                Region r = regionAt(noise, x, b << 2, z);
+                double[] c = biomes.climateAt((int) Math.round(r.cx), (int) Math.round(r.cz));
+                int group = coast ? COAST : groupOf(c[0], c[1]);
+                rock = group == COAST ? rockOfCoast(r.hash) : rockOfRegion(r.hash, group);
+            }
+            return rock;
+        }
+
+        private static String rockOfCoast(long hash) {
+            String[] rocks = TABLE_ROCKS[COAST];
+            int[] w = TABLE_WEIGHTS[COAST];
+            int sum = 0;
+            for (int v : w) sum += v;
+            int r = (int) ((hash >>> 8) % sum);
+            for (int i = 0; i < rocks.length; i++) {
+                r -= w[i];
+                if (r < 0) return rocks[i];
+            }
+            return null;
         }
     }
 
@@ -84,9 +168,9 @@ public final class NovigenRockLayers {
      * Replaces the plain stone of one column between y 0 and {@code topY} with its rock layers. The one rule for the real chunks
      * ({@link #populateChunk}) and for Noviux SeedGen ({@link NovigenColumns#buildColumn}), so the LODs show the same rocks.
      */
-    public static void applyColumn(NovigenColumns.Column col, NoiseGenerator noise, int x, int z, int topY) {
+    public static void applyColumn(NovigenColumns.Column col, NovigenBiomeSource biomes, int x, int z, int topY) {
         if (stateOf("granite") == null) return; // registry not available (unit tests)
-        Plan plan = new Plan(noise, x, z);
+        Plan plan = new Plan(biomes, x, z, topY);
         for (int y = 0; y <= topY; y++) {
             if (!col.get(y).is(Blocks.STONE)) continue;
             String rock = plan.rock(y);
@@ -98,7 +182,6 @@ public final class NovigenRockLayers {
 
     public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes) {
         if (stateOf("granite") == null) return; // registry not available (unit tests)
-        NoiseGenerator noise = biomes.getTerrainNoise();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -107,7 +190,7 @@ public final class NovigenRockLayers {
                 int x = minX + lx;
                 int z = minZ + lz;
                 int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
-                Plan plan = new Plan(noise, x, z);
+                Plan plan = new Plan(biomes, x, z, top);
                 for (int y = 0; y <= top; y++) {
                     pos.set(x, y, z);
                     if (!level.getBlockState(pos).is(Blocks.STONE)) continue;
