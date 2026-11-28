@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * Last line of defence for tree placement, whoever placed the tree (Novigen's own trees, Dynamic Trees, vanilla or Biomes O' Plenty
  * biome features, fallen logs): a tree must stand on soil. Any tree whose trunk base rests on bare stone, ore, gravel, snow or ice
  * high on a mountain, or any other non-soil block, is removed together with its crown. Log pillars without leaves (village
- * houses, ruins) are never touched. Runs just before the leaf sweep.
+ * houses) are never touched. Runs just before the leaf sweep.
  */
 final class NovigenTreeGuard {
 

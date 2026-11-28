@@ -25,16 +25,12 @@ public final class NovigenConfig {
     private static final Map<NovigenCategory, List<SettingEntry<?>>> BY_CATEGORY = new EnumMap<>(NovigenCategory.class);
 
     // --- Settings / Features ---
-    public static boolean enableCobblestoneBoulders = true;
     public static boolean enableMountainLife = true;
     /** Terrain shaped like Minecraft 1.18+ (folded peaks and valleys, jagged crests) in the ranges, plus hill country between the plains and the ranges. */
     public static boolean tectonicTerrain = true;
     /** Compute terrain heights on the GPU (OpenCL) for 256x256-column tiles; the result is identical to the CPU's. Off by default; falls back to the CPU when there is no usable GPU. */
     public static boolean gpuHeight = false;
-    public static boolean enableRuins = true;
     public static boolean enableVillageSmeltery = true;
-    /** One ruin per this many chunks on average (higher = rarer). */
-    public static int ruinRarity = 60;
     public static boolean enableFlightSpeedCommand = true;
     public static boolean generateCaves = true;
     public static boolean generateEmeralds = true;
@@ -90,13 +86,10 @@ public final class NovigenConfig {
     public static boolean enableWorldgenDiagnostics = false;
 
     // Backing ForgeConfigSpec values
-    private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
     private static final ForgeConfigSpec.BooleanValue CFG_GPU_HEIGHT;
-    private static final ForgeConfigSpec.BooleanValue CFG_RUINS;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
-    private static final ForgeConfigSpec.IntValue CFG_RUIN_RARITY;
     private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_RIVER_TUNNELS;
@@ -152,19 +145,14 @@ public final class NovigenConfig {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
         b.comment("Feature toggles read while chunks generate.").push("settings");
-        CFG_BOULDERS = b.comment("Generate Cobblestone Boulders on the surface.").define("enableCobblestoneBoulders", true);
-        CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) and rock boulders on and around mountain ranges.")
+        CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) on and around mountain ranges.")
                 .define("enableMountainLife", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
         CFG_GPU_HEIGHT = b.comment("Experimental: compute terrain heights on the GPU (OpenCL, needs the CCVA GPU module's OpenCL binding and a GPU with a working driver). The heights are identical to the CPU's; any problem falls back to the CPU for the rest of the session. Off by default.")
                 .define("gpuHeight", false);
-        CFG_RUINS = b.comment("Weathered ruins (towers, foundations, columns, arches) in fitting land biomes.")
-                .define("enableRuins", true);
         CFG_VILLAGE_SMELTERY = b.comment("Add a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).")
                 .define("enableVillageSmeltery", true);
-        CFG_RUIN_RARITY = b.comment("One ruin per this many chunks on average (higher = rarer).")
-                .defineInRange("ruinRarity", 60, 8, 1000);
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
@@ -265,12 +253,8 @@ public final class NovigenConfig {
 
     private static void registerDescriptors() {
         // Features
-        addBool("enableCobblestoneBoulders", "Enable Cobblestone Boulders",
-                "Generates mossy/cobblestone boulders on the surface.",
-                NovigenCategory.SETTINGS, true, false,
-                () -> enableCobblestoneBoulders, v -> enableCobblestoneBoulders = v);
         addBool("enableMountainLife", "Enable Mountain Life",
-                "Alpine plants, shrubs, moss and rock boulders (with snow caps) on and around mountain ranges.",
+                "Alpine plants, shrubs and moss on and around mountain ranges.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
         addBool("tectonicTerrain", "Tectonic Terrain",
@@ -281,18 +265,10 @@ public final class NovigenConfig {
                 "Computes terrain heights on the GPU through OpenCL. Same heights as the CPU; falls back to the CPU on any problem or when there is no GPU.",
                 NovigenCategory.SETTINGS, false, false,
                 () -> gpuHeight, v -> gpuHeight = v);
-        addBool("enableRuins", "Enable Ruins",
-                "Weathered ruins (broken towers, foundations, columns, arches) in fitting land biomes.",
-                NovigenCategory.SETTINGS, true, false,
-                () -> enableRuins, v -> enableRuins = v);
         addBool("enableVillageSmeltery", "Village Smeltery",
                 "Adds a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableVillageSmeltery, v -> enableVillageSmeltery = v);
-        addInt("ruinRarity", "Ruin Rarity",
-                "One ruin per this many chunks on average (higher = rarer).",
-                NovigenCategory.SETTINGS, 60, 8, 1000, false,
-                () -> ruinRarity, v -> ruinRarity = v);
         addBool("enableFlightSpeedCommand", "Enable Flight Speed Command",
                 "Registers Novigen's /speed <0-10> command. Takes effect on next world/server start.",
                 NovigenCategory.SETTINGS, true, true,
@@ -511,13 +487,10 @@ public final class NovigenConfig {
     }
 
     public static void loadFromSpec() {
-        enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
         tectonicTerrain = CFG_TECTONIC.get();
         gpuHeight = CFG_GPU_HEIGHT.get();
-        enableRuins = CFG_RUINS.get();
         enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
-        ruinRarity = CFG_RUIN_RARITY.get();
         enableFlightSpeedCommand = CFG_SPEED_CMD.get();
         generateCaves = CFG_CAVES.get();
         generateMountainRiverTunnels = CFG_RIVER_TUNNELS.get();
@@ -567,13 +540,10 @@ public final class NovigenConfig {
     }
 
     public static void saveToSpec() {
-        CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
         CFG_TECTONIC.set(tectonicTerrain);
         CFG_GPU_HEIGHT.set(gpuHeight);
-        CFG_RUINS.set(enableRuins);
         CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);
-        CFG_RUIN_RARITY.set(ruinRarity);
         CFG_SPEED_CMD.set(enableFlightSpeedCommand);
         CFG_CAVES.set(generateCaves);
         CFG_RIVER_TUNNELS.set(generateMountainRiverTunnels);

@@ -14,41 +14,14 @@ import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Where boulders may stand and what a Dynamic Trees root may really be standing on. One rule for every pass, because the old per-pass checks
- * (a grass block under the spot, flat ground within 3 blocks, no snow nearby) all pass on the flat ledge at the top of a cliff and on a grassy
- * summit, and a tree that Dynamic Trees grew on bare rock passed the tree guard because its root block comes from the {@code dynamictrees}
- * namespace, whatever it imitates.
+ * What a Dynamic Trees root may really be standing on: a tree that Dynamic Trees grew on bare rock passed the old tree guard because its root
+ * block comes from the {@code dynamictrees} namespace, whatever it imitates.
  */
 final class NovigenSiteRules {
-    /** boulders only on the low ground (foothills and lowland), never on the high mountain */
-    static final int BOULDER_MAX_ABOVE_SEA = 50;
     /** the soil check under a root only applies this high: lowland roots on a thin soil are fine */
     private static final int THIN_SOIL_ABOVE_SEA = 45;
 
     private NovigenSiteRules() {}
-
-    /**
-     * True when the ground drops or rises sharply around the spot: a cliff edge, a ledge on a cliff face, a summit or a steep slope. Looks 4 and 9
-     * blocks out in the 8 directions, so the flat top of a cliff (flat within 3 blocks, a drop at 5) counts as a cliff.
-     */
-    static boolean cliffy(WorldGenLevel level, int x, int y, int z) {
-        for (int r : new int[]{4, 9}) {
-            int limit = r == 4 ? 3 : 5;
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    if (dx == 0 && dz == 0) continue;
-                    int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + dx * r, z + dz * r);
-                    if (Math.abs(h - y) > limit) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** a boulder (or rock outcrop) may stand here: low ground, not near any cliff, ledge, summit or steep slope */
-    static boolean boulderSiteOk(WorldGenLevel level, int x, int y, int z, int seaLevel) {
-        return y <= seaLevel + BOULDER_MAX_ABOVE_SEA && !cliffy(level, x, y, z);
-    }
 
     // ---- Dynamic Trees roots ----------------------------------------------------------------------------------------------------------
 

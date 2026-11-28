@@ -131,7 +131,7 @@ public final class NovigenTrees {
             if (snowTopNear(level, tx, ty, tz, 3, seaLevel, pos)) {
                 continue;
             }
-            if (!isTreeGround(ground) || !isSupported(level, tx, ty, tz, 2, pos) || hasBoulderRockNear(level, tx, ty, tz, pos)) {
+            if (!isTreeGround(ground) || !isSupported(level, tx, ty, tz, 2, pos)) {
                 continue;
             }
 
@@ -159,26 +159,6 @@ public final class NovigenTrees {
                 NovigenDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, ty, tz, ground, kind, rand);
             } else {
                 placeTree(level, chunkPos, tx, ty, tz, kind, rand, pos);
-            }
-        }
-
-        // Rocky forest-floor outcrops & mossy boulders on wooded hills
-        if (effectiveDensity > 0.25f && rand.nextFloat() < 0.70f) {
-            int rockCount = 1 + rand.nextInt(3);
-            for (int r = 0; r < rockCount; r++) {
-                int rx = minX + 2 + rand.nextInt(12);
-                int rz = minZ + 2 + rand.nextInt(12);
-                int ry = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, rx, rz);
-                if (ry > seaLevel + 1 && NovigenSiteRules.boulderSiteOk(level, rx, ry, rz, seaLevel)) {
-                    pos.set(rx, ry - 1, rz);
-                    BlockState ground = level.getBlockState(pos);
-                    if ((ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL)
-                            || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.MOSS_BLOCK))
-                            && localSlope(level, rx, rz, ry) <= 1 && isSupported(level, rx, ry, rz, 3, pos)
-                            && !hasTreeNear(level, rx, ry, rz, pos) && !snowTopNear(level, rx, ry, rz, 3, seaLevel, pos)) {
-                        placeRockyOutcrop(level, chunkPos, rx, ry, rz, rand, pos);
-                    }
-                }
             }
         }
 
@@ -402,35 +382,6 @@ public final class NovigenTrees {
         return true;
     }
 
-    /** True when a log or leaf block sits within 4 blocks of the spot (a tree is already growing there). Boulders and outcrops use this to stay clear of trees. */
-    static boolean hasTreeNear(WorldGenLevel level, int x, int y, int z, BlockPos.MutableBlockPos pos) {
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int dz = -4; dz <= 4; dz++) {
-                for (int dy = -1; dy <= 6; dy++) {
-                    pos.set(x + dx, y + dy, z + dz);
-                    BlockState s = level.getBlockState(pos);
-                    if (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** True when boulder rock (cobblestone, mossy cobblestone, andesite, stone) is at ground level within 2 blocks: trees never stand on or against boulders. */
-    static boolean hasBoulderRockNear(WorldGenLevel level, int x, int y, int z, BlockPos.MutableBlockPos pos) {
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    pos.set(x + dx, y + dy, z + dz);
-                    BlockState s = level.getBlockState(pos);
-                    if (s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.ANDESITE) || s.is(Blocks.STONE)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-
     /** Snow, powder snow or ice: the cover of snowy peaks. */
     static boolean isSnowCover(BlockState s) {
         return s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SNOW) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.ICE)
@@ -439,7 +390,7 @@ public final class NovigenTrees {
 
     /**
      * True when snow lies on the surface at the spot or anywhere on a ring {@code r} blocks around it, high up (well above sea
-     * level, where snow means a snowy mountain top and not a snowy lowland biome). Trees and boulders stay off those.
+     * level, where snow means a snowy mountain top and not a snowy lowland biome). Trees stay off those.
      */
     static boolean snowTopNear(WorldGenLevel level, int x, int y, int z, int r, int seaLevel, BlockPos.MutableBlockPos pos) {
         if (y <= seaLevel + 40) return false;
@@ -721,31 +672,6 @@ public final class NovigenTrees {
                 int d2 = dx * dx + dz * dz;
                 if (d2 <= radius * radius || (d2 <= radius * radius + 1 && rand.nextFloat() < 0.5f)) {
                     setLeaf(level, center, cx + dx, cy, cz + dz, leaves, pos);
-                }
-            }
-        }
-    }
-
-    private static void placeRockyOutcrop(
-            WorldGenLevel level, ChunkPos center, int x, int y, int z, RandomSource rand, BlockPos.MutableBlockPos pos
-    ) {
-        int rx = 1 + rand.nextInt(2);
-        int rz = 1 + rand.nextInt(2);
-        int h = 1 + rand.nextInt(2);
-        for (int dx = -rx; dx <= rx; dx++) {
-            for (int dz = -rz; dz <= rz; dz++) {
-                if (dx * dx + dz * dz > rx * rz + 1) continue;
-                for (int dy = -1; dy <= h - (Math.abs(dx) + Math.abs(dz) > 1 ? 1 : 0); dy++) {
-                    if (!inRegion(center, x + dx, z + dz)) continue;
-                    pos.set(x + dx, y + dy, z + dz);
-                    BlockState cur = level.getBlockState(pos);
-                    if (cur.isAir() || cur.canBeReplaced() || cur.is(Blocks.GRASS_BLOCK) || cur.is(Blocks.DIRT)) {
-                        float roll = rand.nextFloat();
-                        BlockState rock = roll < 0.35f ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
-                                : (roll < 0.65f ? Blocks.ANDESITE.defaultBlockState()
-                                : Blocks.COBBLESTONE.defaultBlockState());
-                        level.setBlock(pos, rock, 2);
-                    }
                 }
             }
         }
