@@ -109,7 +109,7 @@ public final class NovigenColumns {
         // Cave entrances open on the surface, so the LODs show them too (the real chunks run the same rule over the whole column)
         if (NovigenConfig.generateCaves) {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
-            carveCaves(col, new NovigenCaveField(biomes.getTerrainNoise()), wx, wz, groundY, caveRoofY(biomes, wx, wz, groundY, minY, maxY, seaLevel), minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+            carveCaves(col, biomes.caveField(), wx, wz, groundY, caveRoofY(biomes, wx, wz, groundY, minY, maxY, seaLevel), minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
