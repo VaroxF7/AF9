@@ -627,7 +627,7 @@ public final class NovigenTerrain {
                 float d = -coastDist;
                 // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
                 float shallow = seaLevel - 0.6f - Math.min(3.0f, d * 0.12f);
-                float deep = seaLevel - 2.0f - Math.min(28.0f, d * 0.14f);
+                float deep = seaLevel - 4.0f - Math.min(56.0f, d * 0.2f); // twice as deep as before (30 -> 60 below sea level), reached over a longer, equally gentle slope
                 // The shelf break is irregular and gradual: the distance is warped by noise (so the edge of the shelf is a ragged line with bays and
                 // points, not a copy of the coast) and the fall to the deep takes over 100 blocks, with the slope itself undulating.
                 float ragged = noise.noise2(wx / 170.0f + 303.0f, wz / 170.0f - 211.0f) * 38.0f
@@ -636,7 +636,7 @@ public final class NovigenTerrain {
                 float dn = Math.max(0.0f, d + ragged);
                 float undulation = (noise.noise2(wx / 37.0f + 17.0f, wz / 37.0f - 9.0f) * 0.9f + noise.noise2(wx / 400.0f - 57.0f, wz / 400.0f + 83.0f) * 2.2f)
                         * smooth(12.0f, 80.0f, d);
-                float floor = lerp(shallow, deep, smooth(28.0f, 140.0f, dn)) + undulation
+                float floor = lerp(shallow, deep, smooth(28.0f, 250.0f, dn)) + undulation
                         + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
                 // shoals and mini islands out in the shallows, just before the water gets deep
                 float zone = smooth(2.0f, 9.0f, d) * (1.0f - smooth(34.0f, 58.0f, d));
