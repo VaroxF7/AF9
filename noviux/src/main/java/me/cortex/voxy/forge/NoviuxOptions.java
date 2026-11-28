@@ -91,8 +91,6 @@ public final class NoviuxOptions {
                         .setControl(o -> new SliderControl(o, 0, 100, 1, v -> t(Integer.toString(Math.round(VoxyConfig.sliderToSubDiv(v))))))
                         .setBinding((c, v) -> c.subDivisionSize = VoxyConfig.sliderToSubDiv(v), c -> VoxyConfig.subDivToSlider(c.subDivisionSize))
                         .setImpact(OptionImpact.HIGH).build())
-                .add(slider("LOD distance coarsening", "Far terrain uses coarser detail the further away it is (0 = off, same as upstream Voxy: voxels stay about the same size on screen at any distance). Higher is cheaper.", 0, 400, 10, "%",
-                        (c, v) -> c.distanceCoarsening = v / 100f, c -> Math.round(c.distanceCoarsening * 100f)))
                 .add(tick("Dynamic quality", "Lower the detail when the frame rate is low and raise it when there is room, like Voxy's auto balance.",
                         (c, v) -> c.dynamicQuality = v, c -> c.dynamicQuality))
                 .add(slider("Dynamic quality: lower below", "Frame rate below which detail is reduced.", 20, 240, 5, " fps",

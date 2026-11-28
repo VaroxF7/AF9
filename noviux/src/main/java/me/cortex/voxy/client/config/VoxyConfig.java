@@ -47,8 +47,6 @@ public class VoxyConfig {
     public int configVersion = 0;
     /** runtime value used by the traversal (screen space size threshold in pixels, smaller is finer) */
     public transient float effectiveSubDivisionSize = 28;
-    /** Noviux: far terrain gets coarser with distance. A node may be (1 + value*distance/1024 blocks) times larger on screen before it is split. 0 = upstream Voxy behaviour */
-    public float distanceCoarsening = 0.0f;
 
     public float baseSubDivisionSize() {
         return Math.max(1f, this.subDivisionSize);
@@ -133,7 +131,6 @@ public class VoxyConfig {
                             conf.shaderLodGbuffer = true;
                         }
                         if (conf.configVersion < 4) {//4: cheaper defaults (AUTO ssao = basic, distance coarsening on, quality 63)
-                            conf.distanceCoarsening = 1.0f;
                             conf.qualityPercent = Math.min(conf.qualityPercent, 63);
                             Logger.info("voxy config migrated: SSAO auto, distance coarsening on, LOD quality capped at 63");
                         }
@@ -154,9 +151,6 @@ public class VoxyConfig {
                         if (conf.configVersion < 6) {//6: Voxy's own "pixels^2 of subdivision size" replaces the quality percent (100% = 28 ... 0% = 256, same curve)
                             conf.subDivisionSize = (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, conf.qualityPercent)) / 100.0));
                             Logger.info("voxy config migrated: sub division size " + conf.subDivisionSize + " from quality " + conf.qualityPercent + "%");
-                        }
-                        if (conf.configVersion < 7) {//7: far detail must match upstream Voxy (distance coarsening made far LODs blobby), speed comes from GPU work not from lower detail
-                            conf.distanceCoarsening = 0.0f;
                         }
                         conf.farGeneration = false; conf.configVersion = 7;
                         conf.save();
