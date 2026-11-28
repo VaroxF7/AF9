@@ -716,7 +716,7 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     /**
-     * Per-thread memo of the two expensive pure functions of a column ({@link #climateAt} and the raw height). One column asks for its own height and
+     * Per-thread memo of the expensive pure functions of a column ({@link #climateAt}, the raw height and the surface biome). One column asks for its own height and
      * the four to sixteen around it (slope, snow and rock rules), and the next column asks for most of the same ones again, so without this every
      * height was computed about 5 to 20 times. A hit returns exactly what the computation returns (both are pure functions of position and seed), so
      * nothing changes in the output. Direct mapped, so it never grows, and thread local, so there is no locking.
@@ -732,6 +732,9 @@ public class NovigenBiomeSource extends BiomeSource {
         final int[] hVals = new int[SIZE];
         final long[] cKeys = new long[SIZE];
         final double[][] cVals = new double[SIZE][];
+        final long[] bKeys = new long[SIZE];
+        @SuppressWarnings("unchecked")
+        final Holder<Biome>[] bVals = (Holder<Biome>[]) new Holder<?>[SIZE];
 
         static long key(int x, int z) {
             return ((long) x << 32) | (z & 0xFFFFFFFFL);
@@ -751,6 +754,8 @@ public class NovigenBiomeSource extends BiomeSource {
             java.util.Arrays.fill(hKeys, EMPTY);
             java.util.Arrays.fill(cKeys, EMPTY);
             java.util.Arrays.fill(cVals, null);
+            java.util.Arrays.fill(bKeys, EMPTY);
+            java.util.Arrays.fill(bVals, null);
         }
     }
 
@@ -820,8 +825,23 @@ public class NovigenBiomeSource extends BiomeSource {
         return new double[] {temp, rain, wbx, wbz};
     }
 
+    /**
+     * The surface biome of a column, memoised per thread: a chunk's biome container asks for the same 16 columns at every height, and the
+     * surface rules, features and SeedGen ask again, so without this one column's biome was worked out dozens of times.
+     */
     public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
         ensureInitialized();
+        Memo m = this.memo();
+        long key = Memo.key(blockX, blockZ);
+        int slot = Memo.slot(blockX, blockZ);
+        if (m.bKeys[slot] == key) return m.bVals[slot];
+        Holder<Biome> biome = computeBiome(blockX, blockZ);
+        m.bKeys[slot] = key;
+        m.bVals[slot] = biome;
+        return biome;
+    }
+
+    private Holder<Biome> computeBiome(int blockX, int blockZ) {
         boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
         boolean useTerra = NovigenConfig.enableTerralithIntegration;
         List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
@@ -1171,13 +1191,29 @@ public class NovigenBiomeSource extends BiomeSource {
         return h.unwrapKey().map(k -> HILL_ONLY.contains(k.location().toString())).orElse(false);
     }
 
-    private static boolean fitsClimate(Holder<Biome> h, double temp, double rain, boolean hilly) {
-        if (!hilly && hillOnly(h)) return false;
-        float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null);
+    /** What the climate pick needs to know about a biome: its place on the climate axes (null: fits anywhere) and whether it needs hills. */
+    private record Fit(float[] climate, boolean hillOnly) {}
+
+    /** looked up by name once per biome: building the name for every biome of a pool at every column cost more than the pick itself */
+    private final java.util.concurrent.ConcurrentHashMap<Holder<Biome>, Fit> fits = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private Fit fit(Holder<Biome> h) {
+        Fit f = this.fits.get(h);
+        if (f == null) {
+            f = new Fit(h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null), hillOnly(h));
+            this.fits.putIfAbsent(h, f);
+        }
+        return f;
+    }
+
+    private boolean fitsClimate(Holder<Biome> h, double temp, double rain, boolean hilly) {
+        Fit fit = fit(h);
+        if (!hilly && fit.hillOnly()) return false;
+        float[] c = fit.climate();
         return c == null || (Math.abs(c[0] - temp) <= PICK_TEMP_WINDOW && Math.abs(c[1] - rain) <= PICK_RAIN_WINDOW);
     }
 
-    private static boolean anyFits(List<Holder<Biome>> pool, double temp, double rain) {
+    private boolean anyFits(List<Holder<Biome>> pool, double temp, double rain) {
         for (Holder<Biome> h : pool) {
             if (fitsClimate(h, temp, rain, true)) return true;
         }
@@ -1189,7 +1225,7 @@ public class NovigenBiomeSource extends BiomeSource {
      * end and desert biomes at the hot end with a gradual run of in-between biomes. Hill-only biomes (highland, moor, crag...) are left out
      * unless the ground here is hilly. If none fits, the closest one wins.
      */
-    private static Holder<Biome> pickByClimate(List<Holder<Biome>> pool, double temp, double rain, double t, boolean hilly) {
+    private Holder<Biome> pickByClimate(List<Holder<Biome>> pool, double temp, double rain, double t, boolean hilly) {
         int fit = 0;
         for (Holder<Biome> h : pool) {
             if (fitsClimate(h, temp, rain, hilly)) fit++;
@@ -1198,8 +1234,9 @@ public class NovigenBiomeSource extends BiomeSource {
             Holder<Biome> best = null;
             double bestD = Double.MAX_VALUE;
             for (Holder<Biome> h : pool) {
-                if (!hilly && hillOnly(h)) continue;
-                float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null);
+                Fit known = fit(h);
+                if (!hilly && known.hillOnly()) continue;
+                float[] c = known.climate();
                 double d = c == null ? 0.0 : Math.abs(c[0] - temp) + 0.3 * Math.abs(c[1] - rain);
                 if (d < bestD) {
                     bestD = d;
