@@ -74,6 +74,7 @@ dependencies {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    systemProperty 'novigen.gpu.required', System.getProperty('novigen.gpu.required', 'false')
     maxHeapSize = '2G'
     testLogging { showStandardStreams = true; events 'passed', 'failed' }
 }

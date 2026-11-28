@@ -10,7 +10,7 @@ import novigen.util.PerlinNoise;
 
 /**
  * {@link PerlinNoise#noise2(float, float)} for many points at once on the GPU, with the very same tables as the CPU noise and the same bits as its
- * answer. This is the first building block of Novigen's GPU height field; a point at a time would be slower than the CPU, so only batches belong here.
+ * answer. Phase 1 only (see docs/novigen-gpu.md): terrain height uses OpenSimplexNoise (double), not this Perlin noise, which serves climate and continent warping, so nothing calls this yet. A point at a time would be slower than the CPU, so only batches belong here.
  */
 public final class GpuNoise2 implements AutoCloseable {
 
