@@ -33,10 +33,15 @@ final class NovigenSnowCleanup {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
         int minY = level.getMinBuildHeight();
+        NovigenSections snow = new NovigenSections(level, state -> state.is(Blocks.SNOW));
         for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
             for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                 for (int y = top; y >= Math.max(minY, top - DEPTH); y--) {
+                    if (!snow.mayHold(x, y, z)) {
+                        y &= ~15; // no snow layers in this section
+                        continue;
+                    }
                     pos.set(x, y, z);
                     BlockState s = level.getBlockState(pos);
                     if (!s.is(Blocks.SNOW)) continue;

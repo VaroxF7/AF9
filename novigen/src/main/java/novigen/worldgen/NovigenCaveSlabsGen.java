@@ -29,12 +29,17 @@ public final class NovigenCaveSlabsGen {
         int minY = level.getMinBuildHeight() + 2;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
+        NovigenSections air = new NovigenSections(level, BlockState::isAir);
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int x = chunkPos.getMinBlockX() + lx;
                 int z = chunkPos.getMinBlockZ() + lz;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - MIN_DEPTH;
                 for (int y = top; y >= minY; y--) {
+                    if (!air.mayHold(x, y, z)) {
+                        y &= ~15; // nothing but full blocks from here to the bottom of the section
+                        continue;
+                    }
                     pos.set(x, y, z);
                     if (!level.getBlockState(pos).isAir()) continue;
                     // floor step: solid cave rock below, headroom above

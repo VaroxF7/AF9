@@ -28,11 +28,16 @@ final class NovigenTreeGuard {
         int maxY = level.getMaxBuildHeight();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
+        NovigenSections wood = new NovigenSections(level, NovigenLeafSweep::isWood);
         for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
             for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
                 int top = Math.min(maxY - 1, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) + 2);
                 int bottom = Math.max(minY + 1, top - 70);
                 for (int y = top; y >= bottom; y--) {
+                    if (!wood.mayHold(x, y, z)) {
+                        y &= ~15; // no trunk or branch in this section
+                        continue;
+                    }
                     pos.set(x, y, z);
                     if (!NovigenLeafSweep.isWood(level.getBlockState(pos))) continue;
                     below.set(x, y - 1, z);
