@@ -46,6 +46,7 @@ GTCEu release), `-Paf9RequireFork` fails the build where the fork is missing.
   machine with modes from that layout. AF9's fab modes are modes of the normal GT machines (Chemical Reactor, Distillery,
   Electrolyzer, Arc Furnace, Large Chemical Reactor, Distillation Tower, Large Electrolysis Chamber, Electric Blast
   Furnace), and the fab recipes need more slots than the GT machines had.
+* `0036` Ore veins place faster, same ores: the ore stone states are resolved once (a KubeJS stone type ran its script for every ore block placed), and veined veins read their noise in parallel (0.0.2-beta).
 
 ## Changing the fork
 
