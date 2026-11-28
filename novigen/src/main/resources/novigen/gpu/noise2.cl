@@ -9,16 +9,16 @@
 #define NOISE_N 4096.0f   // PerlinNoise.N (0x1000) as the float Java adds
 #define NOISE_BM 255      // PerlinNoise.BM
 
-inline float nov_scurve(float t) {
+static inline float nov_scurve(float t) {
     return (t * t * (3.0f - 2.0f * t));
 }
 
-inline float nov_lerp(float t, float a, float b) {
+static inline float nov_lerp(float t, float a, float b) {
     return a + t * (b - a);
 }
 
 // PerlinNoise.noise2(x, y)
-inline float nov_noise2(__global const int* p, __global const float* g2, float x, float y) {
+static inline float nov_noise2(__global const int* p, __global const float* g2, float x, float y) {
     float t = x + NOISE_N;
     t = fabs(t);
     int bx0 = ((int) t) & NOISE_BM;

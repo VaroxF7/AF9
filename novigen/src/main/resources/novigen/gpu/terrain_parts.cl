@@ -8,31 +8,31 @@
 #define NA perm, perm2d, grad2d
 #define NZ(x, y) nov_simplex_noise2(NA, (x), (y))
 
-inline float nov_smooth(float edge0, float edge1, float x) {
+static inline float nov_smooth(float edge0, float edge1, float x) {
     float t = fmax(0.0f, fmin(1.0f, (x - edge0) / (edge1 - edge0)));
     return t * t * (3.0f - 2.0f * t);
 }
 
-inline float nov_tlerp(float a, float b, float t) {
+static inline float nov_tlerp(float a, float b, float t) {
     return a + (b - a) * t;
 }
 
 // Math.round(float): floor(x + 1/2) computed exactly
-inline int nov_round(float x) {
+static inline int nov_round(float x) {
     float f = floor(x);
     int r = (int) f;
     return (x - f >= 0.5f) ? r + 1 : r;
 }
 
-inline float nov_warp_x(NP, int wx, int wz, float scale, float amp) {
+static inline float nov_warp_x(NP, int wx, int wz, float scale, float amp) {
     return wx + NZ(wx * scale + 713.0f, wz * scale - 291.0f) * amp;
 }
 
-inline float nov_warp_z(NP, int wx, int wz, float scale, float amp) {
+static inline float nov_warp_z(NP, int wx, int wz, float scale, float amp) {
     return wz + NZ(wx * scale - 1337.0f, wz * scale + 4021.0f) * amp;
 }
 
-inline float nov_canyon_height(NP, int wx, int wz, int seaLevel) {
+static inline float nov_canyon_height(NP, int wx, int wz, int seaLevel) {
     float fx = nov_warp_x(NA, wx, wz, 0.0016f, 60.0f);
     float fz = nov_warp_z(NA, wx, wz, 0.0016f, 60.0f);
     float q = fmin(1.0f, fabs(NZ((fx + 2000.0f) / 260.0f, (fz - 900.0f) / 260.0f)) * 3.2f);
@@ -55,7 +55,7 @@ inline float nov_canyon_height(NP, int wx, int wz, int seaLevel) {
     return nov_tlerp(h, seaLevel - 2.5f, channel);
 }
 
-inline float nov_river_field(NP, float wx, float wz) {
+static inline float nov_river_field(NP, float wx, float wz) {
     float rx = wx
             + NZ(wx * 0.00055f + 11.3f, wz * 0.00055f - 7.1f) * 210.0f
             + NZ(wx * 0.0017f - 3.7f, wz * 0.0017f + 19.2f) * 65.0f;
@@ -69,11 +69,11 @@ inline float nov_river_field(NP, float wx, float wz) {
 
 // Math.hypot(double, double): sqrt of the sum of squares in double (fdlibm's hypot agrees with it except in the last bit of rare doubles, which the
 // (float) cast hides; the parity test counts any column where it does not)
-inline double nov_hypot(double a, double b) {
+static inline double nov_hypot(double a, double b) {
     return sqrt(a * a + b * b);
 }
 
-inline float nov_river_block_distance(NP, int wx, int wz) {
+static inline float nov_river_block_distance(NP, int wx, int wz) {
     float v = nov_river_field(NA, wx, wz);
     float vx1 = nov_river_field(NA, wx + 6.0f, wz);
     float vx0 = nov_river_field(NA, wx - 6.0f, wz);
@@ -87,11 +87,11 @@ inline float nov_river_block_distance(NP, int wx, int wz) {
     return fmax(0.0f, d);
 }
 
-inline float nov_river_pool(NP, int wx, int wz) {
+static inline float nov_river_pool(NP, int wx, int wz) {
     return nov_smooth(0.5f, 0.8f, NZ(wx / 90.0f + 5.0f, wz / 90.0f + 31.0f) * 0.5f + 0.5f);
 }
 
-inline float nov_river_half_width(NP, int wx, int wz) {
+static inline float nov_river_half_width(NP, int wx, int wz) {
     float region = NZ(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f;
     float base = 3.0f + 6.5f * region;
     float reach = 0.45f + 1.05f * (NZ(wx / 150.0f - 17.0f, wz / 150.0f + 43.0f) * 0.5f + 0.5f);
@@ -99,20 +99,20 @@ inline float nov_river_half_width(NP, int wx, int wz) {
     return base * reach * along + nov_river_pool(NA, wx, wz) * 5.0f;
 }
 
-inline float nov_river_max_depth(NP, int wx, int wz) {
+static inline float nov_river_max_depth(NP, int wx, int wz) {
     float t = NZ(wx / 95.0f + 29.0f, wz / 95.0f - 53.0f) * 0.5f + 0.5f;
     float f = NZ(wx / 31.0f - 7.0f, wz / 31.0f + 11.0f) * 0.5f + 0.5f;
     float d = 1.0f + 5.5f * (float) pow((double) t, 1.5) + 1.5f * f + nov_river_pool(NA, wx, wz) * 2.0f;
     return fmax(1.0f, fmin(8.0f, d));
 }
 
-inline float nov_coast_ragged(NP, int wx, int wz) {
+static inline float nov_coast_ragged(NP, int wx, int wz) {
     return NZ(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 16.0f
             + NZ(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 8.0f
             + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 2.6f;
 }
 
-inline float nov_island_field(NP, int wx, int wz) {
+static inline float nov_island_field(NP, int wx, int wz) {
     float region = NZ(wx / 1500.0f + 411.0f, wz / 1500.0f - 173.0f) * 0.5f + 0.5f;
     float cluster = nov_smooth(0.34f, 0.72f, region);
     if (cluster <= 0.02f) {
@@ -128,7 +128,7 @@ inline float nov_island_field(NP, int wx, int wz) {
     return (f - threshold) * 160.0f - 700.0f * (1.0f - nov_smooth(0.02f, 0.70f, cluster));
 }
 
-inline float nov_effective_coast(NP, float continentCoast, int wx, int wz) {
+static inline float nov_effective_coast(NP, float continentCoast, int wx, int wz) {
     float coast = continentCoast + nov_coast_ragged(NA, wx, wz);
     if (coast < -24.0f) {
         float island = nov_island_field(NA, wx, wz);
@@ -142,22 +142,22 @@ inline float nov_effective_coast(NP, float continentCoast, int wx, int wz) {
     return coast;
 }
 
-inline float nov_shore_noise(NP, int wx, int wz) {
+static inline float nov_shore_noise(NP, int wx, int wz) {
     return NZ(wx / 640.0f + 211.0f, wz / 640.0f - 97.0f) * 0.8f + NZ(wx / 190.0f - 33.0f, wz / 190.0f + 58.0f) * 0.25f;
 }
 
-inline bool nov_stony_shore(NP, int wx, int wz) {
+static inline bool nov_stony_shore(NP, int wx, int wz) {
     return nov_shore_noise(NA, wx, wz) < -0.32f;
 }
 
-inline float nov_beach_width(NP, int wx, int wz) {
+static inline float nov_beach_width(NP, int wx, int wz) {
     float u = NZ(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
     float wide = nov_smooth(0.10f, 0.38f, nov_shore_noise(NA, wx, wz));
     float stony = nov_stony_shore(NA, wx, wz) ? 1.0f : 0.0f;
     return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 110.0f + 120.0f * u, wide), 45.0f + 30.0f * u, stony);
 }
 
-inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, float riverD, float channelWidth, int seaLevel) {
+static inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, float riverD, float channelWidth, int seaLevel) {
     float floorW = 36.0f + 110.0f * nov_smooth(-0.2f, 0.6f, NZ(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
     float edge = channelWidth + floorW;
     if (riverD >= edge + 300.0f) {
@@ -173,7 +173,7 @@ inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, floa
     return fmin(landHeight, cut);
 }
 
-inline float nov_apply_river(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
+static inline float nov_apply_river(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
     if (bank <= 0.0f) {
         return landHeight;
     }
@@ -190,7 +190,7 @@ inline float nov_apply_river(float landHeight, float valley, float bank, float r
     return nov_tlerp(shore, landHeight, u);
 }
 
-inline float nov_smin(float a, float b, float k) {
+static inline float nov_smin(float a, float b, float k) {
     float h = fmax(k - fabs(a - b), 0.0f) / k;
     return fmin(a, b) - h * h * k * 0.25f;
 }

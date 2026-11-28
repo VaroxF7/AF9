@@ -8,18 +8,18 @@
 #define STRETCH_2D (-0.211324865405187)
 #define SQUISH_2D (0.366025403784439)
 
-inline int nov_fast_floor(double x) {
+static inline int nov_fast_floor(double x) {
     int xi = (int) x;
     return x < xi ? xi - 1 : xi;
 }
 
-inline double nov_extrapolate2d(__global const int* perm, __global const int* perm2d, __global const double* grad2d, int xsb, int ysb, double dx, double dy) {
+static inline double nov_extrapolate2d(__global const int* perm, __global const int* perm2d, __global const double* grad2d, int xsb, int ysb, double dx, double dy) {
     int index = perm2d[(perm[xsb & 0xFF] + ysb) & 0xFF];
     return grad2d[index] * dx + grad2d[index + 1] * dy;
 }
 
 // OpenSimplexNoise.noise(double x, double y)
-inline double nov_simplex2(__global const int* perm, __global const int* perm2d, __global const double* grad2d, double x, double y) {
+static inline double nov_simplex2(__global const int* perm, __global const int* perm2d, __global const double* grad2d, double x, double y) {
     double stretchOffset = (x + y) * STRETCH_2D;
     double xs = x + stretchOffset;
     double ys = y + stretchOffset;
@@ -122,7 +122,7 @@ inline double nov_simplex2(__global const int* perm, __global const int* perm2d,
 }
 
 // OpenSimplexNoise.noise2(float, float) = (float) noise(x, y)
-inline float nov_simplex_noise2(__global const int* perm, __global const int* perm2d, __global const double* grad2d, float x, float y) {
+static inline float nov_simplex_noise2(__global const int* perm, __global const int* perm2d, __global const double* grad2d, float x, float y) {
     return (float) nov_simplex2(perm, perm2d, grad2d, (double) x, (double) y);
 }
 
