@@ -109,7 +109,7 @@ public final class NovigenColumns {
         // Cave entrances open on the surface, so the LODs show them too (the real chunks run the same rule over the whole column)
         if (NovigenConfig.generateCaves) {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
-            carveCaves(col, biomes.caveField(), wx, wz, groundY, caveRoofY(biomes, wx, wz, groundY, minY, maxY, seaLevel), minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+            carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
@@ -180,25 +180,7 @@ public final class NovigenColumns {
         return carveCaves(col, field, wx, wz, groundY, groundY, minY, seaLevel, seed, yFrom);
     }
 
-    /**
-     * The surface the cave roof is measured from: the lowest ground height on a coarse grid (16 blocks apart, from 16 before to 32 after the column)
-     * around the column, never above the column's own ground. Caves keep their roof under THAT height, so a cavern cannot break out through the
-     * flank of a mountain or a cliff just because the column's own ground is high. A pure function of the position (same for real chunks and SeedGen).
-     */
-    public static int caveRoofY(NovigenBiomeSource biomes, int wx, int wz, int groundY, int minY, int maxY, int seaLevel) {
-        int gx = Math.floorDiv(wx, 16) * 16;
-        int gz = Math.floorDiv(wz, 16) * 16;
-        int low = groundY;
-        for (int dx = -16; dx <= 32; dx += 16) {
-            for (int dz = -16; dz <= 32; dz += 16) {
-                int h = clampSurface(rawHeight(biomes, gx + dx, gz + dz, seaLevel), minY, maxY);
-                if (h < low) low = h;
-            }
-        }
-        return low;
-    }
-
-    /** As above; {@code roofY} (see {@link #caveRoofY}) replaces the ground height as the surface the cave roof is measured from. */
+    /** As above; {@code roofY} is the surface height the cave depth is measured from (the column's own ground height). */
     public static int carveCaves(Column col, NovigenCaveField field, int wx, int wz, int groundY, int roofY, int minY, int seaLevel, long seed, int yFrom) {
         if (groundY < seaLevel + 3) return 0; // oceans, beaches and river beds: no caves, so no water can drain into them
         boolean lowland = groundY < seaLevel + 8;
