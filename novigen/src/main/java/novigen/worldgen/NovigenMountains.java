@@ -171,6 +171,12 @@ public final class NovigenMountains {
         return 1.0f - smooth(0.0f, 0.30f, a);
     }
 
+    // the parts of a column's elevation that depend on its position and mountain strength only (see prepare), by index
+    private static final int ALPINE_BLEND = 0, SPIRE_BLEND = 1, ARID_BLEND = 2, NORTHERN = 3, TECTONIC = 4, ENVELOPED = 5,
+            EMERALD_REGION = 6, EMERALD_SHAPE = 7, RANGE_HEIGHT = 8;
+    /** How many numbers {@link #prepare} writes. */
+    static final int PARTS = 9;
+
     /**
      * Computes additional mountain elevation above the rolling base terrain.
      */
@@ -186,7 +192,16 @@ public final class NovigenMountains {
         if (mountains <= 0.0f) {
             return 0.0f;
         }
+        float[] parts = new float[PARTS];
+        prepare(n, wxReal, wzReal, mountains, parts, 0);
+        return finish(parts, 0, flat, temp, rain);
+    }
 
+    /**
+     * Everything of {@link #mountainElevation} that reads noise, none of which depends on the climate or the flatness: the slope limiter asks
+     * for the same positions again and again with the climate of different columns, so these parts are worth keeping.
+     */
+    static void prepare(NoiseGenerator n, int wxReal, int wzReal, float mountains, float[] out, int at) {
         // The ranges are wider: the shape is sampled at the position divided by WIDEN, so every length of it (ridges, valleys, summits, the
         // warps) grows by that factor in both directions while the heights stay as they are. The mask (massif footprint) grows with it, see
         // NovigenTectonics.massifScale; the Emerald region noise stays in real coordinates, it is what the biome source reads.
@@ -247,9 +262,6 @@ public final class NovigenMountains {
 
         // Blend archetypes smoothly by regional style noise and climate
         float style = clamp01(0.5f + 0.5f * n.noise2(wx / 1400.0f + 19.0f, wz / 1400.0f - 73.0f));
-        float coldBias = smooth(-0.05f, -0.40f, (float) temp);
-        float aridBias = smooth(0.15f, 0.50f, (float) temp) * (1.0f - smooth(-0.10f, 0.25f, (float) rain));
-
         float tempBlend = lerp(alpineShape, hornShape, smooth(0.20f, 0.60f, style));
         tempBlend = lerp(tempBlend, faultShape, smooth(0.65f, 0.92f, style));
         float coldBlend = lerp(hornShape, spireShape, 0.65f + 0.35f * style);
@@ -258,9 +270,6 @@ public final class NovigenMountains {
         float rim = 0.74f;
         float volcanicShape = cone > rim ? Math.max(0.30f, rim - (cone - rim) * 1.5f) : cone;
         float aridBlend = lerp(volcanicShape, lerp(mesaShape, faultShape, smooth(0.45f, 0.85f, style)), 0.25f);
-
-        float shape = lerp(tempBlend, coldBlend, coldBias);
-        shape = lerp(shape, aridBlend, aridBias);
 
         // Northern alpine character (Conquest-style): erosion-damped ridge networks with V gorges cut into them.
         // Replaces most of the archetype blob shape; the archetypes keep a share so spires/mesas still show up.
@@ -272,36 +281,62 @@ public final class NovigenMountains {
         eroded = clamp01(body * (0.80f + 0.55f * peaks) + 0.22f * peaks * smooth(0.30f, 0.75f, eroded));
         float crease = gorgeCrease(n, fx, fz) * smooth(0.12f, 0.55f, mountains);
         float northern = clamp01(eroded) - crease * (0.04f + 0.12f * (1.0f - eroded));
-        shape = lerp(shape, Math.max(0.0f, northern), 0.90f * (1.0f - aridBias));
-
         // Minecraft 1.18+ style shaping (NovigenTectonics): long folded ridge and valley lines with rough crests replace most of the archetype
         // shapes, which read as made. The hot volcanic and mesa ranges keep their own shape, the Emerald Mountains below still blend on top.
         float tectonicEnvelope = 1.0f;
+        float tectonicBlend = 0.0f;
         if (NovigenConfig.tectonicTerrain) {
             float tectonic = NovigenTectonics.mountainShape(n, fx, fz, mountains);
-            float share = 0.85f * (1.0f - 0.7f * aridBias);
-            shape = lerp(shape, tectonic * 0.85f + clamp01(eroded) * 0.15f, share);
+            tectonicBlend = tectonic * 0.85f + clamp01(eroded) * 0.15f;
             // outer slopes follow the ridges: the envelope shrinks along the valleys, never at the core of the range (mountains near 1)
             tectonicEnvelope = 1.0f - 0.7f * (1.0f - mountains) * (1.0f - NovigenTectonics.crestAgreement(n, fx, fz));
         }
 
-        // Emerald Mountains (cold high mountain class): tall, broad, rounded green massifs. Fewer gorges and no fluted needles than the
-        // other cold shapes, wide shoulders that climb steadily to several big summits, and the crests lifted above the usual range height.
-        // The mountain mask and the m^1.18 ramp below still build the range up from foothills, so nothing here can spike at a coast or edge.
-        float emerald = emeraldWeight(n, wxReal, wzReal, temp);
-        if (emerald > 0.0f) {
+        float emeraldRegionWeight = smooth(0.0f, 0.28f, emeraldRegion(n, wxReal, wzReal)); // emeraldWeight without its cold half (in finish)
+        float emeraldShape = 0.0f;
+        if (emeraldRegionWeight > 0.0f) {
             // rounded: the damped body, squared-off so the lower flanks stay gentle, and the summits only a modest lift on top
             float shoulders = lerp(clamp01(eroded), smooth(0.0f, 1.0f, clamp01(eroded)), 0.35f); // a touch of S-curve: gentle foot, steady climb, rounded crown
             float domes = clamp01(shoulders * (0.80f + 0.20f * peaks) + 0.05f * peaks * peaks);
-            float emeraldShape = Math.max(0.0f, domes - crease * 0.25f * (1.0f - domes));
-            shape = lerp(shape, emeraldShape, 0.88f * emerald);
+            emeraldShape = Math.max(0.0f, domes - crease * 0.25f * (1.0f - domes));
         }
 
+        out[at + ALPINE_BLEND] = tempBlend;
+        out[at + SPIRE_BLEND] = coldBlend;
+        out[at + ARID_BLEND] = aridBlend;
+        out[at + NORTHERN] = northern;
+        out[at + TECTONIC] = tectonicBlend;
+        out[at + ENVELOPED] = (float) Math.pow(mountains * tectonicEnvelope, 1.18);
+        out[at + EMERALD_REGION] = emeraldRegionWeight;
+        out[at + EMERALD_SHAPE] = emeraldShape;
         // Tall, monumental mountain relief (65..145 blocks above foothills)
-        float rangeHeight = 128.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
+        out[at + RANGE_HEIGHT] = 128.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
+    }
+
+    /** The elevation of a column with mountain strength above 0, from the parts {@link #prepare} wrote and the column's climate and flatness. */
+    static float finish(float[] parts, int at, float flat, double temp, double rain) {
+        float coldBias = smooth(-0.05f, -0.40f, (float) temp);
+        float aridBias = smooth(0.15f, 0.50f, (float) temp) * (1.0f - smooth(-0.10f, 0.25f, (float) rain));
+        float shape = lerp(parts[at + ALPINE_BLEND], parts[at + SPIRE_BLEND], coldBias);
+        shape = lerp(shape, parts[at + ARID_BLEND], aridBias);
+        shape = lerp(shape, Math.max(0.0f, parts[at + NORTHERN]), 0.90f * (1.0f - aridBias));
+        if (NovigenConfig.tectonicTerrain) {
+            float share = 0.85f * (1.0f - 0.7f * aridBias);
+            shape = lerp(shape, parts[at + TECTONIC], share);
+        }
+
+        // Emerald Mountains (cold high mountain class): tall, broad, rounded green massifs. Fewer gorges and no fluted needles than the
+        // other cold shapes, wide shoulders that climb steadily to several big summits, and the crests lifted above the usual range height.
+        // The mountain mask and the m^1.18 ramp still build the range up from foothills, so nothing here can spike at a coast or edge.
+        float emerald = parts[at + EMERALD_REGION] * smooth(-0.08f, -0.22f, (float) temp);
+        if (emerald > 0.0f) {
+            shape = lerp(shape, parts[at + EMERALD_SHAPE], 0.88f * emerald);
+        }
+
+        float rangeHeight = parts[at + RANGE_HEIGHT];
         rangeHeight *= 1.0f + 0.12f * emerald;
         if (NovigenConfig.tectonicTerrain) rangeHeight *= NovigenTectonics.rangeScale();
-        float m = (float) Math.pow(mountains * tectonicEnvelope, 1.18);
+        float m = parts[at + ENVELOPED];
         // the foot of the shape: with the tectonic shaping the valleys between the crests drop close to the foothills (the range outline follows
         // the ridge lines and not just the mask), otherwise they stay a fifth of the range height up
         float foot = NovigenConfig.tectonicTerrain ? 0.07f : 0.20f;
