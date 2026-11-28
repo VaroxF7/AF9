@@ -566,7 +566,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
-        // Alpine plants, shrubs, moss and rock boulders on and around mountain ranges
+        // Alpine plants, shrubs and moss on and around mountain ranges
         if (NovigenConfig.enableMountainLife) {
             NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
         }
@@ -592,21 +592,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Geysers and hot springs on volcanic ground
         NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
-
-        // Cobblestone boulders (GT:NH 2.9 SettingsConfig.enableCobblestoneBoulders)
-        if (NovigenConfig.enableCobblestoneBoulders && rand.nextInt(14) == 0) {
-            int bx = minX + 4 + rand.nextInt(8);
-            int bz = minZ + 4 + rand.nextInt(8);
-            int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
-            if (by > seaLevel + 1 && NovigenSiteRules.boulderSiteOk(level, bx, by, bz, seaLevel)
-                    && level.getBlockState(new BlockPos(bx, by - 1, bz)).is(Blocks.GRASS_BLOCK)
-                    && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx + 3, bz) - by) <= 1
-                    && Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz + 3) - by) <= 1
-                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, new BlockPos.MutableBlockPos())
-                    && !NovigenTrees.snowTopNear(level, bx, by, bz, 4, seaLevel, new BlockPos.MutableBlockPos())) {
-                placeBoulder(level, new BlockPos(bx, by, bz), rand);
-            }
-        }
 
         // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
         if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {
@@ -687,27 +672,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             if (t.getMessage() != null && t.getMessage().contains(text)) return true;
         }
         return false;
-    }
-
-    private void placeBoulder(WorldGenLevel level, BlockPos center, RandomSource rand) {
-        int radius = 1 + rand.nextInt(2);
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -1; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dy * dy + dz * dz <= radius * radius + rand.nextInt(2)) {
-                        p.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-                        BlockState cur = level.getBlockState(p);
-                        if (cur.isAir() || cur.is(Blocks.GRASS_BLOCK) || cur.is(Blocks.DIRT)) {
-                            BlockState boulderBlock = rand.nextInt(3) == 0
-                                    ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
-                                    : Blocks.COBBLESTONE.defaultBlockState();
-                            level.setBlock(p, boulderBlock, 2);
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private void placeSmallPocket(WorldGenLevel level, BlockPos center, BlockState fluid, RandomSource rand) {

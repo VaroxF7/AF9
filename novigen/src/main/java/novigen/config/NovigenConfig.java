@@ -25,7 +25,6 @@ public final class NovigenConfig {
     private static final Map<NovigenCategory, List<SettingEntry<?>>> BY_CATEGORY = new EnumMap<>(NovigenCategory.class);
 
     // --- Settings / Features ---
-    public static boolean enableCobblestoneBoulders = true;
     public static boolean enableMountainLife = true;
     /** Terrain shaped like Minecraft 1.18+ (folded peaks and valleys, jagged crests) in the ranges, plus hill country between the plains and the ranges. */
     public static boolean tectonicTerrain = true;
@@ -90,7 +89,6 @@ public final class NovigenConfig {
     public static boolean enableWorldgenDiagnostics = false;
 
     // Backing ForgeConfigSpec values
-    private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
     private static final ForgeConfigSpec.BooleanValue CFG_GPU_HEIGHT;
@@ -152,8 +150,7 @@ public final class NovigenConfig {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
         b.comment("Feature toggles read while chunks generate.").push("settings");
-        CFG_BOULDERS = b.comment("Generate Cobblestone Boulders on the surface.").define("enableCobblestoneBoulders", true);
-        CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) and rock boulders on and around mountain ranges.")
+        CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) on and around mountain ranges.")
                 .define("enableMountainLife", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
@@ -265,12 +262,8 @@ public final class NovigenConfig {
 
     private static void registerDescriptors() {
         // Features
-        addBool("enableCobblestoneBoulders", "Enable Cobblestone Boulders",
-                "Generates mossy/cobblestone boulders on the surface.",
-                NovigenCategory.SETTINGS, true, false,
-                () -> enableCobblestoneBoulders, v -> enableCobblestoneBoulders = v);
         addBool("enableMountainLife", "Enable Mountain Life",
-                "Alpine plants, shrubs, moss and rock boulders (with snow caps) on and around mountain ranges.",
+                "Alpine plants, shrubs and moss on and around mountain ranges.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
         addBool("tectonicTerrain", "Tectonic Terrain",
@@ -511,7 +504,6 @@ public final class NovigenConfig {
     }
 
     public static void loadFromSpec() {
-        enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
         tectonicTerrain = CFG_TECTONIC.get();
         gpuHeight = CFG_GPU_HEIGHT.get();
@@ -567,7 +559,6 @@ public final class NovigenConfig {
     }
 
     public static void saveToSpec() {
-        CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
         CFG_TECTONIC.set(tectonicTerrain);
         CFG_GPU_HEIGHT.set(gpuHeight);

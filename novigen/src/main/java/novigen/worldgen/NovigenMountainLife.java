@@ -15,7 +15,7 @@ import novigen.util.NoiseGenerator;
 
 /**
  * Life and clutter on and around mountain ranges: alpine meadow plants (tufts, ferns, flowers, dwarf shrubs, moss),
- * and boulders cut from the local rock strata (with snow caps above the snow line). Runs after the biome features, inside
+ * Runs after the biome features, inside
  * the chunk, and only where {@link NovigenMountains#mountainMask} or the height says this is mountain country.
  * The terrain and the rock/snow surface themselves are in {@link NovigenColumns} (shared with SeedGen); this is feature
  * decoration, which LODs do not show.
@@ -41,24 +41,7 @@ public final class NovigenMountainLife {
 
         float temp = (float) biomes.climateAt(cx, cz)[0];
         int treeLine = NovigenColumns.treeLine(biomes, cx, cz, seaLevel);
-        int snowLine = seaLevel + 84 + Math.round(Math.max(-0.6f, Math.min(0.8f, temp)) * 36.0f);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
-        // boulders: rare, and only on flat open low ground: never on slopes, cliffs or their ledges and tops, summits or snow (NovigenSiteRules)
-        if (rand.nextInt(mask > 0.3f ? 8 : 24) == 0) {
-            int bx = minX + 4 + rand.nextInt(8);
-            int bz = minZ + 4 + rand.nextInt(8);
-            int by = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, bx, bz);
-            if (by > seaLevel + 3 && by < snowLine - 12 && by < level.getMaxBuildHeight() - 12 && NovigenSiteRules.boulderSiteOk(level, bx, by, bz, seaLevel)
-                    && isFlat(level, bx, bz, by) && NovigenTrees.isSupported(level, bx, by, bz, 3, pos)
-                    && !NovigenTrees.hasTreeNear(level, bx, by, bz, pos) && !NovigenTrees.snowTopNear(level, bx, by, bz, 4, seaLevel, pos)) {
-                pos.set(bx, by - 1, bz);
-                BlockState ground = level.getBlockState(pos);
-                if (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(Blocks.PODZOL) || ground.is(Blocks.COARSE_DIRT)) {
-                    placeBoulder(level, bx, by, bz, seaLevel, rand);
-                }
-            }
-        }
 
         // alpine meadow plants on the gentle ground between the foothills and the treeline
         int lowLine = seaLevel + 22;
@@ -107,43 +90,6 @@ public final class NovigenMountainLife {
                 BlockPos above = pos.above();
                 if (level.getBlockState(above).isAir()) {
                     DoublePlantBlock.placeAt(level, Blocks.TALL_GRASS.defaultBlockState(), pos, 2);
-                }
-            }
-        }
-    }
-
-    /** True when the ground within 3 blocks stays within one block of {@code y}. */
-    private static boolean isFlat(WorldGenLevel level, int x, int z, int y) {
-        for (int d = -3; d <= 3; d += 3) {
-            for (int e = -3; e <= 3; e += 3) {
-                if (Math.abs(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + d, z + e) - y) > 1) return false;
-            }
-        }
-        return true;
-    }
-
-    /** A small half-buried boulder of stone, andesite and cobblestone (mossy in the damp lowlands). Stays inside its chunk. */
-    private static void placeBoulder(WorldGenLevel level, int cx, int groundY, int cz, int seaLevel, RandomSource rand) {
-        float rx = 1.2f + rand.nextFloat() * 1.0f;
-        float rz = rx * (0.8f + rand.nextFloat() * 0.4f);
-        float ry = rx * (0.6f + rand.nextFloat() * 0.3f);
-        int cy = groundY + (int) Math.floor(ry * 0.25f);
-        boolean mossy = groundY < seaLevel + 45;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
-                for (int dy = -3; dy <= 3; dy++) {
-                    float d = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) + (dz * dz) / (rz * rz) + rand.nextFloat() * 0.2f;
-                    if (d > 1.0f) continue;
-                    p.set(cx + dx, cy + dy, cz + dz);
-                    BlockState cur = level.getBlockState(p);
-                    if (!cur.getFluidState().isEmpty()) continue;
-                    if (!(cur.isAir() || cur.canBeReplaced() || cur.is(BlockTags.DIRT))) continue;
-                    int r = rand.nextInt(10);
-                    BlockState rock = r < 5 ? Blocks.STONE.defaultBlockState()
-                            : (r < 8 ? Blocks.ANDESITE.defaultBlockState()
-                            : (mossy ? Blocks.MOSSY_COBBLESTONE.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState()));
-                    level.setBlock(p, rock, 2);
                 }
             }
         }
