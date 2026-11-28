@@ -5,6 +5,7 @@
       "generator": {
         "type": "novigen:novigen",
         "settings": "minecraft:overworld",
+        "deeper": true,
         "biome_source": {
           "type": "novigen:novigen",
           "continental": false
