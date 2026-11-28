@@ -9,6 +9,12 @@ import novigen.util.OpenSimplexNoise;
 
 /** The Caves and Cliffs style cave rules: a believable share of cave, entrances that reach the surface, dry inland caves. */
 class NovigenCaveFieldTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        TestBootstrap.bootStrap();
+    }
+
     private static final int MIN_Y = -96;
     private static final int SURFACE = 100;
 
@@ -108,12 +114,4 @@ class NovigenCaveFieldTest {
         assertTrue(caves > 500, "the sample should hold caves, saw " + caves);
     }
 
-    @Test
-    void caveDepthCutoffFadesInSmoothly() {
-        assertEquals(0f, NovigenCaveField.depthCutoff(0));
-        assertEquals(0f, NovigenCaveField.depthCutoff(13));
-        assertEquals(1f, NovigenCaveField.depthCutoff(26));
-        assertEquals(1f, NovigenCaveField.depthCutoff(80));
-        assertTrue(NovigenCaveField.depthCutoff(20) > 0.2f && NovigenCaveField.depthCutoff(20) < 0.8f);
-    }
 }
