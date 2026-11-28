@@ -136,11 +136,13 @@ public class PoissonPointNoise {
         return rounds;
     }
 
-    public boolean isAccepted(int cellX, int cellZ, int round) {
+    // isAccepted and getCandidate fill the shared cell cache, so they take the same lock as region(): the island and landmark fields call
+    // them from their own locks, which do not keep another thread's region() out
+    public synchronized boolean isAccepted(int cellX, int cellZ, int round) {
         return isAccepted(candidate(cellX, cellZ, round));
     }
 
-    public void getCandidate(int cellX, int cellZ, int round, double[] output) {
+    public synchronized void getCandidate(int cellX, int cellZ, int round, double[] output) {
         Candidate candidate = candidate(cellX, cellZ, round);
         output[0] = candidate.x;
         output[1] = candidate.z;
