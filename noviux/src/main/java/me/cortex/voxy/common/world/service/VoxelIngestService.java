@@ -12,11 +12,9 @@ import me.cortex.voxy.common.world.WorldUpdater;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -102,7 +100,7 @@ public class VoxelIngestService {
         engine.markActive();
 
         var lightingProvider = chunk.getLevel().getLightEngine();
-        boolean gotLighting = false;
+        boolean gotLighting = ChunkLight.hasArrived(lightingProvider, chunk);
 
         int i = chunk.getMinSection() - 1;
         boolean allEmpty = true;
@@ -110,11 +108,6 @@ public class VoxelIngestService {
             i++;
             if (section == null || !shouldIngestSection(section, chunk.getPos().x, i, chunk.getPos().z)) continue;
             allEmpty&=section.hasOnlyAir();
-            //if (section.isEmpty()) continue;
-            var pos = SectionPos.of(chunk.getPos(), i);
-            if (lightingProvider.getDebugSectionType(LightLayer.SKY, pos) != LayerLightSectionStorage.SectionType.LIGHT_AND_DATA && lightingProvider.getDebugSectionType(LightLayer.BLOCK, pos) != LayerLightSectionStorage.SectionType.LIGHT_AND_DATA)
-                continue;
-            gotLighting = true;
         }
 
         if (allEmpty&&!gotLighting) {
@@ -130,18 +123,18 @@ public class VoxelIngestService {
                 } catch (Exception e) {
                     Logger.error("Executing had an error: assume shutting down, aborting",e);
                     engine.releaseRef();//we must manually release
-                    break;
+                    return false;
                 }
             }
+            //nothing to light and nothing left to record: the caller must not retry this column
+            return true;
         }
 
         if (!gotLighting) {
             return false;
         }
 
-        var blp = lightingProvider.getLayerListener(LightLayer.BLOCK);
-        var slp = lightingProvider.getLayerListener(LightLayer.SKY);
-
+        var skyLight = ChunkLight.skyLayers(lightingProvider, chunk);
 
         i = chunk.getMinSection() - 1;
         for (var section : chunk.getSections()) {
@@ -150,15 +143,8 @@ public class VoxelIngestService {
             //if (section.isEmpty()) continue;
             var pos = SectionPos.of(chunk.getPos(), i);
 
-            var bl = blp.getDataLayerData(pos);
-            if (bl != null) {
-                bl = bl.copy();
-            }
-
-            var sl = slp.getDataLayerData(pos);
-            if (sl != null) {
-                sl = sl.copy();
-            }
+            var bl = ChunkLight.blockLayer(lightingProvider, pos);
+            var sl = skyLight[i - chunk.getMinSection()];
 
             //If its null for either, assume failure to obtain lighting and ignore section
             //if (blNone && slNone) {
