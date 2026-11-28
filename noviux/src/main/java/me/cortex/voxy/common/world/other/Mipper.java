@@ -25,6 +25,29 @@ public class Mipper {
 
         int max = -1;
 
+        //Noviux: a player base or generated structure must survive the coarser levels. When two or more of the eight voxels are built blocks
+        // (planks, bricks, glass, machines...) the pick is made among the built voxels only, so the ground around a house does not swallow it.
+        // A cell without built blocks (all natural terrain) or with a single one takes the unchanged path below, so terrain looks exactly as before.
+        {
+            int builtMask = 0;
+            int builtCount = 0;
+            long[] v = {I000, I001, I010, I011, I100, I101, I110, I111};
+            for (int i = 0; i < 8; i++) {
+                if (!Mapper.isAir(v[i]) && mapper.isBuiltBlock(v[i])) {
+                    builtMask |= 1 << i;
+                    builtCount++;
+                }
+            }
+            if (builtCount >= 2) {
+                int best = -1;
+                for (int i = 0; i < 8; i++) {
+                    if ((builtMask & (1 << i)) == 0) continue;
+                    best = Math.max((mapper.getBlockStateOpacity(v[i]) << 4) | i, best);
+                }
+                return v[best & 0b111];
+            }
+        }
+
         //TODO: mip with respect to all the variables, what that means is take whatever has the highest count and return that
         //TODO: also average out the light level and set that as the new light level
         //For now just take the most top corner
