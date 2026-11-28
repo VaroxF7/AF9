@@ -341,14 +341,59 @@ public final class NovigenTerrain {
         return n.noise2(wx / 420.0f - 301.0f, wz / 420.0f + 163.0f) > 0.05f;
     }
 
-    /** Mountain relief at one column, including the range mask and the coast fade (0 outside the ranges). */
-    private static float mountainReliefAt(NoiseGenerator noise, ContinentalNoise continents, int x, int z, float flat, double temp, double rain) {
-        float m = mountainMask(noise, x, z);
-        if (m <= 0.0f) return 0.0f;
-        if (continents != null) {
-            m *= coastFade(effectiveCoast(noise, continentValue(continents, x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z));
+    private static final int RELIEF_SIDE = 256; // per thread, direct mapped by the low bits: any 256 x 256 area fits without collisions
+
+    /** Per thread: the climate-independent parts of the mountain relief at positions already asked for. */
+    private static final class ReliefCache {
+        NoiseGenerator noise;
+        ContinentalNoise continents;
+        boolean tectonic;
+        int style, offsetX, offsetZ;
+        final long[] keys = new long[RELIEF_SIDE * RELIEF_SIDE];
+        final boolean[] used = new boolean[RELIEF_SIDE * RELIEF_SIDE];
+        final float[] strength = new float[RELIEF_SIDE * RELIEF_SIDE];
+        final float[] parts = new float[RELIEF_SIDE * RELIEF_SIDE * NovigenMountains.PARTS];
+
+        /** The slot of a position, filled; {@code strength[slot] <= 0} means no relief there. */
+        int slot(int x, int z) {
+            long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+            int slot = (x & (RELIEF_SIDE - 1)) * RELIEF_SIDE + (z & (RELIEF_SIDE - 1));
+            if (this.used[slot] && this.keys[slot] == key) return slot;
+            this.used[slot] = false;
+            float m = mountainMask(this.noise, x, z);
+            if (m > 0.0f && this.continents != null) {
+                m *= coastFade(effectiveCoast(this.noise, continentValue(this.continents, x + this.offsetX, z + this.offsetZ), x, z));
+            }
+            if (m > 0.0f) NovigenMountains.prepare(this.noise, x, z, m, this.parts, slot * NovigenMountains.PARTS);
+            this.strength[slot] = m;
+            this.keys[slot] = key;
+            this.used[slot] = true;
+            return slot;
         }
-        return m > 0.0f ? NovigenMountains.mountainElevation(noise, x, z, m, flat, temp, rain) : 0.0f;
+    }
+
+    private static final ThreadLocal<ReliefCache> RELIEF_CACHE = ThreadLocal.withInitial(ReliefCache::new);
+
+    /** This thread's relief cache, emptied when the world or a setting the relief depends on is another one than before. */
+    private static ReliefCache reliefCache(NoiseGenerator noise, ContinentalNoise continents) {
+        ReliefCache c = RELIEF_CACHE.get();
+        if (c.noise != noise || c.continents != continents || c.tectonic != NovigenConfig.tectonicTerrain || c.style != NovigenTectonics.style
+                || c.offsetX != NovigenConfig.landmassOffsetX || c.offsetZ != NovigenConfig.landmassOffsetZ) {
+            c.noise = noise;
+            c.continents = continents;
+            c.tectonic = NovigenConfig.tectonicTerrain;
+            c.style = NovigenTectonics.style;
+            c.offsetX = NovigenConfig.landmassOffsetX;
+            c.offsetZ = NovigenConfig.landmassOffsetZ;
+            java.util.Arrays.fill(c.used, false);
+        }
+        return c;
+    }
+
+    /** Mountain relief at one column, including the range mask and the coast fade (0 outside the ranges). */
+    private static float mountainReliefAt(ReliefCache cache, int x, int z, float flat, double temp, double rain) {
+        int slot = cache.slot(x, z);
+        return cache.strength[slot] > 0.0f ? NovigenMountains.finish(cache.parts, slot * NovigenMountains.PARTS, flat, temp, rain) : 0.0f;
     }
 
     /** Ring radii of the slope limiter and the rise (blocks per block of radius) a column may stand above the ring's average. */
@@ -384,7 +429,12 @@ public final class NovigenTerrain {
      */
     static float limitedMountainElevation(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, float mountains,
             float flat, double temp, double rain) {
-        float e = NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
+        ReliefCache cache = reliefCache(noise, continents);
+        int own = cache.slot(wx, wz);
+        // a caller may pass a strength of its own (tests, tools); the cache only answers for the position's real one
+        float e = mountains > 0.0f && cache.strength[own] == mountains
+                ? NovigenMountains.finish(cache.parts, own * NovigenMountains.PARTS, flat, temp, rain)
+                : NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
         float ceil = Float.MAX_VALUE;
         for (int k = 0; k < RING_R.length; k++) {
             int r = RING_R[k];
@@ -393,7 +443,7 @@ public final class NovigenTerrain {
             float sum = 0.0f;
             for (int j = 0; j < RING_N; j++) {
                 double ang = (j + 0.5 * k) * (2.0 * Math.PI / RING_N); // each ring turned half a step against the last
-                sum += mountainReliefAt(noise, continents, wx + (int) Math.round(Math.cos(ang) * r), wz + (int) Math.round(Math.sin(ang) * r), flat, temp, rain);
+                sum += mountainReliefAt(cache, wx + (int) Math.round(Math.cos(ang) * r), wz + (int) Math.round(Math.sin(ang) * r), flat, temp, rain);
             }
             float c = sum / RING_N + allow;
             ceil = ceil == Float.MAX_VALUE ? c : smin(ceil, c, SMIN_K);
