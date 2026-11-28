@@ -18,7 +18,13 @@ public final class NovigenGpuConfig {
 
     /** {@code #define}s for {@code mountains.cl}. */
     public static String kernelDefines() {
+        return kernelDefines(true);
+    }
+
+    /** @param continental true when the world has continents (the CPU's {@code continents != null}) */
+    public static String kernelDefines(boolean continental) {
         StringBuilder sb = new StringBuilder();
+        sb.append("#define NOV_CONTINENTAL ").append(continental ? 1 : 0).append('\n');
         sb.append("#define NOV_TECTONIC ").append(NovigenConfig.tectonicTerrain ? 1 : 0).append('\n');
         sb.append("#define NOV_STYLE ").append(NovigenTectonics.style).append('\n');
         sb.append("#define NOV_WIDEN ").append(hex(NovigenTectonics.WIDEN)).append('\n');

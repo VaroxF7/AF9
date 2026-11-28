@@ -29,6 +29,8 @@ public final class NovigenConfig {
     public static boolean enableMountainLife = true;
     /** Terrain shaped like Minecraft 1.18+ (folded peaks and valleys, jagged crests) in the ranges, plus hill country between the plains and the ranges. */
     public static boolean tectonicTerrain = true;
+    /** Compute terrain heights on the GPU (OpenCL) for 256x256-column tiles; the result is identical to the CPU's. Off by default; falls back to the CPU when there is no usable GPU. */
+    public static boolean gpuHeight = false;
     public static boolean enableRuins = true;
     public static boolean enableVillageSmeltery = true;
     /** One ruin per this many chunks on average (higher = rarer). */
@@ -91,6 +93,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_BOULDERS;
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
+    private static final ForgeConfigSpec.BooleanValue CFG_GPU_HEIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_RUINS;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
     private static final ForgeConfigSpec.IntValue CFG_RUIN_RARITY;
@@ -154,6 +157,8 @@ public final class NovigenConfig {
                 .define("enableMountainLife", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
+        CFG_GPU_HEIGHT = b.comment("Experimental: compute terrain heights on the GPU (OpenCL, needs the CCVA GPU module's OpenCL binding and a GPU with a working driver). The heights are identical to the CPU's; any problem falls back to the CPU for the rest of the session. Off by default.")
+                .define("gpuHeight", false);
         CFG_RUINS = b.comment("Weathered ruins (towers, foundations, columns, arches) in fitting land biomes.")
                 .define("enableRuins", true);
         CFG_VILLAGE_SMELTERY = b.comment("Add a Tinkers' Construct smeltery next to the blacksmith of every village (needs Tinkers' Construct).")
@@ -272,6 +277,10 @@ public final class NovigenConfig {
                 "Mountains and hills shaped like Minecraft 1.18+ terrain: long ridges and valleys, rough crests, hill country between plains and ranges. Only affects chunks that are not generated yet.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> tectonicTerrain, v -> tectonicTerrain = v);
+        addBool("gpuHeight", "GPU Terrain Height (experimental)",
+                "Computes terrain heights on the GPU through OpenCL. Same heights as the CPU; falls back to the CPU on any problem or when there is no GPU.",
+                NovigenCategory.SETTINGS, false, false,
+                () -> gpuHeight, v -> gpuHeight = v);
         addBool("enableRuins", "Enable Ruins",
                 "Weathered ruins (broken towers, foundations, columns, arches) in fitting land biomes.",
                 NovigenCategory.SETTINGS, true, false,
@@ -505,6 +514,7 @@ public final class NovigenConfig {
         enableCobblestoneBoulders = CFG_BOULDERS.get();
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
         tectonicTerrain = CFG_TECTONIC.get();
+        gpuHeight = CFG_GPU_HEIGHT.get();
         enableRuins = CFG_RUINS.get();
         enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
         ruinRarity = CFG_RUIN_RARITY.get();
@@ -560,6 +570,7 @@ public final class NovigenConfig {
         CFG_BOULDERS.set(enableCobblestoneBoulders);
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
         CFG_TECTONIC.set(tectonicTerrain);
+        CFG_GPU_HEIGHT.set(gpuHeight);
         CFG_RUINS.set(enableRuins);
         CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);
         CFG_RUIN_RARITY.set(ruinRarity);
