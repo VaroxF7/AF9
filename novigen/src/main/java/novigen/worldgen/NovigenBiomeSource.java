@@ -624,8 +624,9 @@ public class NovigenBiomeSource extends BiomeSource {
     NovigenCaveField caveField() {
         NoiseGenerator noise = getTerrainNoise();
         NovigenCaveField field = this.caveFields.get();
-        if (field == null || field.noise() != noise) {
-            field = new NovigenCaveField(noise);
+        long seed = seedValue();
+        if (field == null || field.noise() != noise || field.seed() != seed) {
+            field = new NovigenCaveField(noise, seed);
             this.caveFields.set(field);
         }
         return field;

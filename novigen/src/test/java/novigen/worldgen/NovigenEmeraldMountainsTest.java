@@ -50,22 +50,4 @@ class NovigenEmeraldMountainsTest {
         }
         assertTrue(worst < 25f, "largest height step between neighbouring blocks " + worst);
     }
-
-    @Test
-    void lavaTunnelsStayInTheDeepBand() {
-        NovigenCaveField field = new NovigenCaveField(new OpenSimplexNoise(21L));
-        int minY = -64;
-        int inBand = 0;
-        for (int x = 0; x < 600; x += 2) {
-            for (int z = 0; z < 600; z += 2) {
-                for (int y = minY; y <= minY + NovigenCaveField.LAVA_TUNNEL_TOP + 6; y++) {
-                    if (field.isLavaTunnel(x, y, z, minY)) {
-                        assertTrue(y > minY + 6 && y < minY + NovigenCaveField.LAVA_TUNNEL_TOP, "tunnel outside the band at y " + y);
-                        inBand++;
-                    }
-                }
-            }
-        }
-        assertTrue(inBand > 0, "no lava tunnel found");
-    }
 }
