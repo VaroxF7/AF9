@@ -24,8 +24,8 @@ public final class GpuNoise2 implements AutoCloseable {
         this.gpu = gpu;
         this.program = gpu.buildProgram(GpuDevice.loadSource("/novigen/gpu/noise2.cl"));
         this.kernel = gpu.createKernel(this.program, "noise2_batch");
-        this.permutation = gpu.readOnlyBuffer(ints(noise.gpuPermutation()));
-        this.gradients = gpu.readOnlyBuffer(floats(noise.gpuGradients2()));
+        this.permutation = gpu.readOnlyBuffer(GpuBuffers.ints(noise.gpuPermutation()));
+        this.gradients = gpu.readOnlyBuffer(GpuBuffers.floats(noise.gpuGradients2()));
     }
 
     /** {@code out[i] = noise.noise2(xs[i], ys[i])}, computed on the device. */
@@ -34,8 +34,8 @@ public final class GpuNoise2 implements AutoCloseable {
         if (ys.length != n) throw new IllegalArgumentException("xs and ys differ in length");
         float[] result = new float[n];
         if (n == 0) return result;
-        ByteBuffer bx = floats(xs);
-        ByteBuffer by = floats(ys);
+        ByteBuffer bx = GpuBuffers.floats(xs);
+        ByteBuffer by = GpuBuffers.floats(ys);
         long inX = this.gpu.readOnlyBuffer(bx);
         long inY = this.gpu.readOnlyBuffer(by);
         long out = this.gpu.writeOnlyBuffer(4L * n);
@@ -55,20 +55,6 @@ public final class GpuNoise2 implements AutoCloseable {
             this.gpu.release(out);
         }
         return result;
-    }
-
-    private static ByteBuffer floats(float[] data) {
-        ByteBuffer buf = MemoryUtil.memAlloc(Math.max(4, data.length * 4)).order(ByteOrder.nativeOrder());
-        buf.asFloatBuffer().put(data);
-        buf.limit(Math.max(4, data.length * 4));
-        return buf;
-    }
-
-    private static ByteBuffer ints(int[] data) {
-        ByteBuffer buf = MemoryUtil.memAlloc(Math.max(4, data.length * 4)).order(ByteOrder.nativeOrder());
-        buf.asIntBuffer().put(data);
-        buf.limit(Math.max(4, data.length * 4));
-        return buf;
     }
 
     @Override
