@@ -22,16 +22,16 @@ public final class NovigenTerrain {
         return t * t * (3.0f - 2.0f * t);
     }
 
-    private static float lerp(float a, float b, float t) {
+    static float lerp(float a, float b, float t) {
         return a + (b - a) * t;
     }
 
     /** Domain-warped 2D coordinates reused by several features. */
-    private static float warpX(NoiseGenerator n, int wx, int wz, float scale, float amp) {
+    static float warpX(NoiseGenerator n, int wx, int wz, float scale, float amp) {
         return wx + n.noise2(wx * scale + 713.0f, wz * scale - 291.0f) * amp;
     }
 
-    private static float warpZ(NoiseGenerator n, int wx, int wz, float scale, float amp) {
+    static float warpZ(NoiseGenerator n, int wx, int wz, float scale, float amp) {
         return wz + n.noise2(wx * scale - 1337.0f, wz * scale + 4021.0f) * amp;
     }
 
@@ -64,7 +64,7 @@ public final class NovigenTerrain {
     }
 
     /** Canyon height above sea level for a column: terraced mesas separated by gorges, with a river on the floor. */
-    private static float canyonHeight(NoiseGenerator n, int wx, int wz, int seaLevel) {
+    static float canyonHeight(NoiseGenerator n, int wx, int wz, int seaLevel) {
         float fx = warpX(n, wx, wz, 0.0016f, 60.0f);
         float fz = warpZ(n, wx, wz, 0.0016f, 60.0f);
         // q: 0 along winding gorge floors, 1 on the mesa tops (about 40 blocks of wall in between)
@@ -88,7 +88,7 @@ public final class NovigenTerrain {
         return lerp(h, seaLevel - 2.5f, channel);
     }
 
-    private static float riverField(NoiseGenerator n, float wx, float wz) {
+    static float riverField(NoiseGenerator n, float wx, float wz) {
         float rx = wx
                 + n.noise2(wx * 0.00055f + 11.3f, wz * 0.00055f - 7.1f) * 210.0f
                 + n.noise2(wx * 0.0017f - 3.7f, wz * 0.0017f + 19.2f) * 65.0f;
@@ -144,7 +144,7 @@ public final class NovigenTerrain {
      * Depth of the water in the middle of the channel in blocks, 1 to 8: mostly shallow runs and riffles, with deeper
      * holes and pools. Slow noise along the course plus the pool field, so it changes gradually and naturally.
      */
-    private static float riverMaxDepth(NoiseGenerator n, int wx, int wz) {
+    static float riverMaxDepth(NoiseGenerator n, int wx, int wz) {
         float t = n.noise2(wx / 95.0f + 29.0f, wz / 95.0f - 53.0f) * 0.5f + 0.5f;
         float f = n.noise2(wx / 31.0f - 7.0f, wz / 31.0f + 11.0f) * 0.5f + 0.5f;
         float d = 1.0f + 5.5f * (float) Math.pow(t, 1.5) + 1.5f * f + riverPool(n, wx, wz) * 2.0f;
@@ -359,7 +359,7 @@ public final class NovigenTerrain {
     private static final float SMIN_K = 8.0f;
 
     /** Polynomial smooth minimum: min(a, b), rounded over a band of width k where the two are close. */
-    private static float smin(float a, float b, float k) {
+    static float smin(float a, float b, float k) {
         float h = Math.max(k - Math.abs(a - b), 0.0f) / k;
         return Math.min(a, b) - h * h * k * 0.25f;
     }
@@ -622,7 +622,7 @@ public final class NovigenTerrain {
      * floodplain 40..150 blocks wide, with wetland pools and reed-friendly shallows, and rises in steep walls to the
      * surrounding hills. Never raises ground, so it only ever cuts.
      */
-    private static float glacialValleyFloor(NoiseGenerator n, int wx, int wz, float landHeight, float riverD,
+    static float glacialValleyFloor(NoiseGenerator n, int wx, int wz, float landHeight, float riverD,
             float channelWidth, int seaLevel) {
         float floorW = 36.0f + 110.0f * smooth(-0.2f, 0.6f, n.noise2(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
         float edge = channelWidth + floorW;
@@ -643,7 +643,7 @@ public final class NovigenTerrain {
         return Math.min(landHeight, cut);
     }
 
-    private static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
+    static float applyRiver(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
         // Valley: ease the land toward the floodplain without abrupt cliffs (half strength: the slope below does the rest)
         if (bank <= 0.0f) {
             return landHeight;

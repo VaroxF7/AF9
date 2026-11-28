@@ -1,0 +1,92 @@
+package novigen.worldgen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.util.Random;
+
+import org.junit.jupiter.api.Test;
+
+import novigen.gpu.GpuDevice;
+import novigen.gpu.GpuTerrainParts;
+import novigen.util.OpenSimplexNoise;
+
+/**
+ * Every noise-only building block of {@code NovigenTerrain.computeHeight} on the GPU must equal the CPU function in every bit. Skipped without a GPU
+ * ({@code -Dnovigen.gpu.required=true} turns that into a failure). Lives in this package because the CPU functions are package-private.
+ */
+class GpuTerrainPartsParityTest {
+
+    @Test
+    void terrainPartsMatchJavaBitForBit() {
+        GpuDevice gpu = GpuDevice.open();
+        if (Boolean.getBoolean("novigen.gpu.required") && gpu == null) throw new AssertionError("novigen.gpu.required is set but no OpenCL GPU was found");
+        assumeTrue(gpu != null, "no OpenCL GPU on this machine");
+        try (gpu) {
+            System.out.println("Terrain parts parity on: " + gpu.name());
+            final int sea = 63;
+            int[] mismatches = new int[GpuTerrainParts.PARTS];
+            int total = 0;
+            for (long seed : new long[] { 42L, 5807981371709050635L ^ 0x9E3779B97F4A7C15L, -1L }) {
+                OpenSimplexNoise n = new OpenSimplexNoise(seed);
+                try (GpuTerrainParts kernel = new GpuTerrainParts(gpu, n)) {
+                    Random r = new Random(seed ^ 0xC0FFEE);
+                    int count = 1 << 19;
+                    int[] wxs = new int[count];
+                    int[] wzs = new int[count];
+                    float[] coasts = new float[count];
+                    float[] lands = new float[count];
+                    for (int i = 0; i < count; i++) {
+                        int range = (i & 1) == 0 ? 40_000 : 30_000_000; // half near the origin where rivers, islands and coasts are dense, half far out
+                        wxs[i] = r.nextInt(2 * range) - range;
+                        wzs[i] = r.nextInt(2 * range) - range;
+                        coasts[i] = (r.nextFloat() - 0.4f) * 1200f - 100f; // about -580..620, so the island branches (coast < -24) are exercised
+                        lands[i] = 40f + r.nextFloat() * 260f;
+                    }
+                    float[] g = kernel.parts(wxs, wzs, coasts, lands, sea);
+                    for (int i = 0; i < count; i++) {
+                        int wx = wxs[i], wz = wzs[i];
+                        float land = lands[i];
+                        float riverD = NovigenTerrain.riverBlockDistance(n, wx, wz);
+                        float channelWidth = NovigenTerrain.riverHalfWidth(n, wx, wz);
+                        float valley = 1.0f - NovigenTerrain.smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
+                        float maxDepth = NovigenTerrain.riverMaxDepth(n, wx, wz);
+                        float rr = Math.min(1.0f, riverD / Math.max(1.0f, channelWidth));
+                        float riverBed = sea - 0.4f - (maxDepth - 0.4f) * (1.0f - (float) Math.pow(rr, 1.7));
+                        float bank = riverD < channelWidth + 300.0f ? 1.0f : 0.0f;
+                        float[] cpu = new float[GpuTerrainParts.PARTS];
+                        cpu[0] = NovigenTerrain.canyonHeight(n, wx, wz, sea);
+                        cpu[1] = riverD;
+                        cpu[2] = channelWidth;
+                        cpu[3] = maxDepth;
+                        cpu[4] = NovigenTerrain.coastRagged(n, wx, wz);
+                        cpu[5] = NovigenTerrain.islandField(n, wx, wz);
+                        cpu[6] = NovigenTerrain.effectiveCoast(n, coasts[i], wx, wz);
+                        cpu[7] = NovigenTerrain.beachWidth(n, wx, wz);
+                        cpu[8] = NovigenTerrain.stonyShore(n, wx, wz) ? 1.0f : 0.0f;
+                        cpu[9] = NovigenTerrain.glacialValleyFloor(n, wx, wz, land, riverD, channelWidth, sea);
+                        cpu[10] = NovigenTerrain.applyRiver(land, valley, bank, riverBed, sea, riverD, channelWidth);
+                        cpu[11] = valley;
+                        cpu[12] = riverBed;
+                        cpu[13] = NovigenTerrain.smin(land, coasts[i], 8.0f);
+                        cpu[14] = Math.round(land);
+                        cpu[15] = NovigenTerrain.warpX(n, wx, wz, 0.0022f, 160.0f);
+                        for (int p = 0; p < GpuTerrainParts.PARTS; p++) {
+                            float gv = g[i * GpuTerrainParts.PARTS + p];
+                            if (Float.floatToRawIntBits(cpu[p]) != Float.floatToRawIntBits(gv)) {
+                                if (mismatches[p]++ < 3) System.out.println("mismatch " + GpuTerrainParts.NAMES[p] + " at (" + wx + "," + wz + "): cpu=" + cpu[p] + " gpu=" + gv);
+                            }
+                        }
+                    }
+                    total += count;
+                }
+            }
+            int sum = 0;
+            for (int p = 0; p < mismatches.length; p++) {
+                System.out.println("PARTS " + GpuTerrainParts.NAMES[p] + ": " + mismatches[p] + " mismatches of " + total);
+                sum += mismatches[p];
+            }
+            assertEquals(0, sum, "terrain parts differ from the CPU, see the PARTS lines");
+        }
+    }
+}
