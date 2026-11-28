@@ -128,6 +128,15 @@ static inline float nov_island_field(NP, int wx, int wz) {
     return (f - threshold) * 160.0f - 700.0f * (1.0f - nov_smooth(0.02f, 0.70f, cluster));
 }
 
+static inline float nov_open_island_field(NP, int wx, int wz) {
+    float fx = wx + NZ(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 90.0f + NZ(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 24.0f;
+    float fz = wz + NZ(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 90.0f + NZ(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 24.0f;
+    float f = NZ(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.55f
+            + NZ(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.33f
+            + NZ(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f;
+    return (f - 0.34f) * 420.0f;
+}
+
 static inline float nov_effective_coast(NP, float continentCoast, int wx, int wz) {
     float coast = continentCoast + nov_coast_ragged(NA, wx, wz);
     if (coast < -24.0f) {
@@ -138,6 +147,12 @@ static inline float nov_effective_coast(NP, float continentCoast, int wx, int wz
             float dist = -island * 0.3f;
             if (-dist > coast) coast = -dist;
         }
+    }
+    if (coast < -24.0f - 110.0f) {
+        float open = nov_open_island_field(NA, wx, wz);
+        float room = -coast - 110.0f;
+        if (room < open) open = room;
+        if (open > coast) coast = open;
     }
     return coast;
 }
