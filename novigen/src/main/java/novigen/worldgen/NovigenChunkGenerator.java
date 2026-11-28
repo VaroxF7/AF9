@@ -304,7 +304,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 int wx = minX + lx;
                 int wz = minZ + lz;
                 int groundY = NovigenColumns.clampSurface(NovigenColumns.rawHeight(novigenBiomeSource, wx, wz, seaLevel), minY, maxY);
-                NovigenColumns.carveCaves(column.at(chunk, lx, lz), field, wx, wz, groundY, minY, seaLevel, seed,
+                NovigenColumns.carveCaves(column.at(chunk, lx, lz), field, wx, wz, groundY,
+                        NovigenColumns.caveRoofY(novigenBiomeSource, wx, wz, groundY, minY, maxY, seaLevel), minY, seaLevel, seed,
                         entrancesOnly ? groundY - NovigenCaveField.ENTRANCE_DEPTH : minY);
             }
         }
