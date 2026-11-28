@@ -4,10 +4,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -501,7 +505,18 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
             }
             return chunk;
-        }, executor);
+        }, fillExecutor(executor));
+    }
+
+    /**
+     * Where the terrain fill runs. The executor vanilla passes in leads to the one worldgen mailbox, which builds one chunk after the other
+     * (while it also runs surface, carvers and features), so like vanilla's own noise generator the fill goes to the background pool instead
+     * and chunks are filled side by side. Only when the call comes from that pool: a caller on its own thread (SeedGen's workers, a chunk
+     * system with its own threads, tests) keeps the executor it chose.
+     */
+    static Executor fillExecutor(Executor requested) {
+        ExecutorService background = Util.backgroundExecutor();
+        return background instanceof ForkJoinPool && ForkJoinTask.getPool() == background ? background : requested;
     }
 
     @Override
