@@ -231,6 +231,27 @@ public final class NovigenTerrain {
         return (f - threshold) * 160.0f - 700.0f * (1.0f - smooth(0.02f, 0.70f, cluster));
     }
 
+    /**
+     * Vanilla-style open-sea islands: signed distance in blocks from the shore of the nearest island (positive inland, negative at sea, a large negative
+     * number far from any). Islands are the peaks of a slow, domain-warped, three-scale noise above a threshold, so they come in every size from a few
+     * dozen blocks across to a few hundred, scattered one by one with open water between, and their outlines are soft and round. The field is scaled to
+     * climb about one unit per block, so it is a real distance, and the sea floor and the beach follow it without a step. Pure function of (noise, x, z):
+     * shared by the terrain, the biome source and SeedGen.
+     */
+    public static float openIslandField(NoiseGenerator n, int wx, int wz) {
+        float fx = wx + n.noise2(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 90.0f + n.noise2(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 24.0f;
+        float fz = wz + n.noise2(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 90.0f + n.noise2(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 24.0f;
+        float f = n.noise2(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.55f
+                + n.noise2(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.33f
+                + n.noise2(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f;
+        return (f - OPEN_ISLAND_THRESHOLD) * OPEN_ISLAND_SCALE;
+    }
+
+    static final float OPEN_ISLAND_THRESHOLD = 0.34f;
+    static final float OPEN_ISLAND_SCALE = 420.0f;
+    /** Blocks of open water kept between an open-sea island and a continent's coast: islands shrink away toward a continent instead of touching it. */
+    static final float OPEN_ISLAND_CLEARANCE = 110.0f;
+
     /** Distance from the coast in blocks where the biome changes from ocean to deep ocean: about 300, wandering by up to 120 so it is no straight line. */
     public static float shallowOceanWidth(NoiseGenerator n, int wx, int wz) {
         return 300.0f + n.noise2(wx / 420.0f + 131.0f, wz / 420.0f - 77.0f) * 90.0f + n.noise2(wx / 130.0f - 9.0f, wz / 130.0f + 45.0f) * 30.0f;
@@ -313,6 +334,13 @@ public final class NovigenTerrain {
                 float dist = -island * 0.3f;
                 if (-dist > coast) coast = -dist;
             }
+        }
+        if (coast < -24.0f - OPEN_ISLAND_CLEARANCE) {
+            // Open-sea islands: the nearer shore wins, and an island loses ground continuously toward the continent (no cliff, no wall)
+            float open = openIslandField(n, wx, wz);
+            float room = -coast - OPEN_ISLAND_CLEARANCE;
+            if (room < open) open = room;
+            if (open > coast) coast = open;
         }
         return coast;
     }
