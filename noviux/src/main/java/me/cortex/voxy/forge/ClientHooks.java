@@ -7,6 +7,7 @@ import me.cortex.voxy.client.VoxyClient;
 import me.cortex.voxy.client.compat.FogParameters;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.common.Logger;
+import me.cortex.voxy.common.world.service.IngestRetryQueue;
 import me.cortex.voxy.common.world.service.VoxelIngestService;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import net.minecraft.client.Minecraft;
@@ -23,8 +24,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import org.joml.Matrix4f;
 
-import java.util.ArrayDeque;
-
 /** Forge replacements for the Fabric/Sodium mixins that drive Voxy. */
 public final class ClientHooks {
     public static volatile boolean NO_MASK, NO_LOD, NO_WATER;
@@ -39,8 +38,14 @@ public final class ClientHooks {
 
     /** chunk pos to the section Y indices that are not only air (what the vanilla renderer draws) */
     private static final Long2ObjectOpenHashMap<int[]> LOADED = new Long2ObjectOpenHashMap<>();
-    private record Pending(LevelChunk chunk, int tries) {}
-    private static final ArrayDeque<Pending> PENDING = new ArrayDeque<>();
+    /** chunks received from the server that are not LODs yet: each stays until it is recorded or unloaded */
+    private static final IngestRetryQueue<LevelChunk> PENDING = new IngestRetryQueue<>();
+    private static long clientTicks, joinTick, received, recorded, unloadedUnrecorded;
+    private static boolean joinReported;
+    private static long lastWaitWarning;
+    private static int ingestErrorLogs;
+    /** ticks after which a chunk that still cannot be recorded is worth a warning */
+    private static final long LONG_WAIT_TICKS = 600;
     /** false: never cut LOD out around the player, voxy only draws where vanilla depth is empty and hi-z culls the rest (no holes while flying) */
     private static final boolean EXCLUDE_VANILLA_SECTIONS = true;
     /** a chunk only masks LOD after this many ticks so embeddium has had time to build and draw it (no holes while flying), the age based mask also hides LOD that would show through vanilla leaf cut-outs */
@@ -87,7 +92,7 @@ public final class ClientHooks {
             RenderHolder.INSTANCE.voxy$shutdownRenderer();
             RenderHolder.INSTANCE.voxy$setWorld(null);
             LOADED.clear();
-            PENDING.clear();
+            resetIngest();
             FarFeeder.reset();
             if (ClientSessionEvents.inSession) ClientSessionEvents.sessionEnd();
         } catch (Throwable t) {
@@ -103,7 +108,7 @@ public final class ClientHooks {
             me.cortex.voxy.seedgen.voxy.WorldClosing.opened();
             LOADED.clear();
             LOAD_TIME.clear();
-            PENDING.clear();
+            resetIngest();
             RenderHolder.INSTANCE.voxy$setWorld(level);
             ModCompat.reloadRules();
             Logger.info(ModCompat.summary());
@@ -124,7 +129,8 @@ public final class ClientHooks {
         LOAD_TIME.put(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z), lvl == null ? 0 : lvl.getGameTime());
         //client side only: every chunk the client receives is ingested (no server involvement at all, also in single player)
         if (VoxyConfig.CONFIG.ingestEnabled) {
-            PENDING.add(new Pending(chunk, 0));
+            received++;
+            PENDING.add(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z), chunk, clientTicks);
         } else if (!INGEST_OFF_WARNED && ++INGEST_OFF_CHUNKS > 150) {
             //recording is off and the player keeps loading new terrain: tell them once (action bar, not chat)
             INGEST_OFF_WARNED = true;
@@ -142,42 +148,64 @@ public final class ClientHooks {
     @SubscribeEvent
     public static void onChunkUnload(ChunkEvent.Unload event) {
         if (!event.getLevel().isClientSide() || !(event.getChunk() instanceof LevelChunk chunk)) return;
-        LOADED.remove(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z));
-        LOAD_TIME.remove(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z));
+        long key = ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z);
+        LOADED.remove(key);
+        LOAD_TIME.remove(key);
+        boolean waiting = PENDING.remove(key) != null;
+        boolean ok = false;
         if (VoxyConfig.CONFIG.ingestEnabled && VoxyCommon.getInstance() != null) {
             try {
-                VoxelIngestService.tryAutoIngestChunk(chunk);
+                ok = VoxelIngestService.tryAutoIngestChunk(chunk);
             } catch (Throwable t) {
                 Logger.error("Ingest on unload failed", t);
             }
+        }
+        if (waiting) {
+            if (ok) recorded++;
+            else unloadedUnrecorded++;
         }
     }
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || PENDING.isEmpty()) return;
-        if (VoxyCommon.getInstance() == null) {
-            PENDING.clear();
-            return;
-        }
-        //light data arrives a bit after the chunk, retry for a short while
-        int budget = 8;
-        int size = PENDING.size();
-        for (int i = 0; i < size && budget > 0; i++) {
-            var p = PENDING.poll();
-            if (p == null) break;
-            //chunk was unloaded again (it is ingested on unload): drop it for free instead of retrying it 200 times behind a growing backlog
-            if (!LOADED.containsKey(ChunkPos.asLong(p.chunk().getPos().x, p.chunk().getPos().z))) continue;
-            boolean ok;
+        if (event.phase != TickEvent.Phase.END) return;
+        clientTicks++;
+        //no LOD store (yet): the chunks wait, they are recorded once it is up
+        if (PENDING.isEmpty() || VoxyCommon.getInstance() == null) return;
+        //light data arrives a bit after the chunk, a chunk without it is tried again until it has it
+        recorded += PENDING.run(clientTicks, 8, chunk -> {
             try {
-                ok = VoxelIngestService.tryAutoIngestChunk(p.chunk());
+                return VoxelIngestService.tryAutoIngestChunk(chunk);
             } catch (Throwable t) {
-                Logger.error("Ingest failed", t);
-                ok = true;
+                if (ingestErrorLogs++ < 5) Logger.error("Ingest failed, the chunk is tried again", t);
+                return false;
             }
-            budget--;
-            if (!ok && p.tries() < 200) PENDING.add(new Pending(p.chunk(), p.tries() + 1));
+        });
+        if (!joinReported && PENDING.isEmpty()) {
+            joinReported = true;
+            Logger.info("noviux ingest: every chunk received since entering the world is recorded, " + ingestSummary()
+                    + ", " + (clientTicks - joinTick) + " ticks after entering");
         }
+        if (clientTicks - lastWaitWarning >= 1200) {
+            int late = PENDING.waitingLongerThan(clientTicks, LONG_WAIT_TICKS);
+            if (late > 0) {
+                lastWaitWarning = clientTicks;
+                Logger.warn("noviux ingest: " + late + " chunks have waited over 30 s to be recorded (no light for them yet), still trying, " + ingestSummary());
+            }
+        }
+    }
+
+    private static String ingestSummary() {
+        return "received=" + received + " recorded=" + recorded + " pendingIngest=" + PENDING.size() + " unloadedUnrecorded=" + unloadedUnrecorded;
+    }
+
+    private static void resetIngest() {
+        PENDING.clear();
+        received = recorded = unloadedUnrecorded = 0;
+        joinTick = clientTicks;
+        lastWaitWarning = clientTicks;
+        joinReported = false;
+        ingestErrorLogs = 0;
     }
 
     /** Noviux haze (blocks from the camera): {start, end (full fog, the edge of the LOD distance), exponent of the ramp}; the settings are read every frame */
@@ -513,7 +541,7 @@ public final class ClientHooks {
             var target = mc.getMainRenderTarget();
             var lines = new java.util.ArrayList<String>();
             vrs.addDebugInfo(lines);
-            Logger.info("voxy stats: fps=" + mc.getFps() + " frames=" + frames + " vp=" + target.width + "x" + target.height + " fogEnd=" + RenderSystem.getShaderFogEnd() + " cam=" + (int) cam.x + "," + (int) cam.y + "," + (int) cam.z + " loadedChunks=" + LOADED.size() + " pendingIngest=" + PENDING.size() + " :: " + String.join(" | ", lines));
+            Logger.info("voxy stats: fps=" + mc.getFps() + " frames=" + frames + " vp=" + target.width + "x" + target.height + " fogEnd=" + RenderSystem.getShaderFogEnd() + " cam=" + (int) cam.x + "," + (int) cam.y + "," + (int) cam.z + " loadedChunks=" + LOADED.size() + " " + ingestSummary() + " :: " + String.join(" | ", lines));
         }
     }
 

@@ -286,6 +286,11 @@ public class Mapper {
         return this.blockId2stateEntry.get(blockId).opacity;
     }
 
+    /** Noviux: true for blocks people build with (planks, bricks, glass, machines...), see {@link BuiltBlocks}; used by the mipper so bases survive the coarser LOD levels */
+    public boolean isBuiltBlock(long mappingId) {
+        return this.blockId2stateEntry.get(getBlockId(mappingId)).built;
+    }
+
     public int getIdForBiome(Holder<Biome> biome) {
         String biomeId = biome.unwrapKey().get().location().toString();
         var entry = this.biome2biomeEntry.get(biomeId);
@@ -409,9 +414,17 @@ public class Mapper {
         public final int id;
         public final BlockState state;
         public final int opacity;
+        public final boolean built;
         public StateEntry(int id, BlockState state) {
             this.id = id;
             this.state = state;
+            boolean b;
+            try {
+                b = BuiltBlocks.isBuilt(state);
+            } catch (Throwable t) {
+                b = false;
+            }
+            this.built = b;
             //Override opacity of leaves to be solid
             if (state.getBlock() instanceof LeavesBlock) {
                 this.opacity = 15;

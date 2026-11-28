@@ -199,8 +199,7 @@ public final class SeedSource {
                     var settings = reg.get().get(settingsId);
                     if (settings != null) {
                         noise = reg.get().getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.NOISE_SETTINGS, settingsId)).orElse(null);
-                        minY = settings.noiseSettings().minY();
-                        height = settings.noiseSettings().height();
+                        // minY and height stay the level's own: Novigen worlds can be deeper than the noise settings (dimension type novigen:overworld)
                         sea = settings.seaLevel();
                     }
                 }

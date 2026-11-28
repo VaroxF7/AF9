@@ -57,13 +57,13 @@ public final class NovigenCaveField {
 
     /** Surface entrance noise at a column: low values open an entrance. Public so tests can count entrances. */
     public float entranceNoise(int x, int y, int z) {
-        return s(x * 0.75f / 56f, y * 0.5f / 56f, z * 0.75f / 56f, 311.7f, 12.3f, -204.1f);
+        return s(x * 0.75f / 96f, y * 0.5f / 96f, z * 0.75f / 96f, 311.7f, 12.3f, -204.1f);
     }
 
     /** Vanilla's entrance threshold: the noise must be under this, and the threshold rises towards the surface. */
     private static float entranceThreshold(int y) {
         float g = Math.max(-0.3f, Math.min(0.3f, (y + 10) / 40f));
-        return -0.37f + 0.12f * g; // about 5% of the near-surface volume, a bit more higher up
+        return -0.40f + 0.12f * g; // about 5% of the near-surface volume, a bit more higher up
     }
 
     private float tube(int x, int y, int z, float scale, float oa, float ob, float rarityScale) {
@@ -90,7 +90,7 @@ public final class NovigenCaveField {
                 float fat = Math.min(0.12f, (thr - e) * 0.9f);
                 float rarity = 0.4f;
                 float t = 0.07f + fat;
-                if (tube(x, y, z, 1f / 22f, 91.3f, -57.7f, rarity) < t) return true;
+                if (tube(x, y, z, 1f / 34f, 91.3f, -57.7f, rarity) < t) return true;
             }
         }
         if (depth < ROOF) return false;
@@ -101,15 +101,20 @@ public final class NovigenCaveField {
 
         // ---- spaghetti 3D: two crossing noise zero surfaces; rarity and thickness are modulated
         float rarity = s(x / 220f, y / 220f, z / 220f, 500.5f, 40f, 17f);
-        float sc = 1f / (rarity > 0.1f ? 38f : 26f);
-        float thick = 0.045f + 0.06f * (s(x / 70f, y / 70f, z / 70f, -88f, 5f, 321f) * 0.5f + 0.5f);
-        if (tube(x, y, z, sc, 17.9f, 130.2f, rarity) < thick - taper) return true;
+        // big, rare tunnel systems: low-frequency tubes (wide), and only in about a third of the underground (a gate noise), so the
+        // caves are no longer a dense net of small tunnels
+        float gate = s(x / 240f, y / 160f, z / 240f, -61f, 28f, 404f);
+        if (gate > 0.12f) {
+            float sc = 1f / (rarity > 0.1f ? 64f : 46f);
+            float thick = 0.04f + 0.05f * (s(x / 90f, y / 90f, z / 90f, -88f, 5f, 321f) * 0.5f + 0.5f);
+            if (tube(x, y, z, sc, 17.9f, 130.2f, rarity) < thick - taper) return true;
+        }
 
         // ---- cheese caverns: low values of a y-squashed 3D noise, bigger with depth, pillars left standing
-        float cheese = s(x / 56f, y / 84f, z / 56f, -300f, 9f, 77f);
+        float cheese = s(x / 170f, y / 110f, z / 170f, -300f, 9f, 77f);
         float deep = Math.max(0f, Math.min(1f, (40 - y) / 100f)); // wider caverns lower down
-        if (cheese < -0.5f - 0.05f * deep + taper * 2.0f) {
-            float pillar = s(x / 14f, y / 60f, z / 14f, 40f, -9f, 810f);
+        if (cheese < -0.40f - 0.06f * deep + taper * 2.0f) {
+            float pillar = s(x / 24f, y / 60f, z / 24f, 40f, -9f, 810f);
             float pillarN = s(x / 70f, y / 70f, z / 70f, 12f, 66f, -400f);
             boolean pillarHere = pillar > 0.58f - 0.25f * Math.max(0f, pillarN) ;
             if (!pillarHere) return true;
@@ -131,10 +136,10 @@ public final class NovigenCaveField {
         // ---- noodles: thin, common tubes, only where the noodle toggle noise is positive
         if (y > minY + 30 && depth > ROOF + 4) {
             float toggle = s(x / 80f, y / 80f, z / 80f, 7.7f, 61f, -122f);
-            if (toggle > 0.05f) {
+            if (toggle > 0.4f) {
                 float nt = 0.03f + 0.03f * (s(x / 60f, y / 60f, z / 60f, 202f, 3f, 99f) * 0.5f + 0.5f);
                 // Tectonic noodle ridges: both ridge noises at 2.667x the base noise, about 1/48 per block
-                if (tube(x, y, z, 1f / 48f, 211.1f, -145.3f, 0f) < nt - taper * 0.5f) return true;
+                if (tube(x, y, z, 1f / 64f, 211.1f, -145.3f, 0f) < nt - taper * 0.5f) return true;
             }
         }
         return false;

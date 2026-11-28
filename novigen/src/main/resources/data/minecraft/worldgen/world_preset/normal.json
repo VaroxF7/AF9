@@ -1,10 +1,11 @@
 {
   "dimensions": {
     "minecraft:overworld": {
-      "type": "minecraft:overworld",
+      "type": "novigen:overworld",
       "generator": {
         "type": "novigen:novigen",
         "settings": "minecraft:overworld",
+        "deeper": true,
         "biome_source": {
           "type": "novigen:novigen",
           "continental": true
