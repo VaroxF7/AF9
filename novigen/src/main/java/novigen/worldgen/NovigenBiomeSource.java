@@ -682,13 +682,13 @@ public class NovigenBiomeSource extends BiomeSource {
         int surf = surfaceAt(blockX, blockZ);
         //under oceans, rivers, lakes and low land too (they were skipped before: about 40% of all columns had no cave biomes at all)
         if (blockY > surf - CAVE_SURFACE_MARGIN) return null;
-        float n = climateNoise.noise3(blockX / 280.0f + 71.0f, blockY / 110.0f, blockZ / 280.0f - 33.0f);
+        float n = climateNoise.noise3(blockX / 140.0f + 71.0f, blockY / 64.0f, blockZ / 140.0f - 33.0f);
         if (blockY < CAVE_DEEP_DARK_MAX_Y) {
-            float d = climateNoise.noise3(blockX / 220.0f - 400.0f, blockY / 60.0f, blockZ / 220.0f + 150.0f);
+            float d = climateNoise.noise3(blockX / 110.0f - 400.0f, blockY / 36.0f, blockZ / 110.0f + 150.0f);
             if (d > CAVE_DEEP_DARK_THRESHOLD) return deepDark;
         }
         if (NovigenConfig.enableTerralithIntegration && !terraCaves.isEmpty()) {
-            float m = climateNoise.noise3(blockX / 280.0f + 900.0f, blockY / 110.0f, blockZ / 280.0f - 600.0f);
+            float m = climateNoise.noise3(blockX / 140.0f + 900.0f, blockY / 64.0f, blockZ / 140.0f - 600.0f);
             if (m > 0.52f) {
                 return pickFrom(terraCaves, clamp01((climateNoise.noise3(blockX / 200.0f, 0.5f, blockZ / 200.0f) + 1.0) * 0.5));
             }
