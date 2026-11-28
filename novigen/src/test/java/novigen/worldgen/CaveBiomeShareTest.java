@@ -42,7 +42,7 @@ class CaveBiomeShareTest {
                     //getNoiseBiome works on 4x4x4 cells: the surface it checks is the one at the cell's corner
                     int surf = (int) surfaceAt.invoke(source, (x >> 2) << 2, (z >> 2) << 2);
                     boolean anyCave = false;
-                    for (int y = -60; y <= 76; y += 4) {
+                    for (int y = -92; y <= 76; y += 4) {
                         String b = id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null));
                         boolean cave = b.contains("cave") || b.equals("deep_dark");
                         anyCave |= cave;
