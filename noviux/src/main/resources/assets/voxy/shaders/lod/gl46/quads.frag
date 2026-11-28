@@ -223,7 +223,11 @@ void main() {
     uint face = getFace();
     face ^= uint((face&1u)!=uint(gl_FrontFacing!=((face>>1)!=0u)));
     //Noviux: leaf faces report an up facing normal to the pack, like the foliage handling packs apply to real leaves (no bright top / dark side grid on the LOD canopy)
+    // The up normal alone made every leaf face equally bright (flat, shadowless canopy), so the face the quad really has still
+    // shades the colour: sides a little darker, undersides darker, like the soft occlusion inside a real canopy. The pack's lighting stays on the up normal.
     if (modelIsFoliage(model)) {
+        float leafShade = (face==1u) ? 1.0 : ((face==0u) ? 0.70 : 0.84);
+        colour.rgb *= leafShade;
         face = 1u;
     }
     voxy_emitFragment(VoxyFragmentParameters(colour, tile, texPos, face, modelId, getLightmap(), tint, model.customId));
