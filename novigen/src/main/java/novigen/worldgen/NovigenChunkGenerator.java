@@ -57,7 +57,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     public static final Codec<NovigenChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             NovigenBiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.novigenBiomeSource),
-            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g -> g.configuredSettings)
+            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g -> g.configuredSettings),
+            Codec.BOOL.optionalFieldOf("deeper", false).forGetter(g -> g.deeperWorld)
     ).apply(instance, NovigenChunkGenerator::new));
 
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
@@ -89,11 +90,19 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 s.spawnTarget(), s.seaLevel(), s.disableMobGeneration(), s.isAquifersEnabled(), s.oreVeinsEnabled(), s.useLegacyRandomSource()));
     }
 
+    /** True for worlds made with dimension type novigen:overworld (min y -96); older worlds keep their -64. */
+    private final boolean deeperWorld;
+
     public NovigenChunkGenerator(NovigenBiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings) {
+        this(biomeSource, settings, false);
+    }
+
+    public NovigenChunkGenerator(NovigenBiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings, boolean deeper) {
         super(biomeSource);
+        this.deeperWorld = deeper;
         this.novigenBiomeSource = biomeSource;
         this.configuredSettings = settings;
-        this.settings = deeper(settings);
+        this.settings = deeper ? deeper(settings) : settings;
         this.vanillaDelegate = new NoiseBasedChunkGenerator(biomeSource, this.settings);
     }
 
