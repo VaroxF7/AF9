@@ -108,7 +108,8 @@ public final class SeedFill {
       this.detailByDistance = config.detailByDistance;
       this.continuous = config.continuous;
       this.debug = config.debug;
-      String settingsKey = SeedSource.canRunRealChunks(dimension) ? (this.settings + "|real-v1") : String.valueOf(this.settings);
+      // "lod-v2": strided columns sample trees and structures over their whole area; fills saved before that keep thin LODs, so they are redone
+      String settingsKey = SeedSource.canRunRealChunks(dimension) ? (this.settings + "|real-v1") : (this.settings + "|lod-v2");
       this.progress = FillProgress.resume(new FillProgress.Key(String.valueOf(world), dimension.location().toString(), settingsKey, this.detailByDistance, this.continuous, this.continuous ? 0 : centerChunkX, this.continuous ? 0 : centerChunkZ));
       this.written = this.progress.written;
       this.sweptCircle = this.progress.swept >= radius;
