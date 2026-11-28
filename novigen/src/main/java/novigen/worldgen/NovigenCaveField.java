@@ -1,33 +1,30 @@
 package novigen.worldgen;
 
+import java.util.concurrent.ConcurrentHashMap;
+
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import novigen.util.NoiseGenerator;
 
 /**
- * Tectonic cave rules (MIT, Apollounknowndev) are ported here: the {@code cave_layer} term that stacks the cheese caverns into flat
- * horizontal layers, the thinner and longer noodle ridges, the depth cutoff that closes the caves under the surface, and the lava
- * tunnels along the deep floor (tectonic:lava_tunnel/ridges). The noise values are reimplemented on this mod's noise generator, not copied,
- * so the shapes follow the same idea but are not block-for-block the same as Tectonic. See docs/novigen-tectonic-credits.md.
+ * Vanilla 1.18+ (Caves and Cliffs) caves: the same noises, the same formulas, the same constants as the overworld noise router of Minecraft
+ * 1.20.1, so the caves have vanilla's sizes and shapes: cheese caverns ({@code cave_cheese} plus the flat {@code cave_layer} term), spaghetti
+ * tunnels (2D and 3D), surface entrances, stone pillars and noodle tunnels. The noises are vanilla's own {@link NormalNoise} objects, created
+ * the way vanilla's {@code RandomState} creates them (positional random of the world seed, forked by the noise's name), so a world with the
+ * same seed gets vanilla's cave noise field.
  *
- * <p>Caves and Cliffs style underground, as a pure function of the position (no Minecraft classes, so SeedGen, the real chunks and the tests
- * share exactly one rule set): cheese caverns, spaghetti tunnels, noodle tunnels, stone pillars in the caverns, surface cave entrances
- * and aquifer fluids (dry caves, lava deep down, only occasional flooded cells).
+ * <p>What is NOT vanilla: vanilla's {@code sloped_cheese} (its terrain density) does not exist here, Novigen has its own terrain. Its role in the
+ * caves (caves fade out towards the surface and only entrances reach it) is played by {@code 0.12 * depth below the surface}, which is vanilla's
+ * terrain density growth per block under the surface. The cave floor slide of vanilla is applied from the bottom of this world instead of
+ * y=-64, and vanilla's aquifers are replaced by {@link #fluidAt} (dry caves, lava deep down, some flooded areas). There are no lava tunnels
+ * and no layered Tectonic caverns any more: vanilla has neither.
  *
- * <p>The shapes follow vanilla's overworld noise router (1.18+): cheese is a 3D noise squashed on y (y/1.5) that carves where it is low,
- * spaghetti is the crossing of two 3D noise zero surfaces whose thickness and rarity are modulated by two more noises, noodles are the
- * same with thinner, more common tubes, and entrances are spaghetti tubes that are allowed up to the surface where an entrance noise
- * is low (the entrance noise gets more permissive towards the surface, like vanilla's {@code clamp((y+10)/40, -0.3, 0.3)} term).
- *
- * <p><b>Speed.</b> As in vanilla, the 3D noises are not read at every block: they are sampled on a world-wide lattice every {@value #CELL}
- * blocks and interpolated linearly between the samples. A noise is only sampled where a rule actually asks for it, every sample is kept for
- * the neighbouring blocks and columns, and a rule stops at the first noise that already rules a cave out. The result is a pure function of the
- * position (the order of the questions does not matter), so chunks and SeedGen agree. An instance holds those samples and is therefore
- * <em>not</em> thread safe: use one per thread ({@link NovigenBiomeSource#caveField}).
- *
- * <p>On top of that come three Tectonic-style rules (ported from the density functions of Tectonic by Apollo, MIT licence, see
- * {@code licenses/TECTONIC-MIT.txt}): caves fade in with depth under the surface following Tectonic's smooth {@code cave/depth_cutoff}
- * spline instead of a hard roof, flat layered caverns ({@code tectonic:caves}: {@code 4*cave_layer^2 + clamp(0.27 + cave_cheese) +
- * clamp(1.5 - 0.64*sloped_cheese)} below zero), and winding lava tunnels near the bottom of the world
- * ({@code tectonic:lava_tunnel/total}: a ridged 2D noise tunnel that exists between 6 and 24 blocks above the world floor).
+ * <p>As in vanilla, the density is not computed at every block: each noise term is sampled on a lattice of cells of 4 x 8 x 4 blocks (vanilla's
+ * cell size for this noise settings) and interpolated linearly. The result is a pure function of the position and the surface height of the
+ * column, so chunks and SeedGen agree. An instance holds its samples and is therefore <em>not</em> thread safe: use one per thread
+ * ({@link NovigenBiomeSource#caveField}); the noise objects themselves are shared.
  */
 public final class NovigenCaveField {
     /** Result of {@link #fluidAt}. */
@@ -35,100 +32,194 @@ public final class NovigenCaveField {
 
     /** Vanilla's lava aquifer level: below this the deep caves hold lava lakes. */
     public static final int LAVA_LEVEL = -54;
+    /** Solid roof assumed by structure code that builds under the ground (vanilla keeps none: its entrances reach the surface). */
+    public static final int ROOF = 8;
     /** Caves never reach closer than this to the bedrock layer. */
     public static final int FLOOR_MARGIN = 8;
-    /** Solid roof every non-entrance cave keeps under the surface. */
-    public static final int ROOF = 8;
-    /** Lava tunnels run in this band above the world floor (Tectonic: 6 to 24 blocks above the bottom; the lowest 2 are kept for bedrock). */
-    public static final int LAVA_TUNNEL_TOP = 24;
 
-    /** How deep under the surface an entrance reaches before it hands over to the normal cave network. */
+    /** How deep under the surface SeedGen reproduces the caves (the LODs show the entrances); the real chunks carve everything. */
     public static final int ENTRANCE_DEPTH = 34;
 
-    /** Tectonic's {@code depth_cutoff}: 0 up to 13 blocks under the surface, 1 from 26 blocks on, smooth in between. */
-    public static float depthCutoff(int depth) {
-        float u = Math.max(0f, Math.min(1f, (depth - 13) / 13f));
-        return u * u * (3f - 2f * u);
+    /** Vanilla's terrain density grows by about this much per block under the surface (stand-in for {@code sloped_cheese}). */
+    static final float DENSITY_PER_BLOCK = 0.12f;
+
+    /** Cell size of the sampling lattice: vanilla's 4 (x, z) and 8 (y). */
+    static final int CELL = 4, CELL_Y = 8;
+
+    // ---- the vanilla cave noises, shared by every field of a seed
+    private static final class CaveNoises {
+        final NormalNoise layer, cheese, entrance, pillar, pillarRareness, pillarThickness, noodle, noodleThickness, noodleRidgeA, noodleRidgeB,
+                spaghetti2d, spaghetti2dElevation, spaghetti2dModulator, spaghetti2dThickness, spaghetti3d1, spaghetti3d2, spaghetti3dRarity,
+                spaghetti3dThickness, spaghettiRoughness, spaghettiRoughnessModulator;
+
+        CaveNoises(long seed) {
+            PositionalRandomFactory random = new XoroshiroRandomSource(seed).forkPositional();
+            layer = make(random, "cave_layer", -8, 1.0);
+            cheese = make(random, "cave_cheese", -8, 0.5, 1.0, 2.0, 1.0, 2.0, 1.0, 0.0, 2.0, 0.0);
+            entrance = make(random, "cave_entrance", -7, 0.4, 0.5, 1.0);
+            pillar = make(random, "pillar", -7, 1.0, 1.0);
+            pillarRareness = make(random, "pillar_rareness", -8, 1.0);
+            pillarThickness = make(random, "pillar_thickness", -8, 1.0);
+            noodle = make(random, "noodle", -8, 1.0);
+            noodleThickness = make(random, "noodle_thickness", -8, 1.0);
+            noodleRidgeA = make(random, "noodle_ridge_a", -7, 1.0);
+            noodleRidgeB = make(random, "noodle_ridge_b", -7, 1.0);
+            spaghetti2d = make(random, "spaghetti_2d", -7, 1.0);
+            spaghetti2dElevation = make(random, "spaghetti_2d_elevation", -8, 1.0);
+            spaghetti2dModulator = make(random, "spaghetti_2d_modulator", -11, 1.0);
+            spaghetti2dThickness = make(random, "spaghetti_2d_thickness", -11, 1.0);
+            spaghetti3d1 = make(random, "spaghetti_3d_1", -7, 1.0);
+            spaghetti3d2 = make(random, "spaghetti_3d_2", -7, 1.0);
+            spaghetti3dRarity = make(random, "spaghetti_3d_rarity", -11, 1.0);
+            spaghetti3dThickness = make(random, "spaghetti_3d_thickness", -8, 1.0);
+            spaghettiRoughness = make(random, "spaghetti_roughness", -5, 1.0);
+            spaghettiRoughnessModulator = make(random, "spaghetti_roughness_modulator", -8, 1.0);
+        }
+
+        private static NormalNoise make(PositionalRandomFactory random, String name, int firstOctave, double first, double... more) {
+            RandomSource source = random.fromHashOf("minecraft:" + name);
+            return NormalNoise.create(source, new NormalNoise.NoiseParameters(firstOctave, first, more));
+        }
     }
 
-    /** Distance in blocks between two samples of the cave noises, on all three axes. */
-    static final int CELL = 4;
+    private static final ConcurrentHashMap<Long, CaveNoises> NOISES_BY_SEED = new ConcurrentHashMap<>();
 
-    // the 3D noises, one number each: where and how finely each is read is in sample()
-    private static final int ENTRANCE = 0, ENTRANCE_A = 1, ENTRANCE_B = 2, GATE = 3, RARITY = 4, THICK = 5, WIDE_A = 6, WIDE_B = 7,
-            NARROW_A = 8, NARROW_B = 9, CHEESE = 10, PILLAR = 11, PILLAR_SIZE = 12, LAYER = 13, LAYER_CHEESE = 14, LAYER_PILLAR = 15,
-            TOGGLE = 16, NOODLE_SIZE = 17, NOODLE_A = 18, NOODLE_B = 19, NOISES = 20;
+    private static CaveNoises noisesOf(long seed) {
+        CaveNoises c = NOISES_BY_SEED.get(seed);
+        if (c == null) {
+            if (NOISES_BY_SEED.size() > 4) NOISES_BY_SEED.clear();
+            c = NOISES_BY_SEED.computeIfAbsent(seed, CaveNoises::new);
+        }
+        return c;
+    }
 
-    /** Sample levels kept per column: y from {@code LOW_LEVEL * CELL} (-256) to 511; outside it the noise is read directly. */
-    private static final int LEVELS = 192, LOW_LEVEL = -64;
+    // ---- the terms sampled on the lattice, one number each
+    private static final int LAYER = 0, CHEESE = 1, ENTRANCES = 2, SPAGHETTI_2D = 3, PILLARS = 4, NOODLE_TOGGLE = 5, NOODLE_THICK = 6,
+            NOODLE_RIDGE_A = 7, NOODLE_RIDGE_B = 8, TERMS = 9;
+
+    /** Sample levels kept per column: y from {@code LOW_LEVEL * CELL_Y} (-256) to 511; outside it the terms are computed directly. */
+    private static final int LEVELS = 96, LOW_LEVEL = -32;
     /** Lattice columns kept: 8 x 8, indexed by the low bits, so the 5 x 5 of one chunk never push each other out. */
     private static final int SLOTS = 64;
 
     private final NoiseGenerator n;
+    private final long seed;
+    private final CaveNoises c;
 
-    /** the lattice samples: per slot, per noise, per level; valid where the stamp equals the slot's */
-    private final float[] lattice = new float[SLOTS * NOISES * LEVELS];
-    private final int[] latticeStamps = new int[SLOTS * NOISES * LEVELS];
+    /** the lattice samples: per slot, per term, per level; valid where the stamp equals the slot's */
+    private final float[] lattice = new float[SLOTS * TERMS * LEVELS];
+    private final int[] latticeStamps = new int[SLOTS * TERMS * LEVELS];
     private final long[] slotKeys = new long[SLOTS];
     private final int[] slotStamps = new int[SLOTS];
     /** the current column's samples, already interpolated in x and z */
-    private final float[] column = new float[NOISES * LEVELS];
-    private final int[] columnStamps = new int[NOISES * LEVELS];
+    private final float[] column = new float[TERMS * LEVELS];
+    private final int[] columnStamps = new int[TERMS * LEVELS];
     private int columnStamp;
     private int columnX, columnZ, gridX, gridZ;
     private float fracX, fracZ;
 
-    // the 2D noises of the lava tunnels and the lava fields are the same for every y of a column
-    private boolean hasTunnel, hasLava;
-    private int tunnelX, tunnelZ, lavaX, lavaZ;
-    private float tunnelOff, tunnelOff4, tunnelRidge, lavaNoise;
+    private boolean hasLava;
+    private int lavaX, lavaZ;
+    private float lavaNoise;
 
+    /** A field with the cave noises of seed 0 (tests). */
     public NovigenCaveField(NoiseGenerator n) {
-        this.n = n;
+        this(n, 0L);
     }
 
-    /** The noise generator this field reads. */
+    public NovigenCaveField(NoiseGenerator n, long seed) {
+        this.n = n;
+        this.seed = seed;
+        this.c = noisesOf(seed);
+    }
+
+    /** The world seed of the cave noises. */
+    long seed() {
+        return this.seed;
+    }
+
+    /** The noise generator this field reads (for the aquifer fluids). */
     NoiseGenerator noise() {
         return this.n;
     }
 
+    // ---- vanilla's density functions of the caves (data/minecraft/worldgen/density_function/overworld/caves/*), as plain methods
+
+    /** Vanilla's {@code weird_scaled_sampler}: rarity-mapped scale, {@code k * |noise(x/k, y/k, z/k)|}. */
+    private static double weird(double rarity, NormalNoise noise, double x, double y, double z, boolean type2) {
+        double k;
+        if (type2) {
+            k = rarity < -0.75 ? 0.5 : rarity < -0.5 ? 0.75 : rarity < 0.5 ? 1.0 : rarity < 0.75 ? 2.0 : 3.0;
+        } else {
+            k = rarity < -0.5 ? 0.75 : rarity < 0.0 ? 1.0 : rarity < 0.5 ? 1.5 : 2.0;
+        }
+        return k * Math.abs(noise.getValue(x / k, y / k, z / k));
+    }
+
+    private static double clamp(double v, double lo, double hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    /** One term at a block position (a lattice point). */
+    private float sample(int term, int x, int y, int z, int minY) {
+        switch (term) {
+            case LAYER: {
+                double v = c.layer.getValue(x, y * 8.0, z);
+                return (float) (4.0 * v * v);
+            }
+            case CHEESE:
+                return (float) clamp(0.27 + c.cheese.getValue(x, y * (2.0 / 3.0), z), -1.0, 1.0);
+            case ENTRANCES:
+                return (float) entrances(x, y, z);
+            case SPAGHETTI_2D:
+                return (float) (spaghetti2d(x, y, z) + roughness(x, y, z));
+            case PILLARS: {
+                double v = (2.0 * c.pillar.getValue(x * 25.0, y * 0.3, z * 25.0) - 1.0 - c.pillarRareness.getValue(x, y, z));
+                double w = 0.55 + 0.55 * c.pillarThickness.getValue(x, y, z);
+                double p = v * w * w * w;
+                return (float) p; // the cut-off below 0.03 is applied after the interpolation (a -1e6 sample would wipe out the pillars between samples)
+            }
+            case NOODLE_TOGGLE:
+                return inNoodleRange(y, minY) ? (float) c.noodle.getValue(x, y, z) : -1f;
+            case NOODLE_THICK:
+                return inNoodleRange(y, minY) ? (float) (-0.075 - 0.025 * c.noodleThickness.getValue(x, y, z)) : 0f;
+            case NOODLE_RIDGE_A:
+                return inNoodleRange(y, minY) ? (float) c.noodleRidgeA.getValue(x * (8.0 / 3.0), y * (8.0 / 3.0), z * (8.0 / 3.0)) : 0f;
+            case NOODLE_RIDGE_B:
+                return inNoodleRange(y, minY) ? (float) c.noodleRidgeB.getValue(x * (8.0 / 3.0), y * (8.0 / 3.0), z * (8.0 / 3.0)) : 0f;
+            default:
+                throw new IllegalArgumentException("term " + term);
+        }
+    }
+
+    /** Vanilla's noodles exist from y=-60 (4 above the bottom) up to 320. */
+    private static boolean inNoodleRange(int y, int minY) {
+        return y >= minY + 4 && y < 321;
+    }
+
+    private double roughness(int x, int y, int z) {
+        return (-0.05 - 0.05 * c.spaghettiRoughnessModulator.getValue(x, y, z)) * (-0.4 + Math.abs(c.spaghettiRoughness.getValue(x, y, z)));
+    }
+
+    private double entrances(int x, int y, int z) {
+        double g = clamp((y + 10) / 40.0, 0.0, 1.0); // grad(-10 -> 30: 0.3 -> 0)
+        double e1 = 0.37 + c.entrance.getValue(x * 0.75, y * 0.5, z * 0.75) + 0.3 * (1.0 - g);
+        double rarity = c.spaghetti3dRarity.getValue(x * 2.0, y, z * 2.0);
+        double tubes = Math.max(weird(rarity, c.spaghetti3d1, x, y, z, false), weird(rarity, c.spaghetti3d2, x, y, z, false));
+        double e2 = roughness(x, y, z) + clamp(tubes - 0.0765 - 0.011499999999999996 * c.spaghetti3dThickness.getValue(x, y, z), -1.0, 1.0);
+        return Math.min(e1, e2);
+    }
+
+    private double spaghetti2d(int x, int y, int z) {
+        double t = -0.95 - 0.35000000000000003 * c.spaghetti2dThickness.getValue(x * 2.0, y, z * 2.0);
+        double w = weird(c.spaghetti2dModulator.getValue(x * 2.0, y, z * 2.0), c.spaghetti2d, x, y, z, true);
+        double elev = 8.0 * c.spaghetti2dElevation.getValue(x, 0.0, z) + (8.0 - 48.0 * clamp((y + 64) / 384.0, 0.0, 1.0)); // grad(-64 -> 320: 8 -> -40)
+        double b = Math.abs(elev) + t;
+        return clamp(Math.max(w + 0.083 * t, b * b * b), -1.0, 1.0);
+    }
+
     private float s(float x, float y, float z, float ox, float oy, float oz) {
         return n.noise3(x + ox, y + oy, z + oz);
-    }
-
-    private float tubeA(int x, int y, int z, float scale, float offset) {
-        return s(x * scale, y * scale, z * scale, offset, 7.1f, -offset);
-    }
-
-    private float tubeB(int x, int y, int z, float scale, float offset) {
-        return s(x * scale, y * scale, z * scale, offset, -33.3f, offset * 0.5f);
-    }
-
-    /** One of the 3D noises at a block position: the scale and offset of every rule. */
-    private float sample(int noise, int x, int y, int z) {
-        switch (noise) {
-            case ENTRANCE: return s(x * 0.75f / 64f, y * 0.5f / 64f, z * 0.75f / 64f, 311.7f, 12.3f, -204.1f);
-            case ENTRANCE_A: return tubeA(x, y, z, 1f / 26f, 91.3f);
-            case ENTRANCE_B: return tubeB(x, y, z, 1f / 26f, -57.7f);
-            case GATE: return s(x / 240f, y / 160f, z / 240f, -61f, 28f, 404f);
-            case RARITY: return s(x / 220f, y / 220f, z / 220f, 500.5f, 40f, 17f);
-            case THICK: return s(x / 80f, y / 90f, z / 90f, -88f, 5f, 321f);
-            case WIDE_A: return tubeA(x, y, z, 1f / 44f, 17.9f);
-            case WIDE_B: return tubeB(x, y, z, 1f / 44f, 130.2f);
-            case NARROW_A: return tubeA(x, y, z, 1f / 32f, 17.9f);
-            case NARROW_B: return tubeB(x, y, z, 1f / 32f, 130.2f);
-            case CHEESE: return s(x / 80f, y / 90f, z / 80f, -300f, 9f, 77f);
-            case PILLAR: return s(x / 24f, y / 60f, z / 24f, 40f, -9f, 810f);
-            case PILLAR_SIZE: return s(x / 70f, y / 70f, z / 70f, 12f, 66f, -400f);
-            case LAYER: return s(x / 190f, y / 30f, z / 190f, 150f, -71f, 9.5f);
-            case LAYER_CHEESE: return s(x / 110f, y / 74f, z / 110f, 61f, 5.5f, -33f);
-            case LAYER_PILLAR: return s(x / 14f, y / 60f, z / 14f, 40f, -9f, 810f);
-            case TOGGLE: return s(x / 80f, y / 80f, z / 80f, 7.7f, 61f, -122f);
-            case NOODLE_SIZE: return s(x / 60f, y / 60f, z / 60f, 202f, 3f, 99f);
-            case NOODLE_A: return tubeA(x, y, z, 1f / 52f, 211.1f);
-            case NOODLE_B: return tubeB(x, y, z, 1f / 52f, -145.3f);
-            default: throw new IllegalArgumentException("noise " + noise);
-        }
     }
 
     private void moveTo(int x, int z) {
@@ -142,175 +233,106 @@ public final class NovigenCaveField {
         this.columnStamp++;
     }
 
-    /** A noise on the lattice column (gx, gz) at a level inside the kept range. */
-    private float point(int noise, int gx, int gz, int level) {
+    private int minY;
+
+    /** A term on the lattice column (gx, gz) at a level inside the kept range. */
+    private float point(int term, int gx, int gz, int level) {
         int slot = ((gx & 7) << 3) | (gz & 7);
         long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
         if (this.slotStamps[slot] == 0 || this.slotKeys[slot] != key) {
             this.slotKeys[slot] = key;
             this.slotStamps[slot]++;
         }
-        int i = (slot * NOISES + noise) * LEVELS + level - LOW_LEVEL;
+        int i = (slot * TERMS + term) * LEVELS + level - LOW_LEVEL;
         if (this.latticeStamps[i] != this.slotStamps[slot]) {
-            this.lattice[i] = sample(noise, gx * CELL, level * CELL, gz * CELL);
+            this.lattice[i] = sample(term, gx * CELL, level * CELL_Y, gz * CELL, this.minY);
             this.latticeStamps[i] = this.slotStamps[slot];
         }
         return this.lattice[i];
     }
 
-    /** A noise in the current column at a lattice level: interpolated between the (up to four) lattice columns around it. */
-    private float level(int noise, int level) {
-        if (level < LOW_LEVEL || level >= LOW_LEVEL + LEVELS) return interpolate(noise, level, false);
-        int i = noise * LEVELS + level - LOW_LEVEL;
+    /** A term in the current column at a lattice level: interpolated between the (up to four) lattice columns around it. */
+    private float level(int term, int level) {
+        if (level < LOW_LEVEL || level >= LOW_LEVEL + LEVELS) return interpolate(term, level, false);
+        int i = term * LEVELS + level - LOW_LEVEL;
         if (this.columnStamps[i] != this.columnStamp) {
-            this.column[i] = interpolate(noise, level, true);
+            this.column[i] = interpolate(term, level, true);
             this.columnStamps[i] = this.columnStamp;
         }
         return this.column[i];
     }
 
-    private float interpolate(int noise, int level, boolean kept) {
-        // a corner with no weight is not read at all: a column on the lattice (every coarse LOD column) costs one sample per level
-        float near = alongX(noise, this.gridZ, level, kept);
+    private float interpolate(int term, int level, boolean kept) {
+        float near = alongX(term, this.gridZ, level, kept);
         if (this.fracZ == 0f) return near;
-        float far = alongX(noise, this.gridZ + 1, level, kept);
+        float far = alongX(term, this.gridZ + 1, level, kept);
         return near + (far - near) * this.fracZ;
     }
 
-    private float alongX(int noise, int gz, int level, boolean kept) {
-        float a = corner(noise, this.gridX, gz, level, kept);
+    private float alongX(int term, int gz, int level, boolean kept) {
+        float a = corner(term, this.gridX, gz, level, kept);
         if (this.fracX == 0f) return a;
-        float b = corner(noise, this.gridX + 1, gz, level, kept);
+        float b = corner(term, this.gridX + 1, gz, level, kept);
         return a + (b - a) * this.fracX;
     }
 
-    private float corner(int noise, int gx, int gz, int level, boolean kept) {
-        return kept ? point(noise, gx, gz, level) : sample(noise, gx * CELL, level * CELL, gz * CELL);
+    private float corner(int term, int gx, int gz, int level, boolean kept) {
+        return kept ? point(term, gx, gz, level) : sample(term, gx * CELL, level * CELL_Y, gz * CELL, this.minY);
     }
 
-    /** A noise at a height of the current column. */
-    private float at(int noise, int y) {
-        int level = Math.floorDiv(y, CELL);
-        float low = level(noise, level);
-        int step = y - level * CELL;
+    /** A term at a height of the current column. */
+    private float at(int term, int y) {
+        int level = Math.floorDiv(y, CELL_Y);
+        float low = level(term, level);
+        int step = y - level * CELL_Y;
         if (step == 0) return low;
-        return low + (level(noise, level + 1) - low) * (step / (float) CELL);
+        return low + (level(term, level + 1) - low) * (step / (float) CELL_Y);
     }
 
-    /** Surface entrance noise at a block: low values open an entrance. Public so tests can count entrances. */
+    /** Surface entrance term at a block (vanilla's {@code entrances}): negative where an entrance tunnel is. Public so tests can count entrances. */
     public float entranceNoise(int x, int y, int z) {
         moveTo(x, z);
-        return at(ENTRANCE, y);
-    }
-
-    /** Vanilla's entrance threshold: the noise must be under this, and the threshold rises towards the surface. */
-    private static float entranceThreshold(int y) {
-        float g = Math.max(-0.3f, Math.min(0.3f, (y + 10) / 40f));
-        return -0.38f + 0.12f * g; // about 5% of the near-surface volume, a bit more higher up
-    }
-
-    /** Whether both noises of a tube are within its thickness at this height (the second is only read when the first is). */
-    private boolean inTube(int noiseA, int noiseB, int y, float thickness) {
-        if (thickness <= 0f) return false;
-        return Math.abs(at(noiseA, y)) < thickness && Math.abs(at(noiseB, y)) < thickness;
+        return at(ENTRANCES, y);
     }
 
     /**
      * True when the block is cave air. {@code surfaceY} is the solid ground height of the column (no water, no structure blend).
-     * Entrances may reach the surface; every other cave keeps {@link #ROOF} blocks of roof.
+     * This is vanilla's {@code final_density < 0} under the surface: {@code underground = max(min(cheese caves, entrances, spaghetti 2D +
+     * roughness), pillars)}, where within about 13 blocks of the surface only the entrances count ({@code min(sloped_cheese, 5 * entrances)}),
+     * plus the noodles.
      */
     public boolean isCave(int x, int y, int z, int surfaceY, int minY) {
         if (y < minY + FLOOR_MARGIN || y > surfaceY) return false;
-        int depth = surfaceY - y;
-        if (isLavaTunnel(x, y, z, minY)) return true;
-        moveTo(x, z);
-        if (depth <= ENTRANCE_DEPTH && entrance(y)) return true;
-        if (depth < ROOF) return false;
-        // roof taper: caves thin out in the last blocks under the roof
-        // (Tectonic's depth_cutoff spline instead of a linear taper: caves fade in smoothly between 13 and 26 blocks under the surface)
-        float taper = (1f - depthCutoff(depth)) * 0.22f;
-        return cheese(y, taper) || spaghetti(y, taper) || layered(y, depth) || noodle(y, depth, minY, taper);
-    }
-
-    /** Entrances: spaghetti tubes opened up towards the surface. */
-    private boolean entrance(int y) {
-        float e = at(ENTRANCE, y);
-        float thr = entranceThreshold(y);
-        if (e >= thr) return false;
-        // the further the entrance noise is under the threshold, the fatter the tube
-        float fat = Math.min(0.12f, (thr - e) * 0.9f);
-        return inTube(ENTRANCE_A, ENTRANCE_B, y, 0.07f + fat);
-    }
-
-    /**
-     * Spaghetti 3D: two crossing noise zero surfaces; rarity and thickness are modulated. Big tunnel systems: low-frequency tubes (wide), only
-     * where a gate noise allows, so the caves are not a dense net of small tunnels.
-     */
-    private boolean spaghetti(int y, float taper) {
-        if (at(GATE, y) <= -0.15f) return false;
-        float thickness = 0.045f + 0.055f * (at(THICK, y) * 0.5f + 0.5f) - taper;
-        if (thickness <= 0f) return false;
-        boolean wide = at(RARITY, y) > 0.1f;
-        return inTube(wide ? WIDE_A : NARROW_A, wide ? WIDE_B : NARROW_B, y, thickness);
-    }
-
-    /** Cheese caverns: low values of a y-squashed 3D noise, bigger with depth, pillars left standing. */
-    private boolean cheese(int y, float taper) {
-        float deep = Math.max(0f, Math.min(1f, (40 - y) / 100f)); // wider caverns lower down
-        if (at(CHEESE, y) >= -0.46f - 0.05f * deep + taper * 2.0f) return false;
-        float pillar = at(PILLAR, y);
-        if (pillar <= 0.33f) return true; // below the lowest limit a pillar can have (the size noise stays under 1)
-        return pillar <= 0.58f - 0.25f * Math.max(0f, at(PILLAR_SIZE, y));
-    }
-
-    /** Tectonic layered caverns: flat sheets of cheese cave stacked in y (cave_layer has a y scale of 8). */
-    private boolean layered(int y, int depth) {
-        if (depth < ROOF + 6) return false;
-        float sloped = 0.12f * depth; // stand-in for Tectonic's sloped_cheese: grows with depth under the surface
-        float roofTerm = Math.max(0f, Math.min(0.5f, 1.5f - 0.64f * sloped));
-        float base = Math.max(-1f, Math.min(1f, 0.46f + at(LAYER_CHEESE, y)));
-        if (base + roofTerm >= 0f) return false; // the layer term only adds, so nothing can bring this below zero
-        float layer = at(LAYER, y);
-        return 4f * layer * layer + base + roofTerm < 0f && at(LAYER_PILLAR, y) < 0.6f;
-    }
-
-    /** Noodles: thin, common tubes, only where the noodle toggle noise is positive. */
-    private boolean noodle(int y, int depth, int minY, float taper) {
-        if (y <= minY + 30 || depth <= ROOF + 4) return false;
-        if (at(TOGGLE, y) <= 0.15f) return false;
-        // Tectonic noodle ridges: both ridge noises at 2.667x the base noise, about 1/48 per block
-        float thickness = 0.03f + 0.03f * (at(NOODLE_SIZE, y) * 0.5f + 0.5f) - taper * 0.5f;
-        return inTube(NOODLE_A, NOODLE_B, y, thickness);
-    }
-
-    /**
-     * Tectonic's lava tunnels ({@code tectonic:lava_tunnel/total}): a ridged 2D noise ({@code 8*|ridge noise|} with domain shifts of 24 blocks)
-     * is negative along thin winding bands, and carves a tunnel between 6 and 24 blocks above the world floor, widest around 12 above it.
-     * It is a function of x/z and the height above the floor only, so the tunnels are vertical-walled snake channels. The lava that
-     * fills them below {@link #LAVA_LEVEL} comes from {@link #fluidAt}.
-     */
-    public boolean isLavaTunnel(int x, int y, int z, int minY) {
-        int a = y - minY; // Tectonic's above_bottom_y
-        if (a <= 6 || a >= 24) return false;
-        float w;
-        if (a <= 12) { float u = (a - 6) / 6f; w = u * u * (3f - 2f * u); }
-        else if (a <= 18) { float u = (a - 12) / 6f; w = 1f - 0.8f * (u * u * (3f - 2f * u)); }
-        else { float u = (a - 18) / 6f; w = 0.2f * (1f - u * u * (3f - 2f * u)); }
-        if (!this.hasTunnel || x != this.tunnelX || z != this.tunnelZ) {
-            this.tunnelOff = n.noise2(x / 256f + 13.7f, z / 256f - 41.9f);
-            this.tunnelOff4 = n.noise2(x / 64f - 7.3f, z / 64f + 88.1f);
-            float shiftX = 24f * n.noise2(x / 16f + 3.3f, z / 16f + 71.7f);
-            float shiftZ = 24f * n.noise2(x / 16f - 29.1f, z / 16f + 5.9f);
-            this.tunnelRidge = n.noise2((x + shiftX) / 128f + 500f, (z + shiftZ) / 128f - 250f);
-            this.tunnelX = x;
-            this.tunnelZ = z;
-            this.hasTunnel = true;
+        if (this.minY != minY) { // the lattice terms of the noodles depend on the world floor: start over
+            this.minY = minY;
+            java.util.Arrays.fill(this.slotStamps, 0);
+            java.util.Arrays.fill(this.latticeStamps, 0);
+            java.util.Arrays.fill(this.slotKeys, 0L);
+            this.columnStamp = 0;
+            java.util.Arrays.fill(this.columnStamps, 0);
         }
-        float off = this.tunnelOff, off4 = this.tunnelOff4, ridgeN = this.tunnelRidge;
-        // floor term: 0.5 at 4 above the world floor, 0 from 16 on
-        float floorSpline = a >= 16 ? 0f : Math.min(0.5f, 0.5f - 0.044f * (a - 4));
-        float ridges = -0.3f + 0.5f * off + floorSpline * (0.8f + off4) + 8f * Math.abs(ridgeN);
-        return w * ridges < -0.004f;
+        moveTo(x, z);
+        float sloped = DENSITY_PER_BLOCK * (surfaceY - y); // stand-in for vanilla's sloped_cheese
+        float entrances = at(ENTRANCES, y);
+        float d;
+        if (sloped < 1.5625f) {
+            d = Math.min(sloped, 5f * entrances);
+        } else {
+            float cheese = at(LAYER, y) + at(CHEESE, y) + (float) clamp(1.5 - 0.64 * sloped, 0.0, 0.5);
+            float under = Math.min(Math.min(cheese, entrances), at(SPAGHETTI_2D, y));
+            float pillars = at(PILLARS, y);
+            d = Math.max(under, pillars < 0.03f ? -1.0e6f : pillars);
+        }
+        // vanilla slides the density to solid over the lowest 24 blocks of the world (-64 to -40): here from the bottom of this world
+        float slide = Math.max(0f, Math.min(1f, (y - minY) / 24f));
+        float density = 0.1171875f + slide * (-0.1171875f + d);
+        if (density < 0f) return true;
+        // noodles: where the toggle is not negative, thin ridged tubes
+        if (y >= minY + 4 && y < 321 && at(NOODLE_TOGGLE, y) >= 0f) {
+            float noodle = at(NOODLE_THICK, y) + 1.5f * Math.max(Math.abs(at(NOODLE_RIDGE_A, y)), Math.abs(at(NOODLE_RIDGE_B, y)));
+            return noodle < 0f;
+        }
+        return false;
     }
 
     /**
