@@ -57,7 +57,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     public static final Codec<NovigenChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             NovigenBiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.novigenBiomeSource),
-            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g -> g.settings)
+            NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g -> g.configuredSettings),
+            Codec.BOOL.optionalFieldOf("deeper", false).forGetter(g -> g.deeperWorld)
     ).apply(instance, NovigenChunkGenerator::new));
 
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
@@ -66,14 +67,43 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     private static final BlockState LAVA = Blocks.LAVA.defaultBlockState();
 
     private final NovigenBiomeSource novigenBiomeSource;
+    /** The settings as the world's data names them (what the codec writes back). */
+    private final Holder<NoiseGeneratorSettings> configuredSettings;
+    /** The settings the generator really uses: the same, with the world 32 blocks deeper (see {@link #deeper}). */
     private final Holder<NoiseGeneratorSettings> settings;
     private final NoiseBasedChunkGenerator vanillaDelegate;
 
+    /** The overworld reaches this far down (vanilla: -64); the dimension type novigen:overworld has the same minimum. */
+    public static final int WORLD_MIN_Y = -96;
+    private static final int EXTRA_DEPTH = -64 - WORLD_MIN_Y;
+
+    /**
+     * Vanilla's overworld settings with the world {@link #EXTRA_DEPTH} blocks deeper (min y -96, height 416), everything else (router,
+     * surface rule, sea level) unchanged. Settings that do not start at -64 are left alone.
+     */
+    static Holder<NoiseGeneratorSettings> deeper(Holder<NoiseGeneratorSettings> in) {
+        NoiseGeneratorSettings s = in.value();
+        if (s.noiseSettings().minY() != -64) return in;
+        var ns = s.noiseSettings();
+        var deep = net.minecraft.world.level.levelgen.NoiseSettings.create(WORLD_MIN_Y, ns.height() + EXTRA_DEPTH, ns.noiseSizeHorizontal(), ns.noiseSizeVertical());
+        return Holder.direct(new NoiseGeneratorSettings(deep, s.defaultBlock(), s.defaultFluid(), s.noiseRouter(), s.surfaceRule(),
+                s.spawnTarget(), s.seaLevel(), s.disableMobGeneration(), s.isAquifersEnabled(), s.oreVeinsEnabled(), s.useLegacyRandomSource()));
+    }
+
+    /** True for worlds made with dimension type novigen:overworld (min y -96); older worlds keep their -64. */
+    private final boolean deeperWorld;
+
     public NovigenChunkGenerator(NovigenBiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings) {
+        this(biomeSource, settings, false);
+    }
+
+    public NovigenChunkGenerator(NovigenBiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings, boolean deeper) {
         super(biomeSource);
+        this.deeperWorld = deeper;
         this.novigenBiomeSource = biomeSource;
-        this.settings = settings;
-        this.vanillaDelegate = new NoiseBasedChunkGenerator(biomeSource, settings);
+        this.configuredSettings = settings;
+        this.settings = deeper ? deeper(settings) : settings;
+        this.vanillaDelegate = new NoiseBasedChunkGenerator(biomeSource, this.settings);
     }
 
     @Override

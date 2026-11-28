@@ -45,8 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * chunks spread over the whole map (oceans, rivers, mountains, canyons, volcanoes), a biome registry with Terralith/BOP style and unknown modded biomes in it.
  */
 class ColumnParityTest {
-    private static final int MIN_Y = -64;
-    private static final int HEIGHT = 384;
+    private static final int MIN_Y = -96;
+    private static final int HEIGHT = 416;
     private static final int SEA = 63;
 
     private static Registry<Biome> biomeRegistry;
@@ -60,7 +60,7 @@ class ColumnParityTest {
         NovigenConfig.generateCaves = false;
         biomeRegistry = moddedBiomes();
         source = new NovigenBiomeSource(biomeRegistry.asLookup(), true);
-        generator = new NovigenChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()));
+        generator = new NovigenChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
     }
 
     /** vanilla's biomes plus stand-ins for Terralith and BOP (their ids, so the surface rules by id are exercised) and some unknown modded ones */
