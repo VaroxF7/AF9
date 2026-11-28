@@ -46,12 +46,17 @@ final class NovigenLeafSweep {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
         LongOpenHashSet seen = new LongOpenHashSet();
+        NovigenSections leaves = new NovigenSections(level, state -> state.is(BlockTags.LEAVES));
 
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 int floor = Math.max(minY, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z));
                 int top = Math.min(maxY, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) + 1);
                 for (int y = floor; y < top; y++) {
+                    if (!leaves.mayHold(x, y, z)) {
+                        y |= 15; // no leaves in this section
+                        continue;
+                    }
                     pos.set(x, y, z);
                     BlockState s = level.getBlockState(pos);
                     if (!s.is(BlockTags.LEAVES) || seen.contains(pos.asLong())) continue;
@@ -123,10 +128,17 @@ final class NovigenLeafSweep {
 
     /** Logs and Dynamic Trees branches (including thick-trunk shells). */
     static boolean isWood(BlockState s) {
-        if (s.is(BlockTags.LOGS)) return true;
-        String cls = s.getBlock().getClass().getName();
-        return cls.contains("BranchBlock") || cls.contains("TrunkShell");
+        return s.is(BlockTags.LOGS) || BRANCH_CLASS.get(s.getBlock().getClass());
     }
+
+    /** Whether a block class is a Dynamic Trees branch or trunk shell, told by its name once per class and not once per block read. */
+    private static final ClassValue<Boolean> BRANCH_CLASS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            String name = type.getName();
+            return name.contains("BranchBlock") || name.contains("TrunkShell");
+        }
+    };
 
     /** Solid block that can hold a tree up: terrain, rocks, rooty soil. Not air, fluids, plants, leaves or wood. */
     private static boolean isGround(WorldGenLevel level, BlockPos pos, BlockState s) {
@@ -199,12 +211,17 @@ final class NovigenLeafSweep {
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
+        NovigenSections vines = new NovigenSections(level, state -> state.getBlock() instanceof VineBlock);
 
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 int top = Math.min(maxY - 1, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z));
                 int bottom = Math.max(minY, top - 64);
                 for (int y = top; y >= bottom; y--) {
+                    if (!vines.mayHold(x, y, z)) {
+                        y &= ~15; // no vines in this section
+                        continue;
+                    }
                     pos.set(x, y, z);
                     BlockState s = level.getBlockState(pos);
                     if (!(s.getBlock() instanceof VineBlock)) continue;
