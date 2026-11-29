@@ -665,10 +665,10 @@ public class NovigenBiomeSource extends BiomeSource {
      */
     private static final float CAVE_BIOME_THRESHOLD = 0.12f;
     /**
-     * About half of the deep underground (below y=-16) is deep dark, as in vanilla where it fills most of the depth in large regions; it starts at
-     * y=-16 so an ancient city, which is placed at y=-27, finds its biome. Before, 0.18 gave about 13%.
+     * Deep dark is rare: only a few percent of the deep underground (below y=-16) is deep dark (Janne 2026-11-29: far too common at 0.0, which gave
+     * about half). It starts at y=-16 so an ancient city, which is placed at y=-27, finds its biome. 0.18 gave about 13%, 0.26 should give about 8%.
      */
-    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.0f;
+    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.26f;
     private static final int CAVE_DEEP_DARK_MAX_Y = -16;
     /** cave biomes start this far below the local surface (sea floor included), so the surface biome keeps its own top layer */
     private static final int CAVE_SURFACE_MARGIN = 16;
