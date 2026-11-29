@@ -125,7 +125,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         ColumnSpans column = this.columns.get();
         StructureCover structures = this.structureCovers.get();
         int[] structureBase = this.structureBases.get();
-        if (settings.structures() && stride <= 8) {
+        if (settings.structures() && stride <= STRUCTURE_MAX_STRIDE) {
             structures.beginSection(originX, originZ, width, true);
         } else {
             structures.clear();
@@ -164,6 +164,11 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     }
 
     // -------------------------------------------------------------- column
+
+    /** structures (villages, ruins, bases) are drawn on every LOD level the near ladder builds (strides 1..16); the coarser rings are plain terrain */
+    private static final int STRUCTURE_MAX_STRIDE = 16;
+    /** a strided column stands for stride*stride blocks: it is sampled on up to 4x4 points so thin features (trees, houses) are not lost between single sample points */
+    private static final int MAX_SAMPLES_PER_SIDE = 4;
 
     private static final TreeCover.Rule FALLBACK_SPRUCE = TreeCover.Rule.single(3.2, TreeSpecies.SPRUCE);
     private static final TreeCover.Rule FALLBACK_TAIGA_SPARSE = TreeCover.Rule.single(1.2, TreeSpecies.SPRUCE);
@@ -249,7 +254,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                             if (capped > 0.01) {
                                 rule = new TreeCover.Rule(capped, rule.species(), rule.cumulative(), rule.maxReach(), rule.lowest(), rule.highest());
                                 TreeCover.Canopy canopy = this.canopies.get();
-                                if (TreeCover.sample(this.seed, wx, wz, top, rule, null, canopy, false)) {
+                                if (this.sampleCanopy(wx, wz, stride, top, rule, canopy)) {
                                     top = this.addTrees(column, canopy, top, height, biome);
                                 }
                             }
@@ -268,13 +273,79 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 }
             }
         }
-        TreeTemplate.Column standing = structures.isEmpty() ? null : structures.coverAt(wx, wz, surfaceY - minY, structureBase);
+        TreeTemplate.Column standing = structures.isEmpty() ? null : this.sampleStructure(structures, wx, wz, stride, surfaceY - minY, structureBase);
         if (standing != null) {
             top = this.addStructure(column, standing, structureBase[0], top, height, biome);
         }
         if (top < height) {
             column.add(top, height, AIR, biome, 0, 15);
         }
+    }
+
+    /**
+     * Whether a tree stands in the column. At stride 1 that is one point; a strided column stands for stride*stride blocks, so up to 4x4 points of it are tried and the
+     * column gets the tallest canopy found when enough of them are covered (a forest stays a forest at any detail level instead of thinning out to single sample
+     * points). {@code out} holds that canopy afterwards.
+     */
+    private boolean sampleCanopy(int wx, int wz, int stride, int top, TreeCover.Rule rule, TreeCover.Canopy out) {
+        if (stride <= 1) {
+            return TreeCover.sample(this.seed, wx, wz, top, rule, null, out, false);
+        }
+        int n = Math.min(stride, MAX_SAMPLES_PER_SIDE);
+        int step = stride / n;
+        int need = Math.max(1, n * n / 8);
+        int hits = 0;
+        int bestTop = Integer.MIN_VALUE;
+        int bestX = 0;
+        int bestZ = 0;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                int px = wx + i * step + step / 2;
+                int pz = wz + j * step + step / 2;
+                if (TreeCover.sample(this.seed, px, pz, top, rule, null, out, false)) {
+                    hits++;
+                    int t = out.top();
+                    if (t > bestTop) {
+                        bestTop = t;
+                        bestX = px;
+                        bestZ = pz;
+                    }
+                }
+            }
+        }
+        if (hits < need) {
+            out.clear();
+            return false;
+        }
+        return TreeCover.sample(this.seed, bestX, bestZ, top, rule, null, out, false);
+    }
+
+    /** the structure standing in the column; a strided column takes the tallest piece found on up to 4x4 points of the stride*stride blocks it stands for */
+    private TreeTemplate.Column sampleStructure(StructureCover structures, int wx, int wz, int stride, int surfaceDh, int[] baseOut) {
+        if (stride <= 1) {
+            return structures.coverAt(wx, wz, surfaceDh, baseOut);
+        }
+        int n = Math.min(stride, MAX_SAMPLES_PER_SIDE);
+        int step = stride / n;
+        int bestTop = Integer.MIN_VALUE;
+        int bestX = 0;
+        int bestZ = 0;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                int px = wx + i * step + step / 2;
+                int pz = wz + j * step + step / 2;
+                TreeTemplate.Column found = structures.coverAt(px, pz, surfaceDh, baseOut);
+                if (found != null) {
+                    int t = baseOut[0] + found.top();
+                    if (t > bestTop) {
+                        bestTop = t;
+                        bestX = px;
+                        bestZ = pz;
+                    }
+                }
+            }
+        }
+        return bestTop == Integer.MIN_VALUE ? null : structures.coverAt(bestX, bestZ, surfaceDh, baseOut);
     }
 
     private int addStructure(ColumnSpans column, TreeTemplate.Column standing, int base, int top, int worldHeight, Holder<Biome> biome) {
