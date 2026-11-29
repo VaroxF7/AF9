@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "biomesoplenty:crag", "required": false},
+    {"id": "biomesoplenty:highland", "required": false},
+    {"id": "biomesoplenty:moor", "required": false}
+  ]
+}

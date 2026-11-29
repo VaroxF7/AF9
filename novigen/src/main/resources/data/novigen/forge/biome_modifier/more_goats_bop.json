@@ -1,0 +1,5 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#novigen:boosted_spawns/goat_bop",
+  "spawners": {"type": "minecraft:goat", "weight": 5, "minCount": 4, "maxCount": 6}
+}
