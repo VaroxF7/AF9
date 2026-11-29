@@ -1,0 +1,5 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["minecraft:savanna", "minecraft:windswept_savanna", "minecraft:savanna_plateau"],
+  "spawners": {"type": "minecraft:horse", "weight": 1, "minCount": 2, "maxCount": 6}
+}
