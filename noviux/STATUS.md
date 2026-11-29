@@ -199,3 +199,9 @@ Source: Qendolin/better-clouds branch 1.20.1 (Fabric only, yarn names), licence 
 - Fix: common/world/service/ChunkLight (Starlight: readiness = sky light data present, block light in skyless dimensions; open-sky sections without data are filled from above) and IngestRetryQueue (a loaded chunk waits until recorded or unloaded, never given up).
 - Log lines: `noviux ingest: every chunk received since entering the world is recorded, received=.. recorded=..`, a warning if chunks wait over 30 s, and received/recorded/pendingIngest/unloadedUnrecorded in `voxy stats`.
 - Not covered: LodServer's record-on-unload under Starlight may find the chunk already gone (the load/save records still happen).
+
+## 2026-11-28 holes in SeedGen LODs on servers
+- Cause: SeedFill left the whole (2*viewDistance+1)^2 square around the player to real chunks and marked the tile written. The server sends a rounded area (view distance 8: 313 chunks, 277 of the 289 in the square), so the corners never got any LOD; a moving player left more of them behind.
+- Fix: only chunks the client holds (ReceivedChunks) are left out; chunks arriving while a tile is written are recorded again. A chunk unloaded before its Starlight light arrived is recorded with open sky filled in.
+- Fills saved earlier keep their holes (tiles count as written): delete the world's LOD store to redo them.
+- Multiplayer: the dedicated server needs the Noviux jar too (LOD sync and seed sharing run there).

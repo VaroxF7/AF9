@@ -17,6 +17,7 @@ import me.cortex.voxy.common.world.other.Mapper;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import me.cortex.voxy.commonImpl.VoxyInstance;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
+import me.cortex.voxy.forge.ClientHooks;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.SeedSource;
 import me.cortex.voxy.seedgen.config.VoxySeedGenConfig;
@@ -301,7 +302,7 @@ public final class SeedFill {
             String modeDesc = this.realPipeline != null
                     ? "real 1:1 chunks at block detail everywhere"
                     : (this.detailByDistance ? "Voxy's levels (block detail to " + Math.round(LodLevels.reachOf(0)) + " blocks)" : "block detail everywhere");
-            VoxySeedGen.LOGGER.info("Voxy SeedGen fill started in {} of seed {}: radius {} {} chunk {}, {}, {} tiles, {} threads, view distance {} left to real chunks, full detail within {}, {}", new Object[]{this.dimension.location(), this.seed, this.radius, this.continuous ? "kept up around you, from" : "around", this.centerChunkX, this.centerChunkZ, tiles.length, this.threads, this.viewDistance, modeDesc, this.settings});
+            VoxySeedGen.LOGGER.info("Voxy SeedGen fill started in {} of seed {}: radius {} {} chunk {}, {}, {} tiles, {} threads, received chunks left to real chunks (view distance {}), full detail within {}, {}", new Object[]{this.dimension.location(), this.seed, this.radius, this.continuous ? "kept up around you, from" : "around", this.centerChunkX, this.centerChunkZ, tiles.length, this.threads, this.viewDistance, modeDesc, this.settings});
             if (this.sweptCircle) {
                VoxySeedGen.LOGGER.info("Voxy SeedGen is taking up what was already filled in {}: its circle was walked to {} chunks, so this goes straight to keeping up", this.dimension.location(), this.progress.swept);
             }
@@ -505,7 +506,7 @@ public final class SeedFill {
                      this.stats.passNothingOwed.increment();
                   } else {
                      long tileStartedAt = System.nanoTime();
-                     long inView = this.chunksInView(chunkX, chunkZ);
+                     long inView = this.chunksReceived(chunkX, chunkZ);
                      long skipped = ExistingChunks.find(engine, tileX, tileZ, checkMinY, checkMaxY, inView);
                      this.stats.chunksSkipped.add((long)Long.bitCount(inView));
                      this.stats.chunksKept.add((long)Long.bitCount(skipped & ~inView));
@@ -516,6 +517,10 @@ public final class SeedFill {
                                 : this.writeTile(terrain, tileX, tileZ, skipped, built, finest, coarsest, writer, ladder);
                         if (!wrote) {
                            this.stats.voidTiles.increment();
+                        }
+                        long arrived = this.chunksReceived(chunkX, chunkZ) & ~skipped;
+                        if (arrived != 0L) {
+                           ClientHooks.recordAgain(chunkX, chunkZ, arrived);
                         }
                      }
 
@@ -928,19 +933,10 @@ public final class SeedFill {
       return count;
    }
 
-   private long chunksInView(int tileChunkX, int tileChunkZ) {
-      long inView = 0L;
-
-      for(int offsetZ = 0; offsetZ < 8; ++offsetZ) {
-         for(int offsetX = 0; offsetX < 8; ++offsetX) {
-            int distance = Math.max(Math.abs(tileChunkX + offsetX - this.centerChunkX), Math.abs(tileChunkZ + offsetZ - this.centerChunkZ));
-            if (distance <= this.viewDistance) {
-               inView |= 1L << offsetZ * 8 + offsetX;
-            }
-         }
-      }
-
-      return inView;
+   /** the tile's chunks the client holds as real chunks: they get real LODs, everything else is built (the view distance does not tell which arrive) */
+   private long chunksReceived(int tileChunkX, int tileChunkZ) {
+      var level = this.client.level;
+      return level != null && level.dimension().equals(this.dimension) ? ClientHooks.RECEIVED.tileMask(tileChunkX, tileChunkZ) : 0L;
    }
 
    private long[] tileOrder() {

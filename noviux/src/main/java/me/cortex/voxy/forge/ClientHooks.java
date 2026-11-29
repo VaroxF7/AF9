@@ -8,6 +8,7 @@ import me.cortex.voxy.client.compat.FogParameters;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.world.service.IngestRetryQueue;
+import me.cortex.voxy.common.world.service.ReceivedChunks;
 import me.cortex.voxy.common.world.service.VoxelIngestService;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import net.minecraft.client.Minecraft;
@@ -38,6 +39,8 @@ public final class ClientHooks {
 
     /** chunk pos to the section Y indices that are not only air (what the vanilla renderer draws) */
     private static final Long2ObjectOpenHashMap<int[]> LOADED = new Long2ObjectOpenHashMap<>();
+    /** the same chunk columns for SeedGen's worker threads, which leave exactly these to their real LODs */
+    public static final ReceivedChunks RECEIVED = new ReceivedChunks();
     /** chunks received from the server that are not LODs yet: each stays until it is recorded or unloaded */
     private static final IngestRetryQueue<LevelChunk> PENDING = new IngestRetryQueue<>();
     private static long clientTicks, joinTick, received, recorded, unloadedUnrecorded;
@@ -92,6 +95,7 @@ public final class ClientHooks {
             RenderHolder.INSTANCE.voxy$shutdownRenderer();
             RenderHolder.INSTANCE.voxy$setWorld(null);
             LOADED.clear();
+            RECEIVED.clear();
             resetIngest();
             FarFeeder.reset();
             if (ClientSessionEvents.inSession) ClientSessionEvents.sessionEnd();
@@ -108,6 +112,7 @@ public final class ClientHooks {
             me.cortex.voxy.seedgen.voxy.WorldClosing.opened();
             LOADED.clear();
             LOAD_TIME.clear();
+            RECEIVED.clear();
             resetIngest();
             RenderHolder.INSTANCE.voxy$setWorld(level);
             ModCompat.reloadRules();
@@ -127,6 +132,7 @@ public final class ClientHooks {
         LOADED.put(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z), java.util.Arrays.copyOf(ys, n));
         var lvl = Minecraft.getInstance().level;
         LOAD_TIME.put(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z), lvl == null ? 0 : lvl.getGameTime());
+        RECEIVED.add(chunk.getPos().x, chunk.getPos().z);
         //client side only: every chunk the client receives is ingested (no server involvement at all, also in single player)
         if (VoxyConfig.CONFIG.ingestEnabled) {
             received++;
@@ -151,11 +157,13 @@ public final class ClientHooks {
         long key = ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z);
         LOADED.remove(key);
         LOAD_TIME.remove(key);
+        RECEIVED.remove(chunk.getPos().x, chunk.getPos().z);
         boolean waiting = PENDING.remove(key) != null;
         boolean ok = false;
         if (VoxyConfig.CONFIG.ingestEnabled && VoxyCommon.getInstance() != null) {
             try {
-                ok = VoxelIngestService.tryAutoIngestChunk(chunk);
+                //a chunk that never got recorded has no second chance: it is taken with the light it has, not left as a hole
+                ok = waiting ? VoxelIngestService.ingestUnloadingChunk(chunk) : VoxelIngestService.tryAutoIngestChunk(chunk);
             } catch (Throwable t) {
                 Logger.error("Ingest on unload failed", t);
             }
@@ -193,6 +201,27 @@ public final class ClientHooks {
                 Logger.warn("noviux ingest: " + late + " chunks have waited over 30 s to be recorded (no light for them yet), still trying, " + ingestSummary());
             }
         }
+    }
+
+    /**
+     * Records these chunks of an 8x8 tile again (bit {@code z * 8 + x}): they arrived while SeedGen was writing that tile, so its terrain may lie
+     * over their real LODs. Callable from any thread.
+     */
+    public static void recordAgain(int tileChunkX, int tileChunkZ, long mask) {
+        var mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            if (mc.level == null || !VoxyConfig.CONFIG.ingestEnabled) return;
+            for (long left = mask; left != 0; left &= left - 1) {
+                int bit = Long.numberOfTrailingZeros(left);
+                int x = tileChunkX + (bit & 7), z = tileChunkZ + (bit >> 3);
+                var chunk = mc.level.getChunkSource().getChunk(x, z, net.minecraft.world.level.chunk.ChunkStatus.FULL, false);
+                long key = ChunkPos.asLong(x, z);
+                if (chunk != null && LOADED.containsKey(key)) {
+                    if (PENDING.remove(key) == null) received++;
+                    PENDING.add(key, chunk, clientTicks);
+                }
+            }
+        });
     }
 
     private static String ingestSummary() {
