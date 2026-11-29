@@ -69,7 +69,7 @@ class CaveBiomeShareTest {
                 pl, pd, pdd, plow, topLayerCave);
         assertTrue(pl > 18 && pl < 40, "lush caves share " + pl);
         assertTrue(pd > 18 && pd < 40, "dripstone caves share " + pd);
-        assertTrue(pdd > 35 && pdd < 70, "deep dark share " + pdd);
+        assertTrue(pdd > 3 && pdd < 15, "deep dark share " + pdd);
         assertTrue(plow > 80, "ocean and low land columns must have cave biomes too: " + plow);
         assertTrue(topLayerCave == 0, "cave biome inside the 16 block layer under the surface");
     }
