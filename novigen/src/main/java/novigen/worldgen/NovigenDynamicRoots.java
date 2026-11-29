@@ -110,23 +110,24 @@ final class NovigenDynamicRoots {
             LongArrayList group = new LongArrayList();
             group.add(start);
             boolean held = false;
-            for (int head = 0; head < group.size() && !held; head++) {
+            // collect the whole group before deciding: stopping at the first hold would leave the roots further out to start groups of their own
+            for (int head = 0; head < group.size() && group.size() <= MAX_SURFACE_GROUP; head++) {
                 long cur = group.getLong(head);
                 int cx = BlockPos.getX(cur), cy = BlockPos.getY(cur), cz = BlockPos.getZ(cur);
-                for (int dx = -1; dx <= 1 && !held; dx++) {
-                    for (int dy = -1; dy <= 1 && !held; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
                         for (int dz = -1; dz <= 1; dz++) {
                             int nx = cx + dx, ny = cy + dy, nz = cz + dz;
                             if (ny < minY || ny >= maxY || (dx == 0 && dy == 0 && dz == 0)) continue;
                             if (!inRegion(center, nx, nz)) {
                                 held = true; // the trunk may stand in a chunk we cannot read yet
-                                break;
+                                continue;
                             }
                             nb.set(nx, ny, nz);
                             BlockState s = level.getBlockState(nb);
                             if (NovigenLeafSweep.isWood(s) || kinds.isRooty(s)) {
                                 held = true;
-                                break;
+                                continue;
                             }
                             // only roots side by side (a corner or a block above or below does not join two roots)
                             if ((dx == 0) != (dz == 0) && kinds.isSurfaceRoot(s) && seen.add(nb.asLong())) {
@@ -135,8 +136,8 @@ final class NovigenDynamicRoots {
                         }
                     }
                 }
-                if (group.size() > MAX_SURFACE_GROUP) held = true; // far too many roots to be a stray piece
             }
+            if (group.size() > MAX_SURFACE_GROUP) held = true; // far too many roots to be a stray piece
             if (held) continue;
             for (int g = 0; g < group.size(); g++) {
                 pos.set(group.getLong(g));
