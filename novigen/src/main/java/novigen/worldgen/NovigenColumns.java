@@ -465,7 +465,11 @@ public final class NovigenColumns {
         } else if (biome.is(Biomes.DESERT) || biomeId.equals("biomesoplenty:lush_desert")) {
             topBlock = SAND;
             fillerBlock = SANDSTONE;
-        } else if (biome.is(Biomes.SNOWY_BEACH) || biomeId.equals("biomesoplenty:cold_desert")) {
+        } else if (biome.is(Biomes.SNOWY_BEACH)) {
+            // Snowy beach: snow (with the smooth snow layers) everywhere above the water; sand only on the bed under it
+            topBlock = topY >= seaLevel ? SNOW_BLOCK : SAND;
+            fillerBlock = SAND;
+        } else if (biomeId.equals("biomesoplenty:cold_desert")) {
             topBlock = topY > seaLevel + 4 && maxDiff < 2 ? SNOW_BLOCK : SAND;
             fillerBlock = SAND;
         } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
