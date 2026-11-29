@@ -20,15 +20,34 @@ public final class VisibleSections {
     private static final Long2LongOpenHashMap FIRST_SEEN = new Long2LongOpenHashMap();
     public static volatile boolean active;
 
+    /** a collection has been started since the last publish() */
+    private static volatile boolean pending;
+
+    /**
+     * Embeddium starts a new collection (this runs in the VisibleChunkCollector constructor). The sets it fills are NOT used yet: the collection is only complete once the
+     * traversal is over, see {@link #publish()}. Before, this method published the previous collection, so the section mask the LOD hook read in a frame was the one of the
+     * PREVIOUS graph update. While the camera moves (a graph update every frame) a section that dropped out of Embeddium's visibility this frame (distance edge, occlusion, frustum)
+     * was still in the mask: the LOD inside its box was discarded while vanilla no longer drew it, a hole that flickered along the seam.
+     */
     public static void beginCollection() {
+        building = new LongOpenHashSet(Math.max(64, building.size()));
+        buildingTranslucent = new LongOpenHashSet(Math.max(16, buildingTranslucent.size()));
+        pending = true;
+        active = true;
+    }
+
+    /**
+     * Makes the latest finished collection the current one. Called from the LOD hook (ClientHooks.fillMasks), which runs in the terrain pass of the same frame on the same
+     * thread, after Embeddium's traversal of that frame is over. Without a new collection (Embeddium keeps its render lists while the camera does not move) the current set stays.
+     */
+    public static void publish() {
+        if (!pending) return;
+        pending = false;
         ready = building;
         readyTranslucent = buildingTranslucent;
-        building = new LongOpenHashSet(Math.max(64, ready.size()));
-        buildingTranslucent = new LongOpenHashSet(Math.max(16, readyTranslucent.size()));
         synchronized (FIRST_SEEN) {
             FIRST_SEEN.keySet().removeIf(k -> !ready.contains(k));
         }
-        active = true;
     }
 
     public static void add(long sectionPos, boolean translucent) {

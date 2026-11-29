@@ -522,6 +522,7 @@ public final class ClientHooks {
     /** water columns + the exact LOD mask (sections Embeddium really has built and visible this frame): must run after Embeddium collected this frame's sections */
     static void fillMasks(me.cortex.voxy.client.core.VoxyRenderSystem vrs, net.minecraft.world.phys.Vec3 cam, Minecraft mc) {
         long tWater = System.nanoTime();
+        VisibleSections.publish();
         if (VisibleSections.active) {
             WaterColumns.update((int) Math.floor(cam.x) >> 4, (int) Math.floor(cam.z) >> 4, VisibleSections.currentTranslucent());
         }
