@@ -76,7 +76,7 @@ final class NovigenSiteRules {
      * {@code getPrimitiveSoilState}, also through {@code getSoilProperties()}); null when the mod has no such accessor (the name and the block
      * under the root decide then).
      */
-    private static BlockState primitiveSoil(BlockState root) {
+    static BlockState primitiveSoil(BlockState root) {
         try {
             Block block = root.getBlock();
             Method[] ms = PRIMITIVE.computeIfAbsent(block.getClass(), NovigenSiteRules::findAccessors);
