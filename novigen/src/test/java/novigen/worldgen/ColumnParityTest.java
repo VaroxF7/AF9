@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ColumnParityTest {
     private static final int MIN_Y = -96;
-    private static final int HEIGHT = 416;
+    private static final int HEIGHT = 608;
     private static final int SEA = 63;
 
     private static Registry<Biome> biomeRegistry;
