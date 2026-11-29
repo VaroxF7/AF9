@@ -1,13 +1,9 @@
 {
-  "replace": false,
+  "replace": true,
   "values": [
-    {
-      "id": "biomesoplenty:lush_desert",
-      "required": false
-    },
-    {
-      "id": "biomesoplenty:wasteland_steppe",
-      "required": false
-    }
+    "minecraft:desert",
+    {"id": "biomesoplenty:lush_desert", "required": false},
+    {"id": "biomesoplenty:dune_beach", "required": false},
+    {"id": "biomesoplenty:dunes", "required": false}
   ]
 }
