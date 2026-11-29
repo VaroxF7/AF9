@@ -323,14 +323,35 @@ public final class LodSyncClient implements LodNet.ClientSink {
         double far = radiusChunks * 16.0;
         boolean waitingForChunks = missingRealChunks(level, player, Math.min(8, mc.options.getEffectiveRenderDistance()));
         if (!waitingForChunks && s.outstanding.size() < MAX_OUTSTANDING / 2 && !s.want.isEmpty()) {
-            long[] batch = new long[MAX_OUTSTANDING - s.outstanding.size()];
+            int max = MAX_OUTSTANDING - s.outstanding.size();
+            long[] batch = new long[max];
+            double[] scores = new double[max];
             int n = 0;
-            while (n < batch.length && !s.want.isEmpty()) {
-                long id = s.want.removeFirstLong();
+            // pick the best sections for where the player is NOW (nearest first, ahead of the view before behind it). Sections outside [near, far]
+            // right now stay queued: the player moves, so they can be in range a moment later (they used to be dropped here and only came back
+            // with the next region listing, ten minutes later, which left far detail stale after moving)
+            double yaw = Math.toRadians(player.getYRot());
+            double lx = -Math.sin(yaw), lz = Math.cos(yaw);
+            var it = s.want.iterator();
+            while (it.hasNext()) {
+                long id = it.nextLong();
+                if (s.outstanding.containsKey(id)) { it.remove(); continue; }
                 double d = SectionCodec.blockDistance(id, px, pz);
                 if (d < near || d > far) continue;
-                batch[n++] = id;
-                s.outstanding.put(id, now);
+                int size = 32 << WorldEngine.getLevel(id);
+                double cx = (WorldEngine.getX(id) + 0.5) * size - px, cz = (WorldEngine.getZ(id) + 0.5) * size - pz;
+                double len = Math.sqrt(cx * cx + cz * cz);
+                double dot = len < 1e-6 ? 1.0 : (cx * lx + cz * lz) / len;
+                double score = d * (1.25 - 0.25 * dot);
+                if (n == max && score >= scores[n - 1]) continue;
+                int i = n < max ? n++ : n - 1;
+                while (i > 0 && scores[i - 1] > score) { scores[i] = scores[i - 1]; batch[i] = batch[i - 1]; i--; }
+                scores[i] = score;
+                batch[i] = id;
+            }
+            for (int i = 0; i < n; i++) {
+                s.want.remove(batch[i]);
+                s.outstanding.put(batch[i], now);
             }
             if (n > 0) LodNet.CHANNEL.sendToServer(new LodNet.SectionsWanted(dim, Arrays.copyOf(batch, n)));
         }
