@@ -638,17 +638,6 @@ public final class NovigenTerrain {
                         * smooth(12.0f, 80.0f, d);
                 float floor = lerp(shallow, deep, smooth(28.0f, 250.0f, dn)) + undulation
                         + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
-                // shoals and mini islands out in the shallows, just before the water gets deep
-                float zone = smooth(2.0f, 9.0f, d) * (1.0f - smooth(34.0f, 58.0f, d));
-                if (zone > 0.0f) {
-                    float cluster = smooth(-0.15f, 0.25f, noise.noise2(wx / 75.0f + 211.0f, wz / 75.0f - 93.0f));
-                    float bump = noise.noise2(wx / 10.0f + 91.0f, wz / 10.0f - 57.0f) * 0.65f
-                            + noise.noise2(wx / 4.5f - 13.0f, wz / 4.5f + 29.0f) * 0.35f;
-                    float islet = smooth(0.12f, 0.45f, bump) * cluster * zone;
-                    // a low rim (the beach) and a higher middle (grass or stone), so an islet reads as an island and not a flat sand patch
-                    float top = seaLevel + 1.0f + 4.5f * smooth(0.22f, 0.50f, bump);
-                    floor = lerp(floor, top, islet);
-                }
                 return Math.round(floor);
             }
             // Coast types by noise (shared with the biome source and SeedGen): wide spread-out sandy beaches in some stretches,
