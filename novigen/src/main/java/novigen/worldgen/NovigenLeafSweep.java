@@ -308,7 +308,7 @@ final class NovigenLeafSweep {
 
     /**
      * Foliage that is not a leaves block or a vine and so is not seen by the crown sweep: the hanging willow and wisteria leaves (they
-     * hang below the crown), Spanish moss and glowworm silk, and the leaf piles (they lie on a crown or on the ground).
+     * hang below the crown), Spanish moss, glowworm silk and the pinecones of the Environmental pines, and the leaf piles (they lie on a crown or on the ground).
      */
     private static int foliageKind(Block block) {
         Integer known = FOLIAGE.get(block);
@@ -316,15 +316,23 @@ final class NovigenLeafSweep {
         int kind = NOT_FOLIAGE;
         ResourceLocation key = ForgeRegistries.BLOCKS.getKey(block);
         if (key != null && !(block instanceof VineBlock)) {
-            String path = key.getPath();
-            if (path.endsWith("leaf_pile")) {
-                kind = PILE;
-            } else if ((path.contains("hanging") && path.contains("leaves")) || path.contains("spanish_moss") || path.contains("glowworm_silk")) {
-                kind = HANGING;
-            }
+            kind = foliageKindOfPath(key.getPath());
         }
         FOLIAGE.put(block, kind);
         return kind;
+    }
+
+    /**
+     * The kind for a block registry path. Environmental's pinecones (and the waxed ones) are decorations that hang below a pine crown
+     * from the block above, so they count as hanging foliage: without the crown they float in the air.
+     */
+    static int foliageKindOfPath(String path) {
+        if (path.endsWith("leaf_pile")) return PILE;
+        if ((path.contains("hanging") && path.contains("leaves")) || path.contains("spanish_moss") || path.contains("glowworm_silk")
+                || path.equals("pinecone") || path.equals("waxed_pinecone")) {
+            return HANGING;
+        }
+        return NOT_FOLIAGE;
     }
 
     /**
