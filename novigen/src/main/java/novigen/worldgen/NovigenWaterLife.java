@@ -413,7 +413,7 @@ public final class NovigenWaterLife {
             else if (k < 0.92f) single(level, above, Blocks.GRASS);
             else single(level, above, k < 0.96f ? Blocks.BLUE_ORCHID : Blocks.AZURE_BLUET);
         } else {
-            if (k < 0.3f) bush(level, above, temp, rain, rand, minX, minZ);
+            if (k < 0.3f) bush(level, above, temp, rain, rand, minX, minZ, biome, g);
             else if (k < 0.5f) tall(level, above, Blocks.TALL_GRASS);
             else if (k < 0.68f) single(level, above, Blocks.FERN);
             else if (k < 0.8f) single(level, above, Blocks.MOSS_CARPET);
@@ -443,8 +443,16 @@ public final class NovigenWaterLife {
         }
     }
 
-    /** A small bush: one or two leaf blocks (persistent), sometimes with a few more beside it, inside this chunk only. */
-    private static void bush(WorldGenLevel level, BlockPos pos, float temp, float rain, RandomSource rand, int minX, int minZ) {
+    /**
+     * A small bush: a Dynamic Trees bush where the mod is installed (nothing when one does not fit: a leaf block with no branch under it
+     * reads as a stray leaf), else one or two leaf blocks (persistent), sometimes with a few more beside it, inside this chunk only.
+     */
+    private static void bush(WorldGenLevel level, BlockPos pos, float temp, float rain, RandomSource rand, int minX, int minZ,
+            Holder<Biome> biome, BlockState ground) {
+        if (NovigenDynamicTrees.isAvailable()) {
+            NovigenDynamicTrees.tryPlaceBush(level, new ChunkPos(minX >> 4, minZ >> 4), biome, pos.getX(), pos.getY(), pos.getZ(), ground, temp, rain, rand);
+            return;
+        }
         Block leaves = temp < 0.25f ? Blocks.SPRUCE_LEAVES : (temp > 0.8f && rain > 0.7f ? Blocks.JUNGLE_LEAVES : Blocks.OAK_LEAVES);
         BlockState l = leaves.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
         int[][] offs = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};

@@ -40,6 +40,7 @@ public final class NovigenMountainLife {
         if (mask < 0.06f && centerH < seaLevel + 45) return;
 
         float temp = (float) biomes.climateAt(cx, cz)[0];
+        float rain = (float) biomes.climateAt(cx, cz)[1];
         int treeLine = NovigenColumns.treeLine(biomes, cx, cz, seaLevel);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -70,6 +71,9 @@ public final class NovigenMountainLife {
                 // dwarf shrub (krummholz): a low bush of persistent leaves, azalea in the warmer ranges
                 if (temp > 0.05f && rand.nextBoolean()) {
                     level.setBlock(pos, Blocks.AZALEA.defaultBlockState(), 2);
+                } else if (NovigenDynamicTrees.isAvailable()) {
+                    // a Dynamic Trees bush: a loose leaf block with no branch under it reads as a stray leaf
+                    NovigenDynamicTrees.tryPlaceBush(level, chunkPos, biomes.getBiomeAtBlock(x, z), x, y, z, ground, temp, rain, rand);
                 } else {
                     BlockState leaves = Blocks.SPRUCE_LEAVES.defaultBlockState()
                             .setValue(LeavesBlock.PERSISTENT, true).setValue(LeavesBlock.DISTANCE, 1);

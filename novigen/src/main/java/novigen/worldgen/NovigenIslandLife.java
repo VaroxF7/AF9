@@ -122,10 +122,13 @@ public final class NovigenIslandLife {
             } else if (roll < 0.83f && ground.is(Blocks.GRASS_BLOCK) && !hot) {
                 place(level, p, Blocks.SWEET_BERRY_BUSH, Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 2 + rand.nextInt(2)));
             } else if (roll < 0.93f) {
-                // shrubs and bushes: Dynamic Trees bushes where installed, a leaf shrub otherwise
-                boolean placed = dt && rand.nextInt(3) != 0
-                        && NovigenDynamicTrees.tryPlaceBush(level, chunkPos, biome, x, y, z, ground, temp, rain, rand);
-                if (!placed) leafShrub(level, p, x, y, z, temp, rain, rand, minX, minZ);
+                // shrubs and bushes: Dynamic Trees bushes where installed (when one does not fit nothing is placed: a leaf block with no
+                // branch under it reads as a stray leaf), a leaf shrub otherwise
+                if (dt) {
+                    NovigenDynamicTrees.tryPlaceBush(level, chunkPos, biome, x, y, z, ground, temp, rain, rand);
+                } else {
+                    leafShrub(level, p, x, y, z, temp, rain, rand, minX, minZ);
+                }
             } else {
                 place(level, p, Blocks.GRASS);
             }
