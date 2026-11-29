@@ -154,4 +154,15 @@ class NovigenHangingFoliageSweepTest {
         assertFalse(world.get(5, 65, 5).isAir());
         assertFalse(world.get(5, 66, 5).isAir());
     }
+
+    @Test
+    void pineconesCountAsHangingFoliageAndOtherPineBlocksDoNot() {
+        assertEquals(NovigenLeafSweep.HANGING, NovigenLeafSweep.foliageKindOfPath("pinecone"));
+        assertEquals(NovigenLeafSweep.HANGING, NovigenLeafSweep.foliageKindOfPath("waxed_pinecone"));
+        assertEquals(NovigenLeafSweep.HANGING, NovigenLeafSweep.foliageKindOfPath("hanging_willow_leaves"));
+        assertEquals(NovigenLeafSweep.PILE, NovigenLeafSweep.foliageKindOfPath("oak_leaf_pile"));
+        assertEquals(NovigenLeafSweep.NOT_FOLIAGE, NovigenLeafSweep.foliageKindOfPath("pine_leaves"));
+        assertEquals(NovigenLeafSweep.NOT_FOLIAGE, NovigenLeafSweep.foliageKindOfPath("pine_log"));
+        assertEquals(NovigenLeafSweep.NOT_FOLIAGE, NovigenLeafSweep.foliageKindOfPath("pine_sapling"));
+    }
 }
