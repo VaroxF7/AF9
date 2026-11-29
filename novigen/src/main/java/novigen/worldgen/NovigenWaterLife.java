@@ -137,15 +137,24 @@ public final class NovigenWaterLife {
         return 0;
     }
 
-    /** The block a bare stone or gravel bed becomes in shallow fresh water (mud, clay, sand), or null to leave it. */
+    /**
+     * Beds this rule decides: bare stone and gravel, and also the sand, clay and mud that vanilla's disk features (clay, gravel and sand patches, which run
+     * after the surface rules) leave in shallow water. Deciding them all makes the final bed a function of the column alone, so the real chunks and SeedGen
+     * end up with the same block whatever the disks did.
+     */
+    private static boolean softBed(BlockState bed) {
+        return bareEdge(bed) || bed.is(Blocks.SAND) || bed.is(Blocks.CLAY) || bed.is(Blocks.MUD);
+    }
+
+    /** The block the bed of shallow fresh water becomes (mud, clay, sand or gravel by the wide drift noise), or null to leave it (not a bed this rule decides, deep or salt water). */
     public static BlockState softenBed(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int surfaceY, int seaLevel, BlockState bed) {
         int depth = seaLevel - surfaceY;
-        if (depth < 1 || depth > 3 || !bareEdge(bed)) return null;
+        if (depth < 1 || depth > 3 || !softBed(bed)) return null;
         if (!freshOk(biome, biomes.climateAt(wx, wz)[0])) return null;
         float f = drift(biomes.getTerrainNoise(), wx, wz, 17.0f, 410.0f);
         if (f > 0.15f) return (f > 0.55f ? Blocks.CLAY : Blocks.MUD).defaultBlockState();
         if (f > -0.25f) return Blocks.SAND.defaultBlockState();
-        return null;
+        return Blocks.GRAVEL.defaultBlockState();
     }
 
     /** The block a bare stone or gravel bank edge becomes (mud at the water, grass, moss and podzol further out), or null. */
