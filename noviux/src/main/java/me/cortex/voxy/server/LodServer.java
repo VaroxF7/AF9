@@ -37,6 +37,9 @@ public final class LodServer {
 
     private record Pending(LevelChunk chunk, int tries) {}
 
+    private static long recorded, dropped;
+    private static boolean startReported;
+
     public static boolean dedicated() {
         return FMLEnvironment.dist.isDedicatedServer();
     }
@@ -62,6 +65,9 @@ public final class LodServer {
         synchronized (PENDING) {
             PENDING.clear();
         }
+        if (recorded + dropped > 0) Logger.info("Noviux LOD server: " + recorded + " chunk records written, " + dropped + " chunks given up (no light)");
+        recorded = dropped = 0;
+        startReported = false;
         if (dedicated()) VoxyCommon.shutdownInstance();
     }
 
@@ -145,11 +151,19 @@ public final class LodServer {
                 Logger.error("Recording a chunk failed", t);
                 done = true;
             }
-            if (!done && p.tries() < MAX_TRIES) {
+            if (done) {
+                recorded++;
+            } else if (p.tries() < MAX_TRIES) {
                 synchronized (PENDING) {
                     PENDING.putIfAbsent(next.getKey(), new Pending(p.chunk(), p.tries() + 1));
                 }
+            } else if (dropped++ == 0) {
+                Logger.warn("Noviux LOD server: a chunk got no light in time and has no LOD yet: " + p.chunk().getPos());
             }
+        }
+        if (!startReported && n > 0 && pending() == 0) {
+            startReported = true;
+            Logger.info("Noviux LOD server: the chunks loaded at server start are done, " + recorded + " recorded, " + dropped + " given up");
         }
     }
 

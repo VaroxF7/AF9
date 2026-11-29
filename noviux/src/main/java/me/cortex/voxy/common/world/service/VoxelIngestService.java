@@ -90,6 +90,11 @@ public class VoxelIngestService {
     }
 
     public boolean enqueueIngest(WorldEngine engine, LevelChunk chunk) {
+        return this.enqueueIngest(engine, chunk, false);
+    }
+
+    /** @param lastChance the chunk is going away: with Starlight, record it even though its light has not arrived (open sky is filled in) */
+    private boolean enqueueIngest(WorldEngine engine, LevelChunk chunk, boolean lastChance) {
         if (!this.service.isLive()) {
             return false;
         }
@@ -130,7 +135,7 @@ public class VoxelIngestService {
             return true;
         }
 
-        if (!gotLighting) {
+        if (!gotLighting && !(lastChance && ChunkLight.isStarlight(lightingProvider) && chunk.getLevel().dimensionType().hasSkyLight())) {
             return false;
         }
 
@@ -178,13 +183,22 @@ public class VoxelIngestService {
 
     //Utility method to ingest a chunk into the given WorldIdentifier or world
     public static boolean tryIngestChunk(WorldIdentifier worldId, LevelChunk chunk) {
+        return tryIngestChunk(worldId, chunk, false);
+    }
+
+    private static boolean tryIngestChunk(WorldIdentifier worldId, LevelChunk chunk, boolean lastChance) {
         if (worldId == null) return false;
         var instance = VoxyCommon.getInstance();
         if (instance == null) return false;
         if (!instance.isIngestEnabled(worldId)) return false;
         var engine = instance.getOrCreate(worldId);
         if (engine == null) return false;
-        return instance.getIngestService().enqueueIngest(engine, chunk);
+        return instance.getIngestService().enqueueIngest(engine, chunk, lastChance);
+    }
+
+    /** for a chunk that is unloading before it could be recorded the normal way */
+    public static boolean ingestUnloadingChunk(LevelChunk chunk) {
+        return tryIngestChunk(WorldIdentifier.of(chunk.getLevel()), chunk, true);
     }
 
     //Try to automatically ingest the chunk into the correct world
