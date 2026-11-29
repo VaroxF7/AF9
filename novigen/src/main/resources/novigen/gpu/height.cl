@@ -122,15 +122,6 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
                     * nov_smooth(12.0f, 80.0f, d);
             float floor_ = nov_tlerp(shallow, deep, nov_smooth(28.0f, 250.0f, dn)) + undulation
                     + NZ(wx / 150.0f, wz / 150.0f) * 1.5f + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
-            float zone = nov_smooth(2.0f, 9.0f, d) * (1.0f - nov_smooth(34.0f, 58.0f, d));
-            if (zone > 0.0f) {
-                float cluster = nov_smooth(-0.15f, 0.25f, NZ(wx / 75.0f + 211.0f, wz / 75.0f - 93.0f));
-                float bump = NZ(wx / 10.0f + 91.0f, wz / 10.0f - 57.0f) * 0.65f
-                        + NZ(wx / 4.5f - 13.0f, wz / 4.5f + 29.0f) * 0.35f;
-                float islet = nov_smooth(0.12f, 0.45f, bump) * cluster * zone;
-                float top = seaLevel + 1.0f + 4.5f * nov_smooth(0.22f, 0.50f, bump);
-                floor_ = nov_tlerp(floor_, top, islet);
-            }
             return nov_round(floor_);
         }
         float beachWidth = nov_beach_width(NA, wx, wz);
