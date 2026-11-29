@@ -47,6 +47,7 @@ GTCEu release), `-Paf9RequireFork` fails the build where the fork is missing.
   Electrolyzer, Arc Furnace, Large Chemical Reactor, Distillation Tower, Large Electrolysis Chamber, Electric Blast
   Furnace), and the fab recipes need more slots than the GT machines had.
 * `0036` Ore veins place faster, same ores: the ore stone states are resolved once (a KubeJS stone type ran its script for every ore block placed), and veined veins read their noise in parallel (0.0.2-beta).
+* `0037` Creative tabs skip registry entries the connected server does not have: on a server whose registry lacks some of the fork's blocks, opening the creative inventory (E) threw and crashed the game (0.0.3-beta).
 
 ## Changing the fork
 
