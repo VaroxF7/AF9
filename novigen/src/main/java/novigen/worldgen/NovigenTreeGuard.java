@@ -12,14 +12,25 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Last line of defence for tree placement, whoever placed the tree (Novigen's own trees, Dynamic Trees, vanilla or Biomes O' Plenty
- * biome features, fallen logs): a tree must stand on soil. Any tree whose trunk base rests on bare stone, ore, gravel, snow or ice
- * high on a mountain, or any other non-soil block, is removed together with its crown. Log pillars without leaves (village
- * houses) are never touched. Runs just before the leaf sweep.
+ * biome features, fallen logs): a tree must stand on soil. Each tree (its trunk, branches, roots and root block) is judged as a whole:
+ * <ul>
+ * <li>a tree that nothing holds (its ground carved away, a trunk cut off above, a root block over air or water) is removed;</li>
+ * <li>a tree whose every contact with the ground is bare stone, ore, gravel, snow or ice high on a mountain, or any other non-soil block,
+ * is removed together with its crown. One good contact keeps it: a branch resting on a rock says nothing about the trunk.</li>
+ * </ul>
+ * Trees reaching the edge of the readable region are kept. Log pillars without leaves (village houses) are never touched. Runs just
+ * before the leaf sweep.
  */
 final class NovigenTreeGuard {
 
-    private static final int MAX_TRUNK = 900;
+    private static final int MARGIN = 16;
+    /** wood and root blocks of one tree (or of touching trees); anything bigger is left alone */
+    private static final int MAX_TREE = 3000;
     private static final int MAX_LEAVES = 1600;
+    /** how far under the sea level trees are looked for: deeper wood belongs to caves and structures */
+    private static final int DEPTH_BELOW_SEA = 20;
+    /** the block below first, the block above last */
+    private static final int[][] FACES = {{0, -1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
 
     private NovigenTreeGuard() {}
 
@@ -30,47 +41,137 @@ final class NovigenTreeGuard {
     static void sweep(WorldGenLevel level, ChunkPos chunkPos, int seaLevel, NovigenDynamicRoots.Kinds roots) {
         int minY = level.getMinBuildHeight();
         int maxY = level.getMaxBuildHeight();
+        int bottom = Math.max(minY + 1, seaLevel - DEPTH_BELOW_SEA);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
         NovigenSections wood = new NovigenSections(level, NovigenLeafSweep::isWood);
-        for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
-            for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
-                int top = Math.min(maxY - 1, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) + 2);
-                int bottom = Math.max(minY + 1, top - 70);
-                for (int y = top; y >= bottom; y--) {
+        LongOpenHashSet seen = new LongOpenHashSet();
+        for (int x = chunkPos.getMinBlockX() - MARGIN; x <= chunkPos.getMaxBlockX() + MARGIN; x++) {
+            for (int z = chunkPos.getMinBlockZ() - MARGIN; z <= chunkPos.getMaxBlockZ() + MARGIN; z++) {
+                // the whole column: the generation heightmaps are not updated by the features, so they know nothing about the trees
+                for (int y = maxY - 1; y >= bottom; y--) {
                     if (!wood.mayHold(x, y, z)) {
                         y &= ~15; // no trunk or branch in this section
                         continue;
                     }
                     pos.set(x, y, z);
-                    if (!NovigenLeafSweep.isWood(level.getBlockState(pos))) continue;
-                    below.set(x, y - 1, z);
-                    BlockState under = level.getBlockState(below);
-                    if (roots.isRooty(under) && floatsOverAir(level, x, y - 1, z, minY)) {
-                        // a tree on a root block with nothing under it (terrain carved away, a cave roof, an edge cut by a neighbour): it floats
-                        removeTree(level, chunkPos, x, y, z, false);
-                        level.setBlock(below, Blocks.AIR.defaultBlockState(), 2);
-                        continue;
-                    }
-                    if (NovigenLeafSweep.isWood(under) || under.is(BlockTags.LEAVES) || under.isAir() || !under.getFluidState().isEmpty()) continue;
-                    if (under.is(Blocks.SNOW)) { // snow layers on the ground: judge the block beneath them
-                        below.set(x, y - 2, z);
-                        under = level.getBlockState(below);
-                    }
-                    if (!badGround(level, chunkPos, x, y, z, under, below.immutable(), seaLevel, pos)) continue;
-                    removeTree(level, chunkPos, x, y, z);
+                    if (seen.contains(pos.asLong()) || !NovigenLeafSweep.isWood(level.getBlockState(pos))) continue;
+                    judge(level, chunkPos, pos.asLong(), seaLevel, roots, seen);
                 }
             }
         }
     }
 
-    /** True when the two blocks under the root block at (x, y, z) are air: nothing holds the soil up. */
-    private static boolean floatsOverAir(WorldGenLevel level, int x, int y, int z, int minY) {
-        if (y - 2 < minY) return false;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y - 1, z);
-        if (!level.getBlockState(p).isAir()) return false;
-        p.setY(y - 2);
-        return level.getBlockState(p).isAir();
+    /** Collects the tree that holds the wood block at {@code start} and removes it when it floats or stands on bad ground. */
+    private static void judge(
+            WorldGenLevel level, ChunkPos chunkPos, long start, int seaLevel, NovigenDynamicRoots.Kinds roots, LongOpenHashSet seen
+    ) {
+        int minY = level.getMinBuildHeight();
+        int maxY = level.getMaxBuildHeight();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos scratch = new BlockPos.MutableBlockPos();
+        LongArrayList members = new LongArrayList();
+        LongOpenHashSet own = new LongOpenHashSet();
+        members.add(start);
+        own.add(start);
+        boolean leafy = false;
+        boolean rooted = false;
+        boolean branches = false;
+        boolean unknown = false; // part of the tree lies outside what can be read
+        boolean held = false;
+        boolean goodGround = false;
+        boolean badGround = false;
+
+        for (int head = 0; head < members.size(); head++) {
+            if (members.size() > MAX_TREE) {
+                unknown = true;
+                break;
+            }
+            long cur = members.getLong(head);
+            int cx = BlockPos.getX(cur), cy = BlockPos.getY(cur), cz = BlockPos.getZ(cur);
+            p.set(cx, cy, cz);
+            BlockState state = level.getBlockState(p);
+            boolean rooty = roots.isRooty(state);
+            boolean branch = !rooty && NovigenLeafSweep.isBranch(state);
+            rooted |= rooty;
+            branches |= branch;
+
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dy == 0 && dz == 0) continue;
+                int nx = cx + dx, ny = cy + dy, nz = cz + dz;
+                if (ny < minY || ny >= maxY) continue;
+                if (!inRegion(chunkPos, nx, nz)) {
+                    unknown = true;
+                    continue;
+                }
+                n.set(nx, ny, nz);
+                BlockState s = level.getBlockState(n);
+                boolean face = Math.abs(dx) + Math.abs(dy) + Math.abs(dz) == 1;
+                boolean joins;
+                if (roots.isRooty(s)) {
+                    joins = face && !rooty; // a root block only joins what touches one of its faces
+                } else {
+                    joins = NovigenLeafSweep.isWood(s) && (face || !rooty); // wood joins diagonally too
+                }
+                if (s.is(BlockTags.LEAVES)) {
+                    leafy = true;
+                } else if (joins && own.add(n.asLong())) {
+                    members.add(n.asLong());
+                }
+            }
+
+            if (rooty) {
+                // the root block is where the tree meets the ground; it may be held from below or by the ground around it
+                for (int i = 0; i < 5; i++) {
+                    n.set(cx + FACES[i][0], cy + FACES[i][1], cz + FACES[i][2]);
+                    if (n.getY() < minY || !inRegion(chunkPos, n.getX(), n.getZ())) continue;
+                    if (!holds(level, n, level.getBlockState(n), roots)) continue;
+                    held = true;
+                    if (badGround(level, chunkPos, cx, cy + 1, cz, state, p.immutable(), seaLevel, scratch)) badGround = true;
+                    else goodGround = true;
+                    break;
+                }
+                continue;
+            }
+
+            if (cy - 1 >= minY) {
+                n.set(cx, cy - 1, cz);
+                BlockState under = level.getBlockState(n);
+                if (under.is(Blocks.SNOW)) { // snow layers on the ground: judge the block beneath them
+                    n.set(cx, cy - 2, cz);
+                    under = level.getBlockState(n);
+                }
+                if (holds(level, n, under, roots)) {
+                    held = true;
+                    if (badGround(level, chunkPos, cx, cy, cz, under, n.immutable(), seaLevel, scratch)) badGround = true;
+                    else goodGround = true;
+                }
+            }
+            // logs that are built into something (a beam in a wall) and roots that grip the ground are held from any side
+            if (!held && (!branch || NovigenLeafSweep.isRoots(state))) {
+                for (int[] f : FACES) {
+                    n.set(cx + f[0], cy + f[1], cz + f[2]);
+                    if (n.getY() < minY || n.getY() >= maxY || !inRegion(chunkPos, n.getX(), n.getZ())) continue;
+                    if (holds(level, n, level.getBlockState(n), roots)) {
+                        held = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        seen.addAll(own);
+        if (unknown) return;
+        boolean floating = !held && (leafy || rooted || branches);
+        boolean onBadGround = badGround && !goodGround && leafy;
+        if (floating || onBadGround) {
+            removeTree(level, chunkPos, members, roots, floating);
+        }
+    }
+
+    /** A block a tree can rest on: solid, and neither part of a tree nor hanging from one. */
+    private static boolean holds(WorldGenLevel level, BlockPos pos, BlockState s, NovigenDynamicRoots.Kinds roots) {
+        return !s.is(BlockTags.LEAVES) && !NovigenLeafSweep.isWood(s) && !roots.isRooty(s) && NovigenLeafSweep.isGround(level, pos, s);
     }
 
     private static boolean badGround(WorldGenLevel level, ChunkPos chunkPos, int x, int y, int z, BlockState under, BlockPos underPos, int seaLevel, BlockPos.MutableBlockPos pos) {
@@ -86,46 +187,41 @@ final class NovigenTreeGuard {
         return NovigenTrees.snowTopNear(level, x, y, z, 3, seaLevel, pos);
     }
 
-    /** Removes the trunk group at the base and its own crown, leaving leaves claimed by neighboring surviving trunks untouched. */
-    private static void removeTree(WorldGenLevel level, ChunkPos chunkPos, int bx, int by, int bz) {
-        removeTree(level, chunkPos, bx, by, bz, true);
-    }
-
-    /** {@code needLeaves}: a trunk without any leaves is a log pillar (a village house) and stays; a tree that floats goes even without leaves. */
-    private static void removeTree(WorldGenLevel level, ChunkPos chunkPos, int bx, int by, int bz, boolean needLeaves) {
+    /** Removes a tree and its own crown, leaving leaves claimed by neighboring surviving trunks untouched. */
+    private static void removeTree(
+            WorldGenLevel level, ChunkPos chunkPos, LongArrayList members, NovigenDynamicRoots.Kinds roots, boolean floating
+    ) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        LongOpenHashSet trunkSet = new LongOpenHashSet();
-        LongArrayList trunk = new LongArrayList();
-        long start = BlockPos.asLong(bx, by, bz);
-        trunkSet.add(start);
-        trunk.add(start);
-        boolean leafy = false;
         int minY = level.getMinBuildHeight();
         int maxY = level.getMaxBuildHeight();
-        for (int head = 0; head < trunk.size() && trunk.size() < MAX_TRUNK; head++) {
-            long cur = trunk.getLong(head);
-            int cx = BlockPos.getX(cur), cy = BlockPos.getY(cur), cz = BlockPos.getZ(cur);
-            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
-                if (dx == 0 && dy == 0 && dz == 0) continue;
-                int nx = cx + dx, ny = cy + dy, nz = cz + dz;
-                if (!inRegion(chunkPos, nx, nz) || ny < minY || ny >= maxY) continue;
-                p.set(nx, ny, nz);
-                BlockState s = level.getBlockState(p);
-                if (s.is(BlockTags.LEAVES)) {
-                    leafy = true;
-                } else if (NovigenLeafSweep.isWood(s) && trunkSet.add(p.asLong())) {
-                    trunk.add(p.asLong());
-                }
+        LongArrayList trunk = new LongArrayList();
+        LongArrayList soil = new LongArrayList();
+        LongOpenHashSet own = new LongOpenHashSet();
+        long base = members.getLong(0);
+        for (int i = 0; i < members.size(); i++) {
+            long m = members.getLong(i);
+            p.set(m);
+            if (roots.isRooty(level.getBlockState(p))) {
+                soil.add(m);
+                continue;
             }
+            trunk.add(m);
+            own.add(m);
+            if (BlockPos.getY(m) < BlockPos.getY(base)) base = m;
         }
-        if (!leafy && needLeaves) {
-            return;
-        }
-
-        LongArrayList otherTrunks = collectOtherTrunks(level, chunkPos, bx, by, bz, trunkSet, minY, maxY, p);
+        int bx = BlockPos.getX(base), by = BlockPos.getY(base), bz = BlockPos.getZ(base);
+        LongArrayList otherTrunks = collectOtherTrunks(level, chunkPos, bx, by, bz, own, minY, maxY, p);
         LongArrayList leavesToRemove = collectOwnedLeaves(level, chunkPos, bx, by, bz, trunk, otherTrunks, minY, maxY, p);
         trunk.addAll(leavesToRemove);
         NovigenLeafSweep.removeTreeBlocks(level, trunk, p);
+        if (floating) {
+            // nothing held the root block either; a root block on bad ground is turned back into soil by the root sweep
+            for (int i = 0; i < soil.size(); i++) {
+                p.set(soil.getLong(i));
+                BlockState s = level.getBlockState(p);
+                level.setBlock(p, s.getFluidState().isEmpty() ? Blocks.AIR.defaultBlockState() : s.getFluidState().createLegacyBlock(), 2);
+            }
+        }
     }
 
     private static LongArrayList collectOtherTrunks(

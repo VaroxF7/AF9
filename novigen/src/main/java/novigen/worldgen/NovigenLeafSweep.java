@@ -12,6 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -32,11 +33,23 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 final class NovigenLeafSweep {
 
-    private static final int MARGIN = 8;
+    /** a later chunk can cut or remove a tree up to a whole chunk away, so the neighbours are looked at in full */
+    private static final int MARGIN = 16;
     private static final int MAX_GROUP = 700;
     private static final int[][] DIRS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
+    private static final int[][] AROUND = around();
+
     private NovigenLeafSweep() {}
+
+    private static int[][] around() {
+        int[][] out = new int[26][];
+        int i = 0;
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+            if (x != 0 || y != 0 || z != 0) out[i++] = new int[]{x, y, z};
+        }
+        return out;
+    }
 
     static void sweep(WorldGenLevel level, ChunkPos chunkPos) {
         int minX = chunkPos.getMinBlockX() - MARGIN;
@@ -49,6 +62,7 @@ final class NovigenLeafSweep {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
         LongOpenHashSet seen = new LongOpenHashSet();
+        LongOpenHashSet held = new LongOpenHashSet();
         NovigenSections leaves = new NovigenSections(level, state -> state.is(BlockTags.LEAVES));
 
         // the whole height of the column, not up to the world surface heightmap: the generation heightmaps of a neighbour chunk that was
@@ -65,7 +79,9 @@ final class NovigenLeafSweep {
                     BlockState s = level.getBlockState(pos);
                     if (!s.is(BlockTags.LEAVES) || seen.contains(pos.asLong())) continue;
                     LongArrayList group = new LongArrayList();
-                    if (!isSupported(level, chunkPos, pos, s.getBlock(), seen, group, nb, minY, maxY)) {
+                    if (isSupported(level, chunkPos, pos, s.getBlock(), seen, held, group, nb, minY, maxY)) {
+                        held.addAll(group);
+                    } else {
                         removeTreeBlocks(level, group, nb);
                     }
                 }
@@ -85,7 +101,7 @@ final class NovigenLeafSweep {
      */
     private static boolean isSupported(
             WorldGenLevel level, ChunkPos center, BlockPos start, Block leafBlock,
-            LongOpenHashSet seen, LongArrayList group, BlockPos.MutableBlockPos nb, int minY, int maxY
+            LongOpenHashSet seen, LongOpenHashSet held, LongArrayList group, BlockPos.MutableBlockPos nb, int minY, int maxY
     ) {
         boolean grounded = false;
         boolean edge = false;
@@ -101,11 +117,15 @@ final class NovigenLeafSweep {
             int cx = BlockPos.getX(cur);
             int cy = BlockPos.getY(cur);
             int cz = BlockPos.getZ(cur);
-            for (int[] d : DIRS) {
+            nb.set(cx, cy, cz);
+            // trunks that step diagonally (acacia, leaning trunks) are one trunk, so wood also looks across edges and corners
+            int[][] steps = isWood(level.getBlockState(nb)) ? AROUND : DIRS;
+            for (int[] d : steps) {
                 int nx = cx + d[0];
                 int ny = cy + d[1];
                 int nz = cz + d[2];
                 if (ny < minY || ny >= maxY) continue;
+                boolean face = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) == 1;
                 if (!inRegion(center, nx, nz)) {
                     edge = true; // support may be in a chunk we cannot read yet
                     continue;
@@ -114,17 +134,22 @@ final class NovigenLeafSweep {
                 BlockState s = level.getBlockState(nb);
                 boolean take;
                 if (s.is(BlockTags.LEAVES)) {
-                    take = s.getBlock() == leafBlock;
+                    take = face && s.getBlock() == leafBlock;
                 } else if (isWood(s)) {
                     take = true;
                     wood = true;
                 } else {
-                    if (isGround(level, nb, s)) grounded = true;
+                    // a root block is where a tree stands, also under water; whether it floats is the tree guard's question
+                    if (face && (NovigenDynamicRoots.dynamicTrees().isRooty(s) || isGround(level, nb, s))) grounded = true;
                     take = false;
                 }
                 if (take) {
                     long l = nb.asLong();
-                    if (seen.add(l)) {
+                    if (held.contains(l)) {
+                        // part of a group that was kept (a second kind of leaves on the same trunk, the rest of a very big crown)
+                        grounded = true;
+                        wood = true;
+                    } else if (seen.add(l)) {
                         queue.add(l);
                         group.add(l);
                     }
@@ -135,6 +160,16 @@ final class NovigenLeafSweep {
             }
         }
         return edge || (grounded && (wood || !needsWood));
+    }
+
+    /** A Dynamic Trees branch, trunk shell or aerial root, as opposed to a plain log. */
+    static boolean isBranch(BlockState s) {
+        return BRANCH_CLASS.get(s.getBlock().getClass());
+    }
+
+    /** A Dynamic Trees aerial root (mangroves stand on them). */
+    static boolean isRoots(BlockState s) {
+        return isBranch(s) && s.getBlock().getClass().getSimpleName().contains("Roots");
     }
 
     /** Logs and Dynamic Trees branches (including thick-trunk shells). */
@@ -169,8 +204,11 @@ final class NovigenLeafSweep {
     };
 
     /** Solid block that can hold a tree up: terrain, rocks, rooty soil. Not air, fluids, plants, leaves or wood. */
-    private static boolean isGround(WorldGenLevel level, BlockPos pos, BlockState s) {
-        if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced()) return false;
+    static boolean isGround(WorldGenLevel level, BlockPos pos, BlockState s) {
+        // water and lava hold nothing, but a solid block with water in it (mangrove roots) does
+        if (s.isAir() || s.getBlock() instanceof LiquidBlock || s.canBeReplaced()) return false;
+        // what hangs on a tree cannot hold it up
+        if (s.is(Blocks.BEE_NEST) || foliageKind(s.getBlock()) != NOT_FOLIAGE) return false;
         return s.blocksMotion() || !s.getCollisionShape(level, pos).isEmpty();
     }
 
