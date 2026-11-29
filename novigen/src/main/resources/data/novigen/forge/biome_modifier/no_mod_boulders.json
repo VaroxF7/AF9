@@ -1,0 +1,14 @@
+{
+  "type": "novigen:remove_optional_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "biomesoplenty:scattered_rocks",
+    "biomesoplenty:scattered_rocks_highland",
+    "biomesoplenty:highland_rocks",
+    "biomesoplenty:cold_desert_rocks",
+    "environmental:pine_slopes_boulder",
+    "environmental:pine_slopes_rock",
+    "environmental:blossom_woods_rock",
+    "minecraft:forest_rock"
+  ]
+}
