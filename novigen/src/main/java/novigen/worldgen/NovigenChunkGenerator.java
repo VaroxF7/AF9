@@ -73,23 +73,24 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     private final NovigenBiomeSource novigenBiomeSource;
     /** The settings as the world's data names them (what the codec writes back). */
     private final Holder<NoiseGeneratorSettings> configuredSettings;
-    /** The settings the generator really uses: the same, with the world 32 blocks deeper (see {@link #deeper}). */
+    /** The settings the generator really uses: the same, with the world 32 blocks deeper and 192 taller (see {@link #deeper}). */
     private final Holder<NoiseGeneratorSettings> settings;
     private final NoiseBasedChunkGenerator vanillaDelegate;
 
     /** The overworld reaches this far down (vanilla: -64); the dimension type novigen:overworld has the same minimum. */
     public static final int WORLD_MIN_Y = -96;
-    private static final int EXTRA_DEPTH = -64 - WORLD_MIN_Y;
+    /** The overworld is this many blocks tall (vanilla: 384); min y -96 + 608 = top at y 512, so blocks reach y 511. Must be a multiple of 16. */
+    public static final int WORLD_HEIGHT = 608;
 
     /**
-     * Vanilla's overworld settings with the world {@link #EXTRA_DEPTH} blocks deeper (min y -96, height 416), everything else (router,
+     * Vanilla's overworld settings with the world deeper and taller (min y -96, height {@link #WORLD_HEIGHT}, top y 512), everything else (router,
      * surface rule, sea level) unchanged. Settings that do not start at -64 are left alone.
      */
     static Holder<NoiseGeneratorSettings> deeper(Holder<NoiseGeneratorSettings> in) {
         NoiseGeneratorSettings s = in.value();
         if (s.noiseSettings().minY() != -64) return in;
         var ns = s.noiseSettings();
-        var deep = net.minecraft.world.level.levelgen.NoiseSettings.create(WORLD_MIN_Y, ns.height() + EXTRA_DEPTH, ns.noiseSizeHorizontal(), ns.noiseSizeVertical());
+        var deep = net.minecraft.world.level.levelgen.NoiseSettings.create(WORLD_MIN_Y, WORLD_HEIGHT, ns.noiseSizeHorizontal(), ns.noiseSizeVertical());
         return Holder.direct(new NoiseGeneratorSettings(deep, s.defaultBlock(), s.defaultFluid(), s.noiseRouter(), s.surfaceRule(),
                 s.spawnTarget(), s.seaLevel(), s.disableMobGeneration(), s.isAquifersEnabled(), s.oreVeinsEnabled(), s.useLegacyRandomSource()));
     }
