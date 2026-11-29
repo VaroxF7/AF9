@@ -32,6 +32,9 @@ public final class NovigenCaveField {
 
     /** Vanilla's lava aquifer level: below this the deep caves hold lava lakes. */
     public static final int LAVA_LEVEL = -54;
+    /** Lava where the 2D lava noise is above this; the rock rim ({@link #isFluidDam}) is the band of this width just below it. */
+    static final float LAVA_THRESHOLD = 0.12f, LAVA_RIM = 0.10f;
+    private static final int NO_WATER = Integer.MIN_VALUE;
     /** Solid roof assumed by structure code that builds under the ground (vanilla keeps none: its entrances reach the surface). */
     public static final int ROOF = 8;
     /** Caves never reach closer than this to the bedrock layer. */
@@ -342,24 +345,59 @@ public final class NovigenCaveField {
      * stays dry, so inland caves are never flooded to the sea level.
      */
     public int fluidAt(int x, int y, int z, long seed) {
-        int cx = Math.floorDiv(x, 48);
-        int cz = Math.floorDiv(z, 48);
-        long h = seed ^ ((long) cx * 341873128712L) ^ ((long) cz * 132897987541L);
-        h *= 0x9E3779B97F4A7C15L;
-        h ^= h >>> 29;
-        if (Math.floorMod(h, 8L) == 0L) {
-            int level = -50 + (int) (((h * 0xBF58476D1CE4E5B9L) >>> 33) % 91L);
+        int level = waterLevel(Math.floorDiv(x, 48), Math.floorDiv(z, 48), seed);
+        if (level != NO_WATER) {
             return y <= level ? WATER : AIR; // flooded all the way down to the cave floor, even below the lava level
         }
         if (y <= LAVA_LEVEL) {
-            if (!this.hasLava || x != this.lavaX || z != this.lavaZ) {
-                this.lavaNoise = s(x / 46f, 0.5f, z / 46f, -910f, 3f, 14f);
-                this.lavaX = x;
-                this.lavaZ = z;
-                this.hasLava = true;
-            }
-            return this.lavaNoise > 0.12f ? LAVA : AIR;
+            return lavaNoiseAt(x, z) > LAVA_THRESHOLD ? LAVA : AIR;
         }
         return AIR;
+    }
+
+    /**
+     * True where a cave block must stay solid so that a fluid has a wall instead of an open side. {@link #fluidAt} decides per column, so
+     * where a lava field (or a flooded 48x48 area) ends in the middle of an open cave, the fluid would stand as a bare vertical sheet of
+     * lava or water next to air. Those blocks are kept as rock: a rim just outside every lava field (up to the lava level), and the edge
+     * column of a flooded area wherever the neighbouring area is lower. Only meaningful where cave fluids are generated.
+     */
+    public boolean isFluidDam(int x, int y, int z, long seed) {
+        int cx = Math.floorDiv(x, 48);
+        int cz = Math.floorDiv(z, 48);
+        int level = waterLevel(cx, cz, seed);
+        if (level == NO_WATER) {
+            return y <= LAVA_LEVEL && lavaNoiseAt(x, z) > LAVA_THRESHOLD - LAVA_RIM && lavaNoiseAt(x, z) <= LAVA_THRESHOLD;
+        }
+        if (y > level) return false;
+        int lx = x - cx * 48;
+        int lz = z - cz * 48;
+        return (lx == 0 && lowerNeighbour(cx - 1, cz, seed, y))
+                || (lx == 47 && lowerNeighbour(cx + 1, cz, seed, y))
+                || (lz == 0 && lowerNeighbour(cx, cz - 1, seed, y))
+                || (lz == 47 && lowerNeighbour(cx, cz + 1, seed, y));
+    }
+
+    private boolean lowerNeighbour(int cx, int cz, long seed, int y) {
+        int level = waterLevel(cx, cz, seed);
+        return level == NO_WATER || y > level;
+    }
+
+    /** The waterline of the 48x48 area (cx, cz), or {@link #NO_WATER} when it is dry. */
+    private static int waterLevel(int cx, int cz, long seed) {
+        long h = seed ^ ((long) cx * 341873128712L) ^ ((long) cz * 132897987541L);
+        h *= 0x9E3779B97F4A7C15L;
+        h ^= h >>> 29;
+        if (Math.floorMod(h, 8L) != 0L) return NO_WATER;
+        return -50 + (int) (((h * 0xBF58476D1CE4E5B9L) >>> 33) % 91L);
+    }
+
+    private float lavaNoiseAt(int x, int z) {
+        if (!this.hasLava || x != this.lavaX || z != this.lavaZ) {
+            this.lavaNoise = s(x / 46f, 0.5f, z / 46f, -910f, 3f, 14f);
+            this.lavaX = x;
+            this.lavaZ = z;
+            this.hasLava = true;
+        }
+        return this.lavaNoise;
     }
 }
