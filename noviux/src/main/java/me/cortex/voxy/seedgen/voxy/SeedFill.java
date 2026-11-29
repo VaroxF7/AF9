@@ -827,19 +827,29 @@ public final class SeedFill {
          int reachGroups = this.tileRadius() / groupChunks + 1;
          int centreGroupX = Math.floorDiv(this.centerChunkX, groupChunks);
          int centreGroupZ = Math.floorDiv(this.centerChunkZ, groupChunks);
-         long[] tiles = new long[2064];
+         long[] tiles = new long[16 * 1024];
          int count = 0;
+         int enough = -1;
 
+         // Square rings of groups are only used to collect candidates; the pass itself is ordered by real
+         // distance below, so the fill grows as a circle around the player. One extra ring is collected after
+         // the cap is reached so the cut-off edge is round too, not the corner of a square.
          for(int ring = 0; ring <= reachGroups; ++ring) {
+            if (enough >= 0 && ring > enough + 1) {
+               break;
+            }
             for(int dx = -ring; dx <= ring; ++dx) {
                for(int dz = -ring; dz <= ring; ++dz) {
                   if (Math.max(Math.abs(dx), Math.abs(dz)) == ring) {
-                     count = this.addUnwritten(centreGroupX + dx, centreGroupZ + dz, tiles, count);
-                     if (count >= 2048) {
-                        return Arrays.copyOf(tiles, count);
+                     if (count + 16 > tiles.length) {
+                        tiles = Arrays.copyOf(tiles, tiles.length * 2);
                      }
+                     count = this.addUnwritten(centreGroupX + dx, centreGroupZ + dz, tiles, count);
                   }
                }
+            }
+            if (enough < 0 && count >= 2048) {
+               enough = ring;
             }
          }
 
@@ -847,7 +857,7 @@ public final class SeedFill {
             this.filledAround = packTile(this.centerChunkX, this.centerChunkZ);
          }
 
-         return Arrays.copyOf(tiles, count);
+         return this.nearestTiles(tiles, count, 2048);
       }
    }
 
@@ -895,23 +905,50 @@ public final class SeedFill {
       int reachGroups = reachChunks / groupChunks + 1;
       int centreGroupX = Math.floorDiv(this.centerChunkX, groupChunks);
       int centreGroupZ = Math.floorDiv(this.centerChunkZ, groupChunks);
-      long[] tiles = new long[272];
+      long[] tiles = new long[4096];
       int count = 0;
+      int enough = -1;
 
       for(int ring = 0; ring <= reachGroups; ++ring) {
+         if (enough >= 0 && ring > enough + 1) {
+            break;
+         }
          for(int dx = -ring; dx <= ring; ++dx) {
             for(int dz = -ring; dz <= ring; ++dz) {
                if (Math.max(Math.abs(dx), Math.abs(dz)) == ring) {
-                  count = this.addGroup(centreGroupX + dx, centreGroupZ + dz, tiles, count);
-                  if (count >= 256) {
-                     return Arrays.copyOf(tiles, count);
+                  if (count + 16 > tiles.length) {
+                     tiles = Arrays.copyOf(tiles, tiles.length * 2);
                   }
+                  count = this.addGroup(centreGroupX + dx, centreGroupZ + dz, tiles, count);
                }
             }
          }
+         if (enough < 0 && count >= 256) {
+            enough = ring;
+         }
       }
 
-      return Arrays.copyOf(tiles, count);
+      return this.nearestTiles(tiles, count, 256);
+   }
+
+   /** the first {@code limit} of the tiles by true distance from the player, so a pass covers a disc, not a square */
+   private long[] nearestTiles(long[] tiles, int count, int limit) {
+      long[] keys = new long[count];
+
+      for(int i = 0; i < count; ++i) {
+         long tile = tiles[i];
+         long away = this.nearSquared((int)(tile >> 32) * 8, (int)tile * 8, 8);
+         keys[i] = Math.min(away, 2147483647L) << 32 | (long)i;
+      }
+
+      Arrays.sort(keys);
+      long[] sorted = new long[Math.min(count, limit)];
+
+      for(int i = 0; i < sorted.length; ++i) {
+         sorted[i] = tiles[(int)(keys[i] & 4294967295L)];
+      }
+
+      return sorted;
    }
 
    private int addGroup(int groupX, int groupZ, long[] tiles, int count) {
@@ -942,8 +979,6 @@ public final class SeedFill {
    private long[] tileOrder() {
       int centerTileX = Math.floorDiv(this.originChunkX, 8);
       int centerTileZ = Math.floorDiv(this.originChunkZ, 8);
-      int centerRegionX = Math.floorDiv(centerTileX, 4);
-      int centerRegionZ = Math.floorDiv(centerTileZ, 4);
       int reach = this.tileRadius() / 8 + 1;
       long radiusSquared = (long)this.tileRadius() * (long)this.tileRadius();
       long[] packed = new long[(2 * reach + 1) * (2 * reach + 1)];
@@ -954,27 +989,14 @@ public final class SeedFill {
             int tileX = centerTileX + dx;
             int tileZ = centerTileZ + dz;
             if (this.nearSquared(tileX * 8, tileZ * 8, 8) <= radiusSquared) {
-               int regionX = Math.floorDiv(tileX, 4);
-               int regionZ = Math.floorDiv(tileZ, 4);
-               long regionNear = this.nearSquared(regionX * 4 * 8, regionZ * 4 * 8, 32);
-               long regionAway = (long)Math.sqrt((double)regionNear);
-               packed[count++] = regionAway << 38 | ((long)(regionX - centerRegionX) & 131071L) << 21 | ((long)(regionZ - centerRegionZ) & 131071L) << 4 | (long)(tileX - regionX * 4) << 2 | (long)(tileZ - regionZ * 4);
+               packed[count++] = packTile(tileX, tileZ);
             }
          }
       }
 
-      long[] sorted = Arrays.copyOf(packed, count);
-      Arrays.sort(sorted);
-      long[] tiles = new long[count];
-
-      for(int i = 0; i < count; ++i) {
-         long key = sorted[i];
-         int regionX = centerRegionX + (int)(key << 26 >> 47);
-         int regionZ = centerRegionZ + (int)(key << 43 >> 47);
-         tiles[i] = packTile(regionX * 4 + (int)(key >>> 2 & 3L), regionZ * 4 + (int)(key & 3L));
-      }
-
-      return tiles;
+      // nearest tile first by true distance: the sweep grows as a circle around the player
+      // (it used to go region by region, which left square 32x32-chunk blocks)
+      return this.nearestTiles(packed, count, count);
    }
 
    private static long packTile(int tileX, int tileZ) {
