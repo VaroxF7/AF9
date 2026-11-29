@@ -188,6 +188,7 @@ public final class NovigenColumns {
         for (int y = Math.max(yFrom, minY + NovigenCaveField.FLOOR_MARGIN); y <= groundY; y++) {
             if (lowland && y > groundY - 24) break; // next to the sea only deep caves, never near the water table
             if (!field.isCave(wx, y, wz, roofY, minY)) continue;
+            if (NovigenConfig.generateCaveFluids && field.isFluidDam(wx, y, wz, seed)) continue; // rock wall where a fluid area ends in open cave
             BlockState cur = col.get(y);
             if (cur.isAir() || cur.is(Blocks.WATER) || cur.is(Blocks.BEDROCK)) continue;
             int fluid = field.fluidAt(wx, y, wz, seed);

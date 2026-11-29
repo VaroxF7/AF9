@@ -93,6 +93,33 @@ class NovigenCaveFieldTest {
     }
 
     @Test
+    void fluidAlwaysHasARockWallInsteadOfAnOpenSide() {
+        // a fluid column next to a column of open cave air at the same height was a bare vertical sheet of lava or water: the rim must be rock
+        for (long seed : new long[] {5L, 99L, 31L}) {
+            NovigenCaveField field = new NovigenCaveField(new OpenSimplexNoise(seed));
+            int lavaChecked = 0;
+            for (int x = -300; x < 300; x++) {
+                for (int z = -300; z < 300; z++) {
+                    for (int[] d : new int[][] {{1, 0}, {0, 1}}) {
+                        int bx = x + d[0];
+                        int bz = z + d[1];
+                        for (int y = -96; y < 80; y += 1) {
+                            if (field.isFluidDam(x, y, z, seed)) continue;
+                            int fa = field.fluidAt(x, y, z, seed);
+                            if (fa == NovigenCaveField.AIR) continue;
+                            if (fa == NovigenCaveField.LAVA) lavaChecked++;
+                            if (field.fluidAt(bx, y, bz, seed) == NovigenCaveField.AIR && !field.isFluidDam(bx, y, bz, seed)) {
+                                throw new AssertionError("open fluid side at " + x + "," + y + "," + z + " seed " + seed);
+                            }
+                        }
+                    }
+                }
+            }
+            assertTrue(lavaChecked > 0, "no lava sampled");
+        }
+    }
+
+    @Test
     void aReusedFieldAnswersLikeAFreshOneInAnyOrder() {
         // real chunks ask a whole column bottom to top with one field per thread, SeedGen only the entrance zone of scattered columns:
         // both must get the same caves, so no answer may depend on what the field was asked before
