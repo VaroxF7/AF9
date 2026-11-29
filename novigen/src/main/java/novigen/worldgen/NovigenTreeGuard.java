@@ -24,6 +24,10 @@ final class NovigenTreeGuard {
     private NovigenTreeGuard() {}
 
     static void sweep(WorldGenLevel level, ChunkPos chunkPos, int seaLevel) {
+        sweep(level, chunkPos, seaLevel, NovigenDynamicRoots.dynamicTrees());
+    }
+
+    static void sweep(WorldGenLevel level, ChunkPos chunkPos, int seaLevel, NovigenDynamicRoots.Kinds roots) {
         int minY = level.getMinBuildHeight();
         int maxY = level.getMaxBuildHeight();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -42,6 +46,12 @@ final class NovigenTreeGuard {
                     if (!NovigenLeafSweep.isWood(level.getBlockState(pos))) continue;
                     below.set(x, y - 1, z);
                     BlockState under = level.getBlockState(below);
+                    if (roots.isRooty(under) && floatsOverAir(level, x, y - 1, z, minY)) {
+                        // a tree on a root block with nothing under it (terrain carved away, a cave roof, an edge cut by a neighbour): it floats
+                        removeTree(level, chunkPos, x, y, z, false);
+                        level.setBlock(below, Blocks.AIR.defaultBlockState(), 2);
+                        continue;
+                    }
                     if (NovigenLeafSweep.isWood(under) || under.is(BlockTags.LEAVES) || under.isAir() || !under.getFluidState().isEmpty()) continue;
                     if (under.is(Blocks.SNOW)) { // snow layers on the ground: judge the block beneath them
                         below.set(x, y - 2, z);
@@ -52,6 +62,15 @@ final class NovigenTreeGuard {
                 }
             }
         }
+    }
+
+    /** True when the two blocks under the root block at (x, y, z) are air: nothing holds the soil up. */
+    private static boolean floatsOverAir(WorldGenLevel level, int x, int y, int z, int minY) {
+        if (y - 2 < minY) return false;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y - 1, z);
+        if (!level.getBlockState(p).isAir()) return false;
+        p.setY(y - 2);
+        return level.getBlockState(p).isAir();
     }
 
     private static boolean badGround(WorldGenLevel level, ChunkPos chunkPos, int x, int y, int z, BlockState under, BlockPos underPos, int seaLevel, BlockPos.MutableBlockPos pos) {
@@ -69,6 +88,11 @@ final class NovigenTreeGuard {
 
     /** Removes the trunk group at the base and its own crown, leaving leaves claimed by neighboring surviving trunks untouched. */
     private static void removeTree(WorldGenLevel level, ChunkPos chunkPos, int bx, int by, int bz) {
+        removeTree(level, chunkPos, bx, by, bz, true);
+    }
+
+    /** {@code needLeaves}: a trunk without any leaves is a log pillar (a village house) and stays; a tree that floats goes even without leaves. */
+    private static void removeTree(WorldGenLevel level, ChunkPos chunkPos, int bx, int by, int bz, boolean needLeaves) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         LongOpenHashSet trunkSet = new LongOpenHashSet();
         LongArrayList trunk = new LongArrayList();
@@ -94,7 +118,9 @@ final class NovigenTreeGuard {
                 }
             }
         }
-        if (!leafy) return;
+        if (!leafy && needLeaves) {
+            return;
+        }
 
         LongArrayList otherTrunks = collectOtherTrunks(level, chunkPos, bx, by, bz, trunkSet, minY, maxY, p);
         LongArrayList leavesToRemove = collectOwnedLeaves(level, chunkPos, bx, by, bz, trunk, otherTrunks, minY, maxY, p);

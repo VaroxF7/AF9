@@ -42,6 +42,11 @@ final class NovigenDynamicRoots {
 
     private NovigenDynamicRoots() {}
 
+    /** The Dynamic Trees classes, for the passes that need to know a root block when they see one. */
+    static Kinds dynamicTrees() {
+        return DYNAMIC_TREES;
+    }
+
     static void sweep(WorldGenLevel level, ChunkPos chunkPos) {
         if (!NovigenDynamicTrees.isAvailable()) return;
         sweep(level, chunkPos, DYNAMIC_TREES);

@@ -533,6 +533,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
 
         ChunkPos chunkPos = chunk.getPos();
+        NovigenTreeDiagnostics.check(level, chunkPos, "biome features");
         RandomSource rand = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L));
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -540,6 +541,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Custom Novigen procedural trees & rocky forest outcrops
         NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        NovigenTreeDiagnostics.check(level, chunkPos, "Novigen trees");
 
         // Reeds, seagrass and lily pads along rivers
         NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
@@ -624,6 +626,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Last pass: no pockets of air inside the sea (carvers, features and structures can leave them)
         floodSeaAir(level, chunkPos, seaLevel);
+        NovigenTreeDiagnostics.check(level, chunkPos, "before the sweeps");
 
         // Whatever placed them (Novigen, Dynamic Trees, biome features), trees must stand on soil and not on snowy peaks
         NovigenTreeGuard.sweep(level, chunkPos, seaLevel);
