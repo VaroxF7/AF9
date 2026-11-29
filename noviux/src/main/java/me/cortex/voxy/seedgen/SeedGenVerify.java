@@ -1,6 +1,9 @@
 package me.cortex.voxy.seedgen;
 
+import me.cortex.voxy.seedgen.terrain.ColumnSpans;
 import me.cortex.voxy.seedgen.terrain.NovigenSeedTerrain;
+import me.cortex.voxy.seedgen.terrain.SeedTerrain;
+import me.cortex.voxy.seedgen.terrain.TerrainSettings;
 import me.cortex.voxy.seedgen.terrain.TileGenerator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -21,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -218,6 +222,11 @@ public final class SeedGenVerify {
         lines.add(String.format("  water level:   %.1f%% same", 100.0 * waterEqual / columns));
         lines.add(String.format("  biome:         %.1f%% same", 100.0 * biomeEqual / columns));
         lines.add("  SeedGen biome source: " + terrain.biomeDescription());
+        try {
+            lines.addAll(trees(level, terrain, center, radiusChunks));
+        } catch (Throwable t) {
+            lines.add("  trees: could not compare (" + t + ")");
+        }
         if (Boolean.getBoolean("noviux.seedgenverify")) {
             lines.addAll(serverBiomeSource(level));
         }
@@ -238,6 +247,96 @@ public final class SeedGenVerify {
             examples.forEach(e -> lines.add("    " + e));
         }
         return lines;
+    }
+
+    private static final int TREE_CHUNKS = 40;
+
+    /**
+     * Trees: for the nearest loaded chunks, builds SeedGen's columns with trees on and compares, column by column, where the real chunk has leaves or logs
+     * above the ground with where SeedGen puts them (any mod's leaves and logs count). Reports how many columns have a tree on each side, how many on both,
+     * and how close the tops are. Reads only the client's loaded chunks.
+     */
+    private static List<String> trees(ClientLevel level, NovigenSeedTerrain terrain, ChunkPos center, int radiusChunks) {
+        List<String> out = new ArrayList<>();
+        int minY = terrain.minY();
+        TerrainSettings settings = new TerrainSettings(false, true, false, true);
+        int[] seedTop = new int[256];
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int chunks = 0, columns = 0, realTree = 0, seedTree = 0, both = 0, topExact = 0, topWithin2 = 0;
+        long topAbs = 0;
+        outer:
+        for (int ring = 0; ring <= radiusChunks; ring++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                for (int dz = -ring; dz <= ring; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    if (chunks >= TREE_CHUNKS) break outer;
+                    int cx = center.x + dx;
+                    int cz = center.z + dz;
+                    LevelChunk chunk = level.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false);
+                    if (chunk == null) continue;
+                    chunks++;
+                    Arrays.fill(seedTop, Integer.MIN_VALUE);
+                    terrain.buildTile(cx << 4, cz << 4, 16, 1, settings, new SeedTerrain.ColumnSink() {
+                        @Override public boolean wantsChunk(int chunkX, int chunkZ) { return true; }
+                        @Override public void column(int x, int z, int stride, ColumnSpans spans) {
+                            int top = Integer.MIN_VALUE;
+                            for (int i = 0; i < spans.count(); i++) {
+                                BlockState state = spans.state(i);
+                                if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)) top = Math.max(top, minY + spans.top(i) - 1);
+                            }
+                            seedTop[((x & 15) << 4) | (z & 15)] = top;
+                        }
+                        @Override public void chunkFinished(int chunkX, int chunkZ) {}
+                    });
+                    for (int lx = 0; lx < 16; lx++) {
+                        for (int lz = 0; lz < 16; lz++) {
+                            int x = (cx << 4) + lx;
+                            int z = (cz << 4) + lz;
+                            int realTop = Integer.MIN_VALUE;
+                            int top = Math.min(chunk.getHeight(Heightmap.Types.WORLD_SURFACE, lx, lz), level.getMaxBuildHeight() - 1);
+                            for (int y = top; y >= level.getMinBuildHeight(); y--) {
+                                pos.set(x, y, z);
+                                BlockState state = chunk.getBlockState(pos);
+                                if (state.isAir()) continue;
+                                if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)) {
+                                    if (realTop == Integer.MIN_VALUE) realTop = y;
+                                    continue;
+                                }
+                                if (!state.getFluidState().isEmpty()) continue;
+                                if (state.getCollisionShape(level, pos).isEmpty()) continue;
+                                break; // the ground
+                            }
+                            int seed = seedTop[(lx << 4) | lz];
+                            columns++;
+                            boolean r = realTop != Integer.MIN_VALUE;
+                            boolean s = seed != Integer.MIN_VALUE;
+                            if (r) realTree++;
+                            if (s) seedTree++;
+                            if (r && s) {
+                                both++;
+                                int d = Math.abs(realTop - seed);
+                                topAbs += d;
+                                if (d == 0) topExact++;
+                                if (d <= 2) topWithin2++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (columns == 0) {
+            out.add("  trees: no loaded chunks to compare");
+            return out;
+        }
+        int onlyReal = realTree - both;
+        int onlySeed = seedTree - both;
+        int agree = columns - onlyReal - onlySeed;
+        out.add(String.format("  trees (%d columns in %d chunks, leaves and logs of any mod): real %.1f%% of columns, SeedGen %.1f%%", columns, chunks, 100.0 * realTree / columns, 100.0 * seedTree / columns));
+        out.add(String.format("    tree / no tree agrees in %.1f%% of columns; only real %.1f%%, only SeedGen %.1f%%, both %.1f%%", 100.0 * agree / columns, 100.0 * onlyReal / columns, 100.0 * onlySeed / columns, 100.0 * both / columns));
+        if (both > 0) {
+            out.add(String.format("    where both have a tree: top exact %.1f%%, within 2 blocks %.1f%%, mean |dy| %.2f", 100.0 * topExact / both, 100.0 * topWithin2 / both, (double) topAbs / both));
+        }
+        return out;
     }
 
     /** with -Dnoviux.seedgenverify and a single player world only: the biome source the real generator uses, to compare its digest with SeedGen's (reads the generator, changes and ticks nothing) */
