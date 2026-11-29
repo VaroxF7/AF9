@@ -29,6 +29,8 @@ final class NovigenDynamicTrees {
     private static Method levelContextCreate;
     private static Method levelContextDimName;
     private static Constructor<?> safeBoundsCtor;
+    /** SafeChunkBounds.ANY_WG: no clipping and no light based leaf removal, what Dynamic Trees' own world generation passes; null if the mod lacks it */
+    private static Object anyWorldGenBounds;
     private static Method getDimOrDefaultDb;
     private static Method dbGetEntry;
     private static Method entryGetSpeciesSelector;
@@ -70,6 +72,11 @@ final class NovigenDynamicTrees {
             levelContextCreate = levelCtxCls.getMethod("create", LevelAccessor.class);
             levelContextDimName = levelCtxCls.getMethod("dimensionName");
             safeBoundsCtor = safeBoundsCls.getConstructor(WorldGenLevel.class, ChunkPos.class);
+            try {
+                anyWorldGenBounds = safeBoundsCls.getField("ANY_WG").get(null);
+            } catch (ReflectiveOperationException e) {
+                anyWorldGenBounds = null; // an older Dynamic Trees: keep the chunk bounds
+            }
             getDimOrDefaultDb = biomeDbsCls.getMethod("getDimensionalOrDefault", ResourceLocation.class);
             dbGetEntry = biomeDbCls.getMethod("getEntry", Holder.class);
             entryGetSpeciesSelector = entryCls.getMethod("getSpeciesSelector");
@@ -113,7 +120,7 @@ final class NovigenDynamicTrees {
             Object levelCtx = levelContextCreate.invoke(null, level);
             if (levelCtx == null) return false;
             ResourceLocation dimName = (ResourceLocation) levelContextDimName.invoke(levelCtx);
-            Object bounds = safeBoundsCtor.newInstance(level, chunkPos);
+            Object bounds = worldGenBounds(level, chunkPos);
             BlockPos originPos = new BlockPos(tx, ty, tz);
             BlockPos rootPos = new BlockPos(tx, ty - 1, tz);
 
@@ -161,6 +168,16 @@ final class NovigenDynamicTrees {
         }
     }
 
+    /**
+     * The bounds a tree is generated with. Dynamic Trees' own world generation passes SafeChunkBounds.ANY_WG: with it the leaves are not aged
+     * as in a growing world, where a leaf that cannot see the sky (and there is no sky light yet in a chunk that is being generated) is
+     * removed again at once, and no leaf is clipped at the border of a chunk the tree reaches into. A tree grown with the real bounds
+     * lost leaves for both reasons. Trees only stand in the middle of the chunk, so the region this generator may write to is enough.
+     */
+    private static Object worldGenBounds(WorldGenLevel level, ChunkPos chunkPos) throws ReflectiveOperationException {
+        return anyWorldGenBounds != null ? anyWorldGenBounds : safeBoundsCtor.newInstance(level, chunkPos);
+    }
+
     private static final String[] BUSH_COLD = {"dtbop:spruce_twiglet", "dtbop:maple_twiglet", "dtbop:spruce_undergrowth", "dynamictrees:oak_undergrowth"};
     private static final String[] BUSH_TEMPERATE = {"dynamictrees:oak_undergrowth", "dtbop:oak_twiglet", "dtbop:flowering_oak_undergrowth", "dynamictrees:oak_undergrowth"};
     private static final String[] BUSH_DRY = {"dtbop:acacia_undergrowth", "dtbop:acacia_twiglet", "dtbop:oak_twiglet"};
@@ -176,7 +193,7 @@ final class NovigenDynamicTrees {
             if (species == null || species == nullSpecies) return false;
             Object levelCtx = levelContextCreate.invoke(null, level);
             if (levelCtx == null) return false;
-            Object bounds = safeBoundsCtor.newInstance(level, chunkPos);
+            Object bounds = worldGenBounds(level, chunkPos);
             BlockPos rootPos = new BlockPos(tx, ty - 1, tz);
             if (!(Boolean) isAcceptableSoilForWg.invoke(species, level, rootPos, ground)) return false;
             Object ctx = genCtxCtor.newInstance(levelCtx, species, new BlockPos(tx, ty, tz), rootPos.mutable(), biome,
