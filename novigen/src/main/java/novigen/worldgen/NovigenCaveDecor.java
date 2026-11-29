@@ -76,7 +76,6 @@ final class NovigenCaveDecor {
         ConfiguredFeature<?, ?> vines = feature(registry, "cave_vine");
         ConfiguredFeature<?, ?> vinesInMoss = feature(registry, "cave_vine_in_moss");
         ConfiguredFeature<?, ?> clay = feature(registry, "lush_caves_clay");
-        ConfiguredFeature<?, ?> azalea = feature(registry, "rooted_azalea_tree");
         ConfiguredFeature<?, ?> blossom = feature(registry, "spore_blossom");
         ConfiguredFeature<?, ?> cluster = feature(registry, "dripstone_cluster");
         ConfiguredFeature<?, ?> large = feature(registry, "large_dripstone");
@@ -103,7 +102,6 @@ final class NovigenCaveDecor {
                 if (ceiling != null) {
                     place(mossCeiling, level, generator, rand, ceiling);
                     place(rand.nextBoolean() ? vines : vinesInMoss, level, generator, rand, ceiling);
-                    if (rand.nextInt(10) == 0) place(azalea, level, generator, rand, ceiling);
                     if (rand.nextInt(12) == 0) place(blossom, level, generator, rand, ceiling);
                 }
             } else if (biome.is(Biomes.DRIPSTONE_CAVES)) {
