@@ -43,6 +43,8 @@ final class NovigenSiteRules {
      */
     static boolean rootOnRock(WorldGenLevel level, BlockState root, BlockPos rootPos, int seaLevel) {
         var key = ForgeRegistries.BLOCKS.getKey(root.getBlock());
+        // the mangroves' root block sits above the ground on its own roots, and Dynamic Trees names a log as what it is made of
+        if (key != null && key.getPath().contains("aerial_roots")) return false;
         if (key != null) {
             String path = key.getPath().toLowerCase(Locale.ROOT);
             if (path.contains("root")) path = path.replace("rooty", "").replace("roots", "");
@@ -51,7 +53,8 @@ final class NovigenSiteRules {
             }
         }
         BlockState primitive = primitiveSoil(root);
-        if (primitive != null && !primitive.isAir() && !primitive.is(Blocks.WATER) && !isGoodSoil(primitive)) return true;
+        if (primitive != null && !primitive.isAir() && !primitive.is(Blocks.WATER) && !isGoodSoil(primitive)
+                && !isNaturalSoil(primitive)) return true;
         if (rootPos.getY() > seaLevel + THIN_SOIL_ABOVE_SEA) {
             BlockState below = level.getBlockState(rootPos.below());
             if (!isGoodSoil(below) && !isSubsoil(below)) return true;
@@ -62,6 +65,11 @@ final class NovigenSiteRules {
     private static boolean isGoodSoil(BlockState s) {
         if (s.is(Blocks.MANGROVE_ROOTS) || s.is(Blocks.MUDDY_MANGROVE_ROOTS)) return true;
         return NovigenTrees.isSoilBelow(s) && !isRoot(s);
+    }
+
+    /** soils Dynamic Trees grows on that are not in the dirt or sand tags */
+    private static boolean isNaturalSoil(BlockState s) {
+        return s.is(Blocks.CLAY) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.PACKED_MUD);
     }
 
     /** what lies under real soil: sand's sandstone, the badlands' terracotta, clay, the mangroves' mud */

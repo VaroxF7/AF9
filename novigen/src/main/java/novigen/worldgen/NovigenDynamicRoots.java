@@ -11,7 +11,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Last pass that deals with Dynamic Trees roots: a tree can be removed (bad ground, a crown without support, a cave or a fallen log cutting
@@ -36,7 +35,7 @@ final class NovigenDynamicRoots {
         BlockState decay(BlockGetter level, BlockPos pos, BlockState rooty);
     }
 
-    private static final int MARGIN = 8;
+    private static final int MARGIN = 16;
     private static final int MAX_SURFACE_GROUP = 200;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
@@ -67,13 +66,8 @@ final class NovigenDynamicRoots {
 
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                // a root block counts as ground, so the root itself is just under the ocean floor height; the heightmaps may lag a little
-                // behind what the features wrote, so look a few blocks above them as well
-                int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
-                int top = Math.max(level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), floor + 8);
-                int from = Math.max(minY, floor - 4);
-                int to = Math.min(maxY - 1, top);
-                for (int y = from; y < to; y++) {
+                // the whole column: the generation heightmaps are not updated by the features, and a tree can stand anywhere above them
+                for (int y = minY; y < maxY; y++) {
                     if (!roots.mayHold(x, y, z)) {
                         y |= 15; // nothing of the kind in this section
                         continue;
