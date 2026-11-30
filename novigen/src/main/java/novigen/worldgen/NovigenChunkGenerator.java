@@ -638,6 +638,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // And the snow layers that were lying on removed trees or crowns (or anything else that is gone): no snow floating in the air
         NovigenSnowCleanup.dropUnsupported(level, chunkPos);
+        // Then the snow on the crowns, over this chunk and its ring, so a tree that crosses a chunk border is covered whole
+        NovigenSnowCleanup.coverCanopies(level, chunkPos, level.getMinBuildHeight(), level.getMaxBuildHeight());
     }
 
     /**
