@@ -184,8 +184,15 @@ public abstract class VoxyInstance {
         var world = new WorldEngine(this.createStorage(identifier), this);
         world.setSaveCallback(this.savingService::enqueueSave);
         this.activeWorlds.put(identifier, world);
+        this.worldCreated(identifier, world);
         return world;
     }
+
+    /** a world engine was created (the client tracks where its sections came from) */
+    protected void worldCreated(WorldIdentifier identifier, WorldEngine world) {}
+
+    /** a world engine is about to be closed */
+    protected void worldClosing(WorldEngine world) {}
 
     public void cleanIdle() {
         List<WorldIdentifier> idleWorlds = null;
@@ -209,6 +216,7 @@ public abstract class VoxyInstance {
                 if (!world.isWorldIdle()) {this.activeWorlds.put(id, world); continue;}//No longer idle
                 Logger.info("Shutting down idle world: " + id.getLongHash());
                 //If is here close and free the world
+                this.worldClosing(world);
                 world.free();
             }
             this.activeWorldLock.unlockWrite(stamp);
@@ -269,6 +277,7 @@ public abstract class VoxyInstance {
                 }
                 if (!world.isWorldUsed()) {
                     //Free the world
+                    this.worldClosing(world);
                     world.free();
                 } else {
                     Logger.error("Timed out waiting for world references to release during shutdown; skipping world.free() to avoid hanging the render thread");

@@ -67,6 +67,16 @@ public class VoxyClientInstance extends VoxyInstance {
         return this.config.sectionStorageConfig.build(ctx);
     }
 
+    @Override
+    protected void worldCreated(WorldIdentifier identifier, me.cortex.voxy.common.world.WorldEngine world) {
+        me.cortex.voxy.lodsync.client.LodOrigin.attach(world, this.basePath.resolve(identifier.getWorldId()).resolve("noviux-lod-origin.bin"));
+    }
+
+    @Override
+    protected void worldClosing(me.cortex.voxy.common.world.WorldEngine world) {
+        me.cortex.voxy.lodsync.client.LodOrigin.detach(world);
+    }
+
     public Path getStorageBasePath() {
         return this.basePath;
     }
