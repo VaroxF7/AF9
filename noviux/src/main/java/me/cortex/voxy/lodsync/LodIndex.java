@@ -30,6 +30,11 @@ public final class LodIndex {
         return this.versions.containsKey(id);
     }
 
+    /** every section id this index holds */
+    public synchronized long[] ids() {
+        return this.versions.keySet().toLongArray();
+    }
+
     public synchronized int version(long id) {
         return this.versions.get(id);
     }
