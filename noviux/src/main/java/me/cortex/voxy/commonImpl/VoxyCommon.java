@@ -44,8 +44,22 @@ public class VoxyCommon {
         return INSTANCE;
     }
 
+    private static final java.util.List<Runnable> BEFORE_SHUTDOWN = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** runs before an instance shuts down: whoever holds a world engine of it (a sync session, a fill) lets go, so the store can really close */
+    public static void addBeforeShutdown(Runnable hook) {
+        BEFORE_SHUTDOWN.add(hook);
+    }
+
     public static void shutdownInstance() {
         if (INSTANCE != null) {
+            for (Runnable hook : BEFORE_SHUTDOWN) {
+                try {
+                    hook.run();
+                } catch (Throwable t) {
+                    Logger.error("Voxy shutdown hook failed", t);
+                }
+            }
             var instance = INSTANCE;
             INSTANCE = null;//Make it null before shutdown
             instance.shutdown();

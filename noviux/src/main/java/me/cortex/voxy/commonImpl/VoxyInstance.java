@@ -109,7 +109,9 @@ public abstract class VoxyInstance {
             } else {
                 if (world.isLive()) {
                     if (world.instanceIn != this) {
-                        throw new IllegalStateException("World cannot be in identifier cache, alive and not part of this instance");
+                        //an engine of an instance that was shut down and could not be freed (still referenced): forget it, this instance makes its own
+                        identifier.cachedEngineObject = null;
+                        world = null;
                     }
                     //Successful cache hit
                 } else {
