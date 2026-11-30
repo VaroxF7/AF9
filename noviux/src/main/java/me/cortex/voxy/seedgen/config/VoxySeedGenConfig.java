@@ -28,6 +28,11 @@ public final class VoxySeedGenConfig {
     public boolean foliage = true;
     public boolean detailByDistance = true;
     public boolean continuous = false;
+    /**
+     * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
+     * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
+     */
+    public boolean autoFill = true;
     public boolean debug = false;
     /** start anyway in a pack whose world generation is changed in code (TerraBlender, Tectonic, ...): the result will not match the real terrain */
     public boolean allowAlteredWorldgen = false;
