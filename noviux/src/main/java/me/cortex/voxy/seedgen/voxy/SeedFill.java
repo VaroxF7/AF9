@@ -179,6 +179,7 @@ public final class SeedFill {
 
 
    public static boolean stop() {
+      AutoFill.userStopped();
       VoxySeedGenConfig config = VoxySeedGenConfig.get();
       if (config.continuous) {
          config.continuous = false;

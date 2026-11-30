@@ -178,6 +178,7 @@ public final class ClientHooks {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         clientTicks++;
+        me.cortex.voxy.seedgen.voxy.AutoFill.tick();
         //no LOD store (yet): the chunks wait, they are recorded once it is up
         if (PENDING.isEmpty() || VoxyCommon.getInstance() == null) return;
         //light data arrives a bit after the chunk, a chunk without it is tried again until it has it
