@@ -45,6 +45,7 @@ public final class LodSyncClient implements LodNet.ClientSink {
 
     private static final String SYNC_THREAD = LodOrigin.SYNC_THREAD;
 
+    private volatile Object releasedFrom;
     private ScheduledExecutorService worker;
     private volatile LodNet.Hello hello;
     private Session session;
@@ -152,6 +153,7 @@ public final class LodSyncClient implements LodNet.ClientSink {
 
     public static void init() {
         LodNet.clientSink = INSTANCE;
+        VoxyCommon.addBeforeShutdown(INSTANCE::releaseForShutdown);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(LodSyncClient.class);
     }
 
@@ -198,6 +200,19 @@ public final class LodSyncClient implements LodNet.ClientSink {
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
+        }
+    }
+
+    /** the LOD instance is shutting down (a reload, or leaving): give back the store this session holds, so it can really close */
+    private void releaseForShutdown() {
+        // no new session on the instance that is going away (the sync thread ticks every 100 ms)
+        this.releasedFrom = VoxyCommon.getInstance();
+        ScheduledExecutorService w = this.worker;
+        if (w == null) return;
+        try {
+            w.submit(this::endSession).get(5, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Logger.warn("Noviux LOD sync: could not end the session before the LOD instance shut down", e);
         }
     }
 
@@ -473,6 +488,7 @@ public final class LodSyncClient implements LodNet.ClientSink {
 
     private Session startSession(net.minecraft.client.multiplayer.ClientLevel level, String dim) {
         var instance = VoxyCommon.getInstance();
+        if (instance == this.releasedFrom) return null;
         if (!(instance instanceof VoxyClientInstance client)) return null;
         WorldIdentifier id = WorldIdentifier.of(level);
         WorldEngine engine = instance.getOrCreate(id, true);

@@ -23,6 +23,12 @@ public final class AutoFill {
 
     private AutoFill() {}
 
+    /** the LOD instance was shut down and made again (a reload): the fill is started again */
+    public static void restart() {
+        done = false;
+        ticks = 0;
+    }
+
     /** called by the user stopping the fill: not started again until the next world or dimension */
     public static void userStopped() {
         done = true;

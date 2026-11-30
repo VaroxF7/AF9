@@ -147,9 +147,13 @@ public final class NoviuxCommands {
         if (instance(ctx) == null) return 1;
         var holder = IVoxyRenderSystemHolder.getNullableHolder();
         if (holder != null) holder.voxy$shutdownRenderer();
+        // a running fill holds the store open: it stops first (the shutdown hooks do the sync), and starts again after the reload
+        me.cortex.voxy.seedgen.voxy.WorldClosing.closing();
         VoxyCommon.shutdownInstance();
         System.gc();
         VoxyCommon.createInstance();
+        me.cortex.voxy.seedgen.voxy.WorldClosing.opened();
+        me.cortex.voxy.seedgen.voxy.AutoFill.restart();
         var r = Minecraft.getInstance().levelRenderer;
         if (r != null) r.allChanged();
         say(ctx, "Noviux: LOD instance reloaded");
