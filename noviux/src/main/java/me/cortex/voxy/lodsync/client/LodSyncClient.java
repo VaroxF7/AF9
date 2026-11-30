@@ -43,6 +43,9 @@ import java.util.zip.InflaterInputStream;
 public final class LodSyncClient implements LodNet.ClientSink {
     public static final LodSyncClient INSTANCE = new LodSyncClient();
 
+    /** the name of the sync thread: its writes are the server's data, not real chunks of this game */
+    private static final String SYNC_THREAD = "Noviux LOD sync client";
+
     private ScheduledExecutorService worker;
     private volatile LodNet.Hello hello;
     private Session session;
@@ -67,25 +70,105 @@ public final class LodSyncClient implements LodNet.ClientSink {
         final IntOpenHashSet statesUp = new IntOpenHashSet(), biomesUp = new IntOpenHashSet();
         int[] stateMap = new int[0], biomeMap = new int[0]; // server id -> this game's id, -1 unknown
         final WorldEngine.ISectionChangeCallback listener;
+        /**
+         * Where each local section came from, so the server can never replace real LODs with something worse. {@code real}: a real chunk of this
+         * game changed the section (anything that is neither SeedGen nor this sync writing it). {@code legacy}: sections that were already in the
+         * store before the origins were tracked; their origin is unknown, so they count as real for protection (never overwritten) but are not uploaded.
+         */
+        final Path originFile;
+        final LongOpenHashSet real = new LongOpenHashSet();
+        final LongOpenHashSet legacy = new LongOpenHashSet();
+        boolean originDirty;
         double uploadTokens;
-        int downloaded, uploadedCount;
+        int downloaded, uploadedCount, keptLocal;
 
         Session(String dimension, WorldEngine engine, Path receivedFile) {
             this.dimension = dimension;
             this.engine = engine;
             this.receivedFile = receivedFile;
+            this.originFile = receivedFile.resolveSibling("noviux-lod-origin.bin");
             this.local = LodIndex.build(engine, null);
             this.loadReceived();
+            // before the listener exists: what is in the store now is the baseline when no origins were saved yet
+            this.loadOrigin();
             this.listener = (section, flags, neighbours) -> {
                 this.local.bump(section.key);
-                // SeedGen made this section here: whatever the server sent for it is no longer what this game has
-                if (Thread.currentThread().getName().startsWith("VoxySeedGen")) {
+                String thread = Thread.currentThread().getName();
+                if (thread.startsWith("VoxySeedGen")) {
+                    // SeedGen made this section here: whatever the server sent for it is no longer what this game has
                     synchronized (this.received) {
                         this.received.remove(section.key);
+                    }
+                } else if (!thread.equals(SYNC_THREAD)) {
+                    // a real chunk (client ingest and its mip updates): this section has real LODs from now on
+                    synchronized (this.real) {
+                        if (this.real.add(section.key)) this.originDirty = true;
                     }
                 }
             };
             engine.addChangeListener(this.listener);
+        }
+
+        /** local LODs the server's copy must never replace: real ones, and old ones whose origin is unknown */
+        boolean keepsLocal(long id) {
+            if (!this.local.has(id)) return false;
+            synchronized (this.real) {
+                return this.real.contains(id) || this.legacy.contains(id);
+            }
+        }
+
+        boolean isReal(long id) {
+            synchronized (this.real) {
+                return this.real.contains(id);
+            }
+        }
+
+        void loadOrigin() {
+            if (Files.isRegularFile(this.originFile)) {
+                try (var in = new DataInputStream(new InflaterInputStream(Files.newInputStream(this.originFile)))) {
+                    if (in.readInt() == 1) {
+                        int n = in.readInt();
+                        for (int i = 0; i < n; i++) this.real.add(in.readLong());
+                        n = in.readInt();
+                        for (int i = 0; i < n; i++) this.legacy.add(in.readLong());
+                        return;
+                    }
+                } catch (Exception e) {
+                    Logger.warn("Noviux LOD sync: could not read " + this.originFile + ", everything in the store counts as kept", e);
+                }
+                // unreadable: be safe and protect everything that is there
+                this.real.clear();
+                this.legacy.clear();
+            }
+            for (long id : this.local.ids()) this.legacy.add(id);
+            this.originDirty = true;
+        }
+
+        void saveOrigin() {
+            long[] r, l;
+            synchronized (this.real) {
+                if (!this.originDirty) return;
+                this.originDirty = false;
+                r = this.real.toLongArray();
+                l = this.legacy.toLongArray();
+            }
+            try {
+                Files.createDirectories(this.originFile.getParent());
+                Path tmp = this.originFile.resolveSibling(this.originFile.getFileName() + ".tmp");
+                try (var out = new DataOutputStream(new DeflaterOutputStream(Files.newOutputStream(tmp)))) {
+                    out.writeInt(1);
+                    out.writeInt(r.length);
+                    for (long id : r) out.writeLong(id);
+                    out.writeInt(l.length);
+                    for (long id : l) out.writeLong(id);
+                }
+                Files.move(tmp, this.originFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception e) {
+                synchronized (this.real) {
+                    this.originDirty = true;
+                }
+                Logger.warn("Noviux LOD sync: could not save " + this.originFile, e);
+            }
         }
 
         void loadReceived() {
@@ -126,6 +209,7 @@ public final class LodSyncClient implements LodNet.ClientSink {
         void close() {
             this.engine.removeChangeListener(this.listener);
             this.saveReceived();
+            this.saveOrigin();
             try {
                 this.engine.releaseRef();
             } catch (Throwable ignored) {
@@ -143,7 +227,7 @@ public final class LodSyncClient implements LodNet.ClientSink {
     private synchronized void ensureWorker() {
         if (this.worker != null) return;
         this.worker = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "Noviux LOD sync client");
+            Thread t = new Thread(r, SYNC_THREAD);
             t.setDaemon(true);
             t.setPriority(Thread.MIN_PRIORITY);
             return t;
@@ -188,7 +272,7 @@ public final class LodSyncClient implements LodNet.ClientSink {
 
     private void endSession() {
         if (this.session != null) {
-            Logger.info("Noviux LOD sync: " + this.session.dimension + " done, " + this.session.downloaded + " sections from the server, " + this.session.uploadedCount + " uploaded");
+            Logger.info("Noviux LOD sync: " + this.session.dimension + " done, " + this.session.downloaded + " sections from the server, " + this.session.uploadedCount + " uploaded, " + this.session.keptLocal + " server sections not taken because the local ones are real");
             this.session.close();
             this.session = null;
         }
@@ -215,7 +299,11 @@ public final class LodSyncClient implements LodNet.ClientSink {
             synchronized (s.received) {
                 for (int i = 0; i < msg.ids().length; i++) {
                     long id = msg.ids()[i];
-                    if (s.received.get(id) != msg.versions()[i] && !s.outstanding.containsKey(id)) s.want.add(id);
+                    if (s.received.get(id) != msg.versions()[i] && !s.outstanding.containsKey(id)) {
+                        // real LODs of this game are never replaced by the server's copy (it can be SeedGen's, uploaded by anyone, or older)
+                        if (s.keepsLocal(id)) s.keptLocal++;
+                        else s.want.add(id);
+                    }
                 }
             }
             if (this.hello != null && this.hello.uploadBytesPerSecond() > 0) {
@@ -224,7 +312,9 @@ public final class LodSyncClient implements LodNet.ClientSink {
                     synchronized (s.received) {
                         madeHere = !s.received.containsKey(id);
                     }
-                    if (madeHere && !serverHas.contains(id) && !s.uploaded.contains(id)) s.uploadQueue.add(id);
+                    // only sections a real chunk of this game wrote go up: SeedGen's terrain is made from the seed by everyone anyway, and
+                    // uploaded it would take the place of real LODs on the server (an upload never replaces what the server has)
+                    if (madeHere && s.isReal(id) && !serverHas.contains(id) && !s.uploaded.contains(id)) s.uploadQueue.add(id);
                 }
             }
         });
@@ -236,6 +326,11 @@ public final class LodSyncClient implements LodNet.ClientSink {
             Session s = this.session;
             if (s == null || !s.dimension.equals(msg.dimension())) return;
             s.outstanding.remove(msg.id());
+            // the section became real here while it was on its way
+            if (s.keepsLocal(msg.id())) {
+                s.keptLocal++;
+                return;
+            }
             var mapper = s.engine.getMapper();
             for (int i = 0; i < msg.stateIds().length; i++) {
                 BlockState state = parseState(msg.states()[i]);
@@ -382,6 +477,7 @@ public final class LodSyncClient implements LodNet.ClientSink {
         if (now - this.lastSave > 120_000_000_000L) {
             this.lastSave = now;
             s.saveReceived();
+            s.saveOrigin();
         }
     }
 
