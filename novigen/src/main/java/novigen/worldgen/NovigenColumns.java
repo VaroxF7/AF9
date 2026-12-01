@@ -483,7 +483,7 @@ public final class NovigenColumns {
         } else if (biomeId.equals("biomesoplenty:wasteland") || biomeId.equals("biomesoplenty:wasteland_steppe")) {
             topBlock = maxDiff >= 2 ? GRAVEL : COARSE_DIRT;
             fillerBlock = DIRT;
-        } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
+        } else if (biome.is(Biomes.JAGGED_PEAKS)) {
             float cirqueSnow = NovigenMountains.cirqueOrGullyFactor(noise, wx, wz);
             if ((topY > 125 + detailNoise * 8.0f && snowHolds(biomes, wx, wz, seaLevel, maxDiff)) || (cirqueSnow > 0.45f && topY > 88 && snowHolds(biomes, wx, wz, seaLevel, maxDiff))) {
                 topBlock = SNOW_BLOCK;
@@ -494,7 +494,7 @@ public final class NovigenColumns {
                 fillerBlock = STONE;
                 rock = true;
             }
-        } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)
+        } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA) || biome.is(Biomes.ICE_SPIKES)
                 || biomeId.startsWith("biomesoplenty:snowy_") || biomeId.equals("biomesoplenty:snowblossom_grove")
                 || biomeId.equals("biomesoplenty:auroral_garden")
                 || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
@@ -593,6 +593,12 @@ public final class NovigenColumns {
 
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
             smoothSnow(col, biomes, wx, wz, topY, seaLevel);
+            // Terralith's rule only lays snow beside a step in the ground, and a beach is flat: left to it alone, a snowy beach is bare
+            // block snow except where a dune or bank happens to rise. A snowy beach is covered by a continuous drift instead.
+            if (biome.is(Biomes.SNOWY_BEACH) && topY >= seaLevel && col.get(topY + 1).isAir()) {
+                float drift = noise.noise2(wx * 0.06f + 23.0f, wz * 0.06f - 11.0f) * 0.7f + noise.noise2(wx * 0.21f - 9.0f, wz * 0.21f + 4.0f) * 0.3f;
+                col.set(topY + 1, snowLayer(drift > 0.25f ? 3 : (drift < -0.3f ? 1 : 2)));
+            }
         }
         // Sand areas get layers of sand by the same rule as the snow: dunes and slopes soften from block steps into smooth ramps
         if ((topBlock == SAND || topBlock == RED_SAND) && topY > seaLevel && depth > 0) {

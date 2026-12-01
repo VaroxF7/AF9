@@ -28,6 +28,34 @@ final class NovigenSnowCleanup {
         }
     }
 
+    /**
+     * Snow on the crowns of the trees in and around this chunk. The game's freeze pass runs once per chunk, when that chunk is decorated, and a
+     * tree that grows over a chunk border afterwards (from the neighbour's decoration) never gets its snow: a crown was white in one chunk and bare
+     * leaves in the next, cut off along the chunk line. Every chunk's last pass now lays a one-layer snow on the top leaf of each cold column
+     * of its own chunk and the ring of chunks around it (the region it may write to), so whichever chunk finishes last covers the whole crown.
+     */
+    static void coverCanopies(WorldGenLevel level, ChunkPos chunkPos, int minY, int maxY) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+        for (int x = chunkPos.getMinBlockX() - 16; x <= chunkPos.getMaxBlockX() + 16; x++) {
+            for (int z = chunkPos.getMinBlockZ() - 16; z <= chunkPos.getMaxBlockZ() + 16; z++) {
+                int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                for (int y = Math.min(maxY - 1, ground + 40); y > ground; y--) {
+                    pos.set(x, y, z);
+                    BlockState s = level.getBlockState(pos);
+                    if (s.isAir()) continue;
+                    if (s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) {
+                        above.set(x, y + 1, z);
+                        if (level.getBlockState(above).isAir() && level.getBiome(above).value().shouldSnow(level, above)) {
+                            level.setBlock(above, Blocks.SNOW.defaultBlockState(), 2);
+                        }
+                    }
+                    break; // only the topmost solid block of the column
+                }
+            }
+        }
+    }
+
     /** drops the snow layers of this chunk that have nothing to stand on (no collision under them) */
     static void dropUnsupported(WorldGenLevel level, ChunkPos chunkPos) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

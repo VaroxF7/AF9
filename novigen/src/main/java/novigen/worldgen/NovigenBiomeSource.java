@@ -856,6 +856,19 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private Holder<Biome> computeBiome(int blockX, int blockZ) {
+        Holder<Biome> picked = computeBiomeUnshrunk(blockX, blockZ);
+        // Ice spikes patches are about half as big: a mask of its own keeps roughly half the area and cuts the rest of each patch to snowy
+        // plains, so no other biome changes. Pure function of position, so SeedGen (which shares this source) agrees.
+        if (picked == iceSpikes) {
+            double s = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
+            if (terrainNoise.noise2((float) (blockX / (150.0 * s) + 131.0), (float) (blockZ / (150.0 * s) - 57.0)) < 0.05f) {
+                return snowyPlains;
+            }
+        }
+        return picked;
+    }
+
+    private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
         boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
         boolean useTerra = NovigenConfig.enableTerralithIntegration;
         List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
