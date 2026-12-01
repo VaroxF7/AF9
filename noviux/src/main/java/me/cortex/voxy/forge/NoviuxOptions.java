@@ -153,6 +153,8 @@ public final class NoviuxOptions {
                 .build();
 
         var clouds = new OptionGroup.Builder()
+                .add(tick("Beacon beams in LODs", "Draws the beams of beacons you have seen out to the LOD distance, widened with distance so they stay visible. A beacon is remembered when it is loaded near you and active; broken or deactivated beacons are forgotten the same way.",
+                        (c, v) -> c.beaconBeams = v, c -> c.beaconBeams))
                 .add(cloudModeOption())
                 .add(OptionImpl.createBuilder(Integer.class, STORAGE)
                         .setName(t("Cloud height"))
