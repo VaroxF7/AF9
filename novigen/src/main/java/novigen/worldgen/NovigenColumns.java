@@ -377,6 +377,7 @@ public final class NovigenColumns {
         BlockState fillerBlock = DIRT;
         boolean islandPlant = false; // grass cover (short grass and a few flowers) on an island's grass
         boolean rock = false; // paint a textured rock face (strata) instead of a plain surface layer
+        int snowDrop = 0; // how far the snow line of this biome lies under the ordinary one (dusting on rock faces)
 
         if (biome.is(BiomeTags.IS_OCEAN) && !isVolcano) {
             // shoals and mini islands in the shallows (land poking out of an ocean biome). Under water: sand with gravel patches. Above water an island
@@ -500,6 +501,28 @@ public final class NovigenColumns {
                 || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
             topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
             fillerBlock = DIRT;
+        } else if (biomeId.equals(EMERALD) && topY >= seaLevel - 1) {
+            // Emerald Mountains: grey rock on everything steep, snow on the upper slopes and on gentle ledges (a lower snow line than other
+            // ranges), a belt of scree and snow patches under it, and grass only on the gentle ground at the foot
+            snowDrop = EMERALD_SNOW_DROP;
+            float gradient = broadGradient(biomes, wx, wz, seaLevel);
+            float wander = noise.noise2(wx / 23.0f + 131.0f, wz / 23.0f - 59.0f) * 7.0f + detailNoise * 3.0f;
+            float above = topY - (snowLine(biomes, wx, wz, seaLevel, 0.0f) - EMERALD_SNOW_DROP + wander);
+            // higher up the snow also holds on steeper ground
+            float holds = 0.98f + 0.35f * Math.max(0.0f, Math.min(1.0f, above / 60.0f))
+                    + noise.noise2(wx / 11.0f - 7.0f, wz / 11.0f + 43.0f) * 0.2f;
+            if (above > 0.0f && gradient <= holds && maxDiff <= 3) {
+                topBlock = SNOW_BLOCK;
+                fillerBlock = STONE;
+            } else if (above > 0.0f || gradient > 0.95f || maxDiff >= 3) {
+                rock = true;
+            } else if (above > -10.0f && maxDiff <= 1 && rockPatch(noise, wx, wz) > 0.2f) {
+                topBlock = SNOW_BLOCK;
+                fillerBlock = STONE;
+            } else if (above > -10.0f || gradient > 0.75f) {
+                topBlock = rockSurface(noise, wx, wz, topY, seaLevel);
+                fillerBlock = STONE;
+            }
         } else if (topY < seaLevel - 1) {
             topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
             fillerBlock = DIRT;
@@ -560,7 +583,7 @@ public final class NovigenColumns {
         }
 
         // Emerald Mountains: lush grass with moss patches on the gentler green slopes (rock faces, scree and snow above are painted by the rules above)
-        if (biomeId.equals("novigen:emerald_mountains") && topBlock == GRASS && maxDiff < 3) {
+        if (biomeId.equals(EMERALD) && topBlock == GRASS && maxDiff < 3) {
             float mossy = noise.noise2(wx / 13.0f + 5.0f, wz / 13.0f - 29.0f) + detailNoise * 0.4f;
             if (mossy > 0.35f) {
                 topBlock = MOSS_BLOCK;
@@ -576,8 +599,8 @@ public final class NovigenColumns {
         }
 
         if (rock) {
-            paintRockFace(col, biomes, noise, wx, wz, topY, maxDiff, minY, seaLevel);
-            dustRockSnow(col, biomes, noise, wx, wz, topY, maxDiff, seaLevel, detailNoise);
+            paintRockFace(col, biomes, noise, wx, wz, topY, maxDiff, minY, seaLevel, snowDrop > 0);
+            dustRockSnow(col, biomes, noise, wx, wz, topY, maxDiff, seaLevel, detailNoise, snowDrop);
             return;
         }
 
@@ -629,8 +652,16 @@ public final class NovigenColumns {
      */
     /** The tree line at a column: trees thin out below it and stop 10 blocks under the (noise-free) snow line, so none grow on snow or bare summit rock. */
     public static int treeLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
-        return snowLine(biomes, wx, wz, seaLevel, 0.0f) - 10;
+        int line = snowLine(biomes, wx, wz, seaLevel, 0.0f);
+        if (biomeId(biomes.getBiomeAtBlock(wx, wz)).equals(EMERALD)) {
+            return line - EMERALD_SNOW_DROP - 4; // the forest reaches up to the snow and thins out into it
+        }
+        return line - 10;
     }
+
+    private static final String EMERALD = "novigen:emerald_mountains";
+    /** The Emerald Mountains' snow line lies this many blocks under the ordinary one. */
+    private static final int EMERALD_SNOW_DROP = 12;
 
     private static int snowLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, float detailNoise) {
         double temp = biomes.climateAt(wx, wz)[0];
@@ -648,9 +679,9 @@ public final class NovigenColumns {
      * leaves steep faces and convex ridges bare, so the rock shows through the way it does on real mountains.
      * Pure function of position and the biome source, so SeedGen paints the same.
      */
-    private static void dustRockSnow(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int seaLevel, float detailNoise) {
-        if (topY <= seaLevel + 40 || maxDiff > 2) return; // steep faces stay bare
-        int line = snowLine(biomes, wx, wz, seaLevel, detailNoise);
+    private static void dustRockSnow(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int seaLevel, float detailNoise, int snowDrop) {
+        if (topY <= seaLevel + 40 - snowDrop || maxDiff > 2) return; // steep faces stay bare
+        int line = snowLine(biomes, wx, wz, seaLevel, detailNoise) - snowDrop;
         float over = Math.max(0.0f, Math.min(1.0f, (topY - (line - 18)) / 30.0f));
         if (over <= 0.0f) return;
         // hollow (+) or ridge (-): how far the four neighbours sit above this column
@@ -924,14 +955,15 @@ public final class NovigenColumns {
      * it is exposed (about twice its height step to the neighbours, up to 26 blocks) so the strata run down the face and
      * the face is not plain stone under a thin skin.
      */
-    private static void paintRockFace(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int minY, int seaLevel) {
+    private static void paintRockFace(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff, int minY, int seaLevel, boolean greyOnly) {
         int depthLimit = maxDiff >= 2 ? Math.min(26, 4 + maxDiff * 2) : 4;
         double[] climate = biomes.climateAt(wx, wz);
         boolean warmRange = climate[0] > 0.28 && climate[1] < 0.1;
         for (int y = topY; y >= Math.max(minY + 1, topY - depthLimit); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, rockBlock(noise, wx, wz, y, seaLevel, warmRange));
+                BlockState painted = rockBlock(noise, wx, wz, y, seaLevel, warmRange);
+                col.set(y, greyOnly && painted == DEEPSLATE ? TUFF : painted); // the Emerald Mountains stay grey up to the summits
             }
         }
     }
