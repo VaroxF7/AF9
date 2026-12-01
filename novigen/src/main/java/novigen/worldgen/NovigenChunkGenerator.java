@@ -585,6 +585,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager);
         }
 
+        // Stalactites, stalagmites and columns in the stone of the caves (before the slabs, which then smooth floors and ceilings)
+        if (NovigenConfig.generateCaveFormations) {
+            NovigenCaveFormations.populateChunk(level, chunkPos, structureManager, rand);
+        }
+
         // Half slabs on the steps of cave floors and ceilings (underground only)
         NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 

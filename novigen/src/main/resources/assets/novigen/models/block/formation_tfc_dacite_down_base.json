@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/formation_template/down_base",
+  "textures": {
+    "all": "novigen:block/dacite"
+  }
+}

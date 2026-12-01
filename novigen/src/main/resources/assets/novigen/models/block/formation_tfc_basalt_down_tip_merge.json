@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/formation_template/down_tip_merge",
+  "textures": {
+    "all": "novigen:block/basalt"
+  }
+}

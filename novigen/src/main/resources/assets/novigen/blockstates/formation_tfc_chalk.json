@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "vertical_direction=down,thickness=tip": {
+      "model": "novigen:block/formation_tfc_chalk_down_tip"
+    },
+    "vertical_direction=down,thickness=frustum": {
+      "model": "novigen:block/formation_tfc_chalk_down_frustum"
+    },
+    "vertical_direction=down,thickness=middle": {
+      "model": "novigen:block/formation_tfc_chalk_down_middle"
+    },
+    "vertical_direction=down,thickness=base": {
+      "model": "novigen:block/formation_tfc_chalk_down_base"
+    },
+    "vertical_direction=down,thickness=tip_merge": {
+      "model": "novigen:block/formation_tfc_chalk_down_tip_merge"
+    },
+    "vertical_direction=up,thickness=tip": {
+      "model": "novigen:block/formation_tfc_chalk_up_tip"
+    },
+    "vertical_direction=up,thickness=frustum": {
+      "model": "novigen:block/formation_tfc_chalk_up_frustum"
+    },
+    "vertical_direction=up,thickness=middle": {
+      "model": "novigen:block/formation_tfc_chalk_up_middle"
+    },
+    "vertical_direction=up,thickness=base": {
+      "model": "novigen:block/formation_tfc_chalk_up_base"
+    },
+    "vertical_direction=up,thickness=tip_merge": {
+      "model": "novigen:block/formation_tfc_chalk_up_tip_merge"
+    }
+  }
+}
