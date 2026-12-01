@@ -585,6 +585,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager);
         }
 
+        // Stalactites, stalagmites and columns in the stone of the caves (before the slabs, which then smooth floors and ceilings)
+        if (NovigenConfig.generateCaveFormations) {
+            NovigenCaveFormations.populateChunk(level, chunkPos, structureManager, rand);
+        }
+
         // Half slabs on the steps of cave floors and ceilings (underground only)
         NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 
@@ -638,6 +643,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // And the snow layers that were lying on removed trees or crowns (or anything else that is gone): no snow floating in the air
         NovigenSnowCleanup.dropUnsupported(level, chunkPos);
+        // Then the snow on the crowns, over this chunk and its ring, so a tree that crosses a chunk border is covered whole
+        NovigenSnowCleanup.coverCanopies(level, chunkPos, level.getMinBuildHeight(), level.getMaxBuildHeight());
     }
 
     /**

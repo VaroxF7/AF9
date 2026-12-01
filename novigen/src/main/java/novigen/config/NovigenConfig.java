@@ -40,6 +40,8 @@ public final class NovigenConfig {
     public static boolean generateMountainRiverTunnels = true;
     /** Water and lava pockets inside caves (flooded cave cells, pocket lakes). Off for now: they floated in caves; code kept. */
     public static boolean generateCaveFluids = false;
+    /** Stalactites, stalagmites and columns in the stone of every cave (NovigenCaveFormations). */
+    public static boolean generateCaveFormations = true;
     public static boolean generateUndergroundLavaLakes = true;
     public static boolean generateVillages = true;
     public static boolean enableBiomesOPlentyIntegration = true;
@@ -94,6 +96,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_RIVER_TUNNELS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FLUIDS;
+    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FORMATIONS;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
     private static final ForgeConfigSpec.BooleanValue CFG_MINESHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
@@ -157,6 +160,7 @@ public final class NovigenConfig {
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
         CFG_RIVER_TUNNELS = b.comment("Let rivers run through some big mountains as tunnels with an open portal (about half of the massifs; the others end the river at their foot).").define("riversThroughMountains", true);
+        CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
         CFG_EMERALDS = b.comment("Generate Emeralds in mountain biomes.").define("generateEmeralds", true);
         CFG_MINESHAFTS = b.comment("Generate Mineshafts.").define("generateMineshafts", true);
@@ -289,6 +293,10 @@ public final class NovigenConfig {
                 "Lets rivers continue through some big mountains as tunnels with an open portal. The other mountains end the river at their foot.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateMountainRiverTunnels, v -> generateMountainRiverTunnels = v);
+        addBool("generateCaveFormations", "Cave Formations",
+                "Stalactites, stalagmites and columns in the stone of every cave.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateCaveFormations, v -> generateCaveFormations = v);
         addBool("generateCaveFluids", "Cave Fluid Pockets",
                 "Allows water and lava pockets inside caves. Off by default.",
                 NovigenCategory.SETTINGS, true, false,
@@ -495,6 +503,7 @@ public final class NovigenConfig {
         generateCaves = CFG_CAVES.get();
         generateMountainRiverTunnels = CFG_RIVER_TUNNELS.get();
         generateCaveFluids = CFG_CAVE_FLUIDS.get();
+        generateCaveFormations = CFG_CAVE_FORMATIONS.get();
         generateEmeralds = CFG_EMERALDS.get();
         generateMineshafts = CFG_MINESHAFTS.get();
         generateUndergroundLakes = CFG_WATER_LAKES.get();
@@ -548,6 +557,7 @@ public final class NovigenConfig {
         CFG_CAVES.set(generateCaves);
         CFG_RIVER_TUNNELS.set(generateMountainRiverTunnels);
         CFG_CAVE_FLUIDS.set(generateCaveFluids);
+        CFG_CAVE_FORMATIONS.set(generateCaveFormations);
         CFG_EMERALDS.set(generateEmeralds);
         CFG_MINESHAFTS.set(generateMineshafts);
         CFG_WATER_LAKES.set(generateUndergroundLakes);

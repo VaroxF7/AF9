@@ -476,10 +476,12 @@ public final class NovigenTerrain {
         float e = mountains > 0.0f && cache.strength[own] == mountains
                 ? NovigenMountains.finish(cache.parts, own * NovigenMountains.PARTS, flat, temp, rain)
                 : NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
+        // the Emerald Mountains keep their knife-edge crests: their columns may stand much higher above the rings
+        float sharp = 1.0f + 3.5f * NovigenMountains.emeraldWeight(noise, wx, wz, temp);
         float ceil = Float.MAX_VALUE;
         for (int k = 0; k < RING_R.length; k++) {
             int r = RING_R[k];
-            float allow = RING_S[k] * r;
+            float allow = RING_S[k] * r * sharp;
             if (e + SMIN_K <= allow) continue; // the ring average is never below 0, so this ring cannot reach the column
             float sum = 0.0f;
             for (int j = 0; j < RING_N; j++) {

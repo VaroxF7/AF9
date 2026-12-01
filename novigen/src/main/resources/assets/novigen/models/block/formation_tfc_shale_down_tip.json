@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/formation_template/down_tip",
+  "textures": {
+    "all": "novigen:block/shale"
+  }
+}

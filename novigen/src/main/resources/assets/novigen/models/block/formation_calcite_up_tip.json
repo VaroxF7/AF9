@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/formation_template/up_tip",
+  "textures": {
+    "all": "minecraft:block/calcite"
+  }
+}
