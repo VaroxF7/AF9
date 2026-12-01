@@ -18,6 +18,8 @@ final class VoxyForgeClient {
         MinecraftForge.EVENT_BUS.register(SaturationPass.class);
         FMLJavaModLoadingContext.get().getModEventBus().addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent e) ->
                 e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> { ClientHooks.RELOAD_PENDING = true; me.cortex.voxy.forge.bc.BetterClouds.invalidate(); }));
+        NoviuxBeacons.init();
+        MinecraftForge.EVENT_BUS.register(NoviuxBeaconRender.class);
         Autotest.register();
         MinecraftForge.EVENT_BUS.register(NoviuxCommands.class);
         MinecraftForge.EVENT_BUS.register(NoviuxDebugText.class);
