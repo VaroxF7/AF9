@@ -15,7 +15,7 @@ class NovigenCaveFormationsTest {
         assertEquals(2, NovigenCaveFormations.smallLength(0.19f));
         assertEquals(3, NovigenCaveFormations.smallLength(0.2f));
         assertEquals(3, NovigenCaveFormations.smallLength(0.99f));
-        assertEquals(5, NovigenCaveFormations.SMALL_RARITY);
+        assertEquals(8, NovigenCaveFormations.SMALL_RARITY);
         assertEquals(167, NovigenCaveFormations.LARGE_RARITY);
     }
 

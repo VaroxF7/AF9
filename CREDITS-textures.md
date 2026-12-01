@@ -258,4 +258,4 @@ Novigen for where the source lives.
 
 ## TerraFirmaCraft cave spike rules (Novigen cave formations)
 
-`NovigenCaveFormations` follows the placement rules of TFC 1.20.x `CaveSpikesFeature` and `LargeCaveSpikesFeature` (1 in 5 carved cave air blocks starts a small spike, 1 in 167 a large one; spike sizes and the large cone's shape), re-implemented for Novigen's own formation blocks. TerraFirmaCraft is licensed under the EUPL-1.2 (licenses/TerraFirmaCraft-EUPL-1.2.txt).
+`NovigenCaveFormations` follows the placement rules of TFC 1.20.x `CaveSpikesFeature` and `LargeCaveSpikesFeature` (1 in 8 carved cave air blocks, where no formation stands within 2 blocks, starts a small spike (TFC uses 1 in 5 without spacing; Janne found that too dense in big caverns), 1 in 167 a large one; spike sizes and the large cone's shape), re-implemented for Novigen's own formation blocks. TerraFirmaCraft is licensed under the EUPL-1.2 (licenses/TerraFirmaCraft-EUPL-1.2.txt).

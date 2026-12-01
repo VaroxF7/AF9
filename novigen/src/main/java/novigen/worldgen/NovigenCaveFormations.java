@@ -26,9 +26,14 @@ public final class NovigenCaveFormations {
 
     private NovigenCaveFormations() {}
 
-    static final int SMALL_RARITY = 5;
+    static final int SMALL_RARITY = 8;
     static final int LARGE_RARITY = 167;
     private static final int LARGE_MIN_ABOVE_BOTTOM = 25;
+    /** a spike never starts within this many blocks (sideways) of another formation, so a cave gets clusters with air between them, not a forest */
+    static final int SPACING = 2;
+    /** safety valve per chunk: spikes started (small, large) */
+    static final int MAX_SMALL_PER_CHUNK = 48;
+    static final int MAX_LARGE_PER_CHUNK = 2;
 
     /** Thickness of the piece {@code k} blocks from the tip of a formation {@code length} long (k = 0 is the tip). */
     static DripstoneThickness thickness(int k, int length, boolean merged) {
@@ -51,6 +56,7 @@ public final class NovigenCaveFormations {
         int bottom = level.getMinBuildHeight();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         NovigenSections air = new NovigenSections(level, NovigenCaveFormations::carved);
+        int[] started = new int[2];
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int x = chunkPos.getMinBlockX() + lx;
@@ -63,11 +69,11 @@ public final class NovigenCaveFormations {
                     }
                     pos.set(x, y, z);
                     if (!carved(level.getBlockState(pos))) continue;
-                    if (rand.nextInt(SMALL_RARITY) == 0) {
-                        start(level, pos, rand, structures, false);
+                    if (started[0] < MAX_SMALL_PER_CHUNK && rand.nextInt(SMALL_RARITY) == 0) {
+                        if (start(level, pos, rand, structures, false)) started[0]++;
                     }
-                    if (y >= bottom + LARGE_MIN_ABOVE_BOTTOM && rand.nextInt(LARGE_RARITY) == 0) {
-                        start(level, pos, rand, structures, true);
+                    if (started[1] < MAX_LARGE_PER_CHUNK && y >= bottom + LARGE_MIN_ABOVE_BOTTOM && rand.nextInt(LARGE_RARITY) == 0) {
+                        if (start(level, pos, rand, structures, true)) started[1]++;
                     }
                 }
             }
@@ -75,11 +81,25 @@ public final class NovigenCaveFormations {
     }
 
     /** TFC's choice of direction: a random one, the opposite one when the wall behind is no rock. */
-    private static void start(WorldGenLevel level, BlockPos origin, RandomSource rand, StructureManager structures, boolean large) {
-        if (structures != null && structures.hasAnyStructureAt(origin)) return;
+    private static boolean start(WorldGenLevel level, BlockPos origin, RandomSource rand, StructureManager structures, boolean large) {
+        if (crowded(level, origin)) return false;
+        if (structures != null && structures.hasAnyStructureAt(origin)) return false;
         BlockPos pos = origin.immutable();
         Direction dir = rand.nextBoolean() ? Direction.UP : Direction.DOWN;
-        if (!tryPlace(level, pos, dir, rand, large)) tryPlace(level, pos, dir.getOpposite(), rand, large);
+        return tryPlace(level, pos, dir, rand, large) || tryPlace(level, pos, dir.getOpposite(), rand, large);
+    }
+
+    /** True when a formation block stands within {@link #SPACING} blocks sideways and one block up or down. */
+    private static boolean crowded(WorldGenLevel level, BlockPos pos) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -SPACING; dx <= SPACING; dx++) {
+            for (int dz = -SPACING; dz <= SPACING; dz++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    if (level.getBlockState(p.setWithOffset(pos, dx, dy, dz)).getBlock() instanceof CaveFormationBlock) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean tryPlace(WorldGenLevel level, BlockPos pos, Direction dir, RandomSource rand, boolean large) {
@@ -136,8 +156,8 @@ public final class NovigenCaveFormations {
     /** Puts a formation piece into a carved air block (or a water block, waterlogged); returns false when the cell is taken. */
     private static boolean replace(WorldGenLevel level, BlockPos pos, Block formation, Direction tip, DripstoneThickness thickness) {
         BlockState now = level.getBlockState(pos);
-        boolean water = now.is(Blocks.WATER);
-        if (!carved(now) && !water) return false;
+        boolean water = false; // no spikes standing in water (the river caves stay open)
+        if (!carved(now)) return false;
         level.setBlock(pos, formation.defaultBlockState()
                 .setValue(CaveFormationBlock.TIP_DIRECTION, tip)
                 .setValue(CaveFormationBlock.THICKNESS, thickness)
