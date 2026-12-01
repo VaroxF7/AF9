@@ -27,52 +27,102 @@ static inline float nov_emerald_weight(NP, int wx, int wz, float temp) {
 
 static inline float nov_arete(NP, float x, float z) {
     float v = NZ(x, z);
-    return 1.0f - (float) sqrt((double) (v * v + 0.0016f)) + 0.04f;
+    return fmax(0.0f, 1.0f - ((float) sqrt((double) (v * v + 0.0009f)) - 0.03f) * 1.35f);
 }
 
-static inline float nov_emerald_relief(NP, float x, float z) {
-    float sum = 0.0f;
-    float norm = 0.0f;
-    float amp = 0.5f;
-    float freq = 1.0f / 230.0f;
-    float gxAcc = 0.0f;
-    float gzAcc = 0.0f;
-    float ox = 503.0f;
-    float oz = -211.0f;
-    for (int o = 0; o < 5; o++) {
-        float px = x * freq + ox;
-        float pz = z * freq + oz;
-        float v = nov_arete(NA, px, pz);
-        float damp = 1.0f / (1.0f + 2.2f * (gxAcc * gxAcc + gzAcc * gzAcc));
-        float e = 0.12f;
-        float gx = (nov_ridged(NA, px + e, pz) - nov_ridged(NA, px - e, pz)) / (2.0f * e);
-        float gz = (nov_ridged(NA, px, pz + e) - nov_ridged(NA, px, pz - e)) / (2.0f * e);
-        gxAcc += gx * amp;
-        gzAcc += gz * amp;
-        sum += amp * v * v * damp;
-        norm += amp;
-        freq *= 2.1f;
-        amp *= 0.5f;
-        ox += 23.7f;
-        oz -= 13.1f;
+static inline float nov_emerald_skeleton(NP, float x, float z) {
+    float a = nov_arete(NA, x / 235.0f + 503.0f, z / 235.0f - 211.0f);
+    float u = x * 0.8f + z * 0.6f;
+    float v = z * 0.8f - x * 0.6f;
+    float b = nov_arete(NA, u / 105.0f - 87.0f, v / 150.0f + 391.0f);
+    float main_ = a * a * (0.45f + 0.55f * a);
+    float spur = b * b * (0.35f + 0.65f * b) * nov_smooth(0.05f, 0.75f, a);
+    float floor_ = 0.07f + 0.045f * NZ(x / 83.0f + 61.0f, z / 83.0f - 17.0f) + 0.015f * NZ(x / 27.0f - 5.0f, z / 27.0f + 71.0f);
+    return floor_ + 0.58f * main_ + 0.30f * spur * (1.0f - 0.55f * main_);
+}
+
+static inline uint nov_gully_hash(int ix, int iz, int salt) {
+    uint h = (as_uint(ix) * 0x27d4eb2du) ^ (as_uint(iz) * 0x165667b1u) ^ as_uint(salt);
+    h ^= h >> 15;
+    h *= 0x2c1b3c6du;
+    h ^= h >> 12;
+    h *= 0x297a2d39u;
+    return h ^ (h >> 15);
+}
+
+static inline void nov_gullies(float px, float pz, float dx, float dz, int salt, float* out) {
+    int cx = (int) floor(px);
+    int cz = (int) floor(pz);
+    float sum = 0.0f, sx = 0.0f, sz = 0.0f, weights = 0.0f;
+    for (int j = -1; j <= 2; j++) {
+        for (int i = -1; i <= 2; i++) {
+            uint h = nov_gully_hash(cx + i, cz + j, salt);
+            float ox = px - (cx + i) - (h & 1023u) / 1024.0f;
+            float oz = pz - (cz + j) - ((h >> 10) & 1023u) / 1024.0f;
+            float w = 1.0f - (ox * ox + oz * oz) / 2.25f;
+            if (w <= 0.0f) continue;
+            w = w * w * w;
+            float t = ox * dx + oz * dz;
+            float f = t - (float) floor(t);
+            float q = fabs(f - 0.5f) * 2.0f;
+            float wave = q * q * (2.0f - q * q * 0.35f) * 1.2f - 0.9f;
+            float slope = (f < 0.5f ? -2.0f : 2.0f) * q * (4.0f - 1.4f * q * q) * 1.2f;
+            sum += wave * w;
+            sx += slope * dx * w;
+            sz += slope * dz * w;
+            weights += w;
+        }
     }
-    return nov_clamp01(sum / norm * 1.15f);
+    out[0] = sum / weights;
+    out[1] = sx / weights;
+    out[2] = sz / weights;
 }
 
 static inline float nov_emerald_ridges(NP, float fx, float fz, float eroded, float peaks, float crease) {
-    float rx = fx + NZ(fx / 260.0f + 17.0f, fz / 260.0f - 43.0f) * 55.0f;
-    float rz = fz + NZ(fx / 260.0f - 71.0f, fz / 260.0f + 29.0f) * 55.0f;
-    float relief = nov_emerald_relief(NA, rx, rz);
-    float ridge = (float) pow((double) relief, 1.45);
-    float swell = 0.22f * eroded;
-    float summit = 0.24f * peaks * nov_smooth(0.30f, 0.75f, ridge);
-    float height = nov_clamp01(swell + 0.80f * ridge + summit);
-    float cirqueRaw = nov_clamp01(0.5f + 0.5f * NZ(fx / 120.0f - 310.0f, fz / 120.0f + 130.0f));
-    height -= nov_smooth(0.55f, 0.90f, cirqueRaw) * 0.16f * (1.0f - nov_smooth(0.45f, 0.85f, ridge)) * nov_smooth(0.25f, 0.55f, height);
-    float jag = NZ(rx / 19.0f + 211.0f, rz / 19.0f - 97.0f) * 0.62f + NZ(rx / 8.0f - 33.0f, rz / 8.0f + 140.0f) * 0.38f;
-    height += jag * 0.06f * nov_smooth(0.30f, 0.85f, height);
-    height = nov_clamp01(height);
-    return fmax(0.0f, height - crease * 0.30f * (1.0f - height));
+    float rx = fx + NZ(fx / 260.0f + 17.0f, fz / 260.0f - 43.0f) * 55.0f + NZ(fx / 75.0f - 151.0f, fz / 75.0f + 87.0f) * 14.0f;
+    float rz = fz + NZ(fx / 260.0f - 71.0f, fz / 260.0f + 29.0f) * 55.0f + NZ(fx / 75.0f + 43.0f, fz / 75.0f - 199.0f) * 14.0f;
+    float base = nov_emerald_skeleton(NA, rx, rz);
+    float e = 6.0f;
+    float gx = (nov_emerald_skeleton(NA, rx + e, rz) - nov_emerald_skeleton(NA, rx - e, rz)) / (2.0f * e);
+    float gz = (nov_emerald_skeleton(NA, rx, rz + e) - nov_emerald_skeleton(NA, rx, rz - e)) / (2.0f * e);
+    float height = base * (0.78f + 0.36f * peaks) + 0.08f * eroded;
+
+    int salt = (int) (NZ(37.31f, -11.87f) * 1000000.0f);
+    float g[3];
+    float flank = nov_smooth(0.10f, 0.45f, base);
+    float cell = 60.0f;
+    float amp = 0.095f;
+    float slopeX = gx * 160.0f;
+    float slopeZ = gz * 160.0f;
+    for (int o = 0; o < 3; o++) {
+        float len = (float) sqrt((double) (slopeX * slopeX + slopeZ * slopeZ));
+        float k = 1.1f / (0.45f + len);
+        nov_gullies(rx / cell, rz / cell, -slopeZ * k, slopeX * k, salt + o * 7919, g);
+        float steep = nov_smooth(0.12f, 0.80f, len);
+        height += g[0] * amp * flank * (0.25f + 0.75f * steep);
+        slopeX += g[1] * 0.12f * steep;
+        slopeZ += g[2] * 0.12f * steep;
+        cell *= 0.5f;
+        amp *= 0.47f;
+    }
+    float knoll = nov_arete(NA, rx / 41.0f - 313.0f, rz / 41.0f + 157.0f);
+    height += (knoll * knoll * knoll - 0.25f) * 0.055f * nov_smooth(0.08f, 0.30f, base) * (1.0f - nov_smooth(0.55f, 0.85f, base));
+    float crag = nov_arete(NA, rx / 23.0f + 87.0f, rz / 23.0f + 311.0f);
+    float rough = NZ(rx / 9.0f - 55.0f, rz / 9.0f - 203.0f);
+    height += ((crag * crag - 0.45f) * 0.038f + rough * 0.012f) * nov_smooth(0.35f, 1.10f, (float) sqrt((double) (gx * gx + gz * gz)) * 160.0f);
+    float high = nov_smooth(0.35f, 0.80f, height);
+    float tooth = nov_arete(NA, rx / 17.0f + 211.0f, rz / 17.0f - 97.0f);
+    height += (tooth * tooth - 0.45f) * 0.075f * high;
+    height -= crease * 0.10f * (1.0f - height) * flank;
+    if (height > 0.82f) {
+        float over = height - 0.82f;
+        height = 0.82f + over / (1.0f + over / 0.18f);
+    }
+    if (height < 0.05f) {
+        float under = 0.05f - height;
+        height = 0.05f - under / (1.0f + under / 0.045f);
+    }
+    return nov_clamp01(height);
 }
 
 static inline float nov_mountain_mask(NP, int wx, int wz) {
@@ -437,10 +487,12 @@ static inline float nov_mountain_relief_at(NP, __global const float* grid, int g
 static inline float nov_limited_mountain_elevation(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
                                                   int wx, int wz, float mountains, float flat, float temp, float rain) {
     float e = nov_mountain_elevation(NA, wx, wz, mountains, flat, temp, rain);
+    // the Emerald Mountains keep their knife-edge crests (see NovigenTerrain.limitedMountainElevation)
+    float sharp = 1.0f + 3.5f * nov_emerald_weight(NA, wx, wz, temp);
     float ceil_ = FLT_MAX;
     for (int k = 0; k < 3; k++) {
         int r = NOV_RING_R[k];
-        float allow = NOV_RING_S[k] * r;
+        float allow = NOV_RING_S[k] * r * sharp;
         if (e + NOV_SMIN_K <= allow) continue;
         float sum = 0.0f;
         for (int j = 0; j < 12; j++) {
