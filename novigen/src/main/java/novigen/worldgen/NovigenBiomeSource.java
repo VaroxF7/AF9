@@ -670,6 +670,11 @@ public class NovigenBiomeSource extends BiomeSource {
      */
     private static final float CAVE_DEEP_DARK_THRESHOLD = 0.26f;
     private static final int CAVE_DEEP_DARK_MAX_Y = -16;
+    /**
+     * Dripstone caves stay out of the deep: the world reaches y=-96 now, and dripstone clusters (placed by NovigenCaveDecor wherever the biome is) filled
+     * the whole bottom layer (Janne 2026-12-01: "a fuck ton of dripstone caves below the world"). Under this height only deep dark and plain caves remain.
+     */
+    private static final int DRIPSTONE_MIN_Y = -48;
     /** cave biomes start this far below the local surface (sea floor included), so the surface biome keeps its own top layer */
     private static final int CAVE_SURFACE_MARGIN = 16;
     private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
@@ -708,7 +713,7 @@ public class NovigenBiomeSource extends BiomeSource {
             }
         }
         if (n > CAVE_BIOME_THRESHOLD) return lushCaves;
-        if (n < -CAVE_BIOME_THRESHOLD) return dripstoneCaves;
+        if (n < -CAVE_BIOME_THRESHOLD && blockY >= DRIPSTONE_MIN_Y) return dripstoneCaves;
         return null;
     }
 
