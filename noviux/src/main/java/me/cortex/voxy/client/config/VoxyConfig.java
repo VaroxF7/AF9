@@ -69,7 +69,7 @@ public class VoxyConfig {
     public boolean cullLeaves = true;
     /** HUD line with the SeedGen progress while it generates chunks (like Distant Horizons' generation indicator) */
     public boolean seedgenIndicator = true;
-    /** Noviux: draw the beams of remembered beacons out to the LOD distance (beacons the client has seen) */
+    /** Noviux: draw the beams of lit beacons out to the LOD distance (see NoviuxBeacons) */
     public boolean beaconBeams = true;
     /** Noviux clouds: draw clouds out to the LOD distance, sorted against LOD terrain (no shader pack) */
     public boolean cloudsOverLods = true;

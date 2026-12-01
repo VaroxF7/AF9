@@ -37,6 +37,8 @@ public final class NoviuxClouds {
 
     public static boolean lodAvailable() { return lodFrame == frame && lodDepthTex != 0; }
     public static int lodDepthTex() { return lodDepthTex; }
+    public static int lodWidth() { return lodW; }
+    public static int lodHeight() { return lodH; }
     public static Matrix4f lodMvp() { return LOD_MVP; }
     public static boolean lodReverse() { return lodReverse; }
     public static boolean lodZeroOne() { return lodZeroOne; }

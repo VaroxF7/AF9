@@ -7,7 +7,8 @@
     "MixinVisibleChunkCollector",
     "MixinDefaultChunkRenderer",
     "MixinBlockOcclusionCache",
-    "MixinClientLevel"
+    "MixinClientLevel",
+    "MixinBeaconBlockEntity"
   ],
   "injectors": {
     "defaultRequire": 0
