@@ -229,7 +229,7 @@ public final class NovigenColumns {
      */
     public static void carveMountainRiver(Column col, NoiseGenerator noise, int wx, int wz, int surfaceY, int seaLevel) {
         float gate = NovigenTerrain.riverTunnelGate(noise, wx, wz);
-        if (gate <= 0.02f || surfaceY <= seaLevel) return;
+        if (gate <= 0.02f || surfaceY < seaLevel) return;
         float riverD = NovigenTerrain.riverBlockDistance(noise, wx, wz);
         float channelW = NovigenTerrain.riverHalfWidth(noise, wx, wz);
         float chamber = NovigenTerrain.caveChamber(noise, wx, wz);
