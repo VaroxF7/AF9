@@ -28,7 +28,7 @@ leaf blocks in the AF9 mod list that it missed:
 | `dtenvironmental:` cheerful_plum, moody_plum, plum, pine, willow, wisteria (+blue/pink/purple/white) | reuses the bushy models of the matching `environmental:` leaves |
 | `dttconstruct:` earth/ender/sky slime leaves | reuses `tconstruct:block/slimy_leaves_bushy` |
 | `dtbop:palm_leaves` | reuses `biomesoplenty:block/palm_leaves_bushy` (replaces the frond multipart) |
-| `ad_astra:glacian_leaves`, `gtceu:rubber_leaves`, `thermal:rubberwood_leaves`, `tconstruct:blood_slime_leaves`, `biomesoplenty:null_leaves` | own bushy model (`novileaves:block/bushy_leaves_notint`) on the mod's own 16x16 texture, no biome tint |
+| `ad_astra:glacian_leaves`, `gtceu:rubber_leaves`, `thermal:rubberwood_leaves`, `tconstruct:blood_slime_leaves`, `biomesoplenty:null_leaves` | own bushy model on the mod's own 16x16 texture, repeated 2x2 over the plane so texels are the same size as the other leaves (`bushy_leaves_notint`; `gtceu:rubber_leaves` uses `bushy_leaves_tint` because GTCEu colours its grey texture with the foliage tint) |
 
 Not covered on purpose: leaf piles, leaf carpets and hanging leaves (not full cubes).
 
@@ -36,5 +36,5 @@ Regenerate with `python3 novileaves/generate.py`.
 
 ## Not tested in game
 
-Needs a look in game (rubber leaves from GTCEu in particular: if they use a biome tint, switch the model to a tinted variant).
+Needs a look in game (rubber leaves from GTCEu: tinted with the foliage colour, GT's own texture is grey; `tconstruct:blood_slime_leaves` and `ad_astra:glacian_leaves` also have grey textures and may need a tint too).
 LOD leaf fuzz is handled in Noviux, not here.
