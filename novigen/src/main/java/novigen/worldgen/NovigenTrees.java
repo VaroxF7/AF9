@@ -186,6 +186,9 @@ public final class NovigenTrees {
 
     static float biomeTreeDensity(Holder<Biome> biome) {
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (id.equals("novigen:emerald_mountains")) {
+            return 0.55f; // dense spruce forest at the foot; the tree line thins it out going up
+        }
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)
                 || biome.is(BiomeTags.IS_BEACH) || biome.is(Biomes.DESERT)
                 || biome.is(Biomes.ICE_SPIKES) || biome.is(Biomes.STONY_SHORE)
@@ -209,8 +212,7 @@ public final class NovigenTrees {
             return 0.22f;
         }
         if (biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.RIVER)
-                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")
-                || id.contains("emerald_mountains")) {
+                || id.contains("highland") || id.contains("alpine") || id.contains("foothills")) {
             return 0.08f;
         }
         if (biome.is(BiomeTags.IS_SAVANNA) || biome.is(Biomes.MEADOW)
