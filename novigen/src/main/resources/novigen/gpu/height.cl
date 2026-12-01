@@ -16,7 +16,7 @@ static inline float nov_river_pass(NP, int wx, int wz) {
 
 static inline float nov_river_gorge(NP, int wx, int wz, float landHeight, int seaLevel, float riverD, float channelWidth,
                                     float riverBed, float mountains) {
-    float open = nov_smooth(0.16f, 0.38f, mountains) * nov_river_pass(NA, wx, wz)
+    float open = nov_river_pass(NA, wx, wz)
             * (1.0f - nov_smooth(0.55f, 0.92f, nov_mountain_mask(NA, wx, wz)));
     if (open <= 0.0f || landHeight <= (float) seaLevel) {
         return landHeight;
@@ -29,8 +29,8 @@ static inline float nov_river_gorge(NP, int wx, int wz, float landHeight, int se
         if (t > 400.0f) {
             return landHeight;
         }
-        float slope = 0.9f + 0.7f * (NZ(wx / 70.0f + 37.0f, wz / 70.0f - 19.0f) * 0.5f + 0.5f);
-        float ragged = 1.0f + 0.35f * NZ(wx / 13.0f - 7.0f, wz / 13.0f + 29.0f);
+        float slope = 0.8f + 0.6f * (NZ(wx / 70.0f + 37.0f, wz / 70.0f - 19.0f) * 0.5f + 0.5f);
+        float ragged = 1.0f + 0.3f * NZ(wx / 13.0f - 7.0f, wz / 13.0f + 29.0f);
         float rise = fmax(0.0f, t - 2.0f) * slope * ragged;
         cut = (float) seaLevel + rise + NZ(wx / 6.0f + 3.0f, wz / 6.0f - 11.0f) * 0.9f * nov_smooth(2.0f, 14.0f, t);
     }

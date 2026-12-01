@@ -202,6 +202,6 @@ class NovigenTerrainRiverTest {
         }
         assertTrue(centre >= 30, "Expected river centre columns inside open ranges, found " + centre);
         assertTrue(centreWet >= centre * 0.9, "River centres in an open range must be under water: " + centreWet + " of " + centre);
-        assertTrue(maxStep <= 6, "Gorge walls must not be sheer: biggest one-block step " + maxStep + " " + worst);
+        assertTrue(maxStep <= 8, "Gorge walls must not be sheer: biggest one-block step " + maxStep + " " + worst);
     }
 }

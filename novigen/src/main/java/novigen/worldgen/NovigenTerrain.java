@@ -184,12 +184,12 @@ public final class NovigenTerrain {
     /**
      * The gorge a river cuts through a range where {@link #riverPass} allows it: the water line stays flush with the sea level (no raised
      * banks), the channel keeps the river's own bed and width, and the walls climb from the water at about 40 to 55 degrees with ragged
-     * ledges, never sheer. The cut fades in with the mountain strength (foothills first) and out toward the high massif core, so nothing
+     * ledges, never sheer. Where the ground is low the gorge changes nothing (it only ever cuts, so foothills come first); it fades out toward the high massif core, so nothing
      * appears suddenly. Never raises ground.
      */
     static float riverGorge(NoiseGenerator n, int wx, int wz, float landHeight, int seaLevel, float riverD, float channelWidth,
             float riverBed, float mountains) {
-        float open = smooth(0.16f, 0.38f, mountains) * riverPass(n, wx, wz)
+        float open = riverPass(n, wx, wz)
                 * (1.0f - smooth(GORGE_MASK_LO, GORGE_MASK_HI, mountainMask(n, wx, wz)));
         if (open <= 0.0f || landHeight <= seaLevel) {
             return landHeight;
@@ -202,8 +202,8 @@ public final class NovigenTerrain {
             if (t > 400.0f) {
                 return landHeight;
             }
-            float slope = 0.9f + 0.7f * (n.noise2(wx / 70.0f + 37.0f, wz / 70.0f - 19.0f) * 0.5f + 0.5f);
-            float ragged = 1.0f + 0.35f * n.noise2(wx / 13.0f - 7.0f, wz / 13.0f + 29.0f);
+            float slope = 0.8f + 0.6f * (n.noise2(wx / 70.0f + 37.0f, wz / 70.0f - 19.0f) * 0.5f + 0.5f);
+            float ragged = 1.0f + 0.3f * n.noise2(wx / 13.0f - 7.0f, wz / 13.0f + 29.0f);
             float rise = Math.max(0.0f, t - 2.0f) * slope * ragged;
             cut = seaLevel + rise + n.noise2(wx / 6.0f + 3.0f, wz / 6.0f - 11.0f) * 0.9f * smooth(2.0f, 14.0f, t);
         }
