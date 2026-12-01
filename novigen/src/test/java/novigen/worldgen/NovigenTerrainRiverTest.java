@@ -54,8 +54,8 @@ class NovigenTerrainRiverTest {
                 if (channel > 0.5f) {
                     surfaceRiverPoints++;
                     assertTrue(
-                            mMask <= 0.22f,
-                            "Surface river biome must go underground under mountain at (" + x + ", " + z + "), mask=" + mMask);
+                            mMask <= 0.22f || NovigenTerrain.riverPass(noise, x, z) > 0.0f,
+                            "Surface river biome inside a mountain needs the river pass at (" + x + ", " + z + "), mask=" + mMask);
                 }
 
                 if (mMask >= 0.30f && NovigenTerrain.mountainRiverDistance(noise, x, z) < 0.85f) {
@@ -149,5 +149,59 @@ class NovigenTerrainRiverTest {
         assertTrue(
                 maxRiverAdjacentStep <= 10, // rivers are now up to 8 deep, so a bank can step a little more
                 "Expected smooth per-block height transitions in/around rivers (<= 10), got " + maxRiverAdjacentStep + " " + worstInfo);
+    }
+
+    @Test
+    void riverPassOpensOnlyAboutAQuarterOfTheRangeCrossings() {
+        for (long seed : new long[] { 12345L, -987654321L, 424242L, 20260401L }) {
+            NoiseGenerator noise = new OpenSimplexNoise(seed);
+            int total = 0;
+            int open = 0;
+            for (int x = -8000; x <= 8000; x += 50) {
+                for (int z = -8000; z <= 8000; z += 50) {
+                    total++;
+                    if (NovigenTerrain.riverPass(noise, x, z) > 0.5f) open++;
+                }
+            }
+            double fraction = (double) open / total;
+            assertTrue(fraction >= 0.08 && fraction <= 0.45, "River pass coverage for seed " + seed + " was " + (fraction * 100.0) + "%");
+        }
+    }
+
+    @Test
+    void riverGorgeCutsThroughRangesWithoutSheerWalls() {
+        int seaLevel = 63;
+        int centre = 0;
+        int centreWet = 0;
+        int maxStep = 0;
+        String worst = "";
+        for (long seed : new long[] { 12345L, 424242L, 20260401L, 777777L }) {
+            NoiseGenerator noise = new OpenSimplexNoise(seed);
+            ContinentalNoise continents = new ContinentalNoise(seed);
+            for (int x = -6000; x <= 6000; x += 5) {
+                for (int z = -6000; z <= 6000; z += 5) {
+                    float m = NovigenTerrain.mountainMask(noise, x, z);
+                    if (m < 0.30f || m > 0.50f || NovigenTerrain.riverPass(noise, x, z) < 0.9f) continue;
+                    float d = NovigenTerrain.riverBlockDistance(noise, x, z);
+                    float w = NovigenTerrain.riverHalfWidth(noise, x, z);
+                    if (d > w + 60.0f) continue;
+                    if (NovigenTerrain.effectiveCoast(noise, continents.getValue(x, z), x, z) < 400.0f) continue;
+                    int h = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
+                    int step = Math.max(Math.abs(h - NovigenTerrain.computeHeight(noise, continents, x + 1, z, seaLevel)),
+                            Math.abs(h - NovigenTerrain.computeHeight(noise, continents, x, z + 1, seaLevel)));
+                    if (step > maxStep) {
+                        maxStep = step;
+                        worst = "at (" + x + "," + z + ") seed " + seed;
+                    }
+                    if (d < w * 0.5f) {
+                        centre++;
+                        if (h < seaLevel) centreWet++;
+                    }
+                }
+            }
+        }
+        assertTrue(centre >= 30, "Expected river centre columns inside open ranges, found " + centre);
+        assertTrue(centreWet >= centre * 0.9, "River centres in an open range must be under water: " + centreWet + " of " + centre);
+        assertTrue(maxStep <= 6, "Gorge walls must not be sheer: biggest one-block step " + maxStep + " " + worst);
     }
 }

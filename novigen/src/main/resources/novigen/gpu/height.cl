@@ -7,6 +7,36 @@
 //
 // NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`).
 
+// NovigenTerrain.riverPass / riverGorge: where a river may cut a gorge through a mountain range, and the gorge itself.
+static inline float nov_river_pass(NP, int wx, int wz) {
+    float g = NZ(wx / 1300.0f + 173.0f, wz / 1300.0f - 311.0f) * 0.75f
+            + NZ(wx / 430.0f - 59.0f, wz / 430.0f + 97.0f) * 0.25f;
+    return nov_smooth(0.16f, 0.40f, g);
+}
+
+static inline float nov_river_gorge(NP, int wx, int wz, float landHeight, int seaLevel, float riverD, float channelWidth,
+                                    float riverBed, float mountains) {
+    float open = nov_smooth(0.16f, 0.38f, mountains) * nov_river_pass(NA, wx, wz)
+            * (1.0f - nov_smooth(0.55f, 0.92f, nov_mountain_mask(NA, wx, wz)));
+    if (open <= 0.0f || landHeight <= (float) seaLevel) {
+        return landHeight;
+    }
+    float cut;
+    if (riverD < channelWidth) {
+        cut = riverBed;
+    } else {
+        float t = riverD - channelWidth;
+        if (t > 400.0f) {
+            return landHeight;
+        }
+        float slope = 0.9f + 0.7f * (NZ(wx / 70.0f + 37.0f, wz / 70.0f - 19.0f) * 0.5f + 0.5f);
+        float ragged = 1.0f + 0.35f * NZ(wx / 13.0f - 7.0f, wz / 13.0f + 29.0f);
+        float rise = fmax(0.0f, t - 2.0f) * slope * ragged;
+        cut = (float) seaLevel + rise + NZ(wx / 6.0f + 3.0f, wz / 6.0f - 11.0f) * 0.9f * nov_smooth(2.0f, 14.0f, t);
+    }
+    return nov_tlerp(landHeight, fmin(landHeight, cut), open);
+}
+
 static inline int nov_compute_height(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
                                     int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float temp, float rain, float raw) {
     float fx = nov_warp_x(NA, wx, wz, 0.0011f, 120.0f);
@@ -159,6 +189,8 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         landHeight = nov_tlerp(landHeight, riverH, surfaceAllowed);
     }
 #endif
+
+    landHeight = nov_river_gorge(NA, wx, wz, landHeight, seaLevel, riverD, channelWidth, riverBed, mountains);
 
 #if NOV_TECTONIC
     {
