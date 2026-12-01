@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/formation_template/down_middle",
+  "textures": {
+    "all": "novigen:block/quartzite"
+  }
+}
