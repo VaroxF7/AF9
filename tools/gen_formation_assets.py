@@ -18,14 +18,35 @@ TFC = {
 }
 THICK = ["tip", "frustum", "middle", "base", "tip_merge"]
 
-# boxes (from x,y,z to x,y,z in 1/16 blocks) of the stalactite (tip pointing down); a stalagmite is the same mirrored in y
-DOWN = {
-    "tip": [(5, 9, 5, 11, 16, 11), (6.5, 4, 6.5, 9.5, 9, 9.5), (7.25, 1, 7.25, 8.75, 4, 8.75)],
-    "frustum": [(4, 10, 4, 12, 16, 12), (4.5, 5, 4.5, 11.5, 10, 11.5), (5, 0, 5, 11, 5, 11)],
-    "middle": [(3, 10, 3, 13, 16, 13), (3.5, 5, 3.5, 12.5, 10, 12.5), (4, 0, 4, 12, 5, 12)],
-    "base": [(2, 10, 2, 14, 16, 14), (2.5, 5, 2.5, 13.5, 10, 13.5), (3, 0, 3, 13, 5, 13)],
-    "tip_merge": [(5, 0, 5, 11, 16, 11)],
+# Smooth profile of a stalactite (tip pointing down): per cell a stack of thin slices, the width (in 1/16 blocks) falling linearly from the
+# top of the cell to its bottom, so neighbouring cells join without a step and a long spike reads as one tapering cone.
+# (width at the top of the cell, width at the bottom); the cells above/below share their edge width.
+PROFILE = {
+    "base": (13.0, 9.0),
+    "middle": (9.0, 9.0),
+    "frustum": (9.0, 5.5),
+    "tip": (5.5, 0.8),
+    "tip_merge": (5.5, 5.5),
 }
+SLICES = 8
+
+
+def width(t, top, bottom, i):
+    f = (i + 0.5) / SLICES  # 0 at the top of the cell, 1 at the bottom
+    if t == "tip":
+        f = f ** 0.7  # the point is sharper than a straight cone
+    return top + (bottom - top) * f
+
+
+DOWN = {}
+for _t, (_top, _bottom) in PROFILE.items():
+    boxes = []
+    for _i in range(SLICES):
+        w = width(_t, _top, _bottom, _i)
+        y2 = 16 - _i * (16 // SLICES)
+        y1 = y2 - 16 // SLICES
+        boxes.append((round(8 - w / 2, 3), y1, round(8 - w / 2, 3), round(8 + w / 2, 3), y2, round(8 + w / 2, 3)))
+    DOWN[_t] = boxes
 
 
 def write(path, obj):

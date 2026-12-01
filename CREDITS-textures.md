@@ -255,3 +255,7 @@ Novigen for where the source lives.
 `kubejs/assets/dtbop/blockstates/palm_leaves.json`, `kubejs/assets/dtenvironmental/blockstates/` and `kubejs/assets/dttconstruct/blockstates/` contain only our own blockstate JSON files. They point Dynamic Trees (Environmental / Tinkers' Construct) leaf blocks at the `*_bushy` models of "Rainbow's Foliage: Polytone Edition" by PoeticRainbow (https://modrinth.com/resourcepack/rainbows-foliage). No assets of that pack are copied; the pack itself must be installed and enabled for these to show bushy leaves.
 
 `kubejs/assets/gtceu/` (rubber leaves) likewise only references the Rainbow's Foliage `template_leaves` model and `oak_leaves_bushy` texture by resource id; the pack must be installed.
+
+## TerraFirmaCraft cave spike rules (Novigen cave formations)
+
+`NovigenCaveFormations` follows the placement rules of TFC 1.20.x `CaveSpikesFeature` and `LargeCaveSpikesFeature` (1 in 5 carved cave air blocks starts a small spike, 1 in 167 a large one; spike sizes and the large cone's shape), re-implemented for Novigen's own formation blocks. TerraFirmaCraft is licensed under the EUPL-1.2 (licenses/TerraFirmaCraft-EUPL-1.2.txt).
