@@ -425,8 +425,8 @@ public final class NovigenColumns {
             } else if (p.equals("yellowstone") || p.contains("volcanic") || p.equals("basalt_cliffs")) {
                 topBlock = maxDiff >= 2 ? BASALT : GRAVEL;
                 fillerBlock = BASALT;
-            } else if (p.contains("glacial") || p.contains("frozen") || p.equals("snowy_shield")
-                    || p.equals("ice_marsh")) {
+            } else if (p.contains("glacial") || p.contains("frozen") || p.startsWith("snowy_") || p.startsWith("wintry_")
+                    || p.startsWith("siberian_") || p.equals("alpine_grove") || p.equals("ice_marsh")) {
                 topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
                 fillerBlock = DIRT;
             } else if (p.contains("cliffs") || p.contains("spires") || p.contains("peaks")) {
@@ -495,7 +495,8 @@ public final class NovigenColumns {
                 rock = true;
             }
         } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA) || biome.is(Biomes.ICE_SPIKES)
-                || biomeId.startsWith("biomesoplenty:snowy_")
+                || biomeId.startsWith("biomesoplenty:snowy_") || biomeId.equals("biomesoplenty:snowblossom_grove")
+                || biomeId.equals("biomesoplenty:auroral_garden")
                 || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
             topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
             fillerBlock = DIRT;
