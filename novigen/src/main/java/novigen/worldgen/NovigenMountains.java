@@ -185,7 +185,9 @@ public final class NovigenMountains {
     /**
      * 0..1 relief of the Emerald Mountains: long meandering main ridges that fork into side spurs and tighter sub-ridges, each octave damped by
      * the slope of the coarser ones (steep flanks stay clean, crests and spurs take the fine detail). Everything comes from warped noise, so
-     * every massif has its own ridge layout; nothing is a stored pattern.
+     * every massif has its own ridge layout; nothing is a stored pattern. The damping reads the rounded {@link #ridged} slope of the coarser
+     * octaves only, over a wide difference: the slope of a sharp crest (or an octave's own slope) flips within a few blocks, and a damping that
+     * follows it cuts walls tens of blocks high along the crest lines.
      */
     static float emeraldRelief(NoiseGenerator n, float x, float z) {
         float sum = 0.0f;
@@ -200,12 +202,12 @@ public final class NovigenMountains {
             float px = x * freq + ox;
             float pz = z * freq + oz;
             float v = arete(n, px, pz);
-            float e = 0.05f;
-            float gx = (arete(n, px + e, pz) - arete(n, px - e, pz)) / (2.0f * e);
-            float gz = (arete(n, px, pz + e) - arete(n, px, pz - e)) / (2.0f * e);
+            float damp = 1.0f / (1.0f + 2.2f * (gxAcc * gxAcc + gzAcc * gzAcc));
+            float e = 0.12f;
+            float gx = (ridged(n, px + e, pz) - ridged(n, px - e, pz)) / (2.0f * e);
+            float gz = (ridged(n, px, pz + e) - ridged(n, px, pz - e)) / (2.0f * e);
             gxAcc += gx * amp;
             gzAcc += gz * amp;
-            float damp = 1.0f / (1.0f + 2.2f * (gxAcc * gxAcc + gzAcc * gzAcc));
             sum += amp * v * v * damp;
             norm += amp;
             freq *= 2.1f;
@@ -213,7 +215,7 @@ public final class NovigenMountains {
             ox += 23.7f;
             oz -= 13.1f;
         }
-        return clamp01(sum / norm * 1.7f);
+        return clamp01(sum / norm * 1.15f);
     }
 
     /**

@@ -43,12 +43,12 @@ static inline float nov_emerald_relief(NP, float x, float z) {
         float px = x * freq + ox;
         float pz = z * freq + oz;
         float v = nov_arete(NA, px, pz);
-        float e = 0.05f;
-        float gx = (nov_arete(NA, px + e, pz) - nov_arete(NA, px - e, pz)) / (2.0f * e);
-        float gz = (nov_arete(NA, px, pz + e) - nov_arete(NA, px, pz - e)) / (2.0f * e);
+        float damp = 1.0f / (1.0f + 2.2f * (gxAcc * gxAcc + gzAcc * gzAcc));
+        float e = 0.12f;
+        float gx = (nov_ridged(NA, px + e, pz) - nov_ridged(NA, px - e, pz)) / (2.0f * e);
+        float gz = (nov_ridged(NA, px, pz + e) - nov_ridged(NA, px, pz - e)) / (2.0f * e);
         gxAcc += gx * amp;
         gzAcc += gz * amp;
-        float damp = 1.0f / (1.0f + 2.2f * (gxAcc * gxAcc + gzAcc * gzAcc));
         sum += amp * v * v * damp;
         norm += amp;
         freq *= 2.1f;
@@ -56,7 +56,7 @@ static inline float nov_emerald_relief(NP, float x, float z) {
         ox += 23.7f;
         oz -= 13.1f;
     }
-    return nov_clamp01(sum / norm * 1.7f);
+    return nov_clamp01(sum / norm * 1.15f);
 }
 
 static inline float nov_emerald_ridges(NP, float fx, float fz, float eroded, float peaks, float crease) {
