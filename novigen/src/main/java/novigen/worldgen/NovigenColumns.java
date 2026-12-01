@@ -592,6 +592,12 @@ public final class NovigenColumns {
 
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
             smoothSnow(col, biomes, wx, wz, topY, seaLevel);
+            // Terralith's rule only lays snow beside a step in the ground, and a beach is flat: left to it alone, a snowy beach is bare
+            // block snow except where a dune or bank happens to rise. A snowy beach is covered by a continuous drift instead.
+            if (biome.is(Biomes.SNOWY_BEACH) && topY >= seaLevel && col.get(topY + 1).isAir()) {
+                float drift = noise.noise2(wx * 0.06f + 23.0f, wz * 0.06f - 11.0f) * 0.7f + noise.noise2(wx * 0.21f - 9.0f, wz * 0.21f + 4.0f) * 0.3f;
+                col.set(topY + 1, snowLayer(drift > 0.25f ? 3 : (drift < -0.3f ? 1 : 2)));
+            }
         }
         // Sand areas get layers of sand by the same rule as the snow: dunes and slopes soften from block steps into smooth ramps
         if ((topBlock == SAND || topBlock == RED_SAND) && topY > seaLevel && depth > 0) {
