@@ -483,7 +483,7 @@ public final class NovigenColumns {
         } else if (biomeId.equals("biomesoplenty:wasteland") || biomeId.equals("biomesoplenty:wasteland_steppe")) {
             topBlock = maxDiff >= 2 ? GRAVEL : COARSE_DIRT;
             fillerBlock = DIRT;
-        } else if (biome.is(Biomes.JAGGED_PEAKS) || biome.is(Biomes.ICE_SPIKES)) {
+        } else if (biome.is(Biomes.JAGGED_PEAKS)) {
             float cirqueSnow = NovigenMountains.cirqueOrGullyFactor(noise, wx, wz);
             if ((topY > 125 + detailNoise * 8.0f && snowHolds(biomes, wx, wz, seaLevel, maxDiff)) || (cirqueSnow > 0.45f && topY > 88 && snowHolds(biomes, wx, wz, seaLevel, maxDiff))) {
                 topBlock = SNOW_BLOCK;
@@ -494,7 +494,7 @@ public final class NovigenColumns {
                 fillerBlock = STONE;
                 rock = true;
             }
-        } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA)
+        } else if (biome.is(Biomes.SNOWY_PLAINS) || biome.is(Biomes.SNOWY_TAIGA) || biome.is(Biomes.ICE_SPIKES)
                 || biomeId.startsWith("biomesoplenty:snowy_")
                 || biomeId.equals("biomesoplenty:wintry_origin_valley")) {
             topBlock = topY >= seaLevel ? SNOW_BLOCK : GRAVEL;
