@@ -172,6 +172,19 @@ public final class NovigenTerrain {
         return riverBlockDistance(n, wx, wz) / maxW;
     }
 
+    /**
+     * 0..1: how far a river may pass through the mountain at this spot. Only about half of the massifs let a river through (a slow noise with
+     * cells of several hundred blocks, so a whole massif is either passable or not; the others end the river at their foot like a spring), and
+     * only from the flanks inwards ({@code mountainMask} 0.16 to 0.30), so low hills and plains keep their surface rivers and never get a tunnel.
+     * The tunnel narrows to nothing as this falls to 0, so a passage closes like a natural sump. Pure function of the position (noise only): the
+     * real chunks, SeedGen and the carver agree.
+     */
+    public static float riverTunnelGate(NoiseGenerator n, int wx, int wz) {
+        float passage = smooth(0.0f, 0.30f, n.noise2(wx / 820.0f + 617.0f, wz / 820.0f - 233.0f));
+        if (passage <= 0.0f) return 0.0f;
+        return passage * smooth(0.16f, 0.30f, mountainMask(n, wx, wz));
+    }
+
     /** 0..1: how much the mountain river cave opens into a wide vaulted chamber here (with natural stone pillars). */
     public static float caveChamber(NoiseGenerator n, int wx, int wz) {
         float macro = n.noise2(wx / 145.0f + 211.0f, wz / 145.0f - 389.0f) * 0.5f + 0.5f;

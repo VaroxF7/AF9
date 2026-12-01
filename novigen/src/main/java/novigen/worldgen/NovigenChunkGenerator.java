@@ -344,7 +344,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** Rivers that run into a mountain range go underground (the rules are in {@link NovigenColumns#carveMountainRiver}). */
     void carveMountainRivers(ChunkAccess chunk) {
-        if (!NovigenConfig.generateMountainRiverTunnels) return; // disabled for now: rivers stay on the surface
+        if (!NovigenConfig.generateMountainRiverTunnels) return;
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
@@ -358,7 +358,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
-                if (NovigenTerrain.mountainMask(noise, wx, wz) < 0.10f) continue;
+                if (NovigenTerrain.riverTunnelGate(noise, wx, wz) <= 0.02f) continue; // only massifs that let a river through
                 if (NovigenTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
                 int surfaceY = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
                 NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, surfaceY, seaLevel);

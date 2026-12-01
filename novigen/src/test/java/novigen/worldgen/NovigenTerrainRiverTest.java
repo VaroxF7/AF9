@@ -58,7 +58,7 @@ class NovigenTerrainRiverTest {
                             "Surface river biome must go underground under mountain at (" + x + ", " + z + "), mask=" + mMask);
                 }
 
-                if (mMask >= 0.30f && NovigenTerrain.mountainRiverDistance(noise, x, z) < 0.85f) {
+                if (mMask >= 0.30f && NovigenTerrain.riverTunnelGate(noise, x, z) >= 0.6f && NovigenTerrain.mountainRiverDistance(noise, x, z) < 0.85f) {
                     int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
                     if (surfaceY >= seaLevel + 32) {
                         java.util.Arrays.fill(colStates, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
@@ -97,7 +97,7 @@ class NovigenTerrainRiverTest {
             for (int z = -4000; z <= 4000; z += 8) {
                 if (NovigenTerrain.riverBlockDistance(noise, x, z) >= 2.0f) continue;
                 float mMask = NovigenTerrain.mountainMask(noise, x, z);
-                if (mMask < 0.14f) continue;
+                if (mMask < 0.14f || NovigenTerrain.riverTunnelGate(noise, x, z) < 0.6f) continue;
                 int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
                 if (surfaceY <= seaLevel) continue;
                 checkedCenterlineInMountains++;

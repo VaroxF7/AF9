@@ -228,13 +228,16 @@ public final class NovigenColumns {
      * portals and organic stone support pillars, keeping water flush at {@code seaLevel} and the mountain ridge intact overhead.
      */
     public static void carveMountainRiver(Column col, NoiseGenerator noise, int wx, int wz, int surfaceY, int seaLevel) {
-        if (NovigenTerrain.mountainMask(noise, wx, wz) < 0.10f || surfaceY <= seaLevel) return;
+        float gate = NovigenTerrain.riverTunnelGate(noise, wx, wz);
+        if (gate <= 0.02f || surfaceY <= seaLevel) return;
         float riverD = NovigenTerrain.riverBlockDistance(noise, wx, wz);
         float channelW = NovigenTerrain.riverHalfWidth(noise, wx, wz);
         float chamber = NovigenTerrain.caveChamber(noise, wx, wz);
         float estRoof = Math.max(0.0f, surfaceY - (seaLevel + 16));
         float chamberExpand = NovigenTerrain.smooth(4.0f, 18.0f, estRoof);
-        float halfW = Math.max(7.5f, channelW * 1.30f) + chamberExpand * (5.0f + chamber * 18.0f);
+        // the tunnel narrows to nothing where the massif stops letting the river through (see NovigenTerrain.riverTunnelGate)
+        float halfW = (Math.max(7.5f, channelW * 1.30f) + chamberExpand * (5.0f + chamber * 18.0f)) * Math.min(1.0f, gate * 1.7f);
+        if (halfW < 2.0f) return;
         float d = riverD / halfW;
         if (d >= 1.0f) return;
 
