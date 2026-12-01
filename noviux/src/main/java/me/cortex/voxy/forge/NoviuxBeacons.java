@@ -186,7 +186,9 @@ public final class NoviuxBeacons {
         if (!VoxyConfig.CONFIG.beaconBeams || BEACONS.isEmpty()) return;
         var mc = Minecraft.getInstance();
         var cl = mc.level;
-        if (cl == null || cl != level) return;
+        if (cl == null) return;
+        switchLevel(cl);//loads the remembered beacons of this world the first frame, no need to see a beacon first
+        if (BEACONS.isEmpty()) return;
         if (me.cortex.voxy.client.core.util.IrisUtil.irisShadowActive()) return;
         try {
             draw(event, mc, cl);
@@ -204,6 +206,16 @@ public final class NoviuxBeacons {
         long time = cl.getGameTime();
         float partial = event.getPartialTick();
         boolean drew = false;
+        //the vanilla projection ends its far plane at about 4 render distances, which would cut the beams at long LOD distances: draw with the same
+        //projection but a far plane out to the LOD edge. Depth stays consistent with the vanilla depth buffer (both are about 1 - near/distance).
+        var oldProj = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
+        var oldSort = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting();
+        var m = event.getProjectionMatrix();
+        if (Math.abs(m.m00()) > 1e-6f && Math.abs(m.m11()) > 1e-6f) {
+            var ext = new org.joml.Matrix4f().setPerspective(2.0f * (float) Math.atan(1.0 / m.m11()), m.m11() / m.m00(), 0.05f, limit + 2048f);
+            com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(ext, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+        }
+        try {
         var it = BEACONS.values().iterator();
         while (it.hasNext()) {
             var b = it.next();
@@ -234,6 +246,9 @@ public final class NoviuxBeacons {
         if (drew) {
             bufs.endBatch(RenderType.beaconBeam(BeaconRenderer.BEAM_LOCATION, false));
             bufs.endBatch(RenderType.beaconBeam(BeaconRenderer.BEAM_LOCATION, true));
+        }
+        } finally {
+            com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(oldProj, oldSort);
         }
     }
 }
