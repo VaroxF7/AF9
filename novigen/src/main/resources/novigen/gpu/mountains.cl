@@ -14,12 +14,65 @@ static inline float nov_ridged(NP, float x, float z) {
     return 1.0f - (float) sqrt((double) (v * v + 0.0144f)) + 0.04f;
 }
 
+#define NOV_EMERALD_EDGE0 0.12f
+#define NOV_EMERALD_EDGE1 0.40f
+
 static inline float nov_emerald_region(NP, int wx, int wz) {
     return NZ(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
 }
 
 static inline float nov_emerald_weight(NP, int wx, int wz, float temp) {
-    return nov_smooth(0.0f, 0.28f, nov_emerald_region(NA, wx, wz)) * nov_smooth(-0.08f, -0.22f, temp);
+    return nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz)) * nov_smooth(-0.08f, -0.22f, temp);
+}
+
+static inline float nov_arete(NP, float x, float z) {
+    float v = NZ(x, z);
+    return 1.0f - (float) sqrt((double) (v * v + 0.0016f)) + 0.04f;
+}
+
+static inline float nov_emerald_relief(NP, float x, float z) {
+    float sum = 0.0f;
+    float norm = 0.0f;
+    float amp = 0.5f;
+    float freq = 1.0f / 230.0f;
+    float gxAcc = 0.0f;
+    float gzAcc = 0.0f;
+    float ox = 503.0f;
+    float oz = -211.0f;
+    for (int o = 0; o < 5; o++) {
+        float px = x * freq + ox;
+        float pz = z * freq + oz;
+        float v = nov_arete(NA, px, pz);
+        float e = 0.05f;
+        float gx = (nov_arete(NA, px + e, pz) - nov_arete(NA, px - e, pz)) / (2.0f * e);
+        float gz = (nov_arete(NA, px, pz + e) - nov_arete(NA, px, pz - e)) / (2.0f * e);
+        gxAcc += gx * amp;
+        gzAcc += gz * amp;
+        float damp = 1.0f / (1.0f + 2.2f * (gxAcc * gxAcc + gzAcc * gzAcc));
+        sum += amp * v * v * damp;
+        norm += amp;
+        freq *= 2.1f;
+        amp *= 0.5f;
+        ox += 23.7f;
+        oz -= 13.1f;
+    }
+    return nov_clamp01(sum / norm * 1.7f);
+}
+
+static inline float nov_emerald_ridges(NP, float fx, float fz, float eroded, float peaks, float crease) {
+    float rx = fx + NZ(fx / 260.0f + 17.0f, fz / 260.0f - 43.0f) * 55.0f;
+    float rz = fz + NZ(fx / 260.0f - 71.0f, fz / 260.0f + 29.0f) * 55.0f;
+    float relief = nov_emerald_relief(NA, rx, rz);
+    float ridge = (float) pow((double) relief, 1.45);
+    float swell = 0.22f * eroded;
+    float summit = 0.24f * peaks * nov_smooth(0.30f, 0.75f, ridge);
+    float height = nov_clamp01(swell + 0.80f * ridge + summit);
+    float cirqueRaw = nov_clamp01(0.5f + 0.5f * NZ(fx / 120.0f - 310.0f, fz / 120.0f + 130.0f));
+    height -= nov_smooth(0.55f, 0.90f, cirqueRaw) * 0.16f * (1.0f - nov_smooth(0.45f, 0.85f, ridge)) * nov_smooth(0.25f, 0.55f, height);
+    float jag = NZ(rx / 19.0f + 211.0f, rz / 19.0f - 97.0f) * 0.62f + NZ(rx / 8.0f - 33.0f, rz / 8.0f + 140.0f) * 0.38f;
+    height += jag * 0.06f * nov_smooth(0.30f, 0.85f, height);
+    height = nov_clamp01(height);
+    return fmax(0.0f, height - crease * 0.30f * (1.0f - height));
 }
 
 static inline float nov_mountain_mask(NP, int wx, int wz) {
@@ -37,7 +90,7 @@ static inline float nov_mountain_mask(NP, int wx, int wz) {
     float blob = NZ(wx1 / (480.0f * k) + 41.0f, wz1 / (480.0f * k) - 83.0f) * 0.74f + NZ(wx1 / (200.0f * k) - 9.0f, wz1 / (200.0f * k) + 61.0f) * 0.26f;
 #if NOV_TECTONIC
     blob += NZ(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
-    float eg = nov_smooth(0.0f, 0.30f, nov_emerald_region(NA, wx, wz));
+    float eg = nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz));
     return nov_smooth(0.40f - 0.07f * eg, 0.62f - 0.05f * eg, blob);
 #else
     return nov_smooth(0.40f, 0.62f, blob);
@@ -309,10 +362,8 @@ static inline float nov_mountain_elevation(NP, int wxReal, int wzReal, float mou
 
     float emerald = nov_emerald_weight(NA, wxReal, wzReal, temp);
     if (emerald > 0.0f) {
-        float shoulders = nov_tlerp(nov_clamp01(eroded), nov_smooth(0.0f, 1.0f, nov_clamp01(eroded)), 0.35f);
-        float domes = nov_clamp01(shoulders * (0.80f + 0.20f * peaks) + 0.05f * peaks * peaks);
-        float emeraldShape = fmax(0.0f, domes - crease * 0.25f * (1.0f - domes));
-        shape = nov_tlerp(shape, emeraldShape, 0.88f * emerald);
+        float emeraldShape = nov_emerald_ridges(NA, fx, fz, nov_clamp01(eroded), peaks, crease);
+        shape = nov_tlerp(shape, emeraldShape, 0.95f * emerald);
     }
 
     float rangeHeight = 128.0f + (NZ(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;

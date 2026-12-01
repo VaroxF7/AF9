@@ -64,7 +64,7 @@ public final class NovigenMountains {
         }
         if (NovigenConfig.tectonicTerrain) {
             // the Emerald region (cold or not, the biome decides) is the biggest of the ranges: its footprint grows where the region noise is high
-            float eg = smooth(0.0f, 0.30f, emeraldRegion(n, wx, wz));
+            float eg = smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wx, wz));
             return smooth(0.40f - 0.07f * eg, 0.62f - 0.05f * eg, blob);
         }
         return smooth(0.40f, 0.62f, blob);
@@ -74,13 +74,17 @@ public final class NovigenMountains {
      * Emerald Mountains region noise (-1..1), a few hundred blocks per cell so a whole massif is either emerald or not. Shared by the biome
      * source (which turns it into the biome) and the terrain (which turns it into the taller, rounder shape), so both always agree.
      */
+    // Only the strongest part of the region noise is emerald (a bit under a fifth of the ground), so most cold ranges stay ordinary mountains.
+    // The terrain shape fades in from EDGE0 to EDGE1 and the biome starts at BIOME_MIN, inside that fade, so the rock is already ridged where the biome begins.
+    static final float EMERALD_EDGE0 = 0.12f, EMERALD_EDGE1 = 0.40f, EMERALD_BIOME_MIN = 0.22f;
+
     public static float emeraldRegion(NoiseGenerator n, int wx, int wz) {
         return n.noise2(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
     }
 
     /** True where the biome source places the cold, high Emerald Mountains instead of jagged peaks (a cold climate and the region noise high enough). */
     public static boolean isEmeraldMountains(NoiseGenerator n, int wx, int wz, double temp) {
-        return temp < -0.12 && emeraldRegion(n, wx, wz) > 0.10f;
+        return temp < -0.12 && emeraldRegion(n, wx, wz) > EMERALD_BIOME_MIN;
     }
 
     /**
@@ -88,7 +92,7 @@ public final class NovigenMountains {
      * gradually across the edge of the region (never a step) and the foothills of an emerald range look like any other foothills.
      */
     static float emeraldWeight(NoiseGenerator n, int wx, int wz, double temp) {
-        return smooth(0.0f, 0.28f, emeraldRegion(n, wx, wz)) * smooth(-0.08f, -0.22f, (float) temp);
+        return smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wx, wz)) * smooth(-0.08f, -0.22f, (float) temp);
     }
 
     /**
@@ -169,6 +173,71 @@ public final class NovigenMountains {
         float v = n.noise2(wx / 150.0f + 77.0f, wz / 150.0f - 41.0f);
         float a = (float) Math.sqrt(v * v + 0.0064f) - 0.08f; // rounded bottom, no slot canyons
         return 1.0f - smooth(0.0f, 0.30f, a);
+    }
+
+
+    /** Sharper cousin of {@link #ridged}: the crest cap is a narrow ridge (an arête), so thin crests stand over broad flanks. */
+    private static float arete(NoiseGenerator n, float x, float z) {
+        float v = n.noise2(x, z);
+        return 1.0f - (float) Math.sqrt(v * v + 0.0016f) + 0.04f;
+    }
+
+    /**
+     * 0..1 relief of the Emerald Mountains: long meandering main ridges that fork into side spurs and tighter sub-ridges, each octave damped by
+     * the slope of the coarser ones (steep flanks stay clean, crests and spurs take the fine detail). Everything comes from warped noise, so
+     * every massif has its own ridge layout; nothing is a stored pattern.
+     */
+    static float emeraldRelief(NoiseGenerator n, float x, float z) {
+        float sum = 0.0f;
+        float norm = 0.0f;
+        float amp = 0.5f;
+        float freq = 1.0f / 230.0f;
+        float gxAcc = 0.0f;
+        float gzAcc = 0.0f;
+        float ox = 503.0f;
+        float oz = -211.0f;
+        for (int o = 0; o < 5; o++) {
+            float px = x * freq + ox;
+            float pz = z * freq + oz;
+            float v = arete(n, px, pz);
+            float e = 0.05f;
+            float gx = (arete(n, px + e, pz) - arete(n, px - e, pz)) / (2.0f * e);
+            float gz = (arete(n, px, pz + e) - arete(n, px, pz - e)) / (2.0f * e);
+            gxAcc += gx * amp;
+            gzAcc += gz * amp;
+            float damp = 1.0f / (1.0f + 2.2f * (gxAcc * gxAcc + gzAcc * gzAcc));
+            sum += amp * v * v * damp;
+            norm += amp;
+            freq *= 2.1f;
+            amp *= 0.5f;
+            ox += 23.7f;
+            oz -= 13.1f;
+        }
+        return clamp01(sum / norm * 1.7f);
+    }
+
+    /**
+     * The Emerald Mountains shape (0..1) for a column: ridge network from {@link #emeraldRelief}, sharpened so the crests are thin arêtes over
+     * wide low valleys, a broad massif swell underneath so the ridges climb from the foothills in steps of height, taller summits where the
+     * peak field is high, glacial scoops in the flanks and ragged rock (two small-scale noises) on the high ground only.
+     */
+    static float emeraldRidges(NoiseGenerator n, float fx, float fz, float eroded, float peaks, float crease) {
+        // meander the ridge lines (a low warp on top of the range warp already in fx/fz)
+        float rx = fx + n.noise2(fx / 260.0f + 17.0f, fz / 260.0f - 43.0f) * 55.0f;
+        float rz = fz + n.noise2(fx / 260.0f - 71.0f, fz / 260.0f + 29.0f) * 55.0f;
+        float relief = emeraldRelief(n, rx, rz);
+        float ridge = (float) Math.pow(relief, 1.45);
+        float swell = 0.22f * eroded;
+        float summit = 0.24f * peaks * smooth(0.30f, 0.75f, ridge);
+        float height = clamp01(swell + 0.80f * ridge + summit);
+        // glacial scoops: shallow bowls cut into the lower flanks, never into the crest lines
+        float cirqueRaw = clamp01(0.5f + 0.5f * n.noise2(fx / 120.0f - 310.0f, fz / 120.0f + 130.0f));
+        height -= smooth(0.55f, 0.90f, cirqueRaw) * 0.16f * (1.0f - smooth(0.45f, 0.85f, ridge)) * smooth(0.25f, 0.55f, height);
+        // ragged rock on the high ground only
+        float jag = n.noise2(rx / 19.0f + 211.0f, rz / 19.0f - 97.0f) * 0.62f + n.noise2(rx / 8.0f - 33.0f, rz / 8.0f + 140.0f) * 0.38f;
+        height += jag * 0.06f * smooth(0.30f, 0.85f, height);
+        height = clamp01(height);
+        return Math.max(0.0f, height - crease * 0.30f * (1.0f - height));
     }
 
     // the parts of a column's elevation that depend on its position and mountain strength only (see prepare), by index
@@ -292,13 +361,10 @@ public final class NovigenMountains {
             tectonicEnvelope = 1.0f - 0.7f * (1.0f - mountains) * (1.0f - NovigenTectonics.crestAgreement(n, fx, fz));
         }
 
-        float emeraldRegionWeight = smooth(0.0f, 0.28f, emeraldRegion(n, wxReal, wzReal)); // emeraldWeight without its cold half (in finish)
+        float emeraldRegionWeight = smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wxReal, wzReal)); // emeraldWeight without its cold half (in finish)
         float emeraldShape = 0.0f;
         if (emeraldRegionWeight > 0.0f) {
-            // rounded: the damped body, squared-off so the lower flanks stay gentle, and the summits only a modest lift on top
-            float shoulders = lerp(clamp01(eroded), smooth(0.0f, 1.0f, clamp01(eroded)), 0.35f); // a touch of S-curve: gentle foot, steady climb, rounded crown
-            float domes = clamp01(shoulders * (0.80f + 0.20f * peaks) + 0.05f * peaks * peaks);
-            emeraldShape = Math.max(0.0f, domes - crease * 0.25f * (1.0f - domes));
+            emeraldShape = emeraldRidges(n, fx, fz, clamp01(eroded), peaks, crease);
         }
 
         out[at + ALPINE_BLEND] = tempBlend;
@@ -325,12 +391,12 @@ public final class NovigenMountains {
             shape = lerp(shape, parts[at + TECTONIC], share);
         }
 
-        // Emerald Mountains (cold high mountain class): tall, broad, rounded green massifs. Fewer gorges and no fluted needles than the
-        // other cold shapes, wide shoulders that climb steadily to several big summits, and the crests lifted above the usual range height.
+        // Emerald Mountains (cold high mountain class): ridge networks with sharp, ragged crests (see emeraldRidges), the crests lifted above
+        // the usual range height.
         // The mountain mask and the m^1.18 ramp still build the range up from foothills, so nothing here can spike at a coast or edge.
         float emerald = parts[at + EMERALD_REGION] * smooth(-0.08f, -0.22f, (float) temp);
         if (emerald > 0.0f) {
-            shape = lerp(shape, parts[at + EMERALD_SHAPE], 0.88f * emerald);
+            shape = lerp(shape, parts[at + EMERALD_SHAPE], 0.95f * emerald);
         }
 
         float rangeHeight = parts[at + RANGE_HEIGHT];
