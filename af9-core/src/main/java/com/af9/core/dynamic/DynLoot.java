@@ -31,7 +31,7 @@ public final class DynLoot {
             .create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, AF9Core.MOD_ID);
 
     public static final RegistryObject<Codec<AddBlueprint>> ADD_BLUEPRINT = SERIALIZERS.register("add_blueprint",
-            () -> RecordCodecBuilder.create(inst -> LootModifier.codecStart(inst).apply(inst, AddBlueprint::new)));
+            () -> AddBlueprint.CODEC);
 
     /** The chests that get a chance of a blueprint (paths under minecraft:chests/). */
     private static final Set<String> CHESTS = Set.of("chests/simple_dungeon", "chests/abandoned_mineshaft",
@@ -58,6 +58,10 @@ public final class DynLoot {
     }
 
     public static final class AddBlueprint extends LootModifier {
+
+        // codecStart is protected: it can only be called from a LootModifier
+        public static final Codec<AddBlueprint> CODEC = RecordCodecBuilder
+                .create(inst -> codecStart(inst).apply(inst, AddBlueprint::new));
 
         public AddBlueprint(LootItemCondition[] conditions) {
             super(conditions);
