@@ -353,8 +353,8 @@ Machine: Advanced Circuit Manufacturer at UHV, laser hatch, computation hatch, Q
 | `af9:qram_chip` | **128** [JANNE] | "RAM chips of the highest kind": the strange-matter QRAM, finest substrate |
 | `af9:qlos_chip` | **>= 16** [JANNE] | CPU chips: the quantum-dot CPU, same substrate |
 | `af9:interconnect_pallet` | 8 [CHOICE] | = 64 interconnects ("interconnects" [JANNE]) |
-| `gtceu:sanguinite_wire_spool` | 4 [CHOICE] | "fine wire spools" [JANNE], sanguinite is the pack's UHV trace metal |
-| `gtceu:fine_osmiridium_wire` | 32 [CHOICE] | "fine wire" [JANNE], used in other UHV recipes |
+| `gtceu:sanguinite_wire_spool` | 4 [CHOICE] | wire spools [JANNE], sanguinite is the pack's UHV trace metal |
+| `gtceu:osmiridium_wire_spool` | 2 [CHOICE] | spools only, no loose fine wire [JANNE, 2026-12-02]; osmiridium is used in other UHV recipes |
 | `gtceu:high_grade_solder` | 1,152 mB | the ZPM-era solder [JANNE] |
 | `gtceu:living_solder` | 576 mB | UV [CHOICE] |
 | `gtceu:polybenzimidazole` | 1,152 mB | same as the wetware mainframe |
@@ -372,7 +372,7 @@ needs an HPCA, as every other ACM recipe. Total base energy: `600 * 2,097,152 = 
 | `af9:qlos_chip` | 160 |
 | `af9:interconnect_pallet` | 80 |
 | `gtceu:sanguinite_wire_spool` | 40 |
-| `gtceu:fine_osmiridium_wire` | 320 |
+| `gtceu:osmiridium_wire_spool` | 20 |
 | high-grade solder / living solder / PBI / plasma solder | 11,520 / 5,760 / 11,520 / 7,200 mB |
 
 Total energy 5.03 billion EU. That is a deliberately huge first chip: it is the price of the *least* optimised AI model. A
@@ -408,7 +408,7 @@ Choices (all easy to change, formulas keep their shape):
 - Score model: `Smax = 1000(1-0.6^v)`, effort curve `1-e^(-0.35 eff)`, approval line S = 300 (v1 at effort 4).
 - Matrix: `V[LuV]*2^n*cost(S)` energy, `600*1.5^n/speed` time, gain `0.30*0.85^n`, cap = 4 A of the casing tier, minimum tier LuV.
 - QC discount maxima -40 % time / -30 % fluid, token demand of Assembly Line recipes `5*(tier-EV+1)`, one QC per host.
-- Chip bill quantities that Janne did not give: 8 interconnect pallets, 4 sanguinite spools, 32 fine osmiridium wire, the four
+- Chip bill quantities that Janne did not give: 8 interconnect pallets, 4 sanguinite spools, 2 osmiridium spools, the four
   solders and amounts, base time 600 ticks, CWU 64/t.
 - Chip values: `tok = 1000/(1+b)`, `en = 1000/(1+0.25b)`.
 - "Per operation" token reading (section 8) and "50 tokens/s for one tick" reading (50 tokens/s rate while crafting).
