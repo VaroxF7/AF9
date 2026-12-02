@@ -1,5 +1,5 @@
 {
- "parent": "novileaves:block/bushy_leaves_notint",
+ "parent": "novileaves:block/bushy_leaves_tint",
  "textures": {
   "all": "gtceu:block/rubber_leaves"
  }

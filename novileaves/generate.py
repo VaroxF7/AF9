@@ -37,23 +37,36 @@ OWN = {
     "biomesoplenty:null_leaves": ("null_leaves_bushy", "biomesoplenty:block/null_overlay"),
 }
 
-def plane(axis_from, axis_to, faces):
-    return {"from": axis_from, "to": axis_to, "shade": False, "faces": faces}
+def tiles(axis, fixed, cull, tinted):
+    """A 32x32 plane as 2x2 tiles of 16x16, each showing the whole 16x16 texture.
+
+    The pack's own bushy textures are 32x32 over the 32-unit plane (1 texel = 1 unit).
+    A mod's 16x16 leaf texture stretched over the plane would be twice as big, so it is repeated instead.
+    axis: (a, b) plane axes, fixed: the third coordinate, cull: (face, face) of the two sides.
+    """
+    out = []
+    for a0 in (-8, 8):
+        for b0 in (-8, 8):
+            lo, hi = [0, 0, 0], [0, 0, 0]
+            lo[axis[0]], hi[axis[0]] = a0, a0 + 16
+            lo[axis[1]], hi[axis[1]] = b0, b0 + 16
+            lo[3 - axis[0] - axis[1]] = hi[3 - axis[0] - axis[1]] = fixed
+            faces = {}
+            for direction in cull:
+                d = {"uv": [0, 0, 16, 16], "texture": "#all", "cullface": direction}
+                if tinted:
+                    d["tintindex"] = 0
+                faces[direction] = d
+            out.append({"from": lo, "to": hi, "shade": False, "faces": faces})
+    return out
 
 def bushy_model(tinted):
-    def f(direction):
-        d = {"uv": [0, 0, 16, 16], "texture": "#all", "cullface": direction}
-        if tinted:
-            d["tintindex"] = 0
-        return d
     return {
         "parent": "block/block",
         "textures": {"particle": "#all"},
-        "elements": [
-            plane([-8, -8, 8], [24, 24, 8], {"north": f("north"), "south": f("south")}),
-            plane([8, -8, -8], [8, 24, 24], {"east": f("east"), "west": f("west")}),
-            plane([-8, 8, -8], [24, 8, 24], {"up": f("up"), "down": f("down")}),
-        ],
+        "elements": tiles((0, 1), 8, ("north", "south"), tinted)
+        + tiles((2, 1), 8, ("east", "west"), tinted)
+        + tiles((0, 2), 8, ("up", "down"), tinted),
     }
 
 def blockstate(model, seed):
@@ -68,12 +81,16 @@ def write(path, data):
     with open(path, "w") as fh:
         json.dump(data, fh, indent=1 if "models" in path else None)
 
-# Our own bushy model (untinted, texture supplied by each leaf model below).
+# Our own bushy models (texture supplied by each leaf model below).
 write("novileaves/models/block/bushy_leaves_notint.json", bushy_model(False))
+write("novileaves/models/block/bushy_leaves_tint.json", bushy_model(True))
+# GTCEu colours its grey rubber leaf texture with the biome foliage tint (GTBlocks.leavesBlockColor).
+TINTED = {"gtceu:rubber_leaves"}
 for bid, (name, tex) in OWN.items():
     ns, block = bid.split(":")
+    parent = "bushy_leaves_tint" if bid in TINTED else "bushy_leaves_notint"
     write(f"novileaves/models/block/{name}.json",
-          {"parent": "novileaves:block/bushy_leaves_notint", "textures": {"all": tex}})
+          {"parent": f"novileaves:block/{parent}", "textures": {"all": tex}})
     write(f"{ns}/blockstates/{block}.json", blockstate(f"novileaves:block/{name}", bid))
 for bid, model in REUSE.items():
     ns, block = bid.split(":")
