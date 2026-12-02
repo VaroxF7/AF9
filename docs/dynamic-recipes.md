@@ -176,7 +176,7 @@ CWU/t  = 8 * eff * 1.5^(ver-1)
 
 Example: v1 eff 4: 1,600 ticks (80 s), 524,288 EU/t (16 A of LuV: the Trainer therefore needs a 4A-times-4 hatch plus a bit,
 or a UV hatch: effort 4 is meant to need a bigger machine than effort 1) and 32 CWU/t. Example v5 eff 5: `t = 400*5*1.25^4/1.6 = 3,052` ticks,
-EUt = `32768*25*1.3^4/1.4 = 1.67M`, CWU/t = `8*5*1.5^4 = 202`. Numbers are placeholders, the shape is the point: effort costs
+EUt = `32768*25*1.3^4/1.4 = 1.67M`, CWU/t = `8*5*1.5^4 = 203` (202.5 rounded). Numbers are placeholders, the shape is the point: effort costs
 roughly the square in energy, version makes the same effort cheaper and faster.
 
 ## 5. Where blueprints come from [JANNE: chests, crafting, random machine recipes, Matrix]
@@ -331,15 +331,15 @@ chip values       tok = 1000/(1+b)  en = 1000/(1+0.25 b)
 | Model score S | b | Materials | Time | Tokens/s | RAM chips | CPU chips |
 |---|---|---|---|---|---|---|
 | 300 (least approved) | 1.0000 | 10.00x | 4.00x | 100 | 1,280 | 160 |
-| 400 | 0.7347 | 7.61x | 3.20x | 86.7 | 975 | 122 |
-| 500 | 0.5102 | 5.59x | 2.53x | 75.5 | 716 | 90 |
+| 400 | 0.7347 | 7.61x | 3.20x | 86.7 | 974 | 122 |
+| 500 | 0.5102 | 5.59x | 2.53x | 75.5 | 716 | 89 |
 | 650 | 0.2500 | 3.25x | 1.75x | 62.5 | 416 | 52 |
-| 800 | 0.0816 | 1.73x | 1.24x | 54.1 | 223 | 28 |
+| 800 | 0.0816 | 1.73x | 1.24x | 54.1 | 222 | 28 |
 | 900 | 0.0204 | 1.18x | 1.06x | 51.0 | 152 | 19 |
 | 950 | 0.0051 | 1.05x | 1.02x | 50.3 | 134 | 17 |
 | 994 (v10 limit) | 0.0001 | 1.00x | 1.00x | 50.0 | 128 | 16 |
 
-Rounding: `amount = base + ceil((m - 1) * base)`; so a perfect model hits the base amounts exactly (128 / 16), the approval line hits
+Rounding: `amount = base + round((m - 1) * base)`; so a (near) perfect model hits the base amounts exactly (128 / 16), the approval line hits
 exactly 10x. Fluids and item counts scale by the same `m`. Time scales by `t`, EU/t stays at the recipe's voltage
 (2,097,152, the UHV V already used by every ACM recipe) so the machine never exceeds its tier. Total EU is `EU/t * time`, i.e. the energy
 cost scales with `t`, and it is the difference between a minimum and a starting design.
@@ -385,7 +385,7 @@ Practical limit [flag]: 1,280 RAM chips in one run needs 20 slots; the ACM input
 ### Verification of the numbers
 
 `b(300) = ((1000-300)/700)^2 = 1`, so `m = 10`, `t = 4`, `D = 100` (exactly as asked: ZPM's 100 tokens/s can only do
-one starting-quality craft at a time). `b(994) = (6/700)^2 = 7.3e-5` so `m - 1 < 0.001` and the ceiling gives the base amounts.
+one starting-quality craft at a time). `b(994) = (6/700)^2 = 7.3e-5` so the extra is under 0.1 of a chip and rounds to nothing: the base amounts.
 `T(UHV) = 100 * 2^2 = 400 tokens/s`, so a UHV Quantum Computer feeds four starting crafts at once or eight perfect ones.
 
 ## 11. What is implemented, in which PR (planned order, one branch each)
