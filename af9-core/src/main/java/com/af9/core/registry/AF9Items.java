@@ -284,6 +284,16 @@ public final class AF9Items {
         for (String chip : GT_CHIPS) item("contaminated_" + chip, 64, 1);
     }
 
+    // Blueprints (docs/dynamic-recipes.md): the blank one crafting makes, and one item per recipe family; the NBT of the
+    // resolved ones is com.af9.core.dynamic.BlueprintData. GT's recipe lookup ignores NBT, so the family is the item.
+    static {
+        ITEMS.register("blueprint_blank", () -> new com.af9.core.dynamic.BlueprintItem(new Item.Properties(), null));
+        for (String kind : com.af9.core.dynamic.BlueprintData.KINDS) {
+            ITEMS.register("blueprint_" + kind,
+                    () -> new com.af9.core.dynamic.BlueprintItem(new Item.Properties().stacksTo(1), kind));
+        }
+    }
+
     private AF9Items() {}
 
     private static void item(String id, int stackSize, int tooltipLines) {

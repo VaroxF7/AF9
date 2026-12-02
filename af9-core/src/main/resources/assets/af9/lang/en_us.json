@@ -1680,5 +1680,17 @@
     "af9.fluid.hatch_aux": "Fluid hatch: Auxiliary (feeds the machine's own needs, runs no recipe)",
     "af9.fluid.hatch_primary": "Fluid hatch: Primary (feeds the recipes)",
     "af9.air_conditioning_hatch.empty": "EMPTY",
-    "af9.air_conditioning_hatch.feed": "Fed from an Auxiliary fluid hatch"
+    "af9.air_conditioning_hatch.feed": "Fed from an Auxiliary fluid hatch",
+    "item.af9.blueprint_blank": "Blank Blueprint",
+    "item.af9.blueprint_blank.tooltip.0": "Right click to resolve it into a unique grade 1 blueprint of a random recipe family.",
+    "item.af9.blueprint_assembly": "Assembly Blueprint",
+    "item.af9.blueprint_chemical": "Chemical Blueprint",
+    "item.af9.blueprint_circuit": "Circuit Blueprint",
+    "item.af9.blueprint_smelting": "Smelting Blueprint",
+    "item.af9.blueprint_fluid": "Fluid Blueprint",
+    "item.af9.blueprint.unresolved": "Not resolved yet",
+    "item.af9.blueprint.grade": "Grade %s: %s",
+    "item.af9.blueprint.quality": "Quality %s %% after %s improvements",
+    "item.af9.blueprint.tier": "Works in machines of %s and above",
+    "item.af9.blueprint.seed": "Seed %s"
 }

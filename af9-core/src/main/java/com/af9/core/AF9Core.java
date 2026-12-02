@@ -85,6 +85,8 @@ public class AF9Core {
         // the pack's plain blocks and items
         AF9Blocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         AF9Items.register(FMLJavaModLoadingContext.get().getModEventBus());
+        // dynamic recipes: blueprints in dungeon chests (docs/dynamic-recipes.md)
+        com.af9.core.dynamic.DynLoot.register(FMLJavaModLoadingContext.get().getModEventBus());
         // the cube planets of GregTech's dimension slots (bound to their dimensions in AF9Addon.initializeAddon)
         AF9DimensionMarkers.register(FMLJavaModLoadingContext.get().getModEventBus());
         AF9Tabs.register(FMLJavaModLoadingContext.get().getModEventBus());
