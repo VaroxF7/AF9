@@ -1,6 +1,6 @@
 package com.af9.core.machine;
 
-import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockMachineDefinition;
+import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifierList;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
