@@ -1,0 +1,127 @@
+From bc8d1abe7d2cff6f87cf413cba6c896438825544 Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Thu, 3 Dec 2026 19:13:26 +0000
+Subject: [PATCH] Remove the leftover data of the removed Slicing Blades block
+ (0.0.4-beta)
+
+The fork removes GCYM's slicing_blades block (patch 0013), but its generated loot table, blockstate, item model, language entries and its entry in the gtceu:mineable/pickaxe_or_wrench tag stayed. The tag then failed to load (missing reference), taking forge:mineable/wrench with it, and the loot table logged an error on every start.
+---
+ gradle.properties                             |  2 +-
+ .../gtceu/blockstates/slicing_blades.json     | 10 ---------
+ .../resources/assets/gtceu/lang/en_ud.json    |  1 -
+ .../resources/assets/gtceu/lang/en_us.json    |  1 -
+ .../gtceu/models/item/slicing_blades.json     |  3 ---
+ .../loot_tables/blocks/slicing_blades.json    | 21 -------------------
+ .../blocks/mineable/pickaxe_or_wrench.json    |  1 -
+ 7 files changed, 1 insertion(+), 38 deletions(-)
+ delete mode 100644 src/generated/resources/assets/gtceu/blockstates/slicing_blades.json
+ delete mode 100644 src/generated/resources/assets/gtceu/models/item/slicing_blades.json
+ delete mode 100644 src/generated/resources/data/gtceu/loot_tables/blocks/slicing_blades.json
+
+diff --git a/gradle.properties b/gradle.properties
+index 441ce3b..34969af 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -6,7 +6,7 @@ org.gradle.caching = true
+ # Mod Info
+ mod_id = gtceu
+ mod_name = AF9 Flavoured Gtceu
+-mod_version = 0.0.3-beta
++mod_version = 0.0.4-beta
+ mod_description = GregTech CE Unofficial, ported from 1.12.2
+ mod_license = LGPL-3.0 license
+ mod_url = https://github.com/GregTechCEu/GregTech-Modern/
+diff --git a/src/generated/resources/assets/gtceu/blockstates/slicing_blades.json b/src/generated/resources/assets/gtceu/blockstates/slicing_blades.json
+deleted file mode 100644
+index 77c3787..0000000
+--- a/src/generated/resources/assets/gtceu/blockstates/slicing_blades.json
++++ /dev/null
+@@ -1,10 +0,0 @@
+-{
+-  "variants": {
+-    "active=false": {
+-      "model": "gtceu:block/variant/slicing_blades"
+-    },
+-    "active=true": {
+-      "model": "gtceu:block/variant/slicing_blades_active"
+-    }
+-  }
+-}
+\ No newline at end of file
+diff --git a/src/generated/resources/assets/gtceu/lang/en_ud.json b/src/generated/resources/assets/gtceu/lang/en_ud.json
+index 5662e6a..e6d3a3b 100644
+--- a/src/generated/resources/assets/gtceu/lang/en_ud.json
++++ b/src/generated/resources/assets/gtceu/lang/en_ud.json
+@@ -1079,7 +1079,6 @@
+   "block.gtceu.rubber_wood": "pooM ɹǝqqnᴚ",
+   "block.gtceu.secure_maceration_casing": "buısɐƆ uoıʇɐɹǝɔɐW ǝɹnɔǝS",
+   "block.gtceu.shock_proof_cutting_casing": "buısɐƆ buıʇʇnƆ ɟooɹԀ ʞɔoɥS",
+-  "block.gtceu.slicing_blades": "sǝpɐןᗺ buıɔıןS",
+   "block.gtceu.small_dark_concrete_bricks": "sʞɔıɹᗺ ǝʇǝɹɔuoƆ ʞɹɐᗡ ןןɐɯS",
+   "block.gtceu.small_duct_pipe": "ǝdıԀ ʇɔnᗡ ןןɐɯS",
+   "block.gtceu.small_light_concrete_bricks": "sʞɔıɹᗺ ǝʇǝɹɔuoƆ ʇɥbıꞀ ןןɐɯS",
+diff --git a/src/generated/resources/assets/gtceu/lang/en_us.json b/src/generated/resources/assets/gtceu/lang/en_us.json
+index 2973cae..7d27156 100644
+--- a/src/generated/resources/assets/gtceu/lang/en_us.json
++++ b/src/generated/resources/assets/gtceu/lang/en_us.json
+@@ -1079,7 +1079,6 @@
+   "block.gtceu.rubber_wood": "Rubber Wood",
+   "block.gtceu.secure_maceration_casing": "Secure Maceration Casing",
+   "block.gtceu.shock_proof_cutting_casing": "Shock Proof Cutting Casing",
+-  "block.gtceu.slicing_blades": "Slicing Blades",
+   "block.gtceu.small_dark_concrete_bricks": "Small Dark Concrete Bricks",
+   "block.gtceu.small_duct_pipe": "Small Duct Pipe",
+   "block.gtceu.small_light_concrete_bricks": "Small Light Concrete Bricks",
+diff --git a/src/generated/resources/assets/gtceu/models/item/slicing_blades.json b/src/generated/resources/assets/gtceu/models/item/slicing_blades.json
+deleted file mode 100644
+index 6b46da5..0000000
+--- a/src/generated/resources/assets/gtceu/models/item/slicing_blades.json
++++ /dev/null
+@@ -1,3 +0,0 @@
+-{
+-  "parent": "gtceu:block/variant/slicing_blades"
+-}
+\ No newline at end of file
+diff --git a/src/generated/resources/data/gtceu/loot_tables/blocks/slicing_blades.json b/src/generated/resources/data/gtceu/loot_tables/blocks/slicing_blades.json
+deleted file mode 100644
+index 3338237..0000000
+--- a/src/generated/resources/data/gtceu/loot_tables/blocks/slicing_blades.json
++++ /dev/null
+@@ -1,21 +0,0 @@
+-{
+-  "type": "minecraft:block",
+-  "pools": [
+-    {
+-      "bonus_rolls": 0.0,
+-      "conditions": [
+-        {
+-          "condition": "minecraft:survives_explosion"
+-        }
+-      ],
+-      "entries": [
+-        {
+-          "type": "minecraft:item",
+-          "name": "gtceu:slicing_blades"
+-        }
+-      ],
+-      "rolls": 1.0
+-    }
+-  ],
+-  "random_sequence": "gtceu:blocks/slicing_blades"
+-}
+\ No newline at end of file
+diff --git a/src/generated/resources/data/gtceu/tags/blocks/mineable/pickaxe_or_wrench.json b/src/generated/resources/data/gtceu/tags/blocks/mineable/pickaxe_or_wrench.json
+index 4067346..f8a084c 100644
+--- a/src/generated/resources/data/gtceu/tags/blocks/mineable/pickaxe_or_wrench.json
++++ b/src/generated/resources/data/gtceu/tags/blocks/mineable/pickaxe_or_wrench.json
+@@ -26,7 +26,6 @@
+     "gtceu:reaction_safe_mixing_casing",
+     "gtceu:atomic_casing",
+     "gtceu:industrial_steam_casing",
+-    "gtceu:slicing_blades",
+     "gtceu:molybdenum_disilicide_coil_block",
+     "gtceu:electrolytic_cell",
+     "gtceu:crushing_wheels",
+-- 
+2.43.0
+

@@ -48,6 +48,7 @@ GTCEu release), `-Paf9RequireFork` fails the build where the fork is missing.
   Furnace), and the fab recipes need more slots than the GT machines had.
 * `0036` Ore veins place faster, same ores: the ore stone states are resolved once (a KubeJS stone type ran its script for every ore block placed), and veined veins read their noise in parallel (0.0.2-beta).
 * `0037` Creative tabs skip registry entries the connected server does not have: on a server whose registry lacks some of the fork's blocks, opening the creative inventory (E) threw and crashed the game (0.0.3-beta).
+* `0038` The removed Slicing Blades block (GCYM) leaves nothing behind: its generated loot table, blockstate, item model, language entries and its entry in `gtceu:mineable/pickaxe_or_wrench` are gone. The leftover entry made that tag fail to load (and `forge:mineable/wrench` with it) and logged a loot table error on every start (0.0.4-beta).
 
 ## Changing the fork
 
