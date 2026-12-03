@@ -85,6 +85,8 @@ item af9:advanced_soc_euv_reticle
 item af9:advanced_soc_reticle
 item af9:ae2_machine_casing
 item af9:ai_acceleration_card
+item af9:ai_model_card
+item af9:ai_model_card_blank
 item af9:alumina_silicate_insulation_foil
 item af9:alumina_silicate_rocket_insulation
 item af9:amber_cloud

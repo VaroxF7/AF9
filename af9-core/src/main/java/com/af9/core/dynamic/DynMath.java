@@ -17,6 +17,13 @@ public final class DynMath {
         return 8L << (2 * tier);
     }
 
+    /** The highest GT tier whose V[tier] is at most {@code voltage} (-1 below ULV). */
+    public static int tierOfVoltage(long voltage) {
+        int tier = -1;
+        while (tier + 1 <= MAX && volt(tier + 1) <= voltage) tier++;
+        return tier;
+    }
+
     // ---- model score (section 2.6) ----
 
     public static final int MIN_VERSION = 1, MAX_VERSION = 10, MIN_EFFORT = 1, MAX_EFFORT = 5;

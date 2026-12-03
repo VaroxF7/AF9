@@ -294,6 +294,13 @@ public final class AF9Items {
         }
     }
 
+    // AI model cards (docs/dynamic-recipes.md section 2.5): the blank card is what the AI Trainer consumes, the trained one
+    // carries the model in NBT (com.af9.core.dynamic.ModelData)
+    static {
+        ITEMS.register("ai_model_card_blank", () -> new TooltipItem(new Item.Properties(), 1));
+        ITEMS.register("ai_model_card", () -> new com.af9.core.dynamic.ModelCardItem(new Item.Properties().stacksTo(1)));
+    }
+
     private AF9Items() {}
 
     private static void item(String id, int stackSize, int tooltipLines) {
