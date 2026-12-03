@@ -13,6 +13,7 @@ public final class GenAll {
         Gen0Af9Notreepunching.register(out);
         GenAdvancedCircuitManufacturer.register(out);
         GenAe2Addons.register(out);
+        GenAiTraining.register(out);
         GenAe2Components.register(out);
         GenAe2Cosmetics.register(out);
         GenAe2Devices.register(out);

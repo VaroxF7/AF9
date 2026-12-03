@@ -947,5 +947,19 @@
     "material.gtceu.trichloroethylene": "Trichloroethylene",
     "material.gtceu.chlorotrifluoroethane": "HCFC-133a (Chlorotrifluoroethane)",
     "gtceu.naquadah_extraction.short": "EXTRACT",
-    "gtceu.naquadah_extraction.desc": "Nether Star Shards and hydrogen to naquadah"
+    "gtceu.naquadah_extraction.desc": "Nether Star Shards and hydrogen to naquadah",
+    "gtceu.ai_training": "AI Training",
+    "gtceu.ai_training.short": "TRAIN",
+    "gtceu.ai_training.desc": "A blank model card to a trained one",
+    "block.gtceu.ai_trainer": "AI Trainer",
+    "gtceu.ai_trainer": "AI Trainer",
+    "af9.ai_trainer.tooltip.0": "§7Trains an AI model onto a blank model card. Set the §fversion§7 and the §feffort§7 on its screen.",
+    "af9.ai_trainer.tooltip.1": "§7A higher version is smarter, faster and cheaper per effort; its maximum depends on the energy hatches' tier (§fLuV§7: v2, §fZPM§7: v4, §fUV§7: v6, ...).",
+    "af9.ai_trainer.tooltip.2": "§7Optional parts on the casings, with a maximum: §f2§7 energy, §f1§7 item in, §f1§7 item out, §f1§7 computation, §f1§7 maintenance.",
+    "af9.ai_trainer.title": "AI Trainer",
+    "af9.ai_trainer.version": "Version %s (max %s)",
+    "af9.ai_trainer.effort": "Effort %s / %s",
+    "af9.ai_trainer.score": "Score %s",
+    "af9.ai_trainer.lower": "Lower",
+    "af9.ai_trainer.higher": "Higher"
 }

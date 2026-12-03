@@ -46,6 +46,9 @@ public final class AF9RecipeTypes {
         // computation hatch
         multi("advanced_circuit_manufacturer", 16, 1, 4, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.ASSEMBLER);
 
+        // ai_training: a blank model card in, the trained one out (the AI Trainer; docs/dynamic-recipes.md)
+        multi("ai_training", 1, 1, 0, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.ASSEMBLER);
+
         // agri_sim: one seed (not a pack's circuit), water; the crop's yield and the seed back
         multi("agri_sim_elemental", 1, 2, 1, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.CHEMICAL);
         multi("agri_sim_tier2", 1, 2, 1, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.CHEMICAL);
