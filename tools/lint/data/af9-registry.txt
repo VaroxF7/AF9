@@ -106,6 +106,12 @@ item af9:beryllium_spallation_target
 item af9:bioethanol_bucket
 item af9:biomass_bucket
 item af9:black_plutonium_item_pipe_casing
+item af9:blueprint_assembly
+item af9:blueprint_blank
+item af9:blueprint_chemical
+item af9:blueprint_circuit
+item af9:blueprint_fluid
+item af9:blueprint_smelting
 item af9:bolted_iridium_casing
 item af9:bolted_naquadah_alloy_casing
 item af9:broken_chromodynium_wafer
