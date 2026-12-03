@@ -14,6 +14,7 @@ public final class GenAll {
         GenAdvancedCircuitManufacturer.register(out);
         GenAe2Addons.register(out);
         GenAiTraining.register(out);
+        GenAiMatrix.register(out);
         GenAe2Components.register(out);
         GenAe2Cosmetics.register(out);
         GenAe2Devices.register(out);
