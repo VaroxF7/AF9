@@ -301,6 +301,11 @@ public final class AF9Items {
         ITEMS.register("ai_model_card", () -> new com.af9.core.dynamic.ModelCardItem(new Item.Properties().stacksTo(1)));
     }
 
+    // AI-designed circuits (docs/dynamic-recipes.md section 9): the tier is the item, the design is NBT (com.af9.core.dynamic.ChipData)
+    static {
+        ITEMS.register("ai_circuit_uhv", () -> new com.af9.core.dynamic.ChipItem(new Item.Properties()));
+    }
+
     private AF9Items() {}
 
     private static void item(String id, int stackSize, int tooltipLines) {

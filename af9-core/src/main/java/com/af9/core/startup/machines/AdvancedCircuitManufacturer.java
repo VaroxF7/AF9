@@ -1,10 +1,10 @@
 package com.af9.core.startup.machines;
 
+import com.af9.core.machine.ChipFoundryMachine;
 import com.af9.core.startup.AF9Machines;
 
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
-import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
 import com.gregtechceu.gtceu.common.data.GTRecipeModifiers;
@@ -25,11 +25,11 @@ public final class AdvancedCircuitManufacturer {
     private AdvancedCircuitManufacturer() {}
 
     public static void register() {
-        AF9Machines.multiblock("advanced_circuit_manufacturer", WorkableElectricMultiblockMachine::new, b -> b
+        AF9Machines.multiblock("advanced_circuit_manufacturer", ChipFoundryMachine::new, b -> b
                 .rotationState(RotationState.NON_Y_AXIS)
                 .recipeTypes(AF9Machines.type("advanced_circuit_manufacturer"))
                 // a parallel hatch multiplies the runs; perfect overclocks
-                .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, GTRecipeModifiers.OC_PERFECT)
+                .recipeModifiers(ChipFoundryMachine.DESIGN, GTRecipeModifiers.PARALLEL_HATCH, GTRecipeModifiers.OC_PERFECT)
                 .appearanceBlock(AF9Machines.blockSupplier("gtceu:large_scale_assembler_casing"))
                 .tooltips(AF9Machines.lines("af9.advanced_circuit_manufacturer.tooltip.", 4))
                 .pattern(definition -> FactoryBlockPattern.start()
