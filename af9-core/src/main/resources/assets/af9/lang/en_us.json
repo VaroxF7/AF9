@@ -1701,5 +1701,11 @@
     "item.af9.ai_model_card.version": "Version %s, effort %s",
     "item.af9.ai_model_card.score": "Score %s (%s)",
     "item.af9.ai_model_card.approved": "approved for chip design",
-    "item.af9.ai_model_card.unapproved": "below the approval line of 300"
+    "item.af9.ai_model_card.unapproved": "below the approval line of 300",
+    "item.af9.ai_circuit_uhv": "AI-Designed UHV Circuit",
+    "item.af9.ai_circuit.undesigned": "No design written",
+    "item.af9.ai_circuit.tier": "Circuit tier %s",
+    "item.af9.ai_circuit.tokens": "Token efficiency %s %%",
+    "item.af9.ai_circuit.energy": "Energy value %s %%",
+    "item.af9.ai_circuit.model": "Designed by a model of score %s"
 }
