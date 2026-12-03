@@ -618,7 +618,11 @@ public final class NovigenColumns {
         }
 
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
-            smoothSnow(col, biomes, wx, wz, topY, seaLevel);
+            if (biome.is(Biomes.SNOWY_PLAINS) && topY > seaLevel) {
+                rampSnow(col, biomes, noise, wx, wz, topY, seaLevel);
+            } else {
+                smoothSnow(col, biomes, wx, wz, topY, seaLevel);
+            }
             // Terralith's rule only lays snow beside a step in the ground, and a beach is flat: left to it alone, a snowy beach is bare
             // block snow except where a dune or bank happens to rise. A snowy beach is covered by a continuous drift instead.
             if (biome.is(Biomes.SNOWY_BEACH) && topY >= seaLevel && col.get(topY + 1).isAir()) {
@@ -746,6 +750,39 @@ public final class NovigenColumns {
      */
     private static void smoothSnow(Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel) {
         smoothLayers(col, biomes, wx, wz, topY, seaLevel, null);
+    }
+
+    private static final int[][] RAMP_DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+
+    /**
+     * Snowy plains drifts. The plains are terraced in two block steps, and one snow layer on a two block step still reads as a hard ledge.
+     * Here the snow fills the foot of every higher column in a ramp: the surface of the drift is the highest neighbour within six blocks
+     * minus a slope of about 0.45 blocks per block (varied by noise, so the toe is ragged and never a straight line), up to one full
+     * snow block plus seven layers. A step of 1 to 2 blocks becomes a gentle slope spread over three to five columns. Columns at the top
+     * of a step and on flat ground away from any step are left alone. Pure function of the heightfield and noise (SeedGen paints the same).
+     */
+    private static void rampSnow(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel) {
+        if (!col.get(topY + 1).isAir()) return;
+        float slope = 0.42f + noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.06f;
+        float best = 0.0f;
+        for (int[] d : RAMP_DIRS) {
+            float len = (d[0] != 0 && d[1] != 0) ? 1.414f : 1.0f;
+            for (int i = 1; i <= 6; i++) {
+                int h = rawHeight(biomes, wx + d[0] * i, wz + d[1] * i, seaLevel);
+                if (h <= topY) continue;
+                float v = (h - topY) - i * len * slope;
+                if (v > best) best = v;
+            }
+        }
+        best = Math.min(best, 1.875f);
+        int eighths = Math.round(best * 8.0f);
+        if (eighths <= 0) return;
+        if (eighths >= 8) {
+            col.set(topY + 1, SNOW_BLOCK);
+            if (eighths > 8 && col.get(topY + 2).isAir()) col.set(topY + 2, snowLayer(eighths - 8));
+        } else {
+            col.set(topY + 1, snowLayer(eighths));
+        }
     }
 
     /**
