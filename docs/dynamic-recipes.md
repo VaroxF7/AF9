@@ -422,3 +422,14 @@ Questions:
 - **Q5.** Max 64 parallels is respected (the Trainer and Matrix run one job, the ACM chip recipe runs at most 64 parallel with a parallel hatch, but each parallel
   needs its own tokens). OK?
 - **Q6.** 1,280 RAM chips for the first chip is what 10x means. If that is too much to automate, I can instead scale time and energy by 10x and keep items at 3-4x. Which?
+
+## 13. Implementation notes (where the code differs from this design)
+
+Written while building PRs 1-6; the code wins where they differ.
+
+- **Loot:** a global loot modifier (`af9:add_blueprint`) instead of a loot function; 35 % of the listed vanilla structure chests get one blueprint.
+- **Trainer / Matrix:** one fixed GT recipe each (the modifier scales time and power); the model card and the blueprint of the Matrix sit in kept slots on its screen. The Trainer's computation (32 CWU/t) and the Matrix's are not scaled by settings. The Matrix's "synthesise a blueprint" job and the bonus-step affinity (`aff[3]`) are not built yet.
+- **Quantum Computer link:** by distance (24 blocks) to a formed Quantum Computer, not by a link hatch part. Its tier is the tier of its energy hatches. It draws no power of its own yet. The discount is wrapped onto GT's Assembly Line definition (`QuantumLink`).
+- **Chip design run:** the Advanced Circuit Manufacturer's recipes with the data key `af9_chip`. A parallel hatch makes a design run refuse to start (tokens are per design). There is no cleanroom condition (the manufacturer has no cleanroom ability), so section 10's "sterile" is dropped.
+- **Chip amounts:** scaled with GT's content multiplier, so intermediate scores may differ by one item from the table (the 10x and 1x ends are exact).
+- **`#gtceu:circuits/uhv`:** PR 6 adds the AI circuit to the tag (the recommended default of Q2). Remove `data/gtceu/tags/items/circuits/uhv.json` to undo.
