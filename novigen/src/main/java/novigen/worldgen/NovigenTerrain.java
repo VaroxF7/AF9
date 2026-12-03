@@ -695,12 +695,14 @@ public final class NovigenTerrain {
         if (NovigenConfig.tectonicTerrain) {
             // A smooth slope rounded to whole blocks makes long parallel straight rows of steps. A little fine noise (about one block, a few
             // blocks across) breaks them into the uneven stair of natural ground; the water line and the shore are left alone, and the big ranges keep
-            // most of their clean layered rock (the jitter is 60% weaker on them).
+            // most of their clean layered rock (the jitter is 60% weaker on them, and its fine part, the 7 and 3 block waves that cut a steep flank
+            // into chunky saw teeth, is 80% weaker still: only the broad 16 block waviness is left there).
             float w = smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
             if (w > 0.0f) {
+                float fine = 1.0f - 0.8f * smooth(0.10f, 0.50f, mountains);
                 float jit = noise.noise2(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
-                        + noise.noise2(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
-                        + noise.noise2(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f;
+                        + (noise.noise2(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
+                        + noise.noise2(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
                 landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains));
             }
         }

@@ -164,9 +164,10 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
     {
         float w = nov_smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
         if (w > 0.0f) {
+            float fine = 1.0f - 0.8f * nov_smooth(0.10f, 0.50f, mountains);
             float jit = NZ(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
-                    + NZ(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
-                    + NZ(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f;
+                    + (NZ(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
+                    + NZ(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
             landHeight += w * jit * (1.0f - 0.6f * nov_smooth(0.10f, 0.50f, mountains));
         }
     }
