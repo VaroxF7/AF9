@@ -134,6 +134,8 @@ public class AF9Core {
         event.enqueueWork(SpoolingMode::install);
         // Boule Melting: second mode of GT's Electric Blast Furnace (before any machine is created)
         event.enqueueWork(BouleMelting::install);
+        // Quantum Computer: its time and fluid discount on GT's Assembly Line
+        event.enqueueWork(com.af9.core.machine.QuantumLink::install);
         // Void Miner, rebuilt: GT's controller block and structure stay, AF9 takes over the definition
         event.enqueueWork(VoidMinerMachine::install);
         event.enqueueWork(VoidMinerMachine::registerRecipeInfo);

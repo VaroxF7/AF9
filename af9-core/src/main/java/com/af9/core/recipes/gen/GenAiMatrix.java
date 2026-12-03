@@ -31,6 +31,17 @@ public final class GenAiMatrix {
             }
         }
         try {
+            Dsl.gt(out, "assembler", "af9:quantum_computer")
+                    .itemInputs("gtceu:zpm_machine_hull", "4x #gtceu:circuits/zpm", "2x gtceu:zpm_field_generator",
+                            "4x gtceu:zpm_sensor", "16x gtceu:double_tungsten_steel_plate")
+                    .itemOutputs("gtceu:quantum_computer")
+                    .duration(800)
+                    .EUt(122880)
+                    .save();
+        } catch (RuntimeException e) {
+            Dsl.fail("af9:quantum_computer", e);
+        }
+        try {
             Dsl.gt(out, "assembler", "af9:ai_matrix")
                     .itemInputs("gtceu:luv_machine_hull", "4x #gtceu:circuits/luv", "2x gtceu:luv_field_generator",
                             "2x gtceu:luv_sensor", "8x gtceu:double_tungsten_steel_plate")
