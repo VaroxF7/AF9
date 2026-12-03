@@ -1,0 +1,45 @@
+package com.af9.core.recipes.gen;
+
+import com.af9.core.dynamic.BlueprintData;
+import com.af9.core.recipes.Dsl;
+
+import net.minecraft.data.recipes.FinishedRecipe;
+
+import java.util.function.Consumer;
+
+/**
+ * AI Matrix (docs/dynamic-recipes.md section 6). One step recipe per blueprint family (GT's lookup ignores NBT, so the family is the
+ * item): the model card and the blueprint are kept (not consumed); 600 ticks at V[LuV], which the Matrix's modifier scales by the
+ * blueprint's step number and the card's score.
+ */
+public final class GenAiMatrix {
+
+    private GenAiMatrix() {}
+
+    public static void register(Consumer<FinishedRecipe> out) {
+        for (String kind : BlueprintData.KINDS) {
+            try {
+                Dsl.gt(out, "ai_matrix", "af9:ai_matrix_step_" + kind)
+                        .notConsumable("af9:ai_model_card")
+                        .notConsumable("af9:blueprint_" + kind)
+                        .CWUt(32)
+                        .duration(600)
+                        .EUt(32768)
+                        .save();
+            } catch (RuntimeException e) {
+                Dsl.fail("af9:ai_matrix_step_" + kind, e);
+            }
+        }
+        try {
+            Dsl.gt(out, "assembler", "af9:ai_matrix")
+                    .itemInputs("gtceu:luv_machine_hull", "4x #gtceu:circuits/luv", "2x gtceu:luv_field_generator",
+                            "2x gtceu:luv_sensor", "8x gtceu:double_tungsten_steel_plate")
+                    .itemOutputs("gtceu:ai_matrix")
+                    .duration(600)
+                    .EUt(30720)
+                    .save();
+        } catch (RuntimeException e) {
+            Dsl.fail("af9:ai_matrix", e);
+        }
+    }
+}

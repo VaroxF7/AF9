@@ -1,6 +1,7 @@
 package com.af9.core.startup;
 
 import com.af9.core.startup.machines.AdvancedCircuitManufacturer;
+import com.af9.core.startup.machines.AiMatrix;
 import com.af9.core.startup.machines.AiTrainer;
 import com.af9.core.startup.machines.AgriSim;
 import com.af9.core.startup.machines.AirConditioning;
@@ -59,6 +60,7 @@ public final class AF9MachineList {
         ElectricImplosion.register();
         Hile.register();
         AiTrainer.register();
+        AiMatrix.register();
         IndustrialCutter.register();
         LargeWiremill.register();
         NaquadahExtractor.register();
