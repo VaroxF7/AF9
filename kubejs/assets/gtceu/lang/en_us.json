@@ -980,5 +980,16 @@
     "af9.ai_matrix.no_card": "No trained model card",
     "af9.ai_matrix.no_blueprint": "No blueprint",
     "af9.ai_matrix.unresolved": "Blueprint not resolved yet",
-    "af9.ai_matrix.cap": "NEEDS CASING UPGRADE: the next step is above the cap"
+    "af9.ai_matrix.cap": "NEEDS CASING UPGRADE: the next step is above the cap",
+    "gtceu.quantum_computer": "Quantum Computer",
+    "block.gtceu.quantum_computer": "Quantum Computer",
+    "af9.quantum_computer.tooltip.0": "§7Runs the model of an §fAI Model Card§7 and hands out §ftokens§7: §f100 tokens/s§7 at ZPM, doubling with every energy hatch tier above.",
+    "af9.quantum_computer.tooltip.1": "§7An §fAssembly Line§7 within §f24§7 blocks gets a time and fluid discount by the model's score; a line that gets fewer tokens than its recipe needs gets a smaller discount.",
+    "af9.quantum_computer.tooltip.2": "§7Optional parts, with a maximum: §f2§7 energy, §f1§7 maintenance.",
+    "af9.quantum_computer.title": "Quantum Computer",
+    "af9.quantum_computer.model": "Model",
+    "af9.quantum_computer.card_tooltip": "A trained AI Model Card",
+    "af9.quantum_computer.no_model": "No model",
+    "af9.quantum_computer.score": "Score %s",
+    "af9.quantum_computer.tokens": "%s tokens/s"
 }
