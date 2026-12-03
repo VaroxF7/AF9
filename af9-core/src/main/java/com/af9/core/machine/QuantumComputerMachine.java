@@ -14,6 +14,7 @@ import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
+import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.content.ContentModifier;
 import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -180,8 +182,20 @@ public class QuantumComputerMachine extends WorkableElectricMultiblockMachine im
         double time = Math.max(MIN_TIME_FACTOR, DynMath.qcTimeFactor(score, fill));
         double fluid = Math.max(MIN_FLUID_FACTOR, DynMath.qcFluidFactor(score, fill));
         qc.reserve(host, Math.min(need, free));
-        return ModifierFunction.builder().durationMultiplier(time)
-                .inputModifier(FluidRecipeCapability.CAP, ContentModifier.multiplier(fluid)).build();
+        // the builder's input modifier scales every input; only the fluids are discounted, so the recipe is copied by hand
+        return modified -> {
+            GTRecipe discounted = modified.copy();
+            discounted.duration = Math.max(1, (int) Math.round(discounted.duration * time));
+            List<Content> fluids = discounted.inputs.getOrDefault(FluidRecipeCapability.CAP, List.of());
+            if (!fluids.isEmpty()) {
+                List<Content> scaled = new ArrayList<>();
+                for (Content content : fluids) {
+                    scaled.add(content.copy(FluidRecipeCapability.CAP, ContentModifier.multiplier(fluid)));
+                }
+                discounted.inputs.put(FluidRecipeCapability.CAP, scaled);
+            }
+            return discounted;
+        };
     };
 
     //////////////////////////////////////
