@@ -42,7 +42,7 @@ write(LANG / 'categories' / 'start.json', {
 })
 
 entry('welcome', 'Welcome to AF9', 'minecraft:compass', 0, [
-    text('You came down in a drop pod with a kit. It holds:$(br)'
+    text('You start with a kit. It holds:$(br)'
          '$(li)An $(bold)Advanced Prospector (HV)$(), fully charged$(br)'
          '$(li)A $(bold)Steel Mining Hammer$() (mines 3x3)$(br)'
          '$(li)The $(bold)Forgotten Hat$(), already on your head$(br)'

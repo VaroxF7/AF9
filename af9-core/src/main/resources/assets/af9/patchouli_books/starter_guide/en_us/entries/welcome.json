@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "You came down in a drop pod with a kit. It holds:$(br)$(li)An $(bold)Advanced Prospector (HV)$(), fully charged$(br)$(li)A $(bold)Steel Mining Hammer$() (mines 3x3)$(br)$(li)The $(bold)Forgotten Hat$(), already on your head$(br)$(li)This guide$(br)$(li)0 to 23 $(bold)dried kelp$(), a random handful of food"
+      "text": "You start with a kit. It holds:$(br)$(li)An $(bold)Advanced Prospector (HV)$(), fully charged$(br)$(li)A $(bold)Steel Mining Hammer$() (mines 3x3)$(br)$(li)The $(bold)Forgotten Hat$(), already on your head$(br)$(li)This guide$(br)$(li)0 to 23 $(bold)dried kelp$(), a random handful of food"
     },
     {
       "type": "patchouli:text",
