@@ -161,9 +161,18 @@ public final class DynMath {
         return 50.0 * (1.0 + b);
     }
 
-    /** base + round((m - 1) * base): a (near) perfect model gives exactly the base amount, the approval line exactly 10x. */
+    /** base * m truncated, as GT scales recipe contents: a (near) perfect model gives the base amount, the approval line 10x. */
     public static long chipAmount(long base, double b) {
-        return base + Math.round(9.0 * b * base);
+        return (long) Math.floor(base * chipMaterialFactor(b) + 1e-9);
+    }
+
+    /**
+     * Run-fitting for a machine whose recipe wants more power than its hatches give: the EU/t is cut to the supply and the time
+     * stretched by the same factor, so the energy of the run is the same (a slow run instead of a stalled one). 1 when it fits.
+     */
+    public static double supplyFit(long wantedEut, long supplyEut) {
+        if (wantedEut <= 0 || supplyEut <= 0 || wantedEut <= supplyEut) return 1.0;
+        return (double) supplyEut / wantedEut;
     }
 
     /** Token efficiency of the chip, permille: 1000 / (1 + b). */
