@@ -65,7 +65,7 @@ public final class NovigenMountains {
         if (NovigenConfig.tectonicTerrain) {
             // the Emerald region (cold or not, the biome decides) is the biggest of the ranges: its footprint grows where the region noise is high
             float eg = smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wx, wz));
-            return smooth(0.40f - 0.07f * eg, 0.62f - 0.05f * eg, blob);
+            return smooth(0.40f - (0.07f + EMERALD_APRON) * eg, 0.62f - 0.05f * eg, blob);
         }
         return smooth(0.40f, 0.62f, blob);
     }
@@ -77,6 +77,25 @@ public final class NovigenMountains {
     // Only the strongest part of the region noise is emerald (a bit under a fifth of the ground), so most cold ranges stay ordinary mountains.
     // The terrain shape fades in from EDGE0 to EDGE1 and the biome starts at BIOME_MIN, inside that fade, so the rock is already ridged where the biome begins.
     static final float EMERALD_EDGE0 = 0.12f, EMERALD_EDGE1 = 0.40f, EMERALD_BIOME_MIN = 0.22f;
+    // Gentle Emerald flanks: whole blocks on a face steeper than about one block per block read as chunky saw teeth, so the ranges are wide for
+    // their height (nine tenths of the flank columns stay under about 0.8 blocks per block; only the crests and a few faces are steeper). These
+    // numbers are mirrored in mountains.cl.
+    /** The Emerald shape (ridges, spurs, gullies, crags) is this much wider than its own noise scales: main ridges on a noise scale of about 800 blocks before WIDEN. */
+    static final float EMERALD_BREADTH = 3.4f;
+    /** How far the foot of the mountain mask reaches out in the Emerald region, so the range climbs over a longer apron. */
+    static final float EMERALD_APRON = 0.19f;
+    /** The shape is fully Emerald from this region noise and this temperature on, so the biome's own ground has the gentle shape and not half of the other ranges. */
+    static final float EMERALD_SHAPE_EDGE1 = 0.30f, EMERALD_SHAPE_COLD = -0.165f;
+    /** How far the relief is evened out toward {@link #EMERALD_EVEN_LEVEL}. */
+    static final float EMERALD_EVEN = 0.57f, EMERALD_EVEN_LEVEL = 0.26f;
+    /** The teeth of broken rock on the high ground are not widened as much as the rest (and are a little taller), so the crests stay ragged. */
+    static final float EMERALD_TOOTH_FINENESS = 2.0f, EMERALD_TOOTH_HEIGHT = 0.12f;
+    /** Extra range height of the Emerald Mountains (it keeps the summits about as high as the narrow, steep shape had them). */
+    static final float EMERALD_LIFT = 0.52f;
+    /** The envelope exponent is lowered by this share, so the apron starts to climb earlier and the upper flank less abruptly. */
+    static final float EMERALD_RAMP = 0.12f;
+    /** How much higher an Emerald column may stand above the slope limiter's rings: 1 + this (the crests stay crests, without the walls under them). */
+    static final float EMERALD_CREST_ALLOWANCE = 0.45f;
 
     public static float emeraldRegion(NoiseGenerator n, int wx, int wz) {
         return n.noise2(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
@@ -250,6 +269,8 @@ public final class NovigenMountains {
      * rock along the high crests. Everything comes from seeded noise and a seeded hash, so no two massifs share a layout.
      */
     static float emeraldRidges(NoiseGenerator n, float fx, float fz, float eroded, float peaks, float crease) {
+        fx /= EMERALD_BREADTH;
+        fz /= EMERALD_BREADTH;
         // meander the ridge lines (two low warps on top of the range warp already in fx/fz)
         float rx = fx + n.noise2(fx / 260.0f + 17.0f, fz / 260.0f - 43.0f) * 55.0f + n.noise2(fx / 75.0f - 151.0f, fz / 75.0f + 87.0f) * 14.0f;
         float rz = fz + n.noise2(fx / 260.0f - 71.0f, fz / 260.0f + 29.0f) * 55.0f + n.noise2(fx / 75.0f + 43.0f, fz / 75.0f - 199.0f) * 14.0f;
@@ -287,8 +308,8 @@ public final class NovigenMountains {
         height += ((crag * crag - 0.45f) * 0.038f + rough * 0.012f) * smooth(0.35f, 1.10f, (float) Math.sqrt(gx * gx + gz * gz) * 160.0f);
         // broken rock: sharp little teeth on the high ground, where the crests are
         float high = smooth(0.35f, 0.80f, height);
-        float tooth = arete(n, rx / 17.0f + 211.0f, rz / 17.0f - 97.0f);
-        height += (tooth * tooth - 0.45f) * 0.075f * high;
+        float tooth = arete(n, rx * EMERALD_TOOTH_FINENESS / 17.0f + 211.0f, rz * EMERALD_TOOTH_FINENESS / 17.0f - 97.0f);
+        height += (tooth * tooth - 0.45f) * EMERALD_TOOTH_HEIGHT * high;
         height -= crease * 0.10f * (1.0f - height) * flank;
         // soft limits: neither the summits nor the floors are cut off flat
         if (height > 0.82f) {
@@ -423,7 +444,7 @@ public final class NovigenMountains {
             tectonicEnvelope = 1.0f - 0.7f * (1.0f - mountains) * (1.0f - NovigenTectonics.crestAgreement(n, fx, fz));
         }
 
-        float emeraldRegionWeight = smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wxReal, wzReal)); // emeraldWeight without its cold half (in finish)
+        float emeraldRegionWeight = smooth(EMERALD_EDGE0, EMERALD_SHAPE_EDGE1, emeraldRegion(n, wxReal, wzReal)); // emeraldWeight without its cold half (in finish)
         float emeraldShape = 0.0f;
         if (emeraldRegionWeight > 0.0f) {
             emeraldShape = emeraldRidges(n, fx, fz, clamp01(eroded), peaks, crease);
@@ -456,15 +477,17 @@ public final class NovigenMountains {
         // Emerald Mountains (cold high mountain class): ridge networks with sharp, ragged crests (see emeraldRidges), the crests lifted above
         // the usual range height.
         // The mountain mask and the m^1.18 ramp still build the range up from foothills, so nothing here can spike at a coast or edge.
-        float emerald = parts[at + EMERALD_REGION] * smooth(-0.08f, -0.22f, (float) temp);
+        float emerald = parts[at + EMERALD_REGION] * smooth(-0.08f, EMERALD_SHAPE_COLD, (float) temp);
         if (emerald > 0.0f) {
             shape = lerp(shape, parts[at + EMERALD_SHAPE], 0.95f * emerald);
+            shape = lerp(shape, EMERALD_EVEN_LEVEL, EMERALD_EVEN * emerald);
         }
 
         float rangeHeight = parts[at + RANGE_HEIGHT];
-        rangeHeight *= 1.0f + 0.12f * emerald;
+        rangeHeight *= 1.0f + EMERALD_LIFT * emerald;
         if (NovigenConfig.tectonicTerrain) rangeHeight *= NovigenTectonics.rangeScale();
         float m = parts[at + ENVELOPED];
+        if (emerald > 0.0f) m = (float) Math.pow(m, 1.0f - EMERALD_RAMP * emerald);
         // the foot of the shape: with the tectonic shaping the valleys between the crests drop close to the foothills (the range outline follows
         // the ridge lines and not just the mask), otherwise they stay a fifth of the range height up
         float foot = NovigenConfig.tectonicTerrain ? 0.07f : 0.20f;

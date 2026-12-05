@@ -16,6 +16,18 @@ static inline float nov_ridged(NP, float x, float z) {
 
 #define NOV_EMERALD_EDGE0 0.12f
 #define NOV_EMERALD_EDGE1 0.40f
+// gentle Emerald flanks: the same numbers as the constants in NovigenMountains
+#define NOV_EMERALD_BREADTH 3.4f
+#define NOV_EMERALD_APRON 0.19f
+#define NOV_EMERALD_SHAPE_EDGE1 0.30f
+#define NOV_EMERALD_SHAPE_COLD -0.165f
+#define NOV_EMERALD_EVEN 0.57f
+#define NOV_EMERALD_EVEN_LEVEL 0.26f
+#define NOV_EMERALD_TOOTH_FINENESS 2.0f
+#define NOV_EMERALD_TOOTH_HEIGHT 0.12f
+#define NOV_EMERALD_LIFT 0.52f
+#define NOV_EMERALD_RAMP 0.12f
+#define NOV_EMERALD_CREST_ALLOWANCE 0.45f
 
 static inline float nov_emerald_region(NP, int wx, int wz) {
     return NZ(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
@@ -79,6 +91,8 @@ static inline void nov_gullies(float px, float pz, float dx, float dz, int salt,
 }
 
 static inline float nov_emerald_ridges(NP, float fx, float fz, float eroded, float peaks, float crease) {
+    fx /= NOV_EMERALD_BREADTH;
+    fz /= NOV_EMERALD_BREADTH;
     float rx = fx + NZ(fx / 260.0f + 17.0f, fz / 260.0f - 43.0f) * 55.0f + NZ(fx / 75.0f - 151.0f, fz / 75.0f + 87.0f) * 14.0f;
     float rz = fz + NZ(fx / 260.0f - 71.0f, fz / 260.0f + 29.0f) * 55.0f + NZ(fx / 75.0f + 43.0f, fz / 75.0f - 199.0f) * 14.0f;
     float base = nov_emerald_skeleton(NA, rx, rz);
@@ -111,8 +125,8 @@ static inline float nov_emerald_ridges(NP, float fx, float fz, float eroded, flo
     float rough = NZ(rx / 9.0f - 55.0f, rz / 9.0f - 203.0f);
     height += ((crag * crag - 0.45f) * 0.038f + rough * 0.012f) * nov_smooth(0.35f, 1.10f, (float) sqrt((double) (gx * gx + gz * gz)) * 160.0f);
     float high = nov_smooth(0.35f, 0.80f, height);
-    float tooth = nov_arete(NA, rx / 17.0f + 211.0f, rz / 17.0f - 97.0f);
-    height += (tooth * tooth - 0.45f) * 0.075f * high;
+    float tooth = nov_arete(NA, rx * NOV_EMERALD_TOOTH_FINENESS / 17.0f + 211.0f, rz * NOV_EMERALD_TOOTH_FINENESS / 17.0f - 97.0f);
+    height += (tooth * tooth - 0.45f) * NOV_EMERALD_TOOTH_HEIGHT * high;
     height -= crease * 0.10f * (1.0f - height) * flank;
     if (height > 0.82f) {
         float over = height - 0.82f;
@@ -141,7 +155,7 @@ static inline float nov_mountain_mask(NP, int wx, int wz) {
 #if NOV_TECTONIC
     blob += NZ(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
     float eg = nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz));
-    return nov_smooth(0.40f - 0.07f * eg, 0.62f - 0.05f * eg, blob);
+    return nov_smooth(0.40f - (0.07f + NOV_EMERALD_APRON) * eg, 0.62f - 0.05f * eg, blob);
 #else
     return nov_smooth(0.40f, 0.62f, blob);
 #endif
@@ -410,18 +424,21 @@ static inline float nov_mountain_elevation(NP, int wxReal, int wzReal, float mou
     }
 #endif
 
-    float emerald = nov_emerald_weight(NA, wxReal, wzReal, temp);
+    float emerald = nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_SHAPE_EDGE1, nov_emerald_region(NA, wxReal, wzReal))
+            * nov_smooth(-0.08f, NOV_EMERALD_SHAPE_COLD, temp);
     if (emerald > 0.0f) {
         float emeraldShape = nov_emerald_ridges(NA, fx, fz, nov_clamp01(eroded), peaks, crease);
         shape = nov_tlerp(shape, emeraldShape, 0.95f * emerald);
+        shape = nov_tlerp(shape, NOV_EMERALD_EVEN_LEVEL, NOV_EMERALD_EVEN * emerald);
     }
 
     float rangeHeight = 128.0f + (NZ(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
-    rangeHeight *= 1.0f + 0.12f * emerald;
+    rangeHeight *= 1.0f + NOV_EMERALD_LIFT * emerald;
 #if NOV_TECTONIC
     rangeHeight *= NOV_RANGE_SCALE;
 #endif
     float m = (float) pow((double) (mountains * tectonicEnvelope), 1.18);
+    if (emerald > 0.0f) m = (float) pow((double) m, (double) (1.0f - NOV_EMERALD_RAMP * emerald));
 #if NOV_TECTONIC
     const float foot = 0.07f;
 #else
@@ -488,7 +505,7 @@ static inline float nov_limited_mountain_elevation(NP, __global const float* gri
                                                   int wx, int wz, float mountains, float flat, float temp, float rain) {
     float e = nov_mountain_elevation(NA, wx, wz, mountains, flat, temp, rain);
     // the Emerald Mountains keep their knife-edge crests (see NovigenTerrain.limitedMountainElevation)
-    float sharp = 1.0f + 3.5f * nov_emerald_weight(NA, wx, wz, temp);
+    float sharp = 1.0f + NOV_EMERALD_CREST_ALLOWANCE * nov_emerald_weight(NA, wx, wz, temp);
     float ceil_ = FLT_MAX;
     for (int k = 0; k < 3; k++) {
         int r = NOV_RING_R[k];

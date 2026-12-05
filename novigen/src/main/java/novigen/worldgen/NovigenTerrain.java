@@ -477,7 +477,7 @@ public final class NovigenTerrain {
                 ? NovigenMountains.finish(cache.parts, own * NovigenMountains.PARTS, flat, temp, rain)
                 : NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
         // the Emerald Mountains keep their knife-edge crests: their columns may stand much higher above the rings
-        float sharp = 1.0f + 3.5f * NovigenMountains.emeraldWeight(noise, wx, wz, temp);
+        float sharp = 1.0f + NovigenMountains.EMERALD_CREST_ALLOWANCE * NovigenMountains.emeraldWeight(noise, wx, wz, temp);
         float ceil = Float.MAX_VALUE;
         for (int k = 0; k < RING_R.length; k++) {
             int r = RING_R[k];
