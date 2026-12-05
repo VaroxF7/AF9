@@ -113,7 +113,7 @@ public final class NoviuxOptions {
                         .setBinding((c, v) -> { c.followVanillaFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.followVanillaFog)
                         .setImpact(OptionImpact.VARIES).build())
                 .add(OptionImpl.createBuilder(Boolean.class, STORAGE)
-                        .setName(t("Enable environmental fog")).setTooltip(t("(Only with "Follow vanilla fog" off) Voxy's environmental fog: the LODs get vanilla's atmospheric fog (soft haze with distance in the fog colour). Rebuilds the renderer when changed."))
+                        .setName(t("Enable environmental fog")).setTooltip(t("(Only with \"Follow vanilla fog\" off) Voxy's environmental fog: the LODs get vanilla's atmospheric fog (soft haze with distance in the fog colour). Rebuilds the renderer when changed."))
                         .setControl(TickBoxControl::new)
                         .setBinding((c, v) -> { c.useEnvironmentalFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.useEnvironmentalFog)
                         .setImpact(OptionImpact.VARIES).build())
