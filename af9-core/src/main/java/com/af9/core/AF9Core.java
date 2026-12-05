@@ -16,7 +16,6 @@ import com.gregtechceu.gtceu.common.data.GTSoundEntries;
 import com.af9.core.compat.powah.OrbMk2;
 import com.af9.core.compat.powah.client.OrbMk2Client;
 import com.af9.core.compat.extremereactors.ExtremeReactorsCompat;
-import com.af9.core.droppod.AF9DropPod;
 import com.af9.core.elevator.SpaceMissionMachine;
 import com.af9.core.fab.FabModes;
 import com.af9.core.fab.SpoolingMode;
@@ -90,8 +89,6 @@ public class AF9Core {
         // the cube planets of GregTech's dimension slots (bound to their dimensions in AF9Addon.initializeAddon)
         AF9DimensionMarkers.register(FMLJavaModLoadingContext.get().getModEventBus());
         AF9Tabs.register(FMLJavaModLoadingContext.get().getModEventBus());
-        // the drop pod a new player arrives in
-        AF9DropPod.register(FMLJavaModLoadingContext.get().getModEventBus());
         // liquid blocks and buckets for GregTech's cold liquids (after GTCEu's own registrations)
         PlaceableFluids.register(FMLJavaModLoadingContext.get().getModEventBus());
         // the Asteroid Field's feature

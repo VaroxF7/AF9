@@ -77,7 +77,6 @@ assets, the quests, and the configs AF9 changes. Everything else comes from the 
 | UHV superconductor | 🔴 | bright-red UHV superconductor (lossless UV 4A): Sanguinite Hearth Furnace → Vacuum Freezer under supercooled hydrogen | [`docs/uhv-superconductor.md`](docs/uhv-superconductor.md) |
 | Plasma Forge (DTPF) | 🔥 | 43×13×11 forge hall that forges strange matter and chromodynium plasma back into matter | [`docs/dtpf.md`](docs/dtpf.md), [`docs/dtpf-modules.md`](docs/dtpf-modules.md) |
 | Fusion power | 🌠 | GTNH's fusion plasmas in four steps from Mk1 to the Mega Fusion Reactor; star matter and anti-matter plasma | [`docs/fusion-power.md`](docs/fusion-power.md) |
-| Drop pod | 🚀 | first-join sky pod that flattens leaves, lands, opens and lifts off again (`[dropPod]` in the config) | [`docs/drop-pod.md`](docs/drop-pod.md) |
 | Lint | 🧹 | `bash tools/lint/run.sh` checks recipes, multiblocks, quests, textures, lang without starting the game | [`tools/lint/README.md`](tools/lint/README.md) |
 
 Plus the supporting machines: **the fab modes** (the semiconductor chemistry as modes of GT's Chemical

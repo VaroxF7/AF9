@@ -16,12 +16,6 @@ public final class AF9Config {
     public static final ForgeConfigSpec.BooleanValue LITHO_AIR_COOLING;
     /** Whether players get a warning above the hotbar near radioactive material. */
     public static final ForgeConfigSpec.BooleanValue RADIATION_HINTS;
-    /** Whether a player who joins a world for the first time arrives in a drop pod. */
-    public static final ForgeConfigSpec.BooleanValue DROP_POD;
-    /** How far above their spawn the pod starts (it is kept under the build limit). */
-    public static final ForgeConfigSpec.IntValue DROP_POD_HEIGHT;
-    /** Whether players in creative mode arrive in a pod too (spectators never). */
-    public static final ForgeConfigSpec.BooleanValue DROP_POD_CREATIVE;
 
     /** Whether a player who joins a world for the first time gets the starter kit. */
     public static final ForgeConfigSpec.BooleanValue STARTER_KIT;
@@ -58,21 +52,6 @@ public final class AF9Config {
         RADIATION_HINTS = builder
                 .comment("Warn above the hotbar when radioactive material is near.")
                 .define("hints", true);
-        builder.pop();
-        builder.comment("Arrival: a player who joins a world for the first time is taken to the sky above their spawn",
-                "and comes down in a drop pod (docs/drop-pod.md). Creative and spectator players, players who",
-                "have played before and other dimensions than the Overworld skip it.")
-                .push("dropPod");
-        DROP_POD = builder
-                .comment("Arrive in a drop pod on the first join.")
-                .define("onFirstJoin", true);
-        DROP_POD_HEIGHT = builder
-                .comment("Blocks above the spawn the pod starts from (it never starts above the build limit).")
-                .defineInRange("height", 250, 40, 1000);
-        DROP_POD_CREATIVE = builder
-                .comment("Players in creative mode arrive in a pod too (spectators never). Off: creative players skip it,",
-                        "and so do they for good: the arrival is only ever offered on the first join.")
-                .define("includeCreative", true);
         builder.pop();
         builder.comment("Starter kit: a player who joins a world for the first time gets a charged HV prospector, a steel",
                 "mining hammer, the Forgotten Hat (worn), the starter guide book and 0 to 23 dried kelp.")
