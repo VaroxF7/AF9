@@ -501,6 +501,7 @@ public class ModelFactory {
 
     /** brightness of a filled leaf hole relative to the surrounding leaf texels */
     private static void darkenLeaf(int[] c) {
+        if (LEAF_BODY_SHADE == 1.0f) return;//leaf texels stay 1:1 with the real model texture
         for (int i = 0; i < c.length; i++) {
             int px = c[i];
             int rr = Math.round((px & 0xFF) * LEAF_BODY_SHADE), gg = Math.round(((px >> 8) & 0xFF) * LEAF_BODY_SHADE), bb = Math.round(((px >> 16) & 0xFF) * LEAF_BODY_SHADE);
@@ -508,9 +509,9 @@ public class ModelFactory {
         }
     }
 
-    /** brightness of the whole LOD leaf texture: real canopies are much darker than the raw (tinted) leaf texture (measured ~0.6x on a real vs LOD screenshot) */
-    private static final float LEAF_BODY_SHADE = 0.62f;
-    private static final float LEAF_HOLE_SHADE = 0.72f;
+    /** brightness of the whole LOD leaf texture: real canopies are much darker than the raw (tinted) leaf texture (1.0 = untouched; Janne wants 1:1 textures) */
+    private static final float LEAF_BODY_SHADE = 1.0f;
+    private static final float LEAF_HOLE_SHADE = 0.65f;
 
     private ModelBakeResultUpload processTextureBakeResult(int blockId, BlockState blockState, ColourDepthTextureData[] textureData, boolean isShaded, boolean darkenedTinting, ChunkSectionLayer layer) {
         if (blockState.is(BlockTags.LEAVES)) {

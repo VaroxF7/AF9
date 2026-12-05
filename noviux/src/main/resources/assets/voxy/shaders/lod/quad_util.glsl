@@ -142,10 +142,6 @@ uvec3 makeRemainingAttributes(const in BlockModel model, const in Quad quad, uin
         }
     }
     #endif
-    if (!isShaded && modelIsFoliage(model)) {
-        //Noviux: soft face occlusion for leaves (same as quads.frag): sides a bit darker, undersides darker
-        tinting.xyz *= (face==1u) ? 1.0 : ((face==0u) ? 0.70 : 0.84);
-    }
     attributes.x = packVec4(tinting);
     attributes.y = conditionalTinting;
     attributes.z = addin|(face<<8);
