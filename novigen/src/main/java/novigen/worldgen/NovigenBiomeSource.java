@@ -101,6 +101,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> bopVolcanicPlains;
     private final Optional<Holder<Biome>> bopDuneBeach;
     private final Optional<Holder<Biome>> bopGravelBeach;
+    private final Optional<Holder<Biome>> bopMuskeg;
+    private final Optional<Holder<Biome>> bopConiferousForest;
 
     private final List<Holder<Biome>> bopSnowBiomes;
     private final List<Holder<Biome>> bopColdBiomes;
@@ -198,6 +200,8 @@ public class NovigenBiomeSource extends BiomeSource {
         this.bopVolcanicPlains = getBop("volcanic_plains");
         this.bopDuneBeach = getBop("dune_beach");
         this.bopGravelBeach = getBop("gravel_beach");
+        this.bopMuskeg = getBop("muskeg");
+        this.bopConiferousForest = getBop("coniferous_forest");
 
         // Vanilla biomes are part of every pool (with their own climate in BIOME_CLIMATE), so snowy taiga, taiga, plains, forests, swamp, savanna and
         // desert come up in proportion with the mod biomes instead of only as the fallback when a pool is empty.
@@ -870,8 +874,19 @@ public class NovigenBiomeSource extends BiomeSource {
                 return snowyPlains;
             }
         }
+        // Muskeg (bare snow with dead trees) is rare and small: only the cores of a few patches stay muskeg (the mask keeps about a sixth of
+        // the area the climate pick gives it), everywhere else the same ground is coniferous (fir) forest. Pure function of position, so SeedGen agrees.
+        if (bopMuskeg.isPresent() && picked == bopMuskeg.get()) {
+            double s = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
+            if (terrainNoise.noise2((float) (blockX / (110.0 * s) + 77.0), (float) (blockZ / (110.0 * s) - 203.0)) < MUSKEG_MASK_MIN) {
+                return bopConiferousForest.orElse(taiga);
+            }
+        }
         return picked;
     }
+
+    /** Muskeg survives where this mask noise (-1..1) exceeds the value: about 15 to 20 percent of the climate pick's area. */
+    private static final float MUSKEG_MASK_MIN = 0.45f;
 
     private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
         boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
