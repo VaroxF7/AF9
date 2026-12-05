@@ -235,7 +235,6 @@ public final class GenFabChemistry {
                     .chancedInput("gtceu:borax_dust", 5000, 0)
                     .itemOutputs("2x gtceu:silicon_ingot")
                     .outputFluids(Dsl.fluid("gtceu:carbon_monoxide", 1000))
-                    .circuit(1)
                     .blastFurnaceTemp(1800)
                     .duration(400)
                     .EUt(128)
@@ -246,7 +245,6 @@ public final class GenFabChemistry {
         try {
             Dsl.gt(out, "electric_blast_furnace", "af9:certus_liquid_silicon")
                     .itemInputs("gtceu:certus_quartz_dust", "gtceu:coke_dust")
-                    .chancedInput("gtceu:borax_dust", 5000, 0)
                     .outputFluids(Dsl.fluid("gtceu:silicon", 288))
                     .circuit(2)
                     .blastFurnaceTemp(1800)
