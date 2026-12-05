@@ -3,6 +3,7 @@ package com.af9.core.datacenter;
 import com.af9.core.network.AF9Network;
 
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
+import com.gregtechceu.gtceu.client.model.machine.MachineRenderState;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -32,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.fluids.FluidStack;
@@ -47,8 +50,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Server Rack and the Tall Server Rack: GregTech machines (single blocks, {@code gtceu:server_rack} and
- * {@code gtceu:tall_server_rack}) with bays for {@link RackModuleType modules}.
+ * The Server Rack: a GregTech machine ({@code gtceu:server_rack}, one block, three bays) with bays for
+ * {@link RackModuleType modules}.
  * <ul>
  * <li><b>Modules</b> slide in on right-click ({@link #onUse}); an empty hand on an installed module opens that module's
  * screen, on the rest of the rack the rack's screen; sneaking with an empty hand slides the module out again.</li>
@@ -58,8 +61,10 @@ import java.util.Set;
  * modules down at {@link #OVERHEAT} °C until it is back under {@link #RECOVER} °C.</li>
  * <li><b>Computing units</b> (CU): Computing Modules provide them, Hosting and Interface Modules use them. Racks that touch
  * share one pool, the network ({@link #network}).</li>
+ * <li><b>Tall rack</b>: two racks placed on top of each other (facing the same way) become one Tall Server Rack, the
+ * multiblock state {@link Stack}: the two halves are drawn as one cabinet and one screen shows all six bays
+ * ({@link #halves}). Every block keeps its own modules, tanks and heat.</li>
  * </ul>
- * The tall rack is two blocks high (the top half is a {@link RackTopBlock}) with five bays, the standard one block with three.
  * Spec: docs/datacenter.md. Not tested in the game yet.
  */
 public class ServerRackMachine extends MetaMachine implements IUIMachine, IInteractedMachine, IMachineLife {
@@ -67,7 +72,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     protected static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(
             ServerRackMachine.class, MetaMachine.MANAGED_FIELD_HOLDER);
 
-    public static final int TALL_SLOTS = 5, SLOTS = 3;
+    public static final int SLOTS = 3;
     public static final int COOLANT_CAPACITY = 20_000;
     public static final float AMBIENT = 20F;
     /** Temperatures (°C): the modules stop above OVERHEAT and start again below RECOVER. */
@@ -79,8 +84,26 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     /** Most racks of one network. */
     private static final int NETWORK_LIMIT = 64;
 
-    public final boolean tall;
-    public final int slots;
+    /** Where a rack stands in a tall rack: alone, or the lower / upper half of two stacked racks (the model's property). */
+    public enum Stack implements StringRepresentable {
+        SINGLE("single"), LOWER("lower"), UPPER("upper");
+
+        private final String name;
+
+        Stack(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    /** The render-state property that picks the rack's block model ({@code server_rack}, {@code _lower}, {@code _upper}). */
+    public static final EnumProperty<Stack> STACK = EnumProperty.create("stack", Stack.class);
+
+    public final int slots = SLOTS;
 
     /** Four bits a bay (bay 0 is the top one): the module's {@link RackModuleType#code}, 0 for an empty bay. */
     @Persisted
@@ -115,10 +138,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     private final long[] slideStart = new long[8];
     private int seenLayout = -1;
 
-    public ServerRackMachine(IMachineBlockEntity holder, boolean tall) {
+    public ServerRackMachine(IMachineBlockEntity holder) {
         super(holder);
-        this.tall = tall;
-        this.slots = tall ? TALL_SLOTS : SLOTS;
         this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolingFluid);
         this.hot = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.OUT).setFilter(Datacenter::isHotCoolingFluid);
     }
@@ -130,8 +151,80 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     // ---- bays ------------------------------------------------------------------------------------------------
 
-    public int height() {
-        return tall ? 2 : 1;
+    // ---- the tall rack: two racks on top of each other ---------------------------------------------------------
+
+    private boolean stacksWith(Level level, BlockPos at) {
+        return MetaMachine.getMachine(level, at) instanceof ServerRackMachine other &&
+                other.getFrontFacing() == getFrontFacing();
+    }
+
+    /**
+     * Where this rack stands in a tall rack. Racks of one column that face the same way pair up from the bottom: the 1st and 2nd
+     * make a tall rack, the 3rd and 4th the next one, a rack left over stands alone. Worked out from the blocks, so the client
+     * has the same answer as the server.
+     */
+    public Stack stack() {
+        Level level = getLevel();
+        if (level == null) return Stack.SINGLE;
+        int below = 0;
+        BlockPos at = getPos().below();
+        while (below < 64 && stacksWith(level, at)) {
+            below++;
+            at = at.below();
+        }
+        if (below % 2 == 1) return Stack.UPPER;
+        return stacksWith(level, getPos().above()) ? Stack.LOWER : Stack.SINGLE;
+    }
+
+    public boolean isTall() {
+        return stack() != Stack.SINGLE;
+    }
+
+    /** The other half of the tall rack this one belongs to, if it does. */
+    public @Nullable ServerRackMachine partner() {
+        Level level = getLevel();
+        Stack stack = stack();
+        if (level == null || stack == Stack.SINGLE) return null;
+        return MetaMachine.getMachine(level, stack == Stack.LOWER ? getPos().above() : getPos().below()) instanceof
+                ServerRackMachine other ? other : null;
+    }
+
+    /** The racks of this one's tall rack, upper one first (just this rack when it stands alone). */
+    public List<ServerRackMachine> halves() {
+        ServerRackMachine other = partner();
+        if (other == null) return List.of(this);
+        return stack() == Stack.LOWER ? List.of(other, this) : List.of(this, other);
+    }
+
+    /** Server: sets the block model to this rack's place in a tall rack. */
+    public void refreshStack() {
+        if (isRemote()) return;
+        MachineRenderState state = getRenderState();
+        Stack now = stack();
+        if (state.getValue(STACK) != now) setRenderState(state.setValue(STACK, now));
+    }
+
+    /** Server: re-pairs the whole column of racks this one is in (a rack placed or removed shifts the pairs above it). */
+    public void refreshColumn() {
+        Level level = getLevel();
+        if (level == null || level.isClientSide) return;
+        BlockPos at = getPos();
+        int guard = 0;
+        while (guard++ < 64 && MetaMachine.getMachine(level, at.below()) instanceof ServerRackMachine) at = at.below();
+        guard = 0;
+        while (guard++ < 128 && MetaMachine.getMachine(level, at) instanceof ServerRackMachine rack) {
+            rack.refreshStack();
+            at = at.above();
+        }
+    }
+
+    @Override
+    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+        super.onNeighborChanged(block, fromPos, isMoving);
+        if (fromPos.getX() == getPos().getX() && fromPos.getZ() == getPos().getZ() &&
+                Math.abs(fromPos.getY() - getPos().getY()) == 1) {
+            refreshColumn();
+        }
     }
 
     public @Nullable RackModuleType moduleAt(int slot) {
@@ -227,7 +320,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     public int slotAt(BlockHitResult hit) {
         if (hit.getDirection() != getFrontFacing()) return -1;
         double y = hit.getLocation().y - getPos().getY();
-        double fraction = Mth.clamp(y / height(), 0, 0.9999);
+        double fraction = Mth.clamp(y, 0, 0.9999);
         return Mth.clamp((int) ((1 - fraction) * slots), 0, slots - 1);
     }
 
@@ -239,13 +332,22 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             if (!(level instanceof ServerLevel) || !(player instanceof ServerPlayer)) {
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            ServerRackMachine target = this;
             int slot = slotAt(hit);
-            if (slot < 0 || moduleAt(slot) != null) slot = firstFree();
+            if (slot < 0 || moduleAt(slot) != null) {
+                slot = firstFree();
+                ServerRackMachine other = partner();
+                if (slot < 0 && other != null) {
+                    // this half is full: the tall rack's other half takes it
+                    target = other;
+                    slot = other.firstFree();
+                }
+            }
             if (slot < 0) {
                 player.displayClientMessage(Component.translatable("af9.datacenter.rack.full"), true);
                 return InteractionResult.CONSUME;
             }
-            setModule(slot, item.type);
+            target.setModule(slot, item.type);
             if (!player.getAbilities().instabuild) held.shrink(1);
             level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.6F, 1.6F);
             return InteractionResult.CONSUME;
@@ -274,7 +376,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             int page = -1;
             if (player.getItemInHand(hand).isEmpty()) {
                 int slot = slotAt(hit);
-                if (moduleAt(slot) != null) page = slot;
+                // in a tall rack the screen lists the upper half's bays first
+                if (moduleAt(slot) != null) page = slot + (stack() == Stack.LOWER ? SLOTS : 0);
             }
             AF9Network.sendRackPage(serverPlayer, getPos(), page);
         }
@@ -288,17 +391,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     @Override
     public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
-        Level level = getLevel();
-        if (level == null || !tall) return;
-        BlockPos above = getPos().above();
-        if (level.getBlockState(above).canBeReplaced()) {
-            level.setBlock(above, Datacenter.rackTop().defaultBlockState(), Block.UPDATE_ALL);
-        } else {
-            // no room for the top half: take the rack back
-            level.setBlock(getPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            Block.popResource(level, getPos(), stack.copyWithCount(1));
-            if (player instanceof Player p) p.displayClientMessage(Component.translatable("af9.datacenter.rack.no_room"), true);
-        }
+        refreshColumn();
     }
 
     @Override
@@ -308,9 +401,6 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         for (int i = 0; i < slots; i++) {
             RackModuleType type = moduleAt(i);
             if (type != null) Block.popResource(level, getPos(), Datacenter.stack(type));
-        }
-        if (tall && level.getBlockState(getPos().above()).getBlock() instanceof RackTopBlock) {
-            level.setBlock(getPos().above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
     }
 
@@ -371,7 +461,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             overheated = false;
         }
         if (overheated && getLevel() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, getPos().getX() + 0.5, getPos().getY() + height(),
+            server.sendParticles(ParticleTypes.LARGE_SMOKE, getPos().getX() + 0.5, getPos().getY() + 1,
                     getPos().getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.02);
         }
         load = heat;
@@ -391,11 +481,9 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     // ---- network ---------------------------------------------------------------------------------------------
 
-    /** The rack at a position (either block of a tall one), if there is one. */
+    /** The rack at a position, if there is one. */
     public static @Nullable ServerRackMachine rackAt(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        BlockPos base = state.getBlock() instanceof RackTopBlock ? pos.below() : pos;
-        return MetaMachine.getMachine(level, base) instanceof ServerRackMachine rack ? rack : null;
+        return MetaMachine.getMachine(level, pos) instanceof ServerRackMachine rack ? rack : null;
     }
 
     /** The racks that touch this one, and those that touch those: they share one pool of computing units and one coolant line. */
@@ -415,14 +503,11 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         for (ServerRackMachine rack : found) seen.add(rack.getPos());
         while (!queue.isEmpty() && found.size() < NETWORK_LIMIT) {
             ServerRackMachine rack = queue.poll();
-            for (int h = 0; h < rack.height(); h++) {
-                BlockPos at = rack.getPos().above(h);
-                for (Direction side : Direction.values()) {
-                    ServerRackMachine other = rackAt(level, at.relative(side));
-                    if (other == null || !seen.add(other.getPos())) continue;
-                    found.add(other);
-                    queue.add(other);
-                }
+            for (Direction side : Direction.values()) {
+                ServerRackMachine other = rackAt(level, rack.getPos().relative(side));
+                if (other == null || !seen.add(other.getPos())) continue;
+                found.add(other);
+                queue.add(other);
             }
         }
     }

@@ -9,6 +9,9 @@ import com.gregtechceu.gtceu.client.renderer.machine.DynamicRender;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRenderManager;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRenderType;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -16,7 +19,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,6 +37,11 @@ import org.joml.Matrix4f;
  * box with its face texture ({@code textures/entity/rack/<module>.png}) and a status light, resting just inside the
  * front plane. A module that was just installed slides in from the front (14 ticks); a switched-off one is dimmed, an
  * overheated rack blinks red. The blocks' own model (rails, plates, backplate) is a normal block model.
+ * <p>
+ * Light: the rack block is a solid cube, so the light at its own position is (near) zero and the modules inside looked black.
+ * They are lit with the light of the air in front of the rack instead, and never below a lit server's glow
+ * ({@link #GLOW}); their faces are shaded as flat, upward-facing surfaces so no side of the room dims them. The module the
+ * player's crosshair is on gets a thin, nearly transparent grey outline.
  */
 @SuppressWarnings("removal") // new ResourceLocation(ns, path) is the only constructor on 1.20.1
 public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRackRender> {
@@ -42,6 +53,10 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
     private static final float REST = 0.1875F, DEPTH = 0.28F;
     /** Half the width of a module, the margin at the top and bottom of the rack (blocks). */
     private static final float HALF_WIDTH = 0.4375F, MARGIN = 0.0625F;
+    /** The least block light a module is drawn with: lit equipment, not a black box (0 to 15). */
+    private static final int GLOW = 9;
+    /** The outline of the module under the crosshair: grey, mostly see-through. */
+    private static final float OUTLINE = 0.82F, OUTLINE_ALPHA = 0.38F;
 
     public ServerRackRender() {}
 
@@ -72,7 +87,7 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
 
     @Override
     public AABB getRenderBoundingBox(ServerRackMachine rack) {
-        return new AABB(rack.getPos()).expandTowards(0, rack.height() - 1, 0).inflate(1.2);
+        return new AABB(rack.getPos()).inflate(1.2);
     }
 
     @Override
@@ -87,7 +102,7 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
         if (!any) return;
 
         Direction facing = rack.getFrontFacing();
-        float height = rack.height();
+        float height = 1F;
         float bay = (height - 2 * MARGIN) / rack.slots;
         boolean blink = rack.isOverheated() && (now / 6) % 2 == 0;
 
@@ -97,6 +112,8 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
         Matrix4f mat = poseStack.last().pose();
         Matrix3f normal = poseStack.last().normal();
         VertexConsumer solid = buffer.getBuffer(RenderType.entityCutoutNoCull(AF9RenderTypes.WHITE));
+        int light = moduleLight(level, rack.getPos().relative(facing), packedLight);
+        int hover = hoveredBay(rack);
 
         for (int i = 0; i < rack.slots; i++) {
             RackModuleType type = rack.moduleAt(i);
@@ -112,18 +129,18 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
 
             // the face
             VertexConsumer face = buffer.getBuffer(RenderType.entityCutoutNoCull(RackUI.moduleTexture(type)));
-            quad(face, mat, normal, packedLight, red, other, other,
+            quad(face, mat, normal, light, red, other, other,
                     HALF_WIDTH, bottom, zFront, -HALF_WIDTH, bottom, zFront, -HALF_WIDTH, top, zFront,
-                    HALF_WIDTH, top, zFront, 0, 0, -1, true);
+                    HALF_WIDTH, top, zFront, 0, 1, 0, true);
             // the body: top, bottom and the two sides in dark metal
-            float c = 0.16F * shade;
-            quad(solid, mat, normal, packedLight, c, c, c, -HALF_WIDTH, top, zFront, HALF_WIDTH, top, zFront,
+            float c = 0.32F * shade;
+            quad(solid, mat, normal, light, c, c, c, -HALF_WIDTH, top, zFront, HALF_WIDTH, top, zFront,
                     HALF_WIDTH, top, zBack, -HALF_WIDTH, top, zBack, 0, 1, 0, false);
-            quad(solid, mat, normal, packedLight, c, c, c, HALF_WIDTH, bottom, zFront, -HALF_WIDTH, bottom, zFront,
+            quad(solid, mat, normal, light, c, c, c, HALF_WIDTH, bottom, zFront, -HALF_WIDTH, bottom, zFront,
                     -HALF_WIDTH, bottom, zBack, HALF_WIDTH, bottom, zBack, 0, -1, 0, false);
-            quad(solid, mat, normal, packedLight, c, c, c, HALF_WIDTH, top, zFront, HALF_WIDTH, bottom, zFront,
+            quad(solid, mat, normal, light, c, c, c, HALF_WIDTH, top, zFront, HALF_WIDTH, bottom, zFront,
                     HALF_WIDTH, bottom, zBack, HALF_WIDTH, top, zBack, 1, 0, 0, false);
-            quad(solid, mat, normal, packedLight, c, c, c, -HALF_WIDTH, bottom, zFront, -HALF_WIDTH, top, zFront,
+            quad(solid, mat, normal, light, c, c, c, -HALF_WIDTH, bottom, zFront, -HALF_WIDTH, top, zFront,
                     -HALF_WIDTH, top, zBack, -HALF_WIDTH, bottom, zBack, -1, 0, 0, false);
             // the status light at the right end of the face (full bright): green running, red switched off
             if (t >= 1F) {
@@ -135,8 +152,31 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
                         lx, ly, zFront - 0.002F, lx, ly + led, zFront - 0.002F, lx + led, ly + led, zFront - 0.002F, 0,
                         0, -1, false);
             }
+            if (i == hover) {
+                VertexConsumer lines = buffer.getBuffer(RenderType.lines());
+                LevelRenderer.renderLineBox(poseStack, lines, -HALF_WIDTH - 0.008, bottom - 0.008, zFront - 0.008,
+                        HALF_WIDTH + 0.008, top + 0.008, zBack, OUTLINE, OUTLINE, OUTLINE, OUTLINE_ALPHA);
+            }
         }
         poseStack.popPose();
+    }
+
+    /** The light a module is drawn with: the brighter of the rack's own and the air in front of it, and at least the glow. */
+    private static int moduleLight(Level level, BlockPos front, int own) {
+        int outside = LevelRenderer.getLightColor(level, front);
+        int block = Math.max(Math.max(LightTexture.block(own), LightTexture.block(outside)), GLOW);
+        int sky = Math.max(LightTexture.sky(own), LightTexture.sky(outside));
+        return LightTexture.pack(block, sky);
+    }
+
+    /** The bay with a module that the player's crosshair is on, -1 for none. */
+    private static int hoveredBay(ServerRackMachine rack) {
+        if (!(Minecraft.getInstance().hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK ||
+                !hit.getBlockPos().equals(rack.getPos())) {
+            return -1;
+        }
+        int slot = rack.slotAt(hit);
+        return slot >= 0 && rack.moduleAt(slot) != null ? slot : -1;
     }
 
     /** One quad, corners in the order seen from the front; {@code textured} spans the texture over it. */

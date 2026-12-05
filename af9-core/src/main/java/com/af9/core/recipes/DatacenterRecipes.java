@@ -41,8 +41,6 @@ final class DatacenterRecipes {
         shaped(out, "server_rack", "gtceu:server_rack", 1, "[\"PPP\",\"CHC\",\"PFP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"C\":{\"item\":\"gtceu:copper_single_cable\"},"
                         + "\"H\":{\"item\":\"gtceu:mv_machine_hull\"},\"F\":{\"item\":\"gtceu:steel_frame\"}}");
-        shaped(out, "tall_server_rack", "gtceu:tall_server_rack", 1, "[\"R\",\"R\"]",
-                "{\"R\":{\"item\":\"gtceu:server_rack\"}}");
         shaped(out, "computing_module", "af9:computing_module", 1, "[\"PUP\",\"RCR\",\"PBP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"U\":{\"item\":\"gtceu:cpu_chip\"},"
                         + "\"R\":{\"item\":\"gtceu:ram_chip\"},\"C\":{\"tag\":\"gtceu:circuits/mv\"},"
@@ -63,14 +61,6 @@ final class DatacenterRecipes {
                 "{\"P\":{\"item\":\"gtceu:stainless_steel_plate\"},\"R\":{\"item\":\"gtceu:steel_rotor\"},"
                         + "\"M\":{\"item\":\"gtceu:mv_electric_motor\"},\"H\":{\"item\":\"gtceu:mv_machine_hull\"},"
                         + "\"C\":{\"tag\":\"gtceu:circuits/mv\"}}");
-        shaped(out, "evaporation_casing", "af9:evaporation_casing", 2, "[\"PPP\",\"PFP\",\"PPP\"]",
-                "{\"P\":{\"item\":\"gtceu:stainless_steel_plate\"},\"F\":{\"item\":\"gtceu:steel_frame\"}}");
-        Dsl.json(out, "af9:evaporation_vent", "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":["
-                + "{\"item\":\"af9:evaporation_casing\"},{\"item\":\"minecraft:iron_bars\"},{\"item\":\"minecraft:iron_bars\"}],"
-                + "\"result\":{\"item\":\"af9:evaporation_vent\",\"count\":1}}");
-        Dsl.json(out, "af9:evaporation_deck", "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":["
-                + "{\"item\":\"af9:evaporation_casing\"},{\"item\":\"gtceu:steel_plate\"},{\"item\":\"gtceu:steel_plate\"}],"
-                + "\"result\":{\"item\":\"af9:evaporation_deck\",\"count\":1}}");
     }
 
     private static void shaped(Consumer<FinishedRecipe> out, String name, String result, int count, String pattern,
