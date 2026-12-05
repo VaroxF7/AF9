@@ -487,7 +487,7 @@ public class ModelFactory {
                         }
                     }
                     float lr = ws > 0 ? wr / ws : avR, lg = ws > 0 ? wg / ws : avG, lb = ws > 0 ? wb / ws : avB;
-                    float mix = ws > 0 ? 0.65f : 0f;
+                    float mix = ws > 0 ? 0.5f : 0f;
                     int rr = Math.min(255, Math.round((lr * mix + avR * (1f - mix)) * LEAF_HOLE_SHADE));
                     int gg = Math.min(255, Math.round((lg * mix + avG * (1f - mix)) * LEAF_HOLE_SHADE));
                     int bb = Math.min(255, Math.round((lb * mix + avB * (1f - mix)) * LEAF_HOLE_SHADE));
@@ -498,7 +498,7 @@ public class ModelFactory {
     }
 
     /** brightness of a filled leaf hole relative to the surrounding leaf texels */
-    private static final float LEAF_HOLE_SHADE = 0.92f;
+    private static final float LEAF_HOLE_SHADE = 0.78f;
 
     private ModelBakeResultUpload processTextureBakeResult(int blockId, BlockState blockState, ColourDepthTextureData[] textureData, boolean isShaded, boolean darkenedTinting, ChunkSectionLayer layer) {
         if (blockState.is(BlockTags.LEAVES)) {

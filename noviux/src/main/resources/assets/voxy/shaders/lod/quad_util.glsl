@@ -91,8 +91,10 @@ uvec3 makeRemainingAttributes(const in BlockModel model, const in Quad quad, uin
     attributes.y = tintColour;
     #else
     bool isTranslucent = modelIsTranslucent(model);
-    bool hasAO = modelHasMipmaps(model);//TODO: replace with per face AO flag
-    bool isShaded = hasAO;//TODO: make this a per face flag
+    bool isShaded = modelHasMipmaps(model);//TODO: make this a per face flag
+    //Noviux: leaves always take part in SSAO. Packs with shade:false leaf models cleared the shaded flag, so LOD canopies got no ambient occlusion at all
+    // (flat, shadowless) while the real canopy has soft dark pockets between the crowns
+    bool hasAO = isShaded || modelIsFoliage(model);
 
     vec4 tinting = getLighting(lighting);
 
@@ -140,6 +142,10 @@ uvec3 makeRemainingAttributes(const in BlockModel model, const in Quad quad, uin
         }
     }
     #endif
+    if (!isShaded && modelIsFoliage(model)) {
+        //Noviux: same soft face occlusion the shader-pack path applies to leaves (quads.frag): sides a bit darker, undersides darker
+        tinting.xyz *= (face==1u) ? 1.0 : ((face==0u) ? 0.70 : 0.84);
+    }
     attributes.x = packVec4(tinting);
     attributes.y = conditionalTinting;
     attributes.z = addin|(face<<8);
