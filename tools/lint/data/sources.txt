@@ -38,3 +38,5 @@ af9:alumina_silicate_rocket_insulation
 # made by an Extreme Reactors reactor (the spent rods of its Access Port, the hot FLiBe of its coolant port; docs/extreme-reactors.md)
 af9:fx_spent_*
 gtceu:hot_flibe
+# hot cooling fluid: Server Racks and the Coolant Distribution Unit turn cooling fluid into it (Java)
+gtceu:hot_cooling_fluid

@@ -46,6 +46,9 @@ public final class AF9RecipeTypes {
         // computation hatch
         multi("advanced_circuit_manufacturer", 16, 1, 4, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.ASSEMBLER);
 
+        // evaporation_cooling: the Evaporation Tower (docs/datacenter.md): hot cooling fluid and water in, cooling fluid out
+        multi("evaporation_cooling", 0, 0, 2, 1, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.COOLING);
+
         // ai_training: a blank model card in, the trained one out (the AI Trainer; docs/dynamic-recipes.md)
         multi("ai_training", 1, 1, 0, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.ASSEMBLER);
 

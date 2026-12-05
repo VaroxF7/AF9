@@ -1,0 +1,469 @@
+package com.af9.core.datacenter;
+
+import com.af9.core.network.AF9Network;
+
+import com.gregtechceu.gtceu.api.capability.recipe.IO;
+import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.TickableSubscription;
+import com.gregtechceu.gtceu.api.machine.feature.IInteractedMachine;
+import com.gregtechceu.gtceu.api.machine.feature.IMachineLife;
+import com.gregtechceu.gtceu.api.machine.feature.IUIMachine;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
+
+import com.lowdragmc.lowdraglib.gui.modular.ModularUI;
+import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
+import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
+import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The Server Rack and the Tall Server Rack: GregTech machines (single blocks, {@code gtceu:server_rack} and
+ * {@code gtceu:tall_server_rack}) with bays for {@link RackModuleType modules}.
+ * <ul>
+ * <li><b>Modules</b> slide in on right-click ({@link #onUse}); an empty hand on an installed module opens that module's
+ * screen, on the rest of the rack the rack's screen; sneaking with an empty hand slides the module out again.</li>
+ * <li><b>Heat</b>: every running module gives off heat ({@link RackModuleType#heat}, doubled overclocked). The rack cools
+ * on <b>Cooling Fluid</b> (a GregTech fluid: pipes, pumps and the Coolant Distribution Unit fill the rack's tank) and turns
+ * it into <b>Hot Cooling Fluid</b> in its output tank ({@link #thermalStep}). Without cooling it heats up and shuts its
+ * modules down at {@link #OVERHEAT} °C until it is back under {@link #RECOVER} °C.</li>
+ * <li><b>Computing units</b> (CU): Computing Modules provide them, Hosting and Interface Modules use them. Racks that touch
+ * share one pool, the network ({@link #network}).</li>
+ * </ul>
+ * The tall rack is two blocks high (the top half is a {@link RackTopBlock}) with five bays, the standard one block with three.
+ * Spec: docs/datacenter.md. Not tested in the game yet.
+ */
+public class ServerRackMachine extends MetaMachine implements IUIMachine, IInteractedMachine, IMachineLife {
+
+    protected static final ManagedFieldHolder MANAGED_FIELD_HOLDER = new ManagedFieldHolder(
+            ServerRackMachine.class, MetaMachine.MANAGED_FIELD_HOLDER);
+
+    public static final int TALL_SLOTS = 5, SLOTS = 3;
+    public static final int COOLANT_CAPACITY = 20_000;
+    public static final float AMBIENT = 20F;
+    /** Temperatures (°C): the modules stop above OVERHEAT and start again below RECOVER. */
+    public static final int OVERHEAT = 100, RECOVER = 60;
+    /** Cooling Fluid a heat unit takes a second (mB). */
+    public static final int COOLANT_PER_HEAT = 10;
+    /** Degrees above the ambient temperature a heat unit gives with no cooling at all, and the share of that left under full cooling. */
+    private static final float HEAT_PER_UNIT = 4F, COOLED_LEFT = 0.15F;
+    /** Most racks of one network. */
+    private static final int NETWORK_LIMIT = 64;
+
+    public final boolean tall;
+    public final int slots;
+
+    /** Four bits a bay (bay 0 is the top one): the module's {@link RackModuleType#code}, 0 for an empty bay. */
+    @Persisted
+    @DescSynced
+    private int layout;
+    /** Bit i: bay i is switched on; bit 8 + i: bay i is overclocked. */
+    @Persisted
+    @DescSynced
+    private int flags;
+    @Persisted
+    @DescSynced
+    private int heatTenths = (int) (AMBIENT * 10);
+    @Persisted
+    @DescSynced
+    private boolean overheated;
+
+    /** Computing units of this rack, and of its network (provided / used). */
+    @DescSynced
+    private int cuTotal, cuUsed, netTotal, netUsed;
+    /** Heat units a second now, and the fluids' content (mB), for the screen and the tooltip. */
+    @DescSynced
+    private int load, coolantMb, hotMb;
+
+    @Persisted
+    public final NotifiableFluidTank coolant;
+    @Persisted
+    public final NotifiableFluidTank hot;
+
+    private TickableSubscription tickSub;
+
+    // client only: the slide-in animation (game time each bay got its module, what the layout was last seen as)
+    private final long[] slideStart = new long[8];
+    private int seenLayout = -1;
+
+    public ServerRackMachine(IMachineBlockEntity holder, boolean tall) {
+        super(holder);
+        this.tall = tall;
+        this.slots = tall ? TALL_SLOTS : SLOTS;
+        this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolingFluid);
+        this.hot = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.OUT).setFilter(Datacenter::isHotCoolingFluid);
+    }
+
+    @Override
+    public ManagedFieldHolder getFieldHolder() {
+        return MANAGED_FIELD_HOLDER;
+    }
+
+    // ---- bays ------------------------------------------------------------------------------------------------
+
+    public int height() {
+        return tall ? 2 : 1;
+    }
+
+    public @Nullable RackModuleType moduleAt(int slot) {
+        if (slot < 0 || slot >= slots) return null;
+        return RackModuleType.ofCode((layout >> (4 * slot)) & 0xF);
+    }
+
+    public boolean isEnabled(int slot) {
+        return (flags & (1 << slot)) != 0;
+    }
+
+    public boolean isOverclocked(int slot) {
+        return (flags & (1 << (8 + slot))) != 0;
+    }
+
+    public boolean isOverheated() {
+        return overheated;
+    }
+
+    /** Whether the module in the bay is doing its work now. */
+    public boolean isRunning(int slot) {
+        return moduleAt(slot) != null && isEnabled(slot) && !overheated;
+    }
+
+    /** Heat of the bay's module, heat units a second (0 when off). */
+    public int slotHeat(int slot) {
+        RackModuleType type = moduleAt(slot);
+        return type == null || !isRunning(slot) ? 0 : type.heat * (isOverclocked(slot) ? 2 : 1);
+    }
+
+    private void setModule(int slot, @Nullable RackModuleType type) {
+        layout = (layout & ~(0xF << (4 * slot))) | ((type == null ? 0 : type.code()) << (4 * slot));
+        flags = type == null ? flags & ~((1 << slot) | (1 << (8 + slot))) : (flags | (1 << slot)) & ~(1 << (8 + slot));
+        markDirty();
+    }
+
+    /** Switch a bay on or off (server). */
+    public void setEnabled(int slot, boolean on) {
+        if (moduleAt(slot) == null) return;
+        flags = on ? flags | (1 << slot) : flags & ~(1 << slot);
+        markDirty();
+    }
+
+    /** Overclock a bay (server): twice the output and the heat of its module. */
+    public void setOverclocked(int slot, boolean on) {
+        if (moduleAt(slot) == null) return;
+        flags = on ? flags | (1 << (8 + slot)) : flags & ~(1 << (8 + slot));
+        markDirty();
+    }
+
+    private int firstFree() {
+        for (int i = 0; i < slots; i++) if (moduleAt(i) == null) return i;
+        return -1;
+    }
+
+    // ---- readings --------------------------------------------------------------------------------------------
+
+    public float temperature() {
+        return heatTenths / 10F;
+    }
+
+    public int cuTotal() {
+        return cuTotal;
+    }
+
+    public int cuUsed() {
+        return cuUsed;
+    }
+
+    public int networkTotal() {
+        return netTotal;
+    }
+
+    public int networkUsed() {
+        return netUsed;
+    }
+
+    public int load() {
+        return load;
+    }
+
+    public int coolantMb() {
+        return coolantMb;
+    }
+
+    public int hotMb() {
+        return hotMb;
+    }
+
+    // ---- interaction -----------------------------------------------------------------------------------------
+
+    /** The bay a click on the rack's front landed on (0 is the top one), -1 if it was not the front. */
+    public int slotAt(BlockHitResult hit) {
+        if (hit.getDirection() != getFrontFacing()) return -1;
+        double y = hit.getLocation().y - getPos().getY();
+        double fraction = Mth.clamp(y / height(), 0, 0.9999);
+        return Mth.clamp((int) ((1 - fraction) * slots), 0, slots - 1);
+    }
+
+    @Override
+    public InteractionResult onUse(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+                                   BlockHitResult hit) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() instanceof RackModuleItem item) {
+            if (!(level instanceof ServerLevel) || !(player instanceof ServerPlayer)) {
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            int slot = slotAt(hit);
+            if (slot < 0 || moduleAt(slot) != null) slot = firstFree();
+            if (slot < 0) {
+                player.displayClientMessage(Component.translatable("af9.datacenter.rack.full"), true);
+                return InteractionResult.CONSUME;
+            }
+            setModule(slot, item.type);
+            if (!player.getAbilities().instabuild) held.shrink(1);
+            level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.6F, 1.6F);
+            return InteractionResult.CONSUME;
+        }
+        if (held.isEmpty() && player.isShiftKeyDown()) {
+            int slot = slotAt(hit);
+            RackModuleType type = moduleAt(slot);
+            if (type == null) return InteractionResult.PASS;
+            if (!level.isClientSide) {
+                setModule(slot, null);
+                Datacenter.give(player, type);
+                level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.6F, 1.6F);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return InteractionResult.PASS;
+    }
+
+    /**
+     * Called by GregTech just before it opens the screen: which page the player gets (a module's if they clicked an installed
+     * one with an empty hand, else the rack's) goes to their client first, ahead of the packet that opens the window.
+     */
+    @Override
+    public boolean shouldOpenUI(Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            int page = -1;
+            if (player.getItemInHand(hand).isEmpty()) {
+                int slot = slotAt(hit);
+                if (moduleAt(slot) != null) page = slot;
+            }
+            AF9Network.sendRackPage(serverPlayer, getPos(), page);
+        }
+        return true;
+    }
+
+    @Override
+    public ModularUI createUI(Player player) {
+        return RackUI.create(this, player);
+    }
+
+    @Override
+    public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
+        Level level = getLevel();
+        if (level == null || !tall) return;
+        BlockPos above = getPos().above();
+        if (level.getBlockState(above).canBeReplaced()) {
+            level.setBlock(above, Datacenter.rackTop().defaultBlockState(), Block.UPDATE_ALL);
+        } else {
+            // no room for the top half: take the rack back
+            level.setBlock(getPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            Block.popResource(level, getPos(), stack.copyWithCount(1));
+            if (player instanceof Player p) p.displayClientMessage(Component.translatable("af9.datacenter.rack.no_room"), true);
+        }
+    }
+
+    @Override
+    public void onMachineRemoved() {
+        Level level = getLevel();
+        if (level == null || level.isClientSide) return;
+        for (int i = 0; i < slots; i++) {
+            RackModuleType type = moduleAt(i);
+            if (type != null) Block.popResource(level, getPos(), Datacenter.stack(type));
+        }
+        if (tall && level.getBlockState(getPos().above()).getBlock() instanceof RackTopBlock) {
+            level.setBlock(getPos().above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
+    // ---- life cycle and heat ---------------------------------------------------------------------------------
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (!isRemote()) tickSub = subscribeServerTick(tickSub, this::tick);
+    }
+
+    @Override
+    public void onUnload() {
+        super.onUnload();
+        if (tickSub != null) {
+            tickSub.unsubscribe();
+            tickSub = null;
+        }
+    }
+
+    private void tick() {
+        if (getOffsetTimer() % 20 == 0) thermalStep();
+    }
+
+    /** One second: heat, cooling, temperature, computing units. */
+    private void thermalStep() {
+        int heat = 0;
+        int provided = 0, used = 0;
+        for (int i = 0; i < slots; i++) {
+            RackModuleType type = moduleAt(i);
+            if (type == null || !isEnabled(i) || overheated) continue;
+            int factor = isOverclocked(i) ? 2 : 1;
+            heat += type.heat * factor;
+            provided += type.provides * factor;
+            used += type.uses;
+        }
+        // the cooling fluid does the work the heat asks for, as far as the tank and the room in the hot tank go
+        int need = heat * COOLANT_PER_HEAT;
+        int moved = 0;
+        if (need > 0) {
+            FluidStack have = coolant.drainInternal(need, IFluidHandler.FluidAction.SIMULATE);
+            int room = hot.getTankCapacity(0) - hot.getFluidInTank(0).getAmount();
+            int amount = Math.min(have.getAmount(), room);
+            if (amount > 0) {
+                FluidStack taken = coolant.drainInternal(amount, IFluidHandler.FluidAction.EXECUTE);
+                moved = taken.getAmount();
+                hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), moved), IFluidHandler.FluidAction.EXECUTE);
+            }
+        }
+        float cooled = need == 0 ? 1F : moved / (float) need;
+        float target = AMBIENT + heat * HEAT_PER_UNIT * (1F - cooled * (1F - COOLED_LEFT));
+        float temp = temperature();
+        temp += (target - temp) * 0.15F;
+        heatTenths = Math.round(temp * 10F);
+        if (!overheated && temp >= OVERHEAT) {
+            overheated = true;
+        } else if (overheated && temp < RECOVER) {
+            overheated = false;
+        }
+        if (overheated && getLevel() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.LARGE_SMOKE, getPos().getX() + 0.5, getPos().getY() + height(),
+                    getPos().getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.02);
+        }
+        load = heat;
+        cuTotal = provided;
+        cuUsed = used;
+        int total = 0, usedAll = 0;
+        for (ServerRackMachine rack : network()) {
+            total += rack.cuTotal;
+            usedAll += rack.cuUsed;
+        }
+        netTotal = total;
+        netUsed = usedAll;
+        coolantMb = coolant.getFluidInTank(0).getAmount();
+        hotMb = hot.getFluidInTank(0).getAmount();
+        markDirty();
+    }
+
+    // ---- network ---------------------------------------------------------------------------------------------
+
+    /** The rack at a position (either block of a tall one), if there is one. */
+    public static @Nullable ServerRackMachine rackAt(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        BlockPos base = state.getBlock() instanceof RackTopBlock ? pos.below() : pos;
+        return MetaMachine.getMachine(level, base) instanceof ServerRackMachine rack ? rack : null;
+    }
+
+    /** The racks that touch this one, and those that touch those: they share one pool of computing units and one coolant line. */
+    public List<ServerRackMachine> network() {
+        List<ServerRackMachine> out = new ArrayList<>();
+        Level level = getLevel();
+        if (level == null) return out;
+        out.add(this);
+        collectNeighbours(level, out);
+        return out;
+    }
+
+    /** Breadth-first from the racks already in {@code found} (at least one). */
+    private static void collectNeighbours(Level level, List<ServerRackMachine> found) {
+        Set<BlockPos> seen = new HashSet<>();
+        Deque<ServerRackMachine> queue = new ArrayDeque<>(found);
+        for (ServerRackMachine rack : found) seen.add(rack.getPos());
+        while (!queue.isEmpty() && found.size() < NETWORK_LIMIT) {
+            ServerRackMachine rack = queue.poll();
+            for (int h = 0; h < rack.height(); h++) {
+                BlockPos at = rack.getPos().above(h);
+                for (Direction side : Direction.values()) {
+                    ServerRackMachine other = rackAt(level, at.relative(side));
+                    if (other == null || !seen.add(other.getPos())) continue;
+                    found.add(other);
+                    queue.add(other);
+                }
+            }
+        }
+    }
+
+    /** The racks reached from the blocks next to a structure (the Coolant Distribution Unit's). */
+    public static List<ServerRackMachine> networkFrom(Level level, Iterable<BlockPos> blocks, Set<BlockPos> own) {
+        List<ServerRackMachine> found = new ArrayList<>();
+        for (BlockPos pos : blocks) {
+            for (Direction side : Direction.values()) {
+                BlockPos next = pos.relative(side);
+                if (own.contains(next)) continue;
+                ServerRackMachine rack = rackAt(level, next);
+                if (rack != null && !found.contains(rack)) found.add(rack);
+            }
+        }
+        if (!found.isEmpty()) collectNeighbours(level, found);
+        return found;
+    }
+
+    // ---- client: slide-in animation --------------------------------------------------------------------------
+
+    /** How far the module in a bay has slid in, 0 to 1 (render side; call once a frame before reading it). */
+    public float slideProgress(int slot, long gameTime, float partialTick) {
+        float t = (gameTime - slideStart[slot] + partialTick) / 14F;
+        return Mth.clamp(t, 0F, 1F);
+    }
+
+    /** Render side: notices bays that got a module since the last frame and starts their animation. */
+    public void observe(long gameTime) {
+        if (seenLayout == layout) return;
+        for (int i = 0; i < slots; i++) {
+            int before = seenLayout < 0 ? 0 : (seenLayout >> (4 * i)) & 0xF;
+            int now = (layout >> (4 * i)) & 0xF;
+            if (before != now || seenLayout < 0) {
+                slideStart[i] = seenLayout >= 0 && before == 0 && now != 0 ? gameTime : Long.MIN_VALUE / 2;
+            }
+        }
+        seenLayout = layout;
+    }
+
+    public static boolean isCoolingFluid(FluidStack stack) {
+        return Datacenter.isCoolingFluid(stack);
+    }
+}

@@ -63,6 +63,10 @@ public final class AF9Blocks {
     public static final RegistryObject<Block> SPACE_ELEVATOR_CABLE = block("space_elevator_cable", SoundType.METAL,
             12F, 7, 1);
 
+    /** The upper half of the Tall Server Rack ({@link com.af9.core.datacenter.RackTopBlock}); no item. */
+    public static final RegistryObject<Block> SERVER_RACK_TOP = BLOCKS.register("server_rack_top",
+            () -> new com.af9.core.datacenter.RackTopBlock(properties(SoundType.METAL, 6F, 0).noOcclusion()));
+
     static {
         // ---- The Endion coils: usable wherever GT takes heating coils; Boule Melting gets its bonus from them
         // (BouleMelting reads the coil by these ids). Temperature, level, energy discount, tier ----
@@ -153,6 +157,12 @@ public final class AF9Blocks {
         block("inconel_625_casing", SoundType.METAL, 12F, 0, 0);
         block("inconel_718_casing", SoundType.METAL, 12F, 0, 0);
         slope("inconel_718_slope", SoundType.METAL, 12F);
+
+        // ---- Data center (docs/datacenter.md): the Evaporation Tower's panels, louvres and roof deck, in the tower's own
+        // 3D models (tools/textures/datacenter.py); the Tall Server Rack's top half has no item (the rack places it) ----
+        block("evaporation_casing", SoundType.METAL, 6F, 0, 1);
+        block("evaporation_vent", SoundType.METAL, 6F, 0, 1);
+        block("evaporation_deck", SoundType.METAL, 6F, 0, 1);
 
         for (int tier = 1; tier <= MOTORS; tier++) block(MOTOR + tier, SoundType.METAL, 12F, 0, 2);
         // the Mining Modules are machines now (gtceu:space_mining_module_mk1 to mk3, SpaceModuleMachine)

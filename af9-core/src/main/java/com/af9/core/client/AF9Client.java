@@ -9,6 +9,7 @@ import com.af9.core.client.render.ForceFieldRender;
 import com.af9.core.client.render.LaserEngraverRender;
 import com.af9.core.client.render.LightRingRender;
 import com.af9.core.client.render.SawBladeRender;
+import com.af9.core.client.render.ServerRackRender;
 import com.af9.core.client.render.SpaceElevatorRender;
 import com.af9.core.client.render.WireDrawRender;
 import com.af9.core.client.skin.StructureSkinRender;
@@ -56,6 +57,7 @@ public final class AF9Client {
         BioVatRender.register();
         AgriSimRender.register();
         ForceFieldRender.register();
+        ServerRackRender.register();
         // the placeable buckets tint their content layer with the fluid's colour
         FMLJavaModLoadingContext.get().getModEventBus()
                 .addListener((RegisterColorHandlersEvent.Item event) -> BucketTint.register(event));
