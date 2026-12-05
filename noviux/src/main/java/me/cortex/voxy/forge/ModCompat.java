@@ -61,7 +61,8 @@ public final class ModCompat {
 
     // ---- settings (file, overridable with system properties) ----
     private static volatile boolean dtEnabled = true;
-    private static volatile String dtThin = System.getProperty("noviux.dt.thin", "air");
+    /** "pillar" (default): every branch is a thin vertical pillar 2*radius pixels wide, like Dynamic Trees; "log": old look (air below trunkMinRadius, full log above); "air": thin branches dropped */
+    private static volatile String dtThin = System.getProperty("noviux.dt.thin", "pillar");
     private static volatile int dtTrunkRadius = Integer.getInteger("noviux.dt.trunkRadius", 3);
     private static volatile boolean autoFallback = true;
     private static volatile float minCoverage = 0.015f;
@@ -92,7 +93,8 @@ public final class ModCompat {
             if (root.has("dynamicTrees")) {
                 var dt = root.getAsJsonObject("dynamicTrees");
                 if (dt.has("enabled")) dtEnabled = dt.get("enabled").getAsBoolean();
-                if (dt.has("thinBranches") && System.getProperty("noviux.dt.thin") == null) dtThin = dt.get("thinBranches").getAsString();
+                //"branchShape" replaces the old "thinBranches" key (old config files say "air", which is what dropped the thin tree tops)
+                if (dt.has("branchShape") && System.getProperty("noviux.dt.thin") == null) dtThin = dt.get("branchShape").getAsString();
                 if (dt.has("trunkMinRadius") && System.getProperty("noviux.dt.trunkRadius") == null) dtTrunkRadius = dt.get("trunkMinRadius").getAsInt();
             }
             if (root.has("autoFallback")) {
@@ -124,7 +126,7 @@ public final class ModCompat {
                 }
             }
             rules = list;
-            Logger.info("noviux compat: " + list.size() + " rules loaded, dynamicTrees=" + dtEnabled + " (thin branches: " + dtThin + ", trunk radius >= " + dtTrunkRadius
+            Logger.info("noviux compat: " + list.size() + " rules loaded, dynamicTrees=" + dtEnabled + " (branch shape: " + dtThin + ", trunk radius >= " + dtTrunkRadius
                     + "), autoFallback=" + autoFallback + " minCoverage=" + minCoverage);
         } catch (Throwable t) {
             Logger.error("noviux compat: could not read the rules file, using the defaults", t);
@@ -134,7 +136,7 @@ public final class ModCompat {
     private static final String DEFAULTS = """
             {
               "_comment": "Noviux LOD compatibility. rules: first match wins. match = 'namespace:block', 'mod:namespace', '#namespace:tag' or 'namespace:prefix*'. action = default | air | full_cube (cube with the model's particle texture) | remap (needs \\"remap\\": \\"namespace:block[prop=value]\\").",
-              "dynamicTrees": { "enabled": true, "thinBranches": "air", "trunkMinRadius": 3 },
+              "dynamicTrees": { "enabled": true, "branchShape": "pillar", "trunkMinRadius": 3 },
               "autoFallback": { "enabled": true, "minCoverage": 0.015 },
               "rules": []
             }
@@ -185,7 +187,8 @@ public final class ModCompat {
             Block b = state.getBlock();
             if (branchClass.isInstance(b)) {
                 int radius = (int) branchGetRadius.invoke(b, state);
-                if (radius < dtTrunkRadius && "air".equals(dtThin)) {
+                boolean pillar = "pillar".equals(dtThin);
+                if (!pillar && radius < dtTrunkRadius && !"log".equals(dtThin)) {
                     note(state, "dt branch radius " + radius, Action.AIR, remapped);
                     return Blocks.AIR.defaultBlockState();
                 }
@@ -194,7 +197,8 @@ public final class ModCompat {
                 if (log.isPresent()) {
                     BlockState out = log.get().defaultBlockState();
                     if (out.hasProperty(RotatedPillarBlock.AXIS)) out = out.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
-                    note(state, "dt branch radius " + radius + " -> " + id(log.get()), Action.REMAP, remapped);
+                    if (pillar && radius >= 1 && radius < 8) PILLAR_PX.put(state, Math.max(2, radius * 2));
+                    note(state, "dt branch radius " + radius + " -> " + id(log.get()) + (pillar ? " (pillar " + Math.max(2, radius * 2) + "px)" : ""), Action.REMAP, remapped);
                     return out;
                 }
                 note(state, "dt branch without primitive log", Action.AIR, remapped);
@@ -264,6 +268,14 @@ public final class ModCompat {
             if (LOGGED.add("map-fail")) Logger.error("noviux compat: mapForBake failed", t);
         }
         return state;
+    }
+
+    private static final java.util.Map<BlockState, Integer> PILLAR_PX = new ConcurrentHashMap<>();
+
+    /** width in pixels (2..14) of the thin vertical pillar to bake for this ORIGINAL (unmapped) state, 0 = bake normally. Valid after {@link #mapForBake}. */
+    public static int pillarPixels(BlockState original) {
+        Integer v = PILLAR_PX.get(original);
+        return v == null ? 0 : v;
     }
 
     public static boolean forcedFullCube(BlockState state) {

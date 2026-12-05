@@ -152,7 +152,7 @@ public class ModelFactory {
         this.customBlockStateIdMapping = mapping;
     }
 
-    private static final record BlockBake(int blockId, BlockState state) {
+    private static final record BlockBake(int blockId, BlockState state, int pillarPx) {
     }
 
     public boolean addEntry(int blockId) {
@@ -173,7 +173,9 @@ public class ModelFactory {
             blockState = ((net.minecraft.world.level.block.state.BlockState) net.minecraftforge.fml.util.ObfuscationReflectionHelper.getPrivateValue(StairBlock.class, sb, "f_56859_")).getBlock().withPropertiesOf(blockState);
         }
 
-        blockState = me.cortex.voxy.forge.ModCompat.mapForBake(blockState);//models that depend on the world (Dynamic Trees ...) cannot be baked from the state alone
+        var originalState = blockState;
+        blockState = me.cortex.voxy.forge.ModCompat.mapForBake(blockState);
+        int pillarPx = me.cortex.voxy.forge.ModCompat.pillarPixels(originalState);//models that depend on the world (Dynamic Trees ...) cannot be baked from the state alone
 
         //We do this first so that it is always guarenteed that fluid models are ordered before the block models
 
@@ -214,7 +216,7 @@ public class ModelFactory {
             if (this.idMappings[blockId] != -1) {
                 return false;
             }
-            this.bakeQueue.add(new BlockBake(blockId, blockState));
+            this.bakeQueue.add(new BlockBake(blockId, blockState, pillarPx));
             return true;
 
         } finally {
@@ -227,7 +229,7 @@ public class ModelFactory {
         if (bake == null) return false;
         ColourDepthTextureData[] textureData = new ColourDepthTextureData[6];
 
-        int flags = this.bakery2.renderToOutput(bake.state, this.bakeScratchBuffer, this.rasterUV);
+        int flags = this.bakery2.renderToOutput(bake.state, this.bakeScratchBuffer, this.rasterUV, bake.pillarPx);
 
 
         {//Create texture data
