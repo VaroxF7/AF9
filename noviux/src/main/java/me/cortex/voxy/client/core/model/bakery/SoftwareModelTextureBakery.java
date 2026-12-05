@@ -136,6 +136,34 @@ public class SoftwareModelTextureBakery {
         }
     }
 
+    /** thin centred vertical pillar (width px pixels) using the textures of the state's own model; falls back to the full model if no quads/sprites are found */
+    private int bakePillar(BlockState state, int px) {
+        try {
+            var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+            var rand = RandomSource.create(42L);
+            var bakery = new net.minecraft.client.renderer.block.model.FaceBakery();
+            float lo = 8 - px / 2f, hi = 8 + px / 2f;
+            var from = new Vector3f(lo, 0, lo);
+            var to = new Vector3f(hi, 16, hi);
+            int n = 0;
+            for (Direction dir : Direction.values()) {
+                var quads = model.getQuads(state, dir, rand, ModelData.EMPTY, null);
+                if (quads.isEmpty()) quads = model.getQuads(state, null, rand, ModelData.EMPTY, null).stream().filter(q -> q.getDirection() == dir).toList();
+                if (quads.isEmpty()) continue;
+                var sprite = quads.get(0).getSprite();
+                float[] uv = dir.getAxis() == Direction.Axis.Y ? new float[]{lo, lo, hi, hi} : new float[]{lo, 0, hi, 16};
+                var face = new net.minecraft.client.renderer.block.model.BlockElementFace(null, -1, "#pillar", new net.minecraft.client.renderer.block.model.BlockFaceUV(uv, 0));
+                var quad = bakery.bakeQuad(from, to, face, sprite, dir, net.minecraft.client.resources.model.BlockModelRotation.X0_Y0, null, true, new ResourceLocation("noviux", "pillar"));
+                this.opaqueVC.quad(quad, ChunkSectionLayer.SOLID, false);
+                n++;
+            }
+            if (n == 0) return this.bakeBlockModel(state);
+            return n;
+        } catch (Throwable t) {
+            return this.bakeBlockModel(state);
+        }
+    }
+
     /** fraction of the pixels of the six baked faces that are drawn (alpha != 0) */
     private static float coverage(long outputBuffer) {
         int px = ModelFactory.MODEL_TEXTURE_SIZE * ModelFactory.MODEL_TEXTURE_SIZE;
@@ -243,6 +271,11 @@ public class SoftwareModelTextureBakery {
     }
 
     public int renderToOutput(BlockState state, long outputBuffer, boolean rasterAsUV) {
+        return renderToOutput(state, outputBuffer, rasterAsUV, 0);
+    }
+
+    /** pillarPx > 0: bake the (log) model as a thin centred vertical pillar that many pixels wide (Dynamic Trees branches) */
+    public int renderToOutput(BlockState state, long outputBuffer, boolean rasterAsUV, int pillarPx) {
         MemoryUtil.memSet(outputBuffer,0,16*16*8*6);
 
 
@@ -270,7 +303,7 @@ public class SoftwareModelTextureBakery {
                 anyDiscard = false;
                 this.opaqueVC.reset();
                 this.translucentVC.reset();
-                int quads = standIn ? this.bakeStandIn(state) : this.bakeBlockModel(state);
+                int quads = pillarPx > 0 ? this.bakePillar(state, pillarPx) : standIn ? this.bakeStandIn(state) : this.bakeBlockModel(state);
                 isAnyShaded |= this.opaqueVC.anyShaded|this.translucentVC.anyShaded;
                 isAnyDarkend |= this.opaqueVC.anyDarkendTex|this.translucentVC.anyDarkendTex;
                 anyTranslucent |= !this.translucentVC.isEmpty();
@@ -289,7 +322,7 @@ public class SoftwareModelTextureBakery {
                 } else {
                     MemoryUtil.memSet(outputBuffer, 0, SINGLE_FACE_OUTPUT_SIZE * 6);
                 }
-                if (standIn || attempt == 1 || !me.cortex.voxy.forge.ModCompat.autoFallbackEnabled() || state.isAir()) break;
+                if (pillarPx > 0 || standIn || attempt == 1 || !me.cortex.voxy.forge.ModCompat.autoFallbackEnabled() || state.isAir()) break;
                 //models that need world data (connected models, machines drawn by a block entity renderer ...) come out empty or nearly empty: stand in with a cube
                 float cov = coverage(outputBuffer);
                 if (quads == 0 || cov < me.cortex.voxy.forge.ModCompat.minCoverage()) {
