@@ -220,18 +220,18 @@ public class QuantumComputerMachine extends WorkableElectricMultiblockMachine im
             time *= DynMath.blueprintTimeFactor(q, BlueprintData.affinity(bp, 0));
             fluid *= DynMath.blueprintFluidFactor(q, BlueprintData.affinity(bp, 1));
         }
-        time = Math.max(MIN_TIME_FACTOR, time);
-        fluid = Math.max(MIN_FLUID_FACTOR, fluid);
+        double timeFactor = Math.max(MIN_TIME_FACTOR, time);
+        double fluidFactor = Math.max(MIN_FLUID_FACTOR, fluid);
         qc.reserve(host, Math.min(need, free));
         // the builder's input modifier scales every input; only the fluids are discounted, so the recipe is copied by hand
         return modified -> {
             GTRecipe discounted = modified.copy();
-            discounted.duration = Math.max(1, (int) Math.round(discounted.duration * time));
+            discounted.duration = Math.max(1, (int) Math.round(discounted.duration * timeFactor));
             List<Content> fluids = discounted.inputs.getOrDefault(FluidRecipeCapability.CAP, List.of());
             if (!fluids.isEmpty()) {
                 List<Content> scaled = new ArrayList<>();
                 for (Content content : fluids) {
-                    scaled.add(content.copy(FluidRecipeCapability.CAP, ContentModifier.multiplier(fluid)));
+                    scaled.add(content.copy(FluidRecipeCapability.CAP, ContentModifier.multiplier(fluidFactor)));
                 }
                 discounted.inputs.put(FluidRecipeCapability.CAP, scaled);
             }

@@ -11,7 +11,8 @@
     "client.EmbeddiumForgeLightPipelineMixin",
     "client.SmoothQuadLighterMixin",
     "client.HiddenBlockStateMixin",
-    "client.CreativeSearchTooltipMixin"
+    "client.CreativeSearchTooltipMixin",
+    "client.LdlibJeiSlotTooltipMixin"
   ],
   "mixins": [
     "RecipeManagerRemovalMixin",
