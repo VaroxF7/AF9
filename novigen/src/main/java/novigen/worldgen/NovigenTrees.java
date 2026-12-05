@@ -219,7 +219,13 @@ public final class NovigenTrees {
                 || id.contains("steppe") || id.contains("prairie") || id.contains("meadow")) {
             return 0.05f;
         }
-        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS) || biome.is(Biomes.SNOWY_PLAINS)) {
+        if (biome.is(Biomes.SNOWY_PLAINS)) {
+            return 0.10f; // spruce groves with open snow between them (the grove noise clusters them), no longer a bare white plain
+        }
+        if (id.contains("muskeg") || id.contains("tundra")) {
+            return 0.06f; // sparse, the biome is meant to look open
+        }
+        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS)) {
             return 0.02f;
         }
         if (biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
@@ -270,7 +276,7 @@ public final class NovigenTrees {
                 || biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.STONY_PEAKS)
                 || id.contains("taiga") || id.contains("pine") || id.contains("spruce")
                 || id.contains("redwood") || id.contains("alpine") || id.contains("conifer")
-                || id.contains("emerald_mountains")) {
+                || id.contains("emerald_mountains") || id.contains("muskeg") || id.contains("tundra")) {
             return rand.nextFloat() < 0.80f ? TreeKind.TALL_SPRUCE : TreeKind.ALPINE_PINE;
         }
         if (biome.is(BiomeTags.IS_FOREST) || id.contains("forest") || id.contains("woods")) {
