@@ -48,6 +48,9 @@ public class AiMatrixMachine extends WorkableElectricMultiblockMachine implement
     @Persisted
     public final NotifiableItemStackHandler blueprintSlot;
 
+    /** The step and score the run in progress was set up with; -1 before the first run. */
+    private int runSteps = -1, runScore;
+
     public AiMatrixMachine(IMachineBlockEntity holder) {
         super(holder);
         cardSlot = new NotifiableItemStackHandler(this, 1, IO.IN, IO.NONE)
@@ -101,8 +104,15 @@ public class AiMatrixMachine extends WorkableElectricMultiblockMachine implement
         ItemStack bp = matrix.blueprintSlot.storage.getStackInSlot(0);
         int steps = BlueprintData.steps(BlueprintData.of(bp));
         int score = ModelData.score(matrix.cardSlot.storage.getStackInSlot(0));
-        double time = (double) DynMath.stepTicks(steps, score) / BASE_TICKS;
-        double power = (double) DynMath.stepEut(steps, score) / BASE_EUT;
+        long wanted = DynMath.stepEut(steps, score);
+        long supply = matrix.energyContainer == null ? 0 :
+                matrix.energyContainer.getInputVoltage() * matrix.energyContainer.getInputAmperage();
+        // slower on the power there is (same energy) instead of a stalled run
+        double fit = DynMath.supplyFit(wanted, supply);
+        double time = (double) DynMath.stepTicks(steps, score) / BASE_TICKS / fit;
+        double power = (double) wanted * fit / BASE_EUT;
+        matrix.runSteps = steps;
+        matrix.runScore = score;
         return ModifierFunction.builder().durationMultiplier(time).eutMultiplier(power).build();
     };
 
@@ -191,9 +201,7 @@ public class AiMatrixMachine extends WorkableElectricMultiblockMachine implement
 
         @Override
         public void onRecipeFinish() {
-            CompoundTag t = BlueprintData.of(matrix.blueprintSlot.storage.getStackInSlot(0));
-            int steps = t == null ? -1 : BlueprintData.steps(t);
-            int score = ModelData.score(matrix.cardSlot.storage.getStackInSlot(0));
+            int steps = matrix.runSteps, score = matrix.runScore;
             super.onRecipeFinish();
             if (steps >= 0 && lastRecipe != null) matrix.applyStep(steps, score);
         }
