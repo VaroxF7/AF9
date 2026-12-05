@@ -80,10 +80,6 @@ block af9:wood_vinegar
 block af9:dtpf_transcendent_casing
 block af9:dtpf_injection_casing
 block af9:dtpf_bridge_casing
-block af9:evaporation_casing
-block af9:evaporation_vent
-block af9:evaporation_deck
-block af9:server_rack_top
 item af9:acetone_bucket
 item af9:advanced_soc_euv_reticle
 item af9:advanced_soc_reticle
@@ -495,10 +491,6 @@ item af9:zpm_stator
 item af9:dtpf_transcendent_casing
 item af9:dtpf_injection_casing
 item af9:dtpf_bridge_casing
-item af9:evaporation_casing
-item af9:evaporation_vent
-item af9:evaporation_deck
-item af9:server_rack_top
 item af9:computing_module
 item af9:badge_module
 item af9:hosting_module

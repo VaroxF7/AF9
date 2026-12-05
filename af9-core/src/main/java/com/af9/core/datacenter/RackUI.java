@@ -32,7 +32,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
- * The screen of a server rack: one row a bay, with the module's face in the middle, a heat bar and a cooling bar on the
+ * The screen of a server rack (of a tall rack: all six bays, the upper half's first): one row a bay, with the module's face in the middle, a heat bar and a cooling bar on the
  * left and its buttons on the right (switch on or off, open the module's own screen, overclock), then the rack's readings
  * and the player's inventory. A module's screen is a second page of the same window ({@link Pager}): clicking
  * an installed module with an empty hand opens the window on its page.
@@ -48,6 +48,8 @@ public final class RackUI {
     private static final int TOP = 20, ROW = 22;
     private static final int BAR_HEAT = 9, BAR_COOL = 19, FACE = 31, FACE_W = 86;
     private static final int BTN_POWER = 120, BTN_OPEN = 136, BTN_OC = 152;
+    /** The outline of the module under the cursor: light grey at about a third opacity. */
+    private static final int HOVER = 0x60D2D2D2;
 
     /** Client: the page the next screen of a rack at this position opens on (set by the packet that precedes the window). */
     private static final Map<BlockPos, Integer> PENDING = new HashMap<>();
@@ -68,53 +70,77 @@ public final class RackUI {
     // ---- the window ------------------------------------------------------------------------------------------
 
     public static ModularUI create(ServerRackMachine rack, Player player) {
-        int rows = rack.slots;
-        int infoY = TOP + rows * ROW + 4;
+        // a tall rack (two racks stacked) shows all its bays, the upper half's first; a row is a bay of one of the halves
+        List<ServerRackMachine> halves = rack.halves();
+        int rows = halves.size() * ServerRackMachine.SLOTS;
+        int row = rows > ServerRackMachine.SLOTS ? 19 : ROW;
+        int infoY = TOP + rows * row + 4;
         int invY = infoY + 30;
         int height = invY + 76 + 8;
         ModularUI ui = new ModularUI(WIDTH, height, rack, player).background(GuiTextures.BACKGROUND);
 
-        Pager pager = new Pager(rack.slots);
+        Pager pager = new Pager(rows);
         WidgetGroup main = new WidgetGroup(0, 0, WIDTH, height);
-        main.addWidget(new LabelWidget(8, 6, () -> Component.translatable(rack.tall ? "block.gtceu.tall_server_rack" :
+        main.addWidget(new LabelWidget(8, 6, () -> Component.translatable(halves.size() > 1 ? "af9.datacenter.ui.tall_rack" :
                 "block.gtceu.server_rack").getString()));
         for (int i = 0; i < rows; i++) {
-            int slot = i;
-            int y = TOP + i * ROW;
-            int h = ROW - 3;
-            // heat of the module, and the rack's cooling fluid
-            main.addWidget(new Bar(BAR_HEAT, y, 7, h, () -> rack.slotHeat(slot) / 12F, 0xFFE8743B,
-                    () -> List.of(Component.translatable("af9.datacenter.ui.bar_heat", rack.slotHeat(slot)))));
-            main.addWidget(new Bar(BAR_COOL, y, 7, h, () -> rack.coolantMb() / (float) ServerRackMachine.COOLANT_CAPACITY,
+            ServerRackMachine half = halves.get(i / ServerRackMachine.SLOTS);
+            int slot = i % ServerRackMachine.SLOTS;
+            int page = i;
+            int y = TOP + i * row;
+            int h = row - 3;
+            int by = y + (h - 14) / 2;
+            // heat of the module, and the cooling fluid of its half of the rack
+            main.addWidget(new Bar(BAR_HEAT, y, 7, h, () -> half.slotHeat(slot) / 12F, 0xFFE8743B,
+                    () -> List.of(Component.translatable("af9.datacenter.ui.bar_heat", half.slotHeat(slot)))));
+            main.addWidget(new Bar(BAR_COOL, y, 7, h, () -> half.coolantMb() / (float) ServerRackMachine.COOLANT_CAPACITY,
                     0xFF2FD0C0, () -> List.of(Component.translatable("af9.datacenter.ui.bar_cool",
-                            fmt(rack.coolantMb()), fmt(ServerRackMachine.COOLANT_CAPACITY)))));
-            main.addWidget(new Face(FACE, y, FACE_W, h, rack, slot));
-            BooleanSupplier has = () -> rack.moduleAt(slot) != null;
-            main.addWidget(new Button(BTN_POWER, y + 3, 14, 14, has,
-                    () -> rack.isEnabled(slot) ? "I" : "O", () -> rack.isEnabled(slot) ? 0xFF2E7D32 : 0xFF8E2A2A,
-                    null, () -> rack.setEnabled(slot, !rack.isEnabled(slot)),
+                            fmt(half.coolantMb()), fmt(ServerRackMachine.COOLANT_CAPACITY)))));
+            main.addWidget(new Face(FACE, y, FACE_W, h, half, slot));
+            BooleanSupplier has = () -> half.moduleAt(slot) != null;
+            main.addWidget(new Button(BTN_POWER, by, 14, 14, has,
+                    () -> half.isEnabled(slot) ? "I" : "O", () -> half.isEnabled(slot) ? 0xFF2E7D32 : 0xFF8E2A2A,
+                    null, () -> half.setEnabled(slot, !half.isEnabled(slot)),
                     Component.translatable("af9.datacenter.ui.power")));
-            main.addWidget(new Button(BTN_OPEN, y + 3, 14, 14, has, () -> ">", () -> 0xFF5A5F66,
-                    () -> pager.show(slot), null, Component.translatable("af9.datacenter.ui.open")));
-            main.addWidget(new Button(BTN_OC, y + 3, 18, 14,
-                    () -> rack.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
-                    () -> rack.isOverclocked(slot) ? 0xFFB26A00 : 0xFF5A5F66, null,
-                    () -> rack.setOverclocked(slot, !rack.isOverclocked(slot)),
+            main.addWidget(new Button(BTN_OPEN, by, 14, 14, has, () -> ">", () -> 0xFF5A5F66,
+                    () -> pager.show(page), null, Component.translatable("af9.datacenter.ui.open")));
+            main.addWidget(new Button(BTN_OC, by, 18, 14,
+                    () -> half.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
+                    () -> half.isOverclocked(slot) ? 0xFFB26A00 : 0xFF5A5F66, null,
+                    () -> half.setOverclocked(slot, !half.isOverclocked(slot)),
                     Component.translatable("af9.datacenter.ui.overclock")));
         }
-        main.addWidget(new LabelWidget(8, infoY, () -> Component.translatable("af9.datacenter.ui.heat",
-                String.format(Locale.ROOT, "%.0f", rack.temperature()), rack.isOverheated() ?
-                        Component.translatable("af9.datacenter.ui.overheated").getString() : "").getString()));
-        main.addWidget(new LabelWidget(8, infoY + 10, () -> Component.translatable("af9.datacenter.ui.cooling",
-                fmt(rack.coolantMb()), fmt(rack.hotMb())).getString()));
-        main.addWidget(new LabelWidget(8, infoY + 20, () -> Component.translatable("af9.datacenter.ui.network",
-                rack.networkUsed(), rack.networkTotal(), rack.cuTotal()).getString()));
+        main.addWidget(new LabelWidget(8, infoY, () -> {
+            float hottest = 0F;
+            boolean overheated = false;
+            for (ServerRackMachine half : halves) {
+                hottest = Math.max(hottest, half.temperature());
+                overheated |= half.isOverheated();
+            }
+            return Component.translatable("af9.datacenter.ui.heat", String.format(Locale.ROOT, "%.0f", hottest),
+                    overheated ? Component.translatable("af9.datacenter.ui.overheated").getString() : "").getString();
+        }));
+        main.addWidget(new LabelWidget(8, infoY + 10, () -> {
+            int cool = 0, hot = 0;
+            for (ServerRackMachine half : halves) {
+                cool += half.coolantMb();
+                hot += half.hotMb();
+            }
+            return Component.translatable("af9.datacenter.ui.cooling", fmt(cool), fmt(hot)).getString();
+        }));
+        main.addWidget(new LabelWidget(8, infoY + 20, () -> {
+            int provided = 0;
+            for (ServerRackMachine half : halves) provided += half.cuTotal();
+            return Component.translatable("af9.datacenter.ui.network", rack.networkUsed(), rack.networkTotal(), provided)
+                    .getString();
+        }));
         main.addWidget(UITemplate.bindPlayerInventory(player.getInventory(), GuiTextures.SLOT, 7, invY, true));
         pager.main = main;
         ui.widget(main);
 
         for (int i = 0; i < rows; i++) {
-            WidgetGroup page = modulePage(rack, i, height, pager);
+            WidgetGroup page = modulePage(halves.get(i / ServerRackMachine.SLOTS), i % ServerRackMachine.SLOTS, i, height,
+                    pager);
             pager.pages[i] = page;
             ui.widget(page);
         }
@@ -123,12 +149,12 @@ public final class RackUI {
     }
 
     /** The module's own screen (a placeholder): what it does to the rack, its switches, and that its function is not built yet. */
-    private static WidgetGroup modulePage(ServerRackMachine rack, int slot, int height, Pager pager) {
+    private static WidgetGroup modulePage(ServerRackMachine rack, int slot, int bayNumber, int height, Pager pager) {
         WidgetGroup page = new WidgetGroup(0, 0, WIDTH, height);
         page.addWidget(new LabelWidget(8, 6, () -> {
             RackModuleType type = rack.moduleAt(slot);
             return (type == null ? Component.translatable("af9.datacenter.ui.empty_bay") : type.displayName()).getString() +
-                    "  (" + Component.translatable("af9.datacenter.ui.bay", slot + 1).getString() + ")";
+                    "  (" + Component.translatable("af9.datacenter.ui.bay", bayNumber + 1).getString() + ")";
         }));
         page.addWidget(new Face(8, 20, 160, 40, rack, slot));
         page.addWidget(new Button(8, 66, 14, 14, () -> true, () -> "<", () -> 0xFF5A5F66, () -> pager.show(-1), null,
@@ -246,6 +272,10 @@ public final class RackUI {
                 else if (rack.isOverheated()) DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0x70C62828);
             }
             DrawerHelper.drawBorder(graphics, x, y, w, h, 0xFF55595F, 1);
+            // the module under the cursor: a thin, nearly transparent grey outline
+            if (type != null && isMouseOverElement(mouseX, mouseY)) {
+                DrawerHelper.drawBorder(graphics, x - 1, y - 1, w + 2, h + 2, HOVER, 1);
+            }
         }
     }
 

@@ -1,7 +1,6 @@
 package com.af9.core.datacenter;
 
 import com.af9.core.AF9Core;
-import com.af9.core.registry.AF9Blocks;
 
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 
@@ -9,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -48,10 +46,6 @@ public final class Datacenter {
         if (stack.isEmpty()) return false;
         ResourceLocation id = ForgeRegistries.FLUIDS.getKey(stack.getFluid());
         return id != null && id.getNamespace().equals("gtceu") && id.getPath().equals(path);
-    }
-
-    public static Block rackTop() {
-        return AF9Blocks.SERVER_RACK_TOP.get();
     }
 
     public static Item item(RackModuleType type) {

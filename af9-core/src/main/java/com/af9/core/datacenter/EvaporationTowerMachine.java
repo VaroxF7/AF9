@@ -22,7 +22,8 @@ import java.util.List;
 
 /**
  * The Evaporation Tower (gtceu:evaporation_tower): turns Hot Cooling Fluid and water back into Cooling Fluid (recipe type
- * {@code evaporation_cooling}). The heat goes out of the top as steam: a <b>rotor holder</b> in the middle of the roof
+ * {@code evaporation_cooling}). A cooling tower of GregTech casings (5 x 5, 9 to 12 high, see {@code DatacenterMachines}). The heat
+ * goes out of the top as steam: a <b>rotor holder</b> in the middle of the roof
  * spins its rotor while the tower works and exhausts the water that evaporated, drawn as the
  * <b>evaporation effect</b> ({@link EvaporationEffect}, a plume of white steam; the counterpart of the muffler hatch's smoke,
  * client side). The tower does not run without a rotor in that holder, and the 3 x 3 above it must stay free.
@@ -92,9 +93,10 @@ public class EvaporationTowerMachine extends WorkableElectricMultiblockMachine {
         return super.onWorking();
     }
 
-    /** The block above the rotor holder at the middle of the roof: one block behind the controller, two up. */
-    public BlockPos exhaustPos() {
-        return getPos().relative(getFrontFacing().getOpposite()).above(2);
+    /** The block above the rotor holder in the middle of the roof (the tower's height varies, so it follows the holder). */
+    public @Nullable BlockPos exhaustPos() {
+        for (IRotorHolderMachine holder : holders) return holder.self().getPos().above();
+        return null;
     }
 
     /** Client: the plume of steam over the roof while the tower works. */
@@ -102,8 +104,9 @@ public class EvaporationTowerMachine extends WorkableElectricMultiblockMachine {
     @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         super.clientTick();
-        if (isFormed() && isActive() && getLevel() != null) {
-            EvaporationEffect.emit(getLevel(), exhaustPos(), getLevel().getRandom());
+        BlockPos exhaust = exhaustPos();
+        if (isFormed() && isActive() && getLevel() != null && exhaust != null) {
+            EvaporationEffect.emit(getLevel(), exhaust, getLevel().getRandom());
         }
     }
 
