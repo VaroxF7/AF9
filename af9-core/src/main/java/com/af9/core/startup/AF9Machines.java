@@ -35,7 +35,9 @@ import com.tterrag.registrate.providers.DataGenContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -127,24 +129,56 @@ public final class AF9Machines {
 
     // ---- helpers for the definitions -----------------------------------------------------------------------------
 
-    /** A block by id (resolved when the pattern is built, after all registries are filled). */
-    public static Block block(String id) {
+    /**
+     * What stands in a pattern for a block that does not exist (a mod of the pack is not installed, or an id is wrong):
+     * visible in the preview, and it can never be part of a formed structure by accident.
+     */
+    private static final Block MISSING_BLOCK = Blocks.BEDROCK;
+
+    /** Ids already reported, so a pattern that is built again (every preview page) logs each one once. */
+    private static final Set<String> REPORTED_MISSING = ConcurrentHashMap.newKeySet();
+
+    /** The block of an id, or {@code null} if there is none (logged once). */
+    private static Block blockOrNull(String id) {
         Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id));
         if (block == null || block == Blocks.AIR) {
-            throw new IllegalStateException("AF9 machine pattern: unknown block " + id);
+            if (REPORTED_MISSING.add(id)) {
+                AF9Core.LOGGER.error("AF9 machine pattern: unknown block {} (mod not installed or wrong id); "
+                        + "{} stands in for it", id, ForgeRegistries.BLOCKS.getKey(MISSING_BLOCK));
+            }
+            return null;
         }
         return block;
+    }
+
+    /**
+     * A block by id (resolved when the pattern is built, after all registries are filled). A missing block is not an
+     * exception: the pattern is built lazily by GregTech's recipe viewer plugin, and one unknown id (a pack without
+     * Industrial Foregoing, a typo) aborted that whole plugin, which hid every GregTech recipe and multiblock page
+     * (see the HILE frame fix, 0.1.268).
+     */
+    public static Block block(String id) {
+        Block block = blockOrNull(id);
+        return block != null ? block : MISSING_BLOCK;
     }
 
     public static Supplier<Block> blockSupplier(String id) {
         return () -> block(id);
     }
 
-    /** {@code Predicates.blocks('a', 'b')} of the scripts. */
+    /**
+     * {@code Predicates.blocks('a', 'b')} of the scripts. Ids that do not exist (optional mods that are not installed)
+     * are left out of the predicate; if none exists, the structure takes {@link #MISSING_BLOCK} there, so it cannot form
+     * but its page still builds.
+     */
     public static TraceabilityPredicate blocks(String... ids) {
-        Block[] blocks = new Block[ids.length];
-        for (int i = 0; i < ids.length; i++) blocks[i] = block(ids[i]);
-        return Predicates.blocks(blocks);
+        List<Block> blocks = new ArrayList<>(ids.length);
+        for (String id : ids) {
+            Block block = blockOrNull(id);
+            if (block != null) blocks.add(block);
+        }
+        if (blocks.isEmpty()) blocks.add(MISSING_BLOCK);
+        return Predicates.blocks(blocks.toArray(new Block[0]));
     }
 
     /** GT's recipe type by name (before the machine: the types register first). */
