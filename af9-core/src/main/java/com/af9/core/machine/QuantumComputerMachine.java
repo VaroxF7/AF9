@@ -1,5 +1,6 @@
 package com.af9.core.machine;
 
+import com.af9.core.dynamic.BlueprintData;
 import com.af9.core.dynamic.DynMath;
 import com.af9.core.dynamic.ModelData;
 
@@ -18,6 +19,7 @@ import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.content.ContentModifier;
 import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
+import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 
 import com.lowdragmc.lowdraglib.gui.widget.ImageWidget;
 import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
@@ -27,6 +29,7 @@ import com.lowdragmc.lowdraglib.syncdata.annotation.Persisted;
 import com.lowdragmc.lowdraglib.syncdata.field.ManagedFieldHolder;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -65,8 +68,16 @@ public class QuantumComputerMachine extends WorkableElectricMultiblockMachine im
     @Persisted
     public final NotifiableItemStackHandler cardSlot;
 
+    @Persisted
+    public final NotifiableItemStackHandler blueprintSlot;
+
     public QuantumComputerMachine(IMachineBlockEntity holder) {
         super(holder);
+        blueprintSlot = new NotifiableItemStackHandler(this, 1, IO.IN, IO.NONE).setFilter(s -> {
+            var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem());
+            return !s.isEmpty() && key != null && "af9".equals(key.getNamespace()) && key.getPath().startsWith("blueprint_") &&
+                    !key.getPath().equals("blueprint_blank");
+        });
         cardSlot = new NotifiableItemStackHandler(this, 1, IO.IN, IO.NONE).setFilter(s -> !s.isEmpty() &&
                 net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()).toString().equals("af9:ai_model_card"));
     }
@@ -79,6 +90,26 @@ public class QuantumComputerMachine extends WorkableElectricMultiblockMachine im
     @Override
     public void onMachineRemoved() {
         clearInventory(cardSlot.storage);
+        clearInventory(blueprintSlot.storage);
+    }
+
+    /** The blueprint family a host runs ({@link BlueprintData#KINDS}), null for a machine no blueprint applies to. */
+    public static String kindOf(WorkableMultiblockMachine host) {
+        var def = host.getDefinition();
+        if (def == GTMultiMachines.ASSEMBLY_LINE) return "assembly";
+        if (def == GTMultiMachines.LARGE_CHEMICAL_REACTOR) return "chemical";
+        if (def == GTMultiMachines.ELECTRIC_BLAST_FURNACE || def == GTMultiMachines.MULTI_SMELTER) return "smelting";
+        if (def == GTMultiMachines.CRACKER || def == GTMultiMachines.VACUUM_FREEZER) return "fluid";
+        return null;
+    }
+
+    /** The blueprint in the slot when it is of the host's family and the host's tier reaches the blueprint's; else null. */
+    public CompoundTag blueprintFor(WorkableMultiblockMachine host) {
+        CompoundTag t = BlueprintData.of(blueprintSlot.storage.getStackInSlot(0));
+        String kind = kindOf(host);
+        if (t == null || kind == null || !kind.equals(BlueprintData.kind(t))) return null;
+        int hostTier = host instanceof WorkableElectricMultiblockMachine e ? e.getTier() : 0;
+        return hostTier >= BlueprintData.tier(t) ? t : null;
     }
 
     @Override
@@ -179,8 +210,18 @@ public class QuantumComputerMachine extends WorkableElectricMultiblockMachine im
         if (free <= 0) return ModifierFunction.IDENTITY;
         double fill = Math.min(1.0, free / need);
         int score = qc.score();
-        double time = Math.max(MIN_TIME_FACTOR, DynMath.qcTimeFactor(score, fill));
-        double fluid = Math.max(MIN_FLUID_FACTOR, DynMath.qcFluidFactor(score, fill));
+        double time = DynMath.qcTimeFactor(score, fill);
+        double fluid = DynMath.qcFluidFactor(score, fill);
+        // the blueprint of the machine's family, improved in the AI Matrix, adds its own (docs section 7)
+        CompoundTag bp = qc.blueprintFor(host);
+        if (bp != null) {
+            int hostTier = host instanceof WorkableElectricMultiblockMachine e ? e.getTier() : 0;
+            int q = DynMath.effectiveQuality(BlueprintData.quality(bp), BlueprintData.tier(bp), hostTier);
+            time *= DynMath.blueprintTimeFactor(q, BlueprintData.affinity(bp, 0));
+            fluid *= DynMath.blueprintFluidFactor(q, BlueprintData.affinity(bp, 1));
+        }
+        time = Math.max(MIN_TIME_FACTOR, time);
+        fluid = Math.max(MIN_FLUID_FACTOR, fluid);
         qc.reserve(host, Math.min(need, free));
         // the builder's input modifier scales every input; only the fluids are discounted, so the recipe is copied by hand
         return modified -> {
@@ -213,11 +254,15 @@ public class QuantumComputerMachine extends WorkableElectricMultiblockMachine im
             group.addWidget(new SlotWidget(cardSlot.storage, 0, px + 6, py + 28, true, true)
                     .setBackgroundTexture(GuiTextures.SLOT)
                     .setHoverTooltips(Component.translatable("af9.quantum_computer.card_tooltip")));
-            group.addWidget(new LabelWidget(px + 30, py + 33, () -> {
+            group.addWidget(new LabelWidget(px + 6, py + 66, () -> {
                 int s = score();
                 return s <= 0 ? Component.translatable("af9.quantum_computer.no_model").getString() :
                         Component.translatable("af9.quantum_computer.score", s).getString();
             }));
+            group.addWidget(new LabelWidget(px + 66, py + 18, "af9.quantum_computer.blueprint"));
+            group.addWidget(new SlotWidget(blueprintSlot.storage, 0, px + 66, py + 28, true, true)
+                    .setBackgroundTexture(GuiTextures.SLOT)
+                    .setHoverTooltips(Component.translatable("af9.quantum_computer.blueprint_tooltip")));
             group.addWidget(new LabelWidget(px + 6, py + 52, () -> Component.translatable("af9.quantum_computer.tokens",
                     tokensPerSecond()).getString()));
         }

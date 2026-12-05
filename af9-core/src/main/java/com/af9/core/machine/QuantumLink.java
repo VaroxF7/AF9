@@ -14,9 +14,13 @@ public final class QuantumLink {
     private QuantumLink() {}
 
     public static void install() {
-        MultiblockMachineDefinition line = GTMultiMachines.ASSEMBLY_LINE;
-        RecipeModifier original = line.getRecipeModifier();
-        line.setRecipeModifier(original == null ? QuantumComputerMachine.DISCOUNT :
-                new RecipeModifierList(QuantumComputerMachine.DISCOUNT, original));
+        for (MultiblockMachineDefinition def : new MultiblockMachineDefinition[] { GTMultiMachines.ASSEMBLY_LINE,
+                GTMultiMachines.LARGE_CHEMICAL_REACTOR, GTMultiMachines.ELECTRIC_BLAST_FURNACE, GTMultiMachines.MULTI_SMELTER,
+                GTMultiMachines.CRACKER, GTMultiMachines.VACUUM_FREEZER }) {
+            if (def == null) continue;
+            RecipeModifier original = def.getRecipeModifier();
+            def.setRecipeModifier(original == null ? QuantumComputerMachine.DISCOUNT :
+                    new RecipeModifierList(QuantumComputerMachine.DISCOUNT, original));
+        }
     }
 }

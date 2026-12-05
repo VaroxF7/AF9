@@ -12,6 +12,7 @@ import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMa
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.machine.trait.RecipeLogic;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.content.ContentModifier;
 import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
 
@@ -48,6 +49,8 @@ public class AiTrainerMachine extends WorkableElectricMultiblockMachine {
     /** The base recipe: {@link #BASE_TICKS} ticks at {@link #BASE_EUT} EU/t (docs: 400 ticks, V[LuV]). */
     public static final int BASE_TICKS = 400;
     public static final long BASE_EUT = DynMath.volt(DynMath.LUV);
+    /** The CWU/t of the base recipe (GenAiTraining). */
+    public static final int BASE_CWUT = 32;
     private static final ResourceLocation CARD = new ResourceLocation("af9", "ai_model_card");
 
     @Persisted
@@ -56,6 +59,12 @@ public class AiTrainerMachine extends WorkableElectricMultiblockMachine {
     @Persisted
     @DescSynced
     private int effort = 1;
+
+    /** The settings the run in progress was set up with (the buttons can be pressed while it runs); 0 before the first run. */
+    private int runVersion, runEffort;
+    /** The version limit that made the last setup fail, 0 if it did not fail. */
+    @DescSynced
+    private int refusedVersion;
 
     public AiTrainerMachine(IMachineBlockEntity holder) {
         super(holder);
@@ -93,16 +102,36 @@ public class AiTrainerMachine extends WorkableElectricMultiblockMachine {
         effort = Math.max(DynMath.MIN_EFFORT, Math.min(DynMath.MAX_EFFORT, e));
     }
 
-    /** Scales the base recipe's time and power by the chosen version and effort; refuses a version the casings do not allow. */
+    /** EU/t the hatches can give (voltage x amperage), 0 without one. */
+    long supply() {
+        return energyContainer == null ? 0 : energyContainer.getInputVoltage() * energyContainer.getInputAmperage();
+    }
+
+    /**
+     * Scales the base recipe's time and power by the chosen version and effort, and its computation by the model's need. A version
+     * the casings do not allow is refused (the screen says so). When the training wants more EU/t than the hatches give, it is
+     * run slower on the power there is (same total energy) instead of stalling.
+     */
     public static final RecipeModifier TRAIN = (machine, recipe) -> {
         if (!(machine instanceof AiTrainerMachine trainer)) {
             return RecipeModifier.nullWrongType(AiTrainerMachine.class, machine);
         }
         int version = trainer.version, effort = trainer.effort;
-        if (version > trainer.maxVersion()) return ModifierFunction.NULL;
-        double time = (double) DynMath.trainTicks(version, effort) / BASE_TICKS;
-        double power = (double) DynMath.trainEut(version, effort) / BASE_EUT;
-        return ModifierFunction.builder().durationMultiplier(time).eutMultiplier(power).build();
+        if (version > trainer.maxVersion()) {
+            trainer.refusedVersion = trainer.maxVersion();
+            return ModifierFunction.NULL;
+        }
+        trainer.refusedVersion = 0;
+        long wanted = DynMath.trainEut(version, effort);
+        double fit = DynMath.supplyFit(wanted, trainer.supply());
+        double time = (double) DynMath.trainTicks(version, effort) / BASE_TICKS / fit;
+        double power = (double) wanted * fit / BASE_EUT;
+        double cwu = (double) DynMath.trainCwut(version, effort) / BASE_CWUT;
+        // the run's settings are fixed here, when the run is set up
+        trainer.runVersion = version;
+        trainer.runEffort = effort;
+        return ModifierFunction.builder().durationMultiplier(time).eutMultiplier(power)
+                .tickInputModifier(ContentModifier.multiplier(cwu)).build();
     };
 
     //////////////////////////////////////
@@ -113,8 +142,8 @@ public class AiTrainerMachine extends WorkableElectricMultiblockMachine {
     public Widget createUIWidget() {
         Widget screen = super.createUIWidget();
         if (screen instanceof WidgetGroup group) {
-            int px = group.getSize().width + 4, py = group.getSize().height - 96;
-            group.addWidget(new ImageWidget(px, py, 96, 94, GuiTextures.BACKGROUND));
+            int px = group.getSize().width + 4, py = group.getSize().height - 110;
+            group.addWidget(new ImageWidget(px, py, 150, 108, GuiTextures.BACKGROUND));
             group.addWidget(new LabelWidget(px + 6, py + 5, "af9.ai_trainer.title"));
             // version
             group.addWidget(new LabelWidget(px + 6, py + 18, () -> Component.translatable("af9.ai_trainer.version",
@@ -141,9 +170,13 @@ public class AiTrainerMachine extends WorkableElectricMultiblockMachine {
             // what it will give
             group.addWidget(new LabelWidget(px + 6, py + 78, () -> {
                 int score = DynMath.score(version, effort);
+                if (refusedVersion > 0) return Component.translatable("af9.ai_trainer.refused", refusedVersion).getString();
                 return Component.translatable("af9.ai_trainer.score", score).getString() +
                         (score >= DynMath.APPROVED_SCORE ? " (approved)" : "");
             }));
+            group.addWidget(new LabelWidget(px + 6, py + 90, () -> Component.translatable("af9.ai_trainer.run",
+                    DynMath.trainTicks(version, effort) / 20, DynMath.trainEut(version, effort), DynMath.trainCwut(version, effort))
+                    .getString()));
         }
         return screen;
     }
@@ -195,9 +228,9 @@ public class AiTrainerMachine extends WorkableElectricMultiblockMachine {
         @Override
         public void onRecipeFinish() {
             GTRecipe finished = lastRecipe;
-            int version = trainer.version, effort = trainer.effort;
+            int version = trainer.runVersion, effort = trainer.runEffort;
             super.onRecipeFinish();
-            if (finished != null) trainer.stampCards(version, effort);
+            if (finished != null && version > 0) trainer.stampCards(version, effort);
         }
     }
 }
