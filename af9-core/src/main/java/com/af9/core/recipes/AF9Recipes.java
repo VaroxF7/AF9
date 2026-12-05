@@ -18,6 +18,7 @@ public final class AF9Recipes {
         HandRecipes.register(out);
         AcceleratorRecipes.register(out);
         Ethylene.register(out);
+        DatacenterRecipes.register(out);
         com.af9.core.recipes.gen.GenAll.register(out);
     }
 

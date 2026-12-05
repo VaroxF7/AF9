@@ -119,6 +119,7 @@ public final class AF9Materials {
         biofuels();
         bouleMelting();
         cryogenics();
+        datacenter();
         diesel();
         // moonSilicon before electronicsMetallurgy: the tranquillite object has to exist for the bond-wire alloy
         moonSilicon();
@@ -558,6 +559,15 @@ public final class AF9Materials {
         cryogen("argon", 0x3fb8c9, 0x9fefff, "Ar", 84);
         cryogen("xenon", 0x6a4fc9, 0xb9a3ff, "Xe", 161);
         cryogen("endion", 0x4a22b0, 0x8f6bff, "Ed", 40);
+    }
+
+    /**
+     * Data center (docs/datacenter.md): the racks cool on Cooling Fluid and give Hot Cooling Fluid back; the Evaporation Tower
+     * turns it into Cooling Fluid again. Plain GregTech liquids, so pipes, pumps, hatches and covers work with them.
+     */
+    private static void datacenter() {
+        add(material("cooling_fluid").liquid().color(0x2fd0c0).formula("(H2O)(C2H5OH)"));
+        add(material("hot_cooling_fluid").liquid().color(0xe0833a).formula("(H2O)(C2H5OH)*"));
     }
 
     private static void cryogen(String gas, int dense, int supercooled, String formula, int kelvin) {

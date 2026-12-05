@@ -77,6 +77,17 @@ public final class AF9Machines {
         return definition;
     }
 
+    /** A plain single-block machine (no tiers): {@code gtceu:<id>}. */
+    public static MachineDefinition machine(String id, Function<IMachineBlockEntity, ? extends MetaMachine> machine,
+                                            Consumer<MachineBuilder<MachineDefinition, ?>> config) {
+        MachineBuilder<MachineDefinition, ?> builder = GTRegistration.REGISTRATE.machine(id, machine::apply);
+        config.accept(builder);
+        MachineDefinition definition = builder.register();
+        BUILDERS.add(builder);
+        DEFINITIONS.add(definition);
+        return definition;
+    }
+
     /** The machine of a tiered block that is told the tank scaling (as GregTech's KubeJS plugin did). */
     @FunctionalInterface
     public interface TieredFactory {

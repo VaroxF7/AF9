@@ -8,6 +8,7 @@ import com.af9.core.client.render.HearthTurntableRender;
 import com.af9.core.client.render.LaserEngraverRender;
 import com.af9.core.client.render.LightRingRender;
 import com.af9.core.client.render.SawBladeRender;
+import com.af9.core.client.render.ServerRackRender;
 import com.af9.core.client.render.SpaceElevatorRender;
 import com.af9.core.client.render.WireDrawRender;
 
@@ -27,6 +28,12 @@ import java.util.Locale;
 public final class AF9MachineModels {
 
     private AF9MachineModels() {}
+
+    /** A server rack: the given block model, plus its modules drawn in the bays ({@link ServerRackRender}); needs {@code .hasBER(true)}. */
+    public static MachineBuilder.ModelInitializer serverRack(ResourceLocation blockModel) {
+        return GTMachineModels.createBasicMachineModel(blockModel)
+                .andThen(model -> model.addDynamicRenderer(() -> ServerRackRender.create()));
+    }
 
     /**
      * GT's workable casing model plus the Hyper-Intensity Laser Engraver's beam while it works

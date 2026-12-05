@@ -29,6 +29,16 @@ public final class AF9Network {
                 .decoder(RingDeathPacket::decode)
                 .consumerMainThread(RingDeathPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(RackPagePacket.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RackPagePacket::encode)
+                .decoder(RackPagePacket::decode)
+                .consumerMainThread(RackPagePacket::handle)
+                .add();
+    }
+
+    /** A server rack's screen is about to open on this page (-1: the rack's own). */
+    public static void sendRackPage(ServerPlayer player, net.minecraft.core.BlockPos pos, int page) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new RackPagePacket(pos, page));
     }
 
     /** The player was killed by an orbital station's light ring: show its death screen. */

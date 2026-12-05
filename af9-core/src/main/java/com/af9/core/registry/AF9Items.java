@@ -306,6 +306,13 @@ public final class AF9Items {
         ITEMS.register("ai_circuit_uhv", () -> new com.af9.core.dynamic.ChipItem(new Item.Properties()));
     }
 
+    // Data center: the four modules a server rack takes (RackModuleItem; the rack slides them in)
+    static {
+        for (com.af9.core.datacenter.RackModuleType type : com.af9.core.datacenter.RackModuleType.values()) {
+            ITEMS.register(type.id, () -> new com.af9.core.datacenter.RackModuleItem(type, new Item.Properties().stacksTo(16)));
+        }
+    }
+
     private AF9Items() {}
 
     private static void item(String id, int stackSize, int tooltipLines) {

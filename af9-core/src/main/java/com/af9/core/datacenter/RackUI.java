@@ -1,0 +1,308 @@
+package com.af9.core.datacenter;
+
+import com.af9.core.AF9Core;
+
+import com.gregtechceu.gtceu.api.gui.GuiTextures;
+import com.gregtechceu.gtceu.api.gui.UITemplate;
+
+import com.lowdragmc.lowdraglib.gui.modular.ModularUI;
+import com.lowdragmc.lowdraglib.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
+import com.lowdragmc.lowdraglib.gui.widget.Widget;
+import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+/**
+ * The screen of a server rack: one row a bay, with the module's face in the middle, a heat bar and a cooling bar on the
+ * left and its buttons on the right (switch on or off, open the module's own screen, overclock), then the rack's readings
+ * and the player's inventory. A module's screen is a second page of the same window ({@link Pager}): clicking
+ * an installed module with an empty hand opens the window on its page.
+ * <p>
+ * The module screens are placeholders: they show what the module does to the rack and say that its function is not built yet.
+ */
+@SuppressWarnings("removal") // new ResourceLocation(ns, path) is the only constructor on 1.20.1
+public final class RackUI {
+
+    private RackUI() {}
+
+    public static final int WIDTH = 176;
+    private static final int TOP = 20, ROW = 22;
+    private static final int BAR_HEAT = 9, BAR_COOL = 19, FACE = 31, FACE_W = 86;
+    private static final int BTN_POWER = 120, BTN_OPEN = 136, BTN_OC = 152;
+
+    /** Client: the page the next screen of a rack at this position opens on (set by the packet that precedes the window). */
+    private static final Map<BlockPos, Integer> PENDING = new HashMap<>();
+
+    public static void setPendingPage(BlockPos pos, int page) {
+        PENDING.put(pos.immutable(), page);
+    }
+
+    private static int takePendingPage(BlockPos pos) {
+        Integer page = PENDING.remove(pos);
+        return page == null ? -1 : page;
+    }
+
+    public static ResourceLocation moduleTexture(RackModuleType type) {
+        return new ResourceLocation(AF9Core.MOD_ID, "textures/entity/rack/" + type.id + ".png");
+    }
+
+    // ---- the window ------------------------------------------------------------------------------------------
+
+    public static ModularUI create(ServerRackMachine rack, Player player) {
+        int rows = rack.slots;
+        int infoY = TOP + rows * ROW + 4;
+        int invY = infoY + 30;
+        int height = invY + 76 + 8;
+        ModularUI ui = new ModularUI(WIDTH, height, rack, player).background(GuiTextures.BACKGROUND);
+
+        Pager pager = new Pager(rack.slots);
+        WidgetGroup main = new WidgetGroup(0, 0, WIDTH, height);
+        main.addWidget(new LabelWidget(8, 6, () -> Component.translatable(rack.tall ? "block.gtceu.tall_server_rack" :
+                "block.gtceu.server_rack").getString()));
+        for (int i = 0; i < rows; i++) {
+            int slot = i;
+            int y = TOP + i * ROW;
+            int h = ROW - 3;
+            // heat of the module, and the rack's cooling fluid
+            main.addWidget(new Bar(BAR_HEAT, y, 7, h, () -> rack.slotHeat(slot) / 12F, 0xFFE8743B,
+                    () -> List.of(Component.translatable("af9.datacenter.ui.bar_heat", rack.slotHeat(slot)))));
+            main.addWidget(new Bar(BAR_COOL, y, 7, h, () -> rack.coolantMb() / (float) ServerRackMachine.COOLANT_CAPACITY,
+                    0xFF2FD0C0, () -> List.of(Component.translatable("af9.datacenter.ui.bar_cool",
+                            fmt(rack.coolantMb()), fmt(ServerRackMachine.COOLANT_CAPACITY)))));
+            main.addWidget(new Face(FACE, y, FACE_W, h, rack, slot));
+            BooleanSupplier has = () -> rack.moduleAt(slot) != null;
+            main.addWidget(new Button(BTN_POWER, y + 3, 14, 14, has,
+                    () -> rack.isEnabled(slot) ? "I" : "O", () -> rack.isEnabled(slot) ? 0xFF2E7D32 : 0xFF8E2A2A,
+                    null, () -> rack.setEnabled(slot, !rack.isEnabled(slot)),
+                    Component.translatable("af9.datacenter.ui.power")));
+            main.addWidget(new Button(BTN_OPEN, y + 3, 14, 14, has, () -> ">", () -> 0xFF5A5F66,
+                    () -> pager.show(slot), null, Component.translatable("af9.datacenter.ui.open")));
+            main.addWidget(new Button(BTN_OC, y + 3, 18, 14,
+                    () -> rack.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
+                    () -> rack.isOverclocked(slot) ? 0xFFB26A00 : 0xFF5A5F66, null,
+                    () -> rack.setOverclocked(slot, !rack.isOverclocked(slot)),
+                    Component.translatable("af9.datacenter.ui.overclock")));
+        }
+        main.addWidget(new LabelWidget(8, infoY, () -> Component.translatable("af9.datacenter.ui.heat",
+                String.format(Locale.ROOT, "%.0f", rack.temperature()), rack.isOverheated() ?
+                        Component.translatable("af9.datacenter.ui.overheated").getString() : "").getString()));
+        main.addWidget(new LabelWidget(8, infoY + 10, () -> Component.translatable("af9.datacenter.ui.cooling",
+                fmt(rack.coolantMb()), fmt(rack.hotMb())).getString()));
+        main.addWidget(new LabelWidget(8, infoY + 20, () -> Component.translatable("af9.datacenter.ui.network",
+                rack.networkUsed(), rack.networkTotal(), rack.cuTotal()).getString()));
+        main.addWidget(UITemplate.bindPlayerInventory(player.getInventory(), GuiTextures.SLOT, 7, invY, true));
+        pager.main = main;
+        ui.widget(main);
+
+        for (int i = 0; i < rows; i++) {
+            WidgetGroup page = modulePage(rack, i, height, pager);
+            pager.pages[i] = page;
+            ui.widget(page);
+        }
+        pager.show(player.level().isClientSide ? takePendingPage(rack.getPos()) : -1);
+        return ui;
+    }
+
+    /** The module's own screen (a placeholder): what it does to the rack, its switches, and that its function is not built yet. */
+    private static WidgetGroup modulePage(ServerRackMachine rack, int slot, int height, Pager pager) {
+        WidgetGroup page = new WidgetGroup(0, 0, WIDTH, height);
+        page.addWidget(new LabelWidget(8, 6, () -> {
+            RackModuleType type = rack.moduleAt(slot);
+            return (type == null ? Component.translatable("af9.datacenter.ui.empty_bay") : type.displayName()).getString() +
+                    "  (" + Component.translatable("af9.datacenter.ui.bay", slot + 1).getString() + ")";
+        }));
+        page.addWidget(new Face(8, 20, 160, 40, rack, slot));
+        page.addWidget(new Button(8, 66, 14, 14, () -> true, () -> "<", () -> 0xFF5A5F66, () -> pager.show(-1), null,
+                Component.translatable("af9.datacenter.ui.back")));
+        BooleanSupplier has = () -> rack.moduleAt(slot) != null;
+        page.addWidget(new Button(26, 66, 14, 14, has, () -> rack.isEnabled(slot) ? "I" : "O",
+                () -> rack.isEnabled(slot) ? 0xFF2E7D32 : 0xFF8E2A2A, null,
+                () -> rack.setEnabled(slot, !rack.isEnabled(slot)), Component.translatable("af9.datacenter.ui.power")));
+        page.addWidget(new Button(44, 66, 18, 14, () -> rack.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
+                () -> rack.isOverclocked(slot) ? 0xFFB26A00 : 0xFF5A5F66, null,
+                () -> rack.setOverclocked(slot, !rack.isOverclocked(slot)),
+                Component.translatable("af9.datacenter.ui.overclock")));
+        page.addWidget(new LabelWidget(8, 88, () -> {
+            RackModuleType type = rack.moduleAt(slot);
+            if (type == null) return "";
+            return Component.translatable("af9.datacenter.ui.module_load", rack.slotHeat(slot), type.heat).getString();
+        }));
+        page.addWidget(new LabelWidget(8, 98, () -> {
+            RackModuleType type = rack.moduleAt(slot);
+            if (type == null) return "";
+            int factor = rack.isOverclocked(slot) ? 2 : 1;
+            return type.provides > 0 ?
+                    Component.translatable("af9.datacenter.ui.module_provides", type.provides * factor).getString() :
+                    Component.translatable("af9.datacenter.ui.module_uses", type.uses).getString();
+        }));
+        page.addWidget(new LabelWidget(8, 114, () -> {
+            RackModuleType type = rack.moduleAt(slot);
+            return type == null ? "" : Component.translatable("af9.datacenter.ui.placeholder." + type.id + ".0").getString();
+        }));
+        page.addWidget(new LabelWidget(8, 124, () -> {
+            RackModuleType type = rack.moduleAt(slot);
+            return type == null ? "" : Component.translatable("af9.datacenter.ui.placeholder." + type.id + ".1").getString();
+        }));
+        page.addWidget(new LabelWidget(8, 144, () -> Component.translatable("af9.datacenter.ui.placeholder").getString())
+                .setTextColor(0xFFB26A00));
+        return page;
+    }
+
+    private static String fmt(int n) {
+        return NumberFormat.getIntegerInstance(Locale.US).format(n);
+    }
+
+    /** Which page is showing: the rack's (-1) or a module's (its bay). Runs on the client; the server's copy only matters for slots. */
+    private static final class Pager {
+
+        WidgetGroup main;
+        final WidgetGroup[] pages;
+
+        Pager(int slots) {
+            pages = new WidgetGroup[slots];
+        }
+
+        void show(int page) {
+            if (main != null) main.setVisible(page < 0);
+            for (int i = 0; i < pages.length; i++) {
+                if (pages[i] != null) pages[i].setVisible(i == page);
+            }
+        }
+    }
+
+    // ---- widgets ---------------------------------------------------------------------------------------------
+
+    /** A vertical gauge. */
+    private static final class Bar extends Widget {
+
+        private final Supplier<Float> fraction;
+        private final int color;
+        private final Supplier<List<Component>> tip;
+
+        Bar(int x, int y, int w, int h, Supplier<Float> fraction, int color, Supplier<List<Component>> tip) {
+            super(x, y, w, h);
+            this.fraction = fraction;
+            this.color = color;
+            this.tip = tip;
+        }
+
+        @Override
+        public List<Component> getTooltipTexts() {
+            return new ArrayList<>(tip.get());
+        }
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public void drawInBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+            int x = getPositionX(), y = getPositionY(), w = getSizeWidth(), h = getSizeHeight();
+            DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0xFF1B1D20);
+            float f = Math.max(0F, Math.min(1F, fraction.get()));
+            int fill = Math.round((h - 2) * f);
+            if (fill > 0) DrawerHelper.drawSolidRect(graphics, x + 1, y + h - 1 - fill, w - 2, fill, color);
+            DrawerHelper.drawBorder(graphics, x, y, w, h, 0xFF55595F, 1);
+        }
+    }
+
+    /** What sits in a bay: the module's face, or a dark empty bay; dimmed when switched off, red when the rack overheated. */
+    private static final class Face extends Widget {
+
+        private final ServerRackMachine rack;
+        private final int slot;
+
+        Face(int x, int y, int w, int h, ServerRackMachine rack, int slot) {
+            super(x, y, w, h);
+            this.rack = rack;
+            this.slot = slot;
+        }
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public void drawInBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+            int x = getPositionX(), y = getPositionY(), w = getSizeWidth(), h = getSizeHeight();
+            DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0xFF14161A);
+            RackModuleType type = rack.moduleAt(slot);
+            if (type != null) {
+                graphics.blit(moduleTexture(type), x, y, w, h, 0F, 0F, 96, 32, 96, 32);
+                if (!rack.isEnabled(slot)) DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0xA0000000);
+                else if (rack.isOverheated()) DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0x70C62828);
+            }
+            DrawerHelper.drawBorder(graphics, x, y, w, h, 0xFF55595F, 1);
+        }
+    }
+
+    /** A flat button that shows only while its bay holds a module; runs {@code client} here and {@code server} on the server. */
+    private static final class Button extends Widget {
+
+        private static final int ACTION = 1;
+        private final BooleanSupplier shown;
+        private final Supplier<String> label;
+        private final IntSupplier fill;
+        private final Runnable client, server;
+
+        Button(int x, int y, int w, int h, BooleanSupplier shown, Supplier<String> label, IntSupplier fill,
+               Runnable client, Runnable server, Component tooltip) {
+            super(x, y, w, h);
+            this.shown = shown;
+            this.label = label;
+            this.fill = fill;
+            this.client = client;
+            this.server = server;
+            setHoverTooltips(tooltip);
+        }
+
+        @Override
+        public List<Component> getTooltipTexts() {
+            return shown.getAsBoolean() ? super.getTooltipTexts() : List.of();
+        }
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public void drawInBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+            if (!shown.getAsBoolean()) return;
+            int x = getPositionX(), y = getPositionY(), w = getSizeWidth(), h = getSizeHeight();
+            DrawerHelper.drawSolidRect(graphics, x, y, w, h, fill.getAsInt());
+            DrawerHelper.drawBorder(graphics, x, y, w, h, isMouseOverElement(mouseX, mouseY) ? 0xFFFFFFFF : 0xFF2B2E33, 1);
+            var font = Minecraft.getInstance().font;
+            String text = label.get();
+            graphics.drawString(font, text, x + (w - font.width(text)) / 2, y + (h - 8) / 2, 0xFFFFFFFF, false);
+        }
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (!shown.getAsBoolean() || !isMouseOverElement(mouseX, mouseY)) return false;
+            playButtonClickSound();
+            if (client != null) client.run();
+            if (server != null) writeClientAction(ACTION, buffer -> {});
+            return true;
+        }
+
+        @Override
+        public void handleClientAction(int id, FriendlyByteBuf buffer) {
+            if (id == ACTION) {
+                if (server != null) server.run();
+            } else {
+                super.handleClientAction(id, buffer);
+            }
+        }
+    }
+}

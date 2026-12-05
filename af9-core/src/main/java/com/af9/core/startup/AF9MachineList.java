@@ -12,6 +12,7 @@ import com.af9.core.startup.machines.BioVat;
 import com.af9.core.startup.machines.ChemicalPlant;
 import com.af9.core.startup.machines.Cryogenics;
 import com.af9.core.startup.machines.CwuServer;
+import com.af9.core.startup.machines.DatacenterMachines;
 import com.af9.core.startup.machines.DistillationFacility;
 import com.af9.core.startup.machines.Dtpf;
 import com.af9.core.startup.machines.DtpfModules;
@@ -55,6 +56,7 @@ public final class AF9MachineList {
         ChemicalPlant.register();
         Cryogenics.register();
         CwuServer.register();
+        DatacenterMachines.register();
         DistillationFacility.register();
         Dtpf.register();
         DtpfModules.register();

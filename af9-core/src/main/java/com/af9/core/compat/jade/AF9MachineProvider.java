@@ -1,6 +1,7 @@
 package com.af9.core.compat.jade;
 
 import com.af9.core.AF9Core;
+import com.af9.core.datacenter.ServerRackMachine;
 import com.af9.core.distillation.DistillationModuleMachine;
 import com.af9.core.litho.LithoMode;
 import com.af9.core.machine.LithoConsoleWidget;
@@ -124,6 +125,13 @@ public enum AF9MachineProvider implements IBlockComponentProvider, IServerDataPr
             tag.putInt("progress", logic.isWorking() ? logic.getProgress() : 0);
             tag.putInt("duration", logic.isWorking() ? logic.getDuration() : 0);
             DtpfJade.write(tag, forge);
+        } else if (machine instanceof ServerRackMachine rack) {
+            tag.putString("kind", "rack");
+            tag.putFloat("temp", rack.temperature());
+            tag.putInt("cu", rack.cuTotal());
+            tag.putInt("netTotal", rack.networkTotal());
+            tag.putInt("netUsed", rack.networkUsed());
+            tag.putBoolean("overheated", rack.isOverheated());
         } else if (machine instanceof DistillationModuleMachine tower) {
             tag.putString("kind", "tower");
             tag.putString("locked", tower.lockedName());
@@ -229,6 +237,12 @@ public enum AF9MachineProvider implements IBlockComponentProvider, IServerDataPr
             } else if (!tag.getBoolean("preheated")) {
                 tooltip.add(Component.translatable("af9.jade.preheating").withStyle(ChatFormatting.GRAY));
             }
+        } else if (tag.getString("kind").equals("rack")) {
+            tooltip.add(Component.translatable("af9.datacenter.jade.heat", String.format(Locale.ROOT, "%.1f", tag.getFloat("temp")))
+                    .withStyle(tag.getBoolean("overheated") ? ChatFormatting.RED : ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("af9.datacenter.jade.cu", tag.getInt("cu")).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("af9.datacenter.jade.network", tag.getInt("netUsed"), tag.getInt("netTotal"))
+                    .withStyle(ChatFormatting.GRAY));
         } else if (tag.getString("kind").equals("tower")) {
             // under GT's own lines: which recipe the Distillation Tower Module is set to
             String locked = tag.getString("locked");
