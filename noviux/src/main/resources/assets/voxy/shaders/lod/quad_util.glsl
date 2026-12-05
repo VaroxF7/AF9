@@ -91,8 +91,10 @@ uvec3 makeRemainingAttributes(const in BlockModel model, const in Quad quad, uin
     attributes.y = tintColour;
     #else
     bool isTranslucent = modelIsTranslucent(model);
-    bool hasAO = modelHasMipmaps(model);//TODO: replace with per face AO flag
-    bool isShaded = hasAO;//TODO: make this a per face flag
+    //Noviux: leaves are always shaded + take part in SSAO, exactly like Fabric Voxy (which treats every leaf block as a solid, shaded, AO block). Packs with
+    // shade:false leaf models cleared the shaded flag, so LOD canopies got neither directional shading nor ambient occlusion (flat, shadowless)
+    bool isShaded = modelHasMipmaps(model) || modelIsFoliage(model);//TODO: make this a per face flag
+    bool hasAO = isShaded;
 
     vec4 tinting = getLighting(lighting);
 
