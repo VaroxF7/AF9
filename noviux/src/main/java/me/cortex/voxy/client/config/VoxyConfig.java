@@ -33,6 +33,9 @@ public class VoxyConfig {
     public int serviceThreads = (int) Math.max(CpuLayout.getCoreCount()/1.5, 1);
     /** Voxy's own setting, 1:1: a node is split while it covers more than subDivisionSize^2 screen pixels (smaller = finer, Voxy default 64, UI range 28..256) */
     public float subDivisionSize = 64;
+    /** Fog compatibility (default): the LODs use the fog vanilla (or a third-party fog mod) really sets: colour, start and end read from the render state every frame.
+     *  Only the plain render-distance fog is pushed out, since it would hide the LODs. Off = the older Noviux fog settings below (haze / vanilla fog toggle) */
+    public boolean followVanillaFog = true;
     /** Voxy 0.2.6: keep vanilla's own render distance fog (off: vanilla terrain fog is pushed out so it does not hide the LODs) */
     public boolean renderVanillaFog = false;
     /** Voxy 0.2.6 "environmental fog": the LODs get vanilla's atmospheric fog (start -8, end half the view distance, fog colour) */

@@ -56,7 +56,7 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
 
     protected NormalRenderPipeline(AsyncNodeManager nodeManager, NodeCleaner nodeCleaner, HierarchicalOcclusionTraverser traversal, BooleanSupplier frexSupplier) {
         super(nodeManager, nodeCleaner, traversal, frexSupplier);
-        this.useEnvFog = VoxyConfig.CONFIG.useEnvironmentalFog;
+        this.useEnvFog = VoxyConfig.CONFIG.useEnvironmentalFog || VoxyConfig.CONFIG.followVanillaFog;
         this.useFade = VoxyConfig.CONFIG.fadeStyle > 0;
         this.finalBlit = new FullscreenBlit("voxy:post/blit_texture_depth_cutout.frag",
                 a->a.defineIf("USE_ENV_FOG", this.useEnvFog).defineIf("HAS_FADE", this.useFade).define("EMIT_COLOUR").defineIf("USE_REVERSE_Z", this.reverseZ));
@@ -134,14 +134,20 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
             float start = haze[0], end = haze[1], curve = haze[2], base = 0.0f;
             boolean inFluid = false;
             try { inFluid = Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE; } catch (Throwable ignored) {}
-            if (inFluid) {
+            if (VoxyConfig.CONFIG.followVanillaFog) {
+                //fog compat: exactly the vanilla linear fog with the start/end/colour currently set (fogParameters), nothing when it was pushed out
+                start = viewport.fogParameters.environmentalStart();
+                end = viewport.fogParameters.environmentalEnd();
+                curve = 1.0f;
+                base = 0.0f;
+            } else if (inFluid) {
                 //in water / lava / powder snow: vanilla's own close fog, linear
                 start = viewport.fogParameters.environmentalStart();
                 end = Math.max(viewport.fogParameters.environmentalEnd(), start + 1.0f);
                 curve = 1.0f;
                 base = 0.0f;
             }
-            float invEndFogDelta = 1f/(end-start);
+            float invEndFogDelta = 1f/Math.max(end-start, 1.0f);
             glUniform3f(4, end, invEndFogDelta, -start*invEndFogDelta);
             glUniform3f(5, viewport.fogParameters.red(), viewport.fogParameters.green(), viewport.fogParameters.blue());
             glUniform2f(8, curve, base);

@@ -249,8 +249,9 @@ public final class ClientHooks {
     @SubscribeEvent
     public static void onFog(ViewportEvent.RenderFog event) {
         if (!VoxyConfig.CONFIG.isRenderingEnabled()) return;
-        boolean haze = VoxyConfig.CONFIG.useEnvironmentalFog;
-        if (VoxyConfig.CONFIG.renderVanillaFog && !haze) return;//Voxy 0.2.6 renderVanillaFog: vanilla keeps its own fog
+        boolean follow = VoxyConfig.CONFIG.followVanillaFog;
+        boolean haze = VoxyConfig.CONFIG.useEnvironmentalFog && !follow;
+        if (VoxyConfig.CONFIG.renderVanillaFog && !haze && !follow) return;//Voxy 0.2.6 renderVanillaFog: vanilla keeps its own fog
         if (RenderHolder.INSTANCE.voxy$getRenderSystem() == null) return;
         if (event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) return;
         //only the plain air render-distance fog, keep water, lava, powder snow, blindness and the nether style close fog
@@ -513,7 +514,15 @@ public final class ClientHooks {
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
             cameraInFluid = cam.getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE;
         } catch (Throwable ignored) {}
-        if (pack || (!cameraInFluid && fogEnd >= 10 && !VoxyConfig.CONFIG.renderVanillaFog)) {
+        if (VoxyConfig.CONFIG.followVanillaFog) {
+            //fog compat: close fog (weather, blindness, fluids, fog mods) stays on the LOD with the values vanilla/the mod set; only the plain
+            // render-distance fog (end at about the render distance or further) is pushed out because it would hide the LODs
+            float rdBlocks = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16f;
+            if (pack || !(fogEnd > 0 && fogEnd < rdBlocks * 0.9f)) {
+                fogStart = 99999999f;
+                fogEnd = 99999999f;
+            }
+        } else if (pack || (!cameraInFluid && fogEnd >= 10 && !VoxyConfig.CONFIG.renderVanillaFog)) {
             fogStart = 99999999f;
             fogEnd = 99999999f;
         }
