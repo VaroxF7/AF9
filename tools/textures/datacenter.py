@@ -2,8 +2,9 @@
 """Data center art (docs/datacenter.md): original pixel art, drawn here, not taken from any mod.
 
 Writes into af9-core/src/main/resources/assets/af9: the rack's block textures, the four module faces (also used by the rack's
-screen), the Evaporation Tower's casing, louvre and deck textures, the controller overlays of the Coolant Distribution Unit and the
-Evaporation Tower, the item icons of the modules, and the block models (the racks' open fronts, the tower's 3D louvre and deck).
+screen), the controller overlays of the Coolant Distribution Unit and the Evaporation Tower, the item icons of the modules, and
+the block models of the rack (single, and the lower / upper half of a tall rack: two racks stacked). The Evaporation Tower itself
+is built of GregTech's own casings, it has no blocks or models of its own.
 Run: python3 tools/textures/datacenter.py   (needs Pillow)
 """
 import json
@@ -43,31 +44,31 @@ def noise(img, amount, seed):
 
 # ---- rack block textures ------------------------------------------------------------------------------------------
 def rack_textures():
-    side = Image.new("RGBA", (16, 16), (42, 45, 51, 255))
+    side = Image.new("RGBA", (16, 16), (62, 67, 76, 255))
     d = ImageDraw.Draw(side)
     d.rectangle([0, 0, 15, 15], outline=(26, 28, 32, 255))
-    d.rectangle([1, 1, 14, 14], outline=(58, 62, 70, 255))
+    d.rectangle([1, 1, 14, 14], outline=(86, 92, 103, 255))
     for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
         d.point((x, y), fill=(120, 126, 136, 255))
     noise(side, 4, 1)
     save(side, "block", "server_rack_side.png")
 
-    inside = Image.new("RGBA", (16, 16), (16, 18, 22, 255))
+    inside = Image.new("RGBA", (16, 16), (40, 44, 52, 255))
     d = ImageDraw.Draw(inside)
     for i in range(0, 16, 4):
-        d.line([(i, 0), (i, 15)], fill=(24, 27, 32, 255))
-        d.line([(0, i), (15, i)], fill=(24, 27, 32, 255))
+        d.line([(i, 0), (i, 15)], fill=(56, 61, 70, 255))
+        d.line([(0, i), (15, i)], fill=(56, 61, 70, 255))
     save(inside, "block", "server_rack_inside.png")
 
-    back = Image.new("RGBA", (16, 16), (34, 37, 42, 255))
+    back = Image.new("RGBA", (16, 16), (58, 63, 72, 255))
     d = ImageDraw.Draw(back)
     d.rectangle([0, 0, 15, 15], outline=(22, 24, 28, 255))
     for y in range(2, 14, 2):
-        d.line([(2, y), (13, y)], fill=(12, 13, 15, 255))
+        d.line([(2, y), (13, y)], fill=(28, 30, 35, 255))
     noise(back, 3, 2)
     save(back, "block", "server_rack_back.png")
 
-    top = Image.new("RGBA", (16, 16), (46, 49, 56, 255))
+    top = Image.new("RGBA", (16, 16), (64, 68, 77, 255))
     d = ImageDraw.Draw(top)
     d.rectangle([0, 0, 15, 15], outline=(26, 28, 32, 255))
     for x in range(3, 13, 2):
@@ -77,10 +78,10 @@ def rack_textures():
 
 # ---- module faces: 96 x 32, three to one --------------------------------------------------------------------------
 def module_base(accent):
-    img = Image.new("RGBA", (96, 32), (38, 41, 47, 255))
+    img = Image.new("RGBA", (96, 32), (62, 67, 76, 255))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 95, 31], outline=(20, 22, 26, 255))
-    d.rectangle([1, 1, 94, 30], outline=(70, 75, 84, 255))
+    d.rectangle([1, 1, 94, 30], outline=(100, 107, 118, 255))
     for x, y in ((3, 3), (92, 3), (3, 28), (92, 28)):
         d.rectangle([x - 1, y - 1, x, y], fill=(130, 136, 146, 255))
     noise(img, 3, hash(accent) & 0xFFFF)
@@ -160,42 +161,6 @@ def modules():
         save(icon, "item", name + ".png")
 
 
-# ---- Evaporation Tower --------------------------------------------------------------------------------------------
-def tower_textures():
-    cas = Image.new("RGBA", (16, 16), (186, 191, 199, 255))
-    d = ImageDraw.Draw(cas)
-    d.rectangle([0, 0, 15, 15], outline=(120, 126, 136, 255))
-    d.line([(0, 5), (15, 5)], fill=(52, 56, 64, 255))
-    d.line([(0, 10), (15, 10)], fill=(52, 56, 64, 255))
-    d.line([(0, 6), (15, 6)], fill=(222, 226, 232, 255))
-    d.line([(0, 11), (15, 11)], fill=(222, 226, 232, 255))
-    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
-        d.point((x, y), fill=(96, 102, 112, 255))
-    noise(cas, 3, 11)
-    save(cas, "block", "evaporation_casing.png")
-
-    vent = Image.new("RGBA", (16, 16), (28, 30, 35, 255))
-    d = ImageDraw.Draw(vent)
-    for y in (3, 7, 11):
-        d.rectangle([1, y, 14, y + 1], fill=(232, 236, 242, 255))
-        d.line([(1, y + 2), (14, y + 2)], fill=(90, 96, 106, 255))
-    d.rectangle([0, 0, 15, 15], outline=(70, 75, 84, 255))
-    save(vent, "block", "evaporation_vent.png")
-
-    deck = Image.new("RGBA", (16, 16), (44, 47, 54, 255))
-    d = ImageDraw.Draw(deck)
-    d.rectangle([0, 0, 15, 15], outline=(26, 28, 32, 255))
-    for i in range(2, 15, 3):
-        d.line([(i, 1), (i, 14)], fill=(36, 38, 44, 255))
-    noise(deck, 4, 5)
-    save(deck, "block", "evaporation_deck.png")
-
-    rail = Image.new("RGBA", (16, 16), (250, 204, 21, 255))
-    d = ImageDraw.Draw(rail)
-    d.rectangle([0, 0, 15, 15], outline=(190, 150, 8, 255))
-    save(rail, "block", "evaporation_rail.png")
-
-
 def overlay(directory, window, glow):
     """Front of a controller: a window with a screen (and a door for the tower)."""
     for active in (False, True):
@@ -227,18 +192,17 @@ def box(frm, to, tex, faces=("down", "up", "north", "south", "west", "east")):
 
 
 def rack_model(name, bottom, top):
-    """The rack's open front: rails left and right, plates, a backplate set back (north is the front)."""
-    y0, y1 = (0 if bottom else -1), (16 if top else 17)
+    """The rack's open front: rails left and right, plates, a backplate set back (north is the front). A side without its plate
+    is open to the rack stacked there: the two halves of a tall rack form one cabinet."""
+    lo, hi = (1 if bottom else 0), (15 if top else 16)
     els = [
         box([0, 0, 0], [1, 16, 16], "#side"),
         box([15, 0, 0], [16, 16, 16], "#side"),
-        box([1, 1, 8], [15, 15, 16], "#inside", ("north",)),
-        {"from": [1, 1, 8], "to": [15, 15, 16], "faces": {"south": face("#back")}},
+        box([1, lo, 8], [15, hi, 16], "#inside", ("north",)),
+        {"from": [1, lo, 8], "to": [15, hi, 16], "faces": {"south": face("#back")}},
     ]
     if bottom:
         els.append(box([1, 0, 0], [15, 1, 16], "#side"))
-    else:
-        els.append({"from": [1, 0, 0], "to": [15, 0.01, 16], "faces": {"up": face("#inside")}})
     if top:
         els.append(box([1, 15, 0], [15, 16, 16], "#top"))
     write_json("models/block/%s.json" % name, {
@@ -250,50 +214,7 @@ def rack_model(name, bottom, top):
     })
 
 
-def tower_models():
-    cube = {"parent": "minecraft:block/cube_all", "textures": {"all": "af9:block/evaporation_casing"}}
-    write_json("models/block/evaporation_casing.json", cube)
-    # louvres: a dark core and three white slats on each of the four sides, standing out a pixel
-    els = [box([0, 0, 0], [16, 16, 16], "#vent")]
-    for y in (3, 7, 11):
-        els.append({"from": [0, y, -0.5], "to": [16, y + 2, 0], "faces": {"north": face("#vent", (0, 3, 16, 5)),
-                                                                          "up": face("#vent", (0, 3, 16, 5))}})
-        els.append({"from": [0, y, 16], "to": [16, y + 2, 16.5], "faces": {"south": face("#vent", (0, 3, 16, 5)),
-                                                                           "up": face("#vent", (0, 3, 16, 5))}})
-        els.append({"from": [-0.5, y, 0], "to": [0, y + 2, 16], "faces": {"west": face("#vent", (0, 3, 16, 5)),
-                                                                          "up": face("#vent", (0, 3, 16, 5))}})
-        els.append({"from": [16, y, 0], "to": [16.5, y + 2, 16], "faces": {"east": face("#vent", (0, 3, 16, 5)),
-                                                                           "up": face("#vent", (0, 3, 16, 5))}})
-    write_json("models/block/evaporation_vent.json", {
-        "parent": "minecraft:block/block",
-        "textures": {"vent": "af9:block/evaporation_vent", "particle": "af9:block/evaporation_vent"}, "elements": els})
-    # deck: the roof plate, a post at every corner and a yellow rail between them
-    els = [box([0, 0, 0], [16, 14, 16], "#deck", ("down", "north", "south", "west", "east")),
-           box([0, 14, 0], [16, 16, 16], "#deck", ("up",))]
-    for x in (0, 14):
-        for z in (0, 14):
-            els.append(box([x, 16, z], [x + 2, 26, z + 2], "#rail"))
-    for (a, b) in (((2, 16, 0), (14, 26, 2)),):
-        pass
-    els.append(box([2, 24, 0], [14, 26, 1], "#rail"))
-    els.append(box([2, 24, 15], [14, 26, 16], "#rail"))
-    els.append(box([0, 24, 2], [1, 26, 14], "#rail"))
-    els.append(box([15, 24, 2], [16, 26, 14], "#rail"))
-    write_json("models/block/evaporation_deck.json", {
-        "parent": "minecraft:block/block",
-        "textures": {"deck": "af9:block/evaporation_deck", "rail": "af9:block/evaporation_rail",
-                     "particle": "af9:block/evaporation_deck"}, "elements": els})
-
-
 def blocks_and_items():
-    for name in ("evaporation_casing", "evaporation_vent", "evaporation_deck"):
-        write_json("blockstates/%s.json" % name, {"variants": {"": {"model": "af9:block/" + name}}})
-        write_json("models/item/%s.json" % name, {"parent": "af9:block/" + name})
-        write_json("../../data/af9/loot_tables/blocks/%s.json" % name, {
-            "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "af9:" + name}],
-                                                  "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-    write_json("blockstates/server_rack_top.json", {"variants": {"": {"model": "af9:block/server_rack_top"}}})
-    write_json("../../data/af9/loot_tables/blocks/server_rack_top.json", {"type": "minecraft:block", "pools": []})
     for name in ("computing_module", "badge_module", "hosting_module", "interface_module"):
         write_json("models/item/%s.json" % name, {"parent": "minecraft:item/generated",
                                                   "textures": {"layer0": "af9:item/" + name}})
@@ -302,12 +223,10 @@ def blocks_and_items():
 if __name__ == "__main__":
     rack_textures()
     modules()
-    tower_textures()
     overlay("coolant_distribution_unit", (96, 200, 255), (60, 170, 255))
     overlay("evaporation_tower", (180, 230, 255), (120, 210, 255))
     rack_model("server_rack", True, True)
-    rack_model("tall_server_rack", True, False)
-    rack_model("server_rack_top", False, True)
-    tower_models()
+    rack_model("server_rack_lower", True, False)
+    rack_model("server_rack_upper", False, True)
     blocks_and_items()
     print("done")

@@ -12,6 +12,8 @@ import com.af9.core.client.render.ServerRackRender;
 import com.af9.core.client.render.SpaceElevatorRender;
 import com.af9.core.client.render.WireDrawRender;
 
+import com.af9.core.datacenter.ServerRackMachine;
+
 import com.gregtechceu.gtceu.api.pattern.util.RelativeDirection;
 import com.gregtechceu.gtceu.api.registry.registrate.MachineBuilder;
 import com.gregtechceu.gtceu.common.data.models.GTMachineModels;
@@ -29,10 +31,22 @@ public final class AF9MachineModels {
 
     private AF9MachineModels() {}
 
-    /** A server rack: the given block model, plus its modules drawn in the bays ({@link ServerRackRender}); needs {@code .hasBER(true)}. */
-    public static MachineBuilder.ModelInitializer serverRack(ResourceLocation blockModel) {
-        return GTMachineModels.createBasicMachineModel(blockModel)
-                .andThen(model -> model.addDynamicRenderer(() -> ServerRackRender.create()));
+    /**
+     * A server rack: one block model each for a rack on its own, the lower half and the upper half of a tall rack (two racks
+     * stacked, the machine's {@code stack} model property), plus its modules drawn in the bays ({@link ServerRackRender});
+     * needs {@code .hasBER(true)}.
+     */
+    public static MachineBuilder.ModelInitializer serverRack(ResourceLocation single, ResourceLocation lower,
+                                                              ResourceLocation upper) {
+        MachineBuilder.ModelInitializer models = (ctx, prov, builder) -> builder.forAllStatesModels(state -> {
+            ResourceLocation model = switch (state.getValue(ServerRackMachine.STACK)) {
+                case LOWER -> lower;
+                case UPPER -> upper;
+                default -> single;
+            };
+            return prov.models().getExistingFile(model);
+        });
+        return models.andThen(model -> model.addDynamicRenderer(() -> ServerRackRender.create()));
     }
 
     /**
