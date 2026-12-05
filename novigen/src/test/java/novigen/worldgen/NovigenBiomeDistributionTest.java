@@ -87,6 +87,9 @@ class NovigenBiomeDistributionTest {
                 missing.append(String.format("%n  %s: %.4f%% (%d of %d land columns)", id, share, c, land));
             }
         }
+        for (String id : new String[] {"biomesoplenty:muskeg", "biomesoplenty:coniferous_forest", "biomesoplenty:tundra"}) {
+            System.out.printf("SHARE %s %.4f%% (%d of %d land columns)%n", id, 100.0 * counts.getOrDefault(id, 0) / land, counts.getOrDefault(id, 0), land);
+        }
         assertTrue(missing.length() == 0, "biomes below " + MIN_SHARE_PERCENT + "% of the land:" + missing);
     }
 }
