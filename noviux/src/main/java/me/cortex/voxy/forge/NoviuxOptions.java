@@ -108,7 +108,12 @@ public final class NoviuxOptions {
                 .add(slider("World edge width", "How wide the fade/dissolve band is, as a percentage of the LOD distance.", 5, 60, 1, "%",
                         (c, v) -> c.fadeBand = v / 100f, c -> Math.round(c.fadeBand * 100f)))
                 .add(OptionImpl.createBuilder(Boolean.class, STORAGE)
-                        .setName(t("Enable environmental fog")).setTooltip(t("Voxy's environmental fog: the LODs get vanilla's atmospheric fog (soft haze with distance in the fog colour). Rebuilds the renderer when changed."))
+                        .setName(t("Follow vanilla fog")).setTooltip(t("Fog compatibility: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy. Only the plain render distance fog is removed. Off = the older Noviux haze settings below. Rebuilds the renderer when changed."))
+                        .setControl(TickBoxControl::new)
+                        .setBinding((c, v) -> { c.followVanillaFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.followVanillaFog)
+                        .setImpact(OptionImpact.VARIES).build())
+                .add(OptionImpl.createBuilder(Boolean.class, STORAGE)
+                        .setName(t("Enable environmental fog")).setTooltip(t("(Only with \"Follow vanilla fog\" off) Voxy's environmental fog: the LODs get vanilla's atmospheric fog (soft haze with distance in the fog colour). Rebuilds the renderer when changed."))
                         .setControl(TickBoxControl::new)
                         .setBinding((c, v) -> { c.useEnvironmentalFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.useEnvironmentalFog)
                         .setImpact(OptionImpact.VARIES).build())
