@@ -433,3 +433,17 @@ Written while building PRs 1-6; the code wins where they differ.
 - **Chip design run:** the Advanced Circuit Manufacturer's recipes with the data key `af9_chip`. A parallel hatch makes a design run refuse to start (tokens are per design). There is no cleanroom condition (the manufacturer has no cleanroom ability), so section 10's "sterile" is dropped.
 - **Chip amounts:** scaled with GT's content multiplier, so intermediate scores may differ by one item from the table (the 10x and 1x ends are exact).
 - **`#gtceu:circuits/uhv`:** PR 6 adds the AI circuit to the tag (the recommended default of Q2). Remove `data/gtceu/tags/items/circuits/uhv.json` to undo.
+
+### 13.1 Fixes after first review (2026-12-05)
+
+- **Power stalls.** A training or Matrix step whose EU/t is above what the energy hatches give used to stall (GT suspends a multiblock after
+  5 failed power attempts). Both now run on the supply there is: EU/t cut to voltage x amperage and the time stretched by the same factor
+  (`DynMath.supplyFit`), so the energy of the run is unchanged.
+- **Settings of the run.** The Trainer stamps the version/effort and the Matrix the step/score the run was *set up* with (stored when the
+  recipe modifier runs), not what the buttons say when it finishes. A version above the casing limit is shown on the screen. The training's
+  computation is scaled to `DynMath.trainCwut` (base recipe 32 CWU/t).
+- **Blueprints have an effect.** The Quantum Computer has a blueprint slot. A resolved blueprint of the host's family (assembly: Assembly Line;
+  chemical: Large Chemical Reactor; smelting: Electric Blast Furnace, Multi Smelter; fluid: Cracker, Vacuum Freezer) whose tier the host reaches
+  multiplies the model's discount by `blueprintTimeFactor` / `blueprintFluidFactor` of its effective quality. The `circuit` family has no host yet.
+- **Chip amounts** truncate like GT's recipe scaling (`DynMath.chipAmount`), so the doc table equals what the Foundry asks for.
+- The chip's token/energy stats are still informational; no machine reads them yet.
