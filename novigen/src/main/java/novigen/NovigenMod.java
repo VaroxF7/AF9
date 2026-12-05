@@ -25,6 +25,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 import novigen.api.NovigenApi;
 import novigen.command.SpeedCommand;
+import novigen.compat.CroptopiaCompat;
 import novigen.config.NovigenConfig;
 import novigen.worldgen.NovigenBiomeSource;
 import novigen.worldgen.NovigenChunkGenerator;
@@ -82,6 +83,7 @@ public class NovigenMod {
         NovigenBlocks.BLOCKS.register(modBus);
         NovigenBlocks.ITEMS.register(modBus);
         modBus.addListener(this::onCreativeTab);
+        modBus.addListener(CroptopiaCompat::onAddPackFinders);
         BIOME_SOURCES.register(modBus);
         CHUNK_GENERATORS.register(modBus);
         BIOME_MODIFIER_SERIALIZERS.register(modBus);
