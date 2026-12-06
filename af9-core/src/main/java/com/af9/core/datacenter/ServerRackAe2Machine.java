@@ -157,6 +157,28 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
         return !stack.isEmpty() && StorageCells.isCellHandled(stack);
     }
 
+    /**
+     * AE2 runs on computing units here, not on AE power: every member of the grid (every block with a node, this rack included)
+     * costs exactly 1 CU, and the CU come from the Computing Modules of the racks in the grid, less what their hosting uses.
+     * Short of CU the racks of the grid give no storage to it.
+     */
+    @Override
+    public boolean cuSatisfied() {
+        if (!super.cuSatisfied()) return false;
+        var grid = getMainNode().getGrid();
+        if (grid == null) return true;
+        int have = 0;
+        java.util.Set<ServerRackMachine> seen = new java.util.HashSet<>();
+        for (var node : grid.getNodes()) {
+            if (node.getOwner() instanceof ServerRackMachine rack) {
+                for (ServerRackMachine half : rack.halves()) {
+                    if (seen.add(half)) have += half.cuTotal() - half.cuUsed();
+                }
+            }
+        }
+        return have >= grid.size();
+    }
+
     /** The rack that holds the grid node of this one's tall rack: the lower half, or the rack itself. */
     private ServerRackAe2Machine primary() {
         if (stack() == Stack.UPPER && partner() instanceof ServerRackAe2Machine lower) return lower;
@@ -213,6 +235,7 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
             signature = signature * 31 + System.identityHashCode(entry[0]) * 7 + (Integer) entry[1];
         }
         signature = signature * 31 + (getMainNode().isOnline() ? 1 : 0);
+        signature = signature * 31 + (cuSatisfied() ? 1 : 0);
         if (signature != mountSignature || cellsChanged) {
             mountSignature = signature;
             cellsChanged = false;
