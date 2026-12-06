@@ -204,9 +204,24 @@ def network():
     return img
 
 
+def coprocessing():
+    """A row of small chips on a heat spreader with a fan grille: more steps at once."""
+    img, d = module_base("p")
+    for i in range(4):
+        x0 = 8 + i * 15
+        d.rectangle([x0, 8, x0 + 11, 24], fill=(14, 15, 18, 255), outline=(150, 82, 52, 255))
+        d.rectangle([x0 + 3, 12, x0 + 8, 20], fill=(255, 112, 67, 255), outline=(120, 50, 30, 255))
+        d.rectangle([x0 + 5, 14, x0 + 6, 18], fill=(255, 204, 128, 255))
+    for y in range(8, 25, 3):
+        d.line([(70, y), (88, y)], fill=(16, 17, 20, 255))
+    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
+    return img
+
+
 def modules():
     faces = {"computing_module": computing(), "badge_module": badge(), "hosting_module": hosting(),
-             "storage_bay_module": storage(), "network_module": network()}
+             "storage_bay_module": storage(), "network_module": network(),
+             "co_processing_module": coprocessing()}
     for name, face in faces.items():
         save(face, "entity", "rack", name + ".png")
         icon = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -298,7 +313,8 @@ def rack_models():
 
 
 def blocks_and_items():
-    for name in ("computing_module", "badge_module", "hosting_module", "storage_bay_module", "network_module"):
+    for name in ("computing_module", "badge_module", "hosting_module", "storage_bay_module", "network_module",
+                 "co_processing_module"):
         write_json("models/item/%s.json" % name, {"parent": "minecraft:item/generated",
                                                   "textures": {"layer0": "af9:item/" + name}})
 

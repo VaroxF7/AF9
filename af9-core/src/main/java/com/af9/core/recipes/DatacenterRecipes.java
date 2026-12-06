@@ -58,6 +58,9 @@ final class DatacenterRecipes {
         shaped(out, "network_module", "af9:network_module", 1, "[\"PPP\",\"BCB\",\"PFP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"B\":{\"item\":\"gtceu:copper_single_cable\"},"
                         + "\"C\":{\"tag\":\"gtceu:circuits/mv\"},\"F\":{\"item\":\"ae2:fluix_smart_cable\"}}");
+        shaped(out, "co_processing_module", "af9:co_processing_module", 1, "[\"PUP\",\"UCU\",\"PBP\"]",
+                "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"U\":{\"item\":\"gtceu:cpu_chip\"},"
+                        + "\"C\":{\"tag\":\"gtceu:circuits/mv\"},\"B\":{\"item\":\"gtceu:copper_single_cable\"}}");
         shaped(out, "evaporation_tower", "gtceu:evaporation_tower", 1, "[\"PRP\",\"MHM\",\"PCP\"]",
                 "{\"P\":{\"item\":\"gtceu:stainless_steel_plate\"},\"R\":{\"item\":\"gtceu:steel_rotor\"},"
                         + "\"M\":{\"item\":\"gtceu:mv_electric_motor\"},\"H\":{\"item\":\"gtceu:mv_machine_hull\"},"

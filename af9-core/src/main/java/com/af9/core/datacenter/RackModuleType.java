@@ -23,10 +23,14 @@ public enum RackModuleType {
     /** Houses AE2 storage cells (replaces the ME Drive): 10 cell slots. The network's CU are for its members, not for the modules. */
     STORAGE("storage_bay_module", 5, 2, 0, 0, 4, 0xFF26C6DA),
     /** Joins the rack to the AE2 network: one serves up to {@link #STORAGE_PER_NETWORK} Storage Bays. */
-    NETWORK("network_module", 6, 1, 0, 0, 4, 0xFF66BB6A);
+    NETWORK("network_module", 6, 1, 0, 0, 4, 0xFF66BB6A),
+    /** Co-processors for the rack's AE2 crafting CPUs: {@link #CO_PROCESSORS} more recipe steps at once, shared by the CPUs of its tall rack. */
+    CO_PROCESSING("co_processing_module", 7, 5, 0, 10, 48, 0xFFFF7043);
 
     /** Most Storage Bays in one tall rack (two racks stacked), and how many one Network Module serves. */
     public static final int MAX_STORAGE_PER_TALL = 5, STORAGE_PER_NETWORK = 5;
+    /** Co-processors (AE2: one more crafting step a tick each) one running Co-processing Module gives. */
+    public static final int CO_PROCESSORS = 8;
     /** Cell slots of a Storage Bay (like a Drive). */
     public static final int CELL_SLOTS = 10;
 

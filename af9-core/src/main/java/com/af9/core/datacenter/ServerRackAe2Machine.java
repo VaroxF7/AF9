@@ -328,6 +328,19 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
             cpus.put(key, new RackCpu(this, net.minecraft.network.chat.Component.translatable("af9.datacenter.cpu_name", key + 1)));
             changed = true;
         }
+        // the Co-processing Modules running in the tall rack share their co-processors between its CPUs
+        int coProcessors = 0;
+        if (!cpus.isEmpty()) {
+            for (ServerRackMachine half : halves()) {
+                for (int bay = 0; bay < half.slots; bay++) {
+                    if (half.moduleAt(bay) == RackModuleType.CO_PROCESSING && half.isRunning(bay)) {
+                        coProcessors += RackModuleType.CO_PROCESSORS;
+                    }
+                }
+            }
+            int each = coProcessors / cpus.size(), extra = coProcessors % cpus.size(), n = 0;
+            for (RackCpu cpu : cpus.values()) cpu.setCoProcessors(each + (n++ < extra ? 1 : 0));
+        }
         var node = getMainNode().getNode();
         if (changed && node != null && node.getGrid() != null) {
             node.getGrid().postEvent(new appeng.api.networking.events.GridCraftingCpuChange(node));
