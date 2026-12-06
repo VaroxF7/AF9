@@ -25,18 +25,18 @@ public enum RackModuleType {
     /** Joins the rack to the AE2 network: one serves up to {@link #STORAGE_PER_NETWORK} Storage Bays. */
     NETWORK("network_module", 6, 1, 0, 0, 4, 0xFF66BB6A),
     /** Co-processors for the rack's AE2 crafting CPUs: more recipe steps at once (2 / 8 / 32 by tier), shared by the CPUs of its tall rack. */
-    CO_PROCESSING("co_processing_module", 7, 5, 0, 10, 48, 0xFFFF7043),
-    /** The IV Co-processing Module: 8 co-processors. */
-    CO_PROCESSING_IV("co_processing_module_iv", 8, 8, 0, 15, 64, 0xFFFF8A65),
-    /** The UV Co-processing Module: 32 co-processors, so a late-game rack does not need a rack full of them. */
-    CO_PROCESSING_UV("co_processing_module_uv", 9, 12, 0, 25, 96, 0xFFFFAB91);
+    CO_PROCESSING("co_processing_module", 7, 5, 0, 10, 32, 0xFFFF7043),
+    /** The IV Co-processing Module: 8 co-processors, 4 A of IV (32 768 EU/t). */
+    CO_PROCESSING_IV("co_processing_module_iv", 8, 8, 0, 15, 32768, 0xFFFF8A65),
+    /** The UV Co-processing Module: 4 A of UV (2 097 152 EU/t), 32 co-processors, so a late-game rack does not need a rack full of them. */
+    CO_PROCESSING_UV("co_processing_module_uv", 9, 12, 0, 25, 2097152, 0xFFFFAB91);
 
     /** Most Storage Bays in one tall rack (two racks stacked), and how many one Network Module serves. */
     public static final int MAX_STORAGE_PER_TALL = 5, STORAGE_PER_NETWORK = 5;
     /** Cell slots of a Storage Bay (like a Drive). */
     public static final int CELL_SLOTS = 10;
 
-    /** Co-processors (AE2: one more crafting step a tick each) one running module of this type gives: 2 (MV), 8 (IV), 32 (UV). */
+    /** Co-processors (AE2: one more crafting step a tick each) one running module of this type gives: 2 (base), 8 (IV), 32 (UV). */
     public int coProcessors() {
         return switch (this) {
             case CO_PROCESSING -> 2;

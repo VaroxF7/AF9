@@ -10,7 +10,7 @@ textures and models here are original and follow the mod's public description an
 
 | Block / item | What it is |
 | --- | --- |
-| Server Rack (`gtceu:server_rack`) | GT machine, 1 block, 3 bays, runs on GTCEu EU (MV) |
+| Server Rack (`gtceu:server_rack`) | GT machine, 1 block, 3 bays, runs on GTCEu EU (accepts up to UV, 16 A) |
 | Tall Server Rack | not an item: two Server Racks placed on top of each other, facing the same way, 6 bays (see below) |
 | Evaporation Tower | GT multiblock: 5 x 5 cooling tower of GregTech casings, 9 to 12 high, a rotor holder in the roof |
 | Computing / Badge / Hosting / Storage Bay / Network Module | items that slide into a bay |
@@ -31,7 +31,7 @@ textures and models here are original and follow the mod's public description an
   under the cursor in the screen. Modules are lit by the air in front of the rack (no brightness floor: dark at night, like
   the block next to it).
 - Power: a rack needs GTCEu EU (MV, energy input on every face except the front; fluid hatches/pipes too). Each running
-  module draws EU/t (Computing 32, Hosting 8, Storage Bay 4, Network 4, Badge 2). Without enough power the modules stop.
+  module draws EU/t (Computing 32, Hosting 8, Storage Bay 4, Network 4, Badge 2). Without enough power the modules stop. The rack takes up to UV voltage at 16 A (a rack that only runs small modules needs only a small supply); the IV and UV Co-processing Modules draw 4 A of their tier.
 - Modules are **offline** after they slid in. Switch them on in the module page (or the rack page); they run only while the
   rack has the power for all running modules and is not overheated.
 - Inputs: power and fluids only from the back, the sides, the top and the bottom, never the front (the module face).
@@ -43,7 +43,7 @@ textures and models here are original and follow the mod's public description an
   the racks in that network (less what their Hosting Modules use). If the CU do not cover all members, the racks give no storage
   to the network until they do. The controller shows the network's CU in Jade (members + cells / provided); the rack screen shows the same numbers and the coolant used per second. Cells write their contents into their item stack whenever they change. A tall rack is one AE2 participant (its node sits in the lower half). AE2 cables connect on every side except the front.
 - Connected textures: neighbouring racks (side by side, stacked) join their outer faces; the module face is not joined.
-- Co-processing Module: an AE2 crafting CPU does one recipe step a tick, plus one for each co-processor. Each running Co-processing Module gives co-processors (more steps a tick), shared evenly by the crafting CPUs of its tall rack (no module, no extra steps): the MV module 2 (48 EU/t, 5 heat/s, 10 CU), the IV module 8 (64 EU/t, 8 heat/s, 15 CU, crafted from the MV module with IV parts) and the UV module 32 (96 EU/t, 12 heat/s, 25 CU, crafted from the IV module with UV parts), so a late-game rack does not need a rack full of them. The Crafting CPU itself now has 4 MiB and no built-in co-processors.
+- Co-processing Module: an AE2 crafting CPU does one recipe step a tick, plus one for each co-processor. Each running Co-processing Module gives co-processors (more steps a tick), shared evenly by the crafting CPUs of its tall rack (no module, no extra steps): the base module 2 (1 A of LV, 32 EU/t, 5 heat/s, 10 CU), the IV module 8 (4 A of IV, 32 768 EU/t, 8 heat/s, 15 CU, crafted from the MV module with IV parts) and the UV module 32 (4 A of UV, 2 097 152 EU/t, 12 heat/s, 25 CU, crafted from the IV module with UV parts), so a late-game rack does not need a rack full of them. The Crafting CPU itself now has 4 MiB and no built-in co-processors.
 - Coolant use: 1 CU of the network's use takes 100 mB of Ethanol-Water Coolant a tick (2000 mB a second) while a module runs, shared between the racks of the network (a tall rack counts once). The same amount comes out as Hot Ethanol-Water Coolant. Fish Oil needs about three times as much.
 - Coolant lines: a rack's coolant tank takes Ethanol-Water Coolant (or Fish Oil) from pipes, pumps and hatches on every face but the front; its hot tank is emptied the same way (a pump or pipe into the Evaporation Tower). The Coolant Distribution Unit was removed.
 - Evaporation Tower: 5 x 5 footprint, built like GT's own towers from GregTech casings: Solid Steel Machine Casing plinth and
