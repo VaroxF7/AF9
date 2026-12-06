@@ -27,11 +27,11 @@ final class DatacenterRecipes {
             Dsl.fail("af9:cooling_fluid", e);
         }
         try {
-            // the tower: the hot fluid gives its heat to the air and 5 % of it leaves as steam, replaced with water
+            // the tower: the hot fluid gives its heat to the air and 10 mB in, 10 mB out, 1 s at LV; a little of it leaves as steam, replaced with water
             Dsl.gt(out, "evaporation_cooling", "af9:evaporation_cooling")
-                    .inputFluids(Dsl.fluid("gtceu:hot_cooling_fluid", 2000), Dsl.fluid("minecraft:water", 100))
-                    .outputFluids(Dsl.fluid("gtceu:cooling_fluid", 2000))
-                    .duration(40)
+                    .inputFluids(Dsl.fluid("gtceu:hot_cooling_fluid", 10), Dsl.fluid("minecraft:water", 1))
+                    .outputFluids(Dsl.fluid("gtceu:cooling_fluid", 10))
+                    .duration(20)
                     .EUt(32)
                     .save();
         } catch (RuntimeException e) {
