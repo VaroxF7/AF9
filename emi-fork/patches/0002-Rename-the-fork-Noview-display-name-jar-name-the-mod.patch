@@ -1,0 +1,74 @@
+From 1c609e9517f0c154dd02bd290ae7f8aadafb763b Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Sun, 6 Dec 2026 13:29:06 +0100
+Subject: [PATCH 2/2] Rename the fork Noview (display name, jar name); the mod
+ id stays emi
+
+The jar is Noview-<version>+1.20.1+forge.jar and the mod list shows Noview. The mod id
+stays emi so every addon and mixin that depends on EMI keeps working. Credits: authors
+names Emi as the original author.
+---
+ forge/src/main/resources/META-INF/mods.toml | 40 ++++++++++-----------
+ gradle.properties                           |  2 +-
+ 2 files changed, 21 insertions(+), 21 deletions(-)
+
+diff --git a/forge/src/main/resources/META-INF/mods.toml b/forge/src/main/resources/META-INF/mods.toml
+index d924ec6..af90b6a 100644
+--- a/forge/src/main/resources/META-INF/mods.toml
++++ b/forge/src/main/resources/META-INF/mods.toml
+@@ -1,21 +1,21 @@
+-modLoader = "javafml"
+-loaderVersion = "[40,)"
+-#issueTrackerURL = ""
+-license = "MIT"
+-
+-[[mods]]
+-modId = "emi"
+-version = "${version}"
+-displayName = "EMI"
+-authors = "Emi"
+-description = '''
+-A featureful and accessible item and recipe viewer
+-'''
+-logoFile = "icon.png"
+-
+-[[dependencies.emi]]
+-modId = "jei"
+-mandatory = false
+-versionRange = "[15.20.0.0,)"
+-ordering = "BEFORE"
++modLoader = "javafml"
++loaderVersion = "[40,)"
++#issueTrackerURL = ""
++license = "MIT"
++
++[[mods]]
++modId = "emi"
++version = "${version}"
++displayName = "Noview"
++authors = "Emi (original EMI); AF9 fork Noview"
++description = '''
++A featureful and accessible item and recipe viewer
++'''
++logoFile = "icon.png"
++
++[[dependencies.emi]]
++modId = "jei"
++mandatory = false
++versionRange = "[15.20.0.0,)"
++ordering = "BEFORE"
+ side = "CLIENT"
+\ No newline at end of file
+diff --git a/gradle.properties b/gradle.properties
+index 134eace..6c1e185 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -3,7 +3,7 @@ org.gradle.jvmargs=-Xmx2048M
+ minecraft_version=1.20.1
+ enabled_platforms=fabric,forge
+ 
+-archives_base_name=emi
++archives_base_name=Noview
+ mod_version=1.1.24-af9.1
+ maven_group=dev.emi
+ 
