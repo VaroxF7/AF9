@@ -175,13 +175,15 @@ def hosting():
 
 
 def storage():
-    """A drive bay: ten upright cell slots side by side (the renderer stands the inserted cells in them, see ServerRackRender)."""
+    """A drive bay like the ME Drive: two columns of five horizontal cell slots (the renderer slides the inserted cells in, as a
+    coloured bar with a status light, see ServerRackRender)."""
     img, d = module_base("s")
-    for k in range(10):
-        x0 = 8 + k * 7
-        d.rectangle([x0 - 1, 5, x0 + 5, 25], fill=(26, 28, 33, 255))  # the frame of the slot
-        d.rectangle([x0, 6, x0 + 4, 24], fill=(10, 11, 13, 255), outline=(78, 84, 94, 255))
-        d.point((x0 + 2, 26), fill=(38, 198, 218, 255) if k % 3 else (255, 193, 7, 255))
+    for col in range(2):
+        for row in range(5):
+            x0 = 8 + col * 38
+            y0 = 5 + row * 5
+            d.rectangle([x0, y0, x0 + 35, y0 + 3], fill=(12, 13, 16, 255), outline=(90, 96, 106, 255))
+            d.rectangle([x0 + 2, y0 + 1, x0 + 22, y0 + 2], fill=(22, 24, 28, 255))
     d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 

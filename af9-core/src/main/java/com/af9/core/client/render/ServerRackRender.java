@@ -161,7 +161,7 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
                 }
             }
             if (type == RackModuleType.STORAGE && t >= 0.6F) {
-                drawCells(rack, i, buffer, mat, normal, light, bottom, top, zFront - 0.003F, shade);
+                drawCells(rack, i, buffer, mat, normal, light, bottom, top, zFront - 0.003F, shade, now);
             }
             if (i == hover) {
                 VertexConsumer lines = buffer.getBuffer(RenderType.lines());
@@ -205,32 +205,69 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
     }
 
     /**
-     * The cells of a Storage Bay, each standing in its slot of the face (ten vertical slots, see tools/textures/datacenter.py):
-     * the item's own icon, turned upright, so the tier and kind can be read from outside.
+     * The cells of a Storage Bay, slid into the slots of the face like the cells of an ME Drive: two columns of five slots (see
+     * tools/textures/datacenter.py), each cell a flat bar in the colour of its item with a glowing status light at its left end
+     * (green empty, blue in use, amber all types used, red full: {@link CellLeds}). Slot k = column * 5 + row.
      */
     private static void drawCells(ServerRackMachine rack, int bayIndex, MultiBufferSource buffer, Matrix4f mat, Matrix3f normal,
-                                  int light, float bottom, float top, float z, float shade) {
+                                  int light, float bottom, float top, float z, float shade, long now) {
         var items = Minecraft.getInstance().getItemRenderer();
         Level level = rack.getLevel();
-        VertexConsumer atlas = buffer.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        VertexConsumer solid = buffer.getBuffer(RenderType.entityCutoutNoCull(AF9RenderTypes.WHITE));
         float h = top - bottom;
+        float pxX = 2F * HALF_WIDTH / 96F, pxY = h / 32F;
         for (int k = 0; k < RackModuleType.CELL_SLOTS; k++) {
-            ItemStack stack = rack.cells.getStackInSlot(bayIndex * RackModuleType.CELL_SLOTS + k);
+            int at = bayIndex * RackModuleType.CELL_SLOTS + k;
+            ItemStack stack = rack.cells.getStackInSlot(at);
             if (stack.isEmpty()) continue;
-            TextureAtlasSprite sprite = items.getModel(stack, level, null, 0).getParticleIcon(ModelData.EMPTY);
-            // texture pixels of the 96 x 32 face: slot k is 5 wide from x = 8 + 7k, 19 high from y = 6
-            float left = HALF_WIDTH - (8F + 7F * k) / 96F * 2F * HALF_WIDTH;
-            float right = HALF_WIDTH - (13F + 7F * k) / 96F * 2F * HALF_WIDTH;
-            float yTop = top - 6F / 32F * h, yBottom = top - 25F / 32F * h;
-            float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
+            int col = k / 5, row = k % 5;
+            // texture pixels of the face: the slot is 36 x 4 from (8 + 38 col, 5 + 5 row); x runs the other way on the quad
+            float px0 = 8F + 38F * col, py0 = 5F + 5F * row;
+            float xl = HALF_WIDTH - (px0 + 1F) * pxX, xr = HALF_WIDTH - (px0 + 35F) * pxX;
+            float yt = top - py0 * pxY, yb = top - (py0 + 4F) * pxY;
+            float[] rgb = cellColor(items, stack, level);
             float c = shade;
-            // corners in the order of the face quad (left-bottom, right-bottom, right-top, left-top as seen from the front);
-            // the icon is turned a quarter to the left, so it stands upright
-            vertex(atlas, mat, normal, light, c, c, c, left, yBottom, z, u0, v0, 0, 0, -1);
-            vertex(atlas, mat, normal, light, c, c, c, right, yBottom, z, u0, v1, 0, 0, -1);
-            vertex(atlas, mat, normal, light, c, c, c, right, yTop, z, u1, v1, 0, 0, -1);
-            vertex(atlas, mat, normal, light, c, c, c, left, yTop, z, u1, v0, 0, 0, -1);
+            // the bar (from the light to the far end of the slot)
+            float ledW = 3F * pxX;
+            float barL = xl - 4F * pxX;
+            quad(solid, mat, normal, light, rgb[0] * c, rgb[1] * c, rgb[2] * c, barL, yb + 0.002F, z, xr, yb + 0.002F, z, xr,
+                    yt - 0.002F, z, barL, yt - 0.002F, z, 0, 0, -1, false);
+            // the light: a small glowing square at the left end of the slot
+            float[] led = CellLeds.color(rack.getPos().asLong(), at, stack, now);
+            float lx = xl - 0.5F * pxX, ly = yb + (yt - yb) / 2F - ledW / 2F;
+            quad(solid, mat, normal, 0xF000F0, led[0], led[1], led[2], lx, ly, z - 0.001F, lx - ledW, ly, z - 0.001F, lx - ledW,
+                    ly + ledW, z - 0.001F, lx, ly + ledW, z - 0.001F, 0, 0, -1, false);
         }
+    }
+
+    private static final java.util.Map<net.minecraft.world.item.Item, float[]> CELL_COLORS = new java.util.HashMap<>();
+
+    /** The colour of a cell's bar: the saturated average of its item's icon (the tier colour), cached for each item. */
+    private static float[] cellColor(net.minecraft.client.renderer.entity.ItemRenderer items, ItemStack stack, Level level) {
+        return CELL_COLORS.computeIfAbsent(stack.getItem(), item -> {
+            try {
+                TextureAtlasSprite sprite = items.getModel(stack, level, null, 0).getParticleIcon(ModelData.EMPTY);
+                var image = sprite.contents().getOriginalImage();
+                double r = 0, g = 0, b = 0, weight = 0;
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        int abgr = image.getPixelRGBA(x, y);
+                        if (((abgr >>> 24) & 0xFF) < 128) continue;
+                        double pr = (abgr & 0xFF) / 255.0, pg = ((abgr >> 8) & 0xFF) / 255.0, pb = ((abgr >> 16) & 0xFF) / 255.0;
+                        double sat = Math.max(pr, Math.max(pg, pb)) - Math.min(pr, Math.min(pg, pb));
+                        double w = 0.05 + sat * sat;
+                        r += pr * w;
+                        g += pg * w;
+                        b += pb * w;
+                        weight += w;
+                    }
+                }
+                if (weight > 0) return new float[] { (float) (r / weight), (float) (g / weight), (float) (b / weight) };
+            } catch (RuntimeException | LinkageError e) {
+                // no pixels to read: the drive's own grey-blue below
+            }
+            return new float[] { 0.55F, 0.66F, 0.82F };
+        });
     }
 
     /** The light a module is drawn with: the brighter of the rack's own and the air in front of it. */
