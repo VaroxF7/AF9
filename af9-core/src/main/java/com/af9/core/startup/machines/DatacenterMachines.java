@@ -2,10 +2,12 @@ package com.af9.core.startup.machines;
 
 import com.af9.core.datacenter.CoolantDistributionUnitMachine;
 import com.af9.core.datacenter.EvaporationTowerMachine;
+import com.af9.core.datacenter.ServerRackAe2Machine;
 import com.af9.core.datacenter.ServerRackMachine;
 import com.af9.core.machine.AF9MachineModels;
 import com.af9.core.startup.AF9Machines;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.RotationState;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
@@ -24,14 +26,18 @@ public final class DatacenterMachines {
     private DatacenterMachines() {}
 
     public static void register() {
-        AF9Machines.machine("server_rack", ServerRackMachine::new, b -> b
+        // The rack is a GTCEu machine on power (MV, EU in from every side but the front). Where AE2 is installed it is the AE2
+        // version, a grid node with the Storage Bays' cells (it replaces the ME Drive).
+        AF9Machines.machine("server_rack", holder -> GTCEu.Mods.isAE2Loaded() ? new ServerRackAe2Machine(holder) :
+                new ServerRackMachine(holder), b -> b
                 .langValue("Server Rack")
                 .rotationState(RotationState.NON_Y_AXIS)
-                .tooltips(AF9Machines.lines("af9.server_rack.tooltip.", 4))
-                // the block model follows the rack's place in a tall rack (two stacked racks): single, lower half, upper half
+                .tooltips(AF9Machines.lines("af9.server_rack.tooltip.", 6))
+                // the block model follows the rack's place in a tall rack (two stacked racks) and its neighbours at the sides
                 .modelProperty(ServerRackMachine.STACK, ServerRackMachine.Stack.SINGLE)
-                .model(AF9MachineModels.serverRack(AF9Machines.rl("af9:block/server_rack"),
-                    AF9Machines.rl("af9:block/server_rack_lower"), AF9Machines.rl("af9:block/server_rack_upper")))
+                .modelProperty(ServerRackMachine.CONNECT_W, false)
+                .modelProperty(ServerRackMachine.CONNECT_E, false)
+                .model(AF9MachineModels.serverRack(AF9Machines.rl("af9:block/server_rack")))
                 .hasBER(true));
 
         // 2 x 2 x 1: the controller and three casings, one of them an energy hatch (the pumps)
