@@ -123,12 +123,13 @@ public final class RackUI {
                     overheated ? Component.translatable("af9.datacenter.ui.overheated").getString() : "").getString();
         }));
         main.addWidget(new LabelWidget(8, infoY + 10, () -> {
-            int cool = 0, hot = 0;
+            int cool = 0, hot = 0, use = 0;
             for (ServerRackMachine half : halves) {
                 cool += half.coolantMb();
                 hot += half.hotMb();
+                use = Math.max(use, half.coolantUse());
             }
-            return Component.translatable("af9.datacenter.ui.cooling", fmt(cool), fmt(hot)).getString();
+            return Component.translatable("af9.datacenter.ui.cooling", fmt(cool), fmt(hot), fmt(use)).getString();
         }));
         main.addWidget(new LabelWidget(8, infoY + 20, () -> {
             int provided = 0;
