@@ -1,0 +1,3 @@
+# patches are applied with git am: keep their bytes (EMI's build.gradle has CRLF lines) and the script's LF
+patches/*.patch -text
+*.sh text eol=lf
