@@ -101,6 +101,10 @@ public final class CreativeSearchCache {
                                 lines.add(s);
                             }
                         }
+                        // a stack without a tooltip, or whose first line is not its name, is left to vanilla: served from here it
+                        // would lose its name in the search (the search tree matches on these lines)
+                        String name = ChatFormatting.stripFormatting(stack.getHoverName().getString());
+                        if (lines.isEmpty() || name == null || !lines.get(0).equals(name.trim())) continue;
                         CACHE.put(key, lines);
                     } catch (Throwable ignored) {
                         // a stack whose tooltip fails is computed (and fails) at the tree build as before

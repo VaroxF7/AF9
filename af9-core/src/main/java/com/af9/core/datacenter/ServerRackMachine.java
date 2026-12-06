@@ -176,7 +176,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return acceptsCell(stack);
+                // only a bay that holds a Storage Bay Module takes cells (a shift-click must not drop them into another bay's slots)
+                return moduleAt(slot / RackModuleType.CELL_SLOTS) == RackModuleType.STORAGE && acceptsCell(stack);
             }
 
             @Override
