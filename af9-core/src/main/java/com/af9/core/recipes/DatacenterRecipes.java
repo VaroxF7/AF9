@@ -51,9 +51,9 @@ final class DatacenterRecipes {
         shaped(out, "hosting_module", "af9:hosting_module", 1, "[\"PRP\",\"RCR\",\"PBP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"R\":{\"item\":\"gtceu:ram_chip\"},"
                         + "\"C\":{\"tag\":\"gtceu:circuits/mv\"},\"B\":{\"item\":\"gtceu:copper_single_cable\"}}");
-        shaped(out, "storage_bay_module", "af9:storage_bay_module", 1, "[\"PRP\",\"DCD\",\"PBP\"]",
+        shaped(out, "storage_bay_module", "af9:storage_bay_module", 1, "[\"PRP\",\"CCC\",\"PBP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"R\":{\"item\":\"gtceu:ram_chip\"},"
-                        + "\"D\":{\"item\":\"ae2:cell_component_4k\"},\"C\":{\"tag\":\"gtceu:circuits/mv\"},"
+                        + "\"C\":{\"tag\":\"gtceu:circuits/mv\"},"
                         + "\"B\":{\"item\":\"gtceu:copper_single_cable\"}}");
         shaped(out, "network_module", "af9:network_module", 1, "[\"PPP\",\"BCB\",\"PFP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"B\":{\"item\":\"gtceu:copper_single_cable\"},"
