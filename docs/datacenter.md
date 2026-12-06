@@ -39,7 +39,7 @@ textures and models here are original and follow the mod's public description an
 - AE2: the server rack replaces the ME Drive. A **Storage Bay Module** holds 10 AE2 storage cells (any cell AE2 handles) and
   shows them to the ME network when it is running. A tall rack takes at most 5 Storage Bays. Every 5 running Storage Bays need
   one running **Network Module** to join the ME network; without a Network Module the rack does not connect at all. Every member of the ME
-  network (each block that has a network node, the racks included) costs exactly **1 CU** (cables cost nothing), and so does every storage cell in a Storage Bay (1 CU; a cell above 16k costs 10 CU, above 256k 32 CU), taken from the Computing Modules of
+  network (each block that has a network node, the racks included) costs exactly **1 CU** (cables cost nothing), and so does every storage cell in a Storage Bay (1 CU; a cell above 16k costs 10 CU, the 1M 32 CU and 10 more for each tier above (4M 42, 16M 52, 64M 62, 256M 72), a creative cell 10 000 CU), taken from the Computing Modules of
   the racks in that network (less what their Hosting Modules use). If the CU do not cover all members, the racks give no storage
   to the network until they do. The controller shows the network's CU in Jade (members + cells / provided); the rack screen shows the same numbers and the coolant used per second. Cells write their contents into their item stack whenever they change. A tall rack is one AE2 participant (its node sits in the lower half). AE2 cables connect on every side except the front.
 - Connected textures: neighbouring racks (side by side, stacked) join their outer faces; the module face is not joined.
