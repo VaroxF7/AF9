@@ -48,6 +48,7 @@ public final class NoviuxOptions {
     private static volatile boolean OPEN_DIAG_FROM_PAGE = false;
 
     public enum FadeStyle { OFF, FADE }
+    public enum FogMode { FOLLOW, HAZE, VANILLA, OFF }
 
     private static Component t(String s) {
         return Component.literal(s);
@@ -107,22 +108,20 @@ public final class NoviuxOptions {
                         .setImpact(OptionImpact.LOW).build())
                 .add(slider("World edge width", "How wide the fade/dissolve band is, as a percentage of the LOD distance.", 5, 60, 1, "%",
                         (c, v) -> c.fadeBand = v / 100f, c -> Math.round(c.fadeBand * 100f)))
-                .add(OptionImpl.createBuilder(Boolean.class, STORAGE)
-                        .setName(t("Follow vanilla fog")).setTooltip(t("Fog compatibility: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy. Only the plain render distance fog is removed. Off = the older Noviux haze settings below. Rebuilds the renderer when changed."))
-                        .setControl(TickBoxControl::new)
-                        .setBinding((c, v) -> { c.followVanillaFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.followVanillaFog)
+                .add(OptionImpl.createBuilder(FogMode.class, STORAGE)
+                        .setName(t("Fog mode")).setTooltip(t("Follow vanilla: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy. Haze: Noviux haze with the start and falloff below. Vanilla fog: vanilla's render distance fog stays on the terrain and the LODs get none. Off: no render distance fog at all. Rebuilds the renderer when changed."))
+                        .setControl(o -> new CyclingControl<>(o, FogMode.class, new Component[]{t("Follow vanilla"), t("Haze"), t("Vanilla fog"), t("Off")}))
+                        .setBinding((c, v) -> {
+                            c.followVanillaFog = v == FogMode.FOLLOW;
+                            c.useEnvironmentalFog = v == FogMode.HAZE;
+                            c.renderVanillaFog = v == FogMode.VANILLA;
+                            RenderHolder.INSTANCE.voxy$shutdownRenderer();
+                        }, c -> c.followVanillaFog ? FogMode.FOLLOW : c.useEnvironmentalFog ? FogMode.HAZE : c.renderVanillaFog ? FogMode.VANILLA : FogMode.OFF)
                         .setImpact(OptionImpact.VARIES).build())
-                .add(OptionImpl.createBuilder(Boolean.class, STORAGE)
-                        .setName(t("Enable environmental fog")).setTooltip(t("(Only with \"Follow vanilla fog\" off) Voxy's environmental fog: the LODs get vanilla's atmospheric fog (soft haze with distance in the fog colour). Rebuilds the renderer when changed."))
-                        .setControl(TickBoxControl::new)
-                        .setBinding((c, v) -> { c.useEnvironmentalFog = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.useEnvironmentalFog)
-                        .setImpact(OptionImpact.VARIES).build())
-                .add(slider("Haze start", "Environmental fog: distance from you where the haze starts, in chunks. Nothing before it, then it builds up to full fog at the edge of the LOD distance. Applies at once.", 4, 64, 1, " chunks",
+                .add(slider("Haze start", "Fog mode Haze: distance from you where the haze starts, in chunks. Nothing before it, then it builds up to full fog at the edge of the LOD distance. Applies at once.", 4, 64, 1, " chunks",
                         (c, v) -> c.hazeStartChunks = v, c -> Math.max(4, Math.min(64, c.hazeStartChunks))))
-                .add(slider("Haze falloff", "Environmental fog: how the haze builds up after its start. 100% = evenly, higher = clearer for longer and denser far away. Applies at once.", 50, 400, 10, "%",
+                .add(slider("Haze falloff", "Fog mode Haze: how the haze builds up after its start. 100% = evenly, higher = clearer for longer and denser far away. Applies at once.", 50, 400, 10, "%",
                         (c, v) -> c.hazeFalloffPercent = v, c -> Math.max(50, Math.min(400, c.hazeFalloffPercent))))
-                .add(tick("Enable vanilla fog", "Keep vanilla's render distance fog on the normal terrain. Off (Voxy's default): the fog is pushed out so it does not hide the LODs.",
-                        (c, v) -> c.renderVanillaFog = v, c -> c.renderVanillaFog))
                 .build();
 
         var look = new OptionGroup.Builder()
