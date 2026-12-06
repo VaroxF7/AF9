@@ -574,6 +574,25 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return true;
     }
 
+    /** Client: while the rack is being cooled, a light plume of steam rises from the fan on its roof (the lower half of a tall rack has no roof). */
+    @Override
+    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public void clientTick() {
+        super.clientTick();
+        Level level = getLevel();
+        if (level == null || coolantUse <= 0 || stack() == Stack.LOWER) return;
+        var random = level.getRandom();
+        if (random.nextInt(2) != 0) return;
+        double x = getPos().getX() + 0.5, y = getPos().getY() + 1.05, z = getPos().getZ() + 0.5;
+        level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, x + (random.nextDouble() - 0.5) * 0.5, y,
+                z + (random.nextDouble() - 0.5) * 0.5, (random.nextDouble() - 0.5) * 0.01,
+                0.05 + random.nextDouble() * 0.03, (random.nextDouble() - 0.5) * 0.01);
+        if (random.nextInt(3) == 0) {
+            level.addParticle(ParticleTypes.CLOUD, true, x + (random.nextDouble() - 0.5) * 0.4, y + 0.2,
+                    z + (random.nextDouble() - 0.5) * 0.4, 0, 0.07, 0);
+        }
+    }
+
     @Override
     public ModularUI createUI(Player player) {
         return RackUI.create(this, player);
