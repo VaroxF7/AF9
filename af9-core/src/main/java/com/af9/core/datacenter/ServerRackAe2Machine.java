@@ -184,8 +184,30 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
 
     /**
      * What a grid asks of its racks and what they give, in CU: {racks in the grid, CU provided by their Computing Modules, CU their
-     * Hosting Modules use, members of the grid (1 CU each), cells in the Storage Bays (1 CU each)}.
+     * Hosting Modules use, members of the grid (1 CU each), CU of the cells in the Storage Bays (1 CU each, 10 above a 16k cell, 32 above a 256k cell)}.
      */
+    /** CU of one cell: 1, 10 above a 16k cell, 32 above a 256k cell (cells that are not AE2's basic cells cost 1). */
+    public static int cellCu(ItemStack stack) {
+        if (stack.getItem() instanceof appeng.api.storage.cells.IBasicCellItem cell) {
+            int bytes = cell.getBytes(stack);
+            return bytes > 256 * 1024 ? 32 : bytes > 16 * 1024 ? 10 : 1;
+        }
+        return 1;
+    }
+
+    /** CU of the cells in the Storage Bays of one rack half. */
+    public static int cellCu(ServerRackMachine half) {
+        int cu = 0;
+        for (int bay = 0; bay < half.slots; bay++) {
+            if (half.moduleAt(bay) != RackModuleType.STORAGE) continue;
+            for (int i = 0; i < RackModuleType.CELL_SLOTS; i++) {
+                ItemStack stack = half.cells.getStackInSlot(bay * RackModuleType.CELL_SLOTS + i);
+                if (!stack.isEmpty()) cu += cellCu(stack);
+            }
+        }
+        return cu;
+    }
+
     public static int[] gridLoad(appeng.api.networking.IGrid grid) {
         int racks = 0, total = 0, hosting = 0, cells = 0, members = 0;
         java.util.Set<ServerRackMachine> seen = new java.util.HashSet<>();
@@ -198,7 +220,7 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
                     if (!seen.add(half)) continue;
                     total += half.cuTotal();
                     hosting += half.cuUsed();
-                    cells += half.cellCount();
+                    cells += cellCu(half);
                 }
             }
         }

@@ -1764,7 +1764,7 @@
     "af9.datacenter.jade.cooling": "Ethanol-Water Coolant %s mB",
     "af9.datacenter.jade.hot": "Hot Ethanol-Water Coolant %s mB",
     "af9.ae2.jade.cu": "Network CU: %s / %s",
-    "af9.ae2.jade.cu_split": "%s members, %s cells (1 CU each)",
+    "af9.ae2.jade.cu_split": "%s members, %s CU of cells (1 per cell, 10 above 16k, 32 above 256k)",
     "af9.ae2.jade.no_rack": "No server rack in the network: offline",
     "af9.ae2.jade.short": "Not enough CU: offline",
     "af9.datacenter.cpu_name": "Server Rack CPU %s",
