@@ -17,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
@@ -251,8 +252,16 @@ public final class RackUI {
         page.addWidget(new Face(8, 18, 66, 22, rack, slot));
         pageButtons(page, rack, slot, 82, 22, pager);
         for (int i = 0; i < RackModuleType.CELL_SLOTS; i++) {
+            // every bay's cell slots exist in the screen at once: a shift-click only goes into the slots of the bay whose page
+            // is open (the client tells the server the page, see Gate), never into another bay's (hidden) slots
             page.addWidget(new SlotWidget(rack.cells, slot * RackModuleType.CELL_SLOTS + i, 8 + (i % 5) * 18,
-                    46 + (i / 5) * 18, true, true).setBackgroundTexture(GuiTextures.SLOT));
+                    46 + (i / 5) * 18, true, true) {
+
+                @Override
+                public boolean canMergeSlot(ItemStack stack) {
+                    return pager.current == bayNumber && super.canMergeSlot(stack);
+                }
+            }.setBackgroundTexture(GuiTextures.SLOT));
         }
         page.addWidget(new LabelWidget(104, 48, () -> Component.translatable("af9.datacenter.ui.cells").getString()));
         page.addWidget(new LabelWidget(104, 58, () -> Component.translatable(rack.meOnline() ? "af9.datacenter.ui.me_online" :
@@ -314,6 +323,9 @@ public final class RackUI {
 
         private final Pager pager;
 
+        /** Client: the page last told to the server. */
+        private int sent = -2;
+
         Gate(Pager pager) {
             super(0, 0, 1, 1);
             this.pager = pager;
@@ -323,6 +335,22 @@ public final class RackUI {
         public void updateScreen() {
             super.updateScreen();
             pager.refresh();
+            // the server builds the same screen but does not know which page the client has open: it needs it to route shift-clicks
+            if (isRemote() && pager.current != sent) {
+                sent = pager.current;
+                int page = sent;
+                writeClientAction(1, buf -> buf.writeVarInt(page + 1));
+            }
+        }
+
+        @Override
+        public void handleClientAction(int id, FriendlyByteBuf buf) {
+            if (id == 1) {
+                int page = buf.readVarInt() - 1;
+                if (page >= -1 && page < pager.pages.length) pager.current = page;
+            } else {
+                super.handleClientAction(id, buf);
+            }
         }
     }
 
