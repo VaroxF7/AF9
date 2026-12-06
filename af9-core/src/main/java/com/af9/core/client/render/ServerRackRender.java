@@ -147,15 +147,15 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
             // the status light at the right end of the face (full bright): green running, amber switched on but no power
             // (or too hot), red switched off; above and below it two more lights wander between off, on and standby colours
             if (t >= 1F) {
-                float led = Math.min(0.045F, bay * 0.22F);
-                float lx = -HALF_WIDTH + 0.05F;
-                float ly = bottom + bay * 0.5F - led / 2F;
+                float led = Math.min(0.04F, bay * 0.12F);
+                float lx = -HALF_WIDTH + 0.065F;
+                float ly = bottom + bay * 0.5F + 0.006F - led / 2F;
                 boolean on = rack.isRunning(i);
                 boolean waiting = !on && rack.isEnabled(i);
                 led(solid, mat, normal, lx, ly, zFront - 0.002F, led, on ? 0.2F : 0.9F, on ? 1F : waiting ? 0.6F : 0.15F, 0.2F);
                 for (int k = 1; k <= 2; k++) {
                     float[] lc = on ? wanderingLight(rack.getPos().asLong(), i, k, now) : new float[] { 0.08F, 0.08F, 0.09F };
-                    float off = (k == 1 ? 1 : -1) * bay * 0.3F;
+                    float off = (k == 1 ? 1 : -1) * bay * 0.215F;
                     led(solid, mat, normal, lx, ly + off, zFront - 0.002F, led, lc[0], lc[1], lc[2]);
                 }
             }

@@ -219,18 +219,31 @@ public final class RackUI {
         page.addWidget(new LabelWidget(8, 6, () -> bayTitle(rack, slot, bayNumber).getString()));
         page.addWidget(new Face(8, 20, 160, 40, rack, slot));
         pageButtons(page, rack, slot, 8, 66, pager);
+        // the Hosting Module's mode: Crafting Calculation (an AE2 crafting CPU) or the placeholder
+        page.addWidget(new Button(66, 66, 104, 14, () -> rack.moduleAt(slot) == RackModuleType.HOSTING,
+                () -> Component.translatable("af9.datacenter.ui.hosting_mode." + rack.hostingMode(slot)).getString(),
+                () -> rack.hostingMode(slot) == 0 ? 0xFF1565C0 : 0xFF5A5F66, null,
+                () -> rack.setHostingMode(slot, 1 - rack.hostingMode(slot)),
+                Component.translatable("af9.datacenter.ui.hosting_mode")));
         loadLabels(page, rack, slot, 88);
         page.addWidget(new LabelWidget(8, 114, () -> {
             RackModuleType type = rack.moduleAt(slot);
+            if (type == RackModuleType.HOSTING) {
+                return Component.translatable("af9.datacenter.ui.hosting." + rack.hostingMode(slot) + ".0").getString();
+            }
             return type == null ? "" : Component.translatable("af9.datacenter.ui.placeholder." + type.id + ".0").getString();
         }));
         page.addWidget(new LabelWidget(8, 124, () -> {
             RackModuleType type = rack.moduleAt(slot);
+            if (type == RackModuleType.HOSTING) {
+                return Component.translatable("af9.datacenter.ui.hosting." + rack.hostingMode(slot) + ".1").getString();
+            }
             return type == null ? "" : Component.translatable("af9.datacenter.ui.placeholder." + type.id + ".1").getString();
         }));
         page.addWidget(new LabelWidget(8, 144, () -> {
             RackModuleType type = rack.moduleAt(slot);
-            return type == RackModuleType.NETWORK ? "" : Component.translatable("af9.datacenter.ui.placeholder").getString();
+            if (type == RackModuleType.NETWORK || (type == RackModuleType.HOSTING && rack.hostingMode(slot) == 0)) return "";
+            return Component.translatable("af9.datacenter.ui.placeholder").getString();
         }).setTextColor(0xFFB26A00));
         // the Network Module's page also says how the rack stands with AE2
         page.addWidget(new LabelWidget(8, 134, () -> rack.moduleAt(slot) != RackModuleType.NETWORK ? "" :
