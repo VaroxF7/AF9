@@ -333,9 +333,8 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
         if (!cpus.isEmpty()) {
             for (ServerRackMachine half : halves()) {
                 for (int bay = 0; bay < half.slots; bay++) {
-                    if (half.moduleAt(bay) == RackModuleType.CO_PROCESSING && half.isRunning(bay)) {
-                        coProcessors += RackModuleType.CO_PROCESSORS;
-                    }
+                    RackModuleType type = half.moduleAt(bay);
+                    if (type != null && half.isRunning(bay)) coProcessors += type.coProcessors();
                 }
             }
             int each = coProcessors / cpus.size(), extra = coProcessors % cpus.size(), n = 0;

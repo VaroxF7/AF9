@@ -204,13 +204,13 @@ def network():
     return img
 
 
-def coprocessing():
+def coprocessing(chips=4, tint=(255, 112, 67)):
     """A row of small chips on a heat spreader with a fan grille: more steps at once."""
     img, d = module_base("p")
-    for i in range(4):
+    for i in range(chips):
         x0 = 8 + i * 15
-        d.rectangle([x0, 8, x0 + 11, 24], fill=(14, 15, 18, 255), outline=(150, 82, 52, 255))
-        d.rectangle([x0 + 3, 12, x0 + 8, 20], fill=(255, 112, 67, 255), outline=(120, 50, 30, 255))
+        d.rectangle([x0, 8, x0 + 11, 24], fill=(14, 15, 18, 255), outline=tuple(c * 2 // 3 for c in tint) + (255,))
+        d.rectangle([x0 + 3, 12, x0 + 8, 20], fill=tint + (255,), outline=tuple(c // 2 for c in tint) + (255,))
         d.rectangle([x0 + 5, 14, x0 + 6, 18], fill=(255, 204, 128, 255))
     for y in range(8, 25, 3):
         d.line([(70, y), (88, y)], fill=(16, 17, 20, 255))
@@ -221,7 +221,9 @@ def coprocessing():
 def modules():
     faces = {"computing_module": computing(), "badge_module": badge(), "hosting_module": hosting(),
              "storage_bay_module": storage(), "network_module": network(),
-             "co_processing_module": coprocessing()}
+             "co_processing_module": coprocessing(3, (255, 112, 67)),
+             "co_processing_module_iv": coprocessing(4, (66, 165, 245)),
+             "co_processing_module_uv": coprocessing(4, (186, 104, 200))}
     for name, face in faces.items():
         save(face, "entity", "rack", name + ".png")
         icon = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -314,7 +316,7 @@ def rack_models():
 
 def blocks_and_items():
     for name in ("computing_module", "badge_module", "hosting_module", "storage_bay_module", "network_module",
-                 "co_processing_module"):
+                 "co_processing_module", "co_processing_module_iv", "co_processing_module_uv"):
         write_json("models/item/%s.json" % name, {"parent": "minecraft:item/generated",
                                                   "textures": {"layer0": "af9:item/" + name}})
 
