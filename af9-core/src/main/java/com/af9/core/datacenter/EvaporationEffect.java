@@ -7,7 +7,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * The evaporation effect: the steam the Evaporation Tower's rotor holder exhausts, a column of white puffs that rises
- * from the middle of the roof and drifts a little. The counterpart of the muffler hatch's smoke; client side only
+ * from the middle of the roof and drifts a little, with water condensate (droplets) thrown up and falling back round the rotor. The counterpart of the muffler hatch's smoke; client side only
  * (it adds particles to the level, which only the client keeps).
  */
 public final class EvaporationEffect {
@@ -25,5 +25,13 @@ public final class EvaporationEffect {
         }
         level.addParticle(ParticleTypes.CLOUD, true, x + (random.nextDouble() - 0.5) * 0.5, y + 0.3,
                 z + (random.nextDouble() - 0.5) * 0.5, 0, 0.09, 0);
+        // the water condensate: droplets thrown up with the steam that fall back round the rotor
+        for (int i = 0; i < 4; i++) {
+            double dx = (random.nextDouble() - 0.5) * 1.6, dz = (random.nextDouble() - 0.5) * 1.6;
+            level.addParticle(ParticleTypes.SPLASH, true, x + dx * 0.4, y - 0.1, z + dz * 0.4, dx * 0.05,
+                    0.12 + random.nextDouble() * 0.1, dz * 0.05);
+            level.addParticle(ParticleTypes.FALLING_WATER, true, x + dx, y + 0.4 + random.nextDouble() * 0.8, z + dz, 0,
+                    0, 0);
+        }
     }
 }

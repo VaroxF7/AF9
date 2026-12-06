@@ -1758,6 +1758,7 @@
     "af9.datacenter.tower.no_rotor": "The rotor holder has no rotor.",
     "af9.datacenter.tower.blocked": "The space above the rotor is blocked.",
     "af9.datacenter.tower.rotor": "Rotor speed: %s / %s",
+    "af9.datacenter.tower.no_aux": "No auxiliary power: the tower needs 1 A of LV in an energy hatch set to Auxiliary.",
     "af9.datacenter.jade.heat": "Heat: %s °C",
     "af9.datacenter.jade.cu": "Computing units: %s CU",
     "af9.datacenter.jade.network": "Network CU: %s / %s used",
