@@ -2,7 +2,7 @@
 """Data center art (docs/datacenter.md): original pixel art, drawn here, not taken from any mod.
 
 Writes into af9-core/src/main/resources/assets/af9: the rack's block textures, the four module faces (also used by the rack's
-screen), the controller overlays of the Coolant Distribution Unit and the Evaporation Tower, the item icons of the modules, and
+screen), the controller overlay of the Evaporation Tower, the item icons of the modules, and
 the block models of the rack (single, and the lower / upper half of a tall rack: two racks stacked). The Evaporation Tower itself
 is built of GregTech's own casings, it has no blocks or models of its own.
 Run: python3 tools/textures/datacenter.py   (needs Pillow)
@@ -305,7 +305,6 @@ def blocks_and_items():
 if __name__ == "__main__":
     rack_textures()
     modules()
-    overlay("coolant_distribution_unit", (96, 200, 255), (60, 170, 255))
     overlay("evaporation_tower", (180, 230, 255), (120, 210, 255))
     rack_models()
     blocks_and_items()

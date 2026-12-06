@@ -13,7 +13,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * The data center (docs/datacenter.md): what the racks, modules, Coolant Distribution Unit and Evaporation Tower have in
+ * The data center (docs/datacenter.md): what the racks, modules and Evaporation Tower have in
  * common. Registrations: the modules ({@code AF9Items}), the tower's blocks and the rack's top half ({@code AF9Blocks}), the
  * two coolant fluids ({@code AF9Materials#datacenter}), the machines ({@code startup.machines.DatacenterMachines}).
  */

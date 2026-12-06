@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * AE2 networks need no AE power in AF9: what a network costs is paid in computing units of the server racks that hold it
- * (docs/datacenter.md), so the grid is always powered, its devices draw nothing and the idle usage is zero (the ME Controller
+ * (docs/datacenter.md), so the grid is always powered, its devices draw nothing, nothing is stored and every usage figure is zero (the ME Controller
  * has no EU of its own to ask for). String target, so this needs no AE2 at compile time and skips itself where AE2 is absent;
  * each injector is optional, so an AE2 whose signature differs only loses that part.
  */
@@ -23,6 +23,27 @@ public abstract class EnergyServiceMixin {
 
     @Inject(method = "getIdlePowerUsage", at = @At("HEAD"), cancellable = true, require = 0)
     private void af9$noIdleUsage(CallbackInfoReturnable<Double> cir) {
+        cir.setReturnValue(0D);
+    }
+
+    /** No AE power is drawn, stored or buffered: the Network Details screen shows nothing but zeros. */
+    @Inject(method = "getChannelPowerUsage", at = @At("HEAD"), cancellable = true, require = 0)
+    private void af9$noChannelDrain(CallbackInfoReturnable<Double> cir) {
+        cir.setReturnValue(0D);
+    }
+
+    @Inject(method = "getMaxStoredPower", at = @At("HEAD"), cancellable = true, require = 0)
+    private void af9$noBuffer(CallbackInfoReturnable<Double> cir) {
+        cir.setReturnValue(0D);
+    }
+
+    @Inject(method = "getStoredPower", at = @At("HEAD"), cancellable = true, require = 0)
+    private void af9$noStored(CallbackInfoReturnable<Double> cir) {
+        cir.setReturnValue(0D);
+    }
+
+    @Inject(method = "getAvgPowerUsage", at = @At("HEAD"), cancellable = true, require = 0)
+    private void af9$noAverageUsage(CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(0D);
     }
 

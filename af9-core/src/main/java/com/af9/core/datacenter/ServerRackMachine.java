@@ -60,7 +60,7 @@ import java.util.Set;
  * <li><b>Modules</b> slide in on right-click ({@link #onUse}); an empty hand on an installed module opens that module's
  * screen, on the rest of the rack the rack's screen; sneaking with an empty hand slides the module out again.</li>
  * <li><b>Heat</b>: every running module gives off heat ({@link RackModuleType#heat}, doubled overclocked). The rack cools
- * on <b>Cooling Fluid</b> (a GregTech fluid: pipes, pumps and the Coolant Distribution Unit fill the rack's tank) and turns
+ * on <b>Cooling Fluid</b> (a GregTech fluid: pipes and pumps fill the rack's tank) and turns
  * it into <b>Hot Cooling Fluid</b> in its output tank ({@link #thermalStep}). Without cooling it heats up and shuts its
  * modules down at {@link #OVERHEAT} °C until it is back under {@link #RECOVER} °C.</li>
  * <li><b>Computing units</b> (CU): Computing Modules provide them, the other modules use them (a Storage Bay or a Network
@@ -781,21 +781,6 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
                 queue.add(other);
             }
         }
-    }
-
-    /** The racks reached from the blocks next to a structure (the Coolant Distribution Unit's). */
-    public static List<ServerRackMachine> networkFrom(Level level, Iterable<BlockPos> blocks, Set<BlockPos> own) {
-        List<ServerRackMachine> found = new ArrayList<>();
-        for (BlockPos pos : blocks) {
-            for (Direction side : Direction.values()) {
-                BlockPos next = pos.relative(side);
-                if (own.contains(next)) continue;
-                ServerRackMachine rack = rackAt(level, next);
-                if (rack != null && !found.contains(rack)) found.add(rack);
-            }
-        }
-        if (!found.isEmpty()) collectNeighbours(level, found);
-        return found;
     }
 
     // ---- client: slide-in animation --------------------------------------------------------------------------

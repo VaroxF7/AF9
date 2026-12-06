@@ -1,6 +1,5 @@
 package com.af9.core.startup.machines;
 
-import com.af9.core.datacenter.CoolantDistributionUnitMachine;
 import com.af9.core.datacenter.EvaporationTowerMachine;
 import com.af9.core.datacenter.ServerRackAe2Machine;
 import com.af9.core.datacenter.ServerRackMachine;
@@ -39,22 +38,6 @@ public final class DatacenterMachines {
                 .modelProperty(ServerRackMachine.CONNECT_E, false)
                 .model(AF9MachineModels.serverRack(AF9Machines.rl("af9:block/server_rack")))
                 .hasBER(true));
-
-        // 2 x 2 x 1: the controller and three casings, one of them an energy hatch (the pumps)
-        AF9Machines.multiblock("coolant_distribution_unit", CoolantDistributionUnitMachine::new, b -> b
-                .langValue("Coolant Distribution Unit")
-                .rotationState(RotationState.NON_Y_AXIS)
-                .recipeType(GTRecipeTypes.DUMMY_RECIPES)
-                .appearanceBlock(AF9Machines.blockSupplier("gtceu:clean_machine_casing"))
-                .tooltips(AF9Machines.lines("af9.coolant_distribution_unit.tooltip.", 4))
-                .pattern(definition -> FactoryBlockPattern.start()
-                    .aisle("SC", "CC")
-                    .where('S', Predicates.controller(Predicates.blocks(definition.get())))
-                    .where('C', AF9Machines.blocks("gtceu:clean_machine_casing")
-                        .or(Predicates.abilities(PartAbility.INPUT_ENERGY).setMaxGlobalLimited(1, 1)))
-                    .build())
-                .workableCasingModel(AF9Machines.rl("gtceu:block/casings/solid/machine_casing_clean_stainless_steel"),
-                    AF9Machines.rl("af9:block/multiblock/coolant_distribution_unit")));
 
         // A cooling tower of GregTech's own casings, as GT builds its towers: a plinth, the filter casing as the air intake with
         // the controller in it, a band of clean casing where the hatches go, then the shell narrows to a waist (the repeatable

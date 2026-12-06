@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 
 /**
  * The data center's recipes (docs/datacenter.md): the Cooling Fluid, the Evaporation Tower's recipe, and the crafting of the
- * racks, modules, Coolant Distribution Unit, Evaporation Tower and the tower's blocks. The crafting is a first pass (ingredients
+ * racks, modules, Evaporation Tower and the tower's blocks. The crafting is a first pass (ingredients
  * of GregTech's mid game, steel to stainless steel); balancing comes with the quest line.
  */
 final class DatacenterRecipes {
@@ -58,9 +58,6 @@ final class DatacenterRecipes {
         shaped(out, "network_module", "af9:network_module", 1, "[\"PPP\",\"BCB\",\"PFP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"B\":{\"item\":\"gtceu:copper_single_cable\"},"
                         + "\"C\":{\"tag\":\"gtceu:circuits/mv\"},\"F\":{\"item\":\"ae2:fluix_smart_cable\"}}");
-        shaped(out, "coolant_distribution_unit", "gtceu:coolant_distribution_unit", 1, "[\"PHP\",\"MCM\",\"PPP\"]",
-                "{\"P\":{\"item\":\"gtceu:stainless_steel_plate\"},\"H\":{\"item\":\"gtceu:mv_machine_hull\"},"
-                        + "\"M\":{\"item\":\"gtceu:mv_electric_pump\"},\"C\":{\"tag\":\"gtceu:circuits/mv\"}}");
         shaped(out, "evaporation_tower", "gtceu:evaporation_tower", 1, "[\"PRP\",\"MHM\",\"PCP\"]",
                 "{\"P\":{\"item\":\"gtceu:stainless_steel_plate\"},\"R\":{\"item\":\"gtceu:steel_rotor\"},"
                         + "\"M\":{\"item\":\"gtceu:mv_electric_motor\"},\"H\":{\"item\":\"gtceu:mv_machine_hull\"},"

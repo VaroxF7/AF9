@@ -20,10 +20,10 @@ public enum RackModuleType {
     /** Hosts services on the rack's network, which use computing units. Placeholder. */
     HOSTING("hosting_module", 3, 3, 0, 20, 8, 0xFF29B6F6),
     // code 4 was the Interface Module (removed): a rack that still holds one shows the bay as empty
-    /** Houses AE2 storage cells (replaces the ME Drive): 10 cell slots; each running bay uses 1 CU, its port in the network. */
-    STORAGE("storage_bay_module", 5, 2, 0, 1, 4, 0xFF26C6DA),
-    /** Joins the rack to the AE2 network: one serves up to {@link #STORAGE_PER_NETWORK} Storage Bays; uses 1 CU. */
-    NETWORK("network_module", 6, 1, 0, 1, 4, 0xFF66BB6A);
+    /** Houses AE2 storage cells (replaces the ME Drive): 10 cell slots. The network's CU are for its members, not for the modules. */
+    STORAGE("storage_bay_module", 5, 2, 0, 0, 4, 0xFF26C6DA),
+    /** Joins the rack to the AE2 network: one serves up to {@link #STORAGE_PER_NETWORK} Storage Bays. */
+    NETWORK("network_module", 6, 1, 0, 0, 4, 0xFF66BB6A);
 
     /** Most Storage Bays in one tall rack (two racks stacked), and how many one Network Module serves. */
     public static final int MAX_STORAGE_PER_TALL = 5, STORAGE_PER_NETWORK = 5;
