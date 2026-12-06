@@ -43,6 +43,7 @@ textures and models here are original and follow the mod's public description an
   the racks in that network (less what their Hosting Modules use). If the CU do not cover all members, the racks give no storage
   to the network until they do. The controller shows the network's CU in Jade (members + cells / provided); the rack screen shows the same numbers and the coolant used per second. Cells write their contents into their item stack whenever they change. A tall rack is one AE2 participant (its node sits in the lower half). AE2 cables connect on every side except the front.
 - Connected textures: neighbouring racks (side by side, stacked) join their outer faces; the module face is not joined.
+- Coolant use: 1 CU of the network's use takes 100 mB of Ethanol-Water Coolant a tick (2000 mB a second) while a module runs, shared between the racks of the network (a tall rack counts once). The same amount comes out as Hot Ethanol-Water Coolant. Fish Oil needs about three times as much.
 - Coolant lines: a rack's coolant tank takes Ethanol-Water Coolant (or Fish Oil) from pipes, pumps and hatches on every face but the front; its hot tank is emptied the same way (a pump or pipe into the Evaporation Tower). The Coolant Distribution Unit was removed.
 - Evaporation Tower: 5 x 5 footprint, built like GT's own towers from GregTech casings: Solid Steel Machine Casing plinth and
   deck, Filter Casing intake ring with the controller in its front row, a Clean Casing band above it for the hatches (energy,

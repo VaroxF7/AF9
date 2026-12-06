@@ -91,7 +91,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     /** Temperatures (°C): the modules stop above OVERHEAT and start again below RECOVER. */
     public static final int OVERHEAT = 100, RECOVER = 60;
     /** Cooling Fluid a heat unit takes a second (mB). */
-    public static final int COOLANT_PER_HEAT = 10;
+    /** Coolant a CU of the network's use takes: 100 mB a tick (2000 a second), shared out between the racks of the network. */
+    public static final int COOLANT_PER_CU_TICK = 100;
     /** Degrees above the ambient temperature a heat unit gives with no cooling at all, and the share of that left under full cooling. */
     private static final float HEAT_PER_UNIT = 4F, COOLED_LEFT = 0.15F;
     /** Most racks of one network. */
@@ -472,6 +473,13 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return netUsed;
     }
 
+    /** Racks (tall racks once) that share the network's CU use. */
+    public int networkRacks() {
+        int n = 0;
+        for (ServerRackMachine rack : network()) if (rack.stack() != Stack.UPPER) n++;
+        return Math.max(1, n);
+    }
+
     public int load() {
         return load;
     }
@@ -716,7 +724,9 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         }
         // the coolant does the work the heat asks for, as far as the tanks and the room in the hot tanks go; what a tank holds
         // counts in units of the coolant (Fish Oil: a third of a unit a mB, and no hot fluid comes out of it)
-        int need = heat * COOLANT_PER_HEAT;
+        // 1 CU of use is 100 mB of coolant a tick: this rack (a tall one once) carries its share of the network's use
+        int need = heat <= 0 ? 0 : (int) Math.min(Integer.MAX_VALUE,
+                (long) Math.ceil(networkUsed() / (double) Math.max(1, networkRacks())) * COOLANT_PER_CU_TICK * 20L);
         int moved = 0, coolantUsed = 0;
         int left = need;
         int hotLeft = hotRoom;

@@ -231,6 +231,12 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
         return load[2] + load[3] + load[4];
     }
 
+    @Override
+    public int networkRacks() {
+        var grid = getMainNode().getGrid();
+        return grid == null ? super.networkRacks() : Math.max(1, gridLoad(grid)[0]);
+    }
+
     /** The rack that holds the grid node of this one's tall rack: the lower half, or the rack itself. */
     private ServerRackAe2Machine primary() {
         if (stack() == Stack.UPPER && partner() instanceof ServerRackAe2Machine lower) return lower;
