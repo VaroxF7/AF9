@@ -494,7 +494,8 @@ item af9:dtpf_bridge_casing
 item af9:computing_module
 item af9:badge_module
 item af9:hosting_module
-item af9:interface_module
+item af9:storage_bay_module
+item af9:network_module
 material gtceu:acetaldehyde
 material gtceu:acetone_cyanohydrin
 material gtceu:acetoxyacetophenone

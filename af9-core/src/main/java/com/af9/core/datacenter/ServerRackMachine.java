@@ -2,6 +2,7 @@ package com.af9.core.datacenter;
 
 import com.af9.core.network.AF9Network;
 
+import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.client.model.machine.MachineRenderState;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
@@ -10,7 +11,9 @@ import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import com.gregtechceu.gtceu.api.machine.feature.IInteractedMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IMachineLife;
 import com.gregtechceu.gtceu.api.machine.feature.IUIMachine;
+import com.gregtechceu.gtceu.api.machine.trait.NotifiableEnergyContainer;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableFluidTank;
+import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 
 import com.lowdragmc.lowdraglib.gui.modular.ModularUI;
 import com.lowdragmc.lowdraglib.syncdata.annotation.DescSynced;
@@ -34,6 +37,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -59,8 +63,13 @@ import java.util.Set;
  * on <b>Cooling Fluid</b> (a GregTech fluid: pipes, pumps and the Coolant Distribution Unit fill the rack's tank) and turns
  * it into <b>Hot Cooling Fluid</b> in its output tank ({@link #thermalStep}). Without cooling it heats up and shuts its
  * modules down at {@link #OVERHEAT} °C until it is back under {@link #RECOVER} °C.</li>
- * <li><b>Computing units</b> (CU): Computing Modules provide them, Hosting and Interface Modules use them. Racks that touch
- * share one pool, the network ({@link #network}).</li>
+ * <li><b>Computing units</b> (CU): Computing Modules provide them, the other modules use them (a Storage Bay or a Network
+ * Module 1 each: its port in the AE2 network). Racks that touch share one pool, the network ({@link #network}).</li>
+ * <li><b>Power</b>: the rack takes GTCEu EU ({@link #energy}, {@link #POWER_TIER}) from every side but the front. A module is
+ * <b>offline</b> after it slid in; the player switches it on, and it runs while the rack has the power for all running modules
+ * ({@link #isRunning}).</li>
+ * <li><b>Storage</b>: a Storage Bay Module holds {@link RackModuleType#CELL_SLOTS} AE2 cells ({@link #cells}); the AE2 side
+ * (the grid node, mounting the cells) is {@code ServerRackAe2Machine}.</li>
  * <li><b>Tall rack</b>: two racks placed on top of each other (facing the same way) become one Tall Server Rack, the
  * multiblock state {@link Stack}: the two halves are drawn as one cabinet and one screen shows all six bays
  * ({@link #halves}). Every block keeps its own modules, tanks and heat.</li>
@@ -73,6 +82,9 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             ServerRackMachine.class, MetaMachine.MANAGED_FIELD_HOLDER);
 
     public static final int SLOTS = 3;
+    /** The rack's power tier (MV: 128 EU/t, 2 A), and how many ticks of its biggest draw its buffer holds. */
+    public static final int POWER_TIER = GTValues.MV;
+    private static final long POWER_AMPS = 2, BUFFER_TICKS = 40;
     public static final int COOLANT_CAPACITY = 20_000;
     public static final float AMBIENT = 20F;
     /** Temperatures (°C): the modules stop above OVERHEAT and start again below RECOVER. */
@@ -103,6 +115,10 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     /** The render-state property that picks the rack's block model ({@code server_rack}, {@code _lower}, {@code _upper}). */
     public static final EnumProperty<Stack> STACK = EnumProperty.create("stack", Stack.class);
 
+    /** Whether this rack touches a rack of the same facing at its left / right (model sides: west / east of the north-facing model). */
+    public static final BooleanProperty CONNECT_W = BooleanProperty.create("connect_w"),
+            CONNECT_E = BooleanProperty.create("connect_e");
+
     public final int slots = SLOTS;
 
     /** Four bits a bay (bay 0 is the top one): the module's {@link RackModuleType#code}, 0 for an empty bay. */
@@ -119,6 +135,11 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     @Persisted
     @DescSynced
     private boolean overheated;
+    /** Whether the running modules got their power last tick, and what they draw (EU/t), for the screen. */
+    @DescSynced
+    private boolean powered;
+    @DescSynced
+    private int eutDraw;
 
     /** Computing units of this rack, and of its network (provided / used). */
     @DescSynced
@@ -126,6 +147,13 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     /** Heat units a second now, and the fluids' content (mB), for the screen and the tooltip. */
     @DescSynced
     private int load, coolantMb, hotMb;
+
+    /** The rack's power: GTCEu EU in, from any side but the front. */
+    @Persisted
+    public final NotifiableEnergyContainer energy;
+    /** The cells of the Storage Bays: {@link RackModuleType#CELL_SLOTS} for each bay (bay b: slots b * 10 to b * 10 + 9). */
+    @Persisted
+    public final CustomItemStackHandler cells;
 
     @Persisted
     public final NotifiableFluidTank coolant;
@@ -142,7 +170,59 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         super(holder);
         this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolingFluid);
         this.hot = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.OUT).setFilter(Datacenter::isHotCoolingFluid);
+        long voltage = GTValues.V[POWER_TIER];
+        this.energy = NotifiableEnergyContainer.receiverContainer(this, voltage * BUFFER_TICKS, voltage, POWER_AMPS);
+        this.cells = new CustomItemStackHandler(SLOTS * RackModuleType.CELL_SLOTS) {
+
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return acceptsCell(stack);
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+
+            @Override
+            public void onContentsChanged(int slot) {
+                super.onContentsChanged(slot);
+                ServerRackMachine.this.onChanged();
+                onCellsChanged();
+            }
+        };
+        // inputs (power, cooling fluid) on every side but the front: back, sides, top and bottom
+        java.util.function.Predicate<Direction> notFront = side -> side == null || side != getFrontFacing();
+        this.energy.setSideInputCondition(notFront::test);
+        this.energy.setCapabilityValidator(notFront);
+        this.coolant.setCapabilityValidator(notFront);
+        this.hot.setCapabilityValidator(notFront);
     }
+
+    // ---- hooks of the AE2 side (ServerRackAe2Machine) ------------------------------------------------------------
+
+    /** Whether a stack may go into a cell slot of a Storage Bay (an AE2 storage cell). Without AE2 nothing does. */
+    public boolean acceptsCell(ItemStack stack) {
+        return false;
+    }
+
+    /** Whether the rack is on a powered AE2 network (false without AE2). */
+    public boolean meOnline() {
+        return false;
+    }
+
+    /** Whether the Storage Bay in this bay gives its cells to the AE2 network now (false without AE2). */
+    public boolean meMounted(int slot) {
+        return false;
+    }
+
+    /** A cell went in or out of a Storage Bay (or its contents changed): the AE2 side remounts. */
+    protected void onCellsChanged() {
+        onStorageChanged();
+    }
+
+    /** The storage changed (a module, a cell, power, heat, computing units): the AE2 side remounts. Server and client. */
+    protected void onStorageChanged() {}
 
     @Override
     public ManagedFieldHolder getFieldHolder() {
@@ -196,12 +276,17 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return stack() == Stack.LOWER ? List.of(other, this) : List.of(this, other);
     }
 
-    /** Server: sets the block model to this rack's place in a tall rack. */
+    /** Server: sets the block model to this rack's place in a tall rack and to the racks it touches at its sides (connected textures). */
     public void refreshStack() {
-        if (isRemote()) return;
+        Level level = getLevel();
+        if (level == null || level.isClientSide) return;
         MachineRenderState state = getRenderState();
         Stack now = stack();
-        if (state.getValue(STACK) != now) setRenderState(state.setValue(STACK, now));
+        // model side east of the north-facing model is the facing's clockwise side
+        boolean east = stacksWith(level, getPos().relative(getFrontFacing().getClockWise()));
+        boolean west = stacksWith(level, getPos().relative(getFrontFacing().getCounterClockWise()));
+        MachineRenderState next = state.setValue(STACK, now).setValue(CONNECT_E, east).setValue(CONNECT_W, west);
+        if (next != state) setRenderState(next);
     }
 
     /** Server: re-pairs the whole column of racks this one is in (a rack placed or removed shifts the pairs above it). */
@@ -224,6 +309,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         if (fromPos.getX() == getPos().getX() && fromPos.getZ() == getPos().getZ() &&
                 Math.abs(fromPos.getY() - getPos().getY()) == 1) {
             refreshColumn();
+        } else if (fromPos.getY() == getPos().getY()) {
+            refreshStack();
         }
     }
 
@@ -246,6 +333,20 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     /** Whether the module in the bay is doing its work now. */
     public boolean isRunning(int slot) {
+        return moduleAt(slot) != null && isEnabled(slot) && !overheated && powered;
+    }
+
+    public boolean hasPower() {
+        return powered;
+    }
+
+    /** What the switched-on modules draw, EU/t (what the screen shows; 0 with none on). */
+    public int powerDraw() {
+        return eutDraw;
+    }
+
+    /** Whether the bay's module is switched on (and the rack not overheated), power or not. */
+    public boolean wantsToRun(int slot) {
         return moduleAt(slot) != null && isEnabled(slot) && !overheated;
     }
 
@@ -257,8 +358,10 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     private void setModule(int slot, @Nullable RackModuleType type) {
         layout = (layout & ~(0xF << (4 * slot))) | ((type == null ? 0 : type.code()) << (4 * slot));
-        flags = type == null ? flags & ~((1 << slot) | (1 << (8 + slot))) : (flags | (1 << slot)) & ~(1 << (8 + slot));
+        // a module is offline after it is installed: the player switches it on
+        flags = flags & ~((1 << slot) | (1 << (8 + slot)));
         markDirty();
+        onStorageChanged();
     }
 
     /** Switch a bay on or off (server). */
@@ -266,6 +369,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         if (moduleAt(slot) == null) return;
         flags = on ? flags | (1 << slot) : flags & ~(1 << slot);
         markDirty();
+        onStorageChanged();
     }
 
     /** Overclock a bay (server): twice the output and the heat of its module. */
@@ -273,6 +377,38 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         if (moduleAt(slot) == null) return;
         flags = on ? flags | (1 << (8 + slot)) : flags & ~(1 << (8 + slot));
         markDirty();
+        onStorageChanged();
+    }
+
+    /** Takes the cells out of a bay (they go to the player, or fall out of the rack). */
+    private List<ItemStack> drainCells(int slot) {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < RackModuleType.CELL_SLOTS; i++) {
+            int at = slot * RackModuleType.CELL_SLOTS + i;
+            ItemStack stack = cells.getStackInSlot(at);
+            if (stack.isEmpty()) continue;
+            out.add(stack.copy());
+            cells.setStackInSlot(at, ItemStack.EMPTY);
+        }
+        return out;
+    }
+
+    /** The Storage Bays of this rack's tall rack (both halves) with a module in them. */
+    public int storageBays() {
+        int count = 0;
+        for (ServerRackMachine half : halves()) {
+            for (int i = 0; i < half.slots; i++) if (half.moduleAt(i) == RackModuleType.STORAGE) count++;
+        }
+        return count;
+    }
+
+    /** The Network Modules of this rack's tall rack that run (switched on, powered, not overheated). */
+    public int runningNetworkModules() {
+        int count = 0;
+        for (ServerRackMachine half : halves()) {
+            for (int i = 0; i < half.slots; i++) if (half.moduleAt(i) == RackModuleType.NETWORK && half.isRunning(i)) count++;
+        }
+        return count;
     }
 
     private int firstFree() {
@@ -347,6 +483,11 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
                 player.displayClientMessage(Component.translatable("af9.datacenter.rack.full"), true);
                 return InteractionResult.CONSUME;
             }
+            if (item.type == RackModuleType.STORAGE && storageBays() >= RackModuleType.MAX_STORAGE_PER_TALL) {
+                player.displayClientMessage(Component.translatable("af9.datacenter.rack.storage_limit",
+                        RackModuleType.MAX_STORAGE_PER_TALL), true);
+                return InteractionResult.CONSUME;
+            }
             target.setModule(slot, item.type);
             if (!player.getAbilities().instabuild) held.shrink(1);
             level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.6F, 1.6F);
@@ -357,8 +498,10 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             RackModuleType type = moduleAt(slot);
             if (type == null) return InteractionResult.PASS;
             if (!level.isClientSide) {
+                List<ItemStack> returned = drainCells(slot);
                 setModule(slot, null);
                 Datacenter.give(player, type);
+                for (ItemStack cell : returned) player.getInventory().placeItemBackInInventory(cell);
                 level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.6F, 1.6F);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -392,6 +535,13 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     @Override
     public void onMachinePlaced(@Nullable LivingEntity player, ItemStack stack) {
         refreshColumn();
+        // the racks beside it learn about it now: the facing is only set from here on
+        Level level = getLevel();
+        if (level == null) return;
+        for (Direction side : new Direction[] { getFrontFacing().getClockWise(), getFrontFacing().getCounterClockWise() }) {
+            ServerRackMachine other = rackAt(level, getPos().relative(side));
+            if (other != null) other.refreshColumn();
+        }
     }
 
     @Override
@@ -400,7 +550,10 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         if (level == null || level.isClientSide) return;
         for (int i = 0; i < slots; i++) {
             RackModuleType type = moduleAt(i);
-            if (type != null) Block.popResource(level, getPos(), Datacenter.stack(type));
+            if (type != null) {
+                Block.popResource(level, getPos(), Datacenter.stack(type));
+                for (ItemStack cell : drainCells(i)) Block.popResource(level, getPos(), cell);
+            }
         }
     }
 
@@ -422,7 +575,36 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     }
 
     private void tick() {
+        powerStep();
         if (getOffsetTimer() % 20 == 0) thermalStep();
+    }
+
+    /** Every tick: the running modules draw their EU; without it for all of them the rack stands still (no heat, no CU). */
+    private void powerStep() {
+        int draw = 0;
+        for (int i = 0; i < slots; i++) {
+            RackModuleType type = moduleAt(i);
+            if (type == null || !isEnabled(i) || overheated) continue;
+            draw += type.eut * (isOverclocked(i) ? 2 : 1);
+        }
+        boolean has;
+        if (draw > 0 && energy.getEnergyStored() >= draw) {
+            energy.changeEnergy(-draw);
+            has = true;
+        } else {
+            has = draw == 0 ? energy.getEnergyStored() > 0 : false;
+        }
+        if (has != powered || draw != eutDraw) {
+            powered = has;
+            eutDraw = draw;
+            markDirty();
+            onStorageChanged();
+        }
+    }
+
+    /** Whether the network has the computing units for everything that runs on it (the AE2 ports of the Storage Bays and Network Modules). */
+    public boolean cuSatisfied() {
+        return netUsed <= netTotal;
     }
 
     /** One second: heat, cooling, temperature, computing units. */
@@ -431,7 +613,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         int provided = 0, used = 0;
         for (int i = 0; i < slots; i++) {
             RackModuleType type = moduleAt(i);
-            if (type == null || !isEnabled(i) || overheated) continue;
+            if (type == null || !isRunning(i)) continue;
             int factor = isOverclocked(i) ? 2 : 1;
             heat += type.heat * factor;
             provided += type.provides * factor;
@@ -477,6 +659,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         coolantMb = coolant.getFluidInTank(0).getAmount();
         hotMb = hot.getFluidInTank(0).getAmount();
         markDirty();
+        onStorageChanged();
     }
 
     // ---- network ---------------------------------------------------------------------------------------------

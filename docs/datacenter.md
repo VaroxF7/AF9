@@ -10,11 +10,11 @@ textures and models here are original and follow the mod's public description an
 
 | Block / item | What it is |
 | --- | --- |
-| Server Rack (`gtceu:server_rack`) | GT machine, 1 block, 3 bays |
+| Server Rack (`gtceu:server_rack`) | GT machine, 1 block, 3 bays, runs on GTCEu EU (MV) |
 | Tall Server Rack | not an item: two Server Racks placed on top of each other, facing the same way, 6 bays (see below) |
 | Coolant Distribution Unit (CDU) | 2x2x1 GT multiblock, needs power (120 EU/t) |
 | Evaporation Tower | GT multiblock: 5 x 5 cooling tower of GregTech casings, 9 to 12 high, a rotor holder in the roof |
-| Computing / Badge / Hosting / Interface Module | items that slide into a bay |
+| Computing / Badge / Hosting / Storage Bay / Network Module | items that slide into a bay |
 | Cooling Fluid, Hot Cooling Fluid | GT materials (fluids), usable with pipes, pumps and hatches |
 
 ## Handling
@@ -28,8 +28,21 @@ textures and models here are original and follow the mod's public description an
   (1st + 2nd, 3rd + 4th), a rack left over stays single. Each half keeps its own modules, tanks and heat; the screen shows the
   hottest half and the summed tanks. A module that does not fit into the clicked half goes into the other half.
 - Hovering: the module under the crosshair gets a thin, nearly transparent grey outline (world), and so does the module row
-  under the cursor in the screen. Modules are lit by the air in front of the rack (never darker than light level 9).
-- Computing units (CU): Computing Modules provide, Hosting and Interface Modules use. Touching racks share one pool.
+  under the cursor in the screen. Modules are lit by the air in front of the rack (no brightness floor: dark at night, like
+  the block next to it).
+- Power: a rack needs GTCEu EU (MV, energy input on every face except the front; fluid hatches/pipes too). Each running
+  module draws EU/t (Computing 32, Hosting 8, Storage Bay 4, Network 4, Badge 2). Without enough power the modules stop.
+- Modules are **offline** after they slid in. Switch them on in the module page (or the rack page); they run only while the
+  rack has the power for all running modules and is not overheated.
+- Inputs: power and fluids only from the back, the sides, the top and the bottom, never the front (the module face).
+- Computing units (CU): Computing Modules provide, Hosting, Storage Bay and Network Modules use. Touching racks share one pool.
+- AE2: the server rack replaces the ME Drive. A **Storage Bay Module** holds 10 AE2 storage cells (any cell AE2 handles) and
+  shows them to the ME network when it is running. A tall rack takes at most 5 Storage Bays. Every 5 running Storage Bays need
+  one running **Network Module** to join the ME network; without a Network Module the rack does not connect at all. A running
+  Storage Bay or Network Module uses 1 CU of the rack network's pool (the CU replaces the ports of the network block, per
+  rack, not per AE2 channel: AE2's channels are not touched). If the CU run out, bays unmount until they are back. A tall rack
+  is one AE2 participant (its node sits in the lower half). AE2 cables connect on every side except the front.
+- Connected textures: neighbouring racks (side by side, stacked) join their outer faces; the module face is not joined.
 - CDU: pulls Hot Cooling Fluid out of touching racks, pushes Cooling Fluid in.
 - Evaporation Tower: 5 x 5 footprint, built like GT's own towers from GregTech casings: Solid Steel Machine Casing plinth and
   deck, Filter Casing intake ring with the controller in its front row, a Clean Casing band above it for the hatches (energy,
@@ -41,10 +54,11 @@ textures and models here are original and follow the mod's public description an
 
 ## Placeholders
 
-- Module functions: only heat and CU numbers are real. Each module's page is a placeholder screen.
-- "Infrance Module" in the request was read as the **Interface Module**.
+- Module functions: heat, power, CU numbers and the Storage/Network modules are real; Computing, Badge and Hosting pages are placeholder screens.
+- The Interface Module was removed on request (for now). "Infrance Module" had been read as that.
+- Not done: replacing AE2's channel limit globally with CU. Only the rack is bound to CU.
 
 ## Untested in game
 
 Nothing here has been run in Minecraft. It compiles; the GUI layout, slide animation, module lighting, hover outlines, the
-stacking of racks, the tower pattern, effect and balance are unchecked.
+stacking of racks, connected textures, the power draw, the AE2 storage mounting, the tower pattern, effect and balance are unchecked.

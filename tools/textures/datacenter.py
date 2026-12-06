@@ -43,42 +43,84 @@ def noise(img, amount, seed):
 
 
 # ---- rack block textures ------------------------------------------------------------------------------------------
-def rack_textures():
-    side = Image.new("RGBA", (16, 16), (62, 67, 76, 255))
+# Connected textures: every outside texture of the rack exists with its frame left out on the edges where the rack touches the
+# next one (a tall rack's halves, racks side by side). `open_edges` is a string of t, b, l, r (texture top, bottom, left, right).
+def frame(d, colour, inset, open_edges):
+    """The frame line `inset` pixels in from each edge that is not open."""
+    lo, hi = inset, 15 - inset
+    if "t" not in open_edges:
+        d.line([(lo, lo), (hi, lo)], fill=colour)
+    if "b" not in open_edges:
+        d.line([(lo, hi), (hi, hi)], fill=colour)
+    if "l" not in open_edges:
+        d.line([(lo, lo), (lo, hi)], fill=colour)
+    if "r" not in open_edges:
+        d.line([(hi, lo), (hi, hi)], fill=colour)
+
+
+def rack_side(open_edges=""):
+    side = Image.new("RGBA", (16, 16), (52, 56, 64, 255))
     d = ImageDraw.Draw(side)
-    d.rectangle([0, 0, 15, 15], outline=(26, 28, 32, 255))
-    d.rectangle([1, 1, 14, 14], outline=(86, 92, 103, 255))
+    frame(d, (26, 28, 32, 255), 0, open_edges)
+    frame(d, (86, 92, 103, 255), 1, open_edges)
     for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
         d.point((x, y), fill=(120, 126, 136, 255))
     noise(side, 4, 1)
-    save(side, "block", "server_rack_side.png")
+    return side
 
-    inside = Image.new("RGBA", (16, 16), (40, 44, 52, 255))
-    d = ImageDraw.Draw(inside)
-    for i in range(0, 16, 4):
-        d.line([(i, 0), (i, 15)], fill=(56, 61, 70, 255))
-        d.line([(0, i), (15, i)], fill=(56, 61, 70, 255))
-    save(inside, "block", "server_rack_inside.png")
 
-    back = Image.new("RGBA", (16, 16), (58, 63, 72, 255))
+def rack_back(open_edges=""):
+    back = Image.new("RGBA", (16, 16), (46, 50, 58, 255))
     d = ImageDraw.Draw(back)
-    d.rectangle([0, 0, 15, 15], outline=(22, 24, 28, 255))
+    frame(d, (22, 24, 28, 255), 0, open_edges)
+    x0 = 0 if "l" in open_edges else 2
+    x1 = 15 if "r" in open_edges else 13
     for y in range(2, 14, 2):
-        d.line([(2, y), (13, y)], fill=(28, 30, 35, 255))
+        d.line([(x0, y), (x1, y)], fill=(28, 30, 35, 255))
     noise(back, 3, 2)
-    save(back, "block", "server_rack_back.png")
+    return back
 
-    top = Image.new("RGBA", (16, 16), (64, 68, 77, 255))
+
+def rack_top(open_edges=""):
+    top = Image.new("RGBA", (16, 16), (54, 58, 66, 255))
     d = ImageDraw.Draw(top)
-    d.rectangle([0, 0, 15, 15], outline=(26, 28, 32, 255))
+    frame(d, (26, 28, 32, 255), 0, open_edges)
     for x in range(3, 13, 2):
         d.line([(x, 3), (x, 12)], fill=(24, 26, 30, 255))
-    save(top, "block", "server_rack_top.png")
+    return top
+
+
+def masks(letters):
+    out = [""]
+    for letter in letters:
+        out += [m + letter for m in out]
+    return out
+
+
+def rack_textures():
+    save(rack_side(), "block", "server_rack_side.png")
+    for m in masks("tb"):
+        if m:
+            save(rack_side(m), "block", "server_rack_side_%s.png" % m)
+    inside = Image.new("RGBA", (16, 16), (28, 31, 38, 255))
+    d = ImageDraw.Draw(inside)
+    for i in range(0, 16, 4):
+        d.line([(i, 0), (i, 15)], fill=(40, 44, 52, 255))
+        d.line([(0, i), (15, i)], fill=(40, 44, 52, 255))
+    save(inside, "block", "server_rack_inside.png")
+    save(rack_back(), "block", "server_rack_back.png")
+    for m in masks("lrtb"):
+        if m:
+            save(rack_back(m), "block", "server_rack_back_%s.png" % m)
+    save(rack_top(), "block", "server_rack_top.png")
+    for m in masks("lr"):
+        if m:
+            save(rack_top(m), "block", "server_rack_top_%s.png" % m)
 
 
 # ---- module faces: 96 x 32, three to one --------------------------------------------------------------------------
 def module_base(accent):
-    img = Image.new("RGBA", (96, 32), (62, 67, 76, 255))
+    img = Image.new("RGBA", (96, 32), (50, 54, 62, 255))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 95, 31], outline=(20, 22, 26, 255))
     d.rectangle([1, 1, 94, 30], outline=(100, 107, 118, 255))
@@ -132,21 +174,40 @@ def hosting():
     return img
 
 
-def interface():
-    img, d = module_base("i")
-    for i in range(6):
-        x0 = 8 + i * 13
-        d.rectangle([x0, 10, x0 + 9, 20], fill=(10, 11, 13, 255), outline=(96, 102, 112, 255))
-        d.rectangle([x0 + 2, 12, x0 + 7, 15], fill=(28, 30, 35, 255))
-        d.point((x0 + 4, 18), fill=(74, 222, 128, 255) if i % 3 != 2 else (255, 193, 7, 255))
-    d.rectangle([8, 24, 70, 26], fill=(26, 28, 33, 255))
+def storage():
+    """A drive bay: two columns of five cell slots, each a dark slot with a small status light."""
+    img, d = module_base("s")
+    for col in range(2):
+        for row in range(5):
+            x0 = 8 + col * 38 + (row % 5) * 0
+            y0 = 5 + row * 5
+            d.rectangle([x0, y0, x0 + 35, y0 + 3], fill=(12, 13, 16, 255), outline=(90, 96, 106, 255))
+            d.rectangle([x0 + 2, y0 + 1, x0 + 22, y0 + 2], fill=(30, 33, 38, 255))
+            d.point((x0 + 31, y0 + 1), fill=(38, 198, 218, 255) if (col + row) % 3 else (255, 193, 7, 255))
+    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
+    return img
+
+
+def network():
+    """Network ports with link lights and an antenna plate."""
+    img, d = module_base("n")
+    for i in range(4):
+        x0 = 8 + i * 14
+        d.rectangle([x0, 9, x0 + 10, 21], fill=(10, 11, 13, 255), outline=(96, 102, 112, 255))
+        d.rectangle([x0 + 2, 11, x0 + 8, 16], fill=(28, 30, 35, 255))
+        d.rectangle([x0 + 3, 18, x0 + 4, 19], fill=(102, 187, 106, 255))
+        d.rectangle([x0 + 6, 18, x0 + 7, 19], fill=(255, 193, 7, 255) if i % 2 else (102, 187, 106, 255))
+    d.rectangle([68, 8, 88, 24], fill=(18, 48, 30, 255), outline=(102, 187, 106, 255))
+    d.line([(72, 20), (78, 12)], fill=(165, 214, 167, 255))
+    d.line([(78, 12), (84, 20)], fill=(165, 214, 167, 255))
+    d.rectangle([76, 20, 80, 21], fill=(165, 214, 167, 255))
     d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 
 
 def modules():
     faces = {"computing_module": computing(), "badge_module": badge(), "hosting_module": hosting(),
-             "interface_module": interface()}
+             "storage_bay_module": storage(), "network_module": network()}
     for name, face in faces.items():
         save(face, "entity", "rack", name + ".png")
         icon = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -191,31 +252,54 @@ def box(frm, to, tex, faces=("down", "up", "north", "south", "west", "east")):
     return {"from": frm, "to": to, "faces": {f: face(tex) for f in faces}}
 
 
-def rack_model(name, bottom, top):
-    """The rack's open front: rails left and right, plates, a backplate set back (north is the front). A side without its plate
-    is open to the rack stacked there: the two halves of a tall rack form one cabinet."""
+def rack_model(name, stack, west, east):
+    """The rack's open front: rails left and right, plates, a backplate set back (north is the front). `stack` is single, lower or
+    upper: a side without its plate is open to the rack stacked there, so the two halves of a tall rack form one cabinet.
+    `west` / `east`: a rack touches this one on that model side. The outside textures lose their frame on every edge that joins."""
+    bottom = stack != "upper"
+    top = stack != "lower"
     lo, hi = (1 if bottom else 0), (15 if top else 16)
+    side_mask = {"single": "", "lower": "t", "upper": "b"}[stack]
+    top_mask = ("l" if west else "") + ("r" if east else "")
+    back_mask = ("l" if west else "") + ("r" if east else "") + side_mask
+    side_tex = "af9:block/server_rack_side" + ("_" + side_mask if side_mask else "")
+    top_tex = "af9:block/server_rack_top" + ("_" + top_mask if top_mask else "")
+    back_tex = "af9:block/server_rack_back" + ("_" + "".join(sorted(back_mask, key="lrtb".index)) if back_mask else "")
     els = [
-        box([0, 0, 0], [1, 16, 16], "#side"),
-        box([15, 0, 0], [16, 16, 16], "#side"),
+        {"from": [0, 0, 0], "to": [1, 16, 16],
+         "faces": {f: face("#sideEnd" if f == "west" else "#side") for f in ("down", "up", "north", "south", "west", "east")}},
+        {"from": [15, 0, 0], "to": [16, 16, 16],
+         "faces": {f: face("#sideEnd" if f == "east" else "#side") for f in ("down", "up", "north", "south", "west", "east")}},
         box([1, lo, 8], [15, hi, 16], "#inside", ("north",)),
-        {"from": [1, lo, 8], "to": [15, hi, 16], "faces": {"south": face("#back")}},
+        {"from": [1, lo, 8], "to": [15, hi, 16], "faces": {"south": face("#backPanel")}},
     ]
     if bottom:
         els.append(box([1, 0, 0], [15, 1, 16], "#side"))
     if top:
-        els.append(box([1, 15, 0], [15, 16, 16], "#top"))
+        els.append({"from": [1, 15, 0], "to": [15, 16, 16],
+                    "faces": {f: face("#topUp" if f == "up" else "#top") for f in
+                              ("down", "up", "north", "south", "west", "east")}})
     write_json("models/block/%s.json" % name, {
         "parent": "minecraft:block/block",
-        "textures": {"side": "af9:block/server_rack_side", "inside": "af9:block/server_rack_inside",
-                     "back": "af9:block/server_rack_back", "top": "af9:block/server_rack_top",
-                     "particle": "af9:block/server_rack_side"},
+        "textures": {"side": "af9:block/server_rack_side", "sideEnd": side_tex, "inside": "af9:block/server_rack_inside",
+                     "back": "af9:block/server_rack_back", "backPanel": back_tex, "top": "af9:block/server_rack_top",
+                     "topUp": top_tex, "particle": "af9:block/server_rack_side"},
         "elements": els,
     })
 
 
+def rack_models():
+    for stack in ("single", "lower", "upper"):
+        for west in (False, True):
+            for east in (False, True):
+                name = "server_rack" + ("" if stack == "single" else "_" + stack)
+                if west or east:
+                    name += "_" + ("w" if west else "") + ("e" if east else "")
+                rack_model(name, stack, west, east)
+
+
 def blocks_and_items():
-    for name in ("computing_module", "badge_module", "hosting_module", "interface_module"):
+    for name in ("computing_module", "badge_module", "hosting_module", "storage_bay_module", "network_module"):
         write_json("models/item/%s.json" % name, {"parent": "minecraft:item/generated",
                                                   "textures": {"layer0": "af9:item/" + name}})
 
@@ -225,8 +309,6 @@ if __name__ == "__main__":
     modules()
     overlay("coolant_distribution_unit", (96, 200, 255), (60, 170, 255))
     overlay("evaporation_tower", (180, 230, 255), (120, 210, 255))
-    rack_model("server_rack", True, True)
-    rack_model("server_rack_lower", True, False)
-    rack_model("server_rack_upper", False, True)
+    rack_models()
     blocks_and_items()
     print("done")

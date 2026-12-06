@@ -32,19 +32,22 @@ public final class AF9MachineModels {
     private AF9MachineModels() {}
 
     /**
-     * A server rack: one block model each for a rack on its own, the lower half and the upper half of a tall rack (two racks
-     * stacked, the machine's {@code stack} model property), plus its modules drawn in the bays ({@link ServerRackRender});
-     * needs {@code .hasBER(true)}.
+     * A server rack: the block model follows the rack's place in a tall rack (the machine's {@code stack} model property: single,
+     * lower or upper half) and the racks it touches at its sides ({@code connect_w}, {@code connect_e}: connected textures). The
+     * models are {@code <base>[_lower|_upper][_w][_e][e]}, written by tools/textures/datacenter.py. Plus the modules drawn in
+     * the bays ({@link ServerRackRender}); needs {@code .hasBER(true)}.
      */
-    public static MachineBuilder.ModelInitializer serverRack(ResourceLocation single, ResourceLocation lower,
-                                                              ResourceLocation upper) {
+    public static MachineBuilder.ModelInitializer serverRack(ResourceLocation base) {
         MachineBuilder.ModelInitializer models = (ctx, prov, builder) -> builder.forAllStatesModels(state -> {
-            ResourceLocation model = switch (state.getValue(ServerRackMachine.STACK)) {
-                case LOWER -> lower;
-                case UPPER -> upper;
-                default -> single;
-            };
-            return prov.models().getExistingFile(model);
+            String path = base.getPath();
+            switch (state.getValue(ServerRackMachine.STACK)) {
+                case LOWER -> path += "_lower";
+                case UPPER -> path += "_upper";
+                default -> {}
+            }
+            boolean west = state.getValue(ServerRackMachine.CONNECT_W), east = state.getValue(ServerRackMachine.CONNECT_E);
+            if (west || east) path += "_" + (west ? "w" : "") + (east ? "e" : "");
+            return prov.models().getExistingFile(new ResourceLocation(base.getNamespace(), path));
         });
         return models.andThen(model -> model.addDynamicRenderer(() -> ServerRackRender.create()));
     }

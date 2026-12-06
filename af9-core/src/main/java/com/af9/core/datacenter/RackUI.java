@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.api.gui.UITemplate;
 import com.lowdragmc.lowdraglib.gui.modular.ModularUI;
 import com.lowdragmc.lowdraglib.gui.util.DrawerHelper;
 import com.lowdragmc.lowdraglib.gui.widget.LabelWidget;
+import com.gregtechceu.gtceu.api.gui.widget.SlotWidget;
 import com.lowdragmc.lowdraglib.gui.widget.Widget;
 import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 
@@ -75,11 +76,11 @@ public final class RackUI {
         int rows = halves.size() * ServerRackMachine.SLOTS;
         int row = rows > ServerRackMachine.SLOTS ? 19 : ROW;
         int infoY = TOP + rows * row + 4;
-        int invY = infoY + 30;
+        int invY = infoY + 40;
         int height = invY + 76 + 8;
         ModularUI ui = new ModularUI(WIDTH, height, rack, player).background(GuiTextures.BACKGROUND);
 
-        Pager pager = new Pager(rows);
+        Pager pager = new Pager(rows, i -> halves.get(i / ServerRackMachine.SLOTS).moduleAt(i % ServerRackMachine.SLOTS));
         WidgetGroup main = new WidgetGroup(0, 0, WIDTH, height);
         main.addWidget(new LabelWidget(8, 6, () -> Component.translatable(halves.size() > 1 ? "af9.datacenter.ui.tall_rack" :
                 "block.gtceu.server_rack").getString()));
@@ -134,45 +135,72 @@ public final class RackUI {
             return Component.translatable("af9.datacenter.ui.network", rack.networkUsed(), rack.networkTotal(), provided)
                     .getString();
         }));
-        main.addWidget(UITemplate.bindPlayerInventory(player.getInventory(), GuiTextures.SLOT, 7, invY, true));
+        main.addWidget(new LabelWidget(8, infoY + 30, () -> powerLine(halves)));
+        WidgetGroup inventory = UITemplate.bindPlayerInventory(player.getInventory(), GuiTextures.SLOT, 7, invY, true);
         pager.main = main;
+        pager.inventory = inventory;
         ui.widget(main);
+        ui.widget(inventory);
 
         for (int i = 0; i < rows; i++) {
-            WidgetGroup page = modulePage(halves.get(i / ServerRackMachine.SLOTS), i % ServerRackMachine.SLOTS, i, height,
-                    pager);
+            ServerRackMachine half = halves.get(i / ServerRackMachine.SLOTS);
+            int slot = i % ServerRackMachine.SLOTS;
+            WidgetGroup page = modulePage(half, halves, slot, i, height, pager);
             pager.pages[i] = page;
             ui.widget(page);
+            WidgetGroup storage = storagePage(half, halves, slot, i, height, pager);
+            pager.storagePages[i] = storage;
+            ui.widget(storage);
         }
+        ui.widget(new Gate(pager));
         pager.show(player.level().isClientSide ? takePendingPage(rack.getPos()) : -1);
         return ui;
     }
 
-    /** The module's own screen (a placeholder): what it does to the rack, its switches, and that its function is not built yet. */
-    private static WidgetGroup modulePage(ServerRackMachine rack, int slot, int bayNumber, int height, Pager pager) {
-        WidgetGroup page = new WidgetGroup(0, 0, WIDTH, height);
-        page.addWidget(new LabelWidget(8, 6, () -> {
-            RackModuleType type = rack.moduleAt(slot);
-            return (type == null ? Component.translatable("af9.datacenter.ui.empty_bay") : type.displayName()).getString() +
-                    "  (" + Component.translatable("af9.datacenter.ui.bay", bayNumber + 1).getString() + ")";
-        }));
-        page.addWidget(new Face(8, 20, 160, 40, rack, slot));
-        page.addWidget(new Button(8, 66, 14, 14, () -> true, () -> "<", () -> 0xFF5A5F66, () -> pager.show(-1), null,
+    /** "Power: 24 EU/t, running" / "no power" / "standby", of the whole (tall) rack. */
+    private static String powerLine(List<ServerRackMachine> halves) {
+        int draw = 0;
+        boolean all = true, any = false;
+        for (ServerRackMachine half : halves) {
+            draw += half.powerDraw();
+            any |= half.powerDraw() > 0;
+            all &= half.hasPower();
+        }
+        String state = Component.translatable(!any ? (all ? "af9.datacenter.ui.power_standby" : "af9.datacenter.ui.power_none") :
+                all ? "af9.datacenter.ui.power_on" : "af9.datacenter.ui.power_off").getString();
+        return Component.translatable("af9.datacenter.ui.power_line", draw, state).getString();
+    }
+
+    private static Component bayTitle(ServerRackMachine rack, int slot, int bayNumber) {
+        RackModuleType type = rack.moduleAt(slot);
+        return Component.literal((type == null ? Component.translatable("af9.datacenter.ui.empty_bay") : type.displayName())
+                .getString() + "  (" + Component.translatable("af9.datacenter.ui.bay", bayNumber + 1).getString() + ")");
+    }
+
+    /** The switch buttons of a module page (back, on / off, and overclock for the Computing Module). */
+    private static void pageButtons(WidgetGroup page, ServerRackMachine rack, int slot, int x, int y, Pager pager) {
+        page.addWidget(new Button(x, y, 14, 14, () -> true, () -> "<", () -> 0xFF5A5F66, () -> pager.show(-1), null,
                 Component.translatable("af9.datacenter.ui.back")));
         BooleanSupplier has = () -> rack.moduleAt(slot) != null;
-        page.addWidget(new Button(26, 66, 14, 14, has, () -> rack.isEnabled(slot) ? "I" : "O",
+        page.addWidget(new Button(x + 18, y, 14, 14, has, () -> rack.isEnabled(slot) ? "I" : "O",
                 () -> rack.isEnabled(slot) ? 0xFF2E7D32 : 0xFF8E2A2A, null,
                 () -> rack.setEnabled(slot, !rack.isEnabled(slot)), Component.translatable("af9.datacenter.ui.power")));
-        page.addWidget(new Button(44, 66, 18, 14, () -> rack.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
+        page.addWidget(new Button(x + 36, y, 18, 14, () -> rack.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
                 () -> rack.isOverclocked(slot) ? 0xFFB26A00 : 0xFF5A5F66, null,
                 () -> rack.setOverclocked(slot, !rack.isOverclocked(slot)),
                 Component.translatable("af9.datacenter.ui.overclock")));
-        page.addWidget(new LabelWidget(8, 88, () -> {
+    }
+
+    /** The load, power and computing-unit lines every module page has. */
+    private static void loadLabels(WidgetGroup page, ServerRackMachine rack, int slot, int y) {
+        page.addWidget(new LabelWidget(8, y, () -> {
             RackModuleType type = rack.moduleAt(slot);
             if (type == null) return "";
-            return Component.translatable("af9.datacenter.ui.module_load", rack.slotHeat(slot), type.heat).getString();
+            return Component.translatable("af9.datacenter.ui.module_load", rack.slotHeat(slot), type.heat).getString() + "   " +
+                    Component.translatable("af9.datacenter.ui.module_power", type.eut * (rack.isOverclocked(slot) ? 2 : 1))
+                            .getString();
         }));
-        page.addWidget(new LabelWidget(8, 98, () -> {
+        page.addWidget(new LabelWidget(8, y + 10, () -> {
             RackModuleType type = rack.moduleAt(slot);
             if (type == null) return "";
             int factor = rack.isOverclocked(slot) ? 2 : 1;
@@ -180,6 +208,16 @@ public final class RackUI {
                     Component.translatable("af9.datacenter.ui.module_provides", type.provides * factor).getString() :
                     Component.translatable("af9.datacenter.ui.module_uses", type.uses).getString();
         }));
+    }
+
+    /** The module's own screen: what it does to the rack, its switches, and (for the placeholders) that its function is not built yet. */
+    private static WidgetGroup modulePage(ServerRackMachine rack, List<ServerRackMachine> halves, int slot, int bayNumber,
+                                          int height, Pager pager) {
+        WidgetGroup page = new WidgetGroup(0, 0, WIDTH, height);
+        page.addWidget(new LabelWidget(8, 6, () -> bayTitle(rack, slot, bayNumber).getString()));
+        page.addWidget(new Face(8, 20, 160, 40, rack, slot));
+        pageButtons(page, rack, slot, 8, 66, pager);
+        loadLabels(page, rack, slot, 88);
         page.addWidget(new LabelWidget(8, 114, () -> {
             RackModuleType type = rack.moduleAt(slot);
             return type == null ? "" : Component.translatable("af9.datacenter.ui.placeholder." + type.id + ".0").getString();
@@ -188,8 +226,45 @@ public final class RackUI {
             RackModuleType type = rack.moduleAt(slot);
             return type == null ? "" : Component.translatable("af9.datacenter.ui.placeholder." + type.id + ".1").getString();
         }));
-        page.addWidget(new LabelWidget(8, 144, () -> Component.translatable("af9.datacenter.ui.placeholder").getString())
-                .setTextColor(0xFFB26A00));
+        page.addWidget(new LabelWidget(8, 144, () -> {
+            RackModuleType type = rack.moduleAt(slot);
+            return type == RackModuleType.NETWORK ? "" : Component.translatable("af9.datacenter.ui.placeholder").getString();
+        }).setTextColor(0xFFB26A00));
+        // the Network Module's page also says how the rack stands with AE2
+        page.addWidget(new LabelWidget(8, 134, () -> rack.moduleAt(slot) != RackModuleType.NETWORK ? "" :
+                Component.translatable(rack.meOnline() ? "af9.datacenter.ui.me_online" : "af9.datacenter.ui.me_offline")
+                        .getString()));
+        page.addWidget(new LabelWidget(8, 144, () -> {
+            if (rack.moduleAt(slot) != RackModuleType.NETWORK) return "";
+            int running = rack.runningNetworkModules();
+            return Component.translatable("af9.datacenter.ui.me_serves", rack.storageBays(),
+                    running * RackModuleType.STORAGE_PER_NETWORK, running).getString();
+        }));
+        return page;
+    }
+
+    /** The Storage Bay Module's screen: its cell slots (AE2 storage cells), switches and the player's inventory below. */
+    private static WidgetGroup storagePage(ServerRackMachine rack, List<ServerRackMachine> halves, int slot, int bayNumber,
+                                           int height, Pager pager) {
+        WidgetGroup page = new WidgetGroup(0, 0, WIDTH, height);
+        page.addWidget(new LabelWidget(8, 6, () -> bayTitle(rack, slot, bayNumber).getString()));
+        page.addWidget(new Face(8, 18, 66, 22, rack, slot));
+        pageButtons(page, rack, slot, 82, 22, pager);
+        for (int i = 0; i < RackModuleType.CELL_SLOTS; i++) {
+            page.addWidget(new SlotWidget(rack.cells, slot * RackModuleType.CELL_SLOTS + i, 8 + (i % 5) * 18,
+                    46 + (i / 5) * 18, true, true).setBackgroundTexture(GuiTextures.SLOT));
+        }
+        page.addWidget(new LabelWidget(104, 48, () -> Component.translatable("af9.datacenter.ui.cells").getString()));
+        page.addWidget(new LabelWidget(104, 58, () -> Component.translatable(rack.meOnline() ? "af9.datacenter.ui.me_online" :
+                "af9.datacenter.ui.me_offline").getString()));
+        loadLabels(page, rack, slot, 86);
+        page.addWidget(new LabelWidget(8, 106, () -> {
+            if (rack.isRunning(slot)) {
+                return rack.meMounted(slot) ? Component.translatable("af9.datacenter.ui.storage_mounted").getString() :
+                        Component.translatable("af9.datacenter.ui.storage_not_mounted").getString();
+            }
+            return Component.translatable("af9.datacenter.ui.storage_offline").getString();
+        }).setTextColor(0xFFB26A00));
         return page;
     }
 
@@ -197,21 +272,57 @@ public final class RackUI {
         return NumberFormat.getIntegerInstance(Locale.US).format(n);
     }
 
-    /** Which page is showing: the rack's (-1) or a module's (its bay). Runs on the client; the server's copy only matters for slots. */
+    /**
+     * Which page is showing: the rack's (-1) or a module's (its row). A module has the standard page, a Storage Bay its own with
+     * the cell slots; the player's inventory shows on the rack's page and on a Storage Bay's. Runs on the client; the server's
+     * copy only matters for the slots.
+     */
     private static final class Pager {
 
-        WidgetGroup main;
-        final WidgetGroup[] pages;
+        WidgetGroup main, inventory;
+        final WidgetGroup[] pages, storagePages;
+        private final java.util.function.IntFunction<RackModuleType> modules;
+        int current = -1;
 
-        Pager(int slots) {
-            pages = new WidgetGroup[slots];
+        Pager(int rows, java.util.function.IntFunction<RackModuleType> modules) {
+            pages = new WidgetGroup[rows];
+            storagePages = new WidgetGroup[rows];
+            this.modules = modules;
         }
 
         void show(int page) {
-            if (main != null) main.setVisible(page < 0);
+            current = page;
+            refresh();
+        }
+
+        /** Also after a bay's module changed while the screen is open (the Gate calls it every tick). */
+        void refresh() {
+            boolean storage = current >= 0 && current < pages.length && modules.apply(current) == RackModuleType.STORAGE;
+            if (main != null) main.setVisible(current < 0);
+            if (inventory != null) inventory.setVisible(current < 0 || storage);
             for (int i = 0; i < pages.length; i++) {
-                if (pages[i] != null) pages[i].setVisible(i == page);
+                boolean here = i == current;
+                boolean isStorage = here && modules.apply(i) == RackModuleType.STORAGE;
+                if (pages[i] != null) pages[i].setVisible(here && !isStorage);
+                if (storagePages[i] != null) storagePages[i].setVisible(isStorage);
             }
+        }
+    }
+
+    /** Re-runs the page switch every tick, so a module that is taken out or put in while a page is open changes the page. */
+    private static final class Gate extends Widget {
+
+        private final Pager pager;
+
+        Gate(Pager pager) {
+            super(0, 0, 1, 1);
+            this.pager = pager;
+        }
+
+        @Override
+        public void updateScreen() {
+            super.updateScreen();
+            pager.refresh();
         }
     }
 
@@ -269,6 +380,7 @@ public final class RackUI {
             if (type != null) {
                 graphics.blit(moduleTexture(type), x, y, w, h, 0F, 0F, 96, 32, 96, 32);
                 if (!rack.isEnabled(slot)) DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0xA0000000);
+                else if (!rack.hasPower()) DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0x70000000);
                 else if (rack.isOverheated()) DrawerHelper.drawSolidRect(graphics, x, y, w, h, 0x70C62828);
             }
             DrawerHelper.drawBorder(graphics, x, y, w, h, 0xFF55595F, 1);

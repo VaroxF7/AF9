@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "af9:item/interface_module"
+    "layer0": "af9:item/network_module"
   }
 }

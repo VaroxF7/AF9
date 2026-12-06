@@ -39,9 +39,9 @@ import org.joml.Matrix4f;
  * overheated rack blinks red. The blocks' own model (rails, plates, backplate) is a normal block model.
  * <p>
  * Light: the rack block is a solid cube, so the light at its own position is (near) zero and the modules inside looked black.
- * They are lit with the light of the air in front of the rack instead, and never below a lit server's glow
- * ({@link #GLOW}); their faces are shaded as flat, upward-facing surfaces so no side of the room dims them. The module the
- * player's crosshair is on gets a thin, nearly transparent grey outline.
+ * They are lit with the light of the air in front of the rack instead, exactly as bright as the room (so as dark as the night
+ * and the cave around it); only the status lights shine on their own. The module the player's crosshair is on gets a thin,
+ * nearly transparent grey outline.
  */
 @SuppressWarnings("removal") // new ResourceLocation(ns, path) is the only constructor on 1.20.1
 public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRackRender> {
@@ -53,8 +53,6 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
     private static final float REST = 0.1875F, DEPTH = 0.28F;
     /** Half the width of a module, the margin at the top and bottom of the rack (blocks). */
     private static final float HALF_WIDTH = 0.4375F, MARGIN = 0.0625F;
-    /** The least block light a module is drawn with: lit equipment, not a black box (0 to 15). */
-    private static final int GLOW = 9;
     /** The outline of the module under the crosshair: grey, mostly see-through. */
     private static final float OUTLINE = 0.82F, OUTLINE_ALPHA = 0.38F;
 
@@ -124,7 +122,7 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
             float eased = 1F - (1F - t) * (1F - t);
             float zFront = -0.5F + REST - (1F - eased) * 0.9F;
             float zBack = zFront + DEPTH;
-            float shade = !rack.isEnabled(i) ? 0.45F : 1F;
+            float shade = !rack.isEnabled(i) ? 0.45F : !rack.hasPower() ? 0.7F : 0.9F;
             float red = blink ? 1F : shade, other = blink ? 0.45F : shade;
 
             // the face
@@ -133,7 +131,7 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
                     HALF_WIDTH, bottom, zFront, -HALF_WIDTH, bottom, zFront, -HALF_WIDTH, top, zFront,
                     HALF_WIDTH, top, zFront, 0, 1, 0, true);
             // the body: top, bottom and the two sides in dark metal
-            float c = 0.32F * shade;
+            float c = 0.3F * shade;
             quad(solid, mat, normal, light, c, c, c, -HALF_WIDTH, top, zFront, HALF_WIDTH, top, zFront,
                     HALF_WIDTH, top, zBack, -HALF_WIDTH, top, zBack, 0, 1, 0, false);
             quad(solid, mat, normal, light, c, c, c, HALF_WIDTH, bottom, zFront, -HALF_WIDTH, bottom, zFront,
@@ -148,7 +146,9 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
                 float lx = -HALF_WIDTH + 0.05F;
                 float ly = bottom + bay * 0.5F - led / 2F;
                 boolean on = rack.isRunning(i);
-                quad(solid, mat, normal, 0xF000F0, on ? 0.2F : 0.9F, on ? 1F : 0.15F, 0.2F, lx + led, ly, zFront - 0.002F,
+                // green: running; amber: switched on but no power (or too hot); red: switched off
+                boolean waiting = !on && rack.isEnabled(i);
+                quad(solid, mat, normal, 0xF000F0, on ? 0.2F : 0.9F, on ? 1F : waiting ? 0.6F : 0.15F, 0.2F, lx + led, ly, zFront - 0.002F,
                         lx, ly, zFront - 0.002F, lx, ly + led, zFront - 0.002F, lx + led, ly + led, zFront - 0.002F, 0,
                         0, -1, false);
             }
@@ -161,10 +161,10 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
         poseStack.popPose();
     }
 
-    /** The light a module is drawn with: the brighter of the rack's own and the air in front of it, and at least the glow. */
+    /** The light a module is drawn with: the brighter of the rack's own and the air in front of it. */
     private static int moduleLight(Level level, BlockPos front, int own) {
         int outside = LevelRenderer.getLightColor(level, front);
-        int block = Math.max(Math.max(LightTexture.block(own), LightTexture.block(outside)), GLOW);
+        int block = Math.max(LightTexture.block(own), LightTexture.block(outside));
         int sky = Math.max(LightTexture.sky(own), LightTexture.sky(outside));
         return LightTexture.pack(block, sky);
     }
