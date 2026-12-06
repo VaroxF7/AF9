@@ -205,9 +205,9 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
     }
 
     /**
-     * The cells of a Storage Bay, slid into the slots of the face like the cells of an ME Drive: two columns of five slots (see
-     * tools/textures/datacenter.py), each cell a flat bar in the colour of its item with a glowing status light at its left end
-     * (green empty, blue in use, amber all types used, red full: {@link CellLeds}). Slot k = column * 5 + row.
+     * The cells of a Storage Bay, slid into the ten upright slots of the face (see tools/textures/datacenter.py), each cell a
+     * vertical bar in the colour of its item with a glowing status light below it (green empty, blue in use, amber all types
+     * used, red full: {@link CellLeds}). Slot k is the k-th from the left.
      */
     private static void drawCells(ServerRackMachine rack, int bayIndex, MultiBufferSource buffer, Matrix4f mat, Matrix3f normal,
                                   int light, float bottom, float top, float z, float shade, long now) {
@@ -220,23 +220,22 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
             int at = bayIndex * RackModuleType.CELL_SLOTS + k;
             ItemStack stack = rack.cells.getStackInSlot(at);
             if (stack.isEmpty()) continue;
-            int col = k / 5, row = k % 5;
-            // texture pixels of the face: the slot is 36 x 4 from (8 + 38 col, 5 + 5 row); x runs the other way on the quad
-            float px0 = 8F + 38F * col, py0 = 5F + 5F * row;
-            float xl = HALF_WIDTH - (px0 + 1F) * pxX, xr = HALF_WIDTH - (px0 + 35F) * pxX;
-            float yt = top - py0 * pxY, yb = top - (py0 + 4F) * pxY;
+            // texture pixels of the face: slot k is 5 wide from x = 8 + 7k, from y = 6 to 24, its light below it (x runs the
+            // other way on the quad)
+            float px0 = 8F + 7F * k;
+            float xl = HALF_WIDTH - (px0 + 0.5F) * pxX, xr = HALF_WIDTH - (px0 + 4.5F) * pxX;
+            float yt = top - 6.5F * pxY, yb = top - 24.5F * pxY;
             float[] rgb = cellColor(items, stack, level);
             float c = shade;
-            // the bar (from the light to the far end of the slot)
-            float ledW = 3F * pxX;
-            float barL = xl - 4F * pxX;
-            quad(solid, mat, normal, light, rgb[0] * c, rgb[1] * c, rgb[2] * c, barL, yb + 0.002F, z, xr, yb + 0.002F, z, xr,
-                    yt - 0.002F, z, barL, yt - 0.002F, z, 0, 0, -1, false);
-            // the light: a small glowing square at the left end of the slot
+            // the bar fills the slot
+            quad(solid, mat, normal, light, rgb[0] * c, rgb[1] * c, rgb[2] * c, xl, yb, z, xr, yb, z, xr, yt, z, xl, yt, z, 0, 0,
+                    -1, false);
+            // the light: a small glowing square below the slot
             float[] led = CellLeds.color(rack.getPos().asLong(), at, stack, now);
-            float lx = xl - 0.5F * pxX, ly = yb + (yt - yb) / 2F - ledW / 2F;
-            quad(solid, mat, normal, 0xF000F0, led[0], led[1], led[2], lx, ly, z - 0.001F, lx - ledW, ly, z - 0.001F, lx - ledW,
-                    ly + ledW, z - 0.001F, lx, ly + ledW, z - 0.001F, 0, 0, -1, false);
+            float lx = HALF_WIDTH - (px0 + 1F) * pxX, lw = 3F * pxX;
+            float ly = top - 29F * pxY, lh = 3F * pxY;
+            quad(solid, mat, normal, 0xF000F0, led[0], led[1], led[2], lx, ly, z - 0.001F, lx - lw, ly, z - 0.001F, lx - lw,
+                    ly + lh, z - 0.001F, lx, ly + lh, z - 0.001F, 0, 0, -1, false);
         }
     }
 
