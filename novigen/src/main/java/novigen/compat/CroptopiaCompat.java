@@ -15,8 +15,8 @@ import net.minecraftforge.forgespi.locating.IModFile;
 import novigen.api.NovigenApi;
 
 /**
- * Wild Croptopia crop patches generate far too often. Croptopia has no config for their rate, so a built-in data pack
- * replaces its {@code croptopia:random_crop_placed} feature with a rarer one (rarity_filter 12 to 36: a third as many
+ * Wild Croptopia crop patches generated far too often. Croptopia has no config for their rate, so a built-in data pack
+ * replaces its {@code croptopia:random_crop_placed} feature with a rarer one (rarity_filter 12 to 20: about 60% as many
  * patches). The id is unchanged, so Croptopia's biome modifier and biome rules still apply.
  *
  * <p>The replacement is not a plain file under {@code data/}: it names Croptopia's configured feature, and a world fails
