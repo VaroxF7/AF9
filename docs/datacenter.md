@@ -50,7 +50,7 @@ textures and models here are original and follow the mod's public description an
 - Evaporation Tower: 5 x 5 footprint, built like GT's own towers from GregTech casings: Solid Steel Machine Casing plinth and
   deck, Filter Casing intake ring with the controller in its front row, a Clean Casing band above it for the hatches (energy,
   fluid in and out, parallel, maintenance), a Clean Casing shell that narrows to a waist (1 to 4 repeatable layers, so 9 to 12
-  high) and flares again, the rotor holder in the middle of the deck. No blocks or models of its own. Recipe type `evaporation_cooling`: 2000 mB Hot Ethanol-Water Coolant + 100 mB water gives 2000 mB Cooling
+  high) and flares again, the rotor holder in the middle of the deck. No blocks or models of its own. Recipe type `evaporation_cooling`: 10 mB Hot Ethanol-Water Coolant + 1 mB water gives 10 mB Cooling (1 s, LV, batch mode). The tower itself needs 1 A of LV (32 EU/t) in an energy hatch set to Auxiliary, every tick, whether it works or not: it keeps the rotor spinning and without that power it cannot process; the other energy hatch (Primary) pays the recipe only
   Fluid. Water is the coolant sink. The rotor holder at the top exhausts the evaporation effect (a smoke plume,
   `EvaporationEffect`), like the muffler hatch does.
 - Fish Oil (GregTech's own) also works in a rack's coolant tank, much worse: a mB cools a third as much as the coolant and it is
