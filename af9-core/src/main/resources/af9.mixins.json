@@ -12,7 +12,8 @@
     "client.SmoothQuadLighterMixin",
     "client.HiddenBlockStateMixin",
     "client.CreativeSearchTooltipMixin",
-    "client.LdlibJeiSlotTooltipMixin"
+    "client.LdlibJeiSlotTooltipMixin",
+    "client.NetworkStatusScreenMixin"
   ],
   "mixins": [
     "RecipeManagerRemovalMixin",
@@ -26,6 +27,9 @@
     "gtceu.MultiblockPartControllersMixin",
     "gtceu.RotorHolderCosmeticMixin",
     "zeta.ForgeZetaEventBusMixin",
+    "ae2.ChannelModeMixin$Config",
+    "ae2.ChannelModeMixin$Pathing",
+    "ae2.ControllerPowerMixin",
     "ae2.EnergyServiceMixin",
     "ae2.FalloutMixin",
     "ae2.FalloutCopyMixin",

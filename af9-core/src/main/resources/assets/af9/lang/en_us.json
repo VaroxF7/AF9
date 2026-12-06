@@ -1736,6 +1736,7 @@
     "af9.datacenter.ui.placeholder.badge_module.0": "Will hold the access list of the network;",
     "af9.datacenter.ui.placeholder.badge_module.1": "for now it only gives off heat.",
     "af9.datacenter.ui.placeholder.hosting_module.0": "Will host services for the network;",
+    "af9.ae2.network_details": "Network Details",
     "af9.datacenter.ui.placeholder.hosting_module.1": "for now it only uses computing units.",
     "af9.datacenter.ui.placeholder.storage_bay_module.0": "",
     "af9.datacenter.ui.placeholder.storage_bay_module.1": "",

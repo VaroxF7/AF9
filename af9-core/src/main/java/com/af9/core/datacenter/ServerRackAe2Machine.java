@@ -166,17 +166,26 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
     public boolean cuSatisfied() {
         if (!super.cuSatisfied()) return false;
         var grid = getMainNode().getGrid();
-        if (grid == null) return true;
-        int have = 0;
+        return grid == null || gridPowered(grid);
+    }
+
+    /**
+     * Whether a grid has what it runs on: at least one server rack in it, and CU for every member. Without a rack, or short of CU,
+     * the grid is unpowered (its devices, the ME Controller too, are offline). See {@code EnergyServiceMixin}, which makes this
+     * the grid's power state.
+     */
+    public static boolean gridPowered(appeng.api.networking.IGrid grid) {
+        int racks = 0, have = 0;
         java.util.Set<ServerRackMachine> seen = new java.util.HashSet<>();
         for (var node : grid.getNodes()) {
             if (node.getOwner() instanceof ServerRackMachine rack) {
+                racks++;
                 for (ServerRackMachine half : rack.halves()) {
                     if (seen.add(half)) have += half.cuTotal() - half.cuUsed();
                 }
             }
         }
-        return have >= grid.size();
+        return racks > 0 && have >= grid.size();
     }
 
     /** The rack that holds the grid node of this one's tall rack: the lower half, or the rack itself. */
