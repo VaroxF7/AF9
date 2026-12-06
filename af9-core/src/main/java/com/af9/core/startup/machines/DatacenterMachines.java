@@ -49,7 +49,8 @@ public final class DatacenterMachines {
                 .langValue("Evaporation Tower")
                 .rotationState(RotationState.NON_Y_AXIS)
                 .recipeTypes(AF9Machines.type(EvaporationTowerMachine.RECIPE_TYPE))
-                .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, GTRecipeModifiers.OC_PERFECT)
+                .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, GTRecipeModifiers.OC_PERFECT,
+                    GTRecipeModifiers.BATCH_MODE)
                 .appearanceBlock(AF9Machines.blockSupplier("gtceu:clean_machine_casing"))
                 .tooltips(AF9Machines.lines("af9.evaporation_tower.tooltip.", 5))
                 .pattern(definition -> FactoryBlockPattern.start(RelativeDirection.RIGHT, RelativeDirection.BACK,
