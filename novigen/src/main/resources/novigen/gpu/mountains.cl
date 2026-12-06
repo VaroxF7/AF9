@@ -23,6 +23,7 @@ static inline float nov_ridged(NP, float x, float z) {
 #define NOV_EMERALD_SHAPE_COLD -0.165f
 #define NOV_EMERALD_EVEN 0.57f
 #define NOV_EMERALD_EVEN_LEVEL 0.26f
+#define NOV_EMERALD_FLOOR_CLIMB 0.32f
 #define NOV_EMERALD_TOOTH_FINENESS 2.0f
 #define NOV_EMERALD_TOOTH_HEIGHT 0.12f
 #define NOV_EMERALD_LIFT 0.52f
@@ -50,6 +51,8 @@ static inline float nov_emerald_skeleton(NP, float x, float z) {
     float main_ = a * a * (0.45f + 0.55f * a);
     float spur = b * b * (0.35f + 0.65f * b) * nov_smooth(0.05f, 0.75f, a);
     float floor_ = 0.07f + 0.045f * NZ(x / 83.0f + 61.0f, z / 83.0f - 17.0f) + 0.015f * NZ(x / 27.0f - 5.0f, z / 27.0f + 71.0f);
+    float prox = 1.0f - nov_smooth(0.0f, 1.0f, fabs(NZ(x / 235.0f + 503.0f, z / 235.0f - 211.0f)));
+    floor_ += NOV_EMERALD_FLOOR_CLIMB * prox * (1.0f - main_);
     return floor_ + 0.58f * main_ + 0.30f * spur * (1.0f - 0.55f * main_);
 }
 
