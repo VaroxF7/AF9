@@ -25,8 +25,10 @@ textures and models here are original and follow the mod's public description an
   the rack overheats at 100 C and stops its modules until it is below 60 C.
 - Tall rack: place a Server Rack on top of another one with the same facing and the two become a Tall Server Rack: the block
   models join into one cabinet and the screen lists all six bays (upper half first). Racks of a column pair up from the bottom
-  (1st + 2nd, 3rd + 4th), a rack left over stays single. Each half keeps its own modules, tanks and heat; the screen shows the
-  hottest half and the summed tanks. A module that does not fit into the clicked half goes into the other half.
+  (1st + 2nd, 3rd + 4th), a rack left over stays single. A tall rack works as one machine: EU, Cooling Fluid and Hot Cooling
+  Fluid are one pool (whatever comes in at either block is balanced between the two blocks every tick / second, so 40 000 mB
+  of each fluid), the modules draw from the pool, and heat, temperature and overheating are one for the cabinet (the lower
+  half runs them; the heat counts as the average of the two halves). Only the modules and cells stay in their own bays. A module that does not fit into the clicked half goes into the other half.
 - Hovering: the module under the crosshair gets a thin, nearly transparent grey outline (world), and so does the module row
   under the cursor in the screen. Modules are lit by the air in front of the rack (no brightness floor: dark at night, like
   the block next to it).
