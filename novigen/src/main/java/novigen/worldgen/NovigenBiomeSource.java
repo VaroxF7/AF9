@@ -932,10 +932,13 @@ public class NovigenBiomeSource extends BiomeSource {
                 return temp > 0.1 ? lukewarmOcean : ocean;
             }
 
-            // Mangrove coasts: in warm climates, along stretches of coast picked by slow noise, a narrow beach at the water and then a mangrove
-            // swamp inland (ocean, coastline, mangrove, then the land biome). The mangrove biome is a low wetland, so the ground stays low there.
-            if (temp >= 0.2 && coastDist < 300.0f && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
-                    && climateNoise.noise2((float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0)) > -0.4f) {
+            // Mangrove coasts: only on warm AND wet coasts, along stretches of coast picked by slow noise (about a third of such coasts), a narrow
+            // beach at the water and then a mangrove belt of 60-150 blocks (ocean, coastline, mangrove, then the land biome). The belt used to be
+            // 300 blocks wide on every warm coast (noise > -0.4 = ~80% of coasts, rain ignored), so nearly every coast got a mangrove swamp.
+            float mangroveStretch = climateNoise.noise2((float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
+            float mangroveBelt = 60.0f + 90.0f * (float) clamp01((climateNoise.noise2((float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
+            if (temp >= 0.3 && rain > 0.15 && coastDist < mangroveBelt && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
+                    && mangroveStretch > 0.15f) {
                 if (coastDist < 20.0f) return beach;
                 return mangroveSwamp;
             }
