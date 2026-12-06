@@ -8,7 +8,7 @@ tag="$(grep '^tag=' "$here/upstream.properties" | cut -d= -f2-)"
 work="${AF9_EMI_WORK:-$here/.build}"
 
 rm -rf "$work"
-git clone --quiet --depth 1 --branch "$tag" "$repo" "$work"
+git clone --quiet -c core.autocrlf=false --depth 1 --branch "$tag" "$repo" "$work"
 cd "$work"
 git config user.name "AF9"
 git config user.email "af9@localhost"
@@ -16,7 +16,7 @@ git config core.autocrlf false
 shopt -s nullglob
 for patch in "$here"/patches/*.patch; do
     echo "applying $(basename "$patch")"
-    git am --quiet --3way "$patch"
+    git am --quiet --keep-cr --3way "$patch"
 done
 chmod +x gradlew
 # RELEASE makes the version a plain 1.1.24-af9.N instead of a -SNAPSHOT one
