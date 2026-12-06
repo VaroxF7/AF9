@@ -126,7 +126,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     @Persisted
     @DescSynced
     private int layout;
-    /** Bit i: bay i is switched on; bit 8 + i: bay i is overclocked. */
+    /** Bit i: bay i is switched on; bit 8 + i: bay i is overclocked; bit 16 + i: the Hosting Module in bay i is in its 2nd mode (placeholder). */
     @Persisted
     @DescSynced
     private int flags;
@@ -331,6 +331,24 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return (flags & (1 << (8 + slot))) != 0;
     }
 
+    /** The Hosting Module's mode in the bay: 0 Crafting Calculation (an AE2 crafting CPU), 1 placeholder. */
+    public int hostingMode(int slot) {
+        return (flags & (1 << (16 + slot))) != 0 ? 1 : 0;
+    }
+
+    /** Whether the bay holds a Hosting Module in Crafting Calculation Mode (running or not). */
+    public boolean isCraftingModule(int slot) {
+        return moduleAt(slot) == RackModuleType.HOSTING && hostingMode(slot) == 0;
+    }
+
+    /** Switch the Hosting Module's mode (server). */
+    public void setHostingMode(int slot, int mode) {
+        if (moduleAt(slot) != RackModuleType.HOSTING) return;
+        flags = mode == 0 ? flags & ~(1 << (16 + slot)) : flags | (1 << (16 + slot));
+        markDirty();
+        onStorageChanged();
+    }
+
     public boolean isOverheated() {
         return overheated;
     }
@@ -363,7 +381,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     private void setModule(int slot, @Nullable RackModuleType type) {
         layout = (layout & ~(0xF << (4 * slot))) | ((type == null ? 0 : type.code()) << (4 * slot));
         // a module is offline after it is installed: the player switches it on
-        flags = flags & ~((1 << slot) | (1 << (8 + slot)));
+        flags = flags & ~((1 << slot) | (1 << (8 + slot)) | (1 << (16 + slot)));
         markDirty();
         onStorageChanged();
     }

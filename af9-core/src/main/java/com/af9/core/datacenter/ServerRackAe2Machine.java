@@ -187,9 +187,11 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
      * Hosting Modules use, members of the grid (1 CU each), cells in the Storage Bays (1 CU each)}.
      */
     public static int[] gridLoad(appeng.api.networking.IGrid grid) {
-        int racks = 0, total = 0, hosting = 0, cells = 0;
+        int racks = 0, total = 0, hosting = 0, cells = 0, members = 0;
         java.util.Set<ServerRackMachine> seen = new java.util.HashSet<>();
         for (var node : grid.getNodes()) {
+            // cables carry the network and cost nothing: only what is connected to them is a member
+            if (!(node.getOwner() instanceof appeng.api.implementations.parts.ICablePart)) members++;
             if (node.getOwner() instanceof ServerRackMachine rack) {
                 racks++;
                 for (ServerRackMachine half : rack.halves()) {
@@ -200,7 +202,7 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
                 }
             }
         }
-        return new int[] { racks, total, hosting, grid.size(), cells };
+        return new int[] { racks, total, hosting, members, cells };
     }
 
     /**
@@ -285,7 +287,68 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
         primary().remountIfChanged();
     }
 
+    // ---- crafting CPUs -------------------------------------------------------------------------------------------------
+
+    /** The crafting CPUs of this rack's Hosting Modules in Crafting Calculation Mode, by bay (half * slots + bay). Only the lower half / single rack holds any. */
+    private final java.util.Map<Integer, RackCpu> cpus = new java.util.LinkedHashMap<>();
+
+    /** The AE2 crafting CPUs this rack gives its network (read by {@code CraftingServiceMixin}). */
+    public java.util.List<RackCpu> craftingCpus() {
+        return new ArrayList<>(cpus.values());
+    }
+
+    /** Every running Hosting Module in Crafting Calculation Mode of the tall rack is one AE2 crafting CPU while the rack is on a powered network. */
+    private void updateCpus() {
+        java.util.Set<Integer> want = new java.util.LinkedHashSet<>();
+        if (getMainNode().isOnline() && cuSatisfied()) {
+            List<ServerRackMachine> halves = halves();
+            for (int h = 0; h < halves.size(); h++) {
+                ServerRackMachine half = halves.get(h);
+                for (int bay = 0; bay < half.slots; bay++) {
+                    if (half.isCraftingModule(bay) && half.isRunning(bay)) want.add(h * half.slots + bay);
+                }
+            }
+        }
+        boolean changed = false;
+        for (var it = cpus.entrySet().iterator(); it.hasNext();) {
+            var entry = it.next();
+            if (want.contains(entry.getKey())) continue;
+            entry.getValue().retire();
+            it.remove();
+            changed = true;
+        }
+        for (int key : want) {
+            if (cpus.containsKey(key)) continue;
+            cpus.put(key, new RackCpu(this, net.minecraft.network.chat.Component.translatable("af9.datacenter.cpu_name", key + 1)));
+            changed = true;
+        }
+        var node = getMainNode().getNode();
+        if (changed && node != null && node.getGrid() != null) {
+            node.getGrid().postEvent(new appeng.api.networking.events.GridCraftingCpuChange(node));
+        }
+    }
+
+    /** The jobs of the rack's CPUs stop (what they hold goes back to the network) when the rack unloads or is broken. */
+    private void retireCpus() {
+        if (cpus.isEmpty()) return;
+        for (RackCpu cpu : cpus.values()) cpu.retire();
+        cpus.clear();
+    }
+
+    @Override
+    public void onUnload() {
+        if (!isRemote()) retireCpus();
+        super.onUnload();
+    }
+
+    @Override
+    public void onMachineRemoved() {
+        if (!isRemote()) retireCpus();
+        super.onMachineRemoved();
+    }
+
     private void remountIfChanged() {
+        updateCpus();
         int signature = 17;
         for (Object[] entry : mountedBays()) {
             signature = signature * 31 + System.identityHashCode(entry[0]) * 7 + (Integer) entry[1];

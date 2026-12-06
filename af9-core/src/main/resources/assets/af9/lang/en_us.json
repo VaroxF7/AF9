@@ -1766,5 +1766,13 @@
     "af9.ae2.jade.cu": "Network CU: %s / %s",
     "af9.ae2.jade.cu_split": "%s members, %s cells (1 CU each)",
     "af9.ae2.jade.no_rack": "No server rack in the network: offline",
-    "af9.ae2.jade.short": "Not enough CU: offline"
+    "af9.ae2.jade.short": "Not enough CU: offline",
+    "af9.datacenter.cpu_name": "Server Rack CPU %s",
+    "af9.datacenter.ui.hosting_mode": "Mode of the Hosting Module (click to switch)",
+    "af9.datacenter.ui.hosting_mode.0": "Crafting Calculation",
+    "af9.datacenter.ui.hosting_mode.1": "Mode 2 (placeholder)",
+    "af9.datacenter.ui.hosting.0.0": "An AE2 crafting CPU for the network (4 MiB,",
+    "af9.datacenter.ui.hosting.0.1": "16 co-processors), found automatically.",
+    "af9.datacenter.ui.hosting.1.0": "Will host services for the network;",
+    "af9.datacenter.ui.hosting.1.1": "for now it only uses computing units."
 }
