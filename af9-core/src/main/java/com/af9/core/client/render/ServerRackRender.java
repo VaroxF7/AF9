@@ -15,6 +15,10 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.model.data.ModelData;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -97,6 +101,7 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
         rack.observe(now);
         boolean any = false;
         for (int i = 0; i < rack.slots; i++) any |= rack.moduleAt(i) != null;
+        ServerRackSound.ensure(rack);
         if (!any) return;
 
         Direction facing = rack.getFrontFacing();
@@ -140,17 +145,23 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
                     HALF_WIDTH, bottom, zBack, HALF_WIDTH, top, zBack, 1, 0, 0, false);
             quad(solid, mat, normal, light, c, c, c, -HALF_WIDTH, bottom, zFront, -HALF_WIDTH, top, zFront,
                     -HALF_WIDTH, top, zBack, -HALF_WIDTH, bottom, zBack, -1, 0, 0, false);
-            // the status light at the right end of the face (full bright): green running, red switched off
+            // the status light at the right end of the face (full bright): green running, amber switched on but no power
+            // (or too hot), red switched off; above and below it two more lights wander between off, on and standby colours
             if (t >= 1F) {
                 float led = Math.min(0.045F, bay * 0.22F);
                 float lx = -HALF_WIDTH + 0.05F;
                 float ly = bottom + bay * 0.5F - led / 2F;
                 boolean on = rack.isRunning(i);
-                // green: running; amber: switched on but no power (or too hot); red: switched off
                 boolean waiting = !on && rack.isEnabled(i);
-                quad(solid, mat, normal, 0xF000F0, on ? 0.2F : 0.9F, on ? 1F : waiting ? 0.6F : 0.15F, 0.2F, lx + led, ly, zFront - 0.002F,
-                        lx, ly, zFront - 0.002F, lx, ly + led, zFront - 0.002F, lx + led, ly + led, zFront - 0.002F, 0,
-                        0, -1, false);
+                led(solid, mat, normal, lx, ly, zFront - 0.002F, led, on ? 0.2F : 0.9F, on ? 1F : waiting ? 0.6F : 0.15F, 0.2F);
+                for (int k = 1; k <= 2; k++) {
+                    float[] lc = on ? wanderingLight(rack.getPos().asLong(), i, k, now) : new float[] { 0.08F, 0.08F, 0.09F };
+                    float off = (k == 1 ? 1 : -1) * bay * 0.3F;
+                    led(solid, mat, normal, lx, ly + off, zFront - 0.002F, led, lc[0], lc[1], lc[2]);
+                }
+            }
+            if (type == RackModuleType.STORAGE && t >= 0.6F) {
+                drawCells(rack, i, buffer, mat, normal, light, bottom, top, zFront - 0.003F, shade);
             }
             if (i == hover) {
                 VertexConsumer lines = buffer.getBuffer(RenderType.lines());
@@ -159,6 +170,67 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
             }
         }
         poseStack.popPose();
+    }
+
+    /** A small light square (full bright). */
+    private static void led(VertexConsumer solid, Matrix4f mat, Matrix3f normal, float x, float y, float z, float size,
+                            float r, float g, float b) {
+        quad(solid, mat, normal, 0xF000F0, r, g, b, x + size, y, z, x, y, z, x, y + size, z, x + size, y + size, z, 0, 0, -1,
+                false);
+    }
+
+    /**
+     * The colour of a wandering status light at a game time: off, on (green), standby (amber, or blue) in turn, each held for
+     * its own while (about 1 to 5 seconds), the way the lights of a real rack come and go. The same for every frame and every
+     * player, from the rack's position only.
+     */
+    private static float[] wanderingLight(long pos, int bay, int light, long now) {
+        int h = mix(pos * 31 + bay * 7 + light);
+        int period = 20 + (h >>> 8) % 100;
+        long step = (now + (h & 0xFF)) / period;
+        int roll = Math.floorMod(mix(h * 31L + step), 100);
+        if (roll < 40) return new float[] { 0.2F, 1F, 0.3F };
+        if (roll < 60) return new float[] { 1F, 0.65F, 0.1F };
+        if (roll < 72) return new float[] { 0.25F, 0.6F, 1F };
+        return new float[] { 0.07F, 0.07F, 0.08F };
+    }
+
+    private static int mix(long v) {
+        v ^= v >>> 33;
+        v *= 0xff51afd7ed558ccdL;
+        v ^= v >>> 33;
+        v *= 0xc4ceb9fe1a85ec53L;
+        v ^= v >>> 33;
+        return (int) v;
+    }
+
+    /**
+     * The cells of a Storage Bay, each standing in its slot of the face (ten vertical slots, see tools/textures/datacenter.py):
+     * the item's own icon, turned upright, so the tier and kind can be read from outside.
+     */
+    private static void drawCells(ServerRackMachine rack, int bayIndex, MultiBufferSource buffer, Matrix4f mat, Matrix3f normal,
+                                  int light, float bottom, float top, float z, float shade) {
+        var items = Minecraft.getInstance().getItemRenderer();
+        Level level = rack.getLevel();
+        VertexConsumer atlas = buffer.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+        float h = top - bottom;
+        for (int k = 0; k < RackModuleType.CELL_SLOTS; k++) {
+            ItemStack stack = rack.cells.getStackInSlot(bayIndex * RackModuleType.CELL_SLOTS + k);
+            if (stack.isEmpty()) continue;
+            TextureAtlasSprite sprite = items.getModel(stack, level, null, 0).getParticleIcon(ModelData.EMPTY);
+            // texture pixels of the 96 x 32 face: slot k is 5 wide from x = 8 + 7k, 19 high from y = 6
+            float left = HALF_WIDTH - (8F + 7F * k) / 96F * 2F * HALF_WIDTH;
+            float right = HALF_WIDTH - (13F + 7F * k) / 96F * 2F * HALF_WIDTH;
+            float yTop = top - 6F / 32F * h, yBottom = top - 25F / 32F * h;
+            float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
+            float c = shade;
+            // corners in the order of the face quad (left-bottom, right-bottom, right-top, left-top as seen from the front);
+            // the icon is turned a quarter to the left, so it stands upright
+            vertex(atlas, mat, normal, light, c, c, c, left, yBottom, z, u0, v0, 0, 0, -1);
+            vertex(atlas, mat, normal, light, c, c, c, right, yBottom, z, u0, v1, 0, 0, -1);
+            vertex(atlas, mat, normal, light, c, c, c, right, yTop, z, u1, v1, 0, 0, -1);
+            vertex(atlas, mat, normal, light, c, c, c, left, yTop, z, u1, v0, 0, 0, -1);
+        }
     }
 
     /** The light a module is drawn with: the brighter of the rack's own and the air in front of it. */

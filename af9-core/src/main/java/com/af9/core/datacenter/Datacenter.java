@@ -22,7 +22,14 @@ public final class Datacenter {
 
     private Datacenter() {}
 
-    public static final String COOLING_FLUID = "cooling_fluid", HOT_COOLING_FLUID = "hot_cooling_fluid";
+    public static final String COOLING_FLUID = "cooling_fluid", HOT_COOLING_FLUID = "hot_cooling_fluid", FISH_OIL = "fish_oil";
+
+    /**
+     * How much cooling a mB of Fish Oil does against a mB of the coolant: a third. It is also used up (a rack gives no hot fluid
+     * back from it, nothing to recycle in the Evaporation Tower), so a rack on Fish Oil needs about three times the flow
+     * and a steady supply.
+     */
+    public static final float FISH_OIL_FACTOR = 0.3F;
 
     /** The fluid the racks cool on (GregTech material {@code gtceu:cooling_fluid}). */
     public static Fluid coolingFluid() {
@@ -36,6 +43,16 @@ public final class Datacenter {
 
     public static boolean isCoolingFluid(FluidStack stack) {
         return is(stack, COOLING_FLUID);
+    }
+
+    /** Fish Oil (GregTech's own): a poor emergency coolant, see {@link #FISH_OIL_FACTOR}. */
+    public static boolean isFishOil(FluidStack stack) {
+        return is(stack, FISH_OIL);
+    }
+
+    /** What a rack's coolant tank takes: the coolant, or Fish Oil. */
+    public static boolean isCoolant(FluidStack stack) {
+        return isCoolingFluid(stack) || isFishOil(stack);
     }
 
     public static boolean isHotCoolingFluid(FluidStack stack) {

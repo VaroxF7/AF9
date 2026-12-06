@@ -72,7 +72,7 @@ import java.util.Set;
  * (the grid node, mounting the cells) is {@code ServerRackAe2Machine}.</li>
  * <li><b>Tall rack</b>: two racks placed on top of each other (facing the same way) become one Tall Server Rack, the
  * multiblock state {@link Stack}: the two halves are drawn as one cabinet and one screen shows all six bays
- * ({@link #halves}). Every block keeps its own modules, tanks and heat.</li>
+ * ({@link #halves}). The modules sit in their own bays, but power, coolant, hot fluid, heat and temperature are one for the whole tall rack (the lower half runs them for both).</li>
  * </ul>
  * Spec: docs/datacenter.md. Not tested in the game yet.
  */
@@ -153,6 +153,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     public final NotifiableEnergyContainer energy;
     /** The cells of the Storage Bays: {@link RackModuleType#CELL_SLOTS} for each bay (bay b: slots b * 10 to b * 10 + 9). */
     @Persisted
+    @DescSynced
     public final CustomItemStackHandler cells;
 
     @Persisted
@@ -168,7 +169,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     public ServerRackMachine(IMachineBlockEntity holder) {
         super(holder);
-        this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolingFluid);
+        this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolant);
         this.hot = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.OUT).setFilter(Datacenter::isHotCoolingFluid);
         long voltage = GTValues.V[POWER_TIER];
         this.energy = NotifiableEnergyContainer.receiverContainer(this, voltage * BUFFER_TICKS, voltage, POWER_AMPS);
@@ -176,7 +177,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return acceptsCell(stack);
+                // only a bay that holds a Storage Bay Module takes cells (a shift-click must not drop them into another bay's slots)
+                return moduleAt(slot / RackModuleType.CELL_SLOTS) == RackModuleType.STORAGE && acceptsCell(stack);
             }
 
             @Override
@@ -575,25 +577,64 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     }
 
     private void tick() {
+        // a tall rack is one machine: its lower half runs power, heat and cooling for both halves
+        if (stack() == Stack.UPPER) return;
+        balanceEnergy();
         powerStep();
         if (getOffsetTimer() % 20 == 0) thermalStep();
     }
 
-    /** Every tick: the running modules draw their EU; without it for all of them the rack stands still (no heat, no CU). */
+    /** The two halves of a tall rack hold their EU as one pool: whatever comes in at either block is shared out evenly. */
+    private void balanceEnergy() {
+        ServerRackMachine other = partner();
+        if (other == null) return;
+        long diff = energy.getEnergyStored() - other.energy.getEnergyStored();
+        long move = diff / 2;
+        if (move == 0) return;
+        // the receiving buffer may be smaller than the move
+        long room = move > 0 ? other.energy.getEnergyCapacity() - other.energy.getEnergyStored()
+                : energy.getEnergyCapacity() - energy.getEnergyStored();
+        move = move > 0 ? Math.min(move, room) : -Math.min(-move, room);
+        energy.changeEnergy(-move);
+        other.energy.changeEnergy(move);
+    }
+
+    /** Every tick: the running modules draw their EU (of the whole tall rack, from the pooled buffers); without it for all of them the rack stands still. */
     private void powerStep() {
+        List<ServerRackMachine> halves = halves();
+        int draw = 0;
+        long stored = 0;
+        for (ServerRackMachine half : halves) {
+            draw += half.moduleDraw();
+            stored += half.energy.getEnergyStored();
+        }
+        boolean has;
+        if (draw > 0 && stored >= draw) {
+            long left = draw;
+            for (ServerRackMachine half : halves) {
+                long take = Math.min(left, half.energy.getEnergyStored());
+                if (take > 0) half.energy.changeEnergy(-take);
+                left -= take;
+            }
+            has = true;
+        } else {
+            has = draw == 0 && stored > 0;
+        }
+        for (ServerRackMachine half : halves) half.applyPower(has, half.moduleDraw());
+    }
+
+    /** What the switched-on modules of this half draw (EU/t). */
+    private int moduleDraw() {
         int draw = 0;
         for (int i = 0; i < slots; i++) {
             RackModuleType type = moduleAt(i);
             if (type == null || !isEnabled(i) || overheated) continue;
             draw += type.eut * (isOverclocked(i) ? 2 : 1);
         }
-        boolean has;
-        if (draw > 0 && energy.getEnergyStored() >= draw) {
-            energy.changeEnergy(-draw);
-            has = true;
-        } else {
-            has = draw == 0 ? energy.getEnergyStored() > 0 : false;
-        }
+        return draw;
+    }
+
+    private void applyPower(boolean has, int draw) {
         if (has != powered || draw != eutDraw) {
             powered = has;
             eutDraw = draw;
@@ -607,59 +648,106 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return netUsed <= netTotal;
     }
 
-    /** One second: heat, cooling, temperature, computing units. */
+    /** Moves fluid between the halves' tanks until both hold the same: a tall rack has one tank of twice the size. */
+    private static void balance(NotifiableFluidTank a, NotifiableFluidTank b) {
+        int diff = a.getFluidInTank(0).getAmount() - b.getFluidInTank(0).getAmount();
+        if (diff == 0) return;
+        NotifiableFluidTank from = diff > 0 ? a : b, to = diff > 0 ? b : a;
+        FluidStack offer = from.drainInternal(Math.abs(diff) / 2, IFluidHandler.FluidAction.SIMULATE);
+        if (offer.isEmpty()) return;
+        int filled = to.fillInternal(offer, IFluidHandler.FluidAction.EXECUTE);
+        if (filled > 0) from.drainInternal(filled, IFluidHandler.FluidAction.EXECUTE);
+    }
+
+    /** One second: heat, cooling, temperature, computing units. The lower half does it for the whole tall rack. */
     private void thermalStep() {
-        int heat = 0;
-        int provided = 0, used = 0;
-        for (int i = 0; i < slots; i++) {
-            RackModuleType type = moduleAt(i);
-            if (type == null || !isRunning(i)) continue;
-            int factor = isOverclocked(i) ? 2 : 1;
-            heat += type.heat * factor;
-            provided += type.provides * factor;
-            used += type.uses;
+        List<ServerRackMachine> halves = halves();
+        int heat = 0, hotRoom = 0;
+        int[] provided = new int[halves.size()], used = new int[halves.size()], own = new int[halves.size()];
+        for (int h = 0; h < halves.size(); h++) {
+            ServerRackMachine half = halves.get(h);
+            for (int i = 0; i < half.slots; i++) {
+                RackModuleType type = half.moduleAt(i);
+                if (type == null || !half.isRunning(i)) continue;
+                int factor = half.isOverclocked(i) ? 2 : 1;
+                own[h] += type.heat * factor;
+                provided[h] += type.provides * factor;
+                used[h] += type.uses;
+            }
+            heat += own[h];
+            hotRoom += half.hot.getTankCapacity(0) - half.hot.getFluidInTank(0).getAmount();
         }
-        // the cooling fluid does the work the heat asks for, as far as the tank and the room in the hot tank go
+        // the coolant does the work the heat asks for, as far as the tanks and the room in the hot tanks go; what a tank holds
+        // counts in units of the coolant (Fish Oil: a third of a unit a mB, and no hot fluid comes out of it)
         int need = heat * COOLANT_PER_HEAT;
         int moved = 0;
-        if (need > 0) {
-            FluidStack have = coolant.drainInternal(need, IFluidHandler.FluidAction.SIMULATE);
-            int room = hot.getTankCapacity(0) - hot.getFluidInTank(0).getAmount();
-            int amount = Math.min(have.getAmount(), room);
-            if (amount > 0) {
-                FluidStack taken = coolant.drainInternal(amount, IFluidHandler.FluidAction.EXECUTE);
-                moved = taken.getAmount();
-                hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), moved), IFluidHandler.FluidAction.EXECUTE);
+        int left = need;
+        int hotLeft = hotRoom;
+        for (ServerRackMachine half : halves) {
+            if (left <= 0) break;
+            FluidStack have = half.coolant.getFluidInTank(0);
+            if (have.isEmpty()) continue;
+            boolean oil = Datacenter.isFishOil(have);
+            float factor = oil ? Datacenter.FISH_OIL_FACTOR : 1F;
+            int mb = Math.min(have.getAmount(), (int) Math.ceil(left / factor));
+            if (!oil) mb = Math.min(mb, hotLeft);
+            if (mb <= 0) continue;
+            int got = half.coolant.drainInternal(mb, IFluidHandler.FluidAction.EXECUTE).getAmount();
+            int units = Math.min(left, Math.round(got * factor));
+            moved += units;
+            left -= units;
+            if (!oil) {
+                hotLeft -= got;
+                int rest = got;
+                for (ServerRackMachine target : halves) {
+                    int room = target.hot.getTankCapacity(0) - target.hot.getFluidInTank(0).getAmount();
+                    int put = Math.min(rest, room);
+                    if (put > 0) rest -= target.hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), put),
+                            IFluidHandler.FluidAction.EXECUTE);
+                }
             }
         }
+        if (halves.size() == 2) {
+            balance(halves.get(0).coolant, halves.get(1).coolant);
+            balance(halves.get(0).hot, halves.get(1).hot);
+        }
         float cooled = need == 0 ? 1F : moved / (float) need;
-        float target = AMBIENT + heat * HEAT_PER_UNIT * (1F - cooled * (1F - COOLED_LEFT));
+        // one temperature for the cabinet: the heat of an average half under the cooling the whole cabinet got
+        float target = AMBIENT + (heat / (float) halves.size()) * HEAT_PER_UNIT * (1F - cooled * (1F - COOLED_LEFT));
         float temp = temperature();
         temp += (target - temp) * 0.15F;
-        heatTenths = Math.round(temp * 10F);
-        if (!overheated && temp >= OVERHEAT) {
-            overheated = true;
-        } else if (overheated && temp < RECOVER) {
-            overheated = false;
+        int tenths = Math.round(temp * 10F);
+        boolean over = overheated;
+        if (!over && temp >= OVERHEAT) {
+            over = true;
+        } else if (over && temp < RECOVER) {
+            over = false;
         }
-        if (overheated && getLevel() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, getPos().getX() + 0.5, getPos().getY() + 1,
-                    getPos().getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.02);
+        for (int h = 0; h < halves.size(); h++) {
+            ServerRackMachine half = halves.get(h);
+            half.heatTenths = tenths;
+            half.overheated = over;
+            if (over && half.getLevel() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.LARGE_SMOKE, half.getPos().getX() + 0.5, half.getPos().getY() + 1,
+                        half.getPos().getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.02);
+            }
+            half.load = own[h];
+            half.cuTotal = provided[h];
+            half.cuUsed = used[h];
         }
-        load = heat;
-        cuTotal = provided;
-        cuUsed = used;
-        int total = 0, usedAll = 0;
-        for (ServerRackMachine rack : network()) {
-            total += rack.cuTotal;
-            usedAll += rack.cuUsed;
+        for (ServerRackMachine half : halves) {
+            int total = 0, usedAll = 0;
+            for (ServerRackMachine rack : half.network()) {
+                total += rack.cuTotal;
+                usedAll += rack.cuUsed;
+            }
+            half.netTotal = total;
+            half.netUsed = usedAll;
+            half.coolantMb = half.coolant.getFluidInTank(0).getAmount();
+            half.hotMb = half.hot.getFluidInTank(0).getAmount();
+            half.markDirty();
+            half.onStorageChanged();
         }
-        netTotal = total;
-        netUsed = usedAll;
-        coolantMb = coolant.getFluidInTank(0).getAmount();
-        hotMb = hot.getFluidInTank(0).getAmount();
-        markDirty();
-        onStorageChanged();
     }
 
     // ---- network ---------------------------------------------------------------------------------------------

@@ -26,6 +26,7 @@
     "gtceu.MultiblockPartControllersMixin",
     "gtceu.RotorHolderCosmeticMixin",
     "zeta.ForgeZetaEventBusMixin",
+    "ae2.EnergyServiceMixin",
     "ae2.FalloutMixin",
     "ae2.FalloutCopyMixin",
     "ae2.MeteoriteStructureMixin",
