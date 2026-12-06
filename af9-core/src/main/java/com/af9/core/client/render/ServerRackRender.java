@@ -99,6 +99,8 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
         if (level == null) return;
         long now = level.getGameTime();
         rack.observe(now);
+        // the middle of a tall rack: a brace across the gap between the two halves' bays
+        if (rack.stack() != ServerRackMachine.Stack.SINGLE) drawBrace(rack, poseStack, buffer, packedLight);
         boolean any = false;
         for (int i = 0; i < rack.slots; i++) any |= rack.moduleAt(i) != null;
         if (!any) return;
@@ -167,6 +169,46 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
                 LevelRenderer.renderLineBox(poseStack, lines, -HALF_WIDTH - 0.008, bottom - 0.008, zFront - 0.008,
                         HALF_WIDTH + 0.008, top + 0.008, zBack, OUTLINE, OUTLINE, OUTLINE, OUTLINE_ALPHA);
             }
+        }
+        poseStack.popPose();
+    }
+
+    /**
+     * The brace in the middle of a tall rack: a dark metal bar across the margin at the top of the lower half and at the bottom of
+     * the upper half (together one bar over the joint), with a light edge and a bolt at each end. Drawn by both halves.
+     */
+    private static void drawBrace(ServerRackMachine rack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        Direction facing = rack.getFrontFacing();
+        boolean lower = rack.stack() == ServerRackMachine.Stack.LOWER;
+        float yTop = lower ? 1F : MARGIN + 0.012F, yBottom = lower ? 1F - MARGIN - 0.012F : 0F;
+        float zFront = -0.5F + REST - 0.004F, zBack = zFront + DEPTH;
+        poseStack.pushPose();
+        poseStack.translate(0.5, 0, 0.5);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180F - facing.toYRot()));
+        Matrix4f mat = poseStack.last().pose();
+        Matrix3f normal = poseStack.last().normal();
+        VertexConsumer solid = buffer.getBuffer(RenderType.entityCutoutNoCull(AF9RenderTypes.WHITE));
+        int light = moduleLight(rack.getLevel(), rack.getPos().relative(facing), packedLight);
+        float w = HALF_WIDTH + 0.02F;
+        // the face
+        quad(solid, mat, normal, light, 0.24F, 0.25F, 0.28F, w, yBottom, zFront, -w, yBottom, zFront, -w, yTop, zFront,
+                w, yTop, zFront, 0, 0, -1, false);
+        // a light edge along the joint side and a darker one on the other
+        float edge = 0.012F;
+        float lightY = lower ? yTop - edge : yBottom;
+        quad(solid, mat, normal, light, 0.5F, 0.52F, 0.56F, w, lightY, zFront - 0.001F, -w, lightY, zFront - 0.001F, -w,
+                lightY + edge, zFront - 0.001F, w, lightY + edge, zFront - 0.001F, 0, 0, -1, false);
+        // the top and the bottom of the bar
+        float c = 0.3F;
+        quad(solid, mat, normal, light, c, c, c, -w, yTop, zFront, w, yTop, zFront, w, yTop, zBack, -w, yTop, zBack, 0, 1, 0,
+                false);
+        quad(solid, mat, normal, light, c, c, c, w, yBottom, zFront, -w, yBottom, zFront, -w, yBottom, zBack, w, yBottom,
+                zBack, 0, -1, 0, false);
+        // a bolt at each end
+        float bolt = 0.03F, by = (yTop + yBottom) / 2F - bolt / 2F;
+        for (float bx : new float[] { -HALF_WIDTH + 0.02F, HALF_WIDTH - 0.02F - bolt }) {
+            quad(solid, mat, normal, light, 0.62F, 0.64F, 0.68F, bx + bolt, by, zFront - 0.002F, bx, by, zFront - 0.002F, bx,
+                    by + bolt, zFront - 0.002F, bx + bolt, by + bolt, zFront - 0.002F, 0, 0, -1, false);
         }
         poseStack.popPose();
     }

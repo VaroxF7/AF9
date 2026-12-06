@@ -242,7 +242,7 @@ public final class RackUI {
         }));
         page.addWidget(new LabelWidget(8, 144, () -> {
             RackModuleType type = rack.moduleAt(slot);
-            if (type == RackModuleType.NETWORK || (type == RackModuleType.HOSTING && rack.hostingMode(slot) == 0)) return "";
+            if (type == RackModuleType.NETWORK || type.coProcessors() > 0 || (type == RackModuleType.HOSTING && rack.hostingMode(slot) == 0)) return "";
             return Component.translatable("af9.datacenter.ui.placeholder").getString();
         }).setTextColor(0xFFB26A00));
         // the Network Module's page also says how the rack stands with AE2

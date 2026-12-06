@@ -23,9 +23,8 @@ import java.util.WeakHashMap;
  */
 public final class RackCpu {
 
-    /** Storage (bytes) and co-processors of one Crafting Calculation Mode module. */
+    /** Storage (bytes) of one Crafting Calculation Mode module; its co-processors come from Co-processing Modules ({@link #setCoProcessors}). */
     public static final long STORAGE = 4L * 1024 * 1024;
-    public static final int CO_PROCESSORS = 16;
 
     private static final Map<Object, RackCpu> BY_CLUSTER = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Field STORAGE_FIELD = field("storage"), ACCELERATOR_FIELD = field("accelerator"),
@@ -39,11 +38,16 @@ public final class RackCpu {
         var pos = host.getPos();
         this.cluster = new CraftingCPUCluster(pos, pos);
         set(STORAGE_FIELD, STORAGE);
-        set(ACCELERATOR_FIELD, CO_PROCESSORS);
+        set(ACCELERATOR_FIELD, 0);
         IActionHost actionHost = () -> host.getMainNode().getNode();
         set(SOURCE_FIELD, new MachineSource(actionHost));
         set(NAME_FIELD, name);
         BY_CLUSTER.put(cluster, this);
+    }
+
+    /** AE2 does one crafting step a tick and one more for each co-processor. */
+    public void setCoProcessors(int count) {
+        set(ACCELERATOR_FIELD, Math.max(0, count));
     }
 
     /** The rack CPU behind an AE2 cluster, null for AE2's own clusters. */

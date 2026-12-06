@@ -184,8 +184,40 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
 
     /**
      * What a grid asks of its racks and what they give, in CU: {racks in the grid, CU provided by their Computing Modules, CU their
-     * Hosting Modules use, members of the grid (1 CU each), cells in the Storage Bays (1 CU each)}.
+     * Hosting Modules use, members of the grid (1 CU each), CU of the cells in the Storage Bays (1 CU each, 10 above a 16k cell, 32 above a 256k cell, 10 more a tier from 1M, 10 000 creative)}.
      */
+    /**
+     * CU of one cell: 1; 10 above a 16k cell; 32 above a 256k cell, and from the 1M 42 with 10 more for each tier above (4M 52, 16M 62,
+     * 64M 72, 256M 82); a creative cell 10 000. Cells that are not AE2's basic cells cost 1.
+     */
+    public static int cellCu(ItemStack stack) {
+        var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id != null && id.getNamespace().equals("ae2") && id.getPath().contains("creative")) return 10_000;
+        if (stack.getItem() instanceof appeng.api.storage.cells.IBasicCellItem cell) {
+            int bytes = cell.getBytes(stack);
+            if (bytes >= 1024 * 1024) {
+                int tier = 0;
+                for (long b = 1024L * 1024; b * 4 <= bytes; b *= 4) tier++;
+                return 42 + 10 * tier;
+            }
+            return bytes > 16 * 1024 ? 10 : 1;
+        }
+        return 1;
+    }
+
+    /** CU of the cells in the Storage Bays of one rack half. */
+    public static int cellCu(ServerRackMachine half) {
+        int cu = 0;
+        for (int bay = 0; bay < half.slots; bay++) {
+            if (half.moduleAt(bay) != RackModuleType.STORAGE) continue;
+            for (int i = 0; i < RackModuleType.CELL_SLOTS; i++) {
+                ItemStack stack = half.cells.getStackInSlot(bay * RackModuleType.CELL_SLOTS + i);
+                if (!stack.isEmpty()) cu += cellCu(stack);
+            }
+        }
+        return cu;
+    }
+
     public static int[] gridLoad(appeng.api.networking.IGrid grid) {
         int racks = 0, total = 0, hosting = 0, cells = 0, members = 0;
         java.util.Set<ServerRackMachine> seen = new java.util.HashSet<>();
@@ -198,7 +230,7 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
                     if (!seen.add(half)) continue;
                     total += half.cuTotal();
                     hosting += half.cuUsed();
-                    cells += half.cellCount();
+                    cells += cellCu(half);
                 }
             }
         }
@@ -327,6 +359,18 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
             if (cpus.containsKey(key)) continue;
             cpus.put(key, new RackCpu(this, net.minecraft.network.chat.Component.translatable("af9.datacenter.cpu_name", key + 1)));
             changed = true;
+        }
+        // the Co-processing Modules running in the tall rack share their co-processors between its CPUs
+        int coProcessors = 0;
+        if (!cpus.isEmpty()) {
+            for (ServerRackMachine half : halves()) {
+                for (int bay = 0; bay < half.slots; bay++) {
+                    RackModuleType type = half.moduleAt(bay);
+                    if (type != null && half.isRunning(bay)) coProcessors += type.coProcessors();
+                }
+            }
+            int each = coProcessors / cpus.size(), extra = coProcessors % cpus.size(), n = 0;
+            for (RackCpu cpu : cpus.values()) cpu.setCoProcessors(each + (n++ < extra ? 1 : 0));
         }
         var node = getMainNode().getNode();
         if (changed && node != null && node.getGrid() != null) {

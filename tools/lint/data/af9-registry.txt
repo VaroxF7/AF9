@@ -496,6 +496,9 @@ item af9:badge_module
 item af9:hosting_module
 item af9:storage_bay_module
 item af9:network_module
+item af9:co_processing_module
+item af9:co_processing_module_iv
+item af9:co_processing_module_uv
 material gtceu:acetaldehyde
 material gtceu:acetone_cyanohydrin
 material gtceu:acetoxyacetophenone

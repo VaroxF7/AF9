@@ -83,9 +83,9 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             ServerRackMachine.class, MetaMachine.MANAGED_FIELD_HOLDER);
 
     public static final int SLOTS = 3;
-    /** The rack's power tier (MV: 128 EU/t, 2 A), and how many ticks of its biggest draw its buffer holds. */
-    public static final int POWER_TIER = GTValues.MV;
-    private static final long POWER_AMPS = 2, BUFFER_TICKS = 40;
+    /** The rack's power tier (UV voltage, 16 A: the IV and UV Co-processing Modules draw 4 A of their tier), and how many ticks of its biggest draw its buffer holds. */
+    public static final int POWER_TIER = GTValues.UV;
+    private static final long POWER_AMPS = 16, BUFFER_TICKS = 40;
     public static final int COOLANT_CAPACITY = 20_000;
     public static final float AMBIENT = 20F;
     /** Temperatures (°C): the modules stop above OVERHEAT and start again below RECOVER. */
@@ -175,7 +175,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolant);
         this.hot = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.OUT).setFilter(Datacenter::isHotCoolingFluid);
         long voltage = GTValues.V[POWER_TIER];
-        this.energy = NotifiableEnergyContainer.receiverContainer(this, voltage * BUFFER_TICKS, voltage, POWER_AMPS);
+        this.energy = NotifiableEnergyContainer.receiverContainer(this, voltage * POWER_AMPS * BUFFER_TICKS, voltage, POWER_AMPS);
         this.cells = new CustomItemStackHandler(SLOTS * RackModuleType.CELL_SLOTS) {
 
             @Override

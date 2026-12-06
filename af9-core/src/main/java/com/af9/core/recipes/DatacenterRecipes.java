@@ -58,6 +58,18 @@ final class DatacenterRecipes {
         shaped(out, "network_module", "af9:network_module", 1, "[\"PPP\",\"BCB\",\"PFP\"]",
                 "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"B\":{\"item\":\"gtceu:copper_single_cable\"},"
                         + "\"C\":{\"tag\":\"gtceu:circuits/mv\"},\"F\":{\"item\":\"ae2:fluix_smart_cable\"}}");
+        shaped(out, "co_processing_module", "af9:co_processing_module", 1, "[\"PUP\",\"UCU\",\"PBP\"]",
+                "{\"P\":{\"item\":\"gtceu:steel_plate\"},\"U\":{\"item\":\"gtceu:cpu_chip\"},"
+                        + "\"C\":{\"tag\":\"gtceu:circuits/mv\"},\"B\":{\"item\":\"gtceu:copper_single_cable\"}}");
+        // the higher tiers upgrade the one below with the chips of their age
+        shaped(out, "co_processing_module_iv", "af9:co_processing_module_iv", 1, "[\"PUP\",\"CMC\",\"PHP\"]",
+                "{\"P\":{\"item\":\"gtceu:tungsten_steel_plate\"},\"U\":{\"item\":\"gtceu:qbit_cpu_chip\"},"
+                        + "\"C\":{\"tag\":\"gtceu:circuits/iv\"},\"M\":{\"item\":\"af9:co_processing_module\"},"
+                        + "\"H\":{\"item\":\"gtceu:iv_machine_hull\"}}");
+        shaped(out, "co_processing_module_uv", "af9:co_processing_module_uv", 1, "[\"PUP\",\"CMC\",\"PHP\"]",
+                "{\"P\":{\"item\":\"gtceu:naquadah_alloy_plate\"},\"U\":{\"item\":\"gtceu:nano_cpu_chip\"},"
+                        + "\"C\":{\"tag\":\"gtceu:circuits/uv\"},\"M\":{\"item\":\"af9:co_processing_module_iv\"},"
+                        + "\"H\":{\"item\":\"gtceu:uv_machine_hull\"}}");
         shaped(out, "evaporation_tower", "gtceu:evaporation_tower", 1, "[\"PRP\",\"MHM\",\"PCP\"]",
                 "{\"P\":{\"item\":\"gtceu:stainless_steel_plate\"},\"R\":{\"item\":\"gtceu:steel_rotor\"},"
                         + "\"M\":{\"item\":\"gtceu:mv_electric_motor\"},\"H\":{\"item\":\"gtceu:mv_machine_hull\"},"
