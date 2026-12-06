@@ -15,18 +15,17 @@ textures and models here are original and follow the mod's public description an
 | Coolant Distribution Unit (CDU) | 2x2x1 GT multiblock, needs power (120 EU/t) |
 | Evaporation Tower | GT multiblock: 5 x 5 cooling tower of GregTech casings, 9 to 12 high, a rotor holder in the roof |
 | Computing / Badge / Hosting / Storage Bay / Network Module | items that slide into a bay |
-| Cooling Fluid, Hot Cooling Fluid | GT materials (fluids), usable with pipes, pumps and hatches |
+| Ethanol-Water Coolant, Hot Ethanol-Water Coolant | GT materials (fluids), usable with pipes, pumps and hatches |
 
 ## Handling
 
 - Right-click a rack with a module: it slides into the bay you hit. Empty hand on an installed module opens that module's
   page, empty hand elsewhere opens the rack page (power, heat, I/O buttons, overclock). Sneak + empty hand slides it out.
-- Heat: running modules give off heat. Cooling Fluid in the rack's tank is turned into Hot Cooling Fluid. No cooling means
+- Heat: running modules give off heat. Ethanol-Water Coolant in the rack's tank is turned into Hot Ethanol-Water Coolant. No cooling means
   the rack overheats at 100 C and stops its modules until it is below 60 C.
 - Tall rack: place a Server Rack on top of another one with the same facing and the two become a Tall Server Rack: the block
   models join into one cabinet and the screen lists all six bays (upper half first). Racks of a column pair up from the bottom
-  (1st + 2nd, 3rd + 4th), a rack left over stays single. A tall rack works as one machine: EU, Cooling Fluid and Hot Cooling
-  Fluid are one pool (whatever comes in at either block is balanced between the two blocks every tick / second, so 40 000 mB
+  (1st + 2nd, 3rd + 4th), a rack left over stays single. A tall rack works as one machine: EU, Ethanol-Water Coolant and Hot Ethanol-Water Coolant are one pool (whatever comes in at either block is balanced between the two blocks every tick / second, so 40 000 mB
   of each fluid), the modules draw from the pool, and heat, temperature and overheating are one for the cabinet (the lower
   half runs them; the heat counts as the average of the two halves). Only the modules and cells stay in their own bays. A module that does not fit into the clicked half goes into the other half.
 - Hovering: the module under the crosshair gets a thin, nearly transparent grey outline (world), and so does the module row
@@ -45,14 +44,24 @@ textures and models here are original and follow the mod's public description an
   rack, not per AE2 channel: AE2's channels are not touched). If the CU run out, bays unmount until they are back. A tall rack
   is one AE2 participant (its node sits in the lower half). AE2 cables connect on every side except the front.
 - Connected textures: neighbouring racks (side by side, stacked) join their outer faces; the module face is not joined.
-- CDU: pulls Hot Cooling Fluid out of touching racks, pushes Cooling Fluid in.
+- CDU: pulls Hot Ethanol-Water Coolant out of touching racks, pushes Ethanol-Water Coolant in.
 - Evaporation Tower: 5 x 5 footprint, built like GT's own towers from GregTech casings: Solid Steel Machine Casing plinth and
   deck, Filter Casing intake ring with the controller in its front row, a Clean Casing band above it for the hatches (energy,
   fluid in and out, parallel, maintenance), a Clean Casing shell that narrows to a waist (1 to 4 repeatable layers, so 9 to 12
-  high) and flares again, the rotor holder in the middle of the deck. No blocks or models of its own. Recipe type `evaporation_cooling`: 2000 mB Hot Cooling Fluid + 100 mB water gives 2000 mB Cooling
+  high) and flares again, the rotor holder in the middle of the deck. No blocks or models of its own. Recipe type `evaporation_cooling`: 2000 mB Hot Ethanol-Water Coolant + 100 mB water gives 2000 mB Cooling
   Fluid. Water is the coolant sink. The rotor holder at the top exhausts the evaporation effect (a smoke plume,
   `EvaporationEffect`), like the muffler hatch does.
-- Cooling Fluid is made in a mixer (see `DatacenterRecipes`).
+- Fish Oil (GregTech's own) also works in a rack's coolant tank, much worse: a mB cools a third as much as the coolant and it is
+  used up (no hot fluid comes back to recycle), so a rack on Fish Oil needs about three times the flow and a steady supply. The
+  CDU only handles the coolant; pipe or hatch the Fish Oil straight into the rack.
+- Looks: every module has three status lights; the lower two wander between off, green (on), amber and blue (standby) at their
+  own pace (1 to 5 seconds), as in a real rack. A Storage Bay has ten upright cell slots, and each inserted cell is drawn in its
+  slot with the item's own icon (tier colour), so the cells can be told apart from outside.
+- Sound: a running rack hums softly (`af9:server_rack`, assets/af9/sounds/rack_hum.ogg, a quiet airflow with faint drive ticks,
+  heard from about 10 blocks, fades in and out; a tall rack hums once). The file is generated by tools/audio/rack_hum.py.
+- AE2 networks need no AE power in AF9 (mixin `ae2.EnergyServiceMixin`: always powered, nothing is drawn, no idle usage); what a
+  network costs is CU of the racks that hold it.
+- Ethanol-Water Coolant is made in a mixer (see `DatacenterRecipes`).
 
 ## Placeholders
 

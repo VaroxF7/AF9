@@ -153,6 +153,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     public final NotifiableEnergyContainer energy;
     /** The cells of the Storage Bays: {@link RackModuleType#CELL_SLOTS} for each bay (bay b: slots b * 10 to b * 10 + 9). */
     @Persisted
+    @DescSynced
     public final CustomItemStackHandler cells;
 
     @Persisted
@@ -168,7 +169,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     public ServerRackMachine(IMachineBlockEntity holder) {
         super(holder);
-        this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolingFluid);
+        this.coolant = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.IN).setFilter(Datacenter::isCoolant);
         this.hot = new NotifiableFluidTank(this, 1, COOLANT_CAPACITY, IO.OUT).setFilter(Datacenter::isHotCoolingFluid);
         long voltage = GTValues.V[POWER_TIER];
         this.energy = NotifiableEnergyContainer.receiverContainer(this, voltage * BUFFER_TICKS, voltage, POWER_AMPS);
@@ -647,16 +648,6 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return netUsed <= netTotal;
     }
 
-    /** Drains up to amount mB of Cooling Fluid from the halves' tanks (this one first), returns what came out. */
-    private int drainCoolant(List<ServerRackMachine> halves, int amount) {
-        int got = 0;
-        for (ServerRackMachine half : halves) {
-            if (got >= amount) break;
-            got += half.coolant.drainInternal(amount - got, IFluidHandler.FluidAction.EXECUTE).getAmount();
-        }
-        return got;
-    }
-
     /** Moves fluid between the halves' tanks until both hold the same: a tall rack has one tank of twice the size. */
     private static void balance(NotifiableFluidTank a, NotifiableFluidTank b) {
         int diff = a.getFluidInTank(0).getAmount() - b.getFluidInTank(0).getAmount();
@@ -686,16 +677,34 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             heat += own[h];
             hotRoom += half.hot.getTankCapacity(0) - half.hot.getFluidInTank(0).getAmount();
         }
-        // the cooling fluid does the work the heat asks for, as far as the tanks and the room in the hot tanks go
+        // the coolant does the work the heat asks for, as far as the tanks and the room in the hot tanks go; what a tank holds
+        // counts in units of the coolant (Fish Oil: a third of a unit a mB, and no hot fluid comes out of it)
         int need = heat * COOLANT_PER_HEAT;
         int moved = 0;
-        if (need > 0) {
-            moved = drainCoolant(halves, Math.min(need, hotRoom));
-            int left = moved;
-            for (ServerRackMachine half : halves) {
-                int room = half.hot.getTankCapacity(0) - half.hot.getFluidInTank(0).getAmount();
-                int put = Math.min(left, room);
-                if (put > 0) left -= half.hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), put), IFluidHandler.FluidAction.EXECUTE);
+        int left = need;
+        int hotLeft = hotRoom;
+        for (ServerRackMachine half : halves) {
+            if (left <= 0) break;
+            FluidStack have = half.coolant.getFluidInTank(0);
+            if (have.isEmpty()) continue;
+            boolean oil = Datacenter.isFishOil(have);
+            float factor = oil ? Datacenter.FISH_OIL_FACTOR : 1F;
+            int mb = Math.min(have.getAmount(), (int) Math.ceil(left / factor));
+            if (!oil) mb = Math.min(mb, hotLeft);
+            if (mb <= 0) continue;
+            int got = half.coolant.drainInternal(mb, IFluidHandler.FluidAction.EXECUTE).getAmount();
+            int units = Math.min(left, Math.round(got * factor));
+            moved += units;
+            left -= units;
+            if (!oil) {
+                hotLeft -= got;
+                int rest = got;
+                for (ServerRackMachine target : halves) {
+                    int room = target.hot.getTankCapacity(0) - target.hot.getFluidInTank(0).getAmount();
+                    int put = Math.min(rest, room);
+                    if (put > 0) rest -= target.hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), put),
+                            IFluidHandler.FluidAction.EXECUTE);
+                }
             }
         }
         if (halves.size() == 2) {

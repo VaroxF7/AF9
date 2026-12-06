@@ -38,6 +38,8 @@ public final class AF9Sounds {
     public static final SoundEvent PARTICLE_ACCELERATOR_EVENT = event("particle_accelerator");
     public static final SoundEvent ACCELERATOR_IGNITE = event("particle_accelerator_ignite");
     public static final SoundEvent ACCELERATOR_PASS = event("particle_accelerator_pass");
+    /** The soft background hum of a running server rack (client loop, {@code ServerRackSound}). */
+    public static final SoundEvent SERVER_RACK = event("server_rack");
 
     /** GT's wrappers of the working sounds, for {@code GTRecipeType.setSound}. */
     public static final SoundEntry ORBITAL_STATION = new ExistingSoundEntry(ORBITAL_STATION_EVENT, SoundSource.BLOCKS);

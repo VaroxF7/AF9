@@ -41,5 +41,11 @@
       { "name": "minecraft:item/trident/riptide2", "pitch": 1.5, "volume": 0.3, "attenuation_distance": 40 },
       { "name": "minecraft:item/trident/riptide3", "pitch": 1.5, "volume": 0.3, "attenuation_distance": 40 }
     ]
+  },
+  "server_rack": {
+    "subtitle": "af9.subtitle.server_rack",
+    "sounds": [
+      { "name": "af9:rack_hum", "volume": 0.2, "attenuation_distance": 10, "stream": false }
+    ]
   }
 }
