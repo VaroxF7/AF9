@@ -87,6 +87,8 @@ public final class NovigenMountains {
     /** The shape is fully Emerald from this region noise and this temperature on, so the biome's own ground has the gentle shape and not half of the other ranges. */
     static final float EMERALD_SHAPE_EDGE1 = 0.30f, EMERALD_SHAPE_COLD = -0.165f;
     /** How far the relief is evened out toward {@link #EMERALD_EVEN_LEVEL}. */
+    /** How far (skeleton units) the valley floor rises from the middle of a basin to the foot of a ridge. */
+    static final float EMERALD_FLOOR_CLIMB = 0.32f;
     static final float EMERALD_EVEN = 0.57f, EMERALD_EVEN_LEVEL = 0.26f;
     /** The teeth of broken rock on the high ground are not widened as much as the rest (and are a little taller), so the crests stay ragged. */
     static final float EMERALD_TOOTH_FINENESS = 2.0f, EMERALD_TOOTH_HEIGHT = 0.12f;
@@ -215,6 +217,9 @@ public final class NovigenMountains {
         float main = a * a * (0.45f + 0.55f * a);
         float spur = b * b * (0.35f + 0.65f * b) * smooth(0.05f, 0.75f, a);
         float floor = 0.07f + 0.045f * n.noise2(x / 83.0f + 61.0f, z / 83.0f - 17.0f) + 0.015f * n.noise2(x / 27.0f - 5.0f, z / 27.0f + 71.0f);
+        // the valley floors climb toward the ridges: lowest where the main ridge noise is farthest from its crest line, so no basin is a flat shelf
+        float prox = 1.0f - smooth(0.0f, 1.0f, Math.abs(n.noise2(x / 235.0f + 503.0f, z / 235.0f - 211.0f)));
+        floor += EMERALD_FLOOR_CLIMB * prox * (1.0f - main); // not on the crests themselves
         return floor + 0.58f * main + 0.30f * spur * (1.0f - 0.55f * main);
     }
 
