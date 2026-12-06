@@ -109,8 +109,21 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
         }
     }
 
-    @Override
+    /** The cells this rack gave to the network (AE2 calls {@link #saveChanges} when one changed and expects the host to write it). */
+    private final List<StorageCell> mountedCells = new ArrayList<>();
+
+    private void persistCells() {
+        for (StorageCell cell : mountedCells) cell.persist();
+        mountedCells.clear();
+    }
+
+    private void persistMounted() {
+        for (StorageCell cell : mountedCells) cell.persist();
+    }
+
+    /** A cell in a bay changed (items went in or out): write the cell into its stack, keep the rack and its client up to date. */
     public void saveChanges() {
+        persistMounted();
         onChanged();
     }
 
@@ -170,22 +183,50 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
     }
 
     /**
-     * Whether a grid has what it runs on: at least one server rack in it, and CU for every member. Without a rack, or short of CU,
-     * the grid is unpowered (its devices, the ME Controller too, are offline). See {@code EnergyServiceMixin}, which makes this
-     * the grid's power state.
+     * What a grid asks of its racks and what they give, in CU: {racks in the grid, CU provided by their Computing Modules, CU their
+     * Hosting Modules use, members of the grid (1 CU each), cells in the Storage Bays (1 CU each)}.
      */
-    public static boolean gridPowered(appeng.api.networking.IGrid grid) {
-        int racks = 0, have = 0;
+    public static int[] gridLoad(appeng.api.networking.IGrid grid) {
+        int racks = 0, total = 0, hosting = 0, cells = 0;
         java.util.Set<ServerRackMachine> seen = new java.util.HashSet<>();
         for (var node : grid.getNodes()) {
             if (node.getOwner() instanceof ServerRackMachine rack) {
                 racks++;
                 for (ServerRackMachine half : rack.halves()) {
-                    if (seen.add(half)) have += half.cuTotal() - half.cuUsed();
+                    if (!seen.add(half)) continue;
+                    total += half.cuTotal();
+                    hosting += half.cuUsed();
+                    cells += half.cellCount();
                 }
             }
         }
-        return racks > 0 && have >= grid.size();
+        return new int[] { racks, total, hosting, grid.size(), cells };
+    }
+
+    /**
+     * Whether a grid has what it runs on: at least one server rack in it, and CU for every member and every cell. Without a rack,
+     * or short of CU, the grid is unpowered (its devices, the ME Controller too, are offline). See {@code EnergyServiceMixin},
+     * which makes this the grid's power state.
+     */
+    public static boolean gridPowered(appeng.api.networking.IGrid grid) {
+        int[] load = gridLoad(grid);
+        return load[0] > 0 && load[1] >= load[2] + load[3] + load[4];
+    }
+
+    /** With a grid: the CU of the racks in it; else the touching racks'. */
+    @Override
+    public int networkTotal() {
+        var grid = getMainNode().getGrid();
+        return grid == null ? super.networkTotal() : gridLoad(grid)[1];
+    }
+
+    /** With a grid: hosting, members and cells; else the touching racks' hosting. */
+    @Override
+    public int networkUsed() {
+        var grid = getMainNode().getGrid();
+        if (grid == null) return super.networkUsed();
+        int[] load = gridLoad(grid);
+        return load[2] + load[3] + load[4];
     }
 
     /** The rack that holds the grid node of this one's tall rack: the lower half, or the rack itself. */
@@ -216,14 +257,20 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
     @Override
     public void mountInventories(IStorageMounts mounts) {
         double drain = 0;
+        // write what the cells hold into their stacks before they are read again: AE2 leaves that to the host
+        for (ServerRackMachine half : halves()) {
+            if (half instanceof ServerRackAe2Machine ae) ae.persistCells();
+        }
         for (Object[] entry : mountedBays()) {
             ServerRackMachine half = (ServerRackMachine) entry[0];
             int bay = (Integer) entry[1];
             for (int i = 0; i < RackModuleType.CELL_SLOTS; i++) {
                 ItemStack stack = half.cells.getStackInSlot(bay * RackModuleType.CELL_SLOTS + i);
                 if (stack.isEmpty() || !StorageCells.isCellHandled(stack)) continue;
-                StorageCell cell = StorageCells.getCellInventory(stack, half::onChanged);
+                ServerRackAe2Machine host = half instanceof ServerRackAe2Machine ae ? ae : this;
+                StorageCell cell = StorageCells.getCellInventory(stack, host::saveChanges);
                 if (cell == null) continue;
+                host.mountedCells.add(cell);
                 mounts.mount(cell, 0);
                 drain += cell.getIdleDrain();
             }

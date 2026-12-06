@@ -101,7 +101,6 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
         rack.observe(now);
         boolean any = false;
         for (int i = 0; i < rack.slots; i++) any |= rack.moduleAt(i) != null;
-        ServerRackSound.ensure(rack);
         if (!any) return;
 
         Direction facing = rack.getFrontFacing();

@@ -1,5 +1,6 @@
 package com.af9.core.datacenter;
 
+import com.af9.core.AF9Core;
 import com.af9.core.network.AF9Network;
 
 import com.gregtechceu.gtceu.api.GTValues;
@@ -146,7 +147,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     private int cuTotal, cuUsed, netTotal, netUsed;
     /** Heat units a second now, and the fluids' content (mB), for the screen and the tooltip. */
     @DescSynced
-    private int load, coolantMb, hotMb;
+    private int load, coolantMb, hotMb, coolantUse;
+    private boolean hotWarned;
 
     /** The rack's power: GTCEu EU in, from any side but the front. */
     @Persisted
@@ -395,6 +397,18 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return out;
     }
 
+    /** The cells in this rack's Storage Bays (each costs 1 CU of its network). */
+    public int cellCount() {
+        int count = 0;
+        for (int bay = 0; bay < slots; bay++) {
+            if (moduleAt(bay) != RackModuleType.STORAGE) continue;
+            for (int i = 0; i < RackModuleType.CELL_SLOTS; i++) {
+                if (!cells.getStackInSlot(bay * RackModuleType.CELL_SLOTS + i).isEmpty()) count++;
+            }
+        }
+        return count;
+    }
+
     /** The Storage Bays of this rack's tall rack (both halves) with a module in them. */
     public int storageBays() {
         int count = 0;
@@ -446,6 +460,11 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
 
     public int coolantMb() {
         return coolantMb;
+    }
+
+    /** Coolant used in the last second (mB), for the screen. */
+    public int coolantUse() {
+        return coolantUse;
     }
 
     public int hotMb() {
@@ -680,7 +699,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         // the coolant does the work the heat asks for, as far as the tanks and the room in the hot tanks go; what a tank holds
         // counts in units of the coolant (Fish Oil: a third of a unit a mB, and no hot fluid comes out of it)
         int need = heat * COOLANT_PER_HEAT;
-        int moved = 0;
+        int moved = 0, coolantUsed = 0;
         int left = need;
         int hotLeft = hotRoom;
         for (ServerRackMachine half : halves) {
@@ -692,17 +711,36 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             int mb = Math.min(have.getAmount(), (int) Math.ceil(left / factor));
             if (!oil) mb = Math.min(mb, hotLeft);
             if (mb <= 0) continue;
+            boolean voided = false;
+            if (!oil) {
+                // the hot fluid has to fit somewhere before any coolant is taken: a refused fill must not destroy coolant
+                int fits = 0;
+                for (ServerRackMachine target : halves) {
+                    fits += target.hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), mb),
+                            IFluidHandler.FluidAction.SIMULATE);
+                }
+                if (fits <= 0) {
+                    // the tanks refuse it (full, or a filter): the rack keeps running on the coolant, the hot fluid is lost
+                    voided = true;
+                    if (!hotWarned) {
+                        hotWarned = true;
+                        AF9Core.LOGGER.warn("Server rack at {}: its hot coolant tank refuses Hot Ethanol-Water Coolant", getPos());
+                    }
+                } else {
+                    mb = Math.min(mb, fits);
+                }
+            }
             int got = half.coolant.drainInternal(mb, IFluidHandler.FluidAction.EXECUTE).getAmount();
+            coolantUsed += got;
             int units = Math.min(left, Math.round(got * factor));
             moved += units;
             left -= units;
-            if (!oil) {
+            if (!oil && !voided) {
                 hotLeft -= got;
                 int rest = got;
                 for (ServerRackMachine target : halves) {
-                    int room = target.hot.getTankCapacity(0) - target.hot.getFluidInTank(0).getAmount();
-                    int put = Math.min(rest, room);
-                    if (put > 0) rest -= target.hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), put),
+                    if (rest <= 0) break;
+                    rest -= target.hot.fillInternal(new FluidStack(Datacenter.hotCoolingFluid(), rest),
                             IFluidHandler.FluidAction.EXECUTE);
                 }
             }
@@ -743,6 +781,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             }
             half.netTotal = total;
             half.netUsed = usedAll;
+            half.coolantUse = coolantUsed;
             half.coolantMb = half.coolant.getFluidInTank(0).getAmount();
             half.hotMb = half.hot.getFluidInTank(0).getAmount();
             half.markDirty();
