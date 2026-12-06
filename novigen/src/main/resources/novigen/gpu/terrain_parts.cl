@@ -107,9 +107,10 @@ static inline float nov_river_max_depth(NP, int wx, int wz) {
 }
 
 static inline float nov_coast_ragged(NP, int wx, int wz) {
-    return NZ(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 16.0f
-            + NZ(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 8.0f
-            + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 2.6f;
+    return NZ(wx / 420.0f - 53.0f, wz / 420.0f + 91.0f) * 42.0f
+            + NZ(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 24.0f
+            + NZ(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 12.0f
+            + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f;
 }
 
 static inline float nov_island_field(NP, int wx, int wz) {
@@ -129,12 +130,15 @@ static inline float nov_island_field(NP, int wx, int wz) {
 }
 
 static inline float nov_open_island_field(NP, int wx, int wz) {
-    float fx = wx + NZ(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 90.0f + NZ(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 24.0f;
-    float fz = wz + NZ(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 90.0f + NZ(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 24.0f;
-    float f = NZ(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.55f
-            + NZ(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.33f
-            + NZ(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f;
-    return (f - 0.34f) * 420.0f;
+    float fx = wx + NZ(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 140.0f + NZ(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 44.0f
+            + NZ(wx / 41.0f + 5.0f, wz / 41.0f - 71.0f) * 12.0f;
+    float fz = wz + NZ(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 140.0f + NZ(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 44.0f
+            + NZ(wx / 41.0f - 29.0f, wz / 41.0f + 19.0f) * 12.0f;
+    float f = NZ(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.52f
+            + NZ(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.32f
+            + NZ(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f
+            + NZ(fx / 55.0f - 37.0f, fz / 55.0f + 11.0f) * 0.07f;
+    return (f - 0.30f) * 420.0f;
 }
 
 static inline float nov_effective_coast(NP, float continentCoast, int wx, int wz) {

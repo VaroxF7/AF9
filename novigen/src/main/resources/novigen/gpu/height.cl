@@ -142,7 +142,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         }
 
         if (coastDist > 0.0f && raw + nov_coast_ragged(NA, wx, wz) < -24.0f) {
-            float ramp = nov_smooth(30.0f, 180.0f, coastDist);
+            float ramp = nov_smooth(8.0f, 90.0f, coastDist);
             float rolling = (NZ(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                     + NZ(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
             float big = nov_smooth(110.0f, 320.0f, coastDist);

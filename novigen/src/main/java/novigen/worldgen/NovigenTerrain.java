@@ -208,9 +208,11 @@ public final class NovigenTerrain {
 
     /** Blocks added to the coast distance so the coastline has dents, bays and points (shared with the biome source). */
     public static float coastRagged(NoiseGenerator n, int wx, int wz) {
-        return n.noise2(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 16.0f
-                + n.noise2(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 8.0f
-                + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 2.6f;
+        // Vanilla-like coasts are irregular at every scale: big bays and headlands (400 blocks), coves and points (150, 46), and rough edges (15)
+        return n.noise2(wx / 420.0f - 53.0f, wz / 420.0f + 91.0f) * 42.0f
+                + n.noise2(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 24.0f
+                + n.noise2(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 12.0f
+                + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f;
     }
 
 
@@ -252,15 +254,19 @@ public final class NovigenTerrain {
      * shared by the terrain, the biome source and SeedGen.
      */
     public static float openIslandField(NoiseGenerator n, int wx, int wz) {
-        float fx = wx + n.noise2(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 90.0f + n.noise2(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 24.0f;
-        float fz = wz + n.noise2(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 90.0f + n.noise2(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 24.0f;
-        float f = n.noise2(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.55f
-                + n.noise2(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.33f
-                + n.noise2(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f;
+        // Strong, multi-scale domain warp plus a fine octave: outlines are lumpy and ragged with coves, spits and lobes, never round discs
+        float fx = wx + n.noise2(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 140.0f + n.noise2(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 44.0f
+                + n.noise2(wx / 41.0f + 5.0f, wz / 41.0f - 71.0f) * 12.0f;
+        float fz = wz + n.noise2(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 140.0f + n.noise2(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 44.0f
+                + n.noise2(wx / 41.0f - 29.0f, wz / 41.0f + 19.0f) * 12.0f;
+        float f = n.noise2(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.52f
+                + n.noise2(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.32f
+                + n.noise2(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f
+                + n.noise2(fx / 55.0f - 37.0f, fz / 55.0f + 11.0f) * 0.07f;
         return (f - OPEN_ISLAND_THRESHOLD) * OPEN_ISLAND_SCALE;
     }
 
-    static final float OPEN_ISLAND_THRESHOLD = 0.34f;
+    static final float OPEN_ISLAND_THRESHOLD = 0.30f;
     static final float OPEN_ISLAND_SCALE = 420.0f;
     /** Blocks of open water kept between an open-sea island and a continent's coast: islands shrink away toward a continent instead of touching it. */
     static final float OPEN_ISLAND_CLEARANCE = 110.0f;
@@ -677,7 +683,7 @@ public final class NovigenTerrain {
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
             // from the beach (nothing within 30 blocks of the water), and some taller ones on the big islands, whose inland distance gets large.
             if (coastDist > 0.0f && continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ) + coastRagged(noise, wx, wz) < -24.0f) {
-                float ramp = smooth(30.0f, 180.0f, coastDist);
+                float ramp = smooth(8.0f, 90.0f, coastDist);
                 float rolling = (noise.noise2(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                         + noise.noise2(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
                 float big = smooth(110.0f, 320.0f, coastDist);
