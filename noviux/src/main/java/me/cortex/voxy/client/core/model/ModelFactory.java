@@ -155,6 +155,41 @@ public class ModelFactory {
     private static final record BlockBake(int blockId, BlockState state, int pillarPx) {
     }
 
+    private static volatile java.lang.reflect.Field stairSupplierField;
+    private static volatile boolean stairSupplierFieldLooked;
+
+    /**
+     * Stairs are baked as a cube of their base block (cheap, and the per-face LOD format cannot draw a stair shape anyway).
+     * Forge's supplier constructor (used by nearly every modded stair) leaves the vanilla fields {@code base}/{@code baseState} on AIR and keeps the real base in
+     * {@code stateSupplier}; reading only the vanilla field turned every modded stair into air (invisible in the LOD). Falls back to the stair's own model
+     * when no usable base state can be found.
+     */
+    private static BlockState stairBaseBlockState(StairBlock sb, BlockState stair) {
+        BlockState base = null;
+        try {
+            if (!stairSupplierFieldLooked) {
+                try {
+                    var f = StairBlock.class.getDeclaredField("stateSupplier");
+                    f.setAccessible(true);
+                    stairSupplierField = f;
+                } catch (Throwable ignored) {
+                }
+                stairSupplierFieldLooked = true;
+            }
+            var f = stairSupplierField;
+            if (f != null && f.get(sb) instanceof java.util.function.Supplier<?> sup && sup.get() instanceof BlockState bs) base = bs;
+        } catch (Throwable ignored) {
+        }
+        if (base == null || base.isAir()) {
+            try {
+                base = (BlockState) net.minecraftforge.fml.util.ObfuscationReflectionHelper.getPrivateValue(StairBlock.class, sb, "f_56859_");
+            } catch (Throwable ignored) {
+            }
+        }
+        if (base == null || base.isAir()) return stair;//bake the stair model itself
+        return base.getBlock().withPropertiesOf(stair);
+    }
+
     public boolean addEntry(int blockId) {
         if (this.idMappings[blockId] != -1) {
             return false;
@@ -164,13 +199,7 @@ public class ModelFactory {
 
         var blockState = this.mapper.getBlockStateFromBlockId(blockId);
         if (blockState.getBlock() instanceof StairBlock sb) {
-                /*
-                if (sb.baseState.hasProperty(BlockStateProperties.WATERLOGGED)) {
-                    blockState = sb.baseState.setValue(BlockStateProperties.WATERLOGGED, blockState.getValue(BlockStateProperties.WATERLOGGED));
-                } else {
-                    blockState = sb.baseState;
-                }*/
-            blockState = ((net.minecraft.world.level.block.state.BlockState) net.minecraftforge.fml.util.ObfuscationReflectionHelper.getPrivateValue(StairBlock.class, sb, "f_56859_")).getBlock().withPropertiesOf(blockState);
+            blockState = stairBaseBlockState(sb, blockState);
         }
 
         var originalState = blockState;
