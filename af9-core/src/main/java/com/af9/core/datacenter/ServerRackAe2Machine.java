@@ -187,8 +187,8 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
      * Hosting Modules use, members of the grid (1 CU each), CU of the cells in the Storage Bays (1 CU each, 10 above a 16k cell, 32 above a 256k cell, 10 more a tier from 1M, 10 000 creative)}.
      */
     /**
-     * CU of one cell: 1; 10 above a 16k cell; 32 above a 256k cell (the 1M), and 10 more for each tier above that (4M 42, 16M 52,
-     * 64M 62, 256M 72); a creative cell 10 000. Cells that are not AE2's basic cells cost 1.
+     * CU of one cell: 1; 10 above a 16k cell; 32 above a 256k cell, and from the 1M 42 with 10 more for each tier above (4M 52, 16M 62,
+     * 64M 72, 256M 82); a creative cell 10 000. Cells that are not AE2's basic cells cost 1.
      */
     public static int cellCu(ItemStack stack) {
         var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
@@ -198,7 +198,7 @@ public class ServerRackAe2Machine extends ServerRackMachine implements IGridConn
             if (bytes >= 1024 * 1024) {
                 int tier = 0;
                 for (long b = 1024L * 1024; b * 4 <= bytes; b *= 4) tier++;
-                return 32 + 10 * tier;
+                return 42 + 10 * tier;
             }
             return bytes > 16 * 1024 ? 10 : 1;
         }
