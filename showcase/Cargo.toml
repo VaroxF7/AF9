@@ -1,0 +1,23 @@
+[package]
+name = "af9-showcase"
+version = "0.1.0"
+edition = "2024"
+description = "AF9 showcase and wiki, a native Rust + GPUI desktop app"
+publish = false
+
+# Keep this crate out of any parent workspace.
+[workspace]
+
+[dependencies]
+gpui = "0.2.2"
+pulldown-cmark = { version = "0.13", default-features = false }
+anyhow = "1"
+
+# gpui 0.2.2 pulls zed-async-tar -> xattr 0.2.3, which no longer builds on Linux
+# with current libc (ENOATTR is gone). The vendored copy uses ENODATA instead.
+[patch.crates-io]
+xattr = { path = "vendor/xattr" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
