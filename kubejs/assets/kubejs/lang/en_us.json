@@ -8203,7 +8203,7 @@
 	"af9.quest.oil.alkylation.1": "Isobutane (isomerized per pass, butane recycled) plus GT's steam-cracked butene over the &6acid belt's sulfuric acid&r: &e1,500 mB alkylate + 500 mB spent acid&r. Blend 1:1 with gasoline to high octane.",
 	"af9.quest.oil.sulfur.title": "Claus Sulfur",
 	"af9.quest.oil.sulfur.subtitle": "Hydrogen sulfide, closed",
-	"af9.quest.oil.sulfur.1": "The &fCracker&r (HV) opens heavy oil with hydrogen to diesel, and &eH2S carries the sulfur off&r. The &fChemical Reactor&r (MV, Claus: 2 H2S + O2) turns it into &esulfur and water&r — the sulfur loops back to acid.",
+	"af9.quest.oil.sulfur.1": "The &fCracker&r (HV) opens heavy oil with hydrogen to diesel, and &eH2S carries the sulfur off&r. The &fChemical Reactor&r (MV, Claus, circuit 4: 2 H2S + O2) turns it into &esulfur and water&r — the sulfur loops back to acid.",
 	"af9.quest.oil.lubricant.title": "Lubricant",
 	"af9.quest.oil.lubricant.subtitle": "Vacuum stock",
 	"af9.quest.oil.lubricant.1": "The &fDistillation Tower&r (EV, vacuum) splits 1,000 mB of Heavy Oil into &e300 mB diesel, 400 mB lubricant&r and asphalt bottoms.",

@@ -24,10 +24,10 @@ Heavy Oil + hydrogen -> cracker, HV (hydrocracking): 1,000 + 800 mB -> 1,000 mB 
 Naphtha -> distillation tower, HV (splitter): 1,000 mB -> 600 mB light naphtha, 400 mB heavy naphtha
 Heavy Naphtha -> chemical reactor, HV (catalytic reforming, Pt-Re, circuit 2): 1,000 mB -> 800 mB reformate, 300 mB hydrogen
 Reformate -> distillation tower, HV (BTX extraction): 1,000 mB -> 300 mB benzene, 300 mB toluene, 400 mB gasoline
-Butane -> chemical reactor, HV (isomerization): 1,000 mB -> 800 mB isobutane, 200 mB butane back (recycle)
+Butane -> chemical reactor, HV (isomerization, circuit 1): 1,000 mB -> 800 mB isobutane, 200 mB butane back (recycle)
 Isobutane + butene + sulfuric acid -> chemical reactor, HV (alkylation): 1,000 + 1,000 + 500 mB -> 1,500 mB alkylate, 500 mB diluted acid
 Alkylate + gasoline -> mixer, HV (blending): 1,000 + 1,000 mB -> 2,000 mB high octane gasoline
-Hydrogen sulfide + oxygen -> chemical reactor, MV (Claus): 2,000 + 1,000 mB -> 2 sulfur, 2,000 mB water
+Hydrogen sulfide + oxygen -> chemical reactor, MV (Claus, circuit 4): 2,000 + 1,000 mB -> 2 sulfur, 2,000 mB water
 Asphalt + steam -> pyrolyse oven, HV (coker): 1 dust + 1,000 mB -> coke, 400 mB refinery gas
 Oil, Heavy Oil, naphtha, diesel: GT's own (its refining goes on as it always did)
 ```

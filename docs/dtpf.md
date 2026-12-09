@@ -112,7 +112,7 @@ Minecraft in it, so the previews of the styles are made from the same code the g
 | `af9:dtpf/idontknowium_plasma` | 2,000 mB star matter plasma, 2,000 mB anti-matter plasma (the Mega Fusion Reactor's both) | 1,000 mB Idontknowium Plasma (12,000 K) |
 | `af9:dtpf/star_matter_plasma_steel_plasma` | 4 steel ingots, 1,000 mB star matter plasma | 1,000 mB Star Matter Plasma Steel plasma (superstate) |
 | `af9:dtpf/nano_particles` | 1,000 mB carbon plasma, magnetic trap kept | 4 nano particles (optical assembly) |
-| `af9:dtpf/chromodynium_plates` | 2,000 mB chromodynium plasma | 6 chromodynium plates (4 dust: 1.5x) |
+| `af9:dtpf/chromodynium_plates` | 2,000 mB chromodynium plasma (circuit 1) | 6 chromodynium plates (4 dust: 1.5x) |
 | `af9:dtpf/tritanium_plates` | 4 tritanium ingots, 500 mB strange matter plasma | 6 tritanium plates |
 | `af9:dtpf/neutronium_plates` | 4 neutronium ingots, 1,000 mB strange matter plasma | 6 neutronium plates |
 
