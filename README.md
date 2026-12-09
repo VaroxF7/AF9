@@ -261,7 +261,7 @@ cd af9-core
 # jar → af9-core/build/libs/af9-core-<version>.jar
 ```
 
-Needs **JDK 17** (Noviux needs Java 21). Versions are pinned in `af9-core/gradle.properties`.
+Needs **JDK 21** (every subproject's Gradle toolchain asks for 21). Versions are pinned in `af9-core/gradle.properties`.
 The pack needs GregTech CEu Modern **7.5.3** (AF9's fork is in `gtceu-fork/`), Ad Astra **1.15**, KubeJS and Forge **47.4**.
 Every client and the server need the AF9 Core jar. Check recipes and scripts without starting the game:
 

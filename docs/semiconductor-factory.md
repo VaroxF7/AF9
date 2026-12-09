@@ -1135,7 +1135,7 @@ MV chapter: "The Fab Plant" (the four machines of the fab chemistry and their mo
 
 ## 11.6 Verification (re-run on every change)
 
-Dry run of the startup and server scripts with stubs (slots incl. circuits, temperatures, clean-room rule, the layouts of the modes), subset conflicts within every fab type (0), tier reachability with the machines the modes run in (i-line inputs MV0, KrF HV0, ArF / ultrapure water EV0, HfCl4 HV0), Java checked against the GT 7.5.3 and LDLib sources plus a `javac` syntax pass; the real build runs on GitHub Actions (`.github/workflows/build-af9-core.yml`, the Maven repositories are not reachable from the agent sandbox).
+Dry run of the startup and server scripts with stubs (slots incl. circuits, temperatures, clean-room rule, the layouts of the modes), subset conflicts within every fab type (0), tier reachability with the machines the modes run in (i-line inputs MV0, KrF HV0, ArF / ultrapure water EV0, HfCl4 HV0), Java checked against the GT 7.5.3 and LDLib sources plus a `javac` syntax pass; the real build is `gradlew build` in `af9-core/` on the developer's PC (the GitHub workflows were deleted on 2026-11-17; validation is local).
 
 
 # 12. Boule Melting and the Endion coils
@@ -1358,7 +1358,7 @@ The **Staged Assembly** (`gtceu:staged_assembly`, LV recipes and up, crafted at 
 # Appendix A. File map
 
 ```text
-af9-core/ (Forge mod `af9`, GTCEu 7.2.0 addon; built by GitHub Actions, jar → mods/)
+af9-core/ (Forge mod `af9`, GTCEu 7.5.3 addon; built locally with `gradlew build`, jar → mods/)
   litho/LithoMode.java                 # the 9 modes: substrate, node, tier, light (λ, NA, k1), resist, colour, base break chance, break/speed maths
   machine/LithoMachine                 # shared by the litho machines: vacuum cleanliness, break roll, counters, LITHO_GATE, STRIP_BROKEN, §18: air cooling, OPC
   machine/part/AirConditioningHatchPartMachine # §18.1: cooling units, draw, IHeatEmitter
@@ -1458,7 +1458,7 @@ AF9_WAFERS.wafersOf(5)                          // every neutronium wafer item (
 - Agent E (GTCEuM 1.20.1): 7.x tiers/IDs/machines/EU-t/fluids/cleanroom/what-is-missing (UNCERTAIN flagged) — folded into §4 + §§6-8.
 - Numbers cross-checked against `LithoMode.java` + server scripts (§§5.2/5.3). Any conflict → code wins, flagged in §10.
 
-*End of spec — after any change run the §10 checklist (dry run, item/fluid id check, lang keys, textures) and let GitHub Actions build AF9 Core.*
+*End of spec — after any change run the §10 checklist (dry run, item/fluid id check, lang keys, textures) and build AF9 Core locally (`gradlew build` in `af9-core/`).*
 
 ## High Temperature Precision Fabricator (TFG's boules, MV)
 
