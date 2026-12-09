@@ -67,8 +67,10 @@ public final class AF9RecipeTypes {
         multi("heat_exchanger", 0, 0, 2, 2, GuiTextures.PROGRESS_BAR_BOILER_HEAT, GTSoundEntries.BOILER);
         // cooling decladding: spent rods and water in, decladded dusts out
         multi("spent_fuel_pool", 1, 4, 1, 0, GuiTextures.PROGRESS_BAR_BATH, GTSoundEntries.BATH);
-        // dusts straight to clad rods in one passive step
-        multi("fuel_fabrication", 3, 1, 1, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.ASSEMBLER);
+        // dusts straight to clad rods in one passive step; four item inputs: the MOX rods take two dusts, a zirconium ingot
+        // and a programmed circuit (MOX 1 to 3 share their inputs and differ in the dust counts, which GT's recipe lookup
+        // does not tell apart, so the circuit selects the tier)
+        multi("fuel_fabrication", 4, 1, 1, 0, GuiTextures.PROGRESS_BAR_ARROW, GTSoundEntries.ASSEMBLER);
 
         // atmospheric_simulation: seven item inputs (the NVM mainframe lean takes processor, rack, dies, both 7 nm
         // calibration chips and wire)
