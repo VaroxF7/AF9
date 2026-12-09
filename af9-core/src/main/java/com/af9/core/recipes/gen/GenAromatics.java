@@ -73,6 +73,7 @@ public final class GenAromatics {
         }
         try {
             Dsl.gt(out, "chemical_reactor", "af9:chloromethane_synthesis")
+                    .circuit(4)
                     .inputFluids(Dsl.fluid("gtceu:methane", 1000), Dsl.fluid("gtceu:chlorine", 1000))
                     .outputFluids(Dsl.fluid("gtceu:chloromethane", 1000), Dsl.fluid("gtceu:hydrochloric_acid", 1000))
                     .duration(160)

@@ -116,6 +116,7 @@ public final class GenOil {
         }
         try {
             Dsl.gt(out, "chemical_reactor", "af9:butane_isomerization")
+                    .circuit(1)
                     .inputFluids(Dsl.fluid("gtceu:butane", 1000))
                     .outputFluids(Dsl.fluid("gtceu:isobutane", 800), Dsl.fluid("gtceu:butane", 200))
                     .duration(200)
@@ -146,6 +147,7 @@ public final class GenOil {
         }
         try {
             Dsl.gt(out, "chemical_reactor", "af9:claus_sulfur_recovery")
+                    .circuit(4)
                     .inputFluids(Dsl.fluid("gtceu:hydrogen_sulfide", 2000), Dsl.fluid("gtceu:oxygen", 1000))
                     .itemOutputs("2x gtceu:sulfur_dust")
                     .outputFluids(Dsl.fluid("minecraft:water", 2000))
