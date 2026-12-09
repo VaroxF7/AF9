@@ -1,0 +1,11 @@
+# Gradle / ForgeGradle output and dev-run folders (a `gradlew runClient` or `runData` writes these)
+.gradle/
+build/
+run/
+run-data/
+logs/
+*.iml
+.idea/
+.vscode/
+bin/
+eclipse/
