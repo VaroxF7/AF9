@@ -251,7 +251,8 @@ const ctx = {
     } },
     JsonIO: { read: () => ({}) },
     GuiTextures: permissive(), FillDirection: permissive(), RotationState: permissive(),
-    GTRecipeModifiers: permissive(), GTMaterialIconSet: permissive(), GTMaterialFlags: permissive(),
+    GTRecipeModifiers: permissive(), GTMaterialIconSet: permissive(), GTMaterialIconType: permissive(), ItemGenerationCondition: permissive(),
+    GTMaterialFlags: permissive(),
     PropertyKey: permissive(), GTSoundEntries: permissive(), GTCEuServerEvents: permissive(),
     PartAbility: named('PartAbility'), GTBlocks: permissive(), GTMachines: permissive(), GTRecipeCategories: permissive(),
     GCYMBlocks: permissive(), RecipeCapability: permissive(), GTResearchManager: permissive(),
@@ -622,6 +623,7 @@ function javaRecipes() {
             if (end < 0) { report('ERROR', 'S1', `Dsl recipe ${m[2]} has no save()`, state.currentFile); continue }
             const chain = src.slice(head.lastIndex, end)
             const rb = recipeBuilder(m[1], m[2].replace(/^af9:/, 'af9:'))
+            const rec = state.recipes[state.recipes.length - 1]
             const call = /\.(\w+)\(/g
             let c
             while ((c = call.exec(chain))) {
@@ -636,11 +638,14 @@ function javaRecipes() {
                 const argText = chain.slice(call.lastIndex, i - 1)
                 call.lastIndex = i
                 let args
+                const cellFluids = []
                 try {
-                    args = new Function('Dsl', 'scope', `with (scope) { return [${argText.replace(/(\d)L\b/g, '$1')}] }`)({ fluid: (fluid, amount) => ({ fluid, amount }), fluidTag: (tag, amount) => ({ fluid: '#' + tag, amount }), cell: () => 'gtceu:universal_fluid_cell' }, new Proxy({}, { has: (t, k) => k !== 'Dsl' && typeof k === 'string', get: (t, k) => String(k) }))
+                    args = new Function('Dsl', 'scope', `with (scope) { return [${argText.replace(/(\d)L\b/g, '$1')}] }`)({ fluid: (fluid, amount) => ({ fluid, amount }), fluidTag: (tag, amount) => ({ fluid: '#' + tag, amount }), cell: f => { cellFluids.push(f); return 'gtceu:universal_fluid_cell' } }, new Proxy({}, { has: (t, k) => k !== 'Dsl' && typeof k === 'string', get: (t, k) => String(k) }))
                 } catch (e) { report('ERROR', 'S1', `Dsl recipe ${m[2]}: cannot read ${c[1]}(${argText})`, state.currentFile); continue }
                 const name = c[1] === 'oxygenated' ? 'addCondition' : c[1]
                 if (name === 'addCondition') args = [{ oxygenated: args }]
+                // a cell an output holds (Dsl.cell("gtceu:rhenium_127")) carries that fluid: R10 counts it as made
+                if (name === 'itemOutputs' && cellFluids.length) (rec.cellOut || (rec.cellOut = [])).push(...cellFluids.map(f => parseId(String(f))).filter(Boolean))
                 try { rb[name](...args) } catch (e) { report('ERROR', 'S1', `Dsl recipe ${m[2]}: ${e.message}`, state.currentFile) }
             }
             head.lastIndex = end
@@ -925,7 +930,8 @@ state.materials.forEach((info, id) => {
         return ns === 'af9' && af9Items.has(name) ? id : null
     }
     const nodes = new Set()
-    state.recipes.forEach(r => [...r.itemIn, ...r.fluidIn, ...r.itemOut, ...r.fluidOut].forEach(i => { const n = node(i); if (n) nodes.add(n) }))
+    const outs = r => [...r.itemOut, ...r.fluidOut, ...(r.cellOut || [])]
+    state.recipes.forEach(r => [...r.itemIn, ...r.fluidIn, ...outs(r)].forEach(i => { const n = node(i); if (n) nodes.add(n) }))
     const have = new Set([...nodes].filter(n => noRecipeNeeded.has(n.startsWith('mat:') ? `gtceu:${n.slice(4)}` : n)))
     // any item of a source pattern counts (contaminated_*), and a material that a source covers by one of its forms
     nodes.forEach(n => { if (!n.startsWith('mat:') && isSource(n)) have.add(n) })
@@ -939,13 +945,13 @@ state.materials.forEach((info, id) => {
         state.recipes.forEach(r => {
             const need = [...r.itemIn, ...r.fluidIn].map(node).filter(Boolean)
             if (!need.every(n => have.has(n))) return
-            ;[...r.itemOut, ...r.fluidOut].map(node).filter(Boolean).forEach(n => { if (!have.has(n)) { have.add(n); grew = true } })
+            outs(r).map(node).filter(Boolean).forEach(n => { if (!have.has(n)) { have.add(n); grew = true } })
         })
     }
     nodes.forEach(n => {
         if (have.has(n)) return
         // find a recipe that makes it, for the message
-        const mk = state.recipes.find(r => [...r.itemOut, ...r.fluidOut].map(node).includes(n))
+        const mk = state.recipes.find(r => outs(r).map(node).includes(n))
         const where = mk ? `${mk.file}: ${mk.type}/${mk.id}` : ''
         const missing = mk ? [...mk.itemIn, ...mk.fluidIn].map(node).filter(x => x && !have.has(x)) : []
         report('ERROR', 'R10', `${n} can never be made${mk ? ` (${mk.type}/${mk.id} needs ${[...new Set(missing)].join(', ')}, which cannot be made either)` : ' (no recipe makes it)'}`, where)

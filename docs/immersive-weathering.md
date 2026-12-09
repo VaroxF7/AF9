@@ -1,7 +1,7 @@
 # Immersive Weathering in the pack
 
 Mod: Immersive Weathering 2.0.5 (Forge 1.20.1) with Moonlight Lib 2.16.39. Both jars are already in the Noviux LOD Test instance.
-Config: `config/immersive_weathering-common.toml` and `-client.toml` (written on first start; defaults read from the instance on 2026-11-17).
+Config: `immersive_weathering-common.toml` and `-client.toml` in the instance's `config/` folder (the mod writes them on first start; they are not in this repository; defaults read from the instance on 2026-11-17).
 
 ## Worldgen with Novigen
 Immersive Weathering adds its features through Forge biome modifiers keyed on biome tags (`immersive_weathering:has_moss`, `has_loam`,
