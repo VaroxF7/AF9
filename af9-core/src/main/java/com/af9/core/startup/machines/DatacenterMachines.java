@@ -8,6 +8,7 @@ import com.af9.core.startup.AF9Machines;
 
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.RotationState;
+import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.pattern.FactoryBlockPattern;
 import com.gregtechceu.gtceu.api.pattern.Predicates;
@@ -24,11 +25,28 @@ public final class DatacenterMachines {
 
     private DatacenterMachines() {}
 
+    /**
+     * Makes the rack's machine. The AE2 version is built in a class of its own: where both versions are named in one method
+     * (a conditional expression, or a lambda holding one), the JVM's verifier has to load {@link ServerRackAe2Machine} to check
+     * it fits the common type, and that class's AE2 interfaces are missing without AE2, which stops the game at registration
+     * (NoClassDefFoundError appeng/me/helpers/IGridConnectedBlockEntity) instead of falling back to the plain rack.
+     */
+    private static ServerRackMachine newRack(IMachineBlockEntity holder) {
+        return GTCEu.Mods.isAE2Loaded() ? Ae2Racks.create(holder) : new ServerRackMachine(holder);
+    }
+
+    /** Only loaded (by the first call of {@link #create}) where AE2 is installed. */
+    private static final class Ae2Racks {
+
+        static ServerRackMachine create(IMachineBlockEntity holder) {
+            return new ServerRackAe2Machine(holder);
+        }
+    }
+
     public static void register() {
         // The rack is a GTCEu machine on power (MV, EU in from every side but the front). Where AE2 is installed it is the AE2
         // version, a grid node with the Storage Bays' cells (it replaces the ME Drive).
-        AF9Machines.machine("server_rack", holder -> GTCEu.Mods.isAE2Loaded() ? new ServerRackAe2Machine(holder) :
-                new ServerRackMachine(holder), b -> b
+        AF9Machines.machine("server_rack", DatacenterMachines::newRack, b -> b
                 .langValue("Server Rack")
                 .rotationState(RotationState.NON_Y_AXIS)
                 .tooltips(AF9Machines.lines("af9.server_rack.tooltip.", 6))
