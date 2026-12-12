@@ -98,7 +98,7 @@ public final class NovigenTerrain {
         // Meanders and kinks on top of the long sweeps, so the course is a winding, uneven line and not a smooth curve
         rx += n.noise2(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 20.0f + n.noise2(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 3.0f;
         rz += n.noise2(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 20.0f + n.noise2(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 3.0f;
-        return n.noise2((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
+        return n.noise2((rx + 4096.0f) * 0.0011f, (rz - 4096.0f) * 0.0011f);
     }
 
     /** Approximate true horizontal distance in blocks to the nearest river centreline (gradient-normalized). */
