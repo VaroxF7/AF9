@@ -58,9 +58,6 @@ public final class AF9Client {
         AgriSimRender.register();
         ForceFieldRender.register();
         ServerRackRender.register();
-        // the placeable buckets tint their content layer with the fluid's colour
-        FMLJavaModLoadingContext.get().getModEventBus()
-                .addListener((RegisterColorHandlersEvent.Item event) -> BucketTint.register(event));
         StructureSkinRender.register();
         // the map of Ad Astra's planet screen gets AF9's bodies
         AdAstraMap.register();
