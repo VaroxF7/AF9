@@ -92,4 +92,4 @@ $state | ConvertTo-Json | Set-Content $statePath -Encoding utf8
 if ($adopted) { "EDITED IN GAME, copied into the repo (commit them):"; $adopted | ForEach-Object { "  $_" } }
 if ($conflicts) { "CONFLICT, edited in game and changed in the repo, left alone (merge by hand):"; $conflicts | ForEach-Object { "  $_" } }
 if ($kept) { "quest files the game only reformatted, kept: $($kept.Count)" }
-if ($removed) { "removed from the repo, moved out of the instance (into $backupemoved-from-repo):"; $removed | ForEach-Object { "  $_" } }
+if ($removed) { "removed from the repo, moved out of the instance (into $backup\removed-from-repo):"; $removed | ForEach-Object { "  $_" } }
