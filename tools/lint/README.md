@@ -11,7 +11,7 @@ GT_SRC=/path/to/GregTech-Modern bash tools/lint/run.sh    # also checks GT's own
 ```
 
 Needs Node 18+ and Python 3. An exit code of 1 means an **error**; warnings and notes never fail.
-The CI workflow (job `lint`) runs `run.sh --selftest` before it builds (`.github/workflows/build-af9-core.yml`).
+There is no CI any more (the GitHub workflows were deleted on 2026-11-17): run `run.sh --selftest` by hand before a change goes in.
 
 | file | reads | finds |
 |---|---|---|
