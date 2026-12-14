@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "af9:block/cargo_loader"
+    },
+    "facing=east": {
+      "model": "af9:block/cargo_loader",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "af9:block/cargo_loader",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "af9:block/cargo_loader",
+      "y": 270
+    }
+  }
+}

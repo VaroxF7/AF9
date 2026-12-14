@@ -53,6 +53,7 @@
     "af9:inconel_625_casing",
     "af9:inconel_718_casing",
     "af9:inconel_718_slope",
-    "af9:fuel_loader"
+    "af9:fuel_loader",
+    "af9:cargo_loader"
   ]
 }

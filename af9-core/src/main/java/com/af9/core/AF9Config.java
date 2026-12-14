@@ -25,6 +25,13 @@ public final class AF9Config {
     public static final ForgeConfigSpec.IntValue FUEL_LOADER_TRANSFER;
     public static final ForgeConfigSpec.IntValue FUEL_LOADER_RANGE;
 
+    /** Cargo Rocket: the tier of Ad Astra's rockets it counts as (reach and fuel), tank size in millibuckets. */
+    public static final ForgeConfigSpec.IntValue CARGO_ROCKET_TIER;
+    public static final ForgeConfigSpec.IntValue CARGO_ROCKET_FUEL;
+    /** Cargo Loader: tank size in millibuckets, items moved into the rocket per second. */
+    public static final ForgeConfigSpec.IntValue CARGO_LOADER_TANK;
+    public static final ForgeConfigSpec.IntValue CARGO_LOADER_ITEMS;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Wafers and chips in a player's inventory turn into contaminated ones (unless the player wears",
@@ -73,6 +80,17 @@ public final class AF9Config {
                 .defineInRange("transfer", 250, 1, 100_000);
         FUEL_LOADER_RANGE = builder.comment("Working range in blocks to each side (half of it up).")
                 .defineInRange("range", 2, 1, 16);
+        builder.pop();
+        builder.comment("The Cargo Rocket (needs Ad Astra): a rocket without a seat that flies cargo from launch pad to launch pad.")
+                .push("cargoRocket");
+        CARGO_ROCKET_TIER = builder.comment("The tier of Ad Astra's rockets it counts as: which planets it reaches and which fuel it takes.")
+                .defineInRange("tier", 2, 1, 4);
+        CARGO_ROCKET_FUEL = builder.comment("Fuel tank size in millibuckets (Ad Astra's own rockets hold 3000).")
+                .defineInRange("fuelCapacity", 16000, 3000, 1_000_000);
+        CARGO_LOADER_TANK = builder.comment("Cargo Loader fuel tank size in millibuckets.")
+                .defineInRange("loaderTank", 16000, 1000, 1_000_000);
+        CARGO_LOADER_ITEMS = builder.comment("Items the Cargo Loader moves into the rocket on its pad every second.")
+                .defineInRange("loaderItemsPerSecond", 256, 1, 4096);
         builder.pop();
         SPEC = builder.build();
     }

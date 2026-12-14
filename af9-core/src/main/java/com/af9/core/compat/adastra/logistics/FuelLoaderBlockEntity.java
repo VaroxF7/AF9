@@ -2,8 +2,7 @@ package com.af9.core.compat.adastra.logistics;
 
 import com.af9.core.AF9Config;
 
-import earth.terrarium.adastra.common.entities.vehicles.Vehicle;
-import earth.terrarium.botarium.common.fluid.base.FluidHolder;
+import net.minecraft.world.entity.Entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -167,26 +166,18 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
 
     private void fuelVehiclesAround() {
         if (tank.isEmpty() || level == null) return;
-        List<Vehicle> vehicles = level.getEntitiesOfClass(Vehicle.class, getWorkingArea());
-        for (Vehicle vehicle : vehicles) {
+        List<Entity> vehicles = level.getEntitiesOfClass(Entity.class, getWorkingArea(), entity -> FuelHelper.tankOf(entity) != null);
+        for (Entity vehicle : vehicles) {
             if (tank.isEmpty()) return;
             giveFuel(vehicle);
         }
     }
 
     /** Fills the vehicle's tank from the loader's, at most {@code fuelLoaderTransfer} millibuckets per tick. */
-    private void giveFuel(Vehicle vehicle) {
+    private void giveFuel(Entity vehicle) {
         FuelHelper.Tank target = FuelHelper.tankOf(vehicle);
         if (target == null) return;
-        FluidStack stack = tank.getFluid();
-        FluidHolder offer = FluidHolder.of(stack.getFluid(), FuelHelper.toUnits(Math.min(stack.getAmount(), AF9Config.FUEL_LOADER_TRANSFER.get())));
-        if (!offer.is(target.tag())) return;
-        long accepted = target.container().insertFluid(offer, true);
-        int millibuckets = (int) FuelHelper.toMillibuckets(accepted);
-        if (millibuckets <= 0) return;
-        FluidHolder moved = offer.copyWithAmount(FuelHelper.toUnits(millibuckets));
-        target.container().insertFluid(moved, false);
-        tank.drain(millibuckets, IFluidHandler.FluidAction.EXECUTE);
+        FuelHelper.give(tank, target, AF9Config.FUEL_LOADER_TRANSFER.get());
     }
 
     // ---- the working area ----
