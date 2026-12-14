@@ -15,6 +15,7 @@ public final class AF9Recipes {
 
     public static void register(Consumer<FinishedRecipe> out) {
         Patches.register();
+        GtOverrides.register();
         HandRecipes.register(out);
         AcceleratorRecipes.register(out);
         Ethylene.register(out);
