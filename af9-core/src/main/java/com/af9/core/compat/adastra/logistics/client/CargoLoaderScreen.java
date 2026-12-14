@@ -2,13 +2,20 @@ package com.af9.core.compat.adastra.logistics.client;
 
 import com.af9.core.compat.adastra.logistics.CargoLoaderBlockEntity;
 import com.af9.core.compat.adastra.logistics.CargoLoaderMenu;
+import com.af9.core.compat.adastra.logistics.CargoLoaderPacket;
+import com.af9.core.compat.adastra.logistics.CargoRoute;
+import com.af9.core.network.AF9Network;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.GlobalPos;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -32,6 +39,16 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
     /** The tank bar. */
     static final int BAR_X = 152, BAR_Y = 20, BAR_W = 16, BAR_H = 64;
 
+    /** The drop-down: the closed button and the list under it. */
+    static final int DD_X = 8, DD_Y = 44, DD_W = 140, DD_H = 14, ROW_H = 12, ROWS = 5;
+
+    private EditBox nameBox;
+    private Button launchButton;
+    @Nullable
+    private GlobalPos selected;
+    private boolean open;
+    private int scroll;
+
     public CargoLoaderScreen(CargoLoaderMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         imageWidth = 176;
@@ -40,16 +57,106 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
     }
 
     @Override
+    protected void init() {
+        super.init();
+        selected = selected == null ? menu.initialTarget() : selected;
+        nameBox = new EditBox(font, leftPos + 8, topPos + 17, 138, 12, Component.translatable("af9.cargo_loader.pad_name"));
+        nameBox.setMaxLength(32);
+        nameBox.setValue(menu.padName());
+        nameBox.setBordered(true);
+        nameBox.setVisible(menu.hasPad());
+        nameBox.setResponder(text -> {
+            if (!text.isBlank()) AF9Network.CHANNEL.sendToServer(CargoLoaderPacket.rename(menu.pos(), text));
+        });
+        addRenderableWidget(nameBox);
+        launchButton = addRenderableWidget(Button.builder(Component.translatable("af9.cargo_loader.launch"),
+                button -> AF9Network.CHANNEL.sendToServer(CargoLoaderPacket.launch(menu.pos())))
+                .bounds(leftPos + 8, topPos + 72, 60, 14).build());
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        nameBox.setVisible(menu.hasPad());
+        launchButton.active = menu.routeStatus() == CargoRoute.Status.OK;
+    }
+
+    private String selectedName() {
+        if (selected == null) return null;
+        for (CargoLoaderMenu.Entry entry : menu.destinations()) if (entry.pos().equals(selected)) return entry.name();
+        return "?";
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (nameBox.isFocused() && key != 256) return nameBox.keyPressed(key, scan, modifiers) || nameBox.canConsumeInput();
+        return super.keyPressed(key, scan, modifiers);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int x = leftPos + DD_X;
+        int y = topPos + DD_Y;
+        if (open) {
+            // the list is on top of everything
+            int index = (int) ((mouseY - (y + DD_H)) / ROW_H) + scroll;
+            if (mouseX >= x && mouseX < x + DD_W && mouseY >= y + DD_H && mouseY < y + DD_H + ROWS * ROW_H
+                    && index >= 0 && index < menu.destinations().size()) {
+                CargoLoaderMenu.Entry entry = menu.destinations().get(index);
+                selected = entry.pos();
+                AF9Network.CHANNEL.sendToServer(CargoLoaderPacket.select(menu.pos(), entry.pos()));
+            }
+            open = false;
+            return true;
+        }
+        if (mouseX >= x && mouseX < x + DD_W && mouseY >= y && mouseY < y + DD_H && button == 0) {
+            open = !menu.destinations().isEmpty();
+            scroll = 0;
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (open) {
+            scroll = Math.max(0, Math.min(Math.max(0, menu.destinations().size() - ROWS), scroll - (int) Math.signum(delta)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        if (open) renderList(graphics, mouseX, mouseY);
         if (isHovering(BAR_X, BAR_Y, BAR_W, BAR_H, mouseX, mouseY)) {
             Fluid fluid = fluid();
             Component name = fluid == Fluids.EMPTY ? Component.translatable("af9.fuel_loader.empty") : fluid.getFluidType().getDescription();
             graphics.renderTooltip(font, List.of(name, Component.translatable("af9.fuel_loader.amount", menu.tankAmount(), menu.tankCapacity())),
                     Optional.empty(), mouseX, mouseY);
         }
+    }
+
+    private void renderList(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = leftPos + DD_X;
+        int y = topPos + DD_Y + DD_H;
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 400);
+        List<CargoLoaderMenu.Entry> list = menu.destinations();
+        int shown = Math.min(ROWS, list.size());
+        graphics.fill(x - 1, y, x + DD_W + 1, y + shown * ROW_H + 1, SLOT_EDGE);
+        for (int i = 0; i < shown; i++) {
+            int index = i + scroll;
+            if (index >= list.size()) break;
+            int rowY = y + i * ROW_H;
+            boolean hover = mouseX >= x && mouseX < x + DD_W && mouseY >= rowY && mouseY < rowY + ROW_H;
+            graphics.fill(x, rowY, x + DD_W, rowY + ROW_H, hover ? 0xFF5A6E9A : 0xFF2B2B2B);
+            graphics.drawString(font, font.plainSubstrByWidth(list.get(index).name(), DD_W - 6), x + 3, rowY + 2, 0xFFFFFFFF, false);
+        }
+        graphics.pose().popPose();
     }
 
     private Fluid fluid() {
@@ -71,16 +178,33 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
         for (int col = 0; col < 9; col++) slotFrame(graphics, x + 8 + col * 18, y + CargoLoaderMenu.PLAYER_Y + 58);
         tank(graphics, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, fluid(), menu.tankAmount(), menu.tankCapacity());
         // the state lines
-        Component pad = menu.hasPad() ? Component.translatable("af9.cargo_loader.pad", menu.padName())
-                : Component.translatable("af9.cargo_loader.no_pad").withStyle(ChatFormatting.DARK_RED);
-        graphics.drawString(font, pad, x + 8, y + 20, TEXT, false);
+        if (!menu.hasPad()) graphics.drawString(font, Component.translatable("af9.cargo_loader.no_pad").withStyle(ChatFormatting.DARK_RED),
+                x + 8, y + 19, TEXT, false);
         Component rocket = switch (menu.rocketState()) {
             case CargoLoaderBlockEntity.ROCKET_READY -> Component.translatable("af9.cargo_loader.rocket_ready",
                     menu.rocketFuel(), menu.rocketFuelCapacity());
             case CargoLoaderBlockEntity.ROCKET_BUSY -> Component.translatable("af9.cargo_loader.rocket_busy");
             default -> Component.translatable("af9.cargo_loader.no_rocket");
         };
-        graphics.drawString(font, rocket, x + 8, y + 32, TEXT, false);
+        graphics.drawString(font, font.plainSubstrByWidth(rocket.getString(), 140), x + 8, y + 32, TEXT, false);
+        // the drop-down button
+        String name = selectedName();
+        graphics.fill(x + DD_X - 1, y + DD_Y - 1, x + DD_X + DD_W + 1, y + DD_Y + DD_H + 1, SLOT_EDGE);
+        graphics.fill(x + DD_X, y + DD_Y, x + DD_X + DD_W, y + DD_Y + DD_H, SLOT);
+        Component label = name == null ? Component.translatable("af9.cargo_loader.select")
+                : Component.translatable("af9.cargo_loader.destination", name);
+        graphics.drawString(font, font.plainSubstrByWidth(label.getString(), DD_W - 14), x + DD_X + 3, y + DD_Y + 3, 0xFFFFFFFF, false);
+        graphics.drawString(font, open ? "^" : "v", x + DD_X + DD_W - 9, y + DD_Y + 3, 0xFFFFFFFF, false);
+        // the verdict
+        CargoRoute.Status status = menu.routeStatus();
+        boolean ok = status == CargoRoute.Status.OK;
+        Component verdict = ok ? Component.translatable("af9.cargo_loader.status.ok", menu.routeCost())
+                : Component.translatable("af9.cargo_loader.status." + status.name().toLowerCase(java.util.Locale.ROOT),
+                        menu.routeCost());
+        List<net.minecraft.util.FormattedCharSequence> lines = font.split(verdict, 74);
+        for (int i = 0; i < Math.min(lines.size(), 4); i++) {
+            graphics.drawString(font, lines.get(i), x + 72, y + 62 + i * 9, ok ? 0xFF1E7A1E : 0xFF9A1E1E, false);
+        }
     }
 
     static void panel(GuiGraphics graphics, int x, int y, int w, int h) {

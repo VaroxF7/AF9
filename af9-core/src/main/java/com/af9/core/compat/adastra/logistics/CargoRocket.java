@@ -14,6 +14,14 @@ import earth.terrarium.botarium.common.fluid.impl.SimpleFluidContainer;
 import earth.terrarium.botarium.common.item.ItemStackHolder;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -66,12 +74,23 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     public static final EntityDataAccessor<Boolean> IS_LAUNCHING = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<Integer> LAUNCH_TICKS = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Boolean> HAS_LAUNCHED = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.BOOLEAN);
+    /** Coming down onto its destination pad (see {@link #arriveAbove}). */
+    public static final EntityDataAccessor<Boolean> DESCENDING = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.BOOLEAN);
 
     private final TagKey<Fluid> fuelTag;
     private final SimpleFluidContainer tank;
     private final Cargo cargo = new Cargo();
 
     private boolean launchpadBound;
+    /** Where it flies to, with the fuel the flight takes (millibuckets): set by the loader that launches it. */
+    @Nullable
+    private GlobalPos target;
+    private int missionCost;
+    /** The pad it is landing on, while it descends. */
+    @Nullable
+    private BlockPos landingPad;
+    /** Arrived with cargo that the loader of this pad is to unload (see {@link CargoLoaderBlockEntity}). */
+    private boolean deliveryPending;
     private float speed = 0.05F;
     public boolean startedRocketSound;
 
@@ -108,6 +127,7 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         entityData.define(IS_LAUNCHING, false);
         entityData.define(LAUNCH_TICKS, -1);
         entityData.define(HAS_LAUNCHED, false);
+        entityData.define(DESCENDING, false);
     }
 
     @Override
@@ -119,6 +139,13 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         speed = tag.contains("Speed") ? tag.getFloat("Speed") : 0.05F;
         launchpadBound = tag.getBoolean("PadBound");
         tank.deserialize(tag);
+        missionCost = tag.getInt("MissionCost");
+        target = tag.contains("TargetDimension") ? GlobalPos.of(
+                ResourceKey.create(Registries.DIMENSION, new ResourceLocation(tag.getString("TargetDimension"))),
+                BlockPos.of(tag.getLong("TargetPos"))) : null;
+        landingPad = tag.contains("LandingPad") ? BlockPos.of(tag.getLong("LandingPad")) : null;
+        entityData.set(DESCENDING, tag.getBoolean("Descending"));
+        deliveryPending = tag.getBoolean("DeliveryPending");
     }
 
     @Override
@@ -130,6 +157,14 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         tag.putFloat("Speed", speed);
         tag.putBoolean("PadBound", launchpadBound);
         tank.serialize(tag);
+        tag.putInt("MissionCost", missionCost);
+        if (target != null) {
+            tag.putString("TargetDimension", target.dimension().location().toString());
+            tag.putLong("TargetPos", target.pos().asLong());
+        }
+        if (landingPad != null) tag.putLong("LandingPad", landingPad.asLong());
+        tag.putBoolean("Descending", isDescending());
+        tag.putBoolean("DeliveryPending", deliveryPending);
     }
 
     /** The cargo hold: a container that keeps its slots in order and is only valid close to the rocket. */
@@ -176,6 +211,12 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     @Override
     public TagKey<Fluid> fuelTag() {
         return fuelTag;
+    }
+
+    /** Whether the fuel in the tank is one of Ad Astra's efficient fuels (a third of the fuel per flight). */
+    public boolean efficientFuel() {
+        var fluid = tank.getFirstFluid();
+        return !fluid.isEmpty() && fluid.getFluid().is(earth.terrarium.adastra.common.tags.ModFluidTags.EFFICIENT_FUEL);
     }
 
     /** The millibuckets of fuel in the tank. */
@@ -238,9 +279,26 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         return entityData.get(HAS_LAUNCHED);
     }
 
-    /** Whether the rocket is at rest on its pad (not counting down, not flying): the loaders only load then. */
+    public boolean isDescending() {
+        return entityData.get(DESCENDING);
+    }
+
+    /** Whether the rocket is at rest on its pad (not counting down, not flying, not landing): the loaders only load then. */
     public boolean isIdle() {
-        return !isLaunching() && !hasLaunched();
+        return !isLaunching() && !hasLaunched() && !isDescending();
+    }
+
+    public boolean isDeliveryPending() {
+        return deliveryPending;
+    }
+
+    public void setDeliveryPending(boolean pending) {
+        this.deliveryPending = pending;
+    }
+
+    /** Whether any slot of the hold has something in it. */
+    public boolean hasCargo() {
+        return !cargo.isEmpty();
     }
 
     // ---- interaction ----
@@ -348,11 +406,19 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     public void tick() {
         super.tick();
         tickLerp();
-        if (!isNoGravity()) tickGravity();
+        if (isDescending()) {
+            descentTick();
+        } else if (!isNoGravity()) {
+            tickGravity();
+        }
         setPos(getX(), getY(), getZ());
         if (isControlledByLocalInstance()) {
             move(MoverType.SELF, getDeltaMovement());
             tickFriction();
+        }
+        if (isDescending()) {
+            afterDescentMove();
+            return;
         }
         launchPadTick();
         if (isLaunching()) {
@@ -397,16 +463,99 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         burnEntitiesUnderRocket();
     }
 
-    /** What happens when the rocket has left the atmosphere: nowhere to go, it is lost. */
+    /** Above the atmosphere: on its way to the destination pad, or (no destination) lost. */
     protected void leaveAtmosphere() {
-        explode();
+        if (target == null) {
+            explode();
+            return;
+        }
+        GlobalPos destination = target;
+        target = null;
+        deliveryPending = true;
+        CargoFlights.depart(this, destination);
+    }
+
+    // ---- the flight's end: coming down on the destination pad ----
+
+    /** Called when the rocket arrives (by {@link CargoFlights}): put it high above the pad, coming down. */
+    public void arriveAbove(ServerLevel destination, BlockPos pad, int y) {
+        setLevel(destination);
+        landingPad = pad;
+        setPos(pad.getX() + 0.5, y, pad.getZ() + 0.5);
+        setYRot(getYRot());
+        setDeltaMovement(0, -0.5, 0);
+        entityData.set(HAS_LAUNCHED, false);
+        entityData.set(IS_LAUNCHING, false);
+        entityData.set(LAUNCH_TICKS, -1);
+        entityData.set(DESCENDING, true);
+        launchpadBound = false;
+        speed = 0.05F;
+    }
+
+    /** The top of the pad's slab, where the rocket's feet are when it stands on it. */
+    private static double padTop(BlockPos pad) {
+        return pad.getY() + 0.125;
+    }
+
+    private void descentTick() {
+        if (level().isClientSide()) {
+            spawnRocketParticles();
+            return;
+        }
+        BlockPos pad = landingPad == null ? blockPosition() : landingPad;
+        if (level() instanceof ServerLevel server && tickCount % 20 == 0) {
+            // keep the landing site loaded while the rocket comes down
+            server.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(pad), 3, pad);
+        }
+        double height = getY() - padTop(pad);
+        // slow down towards the pad; wait above it while another rocket stands there
+        boolean occupied = !level().getEntitiesOfClass(CargoRocket.class, LaunchPads.above(pad), other -> other != this && !other.isDescending()).isEmpty();
+        double hold = occupied ? 6.0 : 0.0;
+        double wanted = height > hold + 0.2 ? -Mth.clamp((height - hold) * 0.06, 0.12, 1.2) : 0.0;
+        setDeltaMovement(0, wanted, 0);
+    }
+
+    private void afterDescentMove() {
+        if (level().isClientSide() || landingPad == null) return;
+        double top = padTop(landingPad);
+        boolean padThere = LaunchPads.isPad(level(), landingPad);
+        if (getY() <= top + 0.02 || (onGround() && getY() < top + 3)) {
+            if (padThere) setPos(landingPad.getX() + 0.5, top, landingPad.getZ() + 0.5);
+            setDeltaMovement(Vec3.ZERO);
+            entityData.set(DESCENDING, false);
+            launchpadBound = padThere;
+            landingPad = null;
+            level().playSound(null, blockPosition(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 2, 0.8F);
+        }
     }
 
     // ---- launching ----
 
     /** Fuel for the flight now planned, in millibuckets. */
     protected int fuelCost() {
-        return 3000;
+        return missionCost;
+    }
+
+    /** The destination this rocket is to fly to when it launches, or null. */
+    @Nullable
+    public GlobalPos target() {
+        return target;
+    }
+
+    /** Sets the flight (the loader checked it with {@link CargoRoute}) and starts the countdown. */
+    public boolean startMission(GlobalPos destination, int cost) {
+        if (!isIdle()) return false;
+        this.target = destination;
+        this.missionCost = cost;
+        initiateLaunchSequence();
+        if (!isLaunching()) {
+            // the fuel was not there after all
+            this.target = null;
+            this.missionCost = 0;
+            return false;
+        }
+        deliveryPending = false;
+        return true;
     }
 
     public boolean hasEnoughFuel() {
@@ -415,7 +564,7 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
 
     /** Whether the rocket may lift off now: it has somewhere to go. */
     protected boolean canStartFlight() {
-        return false;
+        return target != null;
     }
 
     public void initiateLaunchSequence() {

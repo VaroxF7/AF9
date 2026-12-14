@@ -67,6 +67,10 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     private int rocketState = ROCKET_NONE;
     private int rocketFuel;
     private int rocketFuelCapacity;
+    /** The destination picked in the screen (saved), and what the route check says about it. */
+    @Nullable
+    private GlobalPos target;
+    private CargoRoute.Result route = new CargoRoute.Result(CargoRoute.Status.NO_PAD, 0);
 
     public CargoLoaderBlockEntity(BlockPos pos, BlockState state) {
         super(AdAstraLogistics.CARGO_LOADER_TILE.get(), pos, state);
@@ -87,23 +91,95 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         }
         if (pad == null) {
             rocketState = ROCKET_NONE;
+            route = new CargoRoute.Result(CargoRoute.Status.NO_PAD, 0);
             return;
         }
         CargoRocket rocket = rocketOnPad(level);
         if (rocket == null) {
             rocketState = ROCKET_NONE;
+            route = new CargoRoute.Result(CargoRoute.Status.NO_ROCKET, 0);
             return;
         }
         rocketState = rocket.isIdle() ? ROCKET_READY : ROCKET_BUSY;
         rocketFuel = rocket.fuelAmount();
         rocketFuelCapacity = rocket.fuelCapacity();
+        if (tickCounter % 10 == 0 || rocketState == ROCKET_BUSY) route = check(level, rocket);
         if (!rocket.isIdle()) return;
         // fuel: every few ticks, at the speed of the Fuel Loader
         if (tickCounter % 4 == 0 && !tank.isEmpty()) {
             FuelHelper.give(tank, new FuelHelper.Tank(rocket.fuelContainer(), rocket.fuelTag()), AF9Config.FUEL_LOADER_TRANSFER.get() * 4);
         }
-        // cargo: once a second, up to the configured number of items
-        if (tickCounter % 20 == 0) loadItems(rocket);
+        // cargo: once a second, up to the configured number of items. A rocket that has just landed with a delivery is emptied
+        // into the loader first, and is not loaded until it is empty.
+        if (tickCounter % 20 == 0) {
+            if (rocket.isDeliveryPending()) unloadDelivery(rocket);
+            else loadItems(rocket);
+        }
+    }
+
+    /** Whether the rocket on the pad may fly to the picked pad, and what it costs. */
+    private CargoRoute.Result check(ServerLevel level, CargoRocket rocket) {
+        if (!rocket.isIdle()) return new CargoRoute.Result(CargoRoute.Status.ROCKET_BUSY, 0);
+        boolean known = target != null && PadRegistry.get(level.getServer()).contains(target);
+        return CargoRoute.evaluate(level.dimension(), pad, target, rocket.tier(), rocket.fuelAmount(), rocket.fuelCapacity(),
+                rocket.efficientFuel(), known);
+    }
+
+    private void unloadDelivery(CargoRocket rocket) {
+        int budget = AF9Config.CARGO_LOADER_ITEMS.get();
+        net.minecraft.world.Container hold = rocket.cargo();
+        for (int slot = 0; slot < hold.getContainerSize() && budget > 0; slot++) {
+            ItemStack stack = hold.getItem(slot);
+            if (stack.isEmpty()) continue;
+            int amount = Math.min(budget, stack.getCount());
+            ItemStack rest = net.minecraftforge.items.ItemHandlerHelper.insertItem(items, stack.copyWithCount(amount), false);
+            int moved = amount - rest.getCount();
+            if (moved > 0) {
+                stack.shrink(moved);
+                hold.setItem(slot, stack.isEmpty() ? ItemStack.EMPTY : stack);
+                budget -= moved;
+            }
+        }
+        if (rocket.cargo().isEmpty()) rocket.setDeliveryPending(false);
+        hold.setChanged();
+    }
+
+    // ---- what the screen asks for ----
+
+    /** The screen picked a destination: it has to be a pad in the registry; the loader launches when the flight is possible. */
+    public void selectTarget(GlobalPos destination) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        if (!PadRegistry.get(serverLevel.getServer()).contains(destination)) return;
+        target = destination;
+        setChanged();
+        CargoRocket rocket = rocket();
+        if (rocket != null) route = check(serverLevel, rocket);
+        if (AF9Config.CARGO_LAUNCH_ON_SELECT.get()) tryLaunch();
+    }
+
+    /** The Launch button (and a pick of a destination). Checks everything again and starts the countdown. */
+    public void tryLaunch() {
+        if (!(level instanceof ServerLevel serverLevel) || pad == null) return;
+        CargoRocket rocket = rocketOnPad(serverLevel);
+        if (rocket == null) return;
+        route = check(serverLevel, rocket);
+        if (route.ok() && target != null && rocket.startMission(target, route.cost())) {
+            rocketState = ROCKET_BUSY;
+            route = new CargoRoute.Result(CargoRoute.Status.ROCKET_BUSY, 0);
+        }
+    }
+
+    public void renamePad(String name) {
+        if (!(level instanceof ServerLevel serverLevel) || pad == null) return;
+        PadRegistry.get(serverLevel.getServer()).rename(GlobalPos.of(serverLevel.dimension(), pad), name);
+    }
+
+    /** The pads the rocket may be sent to (all the registered ones but this one), for the drop-down. */
+    public List<PadRegistry.Pad> destinations() {
+        if (!(level instanceof ServerLevel serverLevel)) return List.of();
+        GlobalPos own = pad == null ? null : GlobalPos.of(serverLevel.dimension(), pad);
+        return PadRegistry.get(serverLevel.getServer()).valid(serverLevel.getServer()).stream()
+                .filter(entry -> !entry.pos().equals(own)).toList();
     }
 
     @Nullable
@@ -154,6 +230,9 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
                     case 8 -> (rocketFuel >>> 16) & 0xFFFF;
                     case 9 -> rocketFuelCapacity & 0xFFFF;
                     case 10 -> (rocketFuelCapacity >>> 16) & 0xFFFF;
+                    case 11 -> route.status().ordinal();
+                    case 12 -> route.cost() & 0xFFFF;
+                    case 13 -> (route.cost() >>> 16) & 0xFFFF;
                     default -> 0;
                 };
             }
@@ -192,6 +271,18 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     public void writeOpenData(FriendlyByteBuf buffer) {
         buffer.writeBlockPos(worldPosition);
         buffer.writeUtf(padName(), 64);
+        List<PadRegistry.Pad> list = destinations();
+        buffer.writeVarInt(list.size());
+        for (PadRegistry.Pad entry : list) {
+            buffer.writeUtf(entry.name(), 64);
+            buffer.writeResourceLocation(entry.pos().dimension().location());
+            buffer.writeBlockPos(entry.pos().pos());
+        }
+        buffer.writeBoolean(target != null);
+        if (target != null) {
+            buffer.writeResourceLocation(target.dimension().location());
+            buffer.writeBlockPos(target.pos());
+        }
     }
 
     // ---- menu, capabilities, saving ----
@@ -204,7 +295,8 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new CargoLoaderMenu(id, inventory, items, data(), worldPosition, padName(), this);
+        return new CargoLoaderMenu(id, inventory, items, data(), worldPosition, padName(),
+                destinations().stream().map(entry -> new CargoLoaderMenu.Entry(entry.name(), entry.pos())).toList(), target, this);
     }
 
     @NotNull
@@ -227,6 +319,10 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
         tag.put("Tank", tank.writeToNBT(new CompoundTag()));
+        if (target != null) {
+            tag.putString("TargetDimension", target.dimension().location().toString());
+            tag.putLong("TargetPos", target.pos().asLong());
+        }
     }
 
     @Override
@@ -235,6 +331,14 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         items.deserializeNBT(tag.getCompound("Items"));
         if (items.getSlots() != SLOTS) items.setSize(SLOTS);
         tank.readFromNBT(tag.getCompound("Tank"));
+        target = null;
+        if (tag.contains("TargetDimension")) {
+            net.minecraft.resources.ResourceLocation dimension = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("TargetDimension"));
+            if (dimension != null) {
+                target = GlobalPos.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimension),
+                        BlockPos.of(tag.getLong("TargetPos")));
+            }
+        }
     }
 
     public void dropContents() {

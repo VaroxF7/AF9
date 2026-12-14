@@ -39,6 +39,11 @@ public final class AF9Network {
                 .decoder(com.af9.core.compat.adastra.logistics.WorkingAreaPacket::decode)
                 .consumerNetworkThread(com.af9.core.compat.adastra.logistics.WorkingAreaPacket::handle)
                 .add();
+        CHANNEL.messageBuilder(com.af9.core.compat.adastra.logistics.CargoLoaderPacket.class, 3, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(com.af9.core.compat.adastra.logistics.CargoLoaderPacket::encode)
+                .decoder(com.af9.core.compat.adastra.logistics.CargoLoaderPacket::decode)
+                .consumerNetworkThread(com.af9.core.compat.adastra.logistics.CargoLoaderPacket::handle)
+                .add();
     }
 
     /** A server rack's screen is about to open on this page (-1: the rack's own). */
