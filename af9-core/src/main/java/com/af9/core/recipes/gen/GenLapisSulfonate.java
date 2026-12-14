@@ -31,7 +31,7 @@ public final class GenLapisSulfonate {
         }
         try {
             Dsl.gt(out, "large_chemical_reactor", "af9:lapis_sulfonate/hydrogen_sulfide_combustion")
-                    .circuit(2)
+                    .circuit(5)
                     .inputFluids(Dsl.fluid("gtceu:hydrogen_sulfide", 2000), Dsl.fluid("gtceu:oxygen", 3000))
                     .outputFluids(Dsl.fluid("gtceu:sulfur_dioxide", 2000), Dsl.fluid("minecraft:water", 2000))
                     .duration(200)

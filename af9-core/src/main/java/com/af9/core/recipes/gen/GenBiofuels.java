@@ -106,6 +106,7 @@ public final class GenBiofuels {
         }
         try {
             Dsl.gt(out, "distillery", "af9:bioethanol_distillation")
+                    .circuit(8)
                     .inputFluids(Dsl.fluid("gtceu:fermented_biomass", 1000))
                     .outputFluids(Dsl.fluid("gtceu:bioethanol", 600))
                     .duration(200)
