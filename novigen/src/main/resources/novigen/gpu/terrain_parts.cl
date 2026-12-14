@@ -64,7 +64,7 @@ static inline float nov_river_field(NP, float wx, float wz) {
             + NZ(wx * 0.0017f + 8.9f, wz * 0.0017f - 12.4f) * 65.0f;
     rx += NZ(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 20.0f + NZ(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 3.0f;
     rz += NZ(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 20.0f + NZ(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 3.0f;
-    return NZ((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
+    return NZ((rx + 4096.0f) * 0.0011f, (rz - 4096.0f) * 0.0011f);
 }
 
 // Math.hypot(double, double): sqrt of the sum of squares in double (fdlibm's hypot agrees with it except in the last bit of rare doubles, which the
