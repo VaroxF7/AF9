@@ -173,7 +173,7 @@ static inline float nov_beach_width(NP, int wx, int wz) {
     float u = NZ(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
     float wide = nov_smooth(0.10f, 0.38f, nov_shore_noise(NA, wx, wz));
     float stony = nov_stony_shore(NA, wx, wz) ? 1.0f : 0.0f;
-    return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 110.0f + 120.0f * u, wide), 45.0f + 30.0f * u, stony);
+    return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 55.0f + 45.0f * u, wide), 45.0f + 30.0f * u, stony);
 }
 
 static inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, float riverD, float channelWidth, int seaLevel) {
