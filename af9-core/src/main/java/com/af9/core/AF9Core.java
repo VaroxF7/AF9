@@ -6,6 +6,8 @@ import com.af9.core.common.AF9Sounds;
 import com.af9.core.compat.xei.StagedRecipeUI;
 import com.af9.core.common.OxygenatedCondition;
 import com.af9.core.compat.adastra.AdAstraCompat;
+import com.af9.core.compat.adastra.logistics.AdAstraLogistics;
+import com.af9.core.compat.adastra.logistics.client.AdAstraLogisticsClient;
 import com.af9.core.machine.MEResonanceFabricatorMachine;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
@@ -109,6 +111,11 @@ public class AF9Core {
         if (ModList.get().isLoaded("powah")) {
             OrbMk2.register(FMLJavaModLoadingContext.get().getModEventBus());
             if (FMLEnvironment.dist == Dist.CLIENT) OrbMk2Client.init(FMLJavaModLoadingContext.get().getModEventBus());
+        }
+        // rocket logistics: the Fuel Loader and what is built on it (extends Ad Astra's classes)
+        if (ModList.get().isLoaded("ad_astra")) {
+            AdAstraLogistics.register(FMLJavaModLoadingContext.get().getModEventBus());
+            if (FMLEnvironment.dist == Dist.CLIENT) AdAstraLogisticsClient.init(FMLJavaModLoadingContext.get().getModEventBus());
         }
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, AF9Config.SPEC);
         if (FMLEnvironment.dist == Dist.CLIENT) AF9Client.init();
