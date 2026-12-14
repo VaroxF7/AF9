@@ -1,0 +1,301 @@
+From d29ed38f670f13be421cb80244410045f85f5d73 Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Sat, 12 Dec 2026 22:42:59 +0000
+Subject: [PATCH] Every liquid fluid is placeable: GT liquid blocks with the
+ fluid's attributes (0.0.5-beta)
+
+---
+ gradle.properties                             |  2 +-
+ .../gtceu/api/fluids/FluidBuilder.java        | 17 ++++
+ .../gtceu/api/fluids/GTLiquidBlock.java       | 77 +++++++++++++++++++
+ .../gtceu/api/fluids/forge/GTFluidImpl.java   | 18 +++++
+ .../gtceu/api/item/GTBucketItem.java          | 22 +-----
+ .../registrate/forge/GTFluidBuilder.java      |  3 +-
+ .../gtceu/common/data/models/GTModels.java    | 21 +++++
+ 7 files changed, 140 insertions(+), 20 deletions(-)
+ create mode 100644 src/main/java/com/gregtechceu/gtceu/api/fluids/GTLiquidBlock.java
+
+diff --git a/gradle.properties b/gradle.properties
+index 34969af..c6f3dee 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -6,7 +6,7 @@ org.gradle.caching = true
+ # Mod Info
+ mod_id = gtceu
+ mod_name = AF9 Flavoured Gtceu
+-mod_version = 0.0.4-beta
++mod_version = 0.0.5-beta
+ mod_description = GregTech CE Unofficial, ported from 1.12.2
+ mod_license = LGPL-3.0 license
+ mod_url = https://github.com/GregTechCEu/GregTech-Modern/
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/fluids/FluidBuilder.java b/src/main/java/com/gregtechceu/gtceu/api/fluids/FluidBuilder.java
+index fa30161..c985305 100644
+--- a/src/main/java/com/gregtechceu/gtceu/api/fluids/FluidBuilder.java
++++ b/src/main/java/com/gregtechceu/gtceu/api/fluids/FluidBuilder.java
+@@ -71,6 +71,7 @@ public class FluidBuilder {
+     @Getter
+     private boolean hasFluidBlock = false;
+     private boolean hasBucket = true;
++    private boolean blockDisabled = false;
+ 
+     public FluidBuilder() {}
+ 
+@@ -231,6 +232,17 @@ public class FluidBuilder {
+         return this;
+     }
+ 
++    /**
++     * Liquids get a placeable fluid block by default (AF9); this opts one out.
++     *
++     * @return this
++     */
++    public @NotNull FluidBuilder disableBlock() {
++        this.blockDisabled = true;
++        this.hasFluidBlock = false;
++        return this;
++    }
++
+     /**
+      * Disables the auto-generated fluid bucket for the fluid
+      *
+@@ -258,6 +270,11 @@ public class FluidBuilder {
+             }
+         }
+ 
++        // every liquid can be placed in the world (gases and plasmas cannot: they vaporize)
++        if (state == FluidState.LIQUID && !blockDisabled) {
++            hasFluidBlock = true;
++        }
++
+         determineTemperature(material);
+         determineColor(material);
+         determineDensity();
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/fluids/GTLiquidBlock.java b/src/main/java/com/gregtechceu/gtceu/api/fluids/GTLiquidBlock.java
+new file mode 100644
+index 0000000..9bbe0bf
+--- /dev/null
++++ b/src/main/java/com/gregtechceu/gtceu/api/fluids/GTLiquidBlock.java
+@@ -0,0 +1,77 @@
++package com.gregtechceu.gtceu.api.fluids;
++
++import com.gregtechceu.gtceu.api.fluids.attribute.FluidAttributes;
++import com.gregtechceu.gtceu.api.fluids.attribute.IAttributedFluid;
++
++import net.minecraft.MethodsReturnNonnullByDefault;
++import net.minecraft.core.BlockPos;
++import net.minecraft.network.chat.MutableComponent;
++import net.minecraft.world.entity.Entity;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.block.LiquidBlock;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.material.FlowingFluid;
++import net.minecraft.world.level.material.Fluid;
++import net.minecraftforge.fluids.FluidType;
++
++import java.util.function.Supplier;
++
++import javax.annotation.ParametersAreNonnullByDefault;
++
++/**
++ * The block a GTCEu fluid is placed in the world as (AF9: every liquid has one). It is water-like in how it flows
++ * (see {@link GTFluid}), and the fluid's own attributes work on whoever stands in it: a hot fluid ignites and burns
++ * like lava, a cryogenic one freezes, an acid hurts. Colour, texture, light and name are the fluid's.
++ */
++@MethodsReturnNonnullByDefault
++@ParametersAreNonnullByDefault
++public class GTLiquidBlock extends LiquidBlock {
++
++    /** At and above this temperature (Kelvin) a fluid ignites and burns what is in it. */
++    public static final int HOT_KELVIN = 450;
++    /** At and above this temperature the burn hurts as much as lava does. */
++    public static final int SCALDING_KELVIN = 1000;
++    /** At and below this temperature (liquid oxygen and colder) a fluid freezes what is in it. */
++    public static final int CRYOGENIC_KELVIN = 120;
++
++    public GTLiquidBlock(Supplier<? extends FlowingFluid> fluid, Properties properties) {
++        super(fluid, properties);
++    }
++
++    private FluidType fluidType() {
++        return getFluidState(defaultBlockState()).getType().getFluidType();
++    }
++
++    /** The fluid's own name (the block has no translation of its own). */
++    @Override
++    public MutableComponent getName() {
++        return fluidType().getDescription().copy();
++    }
++
++    @Override
++    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
++        if (level.isClientSide) return;
++        // only what is below the surface of the fluid
++        float height = state.getFluidState().getHeight(level, pos);
++        if (entity.getBoundingBox().minY >= pos.getY() + height) return;
++
++        Fluid fluid = state.getFluidState().getType();
++        int temperature = fluidType().getTemperature();
++        if (temperature >= HOT_KELVIN) {
++            if (!entity.fireImmune()) {
++                entity.setSecondsOnFire(temperature >= SCALDING_KELVIN ? 15 : 8);
++                entity.hurt(entity.damageSources().lava(), temperature >= SCALDING_KELVIN ? 4.0F : 2.0F);
++            }
++        } else if (temperature <= CRYOGENIC_KELVIN) {
++            if (entity.canFreeze()) {
++                entity.setTicksFrozen(Math.min(entity.getTicksRequiredToFreeze() + 1, entity.getTicksFrozen() + 2));
++            }
++        }
++        if (entity instanceof LivingEntity && entity.tickCount % 20 == 0 &&
++                fluid instanceof IAttributedFluid attributed &&
++                attributed.getAttributes().contains(FluidAttributes.ACID)) {
++            entity.hurt(entity.damageSources().magic(), 2.0F);
++        }
++    }
++}
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/fluids/forge/GTFluidImpl.java b/src/main/java/com/gregtechceu/gtceu/api/fluids/forge/GTFluidImpl.java
+index cbc6e00..57816f3 100644
+--- a/src/main/java/com/gregtechceu/gtceu/api/fluids/forge/GTFluidImpl.java
++++ b/src/main/java/com/gregtechceu/gtceu/api/fluids/forge/GTFluidImpl.java
+@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.fluids.GTFluid;
+ import net.minecraft.MethodsReturnNonnullByDefault;
+ import net.minecraft.sounds.SoundEvent;
+ import net.minecraft.world.item.Item;
++import net.minecraft.world.level.LevelReader;
+ import net.minecraft.world.level.block.LiquidBlock;
+ import net.minecraft.world.level.block.state.StateDefinition;
+ import net.minecraft.world.level.material.Fluid;
+@@ -38,6 +39,23 @@ public abstract class GTFluidImpl extends GTFluid implements IForgeFluid {
+         return fluidType.get();
+     }
+ 
++    /** Thick fluids spread slowly: water's 1000 is 5 ticks, lava's 6000 is 30. */
++    @Override
++    public int getTickDelay(LevelReader level) {
++        return Math.max(5, Math.min(60, fluidType.get().getViscosity() / 200));
++    }
++
++    /** Thick fluids (lava and thicker) reach only 2 blocks down a slope and drop off by 2, like lava. */
++    @Override
++    protected int getSlopeFindDistance(LevelReader level) {
++        return fluidType.get().getViscosity() >= 3000 ? 2 : 4;
++    }
++
++    @Override
++    protected int getDropOff(LevelReader level) {
++        return fluidType.get().getViscosity() >= 3000 ? 2 : 1;
++    }
++
+     @Override
+     public Optional<SoundEvent> getPickupSound() {
+         return fluidType != null && fluidType.get() != null ?
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java b/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java
+index 510a734..f4f7d97 100644
+--- a/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java
++++ b/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java
+@@ -4,7 +4,6 @@ import com.gregtechceu.gtceu.api.GTValues;
+ import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+ import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
+ import com.gregtechceu.gtceu.api.fluids.GTFluid;
+-import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKey;
+ import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
+ 
+ import net.minecraft.core.BlockPos;
+@@ -144,8 +143,10 @@ public class GTBucketItem extends BucketItem {
+                 level.destroyBlock(pos, true);
+             }
+ 
+-            var fluidBlockState = material.getFluid().defaultFluidState().createLegacyBlock();
+-            if (hasFluidBlock(material) && level.setBlock(pos, fluidBlockState, Block.UPDATE_ALL_IMMEDIATE) &&
++            // this bucket's own fluid (not the material's main one: a molten bucket must place molten fluid)
++            var fluidBlockState = ((FlowingFluid) this.getFluid()).getSource(false)
++                    .createLegacyBlock();
++            if (!fluidBlockState.isAir() && level.setBlock(pos, fluidBlockState, Block.UPDATE_ALL_IMMEDIATE) &&
+                     fluidBlockState.getFluidState().isSource()) {
+                 this.playEmptySound(player, level, pos);
+                 return true;
+@@ -154,21 +155,6 @@ public class GTBucketItem extends BucketItem {
+         return false;
+     }
+ 
+-    private static boolean hasFluidBlock(Material mat) {
+-        var fluidStorage = mat.getProperty(PropertyKey.FLUID).getStorage();
+-
+-        for (var key : FluidStorageKey.allKeys()) {
+-            var fluidEntry = fluidStorage.getEntry(key);
+-            if (fluidEntry != null) {
+-                var fluidBuilder = fluidEntry.getBuilder();
+-                if (fluidBuilder != null && fluidBuilder.hasFluidBlock()) {
+-                    return true;
+-                }
+-            }
+-        }
+-        return false;
+-    }
+-
+     private boolean doesFluidVaporize(Material mat, Level level) {
+         // water in nether behavior
+         if (level.dimensionType().ultraWarm() && this.getFluid().defaultFluidState().is(FluidTags.WATER)) {
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/registry/registrate/forge/GTFluidBuilder.java b/src/main/java/com/gregtechceu/gtceu/api/registry/registrate/forge/GTFluidBuilder.java
+index a10731f..daec8f1 100644
+--- a/src/main/java/com/gregtechceu/gtceu/api/registry/registrate/forge/GTFluidBuilder.java
++++ b/src/main/java/com/gregtechceu/gtceu/api/registry/registrate/forge/GTFluidBuilder.java
+@@ -3,6 +3,7 @@ package com.gregtechceu.gtceu.api.registry.registrate.forge;
+ import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+ import com.gregtechceu.gtceu.api.fluids.FluidState;
+ import com.gregtechceu.gtceu.api.fluids.GTFluid;
++import com.gregtechceu.gtceu.api.fluids.GTLiquidBlock;
+ import com.gregtechceu.gtceu.api.fluids.forge.GTFluidImpl;
+ import com.gregtechceu.gtceu.api.item.GTBucketItem;
+ import com.gregtechceu.gtceu.api.registry.registrate.IGTFluidBuilder;
+@@ -336,7 +337,7 @@ public class GTFluidBuilder<P> extends AbstractBuilder<Fluid, GTFluidImpl.Flowin
+                     (() -> this.bucket != null ? this.bucket.get() : null), this.burnTime, this.fluidType));
+         }
+         if (defaultBlock == Boolean.TRUE) {
+-            block().register();
++            block(GTLiquidBlock::new).register();
+         }
+         if (defaultBucket == Boolean.TRUE) {
+             bucket().register();
+diff --git a/src/main/java/com/gregtechceu/gtceu/common/data/models/GTModels.java b/src/main/java/com/gregtechceu/gtceu/common/data/models/GTModels.java
+index 6065874..1d57496 100644
+--- a/src/main/java/com/gregtechceu/gtceu/common/data/models/GTModels.java
++++ b/src/main/java/com/gregtechceu/gtceu/common/data/models/GTModels.java
+@@ -23,6 +23,7 @@ import net.minecraft.world.item.BlockItem;
+ import net.minecraft.world.item.DyeColor;
+ import net.minecraft.world.item.Item;
+ import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.block.Blocks;
+ import net.minecraft.world.level.material.Fluid;
+ import net.minecraftforge.client.model.generators.*;
+ 
+@@ -331,6 +332,26 @@ public class GTModels {
+                     }
+ 
+                     GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(gtFluid.getBucket()), newJson);
++
++                    // the placed fluid's block: its look comes from the fluid renderer (the fluid's own textures
++                    // and tint), the model only carries the particle texture, like the datagen of GT's own fluid blocks
++                    Block fluidBlock = gtFluid.getSource().defaultFluidState().createLegacyBlock().getBlock();
++                    if (fluidBlock != Blocks.AIR && fluidEntry != null && fluidEntry.getBuilder() != null &&
++                            fluidEntry.getBuilder().still() != null) {
++                        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(fluidBlock);
++                        JsonObject textures = new JsonObject();
++                        textures.addProperty("particle", fluidEntry.getBuilder().still().toString());
++                        JsonObject model = new JsonObject();
++                        model.add("textures", textures);
++                        GTDynamicResourcePack.addBlockModel(blockId, model);
++                        JsonObject variant = new JsonObject();
++                        variant.addProperty("model", blockId.withPrefix("block/").toString());
++                        JsonObject variants = new JsonObject();
++                        variants.add("", variant);
++                        JsonObject state = new JsonObject();
++                        state.add("variants", variants);
++                        GTDynamicResourcePack.addBlockState(blockId, state);
++                    }
+                 }
+             }
+         }
+-- 
+2.43.0
+
