@@ -259,3 +259,16 @@ Novigen for where the source lives.
 ## TerraFirmaCraft cave spike rules (Novigen cave formations)
 
 `NovigenCaveFormations` follows the placement rules of TFC 1.20.x `CaveSpikesFeature` and `LargeCaveSpikesFeature` (1 in 8 carved cave air blocks, where no formation stands within 2 blocks, starts a small spike (TFC uses 1 in 5 without spacing; Janne found that too dense in big caverns), 1 in 167 a large one; spike sizes and the large cone's shape), re-implemented for Novigen's own formation blocks. TerraFirmaCraft is licensed under the EUPL-1.2 (licenses/TerraFirmaCraft-EUPL-1.2.txt).
+
+## Galaxy Space rocket models
+
+The rocket models in `af9-core/src/main/resources/assets/af9/models/rocket/galaxyspace/` (`tier4rocket`, `tier4rocketgs`, `tier5rocket`,
+`tier6rocket`, `cargo_rocket`: `.obj` + `.mtl`) and their textures in `.../assets/af9/textures/model/galaxyspace/`
+(`rocket_tier_4`, `rocket_tier_4_launch`, `rocket_tier_5`, `rocket_tier_6`, `cargo_rocket`) are by **BlesseNtumble**, from
+**GalaxySpace** (<https://github.com/BlesseNtumble/GalaxySpace>, `src/main/resources/assets/galaxyspace/`, commit `edce326c127b15ac387b6c0ba27d9b0e42a22eeb`).
+GalaxySpace has no open-source licence file (All Rights Reserved), so these files are used **by the author's permission only**.
+
+- **Permission:** BlesseNtumble replied on **Discord** to our collaborator Nova (novaozone187) that the models were reviewed and may be used
+  inside our modpack ("you can use all of them"). The message is **in Discord only, not in this repo**; Janne has a screenshot of it. Janne also
+  relays that AI-assisted coding is fine with the author. These files are for this modpack only; keep this credit and do not republish them elsewhere.
+- **Changes:** none to the geometry or textures; each `.mtl` points at the copied texture path (`af9:textures/model/galaxyspace/...`).
