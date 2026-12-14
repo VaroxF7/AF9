@@ -18,6 +18,7 @@ public final class GenFissionFuels {
     private static void part0(Consumer<FinishedRecipe> out) {
         try {
             Dsl.gt(out, "electric_blast_furnace", "af9:fx_mox_pellets")
+                    .circuit(1)
                     .itemInputs("6x gtceu:uranium_dust", "2x gtceu:plutonium_dust")
                     .inputFluids(Dsl.fluid("gtceu:oxygen", 8000))
                     .itemOutputs("4x af9:fx_mox_pellet")
@@ -265,6 +266,7 @@ public final class GenFissionFuels {
         }
         try {
             Dsl.gt(out, "electric_blast_furnace", "af9:fx_mox_2_pellets")
+                    .circuit(2)
                     .itemInputs("4x gtceu:uranium_dust", "4x gtceu:plutonium_dust")
                     .inputFluids(Dsl.fluid("gtceu:oxygen", 8000))
                     .itemOutputs("4x af9:fx_mox_2_pellet")
@@ -297,6 +299,7 @@ public final class GenFissionFuels {
         }
         try {
             Dsl.gt(out, "electric_blast_furnace", "af9:fx_mox_3_pellets")
+                    .circuit(3)
                     .itemInputs("2x gtceu:uranium_dust", "6x gtceu:plutonium_dust")
                     .inputFluids(Dsl.fluid("gtceu:oxygen", 8000))
                     .itemOutputs("4x af9:fx_mox_3_pellet")
@@ -537,6 +540,7 @@ public final class GenFissionFuels {
         }
         try {
             Dsl.gt(out, "fuel_fabrication", "af9:fabricate_mox")
+                    .circuit(1)
                     .itemInputs("6x gtceu:uranium_dust", "2x gtceu:plutonium_dust", "gtceu:zirconium_ingot")
                     .inputFluids(Dsl.fluid("gtceu:oxygen", 8000))
                     .itemOutputs("af9:fx_mox_rod")
@@ -548,6 +552,7 @@ public final class GenFissionFuels {
         }
         try {
             Dsl.gt(out, "fuel_fabrication", "af9:fabricate_mox_2")
+                    .circuit(2)
                     .itemInputs("4x gtceu:uranium_dust", "4x gtceu:plutonium_dust", "gtceu:zirconium_ingot")
                     .inputFluids(Dsl.fluid("gtceu:oxygen", 8000))
                     .itemOutputs("af9:fx_mox_2_rod")
@@ -559,6 +564,7 @@ public final class GenFissionFuels {
         }
         try {
             Dsl.gt(out, "fuel_fabrication", "af9:fabricate_mox_3")
+                    .circuit(3)
                     .itemInputs("2x gtceu:uranium_dust", "6x gtceu:plutonium_dust", "gtceu:zirconium_ingot")
                     .inputFluids(Dsl.fluid("gtceu:oxygen", 8000))
                     .itemOutputs("af9:fx_mox_3_rod")

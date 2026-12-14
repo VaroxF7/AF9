@@ -210,8 +210,10 @@ diesel and biodiesel).
 | Reduction | Electric Blast Furnace, HV, 1,500 K | 3 yellowcake, 8,000 mB hydrogen | 6 uranium dust, 8,000 mB steam |
 | Pellets | Electric Blast Furnace, HV, 1,800 K | 12 uranium dust, 4 tiny U-235 dust, 8,000 mB oxygen | 4 `af9:fx_fuel_pellet` |
 | Fuel rod | Assembler, HV | 4 pellets, 1 zirconium ingot (the zircon chain: `docs/semiconductor-factory.md` §6.9) | `af9:fx_fuel_rod` |
-| MOX pellets | Electric Blast Furnace, HV, 1,800 K | 6 uranium dust, 2 plutonium dust, 8,000 mB oxygen | 4 `af9:fx_mox_pellet` |
+| MOX pellets | Electric Blast Furnace, HV, 1,800 K | programmed circuit 1, 6 uranium dust, 2 plutonium dust, 8,000 mB oxygen | 4 `af9:fx_mox_pellet` |
 | MOX rod | Assembler, HV | 4 MOX pellets, 1 zirconium ingot | `af9:fx_mox_rod` |
+| MOX 2 / MOX 3 pellets | Electric Blast Furnace, HV, 1,800 K | circuit 2: 4 uranium + 4 plutonium dust; circuit 3: 2 uranium + 6 plutonium dust (8,000 mB oxygen each) | 4 `af9:fx_mox_2_pellet` / `af9:fx_mox_3_pellet` |
+| MOX 2 / MOX 3 rod | Assembler, HV | 4 pellets of that tier, 1 zirconium ingot | `af9:fx_mox_2_rod` / `af9:fx_mox_3_rod` |
 | Thorium pellets | Electric Blast Furnace, HV, 1,800 K | 10 thorium dust, 2 tiny U-235 dust (driver), 8,000 mB oxygen | 4 `af9:fx_thorium_pellet` |
 | Thorium rod | Assembler, HV | 4 thorium pellets, 1 zirconium ingot | `af9:fx_thorium_rod` |
 | Blanket assembly | Assembler, HV | 8 uranium dust, 2 steel plates | `af9:fx_blanket_assembly` |
