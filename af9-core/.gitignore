@@ -9,3 +9,6 @@ run/
 bin/
 # redirected build output (./gradlew build > build_log.txt)
 /*.txt
+
+# a dev run or a redirected build log in the project root
+/*.log
