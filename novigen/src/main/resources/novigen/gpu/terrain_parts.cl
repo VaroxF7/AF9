@@ -64,7 +64,7 @@ static inline float nov_river_field(NP, float wx, float wz) {
             + NZ(wx * 0.0017f + 8.9f, wz * 0.0017f - 12.4f) * 65.0f;
     rx += NZ(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 20.0f + NZ(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 3.0f;
     rz += NZ(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 20.0f + NZ(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 3.0f;
-    return NZ((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
+    return NZ((rx + 4096.0f) * 0.0011f, (rz - 4096.0f) * 0.0011f);
 }
 
 // Math.hypot(double, double): sqrt of the sum of squares in double (fdlibm's hypot agrees with it except in the last bit of rare doubles, which the
@@ -173,7 +173,7 @@ static inline float nov_beach_width(NP, int wx, int wz) {
     float u = NZ(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
     float wide = nov_smooth(0.10f, 0.38f, nov_shore_noise(NA, wx, wz));
     float stony = nov_stony_shore(NA, wx, wz) ? 1.0f : 0.0f;
-    return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 110.0f + 120.0f * u, wide), 45.0f + 30.0f * u, stony);
+    return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 55.0f + 45.0f * u, wide), 45.0f + 30.0f * u, stony);
 }
 
 static inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, float riverD, float channelWidth, int seaLevel) {

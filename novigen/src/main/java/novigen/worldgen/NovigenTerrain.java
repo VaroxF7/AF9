@@ -98,7 +98,7 @@ public final class NovigenTerrain {
         // Meanders and kinks on top of the long sweeps, so the course is a winding, uneven line and not a smooth curve
         rx += n.noise2(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 20.0f + n.noise2(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 3.0f;
         rz += n.noise2(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 20.0f + n.noise2(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 3.0f;
-        return n.noise2((rx + 4096.0f) * 0.0017f, (rz - 4096.0f) * 0.0017f);
+        return n.noise2((rx + 4096.0f) * 0.0011f, (rz - 4096.0f) * 0.0011f);
     }
 
     /** Approximate true horizontal distance in blocks to the nearest river centreline (gradient-normalized). */
@@ -375,7 +375,7 @@ public final class NovigenTerrain {
         float u = n.noise2(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
         float wide = smooth(0.10f, 0.38f, shoreNoise(n, wx, wz));
         float stony = stonyShore(n, wx, wz) ? 1.0f : 0.0f;
-        return lerp(lerp(25.0f + 30.0f * u, 110.0f + 120.0f * u, wide), 45.0f + 30.0f * u, stony);
+        return lerp(lerp(25.0f + 30.0f * u, 55.0f + 45.0f * u, wide), 45.0f + 30.0f * u, stony);
     }
 
     /** True on stretches of coast that are a flat stony or basalt shelf rather than sand. */
@@ -683,7 +683,7 @@ public final class NovigenTerrain {
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
             // from the beach (nothing within 30 blocks of the water), and some taller ones on the big islands, whose inland distance gets large.
             if (coastDist > 0.0f && continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ) + coastRagged(noise, wx, wz) < -24.0f) {
-                float ramp = smooth(8.0f, 90.0f, coastDist);
+                float ramp = smooth(4.0f, 50.0f, coastDist);
                 float rolling = (noise.noise2(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                         + noise.noise2(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
                 float big = smooth(110.0f, 320.0f, coastDist);

@@ -28,7 +28,7 @@ sulfur + water + oxygen   -large chemical reactor, EV-> sulfuric acid (GTNH's al
 | `af9:nether_wart_sulfur` | 1 nether wart | 2 sulfur dust, 25 % a third | 200 ticks, MV |
 | `af9:nether_wart_block_sulfur` | 1 wart block | 16 sulfur dust (lossy: a block unwarts to nine) | 400 ticks, MV |
 | `af9:sulfur_hydrogenation` | 1 sulfur dust, 1,000 mB hydrogen | 1,000 mB hydrogen sulfide | 160 ticks, MV |
-| `af9:wet_sulfuric_acid` | 1,000 mB hydrogen sulfide, 2,000 mB oxygen | 1,000 mB sulfuric acid | 200 ticks, HV |
+| `af9:wet_sulfuric_acid` | 1,000 mB hydrogen sulfide, 2,000 mB oxygen (circuit 3) | 1,000 mB sulfuric acid | 200 ticks, HV |
 | `af9:contact_sulfuric_acid` | 1 sulfur dust, 1,000 mB water, 3,000 mB oxygen | 1,000 mB sulfuric acid | 100 ticks, EV |
 
 The sulfur also feeds GT's own contact chain (sulfur dioxide, sulfur trioxide) and the oil wash
@@ -58,7 +58,7 @@ bioethanol           -gas turbine->    32,000 EU a bucket (AF9 balance)
 | Recipe | Takes | Gives |
 |---|---|---|
 | `af9:mash_<crop>` (×8: wheat, potato, carrot, beetroot, melon slice, apple, sugar cane, sweet berries) | 4 crops, 1,000 mB water | 1,000 mB fermented biomass, 400 ticks LV |
-| `af9:bioethanol_distillation` | 1,000 mB fermented biomass | 600 mB bioethanol, 200 ticks MV |
+| `af9:bioethanol_distillation` | 1,000 mB fermented biomass (circuit 8) | 600 mB bioethanol, 200 ticks MV |
 | `af9:bioethanol_drying` | 1,000 mB bioethanol (molecular sieve, not consumed) | 900 mB ethanol, 200 ticks MV |
 | `af9:bioethanol_dehydration` | 1,000 mB bioethanol | 1,000 mB ethylene, 500 mB water, 200 ticks MV |
 | `af9:seed_oil_<seed>` (×4: pumpkin, melon, beetroot, wheat seeds) | 4 seeds | 200 mB seed oil, 100 ticks LV |
@@ -85,7 +85,7 @@ methane -Cl2-> chloromethane -Cl2-> dichloromethane -Cl2-> chloroform (+ HCl eac
 | `af9:chlorobenzene_synthesis` | 1,000 mB benzene, 1,000 mB chlorine (ferric chloride, circuit 1) | 1,000 mB chlorobenzene, 1,000 mB HCl | 200 ticks, MV |
 | `af9:dichlorobenzene_synthesis` | 1,000 mB benzene, 2,000 mB chlorine (ferric chloride, circuit 2) | 1,000 mB dichlorobenzene, 2,000 mB HCl | 300 ticks, HV |
 | `af9:chlorobenzene_hydrodechlorination` | 1,000 mB chlorobenzene, 1,000 mB hydrogen (Pd/C) | 1,000 mB benzene, 1,000 mB HCl | 200 ticks, HV |
-| `af9:chloromethane_synthesis` | 1,000 mB methane, 1,000 mB chlorine | 1,000 mB chloromethane, 1,000 mB HCl | 160 ticks, MV |
+| `af9:chloromethane_synthesis` | 1,000 mB methane, 1,000 mB chlorine (circuit 4) | 1,000 mB chloromethane, 1,000 mB HCl | 160 ticks, MV |
 | `af9:dichloromethane_synthesis` | 1,000 mB chloromethane, 1,000 mB chlorine | 1,000 mB dichloromethane, 1,000 mB HCl | 160 ticks, MV |
 | `af9:chloroform_synthesis` | 1,000 mB dichloromethane, 1,000 mB chlorine | 1,000 mB chloroform, 1,000 mB HCl | 160 ticks, MV |
 

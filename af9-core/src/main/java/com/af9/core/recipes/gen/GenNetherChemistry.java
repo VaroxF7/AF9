@@ -50,6 +50,7 @@ public final class GenNetherChemistry {
         }
         try {
             Dsl.gt(out, "chemical_reactor", "af9:wet_sulfuric_acid")
+                    .circuit(3)
                     .inputFluids(Dsl.fluid("gtceu:hydrogen_sulfide", 1000), Dsl.fluid("gtceu:oxygen", 2000))
                     .outputFluids(Dsl.fluid("gtceu:sulfuric_acid", 1000))
                     .duration(200)

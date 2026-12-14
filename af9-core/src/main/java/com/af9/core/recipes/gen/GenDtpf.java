@@ -125,6 +125,7 @@ public final class GenDtpf {
         }
         try {
             Dsl.gt(out, "plasma_forge", "af9:dtpf/chromodynium_plates")
+                    .circuit(1)
                     .addData("forge_heat", 2000)
                     .inputFluids(Dsl.fluid("gtceu:chromodynium_plasma", 2000))
                     .itemOutputs("6x gtceu:chromodynium_plate")

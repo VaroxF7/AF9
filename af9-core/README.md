@@ -45,19 +45,9 @@ provide on its own. Machines, recipe types and recipes stay in `../kubejs`; Kube
 | `fab/FabRecipeLogic`, `fab/FabRecipeInfo` | the fab machines, EMI/JEI | Tells the machine which recipe finished (purge bookkeeping); temperature, coil and single-block tier on the thermal modes' EMI pages |
 | `machine/fab/FabConsoleWidget` | both fab machine classes | The fab console (status, modes, power, progress with purge share, clean class, parallels, heat, process steps) |
 
-## Get it without building
-
-GitHub Actions (`.github/workflows/build-af9-core.yml`) builds the mod on every push to `main` that changes
-`af9-core/`, `kubejs/` or `config/` (or by hand: Actions → Build AF9 Core → Run workflow). On GitHub: **Actions → Build AF9 Core → the latest run → Artifacts**:
-
-- **AF9-update**: `mods/af9-core-<version>.jar` + `kubejs/` and `config/` of that commit. Extract it
-  into the instance folder (the one that contains `mods/`) and let it overwrite. Delete an older `af9-core-*.jar` in
-  `mods/` if its version differs.
-- **af9-core**: just the jar.
-
 ## Build
 
-Needs JDK 17 (Temurin 17 is installed).
+Needs JDK 21 (the Gradle toolchain asks for 21).
 
 ```
 gradlew build
