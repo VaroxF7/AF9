@@ -45,6 +45,29 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     /** Screen states of the rocket. */
     public static final int ROCKET_NONE = 0, ROCKET_READY = 1, ROCKET_BUSY = 2;
 
+    /** When the loader sends the rocket by itself (the Launch button always works when the route is green). */
+    public enum Mode {
+        /** Only the Launch button (and picking a destination, when the config says so). */
+        MANUAL,
+        /** The hold is full: every slot has a full stack. */
+        FULL,
+        /** The tank is filled to a percentage. */
+        FUEL,
+        /** The rocket has been standing loaded on the pad for some time. */
+        WAIT,
+        /** A rising redstone signal. */
+        REDSTONE;
+
+        public static Mode of(int ordinal) {
+            Mode[] all = values();
+            return ordinal >= 0 && ordinal < all.length ? all[ordinal] : MANUAL;
+        }
+
+        public Mode next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
+
     private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -70,6 +93,15 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     /** The destination picked in the screen (saved), and what the route check says about it. */
     @Nullable
     private GlobalPos target;
+    private Mode mode = Mode.MANUAL;
+    /** Fuel mode: percent of the tank (1 to 100). */
+    private int fuelPercent = 100;
+    /** Wait mode: seconds the loaded rocket stands before it goes. */
+    private int waitSeconds = 60;
+    /** Ticks the rocket has stood idle on the pad (not saved: counts again after a restart). */
+    private int standing;
+    private boolean wasPowered;
+    private boolean pulse;
     private CargoRoute.Result route = new CargoRoute.Result(CargoRoute.Status.NO_PAD, 0);
 
     public CargoLoaderBlockEntity(BlockPos pos, BlockState state) {
@@ -84,6 +116,9 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
 
     private void tick(ServerLevel level) {
         tickCounter++;
+        boolean powered = level.hasNeighborSignal(worldPosition);
+        if (powered && !wasPowered) pulse = true;
+        wasPowered = powered;
         if (tickCounter % 20 == 1) {
             BlockPos found = LaunchPads.padNextTo(level, worldPosition);
             if (found != null && !found.equals(pad)) PadRegistry.get(level.getServer()).register(GlobalPos.of(level.dimension(), found));
@@ -91,12 +126,16 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         }
         if (pad == null) {
             rocketState = ROCKET_NONE;
+            standing = 0;
+            pulse = false;
             route = new CargoRoute.Result(CargoRoute.Status.NO_PAD, 0);
             return;
         }
         CargoRocket rocket = rocketOnPad(level);
         if (rocket == null) {
             rocketState = ROCKET_NONE;
+            standing = 0;
+            pulse = false;
             route = new CargoRoute.Result(CargoRoute.Status.NO_ROCKET, 0);
             return;
         }
@@ -104,7 +143,12 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         rocketFuel = rocket.fuelAmount();
         rocketFuelCapacity = rocket.fuelCapacity();
         if (tickCounter % 10 == 0 || rocketState == ROCKET_BUSY) route = check(level, rocket);
-        if (!rocket.isIdle()) return;
+        if (!rocket.isIdle()) {
+            standing = 0;
+            pulse = false;
+            return;
+        }
+        standing++;
         // fuel: every few ticks, at the speed of the Fuel Loader
         if (tickCounter % 4 == 0 && !tank.isEmpty()) {
             FuelHelper.give(tank, new FuelHelper.Tank(rocket.fuelContainer(), rocket.fuelTag()), AF9Config.FUEL_LOADER_TRANSFER.get() * 4);
@@ -114,7 +158,36 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         if (tickCounter % 20 == 0) {
             if (rocket.isDeliveryPending()) unloadDelivery(rocket);
             else loadItems(rocket);
+            if (mode != Mode.MANUAL && triggered(rocket)) tryLaunch();
         }
+        if (mode == Mode.REDSTONE && pulse) {
+            pulse = false;
+            tryLaunch();
+        }
+    }
+
+    /** Whether the loader's mode says the rocket goes now (the route is checked by {@link #tryLaunch}). */
+    private boolean triggered(CargoRocket rocket) {
+        if (rocket.isDeliveryPending() || target == null || !rocket.hasCargo()) return false;
+        return switch (mode) {
+            case FULL -> rocket.cargoFull();
+            case FUEL -> rocket.fuelCapacity() > 0 && (long) rocket.fuelAmount() * 100 >= (long) fuelPercent * rocket.fuelCapacity();
+            case WAIT -> standing >= waitSeconds * 20L;
+            default -> false;
+        };
+    }
+
+    public void setMode(int ordinal) {
+        mode = Mode.of(ordinal);
+        standing = 0;
+        pulse = false;
+        setChanged();
+    }
+
+    public void setValue(int value) {
+        if (mode == Mode.FUEL) fuelPercent = Math.max(1, Math.min(100, value));
+        else if (mode == Mode.WAIT) waitSeconds = Math.max(1, Math.min(360_000, value));
+        setChanged();
     }
 
     /** Whether the rocket on the pad may fly to the picked pad, and what it costs. */
@@ -154,7 +227,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         setChanged();
         CargoRocket rocket = rocket();
         if (rocket != null) route = check(serverLevel, rocket);
-        if (AF9Config.CARGO_LAUNCH_ON_SELECT.get()) tryLaunch();
+        if (mode == Mode.MANUAL && AF9Config.CARGO_LAUNCH_ON_SELECT.get()) tryLaunch();
     }
 
     /** The Launch button (and a pick of a destination). Checks everything again and starts the countdown. */
@@ -233,6 +306,10 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
                     case 11 -> route.status().ordinal();
                     case 12 -> route.cost() & 0xFFFF;
                     case 13 -> (route.cost() >>> 16) & 0xFFFF;
+                    case 14 -> mode.ordinal();
+                    case 15 -> fuelPercent;
+                    case 16 -> waitSeconds & 0xFFFF;
+                    case 17 -> (waitSeconds >>> 16) & 0xFFFF;
                     default -> 0;
                 };
             }
@@ -319,6 +396,9 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
         tag.put("Tank", tank.writeToNBT(new CompoundTag()));
+        tag.putInt("Mode", mode.ordinal());
+        tag.putInt("FuelPercent", fuelPercent);
+        tag.putInt("WaitSeconds", waitSeconds);
         if (target != null) {
             tag.putString("TargetDimension", target.dimension().location().toString());
             tag.putLong("TargetPos", target.pos().asLong());
@@ -331,6 +411,9 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         items.deserializeNBT(tag.getCompound("Items"));
         if (items.getSlots() != SLOTS) items.setSize(SLOTS);
         tank.readFromNBT(tag.getCompound("Tank"));
+        mode = Mode.of(tag.getInt("Mode"));
+        fuelPercent = tag.contains("FuelPercent") ? Math.max(1, Math.min(100, tag.getInt("FuelPercent"))) : 100;
+        waitSeconds = tag.contains("WaitSeconds") ? Math.max(1, Math.min(360_000, tag.getInt("WaitSeconds"))) : 60;
         target = null;
         if (tag.contains("TargetDimension")) {
             net.minecraft.resources.ResourceLocation dimension = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("TargetDimension"));
