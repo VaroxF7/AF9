@@ -497,13 +497,22 @@ def finish(im, kind, rng):
                     r, g, b = px[x + 1, y]; px[x + 1, y] = (min(255, int(r * 1.07)), min(255, int(g * 1.07)), min(255, int(b * 1.07)))
     return im
 
+FLAT = "--detailed" not in sys.argv
+
 def make_texture(path, seed):
     rng = random.Random(seed); tex = Image.new("RGB", (NX * T, NY * T))
-    for n, (tx, ty) in TILES.items(): tex.paste(finish(tile_img(n, rng), n, rng), (tx * T, ty * T))
+    for n, (tx, ty) in TILES.items():
+        im = tile_img(n, rng)
+        if FLAT:  # untextured: one flat colour per material tile (pass --detailed for the plated pixel-art textures)
+            px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata()); c = tuple(sum(p[i] for p in px) // len(px) for i in range(3))
+            if n == "roll": c = (232, 232, 236)
+            im = Image.new("RGB", (T, T), c)
+        else: im = finish(im, n, rng)
+        tex.paste(im, (tx * T, ty * T))
     tex.save(path)
 
 if __name__ == "__main__":
-    root = sys.argv[1]; mdir = os.path.join(root, "models/rocket/af9"); tdir = os.path.join(root, "textures/model/rockets")
+    root = [a for a in sys.argv[1:] if not a.startswith('--')][0]; mdir = os.path.join(root, "models/rocket/af9"); tdir = os.path.join(root, "textures/model/rockets")
     os.makedirs(mdir, exist_ok=True); os.makedirs(tdir, exist_ok=True)
     for i, fn in enumerate((r_pencil, r_cluster, r_saturn, r_ship)):
         m, name = fn(); v, f = m.write(os.path.join(mdir, name), name, name + ".png"); make_texture(os.path.join(tdir, name + ".png"), 100 + i)
