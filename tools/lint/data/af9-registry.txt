@@ -18,6 +18,7 @@ block af9:dtpf_transcendent_casing
 block af9:endion_coil_block
 block af9:energizing_orb_mk2
 block af9:euv_light_source
+block af9:fuel_loader
 block af9:hearth_pipe_casing
 block af9:hearth_support_casing
 block af9:impact_slag
@@ -196,6 +197,7 @@ item af9:feram_euv_reticle
 item af9:feram_reticle
 item af9:feram_wafer
 item af9:fiber_interconnects
+item af9:fuel_loader
 item af9:fused_quartz_crucible
 item af9:fx_am_pellet
 item af9:fx_am_rod

@@ -20,6 +20,11 @@ public final class AF9Config {
     /** Whether a player who joins a world for the first time gets the starter kit. */
     public static final ForgeConfigSpec.BooleanValue STARTER_KIT;
 
+    /** Fuel Loader: tank size (millibuckets), millibuckets per tick into a vehicle or a container, range in blocks. */
+    public static final ForgeConfigSpec.IntValue FUEL_LOADER_CAPACITY;
+    public static final ForgeConfigSpec.IntValue FUEL_LOADER_TRANSFER;
+    public static final ForgeConfigSpec.IntValue FUEL_LOADER_RANGE;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Wafers and chips in a player's inventory turn into contaminated ones (unless the player wears",
@@ -59,6 +64,15 @@ public final class AF9Config {
         STARTER_KIT = builder
                 .comment("Give the starter kit on the first join.")
                 .define("onFirstJoin", true);
+        builder.pop();
+        builder.comment("The Fuel Loader (needs Ad Astra) fills rockets and rovers inside its working area with fuel.")
+                .push("fuelLoader");
+        FUEL_LOADER_CAPACITY = builder.comment("Tank size in millibuckets.")
+                .defineInRange("capacity", 16000, 1000, 1_000_000);
+        FUEL_LOADER_TRANSFER = builder.comment("Millibuckets per tick moved into a vehicle or out of a container.")
+                .defineInRange("transfer", 250, 1, 100_000);
+        FUEL_LOADER_RANGE = builder.comment("Working range in blocks to each side (half of it up).")
+                .defineInRange("range", 2, 1, 16);
         builder.pop();
         SPEC = builder.build();
     }

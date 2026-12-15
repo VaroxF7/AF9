@@ -1745,5 +1745,11 @@
     "af9.datacenter.ui.hosting.0.0": "An AE2 crafting CPU for the network (4 MiB);",
     "af9.datacenter.ui.hosting.0.1": "Co-processing Modules speed it up.",
     "af9.datacenter.ui.hosting.1.0": "Will host services for the network;",
-    "af9.datacenter.ui.hosting.1.1": "for now it only uses computing units."
+    "af9.datacenter.ui.hosting.1.1": "for now it only uses computing units.",
+    "block.af9.fuel_loader": "Fuel Loader",
+    "block.af9.fuel_loader.tooltip": "Fills the rockets and rovers next to it with fuel",
+    "af9.fuel_loader.area_show": "Show area",
+    "af9.fuel_loader.area_hide": "Hide area",
+    "af9.fuel_loader.empty": "Empty",
+    "af9.fuel_loader.amount": "%s / %s mB"
 }

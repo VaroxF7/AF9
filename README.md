@@ -287,6 +287,7 @@ GT++ Volcanus controller face) · Ad Astra · KubeJS · LDLib · Jade · Curios 
 - StarT-Core and TerraFirmaGreg-Core-Modern: **LGPL-3.0**
 - TerraFirmaCraft rock and plant assets used by Novigen: **EUPL-1.2** (source of copied parts must be offered on release)
 - Tectonic ideas reimplemented in Novigen: **MIT**, see [`docs/novigen-tectonic-credits.md`](docs/novigen-tectonic-credits.md)
+- Ad Astra: Giselle Addon (the Fuel Loader's logic, ported): **MIT**, Copyright (c) 2021 gisellevonbingen, see `licenses/ad-astra-giselle-addon-MIT.txt`; Ad Astra's own code is MIT too, its art is not used
 - Terralith: licence forbids copying, so nothing of it is included
 - *Create: High Technology* (datacenter idea): original code and art only, nothing copied
 
