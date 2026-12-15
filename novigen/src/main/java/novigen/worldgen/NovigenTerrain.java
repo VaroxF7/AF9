@@ -535,6 +535,16 @@ public final class NovigenTerrain {
      */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, float flooded, double temp, double rain) {
+        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, temp, rain));
+    }
+
+    /**
+     * The ground height of a column before it is rounded to a whole block. {@link #computeHeight} is exactly {@code Math.round} of this, so
+     * the fraction says where inside its block the real surface lies: the smooth snow and sand layers use it to follow the ground instead of
+     * the staircase of whole blocks.
+     */
+    public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, double temp, double rain) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -659,7 +669,7 @@ public final class NovigenTerrain {
                         * smooth(12.0f, 80.0f, d);
                 float floor = lerp(shallow, deep, smooth(28.0f, 250.0f, dn)) + undulation
                         + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
-                return Math.round(floor);
+                return floor;
             }
             // Coast types by noise (shared with the biome source and SeedGen): wide spread-out sandy beaches in some stretches,
             // plain narrow shores elsewhere, and stony or basalt shelves that sit flat and a little above the water
@@ -712,7 +722,7 @@ public final class NovigenTerrain {
                 landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains));
             }
         }
-        return Math.round(landHeight);
+        return landHeight;
     }
 
 

@@ -619,9 +619,9 @@ public final class NovigenColumns {
 
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
             // every snow surface (plains, taigas, mountain snow, the Emerald Mountains) is smoothed the same way: layers fill the steps into ramps
-            if (!rampLayers(col, biomes, noise, wx, wz, topY, seaLevel, null)) smoothSnow(col, biomes, wx, wz, topY, seaLevel);
-            // Terralith's rule only lays snow beside a step in the ground, and a beach is flat: left to it alone, a snowy beach is bare
-            // block snow except where a dune or bank happens to rise. A snowy beach is covered by a continuous drift instead.
+            fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, null);
+            // A beach is flat and the layers above follow only the ground's own swell, so a snowy beach could stay bare block snow where the
+            // fraction is small: it gets a continuous drift instead.
             if (biome.is(Biomes.SNOWY_BEACH) && topY >= seaLevel && col.get(topY + 1).isAir()) {
                 float drift = noise.noise2(wx * 0.06f + 23.0f, wz * 0.06f - 11.0f) * 0.7f + noise.noise2(wx * 0.21f - 9.0f, wz * 0.21f + 4.0f) * 0.3f;
                 col.set(topY + 1, snowLayer(drift > 0.25f ? 3 : (drift < -0.3f ? 1 : 2)));
@@ -736,79 +736,36 @@ public final class NovigenColumns {
     }
 
     /**
-     * Terralith's smooth snow, evaluated per column. Terralith (its snowy biomes) places snow layers on top of a snow
-     * surface in three passes, by distance to a higher column: next to a higher column (orthogonal) 6-7 layers (weights
-     * 5:4); no higher orthogonal neighbour, none lower, but a higher one diagonally or two blocks away: 4-5 layers; a flat
-     * spot with no higher column within two blocks, none lower, but one three blocks away orthogonally: 2-3 layers.
-     * A column at the top of a step, in a pit, or far from any step gets no layer. Terralith runs its passes as random
-     * feature attempts on the placed blocks; this is the same rule as a pure function of the heightfield (the random
-     * layer count is a position hash), so SeedGen paints the same snow. Rule read from Terralith's data pack
-     * (snowy/layer/first, second, third); the code is novigen's own.
-     */
-    private static void smoothSnow(Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel) {
-        smoothLayers(col, biomes, wx, wz, topY, seaLevel, null);
-    }
-
-    private static final int[][] RAMP_DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
-    /** Weights of the samples 1 to 4 blocks out along each of the eight rays when the surrounding ground is averaged (a rough Gaussian). */
-    private static final float[] RAMP_BLUR_W = {1.0f, 0.8f, 0.55f, 0.3f};
-
-    /**
-     * Snow (or sand) that smooths the steps of the ground, on every snow or sand surface in every biome: the terrain is whole blocks, so a
-     * slope is a staircase, and a single layer beside a step still reads as a hard ledge. The layers here lift each column to a smooth
-     * surface made from two parts, whichever is higher:
-     * <ul>
-     * <li>the average of the ground around it (eight rays, four blocks out), a little raised where the ground varies. On any slope this is
-     * the line through the middle of the stair, so the treads fill up to it and the risers shrink to a few eighths of a block, on gentle
-     * and on steep faces alike, and a hollow or a gully fills like a drift;</li>
-     * <li>on gentle ground only, a cone under the highest neighbour within six blocks (about 0.45 blocks of fall per block, varied by noise
-     * so the toe is ragged and not a straight line), which spreads a step of one or two blocks over three to five columns.</li>
-     * </ul>
-     * The layer is at most one full block plus seven layers, and it fades out on ground too steep for snow to lie (about 1.3 to 1.9 blocks per
-     * block). Crests and the top of a step stay as they are, so ridges keep their edge. Pure function of the heightfield and noise (SeedGen
-     * paints the same).
+     * Snow (or sand) that follows the real ground instead of the staircase of whole blocks, on every snow or sand surface in every biome.
+     * The terrain function gives each column a height with a fraction ({@link NovigenTerrain#computeHeightF}); the block is that height rounded,
+     * so the ground really lies {@code off = height - topY} (-0.5 to 0.5) blocks from the block's own level. The layers lift the surface to
+     * {@code height + depth}: {@code depth} is half a block (so the fraction is never negative), plus drift that gathers in hollows (the ground
+     * around it higher, up to about a block and a half more) and a little noise so a flat plain is not one even thickness. On a gentle slope the
+     * fractions then run in a smooth ramp of eighths instead of one-block risers, and on a flat the layers just follow the swell.
+     * Snow does not lie on steep ground: the layers fade out between about 1.3 and 1.9 blocks of fall per block, where the face is block snow or
+     * rock as before. At most one full block plus seven layers. Pure function of the height field and noise (SeedGen paints the same).
+     * The method (layer count = the fraction of the height in eighths) is the one TerraForged and ReTerraForged use for their smooth snow.
      *
      * @param sand null for snow, TRUE for red sand, FALSE for sand
      * @return whether a layer was placed
      */
-    private static boolean rampLayers(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, Boolean sand) {
+    private static boolean fractionalLayers(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, Boolean sand) {
         if (!col.get(topY + 1).isAir()) return false;
         // lay the layers only on the block this rule painted (never over water, rock or another surface)
         net.minecraft.world.level.block.Block full = sand == null ? Blocks.SNOW_BLOCK : (sand ? Blocks.RED_SAND : Blocks.SAND);
         if (!col.get(topY).is(full)) return false;
         if (sand != null && novigen.NovigenBlocks.sandLayer(sand, 1) == null) return false;
-        float slope = 0.42f + noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.06f;
-        float cone = 0.0f;
-        float sum = topY;
-        float weights = 1.0f;
-        int lo = topY;
-        int hi = topY;
-        for (int[] d : RAMP_DIRS) {
-            float len = (d[0] != 0 && d[1] != 0) ? 1.414f : 1.0f;
-            for (int i = 1; i <= 6; i++) {
-                int h = rawHeight(biomes, wx + d[0] * i, wz + d[1] * i, seaLevel);
-                if (h > topY) {
-                    float v = (h - topY) - i * len * slope;
-                    if (v > cone) cone = v;
-                }
-                if (i <= 4) {
-                    int g = Math.max(h, seaLevel); // open water is flat: a deep sea next to a shore does not pull the average down
-                    sum += RAMP_BLUR_W[i - 1] * g;
-                    weights += RAMP_BLUR_W[i - 1];
-                    if (i <= 3) {
-                        if (g < lo) lo = g;
-                        if (g > hi) hi = g;
-                    }
-                }
-            }
-        }
-        float gradient = broadGradient(biomes, wx, wz, seaLevel);
-        float coneFade = 1.0f - smoothstep(0.30f, 0.55f, gradient); // the cone is only right on ground gentler than its own slope
-        float blurFade = 1.0f - smoothstep(1.3f, 1.9f, gradient);
-        float relief = Math.min(1.0f, (hi - lo) / 2.0f); // flat ground gets no lift
-        float bias = (0.2f + noise.noise2(wx * 0.13f - 17.0f, wz * 0.13f + 33.0f) * 0.1f) * relief;
-        float blur = (sum / weights + bias - topY) * blurFade;
-        float best = Math.min(1.875f, Math.max(0.0f, Math.max(cone * coneFade, blur)));
+        float hf = biomes.heightFAt(wx, wz, seaLevel);
+        float off = hf - topY;
+        if (off < -0.75f || off > 0.75f) return false; // a clamped height or a structure's foundation: not this column's own ground
+        // drift gathers where the ground around is higher: the mean of the four columns three blocks out against this one
+        float around = (biomes.heightFAt(wx - 3, wz, seaLevel) + biomes.heightFAt(wx + 3, wz, seaLevel)
+                + biomes.heightFAt(wx, wz - 3, seaLevel) + biomes.heightFAt(wx, wz + 3, seaLevel)) * 0.25f;
+        float hollow = Math.max(0.0f, Math.min(2.5f, around - hf));
+        float wander = noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.05f;
+        float depth = 0.5f + hollow * 0.6f + wander;
+        float fade = 1.0f - smoothstep(1.3f, 1.9f, broadGradient(biomes, wx, wz, seaLevel));
+        float best = Math.min(1.875f, Math.max(0.0f, (off + depth) * fade));
         int eighths = Math.round(best * 8.0f);
         if (eighths <= 0) return false;
         if (eighths >= 8) {
@@ -821,14 +778,12 @@ public final class NovigenColumns {
     }
 
     /**
-     * Sand layers: Terralith's three-pass snow rule ({@link #smoothSnow}) with sand, plus wind ripples: on flat sand with no
+     * Sand layers: the same fractional layers as the snow ({@link #fractionalLayers}) with sand, plus wind ripples: on flat sand with no
      * step nearby, low drifts of one to two layers form in streaks that run across the wind, so open desert is not a flat sheet.
      */
     private static void smoothSand(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, boolean red) {
         if (novigen.NovigenBlocks.sandLayer(red, 1) == null || !col.get(topY + 1).isAir()) return;
-        if (!rampLayers(col, biomes, noise, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE)) {
-            smoothLayers(col, biomes, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE);
-        }
+        fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE);
         if (!col.get(topY + 1).isAir()) return;
         int hl = rawHeight(biomes, wx - 1, wz, seaLevel);
         int hr = rawHeight(biomes, wx + 1, wz, seaLevel);
@@ -841,37 +796,6 @@ public final class NovigenColumns {
         float v = ripple + (region - 0.5f) * 0.6f;
         if (v > 0.38f) {
             col.set(topY + 1, novigen.NovigenBlocks.sandLayer(red, v > 0.62f ? 2 : 1));
-        }
-    }
-
-    /** The shared three-pass rule: {@code sand} null places snow layers, TRUE red sand layers, FALSE sand layers. */
-    private static void smoothLayers(Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel, Boolean sand) {
-        if (!col.get(topY + 1).isAir()) return;
-        int hl = rawHeight(biomes, wx - 1, wz, seaLevel);
-        int hr = rawHeight(biomes, wx + 1, wz, seaLevel);
-        int hd = rawHeight(biomes, wx, wz - 1, seaLevel);
-        int hu = rawHeight(biomes, wx, wz + 1, seaLevel);
-        int h = bandHash(wx * 31 + wz, 733);
-        if (hl > topY || hr > topY || hd > topY || hu > topY) { // first pass: beside a higher column
-            col.set(topY + 1, layerOf(sand, h % 9 < 5 ? 6 : 7));
-            return;
-        }
-        if (hl < topY || hr < topY || hd < topY || hu < topY) return; // a pit next to it: no layer
-        int c1 = rawHeight(biomes, wx - 1, wz - 1, seaLevel);
-        int c2 = rawHeight(biomes, wx + 1, wz - 1, seaLevel);
-        int c3 = rawHeight(biomes, wx - 1, wz + 1, seaLevel);
-        int c4 = rawHeight(biomes, wx + 1, wz + 1, seaLevel);
-        int l2 = rawHeight(biomes, wx - 2, wz, seaLevel);
-        int r2 = rawHeight(biomes, wx + 2, wz, seaLevel);
-        int d2 = rawHeight(biomes, wx, wz - 2, seaLevel);
-        int u2 = rawHeight(biomes, wx, wz + 2, seaLevel);
-        if (c1 > topY || c2 > topY || c3 > topY || c4 > topY || l2 > topY || r2 > topY || d2 > topY || u2 > topY) {
-            col.set(topY + 1, layerOf(sand, h % 2 == 0 ? 4 : 5)); // second pass
-            return;
-        }
-        if (rawHeight(biomes, wx - 3, wz, seaLevel) > topY || rawHeight(biomes, wx + 3, wz, seaLevel) > topY
-                || rawHeight(biomes, wx, wz - 3, seaLevel) > topY || rawHeight(biomes, wx, wz + 3, seaLevel) > topY) {
-            col.set(topY + 1, layerOf(sand, h % 7 < 4 ? 2 : 3)); // third pass
         }
     }
 

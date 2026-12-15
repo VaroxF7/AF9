@@ -753,6 +753,8 @@ public class NovigenBiomeSource extends BiomeSource {
         int sea;
         final long[] hKeys = new long[SIZE];
         final int[] hVals = new int[SIZE];
+        final long[] fKeys = new long[SIZE];
+        final float[] fVals = new float[SIZE];
         final long[] cKeys = new long[SIZE];
         final double[][] cVals = new double[SIZE][];
         final long[] bKeys = new long[SIZE];
@@ -775,6 +777,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.generation = generation;
             this.sea = sea;
             java.util.Arrays.fill(hKeys, EMPTY);
+            java.util.Arrays.fill(fKeys, EMPTY);
             java.util.Arrays.fill(cKeys, EMPTY);
             java.util.Arrays.fill(cVals, null);
             java.util.Arrays.fill(bKeys, EMPTY);
@@ -814,6 +817,24 @@ public class NovigenBiomeSource extends BiomeSource {
         int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), climate[0], climate[1]);
         m.hKeys[slot] = key;
         m.hVals[slot] = h;
+        return h;
+    }
+
+    /**
+     * The ground height of a column before rounding ({@link NovigenTerrain#computeHeightF}); {@link #heightAt} is its {@code Math.round}. The
+     * smooth snow and sand layers read the fraction. Always the CPU function (the GPU path only returns whole blocks), memoised per thread.
+     */
+    public float heightFAt(int wx, int wz, int seaLevel) {
+        ensureInitialized();
+        Memo m = this.memo();
+        if (m.sea != seaLevel) m.reset(this.memoGeneration, seaLevel);
+        long key = Memo.key(wx, wz);
+        int slot = Memo.slot(wx, wz);
+        if (m.fKeys[slot] == key) return m.fVals[slot];
+        double[] climate = climateAt(wx, wz);
+        float h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), climate[0], climate[1]);
+        m.fKeys[slot] = key;
+        m.fVals[slot] = h;
         return h;
     }
 
