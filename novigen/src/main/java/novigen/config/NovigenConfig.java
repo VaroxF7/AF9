@@ -43,6 +43,10 @@ public final class NovigenConfig {
     /** Stalactites, stalagmites and columns in the stone of every cave (NovigenCaveFormations). */
     public static boolean generateCaveFormations = true;
     public static boolean generateUndergroundLavaLakes = true;
+    /** Sealed blobs of GregTech oil inside solid rock (NovigenOilDeposits). */
+    public static boolean generateUndergroundOil = true;
+    /** One oil deposit per this many chunks on average. */
+    public static int undergroundOilChance = 8;
     public static boolean generateVillages = true;
     public static boolean enableBiomesOPlentyIntegration = true;
     public static boolean enableTerralithIntegration = true;
@@ -101,6 +105,8 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_MINESHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
     private static final ForgeConfigSpec.BooleanValue CFG_LAVA_LAKES;
+    private static final ForgeConfigSpec.BooleanValue CFG_OIL;
+    private static final ForgeConfigSpec.IntValue CFG_OIL_CHANCE;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGES;
     private static final ForgeConfigSpec.BooleanValue CFG_BOP_INTEGRATION;
     private static final ForgeConfigSpec.BooleanValue CFG_TERRALITH_INTEGRATION;
@@ -166,6 +172,8 @@ public final class NovigenConfig {
         CFG_MINESHAFTS = b.comment("Generate Mineshafts.").define("generateMineshafts", true);
         CFG_WATER_LAKES = b.comment("Generate Underground Water Lakes.").define("generateUndergroundLakes", true);
         CFG_LAVA_LAKES = b.comment("Generate Underground Lava Lakes.").define("generateUndergroundLavaLakes", true);
+        CFG_OIL = b.comment("Generate sealed underground blobs of GregTech oil inside solid rock.").define("generateUndergroundOil", true);
+        CFG_OIL_CHANCE = b.comment("One oil deposit per this many chunks on average (lower = more oil).").defineInRange("undergroundOilChance", 8, 1, 1000);
         CFG_VILLAGES = b.comment("Generate Villages.").define("generateVillages", true);
         CFG_BOP_INTEGRATION = b.comment("Place Biomes O' Plenty biomes on top of Novigen's terrain layer when BOP is installed.")
                 .worldRestart().define("enableBiomesOPlentyIntegration", true);
@@ -309,6 +317,14 @@ public final class NovigenConfig {
                 "Enables underground lava lake pockets.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateUndergroundLavaLakes, v -> generateUndergroundLavaLakes = v);
+        addBool("generateUndergroundOil", "Generate Underground Oil",
+                "Sealed blobs of GregTech oil inside solid rock.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateUndergroundOil, v -> generateUndergroundOil = v);
+        addInt("undergroundOilChance", "Oil Deposit Rarity",
+                "One oil deposit per this many chunks on average (lower = more oil).",
+                NovigenCategory.SETTINGS, 8, 1, 1000, false,
+                () -> undergroundOilChance, v -> undergroundOilChance = v);
         addBool("generateVillages", "Generate Villages",
                 "Enables village structure generation.",
                 NovigenCategory.SETTINGS, true, false,
@@ -508,6 +524,8 @@ public final class NovigenConfig {
         generateMineshafts = CFG_MINESHAFTS.get();
         generateUndergroundLakes = CFG_WATER_LAKES.get();
         generateUndergroundLavaLakes = CFG_LAVA_LAKES.get();
+        generateUndergroundOil = CFG_OIL.get();
+        undergroundOilChance = CFG_OIL_CHANCE.get();
         generateVillages = CFG_VILLAGES.get();
         enableBiomesOPlentyIntegration = CFG_BOP_INTEGRATION.get();
         enableTerralithIntegration = CFG_TERRALITH_INTEGRATION.get();
@@ -562,6 +580,8 @@ public final class NovigenConfig {
         CFG_MINESHAFTS.set(generateMineshafts);
         CFG_WATER_LAKES.set(generateUndergroundLakes);
         CFG_LAVA_LAKES.set(generateUndergroundLavaLakes);
+        CFG_OIL.set(generateUndergroundOil);
+        CFG_OIL_CHANCE.set(undergroundOilChance);
         CFG_VILLAGES.set(generateVillages);
         CFG_BOP_INTEGRATION.set(enableBiomesOPlentyIntegration);
         CFG_TERRALITH_INTEGRATION.set(enableTerralithIntegration);

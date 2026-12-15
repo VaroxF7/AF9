@@ -612,6 +612,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             }
         }
 
+        // Sealed underground oil deposits (GregTech's gtceu:oil), about one per NovigenConfig.undergroundOilChance chunks
+        if (NovigenConfig.generateUndergroundOil) {
+            BlockPos oilProbe = new BlockPos(minX + 8, 0, minZ + 8);
+            NovigenOilDeposits.populateChunk(level, chunkPos, rand, NovigenConfig.undergroundOilChance,
+                    structureManager.hasAnyStructureAt(oilProbe));
+        }
+
         // Extra emeralds in mountain biomes (GT:NH 2.9 SettingsConfig.generateEmeralds)
         if (NovigenConfig.generateEmeralds) {
             Holder<Biome> centerBiome = novigenBiomeSource.getBiomeAtBlock(minX + 8, minZ + 8);
