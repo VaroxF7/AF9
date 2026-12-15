@@ -506,6 +506,8 @@ def make_texture(path, seed):
         if FLAT:  # untextured: one flat colour per material tile (pass --detailed for the plated pixel-art textures)
             px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata()); c = tuple(sum(p[i] for p in px) // len(px) for i in range(3))
             if n == "roll": c = (232, 232, 236)
+            if n == "fin_a": c = (206, 208, 206)
+            if n == "fin_b": c = (62, 66, 74)
             im = Image.new("RGB", (T, T), c)
         else: im = finish(im, n, rng)
         tex.paste(im, (tx * T, ty * T))
