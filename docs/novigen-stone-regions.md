@@ -8,4 +8,6 @@ Tables (weight 3 common, 2 uncommon, 1 rare; stone = vanilla stone):
 - Desert: claystone, conglomerate, limestone (3); chert, chalk, dolomite (2); basalt, rhyolite, quartzite (1)
 - Coast: limestone, chalk, basalt (3); stone, claystone (2); dacite, conglomerate (1)
 
+Beds: inside a region the stone is not one block of one rock. It lies in beds 8 to 30 blocks thick (per region), tilted by 0.10 to 0.35 blocks of rise per block in a direction taken from the region, and folded (about 4.5 blocks over 47, plus a 1.2 block ragged edge), so cliffs and cuttings show slanted bands. About 55% of the beds are the region's own rock (the pick above), the rest a weighted pick from the same climate table (vanilla stone included). Same rule for the real chunks and SeedGen.
+
 Code: `NovigenRockLayers` (shared by real chunks and SeedGen). Rock blocks and textures: TerraFirmaCraft, EUPL-1.2 (see `CREDITS-textures.md`).
