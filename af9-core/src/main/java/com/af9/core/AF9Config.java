@@ -31,6 +31,7 @@ public final class AF9Config {
     /** Cargo Loader: tank size in millibuckets, items moved into the rocket per second. */
     public static final ForgeConfigSpec.IntValue CARGO_LOADER_TANK;
     public static final ForgeConfigSpec.IntValue CARGO_LOADER_ITEMS;
+    public static final ForgeConfigSpec.BooleanValue CARGO_LAUNCH_ON_SELECT;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -91,6 +92,8 @@ public final class AF9Config {
                 .defineInRange("loaderTank", 16000, 1000, 1_000_000);
         CARGO_LOADER_ITEMS = builder.comment("Items the Cargo Loader moves into the rocket on its pad every second.")
                 .defineInRange("loaderItemsPerSecond", 256, 1, 4096);
+        CARGO_LAUNCH_ON_SELECT = builder.comment("Picking a destination in the Cargo Loader launches the rocket at once when the flight is possible. "
+                + "When false, the Launch button has to be pressed as well.").define("launchOnSelect", true);
         builder.pop();
         SPEC = builder.build();
     }

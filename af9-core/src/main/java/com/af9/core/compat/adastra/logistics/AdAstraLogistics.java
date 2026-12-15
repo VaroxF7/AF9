@@ -68,5 +68,6 @@ public final class AdAstraLogistics {
         TILES.register(modBus);
         ENTITIES.register(modBus);
         MENUS.register(modBus);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(CargoFlights::onServerTick);
     }
 }

@@ -1,6 +1,10 @@
 package com.af9.core.compat.adastra.logistics;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -16,24 +20,35 @@ import net.minecraftforge.items.SlotItemHandler;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The Cargo Loader's screen: 27 cargo slots, the fuel tank, the state of the pad and the rocket on it. */
 public class CargoLoaderMenu extends AbstractContainerMenu {
 
-    public static final int DATA_COUNT = 11;
+    public static final int DATA_COUNT = 14;
     public static final int SLOTS_X = 8, SLOTS_Y = 92;
     public static final int PLAYER_Y = 158;
 
     private final ContainerData data;
     private final BlockPos pos;
     private final String padName;
+    private final List<Entry> destinations;
+    @Nullable
+    private final GlobalPos target;
     private final ContainerLevelAccess access;
 
+    /** A pad in the drop-down. */
+    public record Entry(String name, GlobalPos pos) {}
+
     public CargoLoaderMenu(int id, Inventory playerInventory, IItemHandler items, ContainerData data, BlockPos pos, String padName,
-                           @Nullable CargoLoaderBlockEntity loader) {
+                           List<Entry> destinations, @Nullable GlobalPos target, @Nullable CargoLoaderBlockEntity loader) {
         super(AdAstraLogistics.CARGO_LOADER_MENU.get(), id);
         this.data = data;
         this.pos = pos;
         this.padName = padName;
+        this.destinations = destinations;
+        this.target = target;
         this.access = loader == null || loader.getLevel() == null ? ContainerLevelAccess.NULL
                 : ContainerLevelAccess.create(loader.getLevel(), pos);
         for (int row = 0; row < 3; row++) {
@@ -48,8 +63,21 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
 
     public static CargoLoaderMenu client(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
         BlockPos pos = buffer.readBlockPos();
+        String padName = buffer.readUtf(64);
+        int count = buffer.readVarInt();
+        List<Entry> list = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String name = buffer.readUtf(64);
+            ResourceLocation dimension = buffer.readResourceLocation();
+            list.add(new Entry(name, GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), buffer.readBlockPos())));
+        }
+        GlobalPos target = null;
+        if (buffer.readBoolean()) {
+            ResourceLocation dimension = buffer.readResourceLocation();
+            target = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), buffer.readBlockPos());
+        }
         return new CargoLoaderMenu(id, playerInventory, new ItemStackHandler(CargoLoaderBlockEntity.SLOTS), new SimpleContainerData(DATA_COUNT),
-                pos, buffer.readUtf(64), null);
+                pos, padName, list, target, null);
     }
 
     public BlockPos pos() {
@@ -75,6 +103,27 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
 
     public int fluidId() {
         return data.get(4);
+    }
+
+    /** The pads the rocket can be sent to, as they were when the screen opened. */
+    public List<Entry> destinations() {
+        return destinations;
+    }
+
+    /** The destination picked when the screen opened (the screen keeps its own after that), or null. */
+    @Nullable
+    public GlobalPos initialTarget() {
+        return target;
+    }
+
+    /** What the route check says now. */
+    public CargoRoute.Status routeStatus() {
+        return CargoRoute.Status.of(data.get(11));
+    }
+
+    /** The fuel the flight to the picked pad takes, in millibuckets (0 where it was not worked out). */
+    public int routeCost() {
+        return pair(12);
     }
 
     public boolean hasPad() {
