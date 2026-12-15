@@ -2,4 +2,4 @@
 newmtl hull
 Ka 1 1 1
 Kd 1 1 1
-map_Kd af9:textures/model/rockets/ship_t7.png
+map_Kd #texture0
