@@ -37,7 +37,7 @@ public final class CargoRoute {
     /** The answer; the order is the order of the checks (the screen has a text for each). */
     public enum Status {
         OK, NO_PAD, NO_ROCKET, ROCKET_BUSY, NO_TARGET, SAME_PAD, TARGET_GONE, SOURCE_NOT_LAUNCHABLE, TARGET_NOT_PLANET,
-        PLANET_DISABLED, TIER_TOO_LOW, TOO_FAR, NOT_ENOUGH_FUEL;
+        PLANET_DISABLED, TIER_TOO_LOW, TOO_FAR, NOT_ENOUGH_FUEL, TARGET_BUSY;
 
         public static Status of(int ordinal) {
             Status[] all = values();
@@ -59,13 +59,15 @@ public final class CargoRoute {
      * @param fuel           millibuckets in the tank
      * @param capacity       the tank's size in millibuckets
      * @param efficient      whether the fuel in the tank is an efficient fuel
+     * @param targetBusy     whether another rocket stands on, or is flying to, the destination pad (one at a time)
      * @param targetKnown    whether the destination is still a launch pad (the registry check, done by the caller)
      */
     public static Result evaluate(ResourceKey<Level> fromDimension, BlockPos fromPos, @Nullable GlobalPos target, int tier,
-                                  int fuel, int capacity, boolean efficient, boolean targetKnown) {
+                                  int fuel, int capacity, boolean efficient, boolean targetKnown, boolean targetBusy) {
         if (target == null) return new Result(Status.NO_TARGET, 0);
         if (target.dimension().equals(fromDimension) && isSamePad(fromPos, target.pos())) return new Result(Status.SAME_PAD, 0);
         if (!targetKnown) return new Result(Status.TARGET_GONE, 0);
+        if (targetBusy) return new Result(Status.TARGET_BUSY, 0);
         if (!AdAstraConfig.launchFromAnywhere && !AdAstraData.canLaunchFrom(fromDimension)) {
             return new Result(Status.SOURCE_NOT_LAUNCHABLE, 0);
         }

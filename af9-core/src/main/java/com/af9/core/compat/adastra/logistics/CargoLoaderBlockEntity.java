@@ -195,7 +195,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         if (!rocket.isIdle()) return new CargoRoute.Result(CargoRoute.Status.ROCKET_BUSY, 0);
         boolean known = target != null && PadRegistry.get(level.getServer()).contains(target);
         return CargoRoute.evaluate(level.dimension(), pad, target, rocket.tier(), rocket.fuelAmount(), rocket.fuelCapacity(),
-                rocket.efficientFuel(), known);
+                rocket.efficientFuel(), known, known && CargoFlights.isBusy(level.getServer(), target, rocket.getUUID()));
     }
 
     private void unloadDelivery(CargoRocket rocket) {
@@ -237,6 +237,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         if (rocket == null) return;
         route = check(serverLevel, rocket);
         if (route.ok() && target != null && rocket.startMission(target, route.cost())) {
+            CargoFlights.reserve(serverLevel.getServer(), target, rocket.getUUID());
             rocketState = ROCKET_BUSY;
             route = new CargoRoute.Result(CargoRoute.Status.ROCKET_BUSY, 0);
         }

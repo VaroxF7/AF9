@@ -43,6 +43,11 @@ public final class CargoFlights extends SavedData {
     private record Flight(long arrival, GlobalPos target, CompoundTag rocket) {}
 
     private final List<Flight> flights = new ArrayList<>();
+    /**
+     * Landing pads that are spoken for, by the rocket (its UUID) that is to land on them or stands on them after landing.
+     * One rocket per pad: a pad is free again when its rocket lifts off or is gone ({@link #release}).
+     */
+    private final java.util.Map<GlobalPos, java.util.UUID> reservations = new java.util.LinkedHashMap<>();
 
     public static CargoFlights get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(CargoFlights::load, CargoFlights::new, NAME);
@@ -63,7 +68,54 @@ public final class CargoFlights extends SavedData {
         CargoFlights flights = get(server);
         flights.flights.add(new Flight(arrival, target, data));
         flights.setDirty();
+        rocket.departing = true;
         rocket.discard();
+    }
+
+    // ---- one rocket at a time per pad ----
+
+    /** Whether a rocket other than {@code self} holds the pad, stands on it, or is coming to it. */
+    public static boolean isBusy(MinecraftServer server, GlobalPos pad, java.util.UUID self) {
+        CargoFlights flights = get(server);
+        java.util.UUID holder = flights.reservations.get(pad);
+        if (holder != null && !holder.equals(self)) {
+            if (flights.alive(server, pad, holder)) return true;
+            flights.reservations.remove(pad); // its rocket is gone: the pad is free
+            flights.setDirty();
+        }
+        // a rocket standing there that nobody reserved for (placed by hand)
+        ServerLevel level = server.getLevel(pad.dimension());
+        if (level != null && level.isLoaded(pad.pos())) {
+            return !level.getEntitiesOfClass(CargoRocket.class, LaunchPads.above(pad.pos()), other -> !other.getUUID().equals(self)).isEmpty();
+        }
+        return false;
+    }
+
+    /** Whether the rocket that holds a pad still exists: on its way, or in the pad's level. When it cannot be told, yes. */
+    private boolean alive(MinecraftServer server, GlobalPos pad, java.util.UUID holder) {
+        for (Flight flight : flights) {
+            if (flight.rocket().hasUUID("UUID") && flight.rocket().getUUID("UUID").equals(holder)) return true;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.getEntity(holder) != null) return true;
+        }
+        ServerLevel level = server.getLevel(pad.dimension());
+        if (level == null || !level.isLoaded(pad.pos())) return true;
+        // the pad's chunk is loaded and the rocket is nowhere: gone (a rocket still coming down is in its level)
+        return false;
+    }
+
+    public static void reserve(MinecraftServer server, GlobalPos pad, java.util.UUID rocket) {
+        CargoFlights flights = get(server);
+        if (!rocket.equals(flights.reservations.put(pad, rocket))) flights.setDirty();
+    }
+
+    /** Frees every pad the rocket holds, except {@code keep} (null: all of them). */
+    public static void release(MinecraftServer server, java.util.UUID rocket, @org.jetbrains.annotations.Nullable GlobalPos keep) {
+        CargoFlights flights = get(server);
+        if (flights.reservations.entrySet().removeIf(entry -> entry.getValue().equals(rocket) && !entry.getKey().equals(keep))) {
+            flights.setDirty();
+        }
     }
 
     /** How many rockets are on their way (for the loaders' screens and the logs). */
@@ -108,6 +160,7 @@ public final class CargoFlights extends SavedData {
         Optional<Entity> created = EntityType.create(flight.rocket(), level);
         if (created.isEmpty() || !(created.get() instanceof CargoRocket rocket)) {
             AF9Core.LOGGER.error("A cargo rocket was lost on its way to {}: its data could not be read back", flight.target());
+            if (flight.rocket().hasUUID("UUID")) release(server, flight.rocket().getUUID("UUID"), null);
             return true;
         }
         rocket.arriveAbove(level, pad, Math.min(level.getMaxBuildHeight() - 8, pad.getY() + DESCENT_HEIGHT));
@@ -129,6 +182,15 @@ public final class CargoFlights extends SavedData {
             list.add(entry);
         }
         tag.put("Flights", list);
+        ListTag held = new ListTag();
+        for (java.util.Map.Entry<GlobalPos, java.util.UUID> entry : reservations.entrySet()) {
+            CompoundTag pad = new CompoundTag();
+            pad.putString("Dimension", entry.getKey().dimension().location().toString());
+            pad.putLong("Pad", entry.getKey().pos().asLong());
+            pad.putUUID("Rocket", entry.getValue());
+            held.add(pad);
+        }
+        tag.put("Reserved", held);
         return tag;
     }
 
@@ -141,6 +203,13 @@ public final class CargoFlights extends SavedData {
             ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, dimension);
             flights.flights.add(new Flight(entry.getLong("Arrival"), GlobalPos.of(key, BlockPos.of(entry.getLong("Pad"))),
                     entry.getCompound("Rocket")));
+        }
+        for (Tag raw : tag.getList("Reserved", Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) raw;
+            ResourceLocation dimension = ResourceLocation.tryParse(entry.getString("Dimension"));
+            if (dimension == null || !entry.hasUUID("Rocket")) continue;
+            flights.reservations.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(entry.getLong("Pad"))),
+                    entry.getUUID("Rocket"));
         }
         return flights;
     }

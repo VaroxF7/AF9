@@ -1784,6 +1784,7 @@
     "af9.cargo_loader.status.tier_too_low": "Rocket tier too low for that planet",
     "af9.cargo_loader.status.too_far": "Too far: needs %s mB, more than the tank holds",
     "af9.cargo_loader.status.not_enough_fuel": "Needs %s mB of fuel",
+    "af9.cargo_loader.status.target_busy": "Another rocket is on or flying to that pad",
     "item.af9.cargo_rocket.fuel": "Fuel: %s / %s mB",
     "item.af9.cargo_rocket.info": "No seat. Place it on a launch pad, load it with a Cargo Loader."
 }
