@@ -99,6 +99,34 @@ class Mesh:
             nv = [vid(i) for i in vi]
             if len(set(nv)) < 3: continue
             faces.append((nv, [tid(i) for i in ti], nrm(vi)))
+        # closed islands (fin and strut boxes) must be wound outward: flip any with negative signed volume
+        par = list(range(len(faces)))
+        def find(i):
+            while par[i] != i: par[i] = par[par[i]]; i = par[i]
+            return i
+        emap = {}
+        for fi, (nv, _, _) in enumerate(faces):
+            for k in range(len(nv)):
+                e = tuple(sorted((nv[k], nv[(k + 1) % len(nv)]))); emap.setdefault(e, []).append(fi)
+        for fl in emap.values():
+            for o in fl[1:]: par[find(o)] = find(fl[0])
+        isl = {}
+        for fi in range(len(faces)): isl.setdefault(find(fi), []).append(fi)
+        for fl in isl.values():
+            es = {}
+            for fi in fl:
+                nv = faces[fi][0]
+                for k in range(len(nv)): es[tuple(sorted((nv[k], nv[(k + 1) % len(nv)])))] = es.get(tuple(sorted((nv[k], nv[(k + 1) % len(nv)]))), 0) + 1
+            if any(c != 2 for c in es.values()): continue
+            vol = 0.0
+            for fi in fl:
+                nv = faces[fi][0]; p = [vl[i] for i in nv]
+                for k in range(1, len(p) - 1):
+                    a, b, c = p[0], p[k], p[k + 1]
+                    vol += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+            if vol < 0:
+                for fi in fl:
+                    nv, nt, n = faces[fi]; faces[fi] = (nv[::-1], nt[::-1], [-x for x in n])
         nmap = {}; nl = []
         for _, _, n in faces:
             k = tuple(round(c, 3) for c in n)
@@ -256,6 +284,60 @@ def r_ship():  # Tier 7: Starship-style, stainless booster + ship, grid fins, fl
     return m, "ship_t7"
 
 # ---- textures ---------------------------------------------------------------------------
+
+def plated(base, cols, rows, rng, tone=6, noise=3, bolts=True, grime=True):
+    """Industrial painted/bare steel: big riveted plates, bevelled edges, bolt heads with run-off streaks, scratches, chips and an oil stain."""
+    im = Image.new("RGB", (T, T)); px = im.load()
+    cw, rh = T // cols, T // rows
+    clamp = lambda v: max(0, min(255, int(v)))
+    for r in range(rows):
+        for c in range(cols):
+            k = rng.uniform(-tone, tone)
+            for y in range(r * rh, (r + 1) * rh):
+                for x in range(c * cw, (c + 1) * cw):
+                    e = 0
+                    if y == r * rh or x == c * cw: e = 16        # lit top/left bevel
+                    if y == (r + 1) * rh - 1 or x == (c + 1) * cw - 1: e = -34   # shadowed bottom/right seam
+                    n = rng.uniform(-noise, noise)
+                    px[x, y] = tuple(clamp(b + k + n + e) for b in base)
+    if grime:
+        for r in range(rows):  # run-off streaks below the plate top
+            for _ in range(2):
+                x0 = rng.randrange(T); y0 = r * rh + 2; ln = rng.randrange(8, rh); a = rng.uniform(0.1, 0.22)
+                for i in range(ln):
+                    y = y0 + i
+                    if y >= T: break
+                    f = 1 - a * (1 - i / ln)
+                    q = px[x0, y]; px[x0, y] = tuple(clamp(v * f) for v in q)
+    if bolts:
+        for r in range(rows):
+            for c in range(cols):
+                for bx, by in ((c * cw + 5, r * rh + 5), ((c + 1) * cw - 6, r * rh + 5), (c * cw + 5, (r + 1) * rh - 6), ((c + 1) * cw - 6, (r + 1) * rh - 6)):
+                    for dx in range(-1, 2):
+                        for dy in range(-1, 2):
+                            x, y = bx + dx, by + dy
+                            if 0 <= x < T and 0 <= y < T:
+                                f = 0.42 if (dx + dy) >= 1 else (1.22 if (dx + dy) <= -1 else 0.7)
+                                px[x, y] = tuple(clamp(v * f) for v in px[x, y])
+                    for i in range(1, 6):  # streak under the bolt
+                        if by + 1 + i < T:
+                            q = px[bx, by + 1 + i]; px[bx, by + 1 + i] = tuple(clamp(v * (1 - 0.18 * (1 - i / 6))) for v in q)
+    d = ImageDraw.Draw(im)
+    for _ in range(7):  # scratches
+        x, y = rng.randrange(T), rng.randrange(T); dx, dy = rng.choice([(1, 0), (1, 1), (0, 1), (1, -1)]); ln = rng.randrange(3, 9)
+        for i in range(ln):
+            xx, yy = x + dx * i, y + dy * i
+            if 0 <= xx < T and 0 <= yy < T: px[xx, yy] = tuple(clamp(v + 24) for v in px[xx, yy])
+    for _ in range(35):  # paint chips and pits
+        x, y = rng.randrange(T), rng.randrange(T); px[x, y] = tuple(clamp(v * 0.6) for v in px[x, y])
+    ox, oy = rng.randrange(8, T - 8), rng.randrange(8, T - 8)  # oil stain
+    for y in range(-6, 7):
+        for x in range(-9, 10):
+            dd = (x / 9) ** 2 + (y / 6) ** 2
+            if dd < 1 and 0 <= ox + x < T and 0 <= oy + y < T:
+                f = 1 - 0.12 * (1 - dd); q = px[ox + x, oy + y]; px[ox + x, oy + y] = (clamp(q[0] * f), clamp(q[1] * f * 0.98), clamp(q[2] * f * 0.94))
+    return im
+
 def tile_img(kind, rng):
     im = Image.new("RGB", (T, T)); d = ImageDraw.Draw(im)
     def fill(c, noise=6):
@@ -270,11 +352,11 @@ def tile_img(kind, rng):
                 for y in range(0, T, step_y):
                     for dx, dy in ((3, 3), (T // 4 - 4, 3), (3, T // 2 - 4), (T // 4 - 4, T // 2 - 4)):
                         if x + dx < T and y + dy < T: im.putpixel((x + dx, y + dy), tuple(max(0, c - 40) for c in seam[:3]) if False else (110, 114, 122))
-    if kind == "white": fill((236, 238, 242)); panels((170, 176, 188)); d.line([(0, T - 1), (T, T - 1)], fill=(150, 156, 168))
-    elif kind == "grey": fill((150, 156, 166)); panels((100, 106, 118)); d.rectangle([0, 0, T - 1, 3], fill=(120, 126, 138))
-    elif kind == "dark": fill((36, 38, 44), 4); panels((18, 20, 24), rivets=False); d.line([(0, 8), (T, 8)], fill=(60, 64, 72))
-    elif kind == "accent": fill((196, 40, 36)); panels((140, 24, 24), T // 4, T // 2, False); d.line([(0, 6), (T, 6)], fill=(235, 90, 70))
-    elif kind == "accent2": fill((235, 150, 30)); panels((170, 100, 16), T // 4, T // 2, False)
+    if kind == "white": return plated((176, 178, 176), 2, 2, rng, tone=8, noise=4)
+    elif kind == "grey": return plated((82, 88, 98), 2, 2, rng, tone=7)
+    elif kind == "dark": return plated((46, 48, 54), 2, 2, rng, tone=4)
+    elif kind == "accent": return plated((186, 56, 36), 2, 2, rng, tone=5)
+    elif kind == "accent2": return plated((222, 146, 30), 2, 2, rng, tone=5)
     elif kind == "metal":
         fill((120, 124, 132)); d.line([(0, 12), (T, 12)], fill=(80, 84, 92)); d.line([(0, 40), (T, 40)], fill=(80, 84, 92))
         for x in range(0, T, 8): d.line([(x, 0), (x, T)], fill=(138, 142, 150))
@@ -284,9 +366,16 @@ def tile_img(kind, rng):
                 t = y / T; im.putpixel((x, y), (int(255 - 40 * t), int(200 - 150 * t), int(60 - 40 * t)))
         d.ellipse([T // 2 - 14, T // 2 - 14, T // 2 + 14, T // 2 + 14], fill=(255, 245, 200))
     elif kind == "fin_a":
-        fill((226, 228, 232)); d.polygon([(0, T), (T, T), (T, T - 22)], fill=(196, 40, 36)); d.line([(0, 4), (T, 4)], fill=(150, 156, 168)); d.line([(T // 2, 0), (T // 2, T)], fill=(190, 196, 206))
+        im = plated((170, 172, 170), 1, 2, rng); d = ImageDraw.Draw(im)
+        for y in range(T - 24, T):
+            for x in range(0, T):
+                if x >= (T - 1) * (1 - (y - (T - 24)) / 23) * 0 + (T - 1 - (y - (T - 24)) * (T / 24)) * 0 + 0 and x >= (T - 1) - (y - (T - 24)) * 2.6:
+                    q = im.getpixel((x, y)); im.putpixel((x, y), (int(q[0] * 0.9), int(q[1] * 0.26), int(q[2] * 0.2)))
+        return im
     elif kind == "fin_b":
-        fill((60, 64, 72)); d.rectangle([0, 0, T - 1, 9], fill=(235, 150, 30)); d.line([(0, 24), (T, 24)], fill=(90, 94, 104)); d.line([(T // 2, 10), (T // 2, T)], fill=(44, 46, 54))
+        im = plated((58, 62, 70), 1, 2, rng, tone=4); d = ImageDraw.Draw(im)
+        for x in range(-T, T, 16): d.polygon([(x, 10), (x + 8, 10), (x + 8 + 10, 0), (x + 10, 0)], fill=(226, 150, 30))
+        return im
     elif kind == "stripe":
         fill((236, 238, 242))
         for x in range(-T, T, 16): d.polygon([(x, T), (x + 8, T), (x + 8 + T, 0), (x + T, 0)], fill=(30, 30, 34))
@@ -303,30 +392,38 @@ def tile_img(kind, rng):
         for y in range(T):
             for x in range(T): t = y / T; im.putpixel((x, y), (255, int(240 - 200 * t), int(120 - 110 * t)))
     elif kind == "roll":
-        fill((240, 240, 244), 2)
-        cw, ch = T // 4, T // 2
+        im = plated((186, 188, 186), 2, 2, rng, bolts=False, tone=8); cw, ch = T // 4, T // 2
         for cx in range(4):
             for cy in range(2):
-                if (cx + cy) % 2 == 0: d.rectangle([cx * cw, cy * ch, (cx + 1) * cw - 1, (cy + 1) * ch - 1], fill=(24, 24, 28))
-    elif kind == "steel":
-        fill((176, 182, 190), 5)
-        for y in range(0, T, 16):
-            d.line([(0, y), (T, y)], fill=(112, 118, 128)); d.line([(0, y + 1), (T, y + 1)], fill=(206, 212, 220))
-        for x in range(8, T, 21): d.line([(x, 0), (x, T)], fill=(150, 156, 166))
+                if (cx + cy) % 2 == 0:
+                    for y in range(cy * ch, (cy + 1) * ch):
+                        for x in range(cx * cw, (cx + 1) * cw):
+                            q = im.getpixel((x, y)); im.putpixel((x, y), tuple(int(v * 0.12) for v in q))
+        return im
+    elif kind == "steel":  # polished stainless: brushed horizontal grain, soft vertical reflection bands, no panel grid
+        for y in range(T):
+            row = rng.uniform(-4, 4)
+            for x in range(T):
+                u = x / T
+                refl = 14 * math.cos(2 * math.pi * u * 2) + 7 * math.cos(2 * math.pi * u * 3 + 1.2)
+                v = 156 + refl + row + rng.uniform(-2, 2)
+                im.putpixel((x, y), (int(v), int(v + 4), int(v + 10)))
     elif kind == "foam":
         fill((214, 108, 40), 14)
         for _ in range(90): im.putpixel((rng.randrange(T), rng.randrange(T)), (170, 78, 26))
         d.line([(0, 0), (T, 0)], fill=(160, 74, 26)); d.line([(0, 32), (T, 32)], fill=(170, 80, 30))
-    elif kind == "green":
-        fill((96, 116, 100), 5); panels((62, 78, 68)); d.line([(0, 10), (T, 10)], fill=(140, 160, 142))
-    elif kind == "hex":
-        fill((28, 28, 32), 3)
-        for y in range(0, T, 8):
-            for x in range((y // 8 % 2) * 4, T, 8): d.rectangle([x, y, x + 6, y + 6], outline=(58, 58, 66))
-    elif kind == "plate": fill((104, 108, 120)); panels((70, 74, 84), T // 2, T // 4)
+    elif kind == "green": return plated((72, 90, 78), 2, 2, rng, tone=7)
+    elif kind == "hex":  # black heat-shield tiles, 16 px cells with a lighter grout line
+        fill((24, 24, 28), 3)
+        for y in range(0, T, 16):
+            for x in range((y // 16 % 2) * 8, T + 8, 16):
+                d.rectangle([x, y, x + 14, y + 14], outline=(52, 52, 60)); d.rectangle([x + 2, y + 2, x + 12, y + 12], fill=(30 + rng.randrange(6), 30 + rng.randrange(6), 36))
+                d.point((x + 3, y + 3), fill=(70, 70, 80))
+    elif kind == "plate": return plated((118, 122, 132), 2, 3, rng)
     return im
 
-PANELLED = {"white", "grey", "green", "steel", "roll", "foam", "accent", "accent2", "plate", "metal", "dark", "fin_a", "fin_b"}
+PANELLED = set()  # unused now, plated() does the panel variation
+_OLD = {"white", "grey", "green", "roll", "foam", "accent", "accent2", "plate", "metal", "dark", "fin_a", "fin_b"}
 SOOTED = {"white", "grey", "green", "steel", "roll", "foam", "plate", "metal", "fin_a"}
 
 def finish(im, kind, rng):
@@ -335,13 +432,13 @@ def finish(im, kind, rng):
     if kind in PANELLED:
         for py0 in range(0, T, T // 2):
             for px0 in range(0, T, T // 4):
-                k = rng.uniform(-9, 9)
+                k = rng.uniform(-4, 4)
                 for y in range(py0, py0 + T // 2):
                     for x in range(px0, px0 + T // 4):
                         r, g, b = px[x, y]; px[x, y] = (max(0, min(255, int(r + k))), max(0, min(255, int(g + k))), max(0, min(255, int(b + k))))
     for y in range(T):
         light = 1.06 - 0.16 * (y / T)
-        soot = max(0.0, (y - T * 0.78) / (T * 0.22)) * 0.12 if kind in SOOTED else 0.0
+        soot = max(0.0, (y - T * 0.78) / (T * 0.22)) * 0.2 if kind in SOOTED else 0.0
         for x in range(T):
             r, g, b = px[x, y]
             if kind not in ("nozzle", "flame", "glass"):
@@ -349,8 +446,7 @@ def finish(im, kind, rng):
             if soot:
                 n = 1 - soot * (0.6 + 0.4 * rng.random()); r, g, b = r * n, g * n * 0.97, b * n * 0.93
             px[x, y] = (max(0, min(255, int(r))), max(0, min(255, int(g))), max(0, min(255, int(b))))
-    if kind in PANELLED and kind not in ("dark",):
-        d = ImageDraw.Draw(im)
+    if False:
         for x in range(0, T, T // 4):  # soft seam shadow just right of each panel edge
             for y in range(T):
                 r, g, b = px[x, y]; px[x, y] = (int(r * 0.8), int(g * 0.8), int(b * 0.8))
