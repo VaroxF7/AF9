@@ -424,7 +424,7 @@ def tile_img(kind, rng):
     elif kind == "hex":  # black heat-shield tiles, 16 px cells with a lighter grout line
         fill((24, 24, 28), 3)
         for y in range(0, T, 16):
-            for x in range((y // 16 % 2) * 8, T + 8, 16):
+            for x in range(0, T, 16):
                 d.rectangle([x, y, x + 14, y + 14], outline=(52, 52, 60)); d.rectangle([x + 2, y + 2, x + 12, y + 12], fill=(30 + rng.randrange(6), 30 + rng.randrange(6), 36))
                 d.point((x + 3, y + 3), fill=(70, 70, 80))
     elif kind == "plate": return plated((118, 122, 132), 2, 3, rng)
@@ -432,7 +432,7 @@ def tile_img(kind, rng):
 
 PANELLED = set()  # unused now, plated() does the panel variation
 _OLD = {"white", "grey", "green", "roll", "foam", "accent", "accent2", "plate", "metal", "dark", "fin_a", "fin_b"}
-SOOTED = {"white", "grey", "green", "steel", "roll", "foam", "plate", "metal", "fin_a"}
+SOOTED = {"white", "grey", "green", "roll", "foam", "plate", "metal", "fin_a"}
 
 def finish(im, kind, rng):
     """Baked shading: per-panel tone variation, top-to-bottom light falloff, soot near the bottom edge, bevel highlight and shadow."""
