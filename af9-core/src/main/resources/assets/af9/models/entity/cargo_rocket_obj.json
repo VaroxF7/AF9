@@ -1,0 +1,10 @@
+{
+  "loader": "forge:obj",
+  "model": "af9:models/rocket/af9/saturn_t6.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "texture0": "af9:model/rockets/saturn_t6",
+    "particle": "af9:model/rockets/saturn_t6"
+  }
+}
