@@ -5,10 +5,11 @@ notice kept. Novigen uses these Tectonic ideas, all reimplemented on Novigen's o
 
 | Novigen | Tectonic idea |
 |---|---|
-| `NovigenCaveField` cheese layers (`cave_layer` term) | `tectonic:caves` (`4 * square(cave_layer)` added to the cheese cavern value) |
-| `NovigenCaveField` noodle tubes at 1/48 | `tectonic:cave/noodle` (ridge noises at 2.667x) |
-| `NovigenCaveField.lavaTunnel` | `tectonic:lava_tunnel/ridges` and `total` (shifted ridge noise, 6..24 blocks above the world floor) |
-| Depth cutoff under the surface | `tectonic:caves` depth spline (Novigen already had a roof taper; kept) |
+| `NovigenCaveField` cavern bonus (`caveCavernBonus`, default 0) | Tectonic's "cheese additive" idea: a constant subtracted from the cheese cavern density so the big rooms grow wider |
+
+Since 2026-11-28 the caves themselves are vanilla 1.18+'s own noises and formulas (`NovigenCaveField`, PR 229); the earlier Tectonic-style
+layered caverns, noodle tubes at 1/48 and the lava tunnels (`lavaTunnel`) were removed, so they are no longer credited here. Tectonic's depth
+cutoff under the surface is not used either: vanilla's own surface fade-out is.
 
 Emerald Mountains: Tectonic itself does not define the biome. The look comes from Terralith's Emerald Peaks, whose licence forbids copying
 its code or data, so `novigen:emerald_mountains` and its terrain shape are written from scratch (cold, high ridged green massif: noise-built branching ridge network with arête crests and ragged rock, with

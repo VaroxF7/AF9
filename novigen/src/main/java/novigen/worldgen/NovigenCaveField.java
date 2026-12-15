@@ -19,7 +19,8 @@ import novigen.util.NoiseGenerator;
  * caves (caves fade out towards the surface and only entrances reach it) is played by {@code 0.12 * depth below the surface}, which is vanilla's
  * terrain density growth per block under the surface. The cave floor slide of vanilla is applied from the bottom of this world instead of
  * y=-64, and vanilla's aquifers are replaced by {@link #fluidAt} (dry caves, lava deep down, some flooded areas). There are no lava tunnels
- * and no layered Tectonic caverns any more: vanilla has neither.
+ * and no layered Tectonic caverns any more: vanilla has neither. The one Tectonic knob kept is the cavern bonus
+ * ({@code NovigenConfig.caveCavernBonus}, default 0 = vanilla): it widens the cheese caverns.
  *
  * <p>As in vanilla, the density is not computed at every block: each noise term is sampled on a lattice of cells of 4 x 8 x 4 blocks (vanilla's
  * cell size for this noise settings) and interpolated linearly. The result is a pure function of the position and the surface height of the
@@ -321,7 +322,7 @@ public final class NovigenCaveField {
         if (sloped < 1.5625f) {
             d = Math.min(sloped, 5f * entrances);
         } else {
-            float cheese = at(LAYER, y) + at(CHEESE, y) + (float) clamp(1.5 - 0.64 * sloped, 0.0, 0.5);
+            float cheese = at(LAYER, y) + at(CHEESE, y) + (float) clamp(1.5 - 0.64 * sloped, 0.0, 0.5) - novigen.config.NovigenConfig.caveCavernBonus;
             float under = Math.min(Math.min(cheese, entrances), at(SPAGHETTI_2D, y));
             float pillars = at(PILLARS, y);
             d = Math.max(under, pillars < 0.03f ? -1.0e6f : pillars);
