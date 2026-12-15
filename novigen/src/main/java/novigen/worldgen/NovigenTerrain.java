@@ -266,6 +266,40 @@ public final class NovigenTerrain {
         return (f - OPEN_ISLAND_THRESHOLD) * OPEN_ISLAND_SCALE;
     }
 
+    /**
+     * {@link #islandField} with thin land eroded away (same idea as {@link #thickOpenIsland}): land that is narrower than about 60 blocks on any
+     * axis sinks below the water, so the archipelago has no long, thin, straight strips of islets; the result stays continuous.
+     */
+    static float thickArchipelago(NoiseGenerator n, int wx, int wz) {
+        float v = islandField(n, wx, wz);
+        if (v < -150.0f) return v;
+        final int d = 60, e = 42;
+        float g = v;
+        g = Math.min(g, Math.min(islandField(n, wx + d, wz), islandField(n, wx - d, wz)));
+        g = Math.min(g, Math.min(islandField(n, wx, wz + d), islandField(n, wx, wz - d)));
+        g = Math.min(g, Math.min(islandField(n, wx + e, wz + e), islandField(n, wx - e, wz - e)));
+        g = Math.min(g, Math.min(islandField(n, wx + e, wz - e), islandField(n, wx - e, wz + e)));
+        return Math.min(v, g + 50.0f);
+    }
+
+    /**
+     * The open-sea island field with thin land eroded away: the field is also read 70 blocks to each side along four axes, and where land is
+     * narrower than about 70 blocks across on any axis the value drops below zero, so ridges of the noise no longer make long, thin, straight
+     * strips of land (they shrink into short, rounder, wider islands or vanish). Wide land keeps its coast to within about 35 blocks, and the
+     * result is continuous, so the shore and the sea floor around it still follow it without a step.
+     */
+    static float thickOpenIsland(NoiseGenerator n, int wx, int wz) {
+        float open = openIslandField(n, wx, wz);
+        if (open < -300.0f) return open; // far from land: nothing to erode
+        final int d = 70;
+        float g = open;
+        g = Math.min(g, Math.min(openIslandField(n, wx + d, wz), openIslandField(n, wx - d, wz)));
+        g = Math.min(g, Math.min(openIslandField(n, wx, wz + d), openIslandField(n, wx, wz - d)));
+        g = Math.min(g, Math.min(openIslandField(n, wx + 50, wz + 50), openIslandField(n, wx - 50, wz - 50)));
+        g = Math.min(g, Math.min(openIslandField(n, wx + 50, wz - 50), openIslandField(n, wx - 50, wz + 50)));
+        return Math.min(open, g + 35.0f);
+    }
+
     static final float OPEN_ISLAND_THRESHOLD = 0.30f;
     static final float OPEN_ISLAND_SCALE = 420.0f;
     /** Blocks of open water kept between an open-sea island and a continent's coast: islands shrink away toward a continent instead of touching it. */
@@ -342,7 +376,7 @@ public final class NovigenTerrain {
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
         float coast = continentCoast + coastRagged(n, wx, wz);
         if (coast < -24.0f) {
-            float island = islandField(n, wx, wz);
+            float island = thickArchipelago(n, wx, wz);
             if (island > 0.0f) {
                 if (island * 0.3f > coast) coast = island * 0.3f; // the island's own land, in blocks like the sea around it
             } else if (island > -9000.0f) {
@@ -356,7 +390,7 @@ public final class NovigenTerrain {
         }
         if (coast < -24.0f - OPEN_ISLAND_CLEARANCE) {
             // Open-sea islands: the nearer shore wins, and an island loses ground continuously toward the continent (no cliff, no wall)
-            float open = openIslandField(n, wx, wz);
+            float open = thickOpenIsland(n, wx, wz);
             float room = -coast - OPEN_ISLAND_CLEARANCE;
             if (room < open) open = room;
             if (open > coast) coast = open;
