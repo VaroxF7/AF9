@@ -29,8 +29,8 @@ public class CargoRocketRenderer extends EntityRenderer<CargoRocket> {
 
     /** The baked OBJ model; registered with {@link AdAstraLogisticsClient}. */
     public static final ResourceLocation MODEL = new ResourceLocation("af9", "entity/cargo_rocket_obj");
-    /** The model is 16.4 blocks tall; the entity is 4.8 blocks tall. */
-    private static final float SCALE = 4.8F / 16.4F;
+    /** The model is 16.4 blocks tall; the entity is 4.8 blocks (times the cargo rocket scale) tall. */
+    private static final float SCALE = 4.8F * com.af9.core.compat.adastra.logistics.AdAstraLogistics.SCALE / 16.4F;
 
     public CargoRocketRenderer(EntityRendererProvider.Context context) {
         super(context);

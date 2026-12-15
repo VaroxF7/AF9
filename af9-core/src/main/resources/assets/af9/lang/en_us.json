@@ -1787,5 +1787,6 @@
     "af9.cargo_loader.status.not_enough_fuel": "Needs %s mB of fuel",
     "af9.cargo_loader.status.target_busy": "Another rocket is on or flying to that pad",
     "item.af9.cargo_rocket.fuel": "Fuel: %s / %s mB",
+    "item.af9.cargo_rocket.no_room": "Not enough room: the rocket is 19 blocks tall and 4 wide",
     "item.af9.cargo_rocket.info": "No seat. Place it on a launch pad, load it with a Cargo Loader."
 }

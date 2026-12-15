@@ -4,7 +4,7 @@
   "flip_v": true,
   "automatic_culling": false,
   "textures": {
-    "texture0": "af9:model/rockets/saturn_t6",
-    "particle": "af9:model/rockets/saturn_t6"
+    "texture0": "af9:item/rockets/saturn_t6",
+    "particle": "af9:item/rockets/saturn_t6"
   }
 }
