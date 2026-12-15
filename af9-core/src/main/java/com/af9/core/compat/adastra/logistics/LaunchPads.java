@@ -38,7 +38,7 @@ public final class LaunchPads {
 
     /** What stands on the pad: the box over its three by three blocks, as high as the biggest rocket. */
     public static AABB above(BlockPos centre) {
-        return new AABB(centre).inflate(1.0, 0.0, 1.0).expandTowards(0.0, 22.0, 0.0);
+        return new AABB(centre).inflate(1.0, 0.0, 1.0).expandTowards(0.0, 9.0, 0.0);
     }
 
     /** Whether the player may use a loader at this position (the usual 8 block reach of a container screen). */

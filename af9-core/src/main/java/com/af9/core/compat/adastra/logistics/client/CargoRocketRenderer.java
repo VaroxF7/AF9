@@ -22,29 +22,27 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Draws the Cargo Rocket: the AF9 Saturn V style model ({@code assets/af9/models/rocket/af9/saturn_t6.obj}, loaded through the
- * {@code forge:obj} model {@code af9:entity/cargo_rocket_obj}), drawn 19.2 blocks tall (4 times Ad Astra's rocket). The drawing of the
+ * {@code forge:obj} model {@code af9:entity/cargo_rocket_obj}), scaled to the entity's 4.8 block hitbox. The drawing of the
  * shake, yaw and pitch follows Ad Astra's {@code RocketRenderer}, MIT.
  */
 public class CargoRocketRenderer extends EntityRenderer<CargoRocket> {
 
     /** The baked OBJ model; registered with {@link AdAstraLogisticsClient}. */
     public static final ResourceLocation MODEL = new ResourceLocation("af9", "entity/cargo_rocket_obj");
-    /** The model is 16.4 blocks tall; the entity is drawn 4 times Ad Astra's rocket size (19.2 blocks). */
-    private static final float SCALE = 4.0F * 4.8F / 16.4F;
-    /** The item keeps the old size, its display transforms were made for a 4.8 block rocket. */
-    private static final float ITEM_SCALE = 4.8F / 16.4F;
+    /** The model is 16.4 blocks tall; the entity is 4.8 blocks tall. */
+    private static final float SCALE = 4.8F / 16.4F;
 
     public CargoRocketRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 0.5F;
     }
 
-    private static void drawModel(PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay, float scale) {
+    private static void drawModel(PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         Minecraft mc = Minecraft.getInstance();
         BakedModel model = mc.getModelManager().getModel(MODEL);
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         poseStack.pushPose();
-        poseStack.scale(scale, scale, scale);
+        poseStack.scale(SCALE, SCALE, SCALE);
         mc.getBlockRenderer().getModelRenderer().renderModel(poseStack.last(), consumer, null, model, 1.0F, 1.0F, 1.0F, packedLight, packedOverlay);
         poseStack.popPose();
     }
@@ -67,7 +65,7 @@ public class CargoRocketRenderer extends EntityRenderer<CargoRocket> {
         float xRot = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
         poseStack.mulPose(Axis.ZP.rotationDegrees(-xRot));
         poseStack.translate(0.0F, -1.5F, 0.0F);   // the pivot sits 1.5 blocks above the base, as in Ad Astra's model
-        drawModel(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY, SCALE);
+        drawModel(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }
 
@@ -82,7 +80,7 @@ public class CargoRocketRenderer extends EntityRenderer<CargoRocket> {
         public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffer,
                                  int packedLight, int packedOverlay) {
             poseStack.pushPose();
-            drawModel(poseStack, buffer, packedLight, packedOverlay, ITEM_SCALE);
+            drawModel(poseStack, buffer, packedLight, packedOverlay);
             poseStack.popPose();
         }
     }
