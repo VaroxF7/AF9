@@ -514,7 +514,7 @@ def make_texture(path, seed):
     tex.save(path)
 
 if __name__ == "__main__":
-    root = [a for a in sys.argv[1:] if not a.startswith('--')][0]; mdir = os.path.join(root, "models/rocket/af9"); tdir = os.path.join(root, "textures/model/rockets")
+    root = [a for a in sys.argv[1:] if not a.startswith('--')][0]; mdir = os.path.join(root, "models/rocket/af9"); tdir = os.path.join(root, "textures/item/rockets")
     os.makedirs(mdir, exist_ok=True); os.makedirs(tdir, exist_ok=True)
     for i, fn in enumerate((r_pencil, r_cluster, r_saturn, r_ship)):
         m, name = fn(); v, f = m.write(os.path.join(mdir, name), name, name + ".png"); make_texture(os.path.join(tdir, name + ".png"), 100 + i)
