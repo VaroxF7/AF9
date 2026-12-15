@@ -585,6 +585,8 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     }
 
     private void launch() {
+        // lifted off: the pad it stood on is free again (the destination stays reserved)
+        if (!level().isClientSide() && getServer() != null) CargoFlights.release(getServer(), getUUID(), target == null ? null : target);
         entityData.set(HAS_LAUNCHED, true);
         entityData.set(IS_LAUNCHING, false);
         entityData.set(LAUNCH_TICKS, -1);
@@ -621,6 +623,18 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
             entity.setSecondsOnFire(10);
             entity.hurt(damageSources().inFire(), 10);
         }
+    }
+
+    /** Set when the rocket is taken out of the level on its way to a pad: its reservation of that pad stays. */
+    boolean departing;
+
+    @Override
+    public void remove(@NotNull RemovalReason reason) {
+        // gone for good (broken, picked up, blown up, killed): its pads are free
+        if (!departing && !level().isClientSide() && reason.shouldDestroy() && getServer() != null) {
+            CargoFlights.release(getServer(), getUUID(), null);
+        }
+        super.remove(reason);
     }
 
     public void explode() {
