@@ -26,9 +26,11 @@ import java.util.List;
 /** The Cargo Loader's screen: 27 cargo slots, the fuel tank, the state of the pad and the rocket on it. */
 public class CargoLoaderMenu extends AbstractContainerMenu {
 
-    public static final int DATA_COUNT = 18;
+    public static final int DATA_COUNT = 19;
     public static final int SLOTS_X = 8, SLOTS_Y = 104;
     public static final int PLAYER_Y = 170;
+    /** The slot for a bucket of fuel, under the tank bar. */
+    public static final int FUEL_X = 152, FUEL_Y = 86, FUEL_SLOT = CargoLoaderBlockEntity.SLOTS;
 
     private final ContainerData data;
     private final BlockPos pos;
@@ -41,7 +43,7 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
     /** A pad in the drop-down. */
     public record Entry(String name, GlobalPos pos) {}
 
-    public CargoLoaderMenu(int id, Inventory playerInventory, IItemHandler items, ContainerData data, BlockPos pos, String padName,
+    public CargoLoaderMenu(int id, Inventory playerInventory, IItemHandler items, IItemHandler fuelItem, ContainerData data, BlockPos pos, String padName,
                            List<Entry> destinations, @Nullable GlobalPos target, @Nullable CargoLoaderBlockEntity loader) {
         super(AdAstraLogistics.CARGO_LOADER_MENU.get(), id);
         this.data = data;
@@ -54,6 +56,7 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) addSlot(new SlotItemHandler(items, row * 9 + col, SLOTS_X + col * 18, SLOTS_Y + row * 18));
         }
+        addSlot(new SlotItemHandler(fuelItem, 0, FUEL_X, FUEL_Y));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) addSlot(new Slot(playerInventory, 9 + row * 9 + col, 8 + col * 18, PLAYER_Y + row * 18));
         }
@@ -76,7 +79,7 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
             ResourceLocation dimension = buffer.readResourceLocation();
             target = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), buffer.readBlockPos());
         }
-        return new CargoLoaderMenu(id, playerInventory, new ItemStackHandler(CargoLoaderBlockEntity.SLOTS), new SimpleContainerData(DATA_COUNT),
+        return new CargoLoaderMenu(id, playerInventory, new ItemStackHandler(CargoLoaderBlockEntity.SLOTS), new ItemStackHandler(1), new SimpleContainerData(DATA_COUNT),
                 pos, padName, list, target, null);
     }
 
@@ -130,6 +133,11 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
         return CargoLoaderBlockEntity.Mode.of(data.get(14));
     }
 
+    /** The registry id of the fluid in the fuel slot that is no fuel in this pack, -1 for none. */
+    public int rejectedFluidId() {
+        return data.get(18);
+    }
+
     public int fuelPercent() {
         return data.get(15);
     }
@@ -167,8 +175,11 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack before = stack.copy();
         int cargoEnd = CargoLoaderBlockEntity.SLOTS;
-        if (index < cargoEnd) {
-            if (!moveItemStackTo(stack, cargoEnd, slots.size(), true)) return ItemStack.EMPTY;
+        int playerStart = cargoEnd + 1;
+        if (index <= FUEL_SLOT) {
+            if (!moveItemStackTo(stack, playerStart, slots.size(), true)) return ItemStack.EMPTY;
+        } else if (FuelLoaderBlockEntity.holdsFluid(stack) && moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT + 1, false)) {
+            // a bucket of fuel went into the fuel slot
         } else if (!moveItemStackTo(stack, 0, cargoEnd, false)) {
             return ItemStack.EMPTY;
         }

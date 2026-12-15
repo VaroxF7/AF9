@@ -123,6 +123,12 @@ public class FuelLoaderScreen extends AbstractContainerScreen<FuelLoaderMenu> {
         graphics.fill(x + 46, y + 31, x + 74, y + 33, DARK);
         graphics.fill(x + 46, y + 61, x + 74, y + 63, DARK);
         if (areaButton != null) areaButton.setMessage(areaText());
+        int rejected = menu.rejectedFluidId();
+        if (rejected >= 0) {
+            Component name = net.minecraft.core.registries.BuiltInRegistries.FLUID.byId(rejected).getFluidType().getDescription();
+            graphics.drawString(font, font.plainSubstrByWidth(Component.translatable("af9.fuel_loader.not_fuel", name).getString(), 160),
+                    x + 8, y + 73, 0xFF9A1E1E, false);
+        }
     }
 
     private static void slotFrame(GuiGraphics graphics, int x, int y) {

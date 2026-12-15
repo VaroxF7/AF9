@@ -74,6 +74,19 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
             setChanged();
         }
     };
+    /** The slot a bucket or canister of fuel goes into: it empties into the tank. */
+    private final ItemStackHandler fuelItem = new ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return FuelLoaderBlockEntity.holdsFluid(stack);
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+    private int rejectedFluid = -1;
     private final FluidTank tank = new FluidTank(AF9Config.CARGO_LOADER_TANK.get(), stack -> FuelHelper.isFuel(stack.getFluid())) {
         @Override
         protected void onContentsChanged() {
@@ -116,6 +129,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
 
     private void tick(ServerLevel level) {
         tickCounter++;
+        emptyFuelItem();
         boolean powered = level.hasNeighborSignal(worldPosition);
         if (powered && !wasPowered) pulse = true;
         wasPowered = powered;
@@ -163,6 +177,23 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         if (mode == Mode.REDSTONE && pulse) {
             pulse = false;
             tryLaunch();
+        }
+    }
+
+    /** The container in the fuel slot empties into the tank, at the Fuel Loader's speed. */
+    private void emptyFuelItem() {
+        ItemStack source = fuelItem.getStackInSlot(0);
+        rejectedFluid = !source.isEmpty() && !FuelLoaderBlockEntity.holdsFuel(source) ? FuelLoaderBlockEntity.firstFluidId(source) : -1;
+        if (source.isEmpty() || tank.getSpace() <= 0) return;
+        net.minecraftforge.fluids.capability.IFluidHandlerItem handler =
+                source.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
+        if (handler == null) return;
+        FluidStack wanted = handler.drain(Math.min(AF9Config.FUEL_LOADER_TRANSFER.get(), tank.getSpace()), IFluidHandler.FluidAction.SIMULATE);
+        if (wanted.isEmpty() || !tank.isFluidValid(wanted)) return;
+        int accepted = tank.fill(wanted, IFluidHandler.FluidAction.EXECUTE);
+        if (accepted > 0) {
+            handler.drain(new FluidStack(wanted, accepted), IFluidHandler.FluidAction.EXECUTE);
+            fuelItem.setStackInSlot(0, handler.getContainer());
         }
     }
 
@@ -311,6 +342,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
                     case 15 -> fuelPercent;
                     case 16 -> waitSeconds & 0xFFFF;
                     case 17 -> (waitSeconds >>> 16) & 0xFFFF;
+                    case 18 -> rejectedFluid;
                     default -> 0;
                 };
             }
@@ -327,6 +359,10 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
 
     public ItemStackHandler items() {
         return items;
+    }
+
+    public ItemStackHandler fuelItem() {
+        return fuelItem;
     }
 
     public FluidTank tank() {
@@ -373,7 +409,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new CargoLoaderMenu(id, inventory, items, data(), worldPosition, padName(),
+        return new CargoLoaderMenu(id, inventory, items, fuelItem, data(), worldPosition, padName(),
                 destinations().stream().map(entry -> new CargoLoaderMenu.Entry(entry.name(), entry.pos())).toList(), target, this);
     }
 
@@ -396,6 +432,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     protected void saveAdditional(@NotNull CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
+        tag.put("FuelItem", fuelItem.serializeNBT());
         tag.put("Tank", tank.writeToNBT(new CompoundTag()));
         tag.putInt("Mode", mode.ordinal());
         tag.putInt("FuelPercent", fuelPercent);
@@ -411,6 +448,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         super.load(tag);
         items.deserializeNBT(tag.getCompound("Items"));
         if (items.getSlots() != SLOTS) items.setSize(SLOTS);
+        fuelItem.deserializeNBT(tag.getCompound("FuelItem"));
         tank.readFromNBT(tag.getCompound("Tank"));
         mode = Mode.of(tag.getInt("Mode"));
         fuelPercent = tag.contains("FuelPercent") ? Math.max(1, Math.min(100, tag.getInt("FuelPercent"))) : 100;
@@ -431,5 +469,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
             net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
                     worldPosition.getZ() + 0.5, items.getStackInSlot(i));
         }
+        net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5,
+                worldPosition.getZ() + 0.5, fuelItem.getStackInSlot(0));
     }
 }

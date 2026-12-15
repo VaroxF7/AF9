@@ -243,6 +243,7 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
             for (int col = 0; col < 9; col++) slotFrame(graphics, x + 8 + col * 18, y + CargoLoaderMenu.PLAYER_Y + row * 18);
         }
         for (int col = 0; col < 9; col++) slotFrame(graphics, x + 8 + col * 18, y + CargoLoaderMenu.PLAYER_Y + 58);
+        slotFrame(graphics, x + CargoLoaderMenu.FUEL_X, y + CargoLoaderMenu.FUEL_Y);
         tank(graphics, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, fluid(), menu.tankAmount(), menu.tankCapacity());
         // the state lines
         if (!menu.hasPad()) graphics.drawString(font, Component.translatable("af9.cargo_loader.no_pad").withStyle(ChatFormatting.DARK_RED),
@@ -254,6 +255,12 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
             default -> Component.translatable("af9.cargo_loader.no_rocket");
         };
         graphics.drawString(font, font.plainSubstrByWidth(rocket.getString(), 140), x + 8, y + 32, TEXT, false);
+        int rejected = menu.rejectedFluidId();
+        if (rejected >= 0) {
+            Component name = BuiltInRegistries.FLUID.byId(rejected).getFluidType().getDescription();
+            graphics.drawString(font, font.plainSubstrByWidth(Component.translatable("af9.fuel_loader.not_fuel", name).getString(), 160),
+                    x + 8, y + 94, 0xFF9A1E1E, false);
+        }
         // the drop-down button
         String name = selectedName();
         graphics.fill(x + DD_X - 1, y + DD_Y - 1, x + DD_X + DD_W + 1, y + DD_Y + DD_H + 1, SLOT_EDGE);
