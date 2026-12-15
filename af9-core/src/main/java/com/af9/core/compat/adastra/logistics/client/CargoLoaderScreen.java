@@ -243,6 +243,7 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
             for (int col = 0; col < 9; col++) slotFrame(graphics, x + 8 + col * 18, y + CargoLoaderMenu.PLAYER_Y + row * 18);
         }
         for (int col = 0; col < 9; col++) slotFrame(graphics, x + 8 + col * 18, y + CargoLoaderMenu.PLAYER_Y + 58);
+        slotFrame(graphics, x + CargoLoaderMenu.FUEL_X, y + CargoLoaderMenu.FUEL_Y);
         tank(graphics, x + BAR_X, y + BAR_Y, BAR_W, BAR_H, fluid(), menu.tankAmount(), menu.tankCapacity());
         // the state lines
         if (!menu.hasPad()) graphics.drawString(font, Component.translatable("af9.cargo_loader.no_pad").withStyle(ChatFormatting.DARK_RED),

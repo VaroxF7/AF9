@@ -123,7 +123,8 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
         loader.fuelVehiclesAround();
     }
 
-    private static boolean holdsFuel(ItemStack stack) {
+    /** Whether the item is a container (bucket, canister) with a fuel in it. */
+    public static boolean holdsFuel(ItemStack stack) {
         IFluidHandlerItem handler = stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
         if (handler == null) return false;
         for (int i = 0; i < handler.getTanks(); i++) {
@@ -166,7 +167,16 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
 
     private void fuelVehiclesAround() {
         if (tank.isEmpty() || level == null) return;
-        List<Entity> vehicles = level.getEntitiesOfClass(Entity.class, getWorkingArea(), entity -> FuelHelper.tankOf(entity) != null);
+        List<Entity> vehicles = new java.util.ArrayList<>(
+                level.getEntitiesOfClass(Entity.class, getWorkingArea(), entity -> FuelHelper.tankOf(entity) != null));
+        // a launch pad the loader touches: the vehicle on it is fuelled wherever it stands (the Cargo Rocket is big, and its
+        // pad is bigger than the working range)
+        BlockPos pad = LaunchPads.padNextTo(level, worldPosition);
+        if (pad != null) {
+            for (Entity vehicle : level.getEntitiesOfClass(Entity.class, LaunchPads.above(pad), entity -> FuelHelper.tankOf(entity) != null)) {
+                if (!vehicles.contains(vehicle)) vehicles.add(vehicle);
+            }
+        }
         for (Entity vehicle : vehicles) {
             if (tank.isEmpty()) return;
             giveFuel(vehicle);
