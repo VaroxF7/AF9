@@ -78,7 +78,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     private final ItemStackHandler fuelItem = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return FuelLoaderBlockEntity.holdsFuel(stack);
+            return FuelLoaderBlockEntity.holdsFluid(stack);
         }
 
         @Override
@@ -86,6 +86,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
             setChanged();
         }
     };
+    private int rejectedFluid = -1;
     private final FluidTank tank = new FluidTank(AF9Config.CARGO_LOADER_TANK.get(), stack -> FuelHelper.isFuel(stack.getFluid())) {
         @Override
         protected void onContentsChanged() {
@@ -182,6 +183,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
     /** The container in the fuel slot empties into the tank, at the Fuel Loader's speed. */
     private void emptyFuelItem() {
         ItemStack source = fuelItem.getStackInSlot(0);
+        rejectedFluid = !source.isEmpty() && !FuelLoaderBlockEntity.holdsFuel(source) ? FuelLoaderBlockEntity.firstFluidId(source) : -1;
         if (source.isEmpty() || tank.getSpace() <= 0) return;
         net.minecraftforge.fluids.capability.IFluidHandlerItem handler =
                 source.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
@@ -340,6 +342,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
                     case 15 -> fuelPercent;
                     case 16 -> waitSeconds & 0xFFFF;
                     case 17 -> (waitSeconds >>> 16) & 0xFFFF;
+                    case 18 -> rejectedFluid;
                     default -> 0;
                 };
             }

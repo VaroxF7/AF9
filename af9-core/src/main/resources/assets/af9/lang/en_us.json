@@ -1751,6 +1751,7 @@
     "af9.fuel_loader.area_show": "Show area",
     "af9.fuel_loader.area_hide": "Hide area",
     "af9.fuel_loader.empty": "Empty",
+    "af9.fuel_loader.not_fuel": "Not rocket fuel here: %s",
     "af9.fuel_loader.amount": "%s / %s mB",
     "block.af9.cargo_loader": "Cargo Loader",
     "block.af9.cargo_loader.tooltip": "Put it against a launch pad: it loads the Cargo Rocket on the pad and lists the pad as a destination",

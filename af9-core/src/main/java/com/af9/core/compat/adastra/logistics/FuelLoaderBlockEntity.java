@@ -58,7 +58,8 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             if (slot == SLOT_SINK) return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
-            return holdsFuel(stack);
+            // any container with a fluid in it: one that is not a fuel is told so on the screen, not just refused
+            return holdsFluid(stack);
         }
 
         @Override
@@ -75,6 +76,8 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
     private final LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(() -> tank);
     private final LazyOptional<net.minecraftforge.items.IItemHandler> itemCap = LazyOptional.of(() -> items);
     private boolean workingAreaVisible;
+    /** The fluid in the source slot that is no fuel here (shown on the screen), -1 for none. */
+    private int rejectedFluid = -1;
 
     public FuelLoaderBlockEntity(BlockPos pos, BlockState state) {
         super(AdAstraLogistics.FUEL_LOADER_TILE.get(), pos, state);
@@ -93,6 +96,7 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
                     case 2 -> tank.getCapacity() & 0xFFFF;
                     case 3 -> (tank.getCapacity() >>> 16) & 0xFFFF;
                     case 4 -> fluid.isEmpty() ? -1 : BuiltInRegistries.FLUID.getId(fluid.getFluid());
+                    case 5 -> rejectedFluid;
                     default -> 0;
                 };
             }
@@ -123,6 +127,27 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
         loader.fuelVehiclesAround();
     }
 
+    /** Whether the item is a container (bucket, canister) with any fluid in it. */
+    public static boolean holdsFluid(ItemStack stack) {
+        IFluidHandlerItem handler = stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
+        if (handler == null) return false;
+        for (int i = 0; i < handler.getTanks(); i++) {
+            if (!handler.getFluidInTank(i).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** The registry id of the first fluid in the container, -1 for none. */
+    public static int firstFluidId(ItemStack stack) {
+        IFluidHandlerItem handler = stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
+        if (handler == null) return -1;
+        for (int i = 0; i < handler.getTanks(); i++) {
+            FluidStack fluid = handler.getFluidInTank(i);
+            if (!fluid.isEmpty()) return BuiltInRegistries.FLUID.getId(fluid.getFluid());
+        }
+        return -1;
+    }
+
     /** Whether the item is a container (bucket, canister) with a fuel in it. */
     public static boolean holdsFuel(ItemStack stack) {
         IFluidHandlerItem handler = stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
@@ -138,6 +163,7 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
     private void processTank() {
         int rate = AF9Config.FUEL_LOADER_TRANSFER.get();
         ItemStack source = items.getStackInSlot(SLOT_SOURCE);
+        rejectedFluid = !source.isEmpty() && !holdsFuel(source) ? firstFluidId(source) : -1;
         if (!source.isEmpty() && tank.getSpace() > 0) {
             IFluidHandlerItem handler = source.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
             if (handler != null) {

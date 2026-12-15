@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 /** The Fuel Loader's screen: the container to empty, the container to fill, the tank and the player's inventory. */
 public class FuelLoaderMenu extends AbstractContainerMenu {
 
-    public static final int DATA_COUNT = 5;
+    public static final int DATA_COUNT = 6;
     public static final int SOURCE_X = 26, SOURCE_Y = 24, SINK_X = 26, SINK_Y = 54;
 
     private final ContainerData data;
@@ -61,6 +61,11 @@ public class FuelLoaderMenu extends AbstractContainerMenu {
     /** The registry id of the fluid in the tank, -1 for none. */
     public int fluidId() {
         return data.get(4);
+    }
+
+    /** The registry id of the fluid in the source slot that is no fuel in this pack, -1 for none. */
+    public int rejectedFluidId() {
+        return data.get(5);
     }
 
     @Override
