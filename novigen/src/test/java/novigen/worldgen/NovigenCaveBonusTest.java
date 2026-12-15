@@ -43,7 +43,7 @@ class NovigenCaveBonusTest {
 
     @Test
     void bonusGrowsTheCavesStepByStep() {
-        assertEquals(0.0f, NovigenConfig.caveCavernBonus, "the default is vanilla caves");
+        assertEquals(0.1f, NovigenConfig.caveCavernBonus, "the default is the bigger rooms Janne picked (2026-12-15)");
         double s0 = share(0.0f), s1 = share(0.1f), s2 = share(0.25f), s3 = share(0.4f);
         System.out.println("CAVEBONUS share 0: " + s0 + " 0.1: " + s1 + " 0.25: " + s2 + " 0.4: " + s3);
         assertTrue(s0 < s1 && s1 < s2 && s2 < s3, "more bonus, more cave");

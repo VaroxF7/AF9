@@ -41,10 +41,10 @@ public final class NovigenConfig {
     /** Water and lava pockets inside caves (flooded cave cells, pocket lakes). Off for now: they floated in caves; code kept. */
     public static boolean generateCaveFluids = false;
     /**
-     * Tectonic-style cheese cavern bonus (0 = vanilla 1.18+ caverns): subtracted from the cheese cavern density, so the big rooms grow wider
+     * Tectonic-style cheese cavern bonus (0 = vanilla 1.18+ caverns, default 0.1): subtracted from the cheese cavern density, so the big rooms grow wider
      * and more of them join. See NovigenCaveField.
      */
-    public static float caveCavernBonus = 0.0f;
+    public static float caveCavernBonus = 0.1f;
     /** Stalactites, stalagmites and columns in the stone of every cave (NovigenCaveFormations). */
     public static boolean generateCaveFormations = true;
     public static boolean generateUndergroundLavaLakes = true;
@@ -174,7 +174,7 @@ public final class NovigenConfig {
         CFG_RIVER_TUNNELS = b.comment("Let rivers run through some big mountains as tunnels with an open portal (about half of the massifs; the others end the river at their foot).").define("riversThroughMountains", true);
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
-        CFG_CAVE_BONUS = b.comment("Makes the big cheese caverns wider (Tectonic-style 'cheese additive'). 0 = vanilla 1.18+ caves, 0.1 = clearly bigger rooms, 0.25 = very large halls. Applies to new chunks.").defineInRange("caveCavernBonus", 0.0, 0.0, 0.4);
+        CFG_CAVE_BONUS = b.comment("Makes the big cheese caverns wider (Tectonic-style 'cheese additive'). 0 = vanilla 1.18+ caves, 0.1 = clearly bigger rooms (default), 0.25 = very large halls. Applies to new chunks.").defineInRange("caveCavernBonus", 0.1, 0.0, 0.4);
         CFG_EMERALDS = b.comment("Generate Emeralds in mountain biomes.").define("generateEmeralds", true);
         CFG_MINESHAFTS = b.comment("Generate Mineshafts.").define("generateMineshafts", true);
         CFG_WATER_LAKES = b.comment("Generate Underground Water Lakes.").define("generateUndergroundLakes", true);
@@ -317,8 +317,8 @@ public final class NovigenConfig {
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateCaveFluids, v -> generateCaveFluids = v);
         addFloat("caveCavernBonus", "Cave Cavern Bonus",
-                "Makes the big caverns wider (0 = vanilla 1.18+ caves, 0.1 = bigger rooms, 0.25 = very large halls). New chunks only.",
-                NovigenCategory.SETTINGS, 0.0f, 0.0f, 0.4f, false,
+                "Makes the big caverns wider (0 = vanilla 1.18+ caves, 0.1 = bigger rooms (default), 0.25 = very large halls). New chunks only.",
+                NovigenCategory.SETTINGS, 0.1f, 0.0f, 0.4f, false,
                 () -> caveCavernBonus, v -> caveCavernBonus = v);
         addBool("generateUndergroundLakes", "Generate Underground Lakes",
                 "Enables underground water lake pockets.",

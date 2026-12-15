@@ -5,7 +5,7 @@ notice kept. Novigen uses these Tectonic ideas, all reimplemented on Novigen's o
 
 | Novigen | Tectonic idea |
 |---|---|
-| `NovigenCaveField` cavern bonus (`caveCavernBonus`, default 0) | Tectonic's "cheese additive" idea: a constant subtracted from the cheese cavern density so the big rooms grow wider |
+| `NovigenCaveField` cavern bonus (`caveCavernBonus`, default 0.1, 0 = vanilla) | Tectonic's "cheese additive" idea: a constant subtracted from the cheese cavern density so the big rooms grow wider |
 
 Since 2026-11-28 the caves themselves are vanilla 1.18+'s own noises and formulas (`NovigenCaveField`, PR 229); the earlier Tectonic-style
 layered caverns, noodle tubes at 1/48 and the lava tunnels (`lavaTunnel`) were removed, so they are no longer credited here. Tectonic's depth

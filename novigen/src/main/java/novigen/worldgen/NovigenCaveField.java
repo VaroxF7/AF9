@@ -20,7 +20,7 @@ import novigen.util.NoiseGenerator;
  * terrain density growth per block under the surface. The cave floor slide of vanilla is applied from the bottom of this world instead of
  * y=-64, and vanilla's aquifers are replaced by {@link #fluidAt} (dry caves, lava deep down, some flooded areas). There are no lava tunnels
  * and no layered Tectonic caverns any more: vanilla has neither. The one Tectonic knob kept is the cavern bonus
- * ({@code NovigenConfig.caveCavernBonus}, default 0 = vanilla): it widens the cheese caverns.
+ * ({@code NovigenConfig.caveCavernBonus}, default 0.1, 0 = vanilla): it widens the cheese caverns.
  *
  * <p>As in vanilla, the density is not computed at every block: each noise term is sampled on a lattice of cells of 4 x 8 x 4 blocks (vanilla's
  * cell size for this noise settings) and interpolated linearly. The result is a pure function of the position and the surface height of the
