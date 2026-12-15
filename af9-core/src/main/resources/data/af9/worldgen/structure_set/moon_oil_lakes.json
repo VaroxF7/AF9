@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "af9:moon_oil_lake",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 20,
+    "separation": 15,
+    "salt": 1169284478
+  }
+}
