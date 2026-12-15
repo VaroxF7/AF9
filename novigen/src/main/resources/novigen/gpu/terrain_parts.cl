@@ -113,6 +113,37 @@ static inline float nov_coast_ragged(NP, int wx, int wz) {
             + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f;
 }
 
+static inline float nov_blob_island_field(NP, int wx, int wz, float cell, float minR, float rangeR, float empty, float salt) {
+    float fx = wx + NZ(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + NZ(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
+            + NZ(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
+    float fz = wz + NZ(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + NZ(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
+            + NZ(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
+    float gx = fx / cell - 0.5f;
+    float gz = fz / cell - 0.5f;
+    int ci = (int) floor(gx);
+    int cj = (int) floor(gz);
+    float best = -9999.0f;
+    for (int dj = 0; dj <= 1; dj++) {
+        for (int di = 0; di <= 1; di++) {
+            int i = ci + di;
+            int j = cj + dj;
+            float jx = NZ(i * 61.7f + 11.3f + salt, j * 47.3f - 5.9f);
+            float jz = NZ(i * 53.1f - 207.7f + salt, j * 71.9f + 93.1f);
+            float u = NZ(i * 37.9f + 501.3f + salt, j * 43.7f - 311.9f) * 0.5f + 0.5f;
+            if (u < empty) continue;
+            float t = (u - empty) / (1.0f - empty);
+            float radius = minR + t * t * rangeR;
+            float cx = (i + 0.5f + jx * 0.3f) * cell;
+            float cz = (j + 0.5f + jz * 0.3f) * cell;
+            float dx = fx - cx;
+            float dz = fz - cz;
+            float v = radius - sqrt(dx * dx + dz * dz);
+            if (v > best) best = v;
+        }
+    }
+    return best;
+}
+
 static inline float nov_island_field(NP, int wx, int wz) {
     float region = NZ(wx / 1500.0f + 411.0f, wz / 1500.0f - 173.0f) * 0.5f + 0.5f;
     float cluster = nov_smooth(0.34f, 0.72f, region);
@@ -120,25 +151,15 @@ static inline float nov_island_field(NP, int wx, int wz) {
         return -9999.0f;
     }
     float variety = NZ(wx / 520.0f - 63.0f, wz / 520.0f + 207.0f) * 0.5f + 0.5f;
-    float fx = wx + NZ(wx / 300.0f + 7.0f, wz / 300.0f - 3.0f) * 110.0f + NZ(wx / 90.0f - 41.0f, wz / 90.0f + 17.0f) * 30.0f;
-    float fz = wz + NZ(wx / 300.0f - 19.0f, wz / 300.0f + 53.0f) * 110.0f + NZ(wx / 90.0f + 29.0f, wz / 90.0f - 61.0f) * 30.0f;
-    float f = NZ(fx / 300.0f + 31.0f, fz / 300.0f - 77.0f) * 0.70f
-            + NZ(fx / 120.0f - 12.0f, fz / 120.0f + 8.0f) * 0.24f
-            + NZ(fx / 50.0f + 5.0f, fz / 50.0f - 23.0f) * 0.06f;
-    float threshold = 0.52f - 0.36f * cluster * (0.55f + 0.45f * variety);
-    return (f - threshold) * 160.0f - 700.0f * (1.0f - nov_smooth(0.02f, 0.70f, cluster));
+    float blob = nov_blob_island_field(NA, wx, wz, 1100.0f, 150.0f + 60.0f * variety, 230.0f, 0.4f, 4000.0f);
+    if (blob <= -9000.0f) {
+        return -9999.0f;
+    }
+    return blob / 0.3f - 700.0f * (1.0f - nov_smooth(0.02f, 0.70f, cluster));
 }
 
 static inline float nov_open_island_field(NP, int wx, int wz) {
-    float fx = wx + NZ(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 140.0f + NZ(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 44.0f
-            + NZ(wx / 41.0f + 5.0f, wz / 41.0f - 71.0f) * 12.0f;
-    float fz = wz + NZ(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 140.0f + NZ(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 44.0f
-            + NZ(wx / 41.0f - 29.0f, wz / 41.0f + 19.0f) * 12.0f;
-    float f = NZ(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.52f
-            + NZ(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.32f
-            + NZ(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f
-            + NZ(fx / 55.0f - 37.0f, fz / 55.0f + 11.0f) * 0.07f;
-    return (f - 0.30f) * 420.0f;
+    return nov_blob_island_field(NA, wx, wz, 1000.0f, 120.0f, 280.0f, 0.45f, 0.0f);
 }
 
 static inline float nov_effective_coast(NP, float continentCoast, int wx, int wz) {
