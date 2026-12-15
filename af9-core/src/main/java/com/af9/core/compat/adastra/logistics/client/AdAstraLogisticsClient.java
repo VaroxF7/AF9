@@ -5,6 +5,7 @@ import com.af9.core.compat.adastra.logistics.AdAstraLogistics;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
@@ -16,6 +17,7 @@ public final class AdAstraLogisticsClient {
     public static void init(IEventBus modBus) {
         modBus.addListener(AdAstraLogisticsClient::clientSetup);
         modBus.addListener(AdAstraLogisticsClient::registerRenderers);
+        modBus.addListener(AdAstraLogisticsClient::registerModels);
     }
 
     private static void clientSetup(FMLClientSetupEvent event) {
@@ -23,6 +25,10 @@ public final class AdAstraLogisticsClient {
             MenuScreens.register(AdAstraLogistics.FUEL_LOADER_MENU.get(), FuelLoaderScreen::new);
             MenuScreens.register(AdAstraLogistics.CARGO_LOADER_MENU.get(), CargoLoaderScreen::new);
         });
+    }
+
+    private static void registerModels(ModelEvent.RegisterAdditional event) {
+        event.register(CargoRocketRenderer.MODEL);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
