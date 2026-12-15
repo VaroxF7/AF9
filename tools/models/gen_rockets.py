@@ -1,32 +1,34 @@
 #!/usr/bin/env python3
-"""Generates the four AF9 rocket models (.obj/.mtl + 256x256 texture), inspired by the Galaxy Space tier 4-6 rockets
+"""Generates the four AF9 rocket models (.obj/.mtl + 256x320 texture), based on real layouts: V-2 pencil, Soyuz cluster, Shuttle stack, Starship stack
 (silhouettes only, all geometry and pixels are our own). Run: python3 -I tools/models/gen_rockets.py <assets/af9 dir>
 Units: Blender-style, rocket base at y=0, +y up, like the Galaxy Space models (about 10-15 tall, 3-5 wide)."""
 import math, sys, os, random
 from PIL import Image, ImageDraw
 
-T = 64  # tile size in px; texture = 4x4 tiles = 256x256
-TILES = {n: (i % 4, i // 4) for i, n in enumerate(
-    ["white", "grey", "dark", "accent", "accent2", "metal", "nozzle", "fin_a", "fin_b", "stripe", "truss", "glass", "warn", "copper", "flame", "plate"])}
+T = 64  # tile size in px; texture = 4 x 5 tiles = 256x320
+NX, NY = 4, 5
+TILES = {n: (i % NX, i // NX) for i, n in enumerate(
+    ["white", "grey", "dark", "accent", "accent2", "metal", "nozzle", "fin_a", "fin_b", "roll", "truss", "steel", "warn", "foam", "green", "plate", "hex", "glass", "copper", "flame"])}
 
 class Mesh:
     def __init__(s): s.v = []; s.vt = []; s.f = []
     def uv(s, tile, u, v):
-        tx, ty = TILES[tile]; e = 0.5 / (4 * T)
-        U = (tx + min(max(u, 0), 1)) / 4; V = 1 - (ty + min(max(v, 0), 1)) / 4
-        return (min(max(U, tx / 4 + e), (tx + 1) / 4 - e), min(max(V, 1 - (ty + 1) / 4 + e), 1 - ty / 4 - e))
+        tx, ty = TILES[tile]; e = 0.5 / (NX * T)
+        U = (tx + min(max(u, 0), 1)) / NX; V = 1 - (ty + min(max(v, 0), 1)) / NY
+        return (min(max(U, tx / NX + e), (tx + 1) / NX - e), min(max(V, 1 - (ty + 1) / NY + e), 1 - ty / NY - e))
     def quad(s, pts, uvs, tile):  # pts counter-clockwise seen from outside
         base = len(s.v); bt = len(s.vt)
         s.v += pts; s.vt += [s.uv(tile, *q) for q in uvs]
         s.f.append(([base + i for i in range(len(pts))], [bt + i for i in range(len(pts))]))
-    def lathe(s, prof, segs, tile, cx=0.0, cz=0.0, rot=0.0, vrange=(0, 1)):
+    def lathe(s, prof, segs, tile, cx=0.0, cz=0.0, rot=0.0, vrange=(0, 1), arc=(0.0, 1.0)):
         """prof: [(radius, y)...] bottom to top; surface of revolution around the y axis at (cx,cz)."""
         ys = [p[1] for p in prof]; y0, y1 = ys[0], ys[-1]; span = (y1 - y0) or 1
         for i in range(len(prof) - 1):
             (r0, ya), (r1, yb) = prof[i], prof[i + 1]
             va = vrange[0] + (vrange[1] - vrange[0]) * (1 - (ya - y0) / span); vb = vrange[0] + (vrange[1] - vrange[0]) * (1 - (yb - y0) / span)
             for j in range(segs):
-                a0 = rot + 2 * math.pi * j / segs; a1 = rot + 2 * math.pi * (j + 1) / segs
+                fa = lambda k: arc[0] + (arc[1] - arc[0]) * k / segs
+                a0 = rot + 2 * math.pi * fa(j); a1 = rot + 2 * math.pi * fa(j + 1)
                 p = lambda r, y, a: (cx + r * math.cos(a), y, cz + r * math.sin(a))
                 pts = [p(r0, ya, a1), p(r0, ya, a0), p(r1, yb, a0), p(r1, yb, a1)]
                 if r1 == 0: pts = [pts[0], pts[1], pts[2]]
@@ -108,103 +110,147 @@ def engine(m, cx, cz, r, y0, h, segs=12):
     m.disc(r * 0.82, y0 + 0.02, segs, "nozzle", cx, cz, up=False)
 
 # ---- the four rockets -----------------------------------------------------------------
-def r_halcyon():  # Tier 4, slender V2-style needle
-    m = Mesh(); S = 16; R = 0.95
-    engine(m, 0, 0, 0.62, 0.0, 0.9)
-    m.lathe([(0.55, 0.9), (R * 0.9, 1.5), (R, 2.0)], S, "dark")
-    m.lathe([(R, 2.0), (R, 5.2)], S, "white")
-    m.lathe([(R, 5.2), (R, 5.75)], S, "dark")
-    m.lathe([(R, 5.75), (R, 8.3)], S, "white")
-    m.lathe([(R, 8.3), (R, 8.45)], S, "accent")
-    m.lathe(ogive(R, 8.45, 2.7, 6, 0.1), S, "grey")
-    m.lathe([(0.1, 11.15), (0.1, 11.9)], 6, "dark"); m.lathe([(0.1, 11.9), (0.0, 12.3)], 6, "accent")
-    for k in range(4):
-        a = k * math.pi / 2 + math.pi / 4
-        m.fin(R * 0.92, 0.55, 3.8, 2.35, 0.2, 1.1, 0.16, a, "fin_a")
-    for k in range(4):  # small pitch vanes near the nose
-        m.fin(R * 0.95, 9.0, 9.9, 1.55, 9.2, 9.7, 0.09, k * math.pi / 2, "fin_b")
-    return m, "halcyon_t4"
+# Four different real-world layouts: V-2 pencil, Soyuz cluster, Space Shuttle stack, Starship stack.
+def ogive(r, y0, h, n=6, tip=0.0):
+    out = []
+    for i in range(n + 1):
+        t = i / n; out.append((max(tip, r * math.sqrt(max(0.0, 1 - t ** 1.7))) if i < n else tip, y0 + h * t))
+    return out
 
-def r_vanguard():  # Tier 4 launch-style: white body, black nose, 4 strap-on boosters
-    m = Mesh(); S = 16; R = 1.15
-    engine(m, 0, 0, 0.8, 0.0, 1.0)
-    m.lathe([(0.7, 1.0), (R, 1.6), (R, 2.0)], S, "dark")
-    m.lathe([(R, 2.0), (R, 6.6)], S, "white"); m.lathe([(R, 6.6), (R, 6.85)], S, "warn"); m.lathe([(R, 6.85), (R, 8.7)], S, "white")
-    m.lathe([(R, 8.7), (R * 1.04, 8.75), (R * 1.04, 9.0), (R, 9.05)], S, "accent")
-    m.lathe(ogive(R, 9.05, 2.0, 5, 0.12), S, "dark")
-    m.lathe([(0.12, 11.05), (0.12, 11.6)], 6, "dark"); m.lathe([(0.12, 11.6), (0, 11.9)], 6, "accent")
-    for k in range(4):
-        a = k * math.pi / 2 + math.pi / 4; bx, bz = 1.95 * math.cos(a), 1.95 * math.sin(a); br = 0.52
-        engine(m, bx, bz, br * 0.9, 0.15, 0.6, 10)
-        m.lathe([(br * 0.7, 0.75), (br, 1.15), (br, 1.3)], 12, "dark", bx, bz)
-        m.lathe([(br, 1.3), (br, 5.1)], 12, "grey", bx, bz)
-        m.lathe([(br, 5.1), (br, 5.3)], 12, "accent", bx, bz)
-        m.lathe(ogive(br, 5.3, 1.4, 4, 0.0), 12, "dark", bx, bz)
-        # strut to the core
-        m.prism([(-0.14, 0), (0.14, 0), (0.14, 0.5), (-0.14, 0.5)], 4.5, 4.9, "metal", 0, 0, -a) if False else None
-        m.fin(R * 0.98, 4.4, 4.9, 1.95 - br * 0.9, 4.45, 4.85, 0.18, a, "metal")
-        m.fin(R * 0.98, 1.6, 2.0, 1.95 - br * 0.9, 1.6, 2.0, 0.18, a, "metal")
-    return m, "vanguard_t4"
+def engine(m, cx, cz, r, y0, h, segs=12):
+    m.lathe([(r * 0.45, y0 + h), (r * 0.5, y0 + h * 0.78), (r * 0.7, y0 + h * 0.45), (r, y0)], segs, "metal", cx, cz)
+    m.disc(r * 0.8, y0 + 0.02, segs, "nozzle", cx, cz, up=False)
+    m.lathe([(r, y0), (r * 0.8, y0 + 0.02)], segs, "nozzle", cx, cz)
 
-def r_meridian():  # Tier 5: two stage stack, truss interstage, angular fins
-    m = Mesh(); S = 12; R = 1.1
-    for k in range(3):
-        a = k * 2 * math.pi / 3 + 0.4; engine(m, 0.5 * math.cos(a), 0.5 * math.sin(a), 0.5, 0.0, 0.8, 10)
-    m.lathe([(0.9, 0.8), (R * 1.1, 1.5), (R * 1.1, 1.8)], S, "dark")
-    m.lathe([(R * 1.1, 1.8), (R * 1.1, 6.0)], S, "grey")
-    for y in (2.9, 4.2, 5.4): m.lathe([(R * 1.1, y), (R * 1.15, y + 0.04), (R * 1.15, y + 0.14), (R * 1.1, y + 0.18)], S, "dark")
-    m.lathe([(R * 1.1, 6.0), (R * 0.9, 6.3), (R * 0.9, 6.5)], S, "accent")
-    # interstage truss
-    for k in range(S // 2):
-        a = k * 2 * math.pi / (S // 2)
-        for sgn in (1, -1):
-            m.fin(R * 0.9, 6.5, 7.5, R * 0.9, 6.5, 7.5, 0.0, a, "truss") if False else None
-    m.lathe([(R * 0.62, 6.5), (R * 0.62, 7.7)], 8, "truss")
-    for k in range(8):
-        a = k * math.pi / 4
-        m.fin(0.55, 6.5, 7.7, 1.0, 6.5, 7.7, 0.1, a, "truss")
-    m.lathe([(R * 0.9, 7.7), (R * 0.9, 7.9)], S, "accent")
-    m.lathe([(R * 0.9, 7.9), (R * 0.9, 12.3)], S, "white")
-    m.lathe([(R * 0.9, 9.0), (R * 0.93, 9.05), (R * 0.93, 9.45), (R * 0.9, 9.5)], S, "warn")
-    m.lathe(ogive(R * 0.9, 12.3, 2.3, 5, 0.1), S, "grey")
-    m.lathe([(0.1, 14.6), (0.1, 15.2)], 6, "dark")
-    for k in range(4):
-        a = k * math.pi / 2 + math.pi / 4
-        m.fin(R * 1.05, 1.2, 4.2, 2.65, 0.1, 1.3, 0.2, a, "fin_a")
-        m.fin(R * 1.05, 1.2, 1.6, 2.65, 0.05, 0.4, 0.2, a, "accent") if False else None
-    return m, "meridian_t5"
+def ring(m, r, y, h, segs, tile, cx=0.0, cz=0.0, bump=0.04):
+    m.lathe([(r, y), (r + bump, y + 0.02), (r + bump, y + h - 0.02), (r, y + h)], segs, tile, cx, cz)
 
-def r_titan():  # Tier 6: heavy lifter, 4 big boosters, 5 engines, big fins, escape tower
-    m = Mesh(); S = 16; R = 1.25
-    for k in range(5):
-        if k == 0: cx = cz = 0.0
-        else: a = (k - 1) * math.pi / 2; cx, cz = 0.62 * math.cos(a), 0.62 * math.sin(a)
-        engine(m, cx, cz, 0.42 if k else 0.5, 0.0, 0.85, 10)
-    m.lathe([(1.0, 0.85), (R * 1.05, 1.5), (R * 1.05, 2.0)], S, "dark")
-    m.lathe([(R * 1.05, 2.0), (R * 1.05, 7.0)], S, "grey")
-    m.lathe([(R * 1.05, 4.5), (R * 1.09, 4.55), (R * 1.09, 4.95), (R * 1.05, 5.0)], S, "warn")
-    m.lathe([(R * 1.05, 7.0), (R * 1.05, 7.3)], S, "accent")
-    m.lathe([(R * 1.05, 7.3), (R * 1.05, 12.0)], S, "white")
-    m.lathe([(R * 1.05, 12.0), (R * 1.09, 12.05), (R * 1.09, 12.2), (R * 1.05, 12.25)], S, "accent")
-    m.lathe(ogive(R * 1.05, 12.25, 1.5, 4, 0.55), S, "plate")
-    m.lathe([(0.55, 13.75), (0.5, 13.85), (0.5, 14.0)], S, "dark")   # capsule neck
-    m.lathe([(0.12, 14.0), (0.12, 15.1)], 6, "dark")                 # escape tower
-    m.lathe([(0.12, 15.1), (0, 15.5)], 6, "accent")
-    for k in range(4):
-        a = k * math.pi / 2 + math.pi / 4; d = 2.25; bx, bz = d * math.cos(a), d * math.sin(a); br = 0.82
-        engine(m, bx, bz, br * 0.7, 0.2, 0.75, 12)
-        m.lathe([(br * 0.8, 0.95), (br, 1.4), (br, 1.7)], 14, "dark", bx, bz)
-        m.lathe([(br, 1.7), (br, 7.9)], 14, "white", bx, bz)
-        m.lathe([(br, 5.6), (br * 1.04, 5.65), (br * 1.04, 6.05), (br, 6.1)], 14, "accent2", bx, bz)
-        m.lathe([(br, 7.9), (br, 8.1)], 14, "dark", bx, bz)
-        m.lathe(ogive(br, 8.1, 1.9, 5, 0.0), 14, "grey", bx, bz)
-        m.fin(R * 1.05, 6.4, 7.0, d - br * 0.85, 6.45, 6.95, 0.22, a, "metal")
-        m.fin(R * 1.05, 2.0, 2.6, d - br * 0.85, 2.05, 2.55, 0.22, a, "metal")
-        m.fin(br * 0.95 + 0.0, 0.8, 3.7, br + 1.0, 0.1, 1.5, 0.2, a, "fin_a", bx, bz) if False else None
-    for k in range(4):  # large ground fins, between the boosters
+def r_pencil():  # Tier 4: V-2 style single-stage needle, L/D about 9, black/white roll pattern
+    m = Mesh(); S = 16; R = 0.9
+    engine(m, 0, 0, 0.55, 0.15, 0.9)
+    for k in range(4):  # graphite jet vanes in the exhaust
         a = k * math.pi / 2
-        m.fin(R * 1.0, 0.9, 4.4, R + 1.9, 0.2, 1.7, 0.24, a, "fin_b")
-    return m, "titan_t6"
+        m.fin(0.15, 0.0, 0.7, 0.62, 0.0, 0.55, 0.06, a, "dark")
+    m.lathe([(0.5, 1.05), (R * 0.85, 1.5), (R, 2.2)], S, "dark")           # tail section
+    m.lathe([(R, 2.2), (R, 4.4)], S, "roll")
+    m.lathe([(R, 4.4), (R, 4.55)], S, "accent")
+    m.lathe([(R, 4.55), (R, 7.6)], S, "white")
+    ring(m, R, 6.0, 0.14, S, "dark")
+    m.lathe([(R, 7.6), (R, 7.75)], S, "accent")
+    m.lathe(ogive(R, 7.75, 3.0, 7, 0.08), S, "roll")
+    m.lathe([(0.08, 10.75), (0.0, 11.1)], 6, "accent")
+    for k in range(4):  # big swept tail fins, sharp trapezoids
+        a = k * math.pi / 2 + math.pi / 4
+        m.fin(R * 0.95, 0.9, 4.1, 2.15, 0.7, 1.9, 0.14, a, "fin_a")
+    return m, "pencil_t4"
+
+def r_cluster():  # Tier 5: Soyuz-style, 4 tapered strap-ons around a core, escape tower
+    m = Mesh(); S = 16; R = 0.78
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4; engine(m, 0.34 * math.cos(a), 0.34 * math.sin(a), 0.3, 0.1, 0.7, 10)
+    m.lathe([(0.55, 0.8), (R * 0.9, 1.2), (R, 1.8)], S, "dark")
+    m.lathe([(R, 1.8), (R, 9.2)], S, "green")                              # core stage
+    ring(m, R, 4.6, 0.12, S, "dark"); ring(m, R, 7.4, 0.12, S, "dark")
+    m.lathe([(R, 9.2), (R * 0.92, 9.4), (R * 0.92, 9.7)], S, "truss")      # interstage
+    m.lathe([(R * 0.92, 9.7), (R * 0.92, 11.0)], S, "green")               # third stage
+    m.lathe([(R * 0.92, 11.0), (R, 11.3), (R * 1.18, 11.7), (R * 1.18, 12.7)], S, "white")  # payload shroud
+    m.lathe(ogive(R * 1.18, 12.7, 1.5, 5, 0.22), S, "white")
+    m.lathe([(0.22, 14.2), (0.1, 14.4), (0.1, 15.2)], 8, "metal")          # escape tower
+    m.lathe([(0.1, 15.2), (0.0, 15.5)], 6, "accent")
+    for k in range(4):
+        a = k * math.pi / 2; m.fin(0.1, 14.5, 14.95, 0.5, 14.5, 14.7, 0.05, a, "accent")
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4; d = 1.3; bx, bz = d * math.cos(a), d * math.sin(a)
+        engine(m, bx, bz, 0.42, 0.1, 0.8, 12)
+        m.lathe([(0.34, 0.9), (0.62, 1.4), (0.62, 1.9)], 14, "dark", bx, bz)
+        m.lathe([(0.62, 1.9), (0.5, 4.4), (0.34, 7.0)], 14, "white", bx, bz)                        # tapered booster
+        m.lathe([(0.34, 7.0), (0.0, 8.9)], 14, "accent2", bx, bz)                                   # conical cap
+        m.fin(R * 0.98, 8.2, 8.9, d - 0.05, 8.2, 8.6, 0.12, a, "metal")                              # forward strut
+        m.fin(R * 0.98, 3.2, 3.8, d - 0.45, 3.1, 3.6, 0.12, a, "metal")                              # aft strut
+    for k in range(4):  # small stabiliser flares at the core base
+        a = k * math.pi / 2; m.fin(R, 1.3, 2.4, R + 0.55, 1.1, 1.6, 0.1, a, "fin_b")
+    return m, "cluster_t5"
+
+def r_shuttle():  # Tier 6: external tank, two SRBs, winged orbiter on the side
+    m = Mesh(); S = 16; R = 1.05
+    # external tank, orange foam
+    m.lathe([(0.8, 0.9), (R, 1.3), (R, 1.5)], S, "foam")
+    m.lathe([(R, 1.5), (R, 5.6)], S, "foam")
+    m.lathe([(R, 5.6), (R * 1.04, 5.62), (R * 1.04, 7.0), (R, 7.02)], S, "white")        # intertank
+    m.lathe([(R, 7.02), (R, 11.0)], S, "foam")
+    for y in (2.4, 3.3, 4.2, 5.1, 8.0, 8.9, 9.8): ring(m, R, y, 0.08, S, "foam", bump=0.03)
+    m.lathe(ogive(R, 11.0, 2.0, 5, 0.1), S, "foam")
+    m.lathe([(0.1, 13.0), (0.1, 13.7)], 6, "metal"); m.lathe([(0.1, 13.7), (0, 13.95)], 6, "accent")
+    for k in range(3):  # three main engines of the orbiter
+        a = k * 2 * math.pi / 3 + math.pi / 2
+    # solid boosters
+    for sx in (-1, 1):
+        bx = sx * 1.85; br = 0.52
+        m.lathe([(br * 0.75, 0.15), (br, 0.2)], 12, "dark", bx, 0)
+        engine(m, bx, 0, br * 0.6, 0.0, 0.7, 12)
+        m.lathe([(br * 0.6, 0.7), (br * 1.25, 1.1), (br * 1.25, 1.55), (br, 1.8)], 14, "grey", bx, 0)  # aft skirt
+        m.lathe([(br, 1.8), (br, 8.4)], 14, "white", bx, 0)
+        for y in (3.3, 4.8, 6.3): ring(m, br, y, 0.06, 14, "grey", bx, 0, 0.02)
+        m.lathe([(br, 8.4), (br, 8.55)], 14, "accent", bx, 0)
+        m.lathe([(br, 8.55), (br * 0.8, 9.2), (br * 0.35, 9.9)], 14, "white", bx, 0)
+        m.lathe([(br * 0.35, 9.9), (0.0, 10.3)], 14, "dark", bx, 0)
+        m.box(sx * R * 0.9 - 0.12 if sx > 0 else sx * 1.0, 8.0, -0.12, sx * (1.85 - br) + (0.12 if sx > 0 else 0), 8.24, 0.12, "metal") if False else None
+        lo, hi = sorted((sx * R * 0.95, sx * (1.85 - br * 0.98)))
+        m.box(lo, 8.0, -0.12, hi, 8.26, 0.12, "metal"); m.box(lo, 1.9, -0.12, hi, 2.16, 0.12, "metal")
+    # orbiter on the +z face
+    oz = R + 0.5; orr = 0.5
+    engine(m, 0, oz, 0.22, 1.0, 0.5, 10)
+    for sx in (-1, 1): engine(m, sx * 0.28, oz - 0.05, 0.19, 1.15, 0.45, 10)
+    m.lathe([(orr * 0.7, 1.4), (orr, 1.8)], 12, "dark", 0, oz)
+    m.lathe([(orr, 1.8), (orr, 6.6)], 12, "white", 0, oz)
+    ring(m, orr, 3.1, 0.06, 12, "dark", 0, oz, 0.02)
+    m.lathe([(orr, 6.6), (orr * 0.95, 7.1), (orr * 0.78, 7.6), (orr * 0.45, 7.95), (0.0, 8.15)], 12, "dark", 0, oz)  # nose
+    m.lathe([(orr * 0.95, 6.9), (orr * 0.92, 7.1), (orr * 0.72, 7.5)], 12, "glass", 0, oz, arc=(0.05, 0.45))      # cockpit windows
+    for sx in (-1, 1):
+        ang = 0.0 if sx > 0 else math.pi
+        m.fin(orr * 0.8, 1.6, 4.6, 2.75 - 1.05 + 0.2, 1.4, 1.9, 0.12, ang, "plate", 0, oz)                      # delta wing
+        m.fin(orr * 0.8, 1.45, 4.6, 2.75 - 1.05 + 0.2, 1.4, 1.5, 0.05, ang, "dark", 0, oz) if False else None
+    m.fin(orr * 0.8, 1.5, 3.9, orr * 0.8 + 1.1, 1.3, 2.0, 0.1, math.pi / 2, "white", 0, oz)                      # vertical tail
+    lo = oz - R  # struts tank to orbiter
+    m.box(-0.1, 7.9, R * 0.9, 0.1, 8.2, oz - orr * 0.9, "metal"); m.box(-0.1, 2.5, R * 0.9, 0.1, 2.8, oz - orr * 0.9, "metal")
+    return m, "shuttle_t6"
+
+def r_ship():  # Tier 7: Starship-style, stainless booster + ship, grid fins, flaps, hex-tile windward side
+    m = Mesh(); S = 20; R = 1.25
+    for k in range(10):  # booster engine ring + centre
+        a = k * 2 * math.pi / 10; engine(m, 0.82 * math.cos(a), 0.82 * math.sin(a), 0.2, 0.0, 0.5, 8)
+    for k in range(3):
+        a = k * 2 * math.pi / 3; engine(m, 0.3 * math.cos(a), 0.3 * math.sin(a), 0.2, 0.0, 0.5, 8)
+    m.lathe([(R * 0.92, 0.5), (R, 0.7), (R, 1.0)], S, "dark")
+    m.lathe([(R, 1.0), (R, 6.9)], S, "steel")
+    for y in (2.2, 3.6, 5.0, 6.2): ring(m, R, y, 0.05, S, "steel", bump=0.02)
+    for k in range(4):  # grid fins
+        a = k * math.pi / 2 + math.pi / 4
+        m.fin(R * 0.98, 5.9, 6.65, R + 0.7, 5.95, 6.6, 0.1, a, "truss")
+    for k in range(4):  # landing legs / chines
+        a = k * math.pi / 2; m.fin(R * 0.98, 0.9, 2.1, R + 0.4, 0.6, 1.2, 0.12, a, "dark")
+    m.lathe([(R, 6.9), (R * 0.97, 7.0), (R * 0.97, 7.35), (R, 7.45)], S, "dark")       # hot-stage ring
+    for k in range(6):
+        a = k * math.pi / 3; engine(m, 0.5 * math.cos(a), 0.5 * math.sin(a), 0.22, 7.45, 0.5, 8)
+    m.lathe([(R * 0.97, 7.45), (R * 0.97, 7.7)], S, "dark")
+    m.lathe([(R * 0.97, 7.7), (R * 0.97, 13.0)], S, "steel", arc=(0.5, 1.5))               # leeward side steel
+    m.lathe([(R * 0.97, 7.7), (R * 0.97, 13.0)], S, "hex", arc=(-0.5, 0.5))                # windward side tiles
+    for y in (9.0, 10.4, 11.7): ring(m, R * 0.97, y, 0.05, S, "steel", bump=0.02)
+    nose = ogive(R * 0.97, 13.0, 2.6, 6, 0.12)
+    m.lathe(nose, S, "steel", arc=(0.5, 1.5)); m.lathe(nose, S, "hex", arc=(-0.5, 0.5))
+    m.lathe([(0.12, 15.6), (0.0, 15.75)], 6, "accent")
+    for sz, y0, ln, w in ((1, 7.9, 1.9, 0.85), (-1, 7.9, 1.9, 0.85)):  # aft flaps
+        for sgn in (1, -1):
+            pass
+    for k, ang in enumerate((math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4)):
+        pass
+    for ang, aft in ((math.pi / 2, True), (-math.pi / 2, True)):   # two large aft flaps
+        m.fin(R * 0.95, 7.9, 9.9, R + 1.1, 8.1, 9.1, 0.16, ang, "hex")
+    for ang in (math.pi / 2, -math.pi / 2):                         # two small forward flaps
+        m.fin(R * 0.9, 12.3, 13.2, R + 0.55, 12.4, 13.0, 0.12, ang + 0.0, "steel") if False else None
+    for ang in (0.0, math.pi):
+        m.fin(R * 0.9, 12.0, 13.1, R + 0.6, 12.2, 12.9, 0.12, ang, "steel")
+    return m, "ship_t7"
 
 # ---- textures ---------------------------------------------------------------------------
 def tile_img(kind, rng):
@@ -253,17 +299,38 @@ def tile_img(kind, rng):
     elif kind == "flame":
         for y in range(T):
             for x in range(T): t = y / T; im.putpixel((x, y), (255, int(240 - 200 * t), int(120 - 110 * t)))
+    elif kind == "roll":
+        fill((240, 240, 244), 2)
+        for cx in range(2):
+            for cy in range(2):
+                if (cx + cy) % 2 == 0: d.rectangle([cx * T // 2, cy * T // 2, (cx + 1) * T // 2 - 1, (cy + 1) * T // 2 - 1], fill=(24, 24, 28))
+        d.line([(0, T // 2), (T, T // 2)], fill=(120, 120, 128)); d.line([(T // 2, 0), (T // 2, T)], fill=(120, 120, 128))
+    elif kind == "steel":
+        fill((176, 182, 190), 5)
+        for y in range(0, T, 16):
+            d.line([(0, y), (T, y)], fill=(112, 118, 128)); d.line([(0, y + 1), (T, y + 1)], fill=(206, 212, 220))
+        for x in range(8, T, 21): d.line([(x, 0), (x, T)], fill=(150, 156, 166))
+    elif kind == "foam":
+        fill((214, 108, 40), 14)
+        for _ in range(90): im.putpixel((rng.randrange(T), rng.randrange(T)), (170, 78, 26))
+        d.line([(0, 0), (T, 0)], fill=(160, 74, 26)); d.line([(0, 32), (T, 32)], fill=(170, 80, 30))
+    elif kind == "green":
+        fill((96, 116, 100), 5); panels((62, 78, 68)); d.line([(0, 10), (T, 10)], fill=(140, 160, 142))
+    elif kind == "hex":
+        fill((28, 28, 32), 3)
+        for y in range(0, T, 8):
+            for x in range((y // 8 % 2) * 4, T, 8): d.rectangle([x, y, x + 6, y + 6], outline=(58, 58, 66))
     elif kind == "plate": fill((104, 108, 120)); panels((70, 74, 84), T // 2, T // 4)
     return im
 
 def make_texture(path, seed):
-    rng = random.Random(seed); tex = Image.new("RGB", (4 * T, 4 * T))
+    rng = random.Random(seed); tex = Image.new("RGB", (NX * T, NY * T))
     for n, (tx, ty) in TILES.items(): tex.paste(tile_img(n, rng), (tx * T, ty * T))
     tex.save(path)
 
 if __name__ == "__main__":
     root = sys.argv[1]; mdir = os.path.join(root, "models/rocket/af9"); tdir = os.path.join(root, "textures/model/rockets")
     os.makedirs(mdir, exist_ok=True); os.makedirs(tdir, exist_ok=True)
-    for i, fn in enumerate((r_halcyon, r_vanguard, r_meridian, r_titan)):
+    for i, fn in enumerate((r_pencil, r_cluster, r_shuttle, r_ship)):
         m, name = fn(); v, f = m.write(os.path.join(mdir, name), name, name + ".png"); make_texture(os.path.join(tdir, name + ".png"), 100 + i)
         print(name, v, "verts", f, "faces")
