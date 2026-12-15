@@ -586,6 +586,7 @@ public class NovigenBiomeSource extends BiomeSource {
             // apart. A cell is 190 * size blocks, so at the default 4x no cell is narrower than about 300 blocks (19 chunks); no maximum.
             this.biomeCell.setJitter(0.3);
             this.flatCache.clear();
+            this.wideFlatCache.clear();
             this.surfaceCache.clear();
             this.activeSeed = seed;
             this.memoGeneration++;
@@ -927,7 +928,13 @@ public class NovigenBiomeSource extends BiomeSource {
         double temp = climate[0];
         double rain = climate[1];
         // the cell noise returns -1..1 (it used to be clamped, which made half of all cells 0 and the first biome of every pool far too common)
-        double detail = clamp01((biomeCell.noise(wbx / (190.0 * scale), wbz / (190.0 * scale), 1.0) + 1.0) * 0.5);
+        // Cell borders (where the pick of a pool changes) get a ragged edge of about 14 blocks at a 24 block scale, so a border is not a smooth
+        // curve; the cell value is constant inside a cell, so only the borders move (RTF's border displacement).
+        double edgeX = (climateNoise.noise2((float) (wbx / 24.0 + 41.0), (float) (wbz / 24.0 - 73.0)) * 0.75
+                + climateNoise.noise2((float) (wbx / 9.0 - 5.0), (float) (wbz / 9.0 + 19.0)) * 0.25) * 14.0;
+        double edgeZ = (climateNoise.noise2((float) (wbx / 24.0 - 97.0), (float) (wbz / 24.0 + 13.0)) * 0.75
+                + climateNoise.noise2((float) (wbx / 9.0 + 29.0), (float) (wbz / 9.0 - 61.0)) * 0.25) * 14.0;
+        double detail = clamp01((biomeCell.noise((wbx + edgeX) / (190.0 * scale), (wbz + edgeZ) / (190.0 * scale), 1.0) + 1.0) * 0.5);
         double subDetail = clamp01((climateNoise.noise2((float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
 
         float coastForMountains = Float.MAX_VALUE;
@@ -1116,6 +1123,14 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private static final int FLAT_GRID = 32;
+    /**
+     * The flatness (not the wetland and mangrove bits, whose belts can be under 100 blocks wide) is blended over a wider grid. Each grid point is
+     * the share of five biome lookups (its own and four {@link #WIDE_PROBE} blocks out) that are flat, so plains fade into hill country over about
+     * 90 blocks of foothills across a biome border, not 32, and the ramp starts under the biome that causes it instead of at the nearest grid
+     * point. Interiors stay exactly 0 or 1.
+     */
+    private static final int WIDE_GRID = 64;
+    private static final int WIDE_PROBE = 26;
     private static final Set<String> FLAT_IDS = Set.of(
             "minecraft:plains", "minecraft:sunflower_plains", "minecraft:savanna", "minecraft:desert",
             "minecraft:swamp", "minecraft:meadow", "minecraft:snowy_plains", "minecraft:beach",
@@ -1127,6 +1142,7 @@ public class NovigenBiomeSource extends BiomeSource {
             "terralith:yosemite_lowlands", "terralith:wintry_lowlands", "terralith:ice_marsh",
             "terralith:orchid_swamp", "terralith:lush_desert", "terralith:red_oasis");
     private final java.util.concurrent.ConcurrentHashMap<Long, Byte> flatCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<Long, Byte> wideFlatCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static boolean isFlatBiome(Holder<Biome> b) {
         return b.unwrapKey().map(k -> {
@@ -1184,12 +1200,39 @@ public class NovigenBiomeSource extends BiomeSource {
         return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
     }
 
+    /** The share (0..5 fifths, stored 0..5) of the five probes around a wide grid point that lie in a flat or wetland biome. */
+    private byte wideFlatAtGrid(int gx, int gz) {
+        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        Byte cached = wideFlatCache.get(key);
+        if (cached != null) return cached;
+        int count = 0;
+        for (int i = 0; i < 5; i++) {
+            int px = gx * WIDE_GRID + (i == 1 ? WIDE_PROBE : (i == 2 ? -WIDE_PROBE : 0));
+            int pz = gz * WIDE_GRID + (i == 3 ? WIDE_PROBE : (i == 4 ? -WIDE_PROBE : 0));
+            Holder<Biome> b = getBiomeAtBlock(px, pz);
+            if (isFlatBiome(b) || isLowBiome(b)) count++;
+        }
+        if (wideFlatCache.size() > 400_000) wideFlatCache.clear();
+        wideFlatCache.put(key, (byte) count);
+        return (byte) count;
+    }
+
     /**
-     * 0..1 flatness requested by the biome layer: bilinear over a coarse biome grid, so flat biomes (plains, meadows, marshes, valleys and so on)
-     * fade into Novigen's rolling terrain instead of forming a hard edge.
+     * 0..1 flatness requested by the biome layer: bilinear over a coarse biome grid ({@link #WIDE_GRID}, with probes), so flat biomes (plains,
+     * meadows, marshes, valleys and so on) fade into Novigen's rolling terrain over foothills instead of forming a hard edge.
      */
     public float flatness(int wx, int wz) {
-        return bilinearClass(wx, wz, 1);
+        int gx = Math.floorDiv(wx, WIDE_GRID);
+        int gz = Math.floorDiv(wz, WIDE_GRID);
+        float fx = (wx - gx * WIDE_GRID) / (float) WIDE_GRID;
+        float fz = (wz - gz * WIDE_GRID) / (float) WIDE_GRID;
+        fx = fx * fx * (3.0f - 2.0f * fx);
+        fz = fz * fz * (3.0f - 2.0f * fz);
+        float a = wideFlatAtGrid(gx, gz) / 5.0f;
+        float b = wideFlatAtGrid(gx + 1, gz) / 5.0f;
+        float c = wideFlatAtGrid(gx, gz + 1) / 5.0f;
+        float d = wideFlatAtGrid(gx + 1, gz + 1) / 5.0f;
+        return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
     }
 
     /** 0..1 how much the biome layer wants the ground low (swamps, marshes, floodplains), blended like {@link #flatness}. */
