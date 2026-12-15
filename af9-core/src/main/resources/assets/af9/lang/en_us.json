@@ -1751,5 +1751,16 @@
     "af9.fuel_loader.area_show": "Show area",
     "af9.fuel_loader.area_hide": "Hide area",
     "af9.fuel_loader.empty": "Empty",
-    "af9.fuel_loader.amount": "%s / %s mB"
+    "af9.fuel_loader.amount": "%s / %s mB",
+    "block.af9.cargo_loader": "Cargo Loader",
+    "block.af9.cargo_loader.tooltip": "Put it against a launch pad: it loads the Cargo Rocket on the pad and lists the pad as a destination",
+    "item.af9.cargo_rocket": "Cargo Rocket",
+    "entity.af9.cargo_rocket": "Cargo Rocket",
+    "af9.cargo_loader.pad": "Pad: %s",
+    "af9.cargo_loader.no_pad": "Not next to a launch pad",
+    "af9.cargo_loader.rocket_ready": "Rocket ready, fuel %s / %s mB",
+    "af9.cargo_loader.rocket_busy": "Rocket is flying or counting down",
+    "af9.cargo_loader.no_rocket": "No Cargo Rocket on the pad",
+    "item.af9.cargo_rocket.fuel": "Fuel: %s / %s mB",
+    "item.af9.cargo_rocket.info": "No seat. Place it on a launch pad, load it with a Cargo Loader."
 }

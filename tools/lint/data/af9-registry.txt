@@ -7,6 +7,7 @@ block af9:arf_excimer_laser
 block af9:black_plutonium_item_pipe_casing
 block af9:bolted_iridium_casing
 block af9:bolted_naquadah_alloy_casing
+block af9:cargo_loader
 block af9:collision_containment_casing
 block af9:collision_shield_casing
 block af9:core_plasma
@@ -107,6 +108,8 @@ item af9:broken_silicon_wafer
 item af9:broken_strange_matter_wafer
 item af9:broken_transmuted_neutronium_wafer
 item af9:broken_trinium_wafer
+item af9:cargo_loader
+item af9:cargo_rocket
 item af9:ceranium_ray_reflector
 item af9:ceres_marker
 item af9:chromodynium_boule

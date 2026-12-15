@@ -1,0 +1,478 @@
+package com.af9.core.compat.adastra.logistics;
+
+import com.af9.core.AF9Config;
+
+import earth.terrarium.adastra.api.systems.GravityApi;
+import earth.terrarium.adastra.api.systems.OxygenApi;
+import earth.terrarium.adastra.common.blocks.LaunchPadBlock;
+import earth.terrarium.adastra.common.config.AdAstraConfig;
+import earth.terrarium.adastra.common.tags.ModFluidTags;
+import earth.terrarium.botarium.common.fluid.FluidApi;
+import earth.terrarium.botarium.common.fluid.FluidConstants;
+import earth.terrarium.botarium.common.fluid.base.FluidContainer;
+import earth.terrarium.botarium.common.fluid.impl.SimpleFluidContainer;
+import earth.terrarium.botarium.common.item.ItemStackHolder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.Vec3;
+
+import org.jetbrains.annotations.NotNull;
+
+/**
+ * The Cargo Rocket: a rocket without a seat. It takes its cargo through the Cargo Loader beside its launch pad (or by
+ * hand), carries more fuel than a crewed rocket and flies by itself from launch pad to launch pad.
+ * <p>
+ * It is its own entity, not a subclass of Ad Astra's {@code Rocket}: javac refuses to compile any subclass of Ad Astra's
+ * {@code Vehicle} on Forge (its {@code getParts()} clashes with Forge's). The launch pad logic, the countdown, the flight
+ * and the particles follow Ad Astra's {@code Rocket} and {@code Vehicle} (Ad Astra is MIT licensed, Copyright (c) Terrarium);
+ * the launch pad, the fuels, the model, the flame and the sounds are Ad Astra's own.
+ */
+public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
+
+    /** The slots of cargo, six rows of nine. */
+    public static final int CARGO_SLOTS = 54;
+    public static final int COUNTDOWN_LENGTH = 20 * 10; // 10 seconds, like Ad Astra's rockets
+
+    public static final EntityDataAccessor<Boolean> IS_LAUNCHING = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.BOOLEAN);
+    public static final EntityDataAccessor<Integer> LAUNCH_TICKS = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.INT);
+    public static final EntityDataAccessor<Boolean> HAS_LAUNCHED = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.BOOLEAN);
+
+    private final TagKey<Fluid> fuelTag;
+    private final SimpleFluidContainer tank;
+    private final Cargo cargo = new Cargo();
+
+    private boolean launchpadBound;
+    private float speed = 0.05F;
+    public boolean startedRocketSound;
+
+    // smooth movement on the client
+    private int lerpSteps;
+    private double lerpX, lerpY, lerpZ, lerpYRot, lerpXRot;
+
+    public CargoRocket(EntityType<?> type, Level level) {
+        super(type, level);
+        this.fuelTag = tagForTier(AF9Config.CARGO_ROCKET_TIER.get());
+        TagKey<Fluid> tag = fuelTag;
+        this.tank = new SimpleFluidContainer(FluidConstants.fromMillibuckets(AF9Config.CARGO_ROCKET_FUEL.get()), 1,
+                (amount, fluid) -> fluid.is(tag));
+    }
+
+    /** The fuel of the tier of Ad Astra's rockets that the config says the Cargo Rocket is. */
+    public static TagKey<Fluid> tagForTier(int tier) {
+        return switch (tier) {
+            case 1 -> ModFluidTags.TIER_1_ROCKET_FUEL;
+            case 3 -> ModFluidTags.TIER_3_ROCKET_FUEL;
+            case 4 -> ModFluidTags.TIER_4_ROCKET_FUEL;
+            default -> ModFluidTags.TIER_2_ROCKET_FUEL;
+        };
+    }
+
+    public int tier() {
+        return AF9Config.CARGO_ROCKET_TIER.get();
+    }
+
+    // ---- data ----
+
+    @Override
+    protected void defineSynchedData() {
+        entityData.define(IS_LAUNCHING, false);
+        entityData.define(LAUNCH_TICKS, -1);
+        entityData.define(HAS_LAUNCHED, false);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(@NotNull CompoundTag tag) {
+        cargo.fromTag(tag.getList("Cargo", Tag.TAG_COMPOUND));
+        entityData.set(IS_LAUNCHING, tag.getBoolean("Launching"));
+        entityData.set(LAUNCH_TICKS, tag.contains("LaunchTicks") ? tag.getInt("LaunchTicks") : -1);
+        entityData.set(HAS_LAUNCHED, tag.getBoolean("HasLaunched"));
+        speed = tag.contains("Speed") ? tag.getFloat("Speed") : 0.05F;
+        launchpadBound = tag.getBoolean("PadBound");
+        tank.deserialize(tag);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(@NotNull CompoundTag tag) {
+        tag.put("Cargo", cargo.toTag());
+        tag.putBoolean("Launching", isLaunching());
+        tag.putInt("LaunchTicks", launchTicks());
+        tag.putBoolean("HasLaunched", hasLaunched());
+        tag.putFloat("Speed", speed);
+        tag.putBoolean("PadBound", launchpadBound);
+        tank.serialize(tag);
+    }
+
+    /** The cargo hold: a container that keeps its slots in order and is only valid close to the rocket. */
+    public final class Cargo extends SimpleContainer {
+
+        Cargo() {
+            super(CARGO_SLOTS);
+        }
+
+        @Override
+        public boolean stillValid(@NotNull Player player) {
+            return !isRemoved() && player.distanceToSqr(CargoRocket.this) < 64.0;
+        }
+
+        @Override
+        public void fromTag(@NotNull ListTag list) {
+            for (int i = 0; i < list.size() && i < getContainerSize(); i++) setItem(i, ItemStack.of(list.getCompound(i)));
+        }
+
+        @NotNull
+        @Override
+        public ListTag createTag() {
+            return toTag();
+        }
+
+        ListTag toTag() {
+            ListTag list = new ListTag();
+            for (int i = 0; i < getContainerSize(); i++) list.add(getItem(i).save(new CompoundTag()));
+            return list;
+        }
+    }
+
+    public Container cargo() {
+        return cargo;
+    }
+
+    // ---- fuel (FuelHelper.HasFuelTank: the loaders fill it) ----
+
+    @Override
+    public FluidContainer fuelContainer() {
+        return tank;
+    }
+
+    @Override
+    public TagKey<Fluid> fuelTag() {
+        return fuelTag;
+    }
+
+    /** The millibuckets of fuel in the tank. */
+    public int fuelAmount() {
+        return (int) FluidConstants.toMillibuckets(tank.getFirstFluid().getFluidAmount());
+    }
+
+    public int fuelCapacity() {
+        return (int) FluidConstants.toMillibuckets(tank.getTankCapacity(0));
+    }
+
+    /** Takes {@code millibuckets} of fuel out of the tank (when {@code simulate} is false); false when there is less. */
+    public boolean consumeFuel(int millibuckets, boolean simulate) {
+        if (level().isClientSide()) return false;
+        if (millibuckets <= 0) return true;
+        var fluid = tank.getFirstFluid();
+        if (fluid.isEmpty()) return false;
+        long units = FluidConstants.fromMillibuckets(millibuckets);
+        return tank.extractFluid(fluid.copyWithAmount(units), simulate).getFluidAmount() >= units;
+    }
+
+    // ---- cargo ----
+
+    /**
+     * Puts the stack into the cargo hold (merging with what is there first).
+     * @return what did not fit
+     */
+    public ItemStack insertCargo(ItemStack stack) {
+        ItemStack rest = stack.copy();
+        for (int pass = 0; pass < 2 && !rest.isEmpty(); pass++) {
+            for (int slot = 0; slot < CARGO_SLOTS && !rest.isEmpty(); slot++) {
+                ItemStack there = cargo.getItem(slot);
+                if (pass == 0) {
+                    if (there.isEmpty() || !ItemStack.isSameItemSameTags(there, rest)) continue;
+                    int room = Math.min(there.getMaxStackSize(), cargo.getMaxStackSize()) - there.getCount();
+                    int moved = Math.min(room, rest.getCount());
+                    if (moved <= 0) continue;
+                    there.grow(moved);
+                    rest.shrink(moved);
+                } else if (there.isEmpty()) {
+                    cargo.setItem(slot, rest.split(Math.min(rest.getMaxStackSize(), rest.getCount())));
+                }
+            }
+        }
+        cargo.setChanged();
+        return rest;
+    }
+
+    // ---- state ----
+
+    public boolean isLaunching() {
+        return entityData.get(IS_LAUNCHING);
+    }
+
+    public int launchTicks() {
+        return entityData.get(LAUNCH_TICKS);
+    }
+
+    public boolean hasLaunched() {
+        return entityData.get(HAS_LAUNCHED);
+    }
+
+    /** Whether the rocket is at rest on its pad (not counting down, not flying): the loaders only load then. */
+    public boolean isIdle() {
+        return !isLaunching() && !hasLaunched();
+    }
+
+    // ---- interaction ----
+
+    @Override
+    public boolean canCollideWith(@NotNull Entity entity) {
+        return Boat.canVehicleCollide(this, entity);
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return true;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isRemoved();
+    }
+
+    @Override
+    public boolean hurt(@NotNull DamageSource source, float amount) {
+        // like Ad Astra's rockets: not while the countdown runs or in flight, and only a player breaks it
+        if (!isIdle()) return false;
+        if (isInvulnerableTo(source) || source.is(DamageTypeTags.IS_PROJECTILE)) return false;
+        if (amount >= 0 && source.getEntity() instanceof Player player) {
+            playSound(SoundEvents.NETHERITE_BLOCK_BREAK);
+            if (!player.getAbilities().instabuild) drop();
+            discard();
+            return true;
+        }
+        return false;
+    }
+
+    /** The rocket as an item (with its fuel) and what is in the hold. */
+    public void drop() {
+        Containers.dropItemStack(level(), getX(), getY(), getZ(), getDropStack());
+        Containers.dropContents(level(), blockPosition(), cargo);
+    }
+
+    public ItemStack getDropStack() {
+        ItemStackHolder stack = new ItemStackHolder(AdAstraLogistics.CARGO_ROCKET_ITEM.get().getDefaultInstance());
+        FluidContainer container = FluidContainer.of(stack);
+        if (container != null) FluidApi.moveFluid(tank, container, tank.getFirstFluid(), false);
+        return stack.getStack();
+    }
+
+    @NotNull
+    @Override
+    public InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
+        if (!level().isClientSide()) openCargo(player);
+        return InteractionResult.sidedSuccess(level().isClientSide());
+    }
+
+    /** The hold as a chest screen. */
+    public void openCargo(Player player) {
+        if (level().isClientSide()) return;
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, cargo),
+                Component.translatable("entity.af9.cargo_rocket")));
+    }
+
+    // ---- movement (Ad Astra's Vehicle) ----
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        lerpX = x;
+        lerpY = y;
+        lerpZ = z;
+        lerpYRot = yRot;
+        lerpXRot = xRot;
+        lerpSteps = steps;
+    }
+
+    private void tickLerp() {
+        if (isControlledByLocalInstance()) {
+            lerpSteps = 0;
+            syncPacketPositionCodec(getX(), getY(), getZ());
+        }
+        if (lerpSteps > 0) {
+            double x = getX() + (lerpX - getX()) / lerpSteps;
+            double y = getY() + (lerpY - getY()) / lerpSteps;
+            double z = getZ() + (lerpZ - getZ()) / lerpSteps;
+            double g = Mth.wrapDegrees(lerpYRot - getYRot());
+            setYRot(getYRot() + (float) g / lerpSteps);
+            setXRot(getXRot() + (float) (lerpXRot - getXRot()) / lerpSteps);
+            lerpSteps--;
+            setPos(x, y, z);
+            setRot(getYRot(), getXRot());
+        }
+    }
+
+    private void tickGravity() {
+        Vec3 velocity = getDeltaMovement();
+        double gravity = 0.05 * GravityApi.API.getGravity(this);
+        setDeltaMovement(velocity.x, velocity.y - gravity, velocity.z);
+    }
+
+    private void tickFriction() {
+        float friction = level().getBlockState(getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction();
+        float factor = onGround() ? friction * 0.91F : 0.91F;
+        Vec3 delta = getDeltaMovement();
+        setDeltaMovement(delta.x * factor, delta.y, delta.z * factor);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        tickLerp();
+        if (!isNoGravity()) tickGravity();
+        setPos(getX(), getY(), getZ());
+        if (isControlledByLocalInstance()) {
+            move(MoverType.SELF, getDeltaMovement());
+            tickFriction();
+        }
+        launchPadTick();
+        if (isLaunching()) {
+            entityData.set(LAUNCH_TICKS, launchTicks() - 1);
+            if (launchTicks() <= 0) launch();
+            spawnSmokeParticles();
+        } else if (hasLaunched()) {
+            flightTick();
+        }
+    }
+
+    /** The rocket belongs to its launch pad: without one under it (it was broken) it drops itself; a redstone signal launches it. */
+    private void launchPadTick() {
+        if (level().isClientSide() || tickCount % 5 != 0) return;
+        if (isLaunching() || hasLaunched()) return;
+        var state = level().getBlockState(blockPosition());
+        if (!state.hasProperty(LaunchPadBlock.PART)) {
+            if (launchpadBound) {
+                drop();
+                playSound(SoundEvents.NETHERITE_BLOCK_BREAK);
+                discard();
+            }
+        } else {
+            launchpadBound = true;
+            if (state.getValue(LaunchPadBlock.POWERED) && hasEnoughFuel()) initiateLaunchSequence();
+        }
+    }
+
+    private void flightTick() {
+        if (!level().isClientSide() && getY() >= AdAstraConfig.atmosphereLeave) {
+            leaveAtmosphere();
+            return;
+        }
+        if (speed < 1) speed += 0.005F;
+        Vec3 delta = getDeltaMovement();
+        setDeltaMovement(delta.x(), speed, delta.z());
+        if (level().isClientSide() && !startedRocketSound) {
+            startedRocketSound = true;
+            com.af9.core.compat.adastra.logistics.client.CargoRocketSound.play(this);
+        }
+        spawnRocketParticles();
+        burnEntitiesUnderRocket();
+    }
+
+    /** What happens when the rocket has left the atmosphere: nowhere to go, it is lost. */
+    protected void leaveAtmosphere() {
+        explode();
+    }
+
+    // ---- launching ----
+
+    /** Fuel for the flight now planned, in millibuckets. */
+    protected int fuelCost() {
+        return 3000;
+    }
+
+    public boolean hasEnoughFuel() {
+        return canStartFlight() && consumeFuel(fuelCost(), true);
+    }
+
+    /** Whether the rocket may lift off now: it has somewhere to go. */
+    protected boolean canStartFlight() {
+        return false;
+    }
+
+    public void initiateLaunchSequence() {
+        if (!isIdle() || !canStartFlight() || !consumeFuel(fuelCost(), true)) return;
+        entityData.set(IS_LAUNCHING, true);
+        entityData.set(LAUNCH_TICKS, COUNTDOWN_LENGTH);
+        level().playSound(null, blockPosition(), AdAstraSounds.launch(), SoundSource.AMBIENT, 10, 1);
+        consumeFuel(fuelCost(), false);
+    }
+
+    private void launch() {
+        entityData.set(HAS_LAUNCHED, true);
+        entityData.set(IS_LAUNCHING, false);
+        entityData.set(LAUNCH_TICKS, -1);
+    }
+
+    // ---- effects (Ad Astra's Rocket) ----
+
+    private void spawnSmokeParticles() {
+        if (!level().isClientSide()) return;
+        for (int i = 0; i < 6; i++) {
+            level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY(), getZ(),
+                    Mth.nextDouble(level().random, -0.05, 0.05), Mth.nextDouble(level().random, -0.05, 0.05),
+                    Mth.nextDouble(level().random, -0.05, 0.05));
+        }
+    }
+
+    private void spawnRocketParticles() {
+        if (!level().isClientSide()) return;
+        for (int i = 0; i < 20; i++) {
+            level().addParticle(AdAstraSounds.flame(), getX(), getY() - 0.75, getZ(),
+                    Mth.nextDouble(level().random, -0.05, 0.05), Mth.nextDouble(level().random, -0.05, 0.05),
+                    Mth.nextDouble(level().random, -0.05, 0.05));
+        }
+        for (int i = 0; i < 5; i++) {
+            level().addParticle(AdAstraSounds.smoke(), getX(), getY() - 0.75, getZ(),
+                    Mth.nextDouble(level().random, -0.05, 0.05), Mth.nextDouble(level().random, -0.05, 0.05),
+                    Mth.nextDouble(level().random, -0.05, 0.05));
+        }
+    }
+
+    private void burnEntitiesUnderRocket() {
+        if (level().isClientSide()) return;
+        for (LivingEntity entity : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2, 30, 2).move(0, -37, 0))) {
+            entity.setSecondsOnFire(10);
+            entity.hurt(damageSources().inFire(), 10);
+        }
+    }
+
+    public void explode() {
+        if (level().isClientSide()) return;
+        level().explode(this, getX(), getY(), getZ(), 7 + tier() * 2, OxygenApi.API.hasOxygen(level()), Level.ExplosionInteraction.TNT);
+        discard();
+    }
+
+    /** The block the rocket stands on (the launch pad), for the loaders. */
+    public BlockPos padPos() {
+        return blockPosition();
+    }
+}

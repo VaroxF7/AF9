@@ -19,12 +19,16 @@ public final class AdAstraLogisticsClient {
     }
 
     private static void clientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> MenuScreens.register(AdAstraLogistics.FUEL_LOADER_MENU.get(), FuelLoaderScreen::new));
+        event.enqueueWork(() -> {
+            MenuScreens.register(AdAstraLogistics.FUEL_LOADER_MENU.get(), FuelLoaderScreen::new);
+            MenuScreens.register(AdAstraLogistics.CARGO_LOADER_MENU.get(), CargoLoaderScreen::new);
+        });
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         BlockEntityRendererProvider provider = WorkingAreaRenderer::new;
         event.registerBlockEntityRenderer(AdAstraLogistics.FUEL_LOADER_TILE.get(), provider);
+        event.registerEntityRenderer(AdAstraLogistics.CARGO_ROCKET.get(), CargoRocketRenderer::new);
     }
 }

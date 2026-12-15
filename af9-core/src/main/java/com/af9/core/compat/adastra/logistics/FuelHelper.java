@@ -38,7 +38,7 @@ public final class FuelHelper {
 
     /** The tank of a vehicle that takes fuel, or null. */
     @Nullable
-    public static Tank tankOf(Vehicle vehicle) {
+    public static Tank tankOf(net.minecraft.world.entity.Entity vehicle) {
         if (vehicle instanceof HasFuelTank own) return new Tank(own.fuelContainer(), own.fuelTag());
         if (vehicle instanceof Rocket rocket) {
             Rocket.RocketProperties properties = Rocket.ROCKET_TO_PROPERTIES.get(rocket.getType());
@@ -64,6 +64,23 @@ public final class FuelHelper {
 
     public static long toMillibuckets(long units) {
         return FluidConstants.toMillibuckets(units);
+    }
+
+    /**
+     * Fills the vehicle's tank from a Forge tank, at most {@code rate} millibuckets, and only with fluid of the vehicle's tag.
+     * @return the millibuckets moved
+     */
+    public static int give(net.minecraftforge.fluids.capability.templates.FluidTank from, Tank target, int rate) {
+        net.minecraftforge.fluids.FluidStack stack = from.getFluid();
+        if (stack.isEmpty()) return 0;
+        FluidHolder offer = FluidHolder.of(stack.getFluid(), toUnits(Math.min(stack.getAmount(), rate)));
+        if (!offer.is(target.tag())) return 0;
+        long accepted = target.container().insertFluid(offer, true);
+        int millibuckets = (int) toMillibuckets(accepted);
+        if (millibuckets <= 0) return 0;
+        target.container().insertFluid(offer.copyWithAmount(toUnits(millibuckets)), false);
+        from.drain(millibuckets, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        return millibuckets;
     }
 
     /**
