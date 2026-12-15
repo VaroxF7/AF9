@@ -20,8 +20,16 @@ class Mesh:
         base = len(s.v); bt = len(s.vt)
         s.v += pts; s.vt += [s.uv(tile, *q) for q in uvs]
         s.f.append(([base + i for i in range(len(pts))], [bt + i for i in range(len(pts))]))
-    def lathe(s, prof, segs, tile, cx=0.0, cz=0.0, rot=0.0, vrange=(0, 1), arc=(0.0, 1.0)):
+    def lathe(s, prof, segs, tile, cx=0.0, cz=0.0, rot=0.0, vrange=(0, 1), arc=(0.0, 1.0), band=None, k=None):
         """prof: [(radius, y)...] bottom to top; surface of revolution around the y axis at (cx,cz)."""
+        if band:  # constant texel density: cut the profile into pieces of at most `band` height, each mapped to one tile height
+            for (r0, ya), (r1, yb) in zip(prof, prof[1:]):
+                n = max(1, math.ceil(abs(yb - ya) / band))
+                for i in range(n):
+                    t0, t1 = i / n, (i + 1) / n
+                    pa = (r0 + (r1 - r0) * t0, ya + (yb - ya) * t0); pb = (r0 + (r1 - r0) * t1, ya + (yb - ya) * t1)
+                    s.lathe([pa, pb], segs, tile, cx, cz, rot, (0, min(1.0, abs(pb[1] - pa[1]) / band)), arc, None, k)
+            return
         ys = [p[1] for p in prof]; y0, y1 = ys[0], ys[-1]; span = (y1 - y0) or 1
         for i in range(len(prof) - 1):
             (r0, ya), (r1, yb) = prof[i], prof[i + 1]
@@ -33,7 +41,7 @@ class Mesh:
                 pts = [p(r0, ya, a1), p(r0, ya, a0), p(r1, yb, a0), p(r1, yb, a1)]
                 if r1 == 0: pts = [pts[0], pts[1], pts[2]]
                 if r0 == 0: pts = [pts[1], pts[2], pts[3]] if False else [p(r0, ya, a0), p(r1, yb, a0), p(r1, yb, a1)]
-                u0, u1 = j / segs, (j + 1) / segs
+                u0, u1 = (j / segs, (j + 1) / segs) if not k else ((j % k) / k, (j % k) / k + 1 / k)
                 uvs = {4: [(u1, va), (u0, va), (u0, vb), (u1, vb)], 3: [(u0 if r0 == 0 else u1, va), (u0, vb), (u1, vb)]}
                 q = pts if len(pts) == 4 else pts
                 if len(pts) == 3 and r1 == 0: uvs3 = [(u1, va), (u0, va), ((u0 + u1) / 2, vb)]
@@ -264,11 +272,11 @@ def r_ship():  # Tier 7: Starship-style, stainless booster + ship, grid fins, fl
     for k in range(6):
         a = k * math.pi / 3; engine(m, 0.5 * math.cos(a), 0.5 * math.sin(a), 0.22, 7.45, 0.5, 8)
     m.lathe([(R * 0.97, 7.45), (R * 0.97, 7.7)], S, "dark")
-    m.lathe([(R * 0.97, 7.7), (R * 0.97, 13.0)], S, "steel", arc=(0.5, 1.5))               # leeward side steel
-    m.lathe([(R * 0.97, 7.7), (R * 0.97, 13.0)], S, "hex", arc=(-0.5, 0.5))                # windward side tiles
+    m.lathe([(R * 0.97, 7.7), (R * 0.97, 13.0)], 10, "steel", arc=(0.25, 0.75), band=1.9, k=5)   # leeward side steel
+    m.lathe([(R * 0.97, 7.7), (R * 0.97, 13.0)], 10, "hex", arc=(-0.25, 0.25), band=1.9, k=5)    # windward side tiles
     for y in (9.0, 10.4, 11.7): ring(m, R * 0.97, y, 0.05, S, "steel", bump=0.02)
     nose = ogive(R * 0.97, 13.0, 2.6, 6, 0.12)
-    m.lathe(nose, S, "steel", arc=(0.5, 1.5)); m.lathe(nose, S, "hex", arc=(-0.5, 0.5))
+    m.lathe(nose, 10, "steel", arc=(0.25, 0.75), band=1.9, k=5); m.lathe(nose, 10, "hex", arc=(-0.25, 0.25), band=1.9, k=5)
     m.lathe([(0.12, 15.6), (0.0, 15.75)], 6, "accent")
     for sz, y0, ln, w in ((1, 7.9, 1.9, 0.85), (-1, 7.9, 1.9, 0.85)):  # aft flaps
         for sgn in (1, -1):
