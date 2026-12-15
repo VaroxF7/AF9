@@ -204,7 +204,8 @@ def r_cluster():  # Tier 5: Soyuz-style, 4 tapered strap-ons around a core, esca
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4; engine(m, 0.34 * math.cos(a), 0.34 * math.sin(a), 0.3, 0.1, 0.7, 10)
     m.lathe([(0.55, 0.8), (R * 0.9, 1.2), (R, 1.8)], S, "dark")
-    m.lathe([(R, 1.8), (R, 9.2)], S, "green")                              # core stage
+    m.lathe([(R, 1.8), (R, 3.6)], S, "accent2")                            # orange tail section, as on the real Soyuz
+    m.lathe([(R, 3.6), (R, 9.2)], S, "green")                              # grey core stage
     ring(m, R, 4.6, 0.12, S, "dark"); ring(m, R, 7.4, 0.12, S, "dark")
     m.lathe([(R, 9.2), (R * 0.92, 9.4), (R * 0.92, 9.7)], S, "truss")      # interstage
     m.lathe([(R * 0.92, 9.7), (R * 0.92, 11.0)], S, "green")               # third stage
@@ -219,7 +220,8 @@ def r_cluster():  # Tier 5: Soyuz-style, 4 tapered strap-ons around a core, esca
         engine(m, bx, bz, 0.42, 0.1, 0.8, 12)
         m.lathe([(0.34, 0.9), (0.62, 1.4), (0.62, 1.9)], 14, "dark", bx, bz)
         m.lathe([(0.62, 1.9), (0.5, 4.4), (0.34, 7.0)], 14, "white", bx, bz)                        # tapered booster
-        m.lathe([(0.34, 7.0), (0.0, 8.9)], 14, "accent2", bx, bz)                                   # conical cap
+        m.lathe([(0.34, 7.0), (0.0, 8.9)], 14, "white", bx, bz)                                     # conical cap
+        m.lathe([(0.55, 4.0), (0.52, 4.0 + 0.0), (0.5, 4.4)], 14, "accent2", bx, bz) if False else m.lathe([(0.52, 3.9), (0.5, 4.5)], 14, "accent2", bx, bz)  # orange stripe
         m.fin(R * 0.98, 8.2, 8.9, d - 0.05, 8.2, 8.6, 0.12, a, "metal")                              # forward strut
         m.fin(R * 0.98, 3.2, 3.8, d - 0.45, 3.1, 3.6, 0.12, a, "metal")                              # aft strut
     for k in range(4):  # small stabiliser flares at the core base
@@ -293,30 +295,59 @@ def r_ship():  # Tier 7: Starship-style, stainless booster + ship, grid fins, fl
 
 # ---- textures ---------------------------------------------------------------------------
 
-def plated(base, cols, rows, rng, tone=6, noise=3, bolts=True, grime=True):
-    """Industrial painted/bare steel: big riveted plates, bevelled edges, bolt heads with run-off streaks, scratches, chips and an oil stain."""
-    im = Image.new("RGB", (T, T)); px = im.load()
-    cw, rh = T // cols, T // rows
-    clamp = lambda v: max(0, min(255, int(v)))
+def smooth_noise(rng, cell=8):
+    """Low-frequency value noise in [0,1], T x T, so tone drifts in soft clusters instead of per-pixel static."""
+    n = T // cell + 2; g = [[rng.random() for _ in range(n)] for _ in range(n)]
+    out = [[0.0] * T for _ in range(T)]
+    for y in range(T):
+        for x in range(T):
+            gx, gy = x / cell, y / cell; ix, iy = int(gx), int(gy); fx, fy = gx - ix, gy - iy
+            a = g[iy][ix] * (1 - fx) + g[iy][ix + 1] * fx; b = g[iy + 1][ix] * (1 - fx) + g[iy + 1][ix + 1] * fx
+            out[y][x] = a * (1 - fy) + b * fy
+    return out
+
+RAMP = (0.2, 0.45, 0.64, 0.82, 1.0, 1.16)
+
+def ramp_colors(base):
+    """Pixel-art ramp: shadows shift towards cool purple, highlights towards warm yellow (hue shifting)."""
+    out = []
+    for f in RAMP:
+        c = [v * f for v in base]
+        if f < 1: t = (1 - f) * 0.35; c = [c[i] * (1 - t) + (30, 36, 70)[i] * t * 0.9 for i in range(3)]
+        elif f > 1: t = (f - 1) * 1.0; c = [c[i] * (1 - t) + (255, 238, 190)[i] * t for i in range(3)]
+        out.append(tuple(max(0, min(255, int(v))) for v in c))
+    return out
+
+def quantize(im, base):
+    """Snap every pixel to the 6-step ramp of its material: no gradients, no blur, a limited palette like a hand-drawn texture."""
+    cols = ramp_colors(base); lb = sum(base) / 3 or 1; px = im.load()
+    for y in range(T):
+        for x in range(T):
+            r = (sum(px[x, y]) / 3) / lb
+            px[x, y] = cols[min(range(len(RAMP)), key=lambda i: abs(RAMP[i] - r))]
+    return im
+
+def plated(base, cols, rows, rng, tone=6, noise=3, bolts=True, grime=True, hatch=False, stencil=False, snap=True):
+    """Industrial painted/bare steel in pixel-art style: big plates with one-pixel bevelled seams, 3 px bolt domes lit from the top left,
+    soft clustered tone drift, run-off streaks, a few clustered chips and scratches. Quantised to a 6-colour hue-shifted ramp."""
+    im = Image.new("RGB", (T, T)); px = im.load(); clamp = lambda v: max(0, min(255, int(v)))
+    cw, rh = T // cols, T // rows; sn = smooth_noise(rng)
     for r in range(rows):
         for c in range(cols):
             k = rng.uniform(-tone, tone)
             for y in range(r * rh, (r + 1) * rh):
                 for x in range(c * cw, (c + 1) * cw):
                     e = 0
-                    if y == r * rh or x == c * cw: e = 16        # lit top/left bevel
-                    if y == (r + 1) * rh - 1 or x == (c + 1) * cw - 1: e = -34   # shadowed bottom/right seam
-                    n = rng.uniform(-noise, noise)
-                    px[x, y] = tuple(clamp(b + k + n + e) for b in base)
+                    if y == r * rh or x == c * cw: e = 18
+                    if y == (r + 1) * rh - 1 or x == (c + 1) * cw - 1: e = -40
+                    px[x, y] = tuple(clamp(b + k + (sn[y][x] - 0.5) * noise * 5 + e) for b in base)
     if grime:
-        for r in range(rows):  # run-off streaks below the plate top
+        for r in range(rows):
             for _ in range(2):
-                x0 = rng.randrange(T); y0 = r * rh + 2; ln = rng.randrange(8, rh); a = rng.uniform(0.1, 0.22)
+                x0 = rng.randrange(4, T - 4); y0 = r * rh + 2; ln = rng.randrange(8, rh)
                 for i in range(ln):
-                    y = y0 + i
-                    if y >= T: break
-                    f = 1 - a * (1 - i / ln)
-                    q = px[x0, y]; px[x0, y] = tuple(clamp(v * f) for v in q)
+                    if y0 + i < T:
+                        f = 1 - 0.2 * (1 - i / ln); px[x0, y0 + i] = tuple(clamp(v * f) for v in px[x0, y0 + i])
     if bolts:
         for r in range(rows):
             for c in range(cols):
@@ -325,26 +356,30 @@ def plated(base, cols, rows, rng, tone=6, noise=3, bolts=True, grime=True):
                         for dy in range(-1, 2):
                             x, y = bx + dx, by + dy
                             if 0 <= x < T and 0 <= y < T:
-                                f = 0.42 if (dx + dy) >= 1 else (1.22 if (dx + dy) <= -1 else 0.7)
+                                f = 0.45 if (dx + dy) >= 1 else (1.25 if (dx + dy) <= -1 else 0.8)
                                 px[x, y] = tuple(clamp(v * f) for v in px[x, y])
-                    for i in range(1, 6):  # streak under the bolt
-                        if by + 1 + i < T:
-                            q = px[bx, by + 1 + i]; px[bx, by + 1 + i] = tuple(clamp(v * (1 - 0.18 * (1 - i / 6))) for v in q)
+                    for i in range(2, 5):
+                        if by + 1 + i < T: px[bx, by + 1 + i] = tuple(clamp(v * 0.86) for v in px[bx, by + 1 + i])
     d = ImageDraw.Draw(im)
-    for _ in range(7):  # scratches
-        x, y = rng.randrange(T), rng.randrange(T); dx, dy = rng.choice([(1, 0), (1, 1), (0, 1), (1, -1)]); ln = rng.randrange(3, 9)
+    if hatch:  # inspection hatch: dark outline, lit inner bevel and four screws
+        x0, y0, x1, y1 = 14, 12, 14 + 22, 12 + 15
+        d.rectangle([x0, y0, x1, y1], outline=tuple(clamp(v * 0.45) for v in base)); d.line([(x0 + 1, y0 + 1), (x1 - 1, y0 + 1)], fill=tuple(clamp(v * 1.2) for v in base))
+        for sx, sy in ((x0 + 3, y0 + 3), (x1 - 3, y0 + 3), (x0 + 3, y1 - 3), (x1 - 3, y1 - 3)): px[sx, sy] = tuple(clamp(v * 0.45) for v in base)
+        d.rectangle([x0 + 8, y0 + 6, x1 - 8, y0 + 8], fill=tuple(clamp(v * 0.5) for v in base))
+    if stencil:  # stencilled marking: a row of dashes and an arrow
+        col = tuple(clamp(v * 1.35 + 30) for v in base)
+        for i in range(4): d.rectangle([8 + i * 8, T - 22, 12 + i * 8, T - 20], fill=col)
+        d.polygon([(8, T - 14), (16, T - 14), (12, T - 8)], fill=col)
+    for _ in range(4):  # scratches
+        x, y = rng.randrange(T - 10), rng.randrange(T); ln = rng.randrange(4, 9); dx, dy = rng.choice([(1, 0), (1, 1), (1, -1)])
         for i in range(ln):
             xx, yy = x + dx * i, y + dy * i
-            if 0 <= xx < T and 0 <= yy < T: px[xx, yy] = tuple(clamp(v + 24) for v in px[xx, yy])
-    for _ in range(35):  # paint chips and pits
-        x, y = rng.randrange(T), rng.randrange(T); px[x, y] = tuple(clamp(v * 0.6) for v in px[x, y])
-    ox, oy = rng.randrange(8, T - 8), rng.randrange(8, T - 8)  # oil stain
-    for y in range(-6, 7):
-        for x in range(-9, 10):
-            dd = (x / 9) ** 2 + (y / 6) ** 2
-            if dd < 1 and 0 <= ox + x < T and 0 <= oy + y < T:
-                f = 1 - 0.12 * (1 - dd); q = px[ox + x, oy + y]; px[ox + x, oy + y] = (clamp(q[0] * f), clamp(q[1] * f * 0.98), clamp(q[2] * f * 0.94))
-    return im
+            if 0 <= xx < T and 0 <= yy < T: px[xx, yy] = tuple(clamp(v * 1.2 + 6) for v in px[xx, yy])
+    for _ in range(7):  # paint chips as 2 px blobs near the seams and bottoms
+        x, y = rng.randrange(T - 3), rng.choice([rng.randrange(T), T - rng.randrange(1, 12)])
+        for dx, dy in ((0, 0), (1, 0), (0, 1)):
+            if y + dy < T: px[x + dx, y + dy] = tuple(clamp(v * 0.55) for v in px[x + dx, y + dy])
+    return quantize(im, base) if snap else im
 
 def tile_img(kind, rng):
     im = Image.new("RGB", (T, T)); d = ImageDraw.Draw(im)
@@ -360,8 +395,8 @@ def tile_img(kind, rng):
                 for y in range(0, T, step_y):
                     for dx, dy in ((3, 3), (T // 4 - 4, 3), (3, T // 2 - 4), (T // 4 - 4, T // 2 - 4)):
                         if x + dx < T and y + dy < T: im.putpixel((x + dx, y + dy), tuple(max(0, c - 40) for c in seam[:3]) if False else (110, 114, 122))
-    if kind == "white": return plated((176, 178, 176), 2, 2, rng, tone=8, noise=4)
-    elif kind == "grey": return plated((82, 88, 98), 2, 2, rng, tone=7)
+    if kind == "white": return plated((176, 178, 176), 2, 2, rng, tone=7, noise=3, hatch=True)
+    elif kind == "grey": return plated((82, 88, 98), 2, 2, rng, tone=6, stencil=True)
     elif kind == "dark": return plated((46, 48, 54), 2, 2, rng, tone=4)
     elif kind == "accent": return plated((186, 56, 36), 2, 2, rng, tone=5)
     elif kind == "accent2": return plated((222, 146, 30), 2, 2, rng, tone=5)
@@ -420,7 +455,7 @@ def tile_img(kind, rng):
         fill((214, 108, 40), 14)
         for _ in range(90): im.putpixel((rng.randrange(T), rng.randrange(T)), (170, 78, 26))
         d.line([(0, 0), (T, 0)], fill=(160, 74, 26)); d.line([(0, 32), (T, 32)], fill=(170, 80, 30))
-    elif kind == "green": return plated((72, 90, 78), 2, 2, rng, tone=7)
+    elif kind == "green": return plated((124, 130, 128), 2, 2, rng, tone=6)
     elif kind == "hex":  # black heat-shield tiles, 16 px cells with a lighter grout line
         fill((24, 24, 28), 3)
         for y in range(0, T, 16):
