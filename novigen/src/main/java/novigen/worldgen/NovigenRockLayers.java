@@ -70,12 +70,22 @@ public final class NovigenRockLayers {
 
     /** The rock (null = vanilla stone) of a region: its climate group's weighted table, with one region in five using a neighbouring climate's table. */
     static String rockOfRegion(long hash, int group) {
-        int g = group;
+        return pick(hash, tableOf(hash, group));
+    }
+
+    /** The climate table a region uses: its own, or (one region in five) a neighbouring climate's. */
+    static int tableOf(long hash, int group) {
+        if (group == COAST) return COAST;
         if (((hash >>> 40) & 0xFF) < 51) { // one in five: a stone from another climate, so a far-away rock sometimes turns up (travel)
-            g = (group + 1 + (int) ((hash >>> 48) % 2)) % 3;
+            return (group + 1 + (int) ((hash >>> 48) % 2)) % 3;
         }
-        String[] rocks = TABLE_ROCKS[g];
-        int[] w = TABLE_WEIGHTS[g];
+        return group;
+    }
+
+    /** A weighted pick from one climate table (null = vanilla stone), by the bits 8 and up of {@code hash}. */
+    static String pick(long hash, int table) {
+        String[] rocks = TABLE_ROCKS[table];
+        int[] w = TABLE_WEIGHTS[table];
         int sum = 0;
         for (int v : w) sum += v;
         int r = (int) ((hash >>> 8) % sum);
@@ -84,6 +94,29 @@ public final class NovigenRockLayers {
             if (r < 0) return rocks[i];
         }
         return null;
+    }
+
+    // ---- strata: inside a region the stone is laid in thick beds that are tilted and folded, not one block of one stone
+    /** Bed thickness in blocks, by region: 8 to 30. */
+    static int bedThickness(long hash) {
+        return 8 + (int) ((hash >>> 20 & 0xFFFF) % 23);
+    }
+
+    /** Tilt of the beds (blocks of rise per block) along x and z for a region: 0.10 to 0.35 in a direction taken from the region's hash. */
+    static float[] tilt(long hash) {
+        double angle = ((hash >>> 32) & 0xFFFF) / 65536.0 * Math.PI * 2.0;
+        float mag = 0.10f + 0.25f * (((hash >>> 48) & 0xFFFF) / 65535.0f);
+        return new float[] {(float) Math.cos(angle) * mag, (float) Math.sin(angle) * mag};
+    }
+
+    /**
+     * The rock of bed number {@code bed} of a region: the region's main rock for more than half of the beds, the others a weighted pick from the
+     * same climate table, so a region is dominated by its stone but cliffs and cuttings show bands of the rocks around it.
+     */
+    static String rockOfBed(long regionHash, int table, int bed, String main) {
+        long h = mix(regionHash, bed, 4242L);
+        if (((h >>> 52) & 0xFF) < 140) return main; // 55%
+        return pick(h, table);
     }
 
     /** One stone region: its jittered centre (x, z) and a hash of its cell. */
@@ -131,7 +164,13 @@ public final class NovigenRockLayers {
         private int bucket = Integer.MIN_VALUE;
         private long regionHash;
         private boolean haveRegion;
-        private String rock;
+        private String mainRock;
+        private int table;
+        private int thickness;
+        private float tiltTerm;
+        private final float fold;
+        private int lastBedKey = Integer.MIN_VALUE;
+        private String bedRock;
 
         Plan(NovigenBiomeSource biomes, int x, int z, int topY) {
             this.biomes = biomes;
@@ -141,6 +180,8 @@ public final class NovigenRockLayers {
             this.coast = topY < 58; // sea floors and the shore: limestone, chalk, basalt
             this.wobbleX = 3.0 * noise.noise2(x / 11.0f + 5.0f, z / 11.0f - 9.0f);
             this.wobbleZ = 3.0 * noise.noise2(x / 11.0f - 41.0f, z / 11.0f + 17.0f);
+            // the beds are folded and ragged: a broad undulation (about 5 blocks over 40 to 60) and a fine edge, both functions of x and z only
+            this.fold = 4.5f * noise.noise2(x / 47.0f + 311.0f, z / 47.0f - 113.0f) + 1.2f * noise.noise2(x / 7.0f - 29.0f, z / 7.0f + 43.0f);
         }
 
         /** Rock id at this height, or null for vanilla stone. */
@@ -155,24 +196,27 @@ public final class NovigenRockLayers {
                     regionHash = r.hash;
                     double[] c = biomes.climateAt((int) Math.round(r.cx), (int) Math.round(r.cz));
                     int group = coast ? COAST : groupOf(c[0], c[1]);
-                    rock = group == COAST ? rockOfCoast(r.hash) : rockOfRegion(r.hash, group);
+                    table = tableOf(r.hash, group);
+                    mainRock = pick(r.hash, table);
+                    thickness = bedThickness(r.hash);
+                    float[] t = tilt(r.hash);
+                    tiltTerm = t[0] * x + t[1] * z;
+                    lastBedKey = Integer.MIN_VALUE;
                 }
             }
-            return rock;
-        }
-
-        private static String rockOfCoast(long hash) {
-            String[] rocks = TABLE_ROCKS[COAST];
-            int[] w = TABLE_WEIGHTS[COAST];
-            int sum = 0;
-            for (int v : w) sum += v;
-            int r = (int) ((hash >>> 8) % sum);
-            for (int i = 0; i < rocks.length; i++) {
-                r -= w[i];
-                if (r < 0) return rocks[i];
+            // the bed this height lies in: a tilted, folded plane through the region
+            int bed = (int) Math.floor((y + tiltTerm + fold) / thickness);
+            if (bed != lastBedKey) {
+                lastBedKey = bed;
+                bedRock = rockOfBed(regionHash, table, bed, mainRock);
             }
-            return null;
+            return bedRock;
         }
+    }
+
+    /** The rock id (null = vanilla stone) at one position, the way {@link #applyColumn} lays it; for tests. */
+    static String rockAt(NovigenBiomeSource biomes, int x, int y, int z, int topY) {
+        return new Plan(biomes, x, z, topY).rock(y);
     }
 
     /**
