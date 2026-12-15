@@ -53,10 +53,12 @@ public final class AdAstraLogistics {
     public static final RegistryObject<MenuType<CargoLoaderMenu>> CARGO_LOADER_MENU = MENUS.register(CARGO_LOADER_ID,
             () -> IForgeMenuType.create(CargoLoaderMenu::client));
 
-    /** Same size as Ad Astra's tier 2 rocket's box (1.1 wide, 4.8 high). */
+    /** The Cargo Rocket is this many times as big as Ad Astra's tier 2 rocket (1.1 wide, 4.8 high): the model and the box. */
+    public static final float SCALE = 4.0F;
+    /** The rocket's box: Ad Astra's tier 2 rocket's, times {@link #SCALE}. */
     public static final RegistryObject<EntityType<CargoRocket>> CARGO_ROCKET = ENTITIES.register(CARGO_ROCKET_ID,
             () -> EntityType.Builder.<CargoRocket>of(CargoRocket::new, MobCategory.MISC).fireImmune().clientTrackingRange(10)
-                    .sized(1.1F, 4.8F).build(CARGO_ROCKET_ID));
+                    .sized(1.1F * SCALE, 4.8F * SCALE).build(CARGO_ROCKET_ID));
     public static final RegistryObject<Item> CARGO_ROCKET_ITEM = ITEMS.register(CARGO_ROCKET_ID,
             () -> new CargoRocketItem(new Item.Properties().stacksTo(1).fireResistant()));
 
