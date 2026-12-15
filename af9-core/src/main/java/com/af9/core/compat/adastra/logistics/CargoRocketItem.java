@@ -61,15 +61,20 @@ public class CargoRocketItem extends Item implements BotariumFluidItem<WrappedIt
         ItemStack stack = context.getItemInHand();
         BlockState state = level.getBlockState(pos);
         if (!state.is(ModBlockTags.LAUNCH_PADS)) return InteractionResult.PASS;
-        if (state.hasProperty(LaunchPadBlock.PART) && state.getValue(LaunchPadBlock.PART) != LaunchPadPartProperty.CENTER) {
-            return InteractionResult.PASS;
-        }
+        // any block of the pad will do: the rocket stands in the middle of the pad (of the big pad, when it is one)
+        var standing = LaunchPads.standingPlace(level, pos);
+        if (standing == null) return InteractionResult.PASS;
+        pos = standing;
         // a pad holds one rocket
         if (!level.getEntitiesOfClass(CargoRocket.class, LaunchPads.above(pos)).isEmpty()) return InteractionResult.FAIL;
         Entity rocket = AdAstraLogistics.CARGO_ROCKET.get().create(level);
         if (!(rocket instanceof CargoRocket cargo)) return InteractionResult.PASS;
-        level.playSound(null, pos, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 1);
         cargo.setPos(pos.getX() + 0.5, pos.getY() + 0.125F, pos.getZ() + 0.5);
+        if (!level.noCollision(cargo, cargo.getBoundingBox())) {
+            if (context.getPlayer() != null) context.getPlayer().displayClientMessage(Component.translatable("item.af9.cargo_rocket.no_room"), true);
+            return InteractionResult.FAIL;
+        }
+        level.playSound(null, pos, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 1);
         cargo.setYRot(context.getHorizontalDirection().getOpposite().toYRot());
         level.addFreshEntity(cargo);
         FluidContainer fromItem = FluidContainer.of(new ItemStackHolder(stack));

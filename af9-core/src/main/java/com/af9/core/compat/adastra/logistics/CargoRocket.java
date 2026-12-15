@@ -519,7 +519,7 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         double height = getY() - padTop(pad);
         // slow down towards the pad; wait above it while another rocket stands there
         boolean occupied = !level().getEntitiesOfClass(CargoRocket.class, LaunchPads.above(pad), other -> other != this && !other.isDescending()).isEmpty();
-        double hold = occupied ? 6.0 : 0.0;
+        double hold = occupied ? 4.8 * AdAstraLogistics.SCALE + 2 : 0.0;
         double wanted = height > hold + 0.2 ? -Mth.clamp((height - hold) * 0.06, 0.12, 1.2) : 0.0;
         setDeltaMovement(0, wanted, 0);
     }
