@@ -234,40 +234,68 @@ public final class NovigenTerrain {
         if (cluster <= 0.02f) {
             return -9999.0f;
         }
+        // Round blobs (see blobIslandField), larger where the archipelago region is strong, in the field's old units (0.3 blocks per unit)
         float variety = n.noise2(wx / 520.0f - 63.0f, wz / 520.0f + 207.0f) * 0.5f + 0.5f;
-        float fx = wx + n.noise2(wx / 300.0f + 7.0f, wz / 300.0f - 3.0f) * 110.0f + n.noise2(wx / 90.0f - 41.0f, wz / 90.0f + 17.0f) * 30.0f;
-        float fz = wz + n.noise2(wx / 300.0f - 19.0f, wz / 300.0f + 53.0f) * 110.0f + n.noise2(wx / 90.0f + 29.0f, wz / 90.0f - 61.0f) * 30.0f;
-        float f = n.noise2(fx / 300.0f + 31.0f, fz / 300.0f - 77.0f) * 0.70f
-                + n.noise2(fx / 120.0f - 12.0f, fz / 120.0f + 8.0f) * 0.24f
-                + n.noise2(fx / 50.0f + 5.0f, fz / 50.0f - 23.0f) * 0.06f;
-        float threshold = 0.52f - 0.36f * cluster * (0.55f + 0.45f * variety);
+        float blob = blobIslandField(n, wx, wz, 1100.0f, 150.0f + 60.0f * variety, 230.0f, 0.4f, 4000.0f);
+        if (blob <= -9000.0f) {
+            return -9999.0f;
+        }
         // In the weak edge of the region the whole field sinks (smoothly, to far below any island at the cluster edge), so a lone islet there
         // shrinks away instead of standing up out of deep water with a cliff of its own
-        return (f - threshold) * 160.0f - 700.0f * (1.0f - smooth(0.02f, 0.70f, cluster));
+        return blob / 0.3f - 700.0f * (1.0f - smooth(0.02f, 0.70f, cluster));
     }
 
     /**
      * Vanilla-style open-sea islands: signed distance in blocks from the shore of the nearest island (positive inland, negative at sea, a large negative
-     * number far from any). Islands are the peaks of a slow, domain-warped, three-scale noise above a threshold, so they come in every size from a few
-     * dozen blocks across to a few hundred, scattered one by one with open water between, and their outlines are soft and round. The field is scaled to
+     * number far from any). Islands are round blobs (see blobIslandField) in every size from about a hundred blocks across to a few hundred, scattered
+     * one by one with open water between, and their outlines are soft and round. The field is scaled to
      * climb about one unit per block, so it is a real distance, and the sea floor and the beach follow it without a step. Pure function of (noise, x, z):
      * shared by the terrain, the biome source and SeedGen.
      */
     public static float openIslandField(NoiseGenerator n, int wx, int wz) {
-        // Strong, multi-scale domain warp plus a fine octave: outlines are lumpy and ragged with coves, spits and lobes, never round discs
-        float fx = wx + n.noise2(wx / 380.0f + 83.0f, wz / 380.0f - 29.0f) * 140.0f + n.noise2(wx / 120.0f - 17.0f, wz / 120.0f + 61.0f) * 44.0f
-                + n.noise2(wx / 41.0f + 5.0f, wz / 41.0f - 71.0f) * 12.0f;
-        float fz = wz + n.noise2(wx / 380.0f - 47.0f, wz / 380.0f + 71.0f) * 140.0f + n.noise2(wx / 120.0f + 37.0f, wz / 120.0f - 13.0f) * 44.0f
-                + n.noise2(wx / 41.0f - 29.0f, wz / 41.0f + 19.0f) * 12.0f;
-        float f = n.noise2(fx / 900.0f + 301.0f, fz / 900.0f - 143.0f) * 0.52f
-                + n.noise2(fx / 380.0f - 59.0f, fz / 380.0f + 97.0f) * 0.32f
-                + n.noise2(fx / 140.0f + 13.0f, fz / 140.0f - 31.0f) * 0.12f
-                + n.noise2(fx / 55.0f - 37.0f, fz / 55.0f + 11.0f) * 0.07f;
-        return (f - OPEN_ISLAND_THRESHOLD) * OPEN_ISLAND_SCALE;
+        return blobIslandField(n, wx, wz, OPEN_ISLAND_CELL, 120.0f, 280.0f, OPEN_ISLAND_EMPTY, 0.0f);
     }
 
-    static final float OPEN_ISLAND_THRESHOLD = 0.30f;
-    static final float OPEN_ISLAND_SCALE = 420.0f;
+    /**
+     * Round blob islands, one per jittered grid cell of {@code cell} blocks: signed distance in blocks from the nearest blob's shore (radius minus
+     * distance). A cell holds no island when its random value is under {@code empty}; radius is {@code minR + t*t*rangeR}. Only the 2x2 cells around a
+     * column are searched, so minR + rangeR must stay under 0.4 * cell (a centre is jittered by up to 0.3 cell). {@code salt} moves the random lookups so
+     * two fields never share blobs. The outline is bent by a mild warp, never stretched, so shores have lumps and coves but no long thin shapes.
+     */
+    static float blobIslandField(NoiseGenerator n, int wx, int wz, float cell, float minR, float rangeR, float empty, float salt) {
+        float fx = wx + n.noise2(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + n.noise2(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
+                + n.noise2(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
+        float fz = wz + n.noise2(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + n.noise2(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
+                + n.noise2(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
+        float gx = fx / cell - 0.5f;
+        float gz = fz / cell - 0.5f;
+        int ci = (int) Math.floor(gx);
+        int cj = (int) Math.floor(gz);
+        float best = -9999.0f;
+        for (int dj = 0; dj <= 1; dj++) {
+            for (int di = 0; di <= 1; di++) {
+                int i = ci + di;
+                int j = cj + dj;
+                float jx = n.noise2(i * 61.7f + 11.3f + salt, j * 47.3f - 5.9f);
+                float jz = n.noise2(i * 53.1f - 207.7f + salt, j * 71.9f + 93.1f);
+                float u = n.noise2(i * 37.9f + 501.3f + salt, j * 43.7f - 311.9f) * 0.5f + 0.5f;
+                if (u < empty) continue;
+                float t = (u - empty) / (1.0f - empty);
+                float radius = minR + t * t * rangeR;
+                float cx = (i + 0.5f + jx * 0.3f) * cell;
+                float cz = (j + 0.5f + jz * 0.3f) * cell;
+                float dx = fx - cx;
+                float dz = fz - cz;
+                float v = radius - (float) Math.sqrt(dx * dx + dz * dz);
+                if (v > best) best = v;
+            }
+        }
+        return best;
+    }
+
+    static final float OPEN_ISLAND_CELL = 1000.0f;
+    /** Share of grid cells (by the random value u) that hold no island. */
+    static final float OPEN_ISLAND_EMPTY = 0.45f;
     /** Blocks of open water kept between an open-sea island and a continent's coast: islands shrink away toward a continent instead of touching it. */
     static final float OPEN_ISLAND_CLEARANCE = 110.0f;
 
