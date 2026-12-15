@@ -26,9 +26,9 @@ import java.util.List;
 /** The Cargo Loader's screen: 27 cargo slots, the fuel tank, the state of the pad and the rocket on it. */
 public class CargoLoaderMenu extends AbstractContainerMenu {
 
-    public static final int DATA_COUNT = 14;
-    public static final int SLOTS_X = 8, SLOTS_Y = 92;
-    public static final int PLAYER_Y = 158;
+    public static final int DATA_COUNT = 18;
+    public static final int SLOTS_X = 8, SLOTS_Y = 104;
+    public static final int PLAYER_Y = 170;
 
     private final ContainerData data;
     private final BlockPos pos;
@@ -124,6 +124,18 @@ public class CargoLoaderMenu extends AbstractContainerMenu {
     /** The fuel the flight to the picked pad takes, in millibuckets (0 where it was not worked out). */
     public int routeCost() {
         return pair(12);
+    }
+
+    public CargoLoaderBlockEntity.Mode mode() {
+        return CargoLoaderBlockEntity.Mode.of(data.get(14));
+    }
+
+    public int fuelPercent() {
+        return data.get(15);
+    }
+
+    public int waitSeconds() {
+        return pair(16);
     }
 
     public boolean hasPad() {

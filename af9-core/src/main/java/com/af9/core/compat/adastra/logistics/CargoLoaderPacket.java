@@ -17,20 +17,28 @@ import java.util.function.Supplier;
  * Client to server: what the Cargo Loader's screen asks for. SELECT picks the destination pad, LAUNCH is the button, RENAME
  * names the pad the loader touches. The server checks that the player has that loader's screen open and is within reach.
  */
-public record CargoLoaderPacket(BlockPos pos, Action action, @Nullable GlobalPos target, String name) {
+public record CargoLoaderPacket(BlockPos pos, Action action, @Nullable GlobalPos target, String name, int number) {
 
-    public enum Action { SELECT, LAUNCH, RENAME }
+    public enum Action { SELECT, LAUNCH, RENAME, MODE, VALUE }
 
     public static CargoLoaderPacket select(BlockPos pos, GlobalPos target) {
-        return new CargoLoaderPacket(pos, Action.SELECT, target, "");
+        return new CargoLoaderPacket(pos, Action.SELECT, target, "", 0);
     }
 
     public static CargoLoaderPacket launch(BlockPos pos) {
-        return new CargoLoaderPacket(pos, Action.LAUNCH, null, "");
+        return new CargoLoaderPacket(pos, Action.LAUNCH, null, "", 0);
     }
 
     public static CargoLoaderPacket rename(BlockPos pos, String name) {
-        return new CargoLoaderPacket(pos, Action.RENAME, null, name);
+        return new CargoLoaderPacket(pos, Action.RENAME, null, name, 0);
+    }
+
+    public static CargoLoaderPacket mode(BlockPos pos, int mode) {
+        return new CargoLoaderPacket(pos, Action.MODE, null, "", mode);
+    }
+
+    public static CargoLoaderPacket value(BlockPos pos, int value) {
+        return new CargoLoaderPacket(pos, Action.VALUE, null, "", value);
     }
 
     public static void encode(CargoLoaderPacket packet, FriendlyByteBuf buffer) {
@@ -41,6 +49,8 @@ public record CargoLoaderPacket(BlockPos pos, Action action, @Nullable GlobalPos
             buffer.writeBlockPos(packet.target.pos());
         } else if (packet.action == Action.RENAME) {
             buffer.writeUtf(packet.name, 64);
+        } else if (packet.action == Action.MODE || packet.action == Action.VALUE) {
+            buffer.writeVarInt(packet.number);
         }
     }
 
@@ -49,13 +59,16 @@ public record CargoLoaderPacket(BlockPos pos, Action action, @Nullable GlobalPos
         Action action = buffer.readEnum(Action.class);
         GlobalPos target = null;
         String name = "";
+        int number = 0;
         if (action == Action.SELECT) {
             ResourceLocation dimension = buffer.readResourceLocation();
             target = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), buffer.readBlockPos());
         } else if (action == Action.RENAME) {
             name = buffer.readUtf(64);
+        } else if (action == Action.MODE || action == Action.VALUE) {
+            number = buffer.readVarInt();
         }
-        return new CargoLoaderPacket(pos, action, target, name);
+        return new CargoLoaderPacket(pos, action, target, name, number);
     }
 
     public static void handle(CargoLoaderPacket packet, Supplier<NetworkEvent.Context> context) {
@@ -72,6 +85,8 @@ public record CargoLoaderPacket(BlockPos pos, Action action, @Nullable GlobalPos
                 }
                 case LAUNCH -> loader.tryLaunch();
                 case RENAME -> loader.renamePad(packet.name);
+                case MODE -> loader.setMode(packet.number);
+                case VALUE -> loader.setValue(packet.number);
             }
         });
         ctx.setPacketHandled(true);

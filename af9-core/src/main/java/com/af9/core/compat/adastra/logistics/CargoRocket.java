@@ -296,6 +296,15 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         this.deliveryPending = pending;
     }
 
+    /** Whether every slot of the hold holds a full stack. */
+    public boolean cargoFull() {
+        for (int i = 0; i < cargo.getContainerSize(); i++) {
+            ItemStack stack = cargo.getItem(i);
+            if (stack.isEmpty() || stack.getCount() < Math.min(stack.getMaxStackSize(), cargo.getMaxStackSize())) return false;
+        }
+        return true;
+    }
+
     /** Whether any slot of the hold has something in it. */
     public boolean hasCargo() {
         return !cargo.isEmpty();

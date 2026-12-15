@@ -42,7 +42,15 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
     /** The drop-down: the closed button and the list under it. */
     static final int DD_X = 8, DD_Y = 44, DD_W = 140, DD_H = 14, ROW_H = 12, ROWS = 5;
 
+    private static final int[] UNIT_SECONDS = {1, 60, 3600};
+    private static final String[] UNIT_NAMES = {"s", "min", "h"};
+
     private EditBox nameBox;
+    private EditBox valueBox;
+    private Button modeButton;
+    private Button unitButton;
+    private CargoLoaderBlockEntity.Mode shownMode;
+    private int unit;
     private Button launchButton;
     @Nullable
     private GlobalPos selected;
@@ -52,7 +60,7 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
     public CargoLoaderScreen(CargoLoaderMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         imageWidth = 176;
-        imageHeight = 224;
+        imageHeight = CargoLoaderMenu.PLAYER_Y + 82;
         inventoryLabelY = CargoLoaderMenu.PLAYER_Y - 11;
     }
 
@@ -71,13 +79,72 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
         addRenderableWidget(nameBox);
         launchButton = addRenderableWidget(Button.builder(Component.translatable("af9.cargo_loader.launch"),
                 button -> AF9Network.CHANNEL.sendToServer(CargoLoaderPacket.launch(menu.pos())))
-                .bounds(leftPos + 8, topPos + 72, 60, 14).build());
+                .bounds(leftPos + 8, topPos + 78, 52, 14).build());
+        modeButton = addRenderableWidget(Button.builder(Component.empty(),
+                button -> AF9Network.CHANNEL.sendToServer(CargoLoaderPacket.mode(menu.pos(), menu.mode().next().ordinal())))
+                .bounds(leftPos + 8, topPos + 61, 92, 14).build());
+        valueBox = new EditBox(font, leftPos + 102, topPos + 61, 28, 14, Component.translatable("af9.cargo_loader.value"));
+        valueBox.setMaxLength(6);
+        valueBox.setFilter(text -> text.matches("\\d{0,6}"));
+        valueBox.setResponder(text -> sendValue());
+        addRenderableWidget(valueBox);
+        unitButton = addRenderableWidget(Button.builder(Component.literal(UNIT_NAMES[unit]), button -> {
+            unit = (unit + 1) % UNIT_NAMES.length;
+            button.setMessage(Component.literal(UNIT_NAMES[unit]));
+            sendValue();
+        }).bounds(leftPos + 132, topPos + 61, 16, 14).build());
+        shownMode = null;
+        syncMode();
+    }
+
+    /** When the loader's mode changes: the button text, and whether the value box and unit button are there. */
+    private void syncMode() {
+        CargoLoaderBlockEntity.Mode mode = menu.mode();
+        if (mode == shownMode) return;
+        shownMode = mode;
+        modeButton.setMessage(Component.translatable("af9.cargo_loader.mode." + mode.name().toLowerCase(java.util.Locale.ROOT)));
+        boolean wait = mode == CargoLoaderBlockEntity.Mode.WAIT;
+        boolean fuel = mode == CargoLoaderBlockEntity.Mode.FUEL;
+        valueBox.visible = wait || fuel;
+        unitButton.visible = wait;
+        valueBox.setEditable(wait || fuel);
+        if (wait) {
+            int seconds = menu.waitSeconds();
+            unit = seconds % 3600 == 0 ? 2 : seconds % 60 == 0 ? 1 : 0;
+            unitButton.setMessage(Component.literal(UNIT_NAMES[unit]));
+            setBoxQuietly(Integer.toString(seconds / UNIT_SECONDS[unit]));
+        } else if (fuel) {
+            setBoxQuietly(Integer.toString(menu.fuelPercent()));
+        }
+    }
+
+    /** Sends the number in the box (in seconds, for the wait mode) to the loader. */
+    private void sendValue() {
+        String text = valueBox.getValue();
+        if (text.isEmpty() || shownMode == null) return;
+        int number;
+        try {
+            number = Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        int value = shownMode == CargoLoaderBlockEntity.Mode.WAIT ? (int) Math.min(360_000L, (long) number * UNIT_SECONDS[unit]) : number;
+        AF9Network.CHANNEL.sendToServer(CargoLoaderPacket.value(menu.pos(), value));
+    }
+
+    /** Sets the number without the responder sending it back to the server. */
+    private void setBoxQuietly(String text) {
+        CargoLoaderBlockEntity.Mode keep = shownMode;
+        shownMode = null;
+        valueBox.setValue(text);
+        shownMode = keep;
     }
 
     @Override
     protected void containerTick() {
         super.containerTick();
         nameBox.setVisible(menu.hasPad());
+        syncMode();
         launchButton.active = menu.routeStatus() == CargoRoute.Status.OK;
     }
 
@@ -194,6 +261,7 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
         Component label = name == null ? Component.translatable("af9.cargo_loader.select")
                 : Component.translatable("af9.cargo_loader.destination", name);
         graphics.drawString(font, font.plainSubstrByWidth(label.getString(), DD_W - 14), x + DD_X + 3, y + DD_Y + 3, 0xFFFFFFFF, false);
+        if (shownMode == CargoLoaderBlockEntity.Mode.FUEL) graphics.drawString(font, "%", x + 132, y + 65, TEXT, false);
         graphics.drawString(font, open ? "^" : "v", x + DD_X + DD_W - 9, y + DD_Y + 3, 0xFFFFFFFF, false);
         // the verdict
         CargoRoute.Status status = menu.routeStatus();
@@ -201,9 +269,9 @@ public class CargoLoaderScreen extends AbstractContainerScreen<CargoLoaderMenu> 
         Component verdict = ok ? Component.translatable("af9.cargo_loader.status.ok", menu.routeCost())
                 : Component.translatable("af9.cargo_loader.status." + status.name().toLowerCase(java.util.Locale.ROOT),
                         menu.routeCost());
-        List<net.minecraft.util.FormattedCharSequence> lines = font.split(verdict, 74);
-        for (int i = 0; i < Math.min(lines.size(), 4); i++) {
-            graphics.drawString(font, lines.get(i), x + 72, y + 62 + i * 9, ok ? 0xFF1E7A1E : 0xFF9A1E1E, false);
+        List<net.minecraft.util.FormattedCharSequence> lines = font.split(verdict, 84);
+        for (int i = 0; i < Math.min(lines.size(), 2); i++) {
+            graphics.drawString(font, lines.get(i), x + 64, y + 79 + i * 9, ok ? 0xFF1E7A1E : 0xFF9A1E1E, false);
         }
     }
 
