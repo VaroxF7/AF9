@@ -110,6 +110,7 @@ public final class NovigenColumns {
         if (NovigenConfig.generateCaves) {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
             carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+            dropFloatingLayers(col, groundY, maxY);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
@@ -117,6 +118,22 @@ public final class NovigenColumns {
         NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
+    }
+
+    /**
+     * A cave entrance that cut the ground under the snow or sand layers leaves them in the air (the layers are painted before the caves, and can be a
+     * whole block plus seven eighths). From the ground up, every snow or sand layer or whole snow or sand block with air under it is removed, as the
+     * real chunks do in {@code NovigenChunkGenerator#clearFloatingLayers}.
+     */
+    static void dropFloatingLayers(Column col, int groundY, int maxY) {
+        if (!col.get(groundY).isAir()) return;
+        for (int y = groundY + 1; y <= Math.min(groundY + 3, maxY - 1); y++) {
+            BlockState s = col.get(y);
+            boolean layer = s.is(Blocks.SNOW) || s.getBlock() instanceof novigen.block.SandLayerBlock
+                    || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SAND) || s.is(Blocks.RED_SAND);
+            if (!layer) break;
+            col.set(y, AIR);
+        }
     }
 
     private static final java.util.concurrent.ConcurrentHashMap<Holder<Biome>, String> BIOME_IDS = new java.util.concurrent.ConcurrentHashMap<>();
