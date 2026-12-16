@@ -9,11 +9,11 @@
           },
           "input_predicate": {
             "predicate_type": "minecraft:random_block_match",
-            "block": "minecraft:budding_amethyst",
-            "probability": 0.5
+            "block": "minecraft:blackstone",
+            "probability": 0.2
           },
           "output_state": {
-            "Name": "minecraft:amethyst_block"
+            "Name": "minecraft:basalt"
           }
         }
       ]
