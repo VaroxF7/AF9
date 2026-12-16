@@ -128,6 +128,22 @@ public final class NovigenTrees {
 
             pos.set(tx, ty - 1, tz);
             BlockState ground = level.getBlockState(pos);
+            // Snowy lowlands are covered by snow layers or a snow block over real soil; the tree roots in that soil
+            int snowDepth = 0;
+            for (int d = 1; d <= 4; d++) {
+                BlockState s = level.getBlockState(pos.set(tx, ty - d, tz));
+                if (s.is(Blocks.SNOW) || s.is(Blocks.SNOW_BLOCK)) {
+                    snowDepth = d;
+                } else {
+                    break;
+                }
+            }
+            if (snowDepth > 0) {
+                BlockState soil = level.getBlockState(pos.set(tx, ty - 1 - snowDepth, tz));
+                if (soil.is(Blocks.DIRT) || soil.is(Blocks.GRASS_BLOCK) || soil.is(Blocks.COARSE_DIRT) || soil.is(Blocks.PODZOL)) {
+                    ground = soil;
+                }
+            }
             if (snowTopNear(level, tx, ty, tz, 3, seaLevel, pos)) {
                 continue;
             }
@@ -151,14 +167,31 @@ public final class NovigenTrees {
                 continue;
             }
 
-            if (NovigenDynamicTrees.isAvailable()) {
+
+            if (NovigenDynamicTrees.isAvailable()
+                    && (!isUprightSite(level, tx, ty, tz, pos, wading) || hasBranchConflict(level, chunkPos, tx, ty, tz, pos))) {
                 // Dynamic Trees bend toward free space: only plant on level, open ground so trunks grow upright
-                if (!isUprightSite(level, tx, ty, tz, pos, wading) || hasBranchConflict(level, chunkPos, tx, ty, tz, pos)) {
-                    continue;
-                }
-                NovigenDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, ty, tz, ground, kind, rand);
+                continue;
+            }
+
+            // Clear the snow over the soil (kept to restore if the tree fails): the trunk stands on the soil, not on the snow
+            BlockState[] cleared = new BlockState[snowDepth];
+            for (int d = 0; d < snowDepth; d++) {
+                pos.set(tx, ty - 1 - d, tz);
+                cleared[d] = level.getBlockState(pos);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            }
+            int baseY = ty - snowDepth;
+            boolean placed = true;
+            if (NovigenDynamicTrees.isAvailable()) {
+                placed = NovigenDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, baseY, tz, ground, kind, rand);
             } else {
-                placeTree(level, chunkPos, tx, ty, tz, kind, rand, pos);
+                placeTree(level, chunkPos, tx, baseY, tz, kind, rand, pos);
+            }
+            if (!placed) {
+                for (int d = 0; d < snowDepth; d++) {
+                    level.setBlock(pos.set(tx, ty - 1 - d, tz), cleared[d], 2);
+                }
             }
         }
 
@@ -220,7 +253,7 @@ public final class NovigenTrees {
             return 0.05f;
         }
         if (biome.is(Biomes.SNOWY_PLAINS)) {
-            return 0.10f; // spruce groves with open snow between them (the grove noise clusters them), no longer a bare white plain
+            return 0.14f; // spruce groves with open snow between them (the grove noise clusters them), no longer a bare white plain
         }
         if (id.contains("muskeg") || id.contains("tundra")) {
             return 0.06f; // sparse, the biome is meant to look open
@@ -384,6 +417,7 @@ public final class NovigenTrees {
             for (int d = 1; d <= 3; d++) {
                 pos.set(x + o[0], h - d, z + o[1]);
                 BlockState s = level.getBlockState(pos);
+                if (s.is(Blocks.SNOW)) continue; // a thin snow layer on the ground is not a gap
                 if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced()) return false;
             }
         }
