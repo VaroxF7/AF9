@@ -80,4 +80,25 @@ class NovigenShoreSnowEdgeTest {
         assertTrue(bareHigh > snowLow + 6, "edge is ragged: bare ground reaches above the lowest snow");
         assertTrue(below == 0, "no snow below the tree line");
     }
+
+    @Test
+    void coastNotchesAreNarrowAndRare() {
+        var noise = source.getTerrainNoise();
+        int total = 0, cut = 0, deep = 0;
+        float max = 0;
+        for (int x = -4000; x < 4000; x += 5) {
+            for (int z = -4000; z < 4000; z += 5) {
+                float v = NovigenColumns.coastNotchForTest(noise, x, z);
+                assertTrue(v >= 0.0f && v <= 20.0f, "notch depth in range: " + v);
+                total++;
+                if (v > 0.5f) cut++;
+                if (v > 10.0f) deep++;
+                max = Math.max(max, v);
+            }
+        }
+        double share = cut / (double) total;
+        System.out.println("coast notches: share of columns cut=" + share + " deep=" + deep / (double) total + " max=" + max);
+        assertTrue(share > 0.005 && share < 0.12, "notches are a minority of the ground: " + share);
+        assertTrue(max > 19.0f, "some notches reach full depth");
+    }
 }

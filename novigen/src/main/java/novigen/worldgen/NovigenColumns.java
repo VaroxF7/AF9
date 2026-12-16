@@ -693,6 +693,11 @@ public final class NovigenColumns {
         return false;
     }
 
+    /** Test hook for the coast notch depth. */
+    static float coastNotchForTest(NoiseGenerator noise, int wx, int wz) {
+        return NovigenTerrain.coastNotch(noise, wx, wz);
+    }
+
     /** Cold and frozen oceans: their shores are shingle, not sand. */
     static boolean coldWater(Holder<Biome> biome) {
         return biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN) || biome.is(Biomes.COLD_OCEAN) || biome.is(Biomes.DEEP_COLD_OCEAN);

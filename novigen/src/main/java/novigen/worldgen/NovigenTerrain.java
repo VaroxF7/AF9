@@ -212,7 +212,20 @@ public final class NovigenTerrain {
         return n.noise2(wx / 420.0f - 53.0f, wz / 420.0f + 91.0f) * 42.0f
                 + n.noise2(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 24.0f
                 + n.noise2(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 12.0f
-                + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f;
+                + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f
+                - coastNotch(n, wx, wz);
+    }
+
+    /**
+     * Blocks the coast is pushed to sea along narrow clefts: coves and inlets about 10 to 25 blocks wide that cut up to 20 blocks into the land
+     * from the shore, only along some stretches of coast (a regional mask) so most of the coast stays as it was. The clefts follow the ridges of a
+     * noise field (where its value is near zero), so they are thin, winding lines; only the part within 20 blocks of the shore matters, so they
+     * show as notches in the coastline and do not run inland. Mirrored in terrain_parts.cl (nov_coast_notch).
+     */
+    static float coastNotch(NoiseGenerator n, int wx, int wz) {
+        float line = 1.0f - Math.abs(n.noise2(wx / 52.0f + 19.0f, wz / 52.0f - 61.0f));
+        float where = smooth(-0.1f, 0.4f, n.noise2(wx / 300.0f - 13.0f, wz / 300.0f + 37.0f));
+        return 20.0f * smooth(0.86f, 0.96f, line) * where;
     }
 
 
