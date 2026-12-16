@@ -109,8 +109,8 @@ public final class NoviuxOptions {
                 .add(slider("World edge width", "How wide the fade/dissolve band is, as a percentage of the LOD distance.", 5, 60, 1, "%",
                         (c, v) -> c.fadeBand = v / 100f, c -> Math.round(c.fadeBand * 100f)))
                 .add(OptionImpl.createBuilder(FogMode.class, STORAGE)
-                        .setName(t("Fog mode")).setTooltip(t("Follow vanilla: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy. Haze: Noviux haze with the start and falloff below. Vanilla fog: vanilla's render distance fog stays on the terrain and the LODs get none. Off: no render distance fog at all. Rebuilds the renderer when changed."))
-                        .setControl(o -> new CyclingControl<>(o, FogMode.class, new Component[]{t("Follow vanilla"), t("Haze"), t("Vanilla fog"), t("Off")}))
+                        .setName(t("Fog mode")).setTooltip(t("Distance fog (default, like Distant Horizons): far terrain fades into the fog and sky colour, with the start, falloff, sky blend and height settings below. Follow vanilla: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy, so clear air has no fog and the LOD edge stays sharp. Vanilla fog: vanilla's render distance fog stays on the terrain and the LODs get none. Off: no render distance fog at all. Rebuilds the renderer when changed."))
+                        .setControl(o -> new CyclingControl<>(o, FogMode.class, new Component[]{t("Follow vanilla"), t("Distance fog"), t("Vanilla fog"), t("Off")}))
                         .setBinding((c, v) -> {
                             c.followVanillaFog = v == FogMode.FOLLOW;
                             c.useEnvironmentalFog = v == FogMode.HAZE;
@@ -118,10 +118,14 @@ public final class NoviuxOptions {
                             RenderHolder.INSTANCE.voxy$shutdownRenderer();
                         }, c -> c.followVanillaFog ? FogMode.FOLLOW : c.useEnvironmentalFog ? FogMode.HAZE : c.renderVanillaFog ? FogMode.VANILLA : FogMode.OFF)
                         .setImpact(OptionImpact.VARIES).build())
-                .add(slider("Haze start", "Fog mode Haze: distance from you where the haze starts, in chunks. Nothing before it, then it builds up to full fog at the edge of the LOD distance. Applies at once.", 4, 64, 1, " chunks",
+                .add(slider("Fog start", "Fog mode Distance fog: distance from you where the haze starts, in chunks. Nothing before it, then it builds up to full fog at the edge of the LOD distance. Applies at once.", 4, 64, 1, " chunks",
                         (c, v) -> c.hazeStartChunks = v, c -> Math.max(4, Math.min(64, c.hazeStartChunks))))
-                .add(slider("Haze falloff", "Fog mode Haze: how the haze builds up after its start. 100% = evenly, higher = clearer for longer and denser far away. Applies at once.", 50, 400, 10, "%",
+                .add(slider("Fog falloff", "Fog mode Distance fog: how the haze builds up after its start. 100% = evenly, higher = clearer for longer and denser far away. Applies at once.", 50, 400, 10, "%",
                         (c, v) -> c.hazeFalloffPercent = v, c -> Math.max(50, Math.min(400, c.hazeFalloffPercent))))
+                .add(tick("Fog blends into the sky", "Fog mode Distance fog: above the horizon the fog colour turns into the sky colour, so far terrain melts into the sky instead of a flat horizon band. Overworld-like dimensions only. Applies at once.",
+                        (c, v) -> c.hazeSkyBlend = v, c -> c.hazeSkyBlend))
+                .add(slider("Fog height thinning", "Fog mode Distance fog: terrain higher than you sits in thinner fog (0% = the same everywhere, 100% = no fog 192 blocks above you), so mountains stand out of the haze like in Distant Horizons. Applies at once.", 0, 100, 5, "%",
+                        (c, v) -> c.hazeHeightThinPercent = v, c -> Math.max(0, Math.min(100, c.hazeHeightThinPercent))))
                 .build();
 
         var look = new OptionGroup.Builder()

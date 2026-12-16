@@ -12,6 +12,8 @@ layout(location = 6) uniform vec4 fadeParams;
 #ifdef USE_ENV_FOG
 layout(location = 4) uniform vec3 endParams;
 layout(location = 5) uniform vec3 fogColour;
+layout(location = 9) uniform vec3 fogExtra;//x: 1 = vanilla style cylinder distance (else sphere), y: 1 = colour above the horizon turns into the sky colour, z: fog thinning for terrain above the camera (0..1)
+layout(location = 10) uniform vec3 skyColour;
 layout(location = 8) uniform vec2 fogCurve;//x: exponent on the 0..1 fog ramp (2: LOD haze, 1: vanilla fluid fog), y: fog fraction at the start of the ramp (the haze the vanilla chunks end with)
 #endif
 #endif
@@ -126,9 +128,17 @@ void main() {
     #endif
     #ifdef USE_ENV_FOG
     {
-        float fogLerp = clamp(fma(min(length(point.xyz), endParams.x),endParams.y,endParams.z),0,1);
+        float fogDist = fogExtra.x > 0.5 ? max(length(point.xz), abs(point.y)) : length(point.xyz);
+        float fogLerp = clamp(fma(min(fogDist, endParams.x),endParams.y,endParams.z),0,1);
         fogLerp = mix(fogCurve.y, 1.0, pow(fogLerp, fogCurve.x));
-        colour.rgb = mix(colour.rgb, fogColour, fogLerp);
+        //terrain higher than the camera sits in thinner fog (gone 192 blocks above), so peaks stand out of the haze
+        fogLerp *= 1.0 - fogExtra.z * clamp(point.y * (1.0 / 192.0), 0.0, 1.0);
+        vec3 fc = fogColour;
+        if (fogExtra.y > 0.5) {
+            float elev = point.y / max(length(point.xyz), 1e-3);
+            fc = mix(fogColour, skyColour, smoothstep(0.0, 0.4, elev));
+        }
+        colour.rgb = mix(colour.rgb, fc, fogLerp);
     }
     #endif
     #else

@@ -147,6 +147,24 @@ public class NormalRenderPipeline extends AbstractRenderPipeline {
                 curve = 1.0f;
                 base = 0.0f;
             }
+            //Distant Horizons style extras (Noviux haze only, never for vanilla's own fog values): the distance is measured like vanilla's terrain fog (a
+            // cylinder: horizontal distance or height, whichever is larger), the colour above the horizon turns into the sky colour and terrain higher than
+            // the camera sits in thinner fog. extra = {cylinder 0/1, sky blend 0/1, height thinning 0..1}
+            float cylinder = inFluid ? 0f : 1f, skyBlend = 0f, heightThin = 0f;
+            float skyR = viewport.fogParameters.red(), skyG = viewport.fogParameters.green(), skyB = viewport.fogParameters.blue();
+            if (!VoxyConfig.CONFIG.followVanillaFog && !inFluid) {
+                heightThin = Math.max(0, Math.min(100, VoxyConfig.CONFIG.hazeHeightThinPercent)) / 100f;
+                try {
+                    var mcl = Minecraft.getInstance();
+                    if (VoxyConfig.CONFIG.hazeSkyBlend && mcl.level != null && mcl.level.dimensionType().hasSkyLight() && !mcl.level.dimensionType().hasCeiling()) {
+                        var sky = mcl.level.getSkyColor(mcl.gameRenderer.getMainCamera().getPosition(), mcl.getFrameTime());
+                        skyR = (float) sky.x; skyG = (float) sky.y; skyB = (float) sky.z;
+                        skyBlend = 1f;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            glUniform3f(9, cylinder, skyBlend, heightThin);
+            glUniform3f(10, skyR, skyG, skyB);
             float invEndFogDelta = 1f/Math.max(end-start, 1.0f);
             glUniform3f(4, end, invEndFogDelta, -start*invEndFogDelta);
             glUniform3f(5, viewport.fogParameters.red(), viewport.fogParameters.green(), viewport.fogParameters.blue());
