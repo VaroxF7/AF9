@@ -43,6 +43,16 @@ public final class NovigenFormations {
         ITEMS.put(material, NovigenBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
     }
 
+    /** Icicles: translucent ice formations of the ice caves, grown from ice, packed ice and blue ice walls (assets written by hand, not by the tool). */
+    public static final RegistryObject<Block> ICE = NovigenBlocks.BLOCKS.register("formation_ice", () -> new CaveFormationBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.ICE).strength(0.5F).friction(0.98F).sound(SoundType.GLASS).noOcclusion().dynamicShape()
+            .offsetType(BlockBehaviour.OffsetType.XZ)));
+    public static final RegistryObject<Item> ICE_ITEM = NovigenBlocks.ITEMS.register("formation_ice", () -> new BlockItem(ICE.get(), new Item.Properties()));
+
+    /** Volcanic cave walls (vanilla basalt, smooth basalt, blackstone) grow lavacicles: the formation of Novigen's (TFC) basalt. */
+    private static final String[] BASALTIC = {"basalt", "smooth_basalt", "blackstone"};
+    private static final String[] ICY = {"ice", "packed_ice", "blue_ice"};
+
     static {
         for (String v : VANILLA) add(v);
         for (String[] group : new String[][] {NovigenRocks.IGNEOUS_INTRUSIVE, NovigenRocks.IGNEOUS_EXTRUSIVE, NovigenRocks.SEDIMENTARY, NovigenRocks.METAMORPHIC}) {
@@ -67,6 +77,15 @@ public final class NovigenFormations {
             for (Map.Entry<String, RegistryObject<Block>> e : NovigenRocks.BLOCKS.entrySet()) {
                 RegistryObject<Block> f = BLOCKS.get("tfc_" + e.getKey());
                 if (f != null && f.isPresent() && e.getValue().isPresent()) m.put(e.getValue().get(), f.get());
+            }
+            RegistryObject<Block> basalt = BLOCKS.get("tfc_basalt");
+            for (String v : BASALTIC) {
+                Block vb = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("minecraft", v));
+                if (vb != null && vb != Blocks.AIR && basalt != null && basalt.isPresent()) m.put(vb, basalt.get());
+            }
+            for (String v : ICY) {
+                Block vb = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("minecraft", v));
+                if (vb != null && vb != Blocks.AIR && ICE.isPresent()) m.put(vb, ICE.get());
             }
             formationFor = m;
         }

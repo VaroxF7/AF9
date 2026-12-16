@@ -47,6 +47,10 @@ public final class NovigenConfig {
     public static float caveCavernBonus = 0.1f;
     /** Stalactites, stalagmites and columns in the stone of every cave (NovigenCaveFormations). */
     public static boolean generateCaveFormations = true;
+    /** Ice Caves, Sand Caves and Volcanic Caves (with lava tubes): cave biomes of their own under snowy land, deserts and deep down (NovigenCaveBiomes). */
+    public static boolean generateCaveBiomes = true;
+    /** Lava pools and lava-tube rivers in the Volcanic Caves; placed only where rock holds the lava on every side and below, so it never floats. */
+    public static boolean volcanicCaveLava = true;
     public static boolean generateUndergroundLavaLakes = true;
     /** Sealed blobs of GregTech oil inside solid rock (NovigenOilDeposits). */
     public static boolean generateUndergroundOil = true;
@@ -107,6 +111,8 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FLUIDS;
     private static final ForgeConfigSpec.DoubleValue CFG_CAVE_BONUS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FORMATIONS;
+    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_BIOMES;
+    private static final ForgeConfigSpec.BooleanValue CFG_VOLCANIC_LAVA;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
     private static final ForgeConfigSpec.BooleanValue CFG_MINESHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
@@ -173,6 +179,8 @@ public final class NovigenConfig {
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
         CFG_RIVER_TUNNELS = b.comment("Let rivers run through some big mountains as tunnels with an open portal (about half of the massifs; the others end the river at their foot).").define("riversThroughMountains", true);
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
+        CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
+        CFG_VOLCANIC_LAVA = b.comment("Lava pools and lava-tube rivers in the Volcanic Caves (only where rock holds the lava on every side and below).").define("volcanicCaveLava", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
         CFG_CAVE_BONUS = b.comment("Makes the big cheese caverns wider (Tectonic-style 'cheese additive'). 0 = vanilla 1.18+ caves, 0.1 = clearly bigger rooms (default), 0.25 = very large halls. Applies to new chunks.").defineInRange("caveCavernBonus", 0.1, 0.0, 0.4);
         CFG_EMERALDS = b.comment("Generate Emeralds in mountain biomes.").define("generateEmeralds", true);
@@ -312,6 +320,14 @@ public final class NovigenConfig {
                 "Stalactites, stalagmites and columns in the stone of every cave.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateCaveFormations, v -> generateCaveFormations = v);
+        addBool("generateCaveBiomes", "Ice, Sand and Volcanic Caves",
+                "Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateCaveBiomes, v -> generateCaveBiomes = v);
+        addBool("volcanicCaveLava", "Volcanic Cave Lava",
+                "Lava pools and lava-tube rivers in the Volcanic Caves, only where rock holds the lava on every side and below.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> volcanicCaveLava, v -> volcanicCaveLava = v);
         addBool("generateCaveFluids", "Cave Fluid Pockets",
                 "Allows water and lava pockets inside caves. Off by default.",
                 NovigenCategory.SETTINGS, true, false,
@@ -532,6 +548,8 @@ public final class NovigenConfig {
         generateCaveFluids = CFG_CAVE_FLUIDS.get();
         caveCavernBonus = CFG_CAVE_BONUS.get().floatValue();
         generateCaveFormations = CFG_CAVE_FORMATIONS.get();
+        generateCaveBiomes = CFG_CAVE_BIOMES.get();
+        volcanicCaveLava = CFG_VOLCANIC_LAVA.get();
         generateEmeralds = CFG_EMERALDS.get();
         generateMineshafts = CFG_MINESHAFTS.get();
         generateUndergroundLakes = CFG_WATER_LAKES.get();
@@ -589,6 +607,8 @@ public final class NovigenConfig {
         CFG_CAVE_FLUIDS.set(generateCaveFluids);
         CFG_CAVE_BONUS.set((double) caveCavernBonus);
         CFG_CAVE_FORMATIONS.set(generateCaveFormations);
+        CFG_CAVE_BIOMES.set(generateCaveBiomes);
+        CFG_VOLCANIC_LAVA.set(volcanicCaveLava);
         CFG_EMERALDS.set(generateEmeralds);
         CFG_MINESHAFTS.set(generateMineshafts);
         CFG_WATER_LAKES.set(generateUndergroundLakes);

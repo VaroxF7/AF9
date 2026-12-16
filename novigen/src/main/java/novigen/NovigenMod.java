@@ -104,6 +104,7 @@ public class NovigenMod {
             NovigenRocks.ITEMS.values().forEach(event::accept);
             NovigenCaveSlabs.ITEMS.values().forEach(event::accept);
             NovigenFormations.ITEMS.values().forEach(event::accept);
+            event.accept(NovigenFormations.ICE_ITEM);
             for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> item : java.util.List.of(
                     NovigenBlocks.SEA_LETTUCE_ITEM, NovigenBlocks.EELGRASS_ITEM, NovigenBlocks.BULL_KELP_ITEM,
                     NovigenBlocks.GOLDEN_KELP_ITEM, NovigenBlocks.BUTTERCUP_ITEM, NovigenBlocks.HEATHER_ITEM,
