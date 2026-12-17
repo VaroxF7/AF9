@@ -21,7 +21,8 @@ import novigen.util.NoiseGenerator;
  * <ul>
  * <li>bands at the water's edge only: a broken black band right at the water line (basalt, the "sea tar" lichen) and a dark wet band one
  * block up (phyllite);</li>
- * <li>in the wash zone the cleanest pink rock (TFC granite, a muted pink-grey; vanilla granite is too orange) and polished granite;</li>
+ * <li>in the wash zone the cleanest pink rock (TFC granite, a muted pink-grey; vanilla granite is too orange). Always the plain natural granite and
+ * its slab, never the smooth (polished) granite form, which reads as a crafted block (Janne, 2026-12-17);</li>
  * <li>above it weathered rock, mostly warm grey (rhyolite) with pink granite, pale sun-bleached patches and grey lichen-aged gneiss that grows
  * with height, thin quartzite veins, and rough granite with fallen cobble on the steep lee steps;</li>
  * <li>thin soil in the low ground between the whalebacks and in hollows and clefts (grass, podzol, coarse dirt, moss), so heather and pines
@@ -45,7 +46,7 @@ public final class NovigenRockyRidges {
 
     /** The rocks and their slabs: Novigen's TFC rocks in the game, vanilla stand-ins where the registry is not there (unit tests). */
     static final class Palette {
-        final BlockState granite, smooth, gneiss, rhyolite, quartzite, cobble, phyllite, basalt;
+        final BlockState granite, gneiss, rhyolite, quartzite, cobble, phyllite, basalt;
         final Map<Block, BlockState> slabs = new IdentityHashMap<>();
         final boolean tfc;
 
@@ -54,7 +55,6 @@ public final class NovigenRockyRidges {
             this.tfc = g != null;
             if (tfc) {
                 granite = g;
-                smooth = form("granite_smooth", Blocks.POLISHED_GRANITE.defaultBlockState());
                 gneiss = orElse(NovigenRocks.raw("gneiss"), Blocks.ANDESITE.defaultBlockState());
                 rhyolite = orElse(NovigenRocks.raw("rhyolite"), Blocks.STONE.defaultBlockState());
                 quartzite = orElse(NovigenRocks.raw("quartzite"), Blocks.DIORITE.defaultBlockState());
@@ -65,11 +65,9 @@ public final class NovigenRockyRidges {
                     Block slab = NovigenCaveSlabs.slabOf(rock.getBlock());
                     if (slab != null) slabs.put(rock.getBlock(), slab.defaultBlockState());
                 }
-                slab(smooth, "granite_smooth_slab");
                 slab(cobble, "granite_cobble_slab");
             } else {
                 granite = Blocks.GRANITE.defaultBlockState();
-                smooth = Blocks.POLISHED_GRANITE.defaultBlockState();
                 gneiss = Blocks.ANDESITE.defaultBlockState();
                 rhyolite = Blocks.STONE.defaultBlockState();
                 quartzite = Blocks.DIORITE.defaultBlockState();
@@ -77,7 +75,6 @@ public final class NovigenRockyRidges {
                 phyllite = Blocks.TUFF.defaultBlockState();
                 basalt = Blocks.SMOOTH_BASALT.defaultBlockState();
                 slabs.put(Blocks.GRANITE, Blocks.GRANITE_SLAB.defaultBlockState());
-                slabs.put(Blocks.POLISHED_GRANITE, Blocks.POLISHED_GRANITE_SLAB.defaultBlockState());
                 slabs.put(Blocks.ANDESITE, Blocks.ANDESITE_SLAB.defaultBlockState());
                 slabs.put(Blocks.STONE, Blocks.STONE_SLAB.defaultBlockState());
                 slabs.put(Blocks.DIORITE, Blocks.DIORITE_SLAB.defaultBlockState());
@@ -170,11 +167,11 @@ public final class NovigenRockyRidges {
         } else if (above <= 1 && waterNear <= 2 - above) {
             // the water's edge only (a gentle ramp would otherwise turn every block at the water line dark): a broken black band right at the
             // water (sea tar lichen) with the wet rock in its gaps, and one block up the dark wet band with flecks of black and of clean rock
-            top = above == 0 ? (local > -0.35f ? p.basalt : p.phyllite) : (local > 0.55f ? p.basalt : (local < -0.45f ? p.smooth : p.phyllite));
+            top = above == 0 ? (local > -0.35f ? p.basalt : p.phyllite) : (local > 0.55f ? p.basalt : (local < -0.45f ? p.granite : p.phyllite));
             under = p.granite;
         } else if (waterNear <= 2) {
             // the wash zone just back from the edge: bare, washed clean, the palest pink of the coast
-            top = local < 0.25f ? p.smooth : p.granite;
+            top = p.granite;
             under = p.granite;
         } else {
             // soil gathers in the low ground between the whalebacks and in hollows and clefts, the crowns and the steep lee steps stay bare
@@ -220,11 +217,11 @@ public final class NovigenRockyRidges {
     private static BlockState rockAt(Palette p, NoiseGenerator noise, int wx, int wz, int above, int maxDiff, float local, float region) {
         if (Math.abs(noise.noise2(wx / 29.0f + 61.0f, wz / 29.0f - 7.0f)) < 0.012f) return p.quartzite; // thin pale veins (about 3%)
         if (maxDiff >= 2) return local > 0.45f ? p.cobble : p.granite; // plucked lee steps: rough granite and fallen blocks
-        if (above <= 1) return local < 0.25f ? p.smooth : p.granite; // freshly uplifted, wave-washed: the cleanest pink rock
-        if (above <= 3 && local < -0.1f) return p.smooth; // the washed pink thins out going up
+        if (above <= 1) return p.granite; // freshly uplifted, wave-washed: the cleanest pink rock
+        if (above <= 3 && local < -0.1f) return p.granite; // the washed pink thins out going up
         float grey = region * 0.6f + local * 0.4f + (above - 4) * 0.03f;
         if (grey > 0.3f) return region > 0.0f ? p.gneiss : p.rhyolite;
-        if (local < -0.4f) return p.smooth;
+        if (local < -0.4f) return p.granite;
         // weathered rock in patches of 5 to 20 blocks: mostly warm grey (rhyolite), pink granite and some sun-bleached pale rock (quartzite), so
         // above the wash zone the coast reads grey with a pink cast, as in the reference photo, and the clean pink stays at the water
         float weather = noise.noise2(wx / 17.0f - 211.0f, wz / 17.0f + 157.0f);
@@ -293,7 +290,7 @@ public final class NovigenRockyRidges {
     }
 
     /**
-     * The bed under the water of a rocky coast, down to {@code maxDepth}: the granite carries on under the water (smooth in the first metres),
+     * The bed under the water of a rocky coast, down to {@code maxDepth}: the granite carries on under the water,
      * with gravel in the hollows and some sand. Null where it is deeper (the ordinary sea floor).
      */
     static BlockState seabed(NoiseGenerator noise, int wx, int wz, int depth, float n1, float n2) {
@@ -301,7 +298,7 @@ public final class NovigenRockyRidges {
         Palette p = palette();
         if (n2 < -0.3f) return GRAVEL;
         if (n1 > 0.55f) return SAND;
-        return depth <= 3 ? p.smooth : p.granite;
+        return p.granite;
     }
 
     /** Whether a block is one of the slabs this biome lays (so a cave mouth under it can take it away). */

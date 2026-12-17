@@ -1,6 +1,7 @@
 package novigen.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -237,7 +238,7 @@ class NovigenRockyRidgesTest {
     @Test
     void surfaceIsMostlyBareRockWithSoilPocketsAndSlabLips() {
         NovigenRockyRidges.Palette p = NovigenRockyRidges.palette();
-        Set<net.minecraft.world.level.block.Block> rocks = new LinkedHashSet<>(Arrays.asList(p.granite.getBlock(), p.smooth.getBlock(), p.gneiss.getBlock(),
+        Set<net.minecraft.world.level.block.Block> rocks = new LinkedHashSet<>(Arrays.asList(p.granite.getBlock(), p.gneiss.getBlock(),
                 p.rhyolite.getBlock(), p.quartzite.getBlock(), p.cobble.getBlock(), p.phyllite.getBlock(), p.basalt.getBlock()));
         BlockState[] built = new BlockState[HEIGHT];
         TreeMap<String, Integer> tops = new TreeMap<>();
@@ -257,6 +258,11 @@ class NovigenRockyRidgesTest {
                         int gi = ground - MIN_Y;
                         BlockState top = built[gi];
                         BlockState over = built[gi + 1];
+                        // plain natural granite only: never the smooth (polished) granite or its slab, which read as crafted blocks
+                        for (int y = Math.max(0, gi - 16); y <= gi + 1; y++) {
+                            assertFalse(built[y].is(Blocks.POLISHED_GRANITE) || built[y].is(Blocks.POLISHED_GRANITE_SLAB),
+                                    "smooth granite at " + wx + "," + (y + MIN_Y) + "," + wz + " seed " + seed + ": " + built[y]);
+                        }
                         if (over.getBlock() instanceof SlabBlock) {
                             slabs++;
                             assertEquals(p.slabOf(top), over, "a slab lip is the slab of the rock under it at " + wx + "," + wz + " seed " + seed + " top " + top + " ground " + ground
