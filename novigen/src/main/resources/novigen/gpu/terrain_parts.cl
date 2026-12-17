@@ -461,11 +461,6 @@ static inline float nov_apply_river(float landHeight, float valley, float bank, 
     return nov_tlerp(shore, landHeight, u);
 }
 
-static inline float nov_smin(float a, float b, float k) {
-    float h = fmax(k - fabs(a - b), 0.0f) / k;
-    return fmin(a, b) - h * h * k * 0.25f;
-}
-
 // Test kernel: every part above for one column, 20 floats per column, for the parity test.
 #define PARTS 20
 __kernel void terrain_parts(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
