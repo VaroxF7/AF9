@@ -368,6 +368,66 @@ static inline float nov_beach_width(NP, int wx, int wz) {
     return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 55.0f + 45.0f * u, wide), 45.0f + 30.0f * u, stony);
 }
 
+// ---- Rocky Ridges (NovigenTerrain.rockyRidgeStrength / rockyRidgeWidth / rockyRidgeRelief / rockyShore), line for line
+
+#define NOV_SKERRY_REACH 110.0f
+
+static inline float nov_rocky_ridge_strength(NP, int wx, int wz, float t) {
+    float climate = nov_smooth(-0.44f, -0.38f, t) * (1.0f - nov_smooth(0.06f, 0.14f, t));
+    if (climate <= 0.0f) return 0.0f;
+    float region = NZ(wx / 760.0f + 911.0f, wz / 760.0f - 377.0f) * 0.8f
+            + NZ(wx / 240.0f - 61.0f, wz / 240.0f + 143.0f) * 0.2f;
+    return nov_smooth(0.30f, 0.70f, nov_smooth(0.0f, 0.26f, region) * climate);
+}
+
+static inline float nov_rocky_ridge_width(NP, int wx, int wz) {
+    return 70.0f + 90.0f * (NZ(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
+}
+
+static inline float nov_rocky_knob(NP, float a, float b) {
+    return NZ(a / 58.0f + 101.0f, b / 27.0f - 37.0f) * 0.75f + NZ(a / 22.0f - 11.0f, b / 12.0f + 59.0f) * 0.25f;
+}
+
+static inline float nov_rocky_cleft(NP, float u, float v, float su, float sv, float salt) {
+    float f = NZ(u / su + salt, v / sv - salt) * 0.85f + NZ(u / 13.0f - salt, v / 17.0f + salt) * 0.15f;
+    float w = 0.03f + 0.025f * (NZ(u / 27.0f + salt * 0.5f, v / 31.0f - 9.0f) * 0.5f + 0.5f);
+    float d = fabs(f);
+    if (d >= w) return 0.0f;
+    float open = nov_smooth(-0.1f, 0.25f, NZ(u / 41.0f + salt * 0.3f, v / 37.0f + 33.0f));
+    return (1.0f - d / w) * 3.0f * open;
+}
+
+static inline float nov_rocky_cracks(NP, float a, float b) {
+    return fmax(nov_rocky_cleft(NA, a, b, 67.0f, 31.0f, 301.0f), nov_rocky_cleft(NA, a * 0.64f + b * 0.77f, b * 0.64f - a * 0.77f, 44.0f, 58.0f, -517.0f));
+}
+
+static inline float nov_rocky_ridge_relief(NP, int wx, int wz) {
+    float px = wx + NZ(wx / 310.0f + 5.0f, wz / 310.0f - 9.0f) * 34.0f;
+    float pz = wz + NZ(wx / 310.0f - 71.0f, wz / 310.0f + 3.0f) * 34.0f;
+    float a = px * 0.602f + pz * 0.799f;
+    float b = pz * 0.602f - px * 0.799f;
+    float g1 = nov_rocky_knob(NA, a, b);
+    float g = nov_rocky_knob(NA, a - 10.0f * g1, b);
+    float dome = fmax(0.0f, fmin(1.0f, (g + 0.12f) / 0.95f));
+    float shape = dome * dome * (1.5f - dome) + dome * (1.0f - 0.5f * dome);
+    float rel = shape * 9.5f
+            + NZ(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * fmin(1.0f, dome * 4.0f);
+    float cleft = nov_rocky_cracks(NA, a, b);
+    rel -= cleft * fmin(1.0f, rel / 3.0f);
+    return fmax(0.0f, rel);
+}
+
+static inline float nov_rocky_shore(NP, int wx, int wz, float coastDist, int seaLevel) {
+    float rel = nov_rocky_ridge_relief(NA, wx, wz);
+    if (coastDist >= 0.0f) {
+        float base = seaLevel - 2.5f + fmin(coastDist, 120.0f) * 0.06f;
+        return base + rel * (0.75f + 0.25f * nov_smooth(0.0f, 60.0f, coastDist));
+    }
+    float d = -coastDist;
+    float base = seaLevel - 2.5f - d * 0.035f;
+    return base + rel * (0.75f - 0.30f * nov_smooth(0.0f, NOV_SKERRY_REACH, d));
+}
+
 static inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, float riverD, float channelWidth, int seaLevel) {
     float floorW = 36.0f + 110.0f * nov_smooth(-0.2f, 0.6f, NZ(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
     float edge = channelWidth + floorW;
@@ -401,8 +461,13 @@ static inline float nov_apply_river(float landHeight, float valley, float bank, 
     return nov_tlerp(shore, landHeight, u);
 }
 
-// Test kernel: every part above for one column, 16 floats per column, for the parity test.
-#define PARTS 16
+static inline float nov_smin(float a, float b, float k) {
+    float h = fmax(k - fabs(a - b), 0.0f) / k;
+    return fmin(a, b) - h * h * k * 0.25f;
+}
+
+// Test kernel: every part above for one column, 20 floats per column, for the parity test.
+#define PARTS 20
 __kernel void terrain_parts(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
                             __global const int* wxs, __global const int* wzs, __global const float* coasts, __global const float* lands,
                             const int seaLevel, __global float* out, const int count) {
@@ -433,4 +498,8 @@ __kernel void terrain_parts(__global const int* perm, __global const int* perm2d
     o[13] = nov_smin(land, coasts[gid], 8.0f);
     o[14] = (float) nov_round(land);
     o[15] = nov_warp_x(NA, wx, wz, 0.0022f, 160.0f);
+    o[16] = nov_rocky_ridge_strength(NA, wx, wz, (land - 170.0f) / 130.0f); // a climate temperature of about -1..1 from the land input
+    o[17] = nov_rocky_ridge_width(NA, wx, wz);
+    o[18] = nov_rocky_ridge_relief(NA, wx, wz);
+    o[19] = nov_rocky_shore(NA, wx, wz, coasts[gid] * 0.25f, seaLevel); // about -145..155: the skerry belt and the land band
 }

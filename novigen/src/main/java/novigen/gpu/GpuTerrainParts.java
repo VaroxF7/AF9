@@ -15,9 +15,10 @@ import novigen.util.OpenSimplexNoise;
  */
 public final class GpuTerrainParts implements AutoCloseable {
 
-    public static final int PARTS = 16;
+    public static final int PARTS = 20;
     public static final String[] NAMES = { "canyonHeight", "riverBlockDistance", "riverHalfWidth", "riverMaxDepth", "coastRagged", "islandField",
-            "effectiveCoast", "beachWidth", "stonyShore", "glacialValleyFloor", "applyRiver", "valley", "riverBed", "smin", "round", "warpX" };
+            "effectiveCoast", "beachWidth", "stonyShore", "glacialValleyFloor", "applyRiver", "valley", "riverBed", "smin", "round", "warpX",
+            "rockyRidgeStrength", "rockyRidgeWidth", "rockyRidgeRelief", "rockyShore" };
 
     private final GpuDevice gpu;
     private final long program;

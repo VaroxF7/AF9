@@ -340,11 +340,15 @@
   "block.novigen.formation_tfc_schist": "Schist Formation",
   "block.novigen.formation_tfc_gneiss": "Gneiss Formation",
   "block.novigen.formation_tfc_marble": "Marble Formation",
+<<<<<<< HEAD
+  "biome.novigen.rocky_ridges": "Rocky Ridges",
+=======
   "block.novigen.formation_ice": "Icicle",
   "block.novigen.cave_smooth_basalt_slab": "Smooth Basalt Cave Slab",
   "biome.novigen.ice_caves": "Ice Caves",
   "biome.novigen.sand_caves": "Sand Caves",
   "biome.novigen.volcanic_caves": "Volcanic Caves",
+>>>>>>> origin/main
   "block.novigen.staghorn_coral_block": "Staghorn Coral Block",
   "block.novigen.staghorn_coral_stem": "Staghorn Coral Stem",
   "block.novigen.staghorn_coral_sprout": "Staghorn Coral Sprout",

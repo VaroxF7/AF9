@@ -110,6 +110,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
 #if NOV_CONTINENTAL
     {
         float coastDist = coastEff;
+        float rocky = nov_rocky_ridge_strength(NA, wx, wz, temp);
         if (coastDist < 0.0f) {
             float d = -coastDist;
             float shallow = seaLevel - 0.6f - fmin(3.0f, d * 0.12f);
@@ -123,6 +124,9 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             float floor_ = nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)) + undulation
                     + NZ(wx / 150.0f, wz / 150.0f) * 1.5f
                     + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(60.0f, 160.0f, d));
+            if (rocky > 0.0f && d < NOV_SKERRY_REACH) {
+                floor_ = nov_tlerp(floor_, nov_rocky_shore(NA, wx, wz, coastDist, seaLevel), rocky * (1.0f - nov_smooth(60.0f, NOV_SKERRY_REACH, d)));
+            }
             return nov_round(floor_);
         }
         float beachWidth = nov_beach_width(NA, wx, wz);
@@ -140,6 +144,14 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             }
             float inland = nov_tlerp(fmax(landHeight, shoreHeight), landHeight, flooded);
             landHeight = shoreHeight * (1.0f - t) + inland * t;
+        }
+        if (rocky > 0.0f) {
+            float width = nov_rocky_ridge_width(NA, wx, wz);
+            if (coastDist < width) {
+                float shore = nov_rocky_shore(NA, wx, wz, coastDist, seaLevel);
+                float t = nov_smooth(0.45f, 1.0f, coastDist / width);
+                landHeight = nov_tlerp(landHeight, nov_tlerp(shore, landHeight, t), rocky);
+            }
         }
 
         float islandHills = coastDist > 0.0f ? nov_island_hill_weight(raw + nov_coast_ragged(NA, wx, wz)) : 0.0f;

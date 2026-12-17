@@ -79,7 +79,7 @@ public final class NovigenWildPlants {
                 return grounded(ground); // wherever grass grows
             case HEATHER:
                 return (grounded(ground) || ground.is(Blocks.PODZOL))
-                        && (has(path, "hill", "moor", "heath", "shrub", "taiga", "windswept", "slope", "highland", "plateau", "barren")
+                        && (has(path, "hill", "moor", "heath", "shrub", "taiga", "windswept", "slope", "highland", "plateau", "barren", "rocky_ridges")
                                 || (temp < 0.45f && rain < 0.6f))
                         && temp > -0.25f && temp < 0.85f;
             case WILD_LAVENDER:

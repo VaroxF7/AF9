@@ -113,7 +113,8 @@ public final class NovigenWaterLife {
 
     private static boolean freshOk(Holder<Biome> biome, double temp) {
         String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
-        return temp > -0.1 && !has(path, "ocean", "beach", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
+        // rocky_ridges: its water is the sea along a skerry coast, not a pond (no mud beds, lily pads or softened banks on its granite)
+        return temp > -0.1 && !has(path, "ocean", "beach", "rocky_ridges", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
     }
 
     // ------------------------------------------------------------------ shared rules (real chunks and SeedGen)
@@ -180,7 +181,11 @@ public final class NovigenWaterLife {
             BlockState g = col.get(surfaceY);
             if (!bareEdge(g)) return;
             BlockState repl = softenBank(biomes, biome, wx, wz, surfaceY, bankRadius(biomes, wx, wz, surfaceY, seaLevel, minY, maxY), g);
-            if (repl != null) col.set(surfaceY, repl);
+            if (repl != null) {
+                col.set(surfaceY, repl);
+                // a Rocky Ridges slab lip on the edge of a pond in the next biome: a rock slab on mud or grass looks wrong, so it goes
+                if (NovigenRockyRidges.isLipSlab(col.get(surfaceY + 1))) col.set(surfaceY + 1, Blocks.AIR.defaultBlockState());
+            }
         }
     }
 
