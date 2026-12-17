@@ -94,6 +94,10 @@ class ColumnParityTest {
         for (int i = 0; i < other.length; i++) {
             add(registry, "unknownmod", other[i], 0.0f + (i % 11) * 0.17f, 0.0f + (i % 5) * 0.22f);
         }
+        // Novigen's own cave biomes (data files in the mod)
+        add(registry, "novigen", "ice_caves", -0.7f, 0.4f);
+        add(registry, "novigen", "sand_caves", 2.0f, 0.0f);
+        add(registry, "novigen", "volcanic_caves", 2.0f, 0.0f);
         registry.freeze();
         return registry;
     }
