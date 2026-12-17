@@ -108,6 +108,10 @@ public final class NovigenTrees {
             if (ty >= level.getMaxBuildHeight() - 28) {
                 continue;
             }
+            // Rocky Ridges: no trees in the wash zone and the lichen band (the first three blocks above the water), only further up
+            if (ty < seaLevel + 4 && NovigenRockyRidges.is(biomeSource.getBiomeAtBlock(tx, tz))) {
+                continue;
+            }
 
             // Treeline: trees thin out over the last 30 blocks below the tree line (which sits under the snow line) and stop there,
             // so no trees on snowy peaks or bare summit rock. Same line the snow and rock rules use.
@@ -189,6 +193,9 @@ public final class NovigenTrees {
         if (id.equals("novigen:emerald_mountains")) {
             return 0.55f; // dense spruce forest at the foot; the tree line thins it out going up
         }
+        if (id.equals(NovigenRockyRidges.ID)) {
+            return 0.45f; // pines in the soil pockets and clefts only (the bare rock between them takes no tree), see NovigenRockyRidges
+        }
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)
                 || biome.is(BiomeTags.IS_BEACH) || biome.is(Biomes.DESERT)
                 || biome.is(Biomes.ICE_SPIKES) || biome.is(Biomes.STONY_SHORE)
@@ -256,6 +263,9 @@ public final class NovigenTrees {
         }
         if (id.contains("mangrove")) {
             return TreeKind.MANGROVE;
+        }
+        if (id.equals(NovigenRockyRidges.ID)) {
+            return rand.nextFloat() < 0.65f ? TreeKind.ALPINE_PINE : TreeKind.TALL_SPRUCE; // wind-bent pines with some spruce
         }
         if (y > 118 || slope >= 2) {
             return rand.nextFloat() < 0.55f ? TreeKind.ALPINE_PINE : TreeKind.TALL_SPRUCE;

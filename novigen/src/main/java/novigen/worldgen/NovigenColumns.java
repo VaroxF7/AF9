@@ -196,6 +196,8 @@ public final class NovigenColumns {
             if (fluid == NovigenCaveField.WATER && y > groundY - 14) fluid = NovigenCaveField.AIR; // no ponds spilling out of entrances
             col.set(y, fluid == NovigenCaveField.WATER ? WATER : fluid == NovigenCaveField.LAVA ? LAVA : CAVE_AIR);
             carved++;
+            // a cave mouth opened under a Rocky Ridges slab lip: the slab would float, so it goes too
+            if (y == groundY && NovigenRockyRidges.isLipSlab(col.get(y + 1))) col.set(y + 1, AIR);
         }
         return carved;
     }
@@ -273,6 +275,8 @@ public final class NovigenColumns {
             }
             col.set(y, y <= seaLevel ? WATER : AIR);
         }
+        // an open river mouth cut through a Rocky Ridges ramp: the slab lip on the old ground would float, so it goes too
+        if (!hasRoof && NovigenRockyRidges.isLipSlab(col.get(surfaceY + 1))) col.set(surfaceY + 1, AIR);
     }
 
     /** Natural rock columns supporting vaulted mountain river caverns (keeps a navigable center channel clear). */
@@ -373,6 +377,12 @@ public final class NovigenColumns {
             if (NovigenIce.carries(columnBiome)) {
                 NovigenIce.apply(col, biomes, columnBiome.is(Biomes.DEEP_FROZEN_OCEAN), wx, wz, topY, seaLevel, minY);
             }
+            return;
+        }
+
+        // Rocky Ridges: the bare granite skerry coast has rules of its own (bands at the water, soil only in hollows, slab lips on the ramps)
+        if (!isVolcano && biomeId.equals(NovigenRockyRidges.ID) && topY >= seaLevel) {
+            NovigenRockyRidges.paint(col, biomes, noise, wx, wz, topY, maxDiff, seaLevel, minY);
             return;
         }
 
@@ -710,9 +720,14 @@ public final class NovigenColumns {
         float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);
         float temp = (float) biomes.climateAt(wx, wz)[0];
         BlockState top;
-        boolean mangroveBed = biomes.getBiomeAtBlock(wx, wz).unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
+        Holder<Biome> bedBiome = biomes.getBiomeAtBlock(wx, wz);
+        boolean mangroveBed = bedBiome.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
+        BlockState rockyBed = NovigenRockyRidges.is(bedBiome) ? NovigenRockyRidges.seabed(noise, wx, wz, depth, n1, n2) : null;
         if (mangroveBed && depth <= 6) {
             top = MUD;
+        } else if (rockyBed != null) {
+            // a rocky coast: the granite runs on under the water, gravel in the hollows
+            top = rockyBed;
         } else if (NovigenTerrain.riverChannel(noise, wx, wz) > 0.5f) {
             // a river bed: smooth, sand with only broad gravel patches
             top = temp < -0.40f || n2 < -0.5f ? GRAVEL : SAND;
@@ -729,7 +744,7 @@ public final class NovigenColumns {
         for (int y = ground; y >= Math.max(minY + 1, ground - 3); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, idx <= 2 ? top : DIRT);
+                col.set(y, idx <= 2 ? top : (rockyBed != null ? NovigenRockyRidges.palette().granite : DIRT));
                 idx++;
             }
         }

@@ -50,11 +50,12 @@ public final class NovigenSeaLife {
 
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
             String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
-            if (!path.contains("ocean")) continue;
+            boolean rockyCoast = path.equals("rocky_ridges"); // the sounds of a skerry coast are a cool sea too
+            if (!path.contains("ocean") && !rockyCoast) continue;
             if (path.contains("frozen")) continue;
             boolean warm = path.contains("warm") && !path.contains("lukewarm");
             boolean lukewarm = path.contains("lukewarm");
-            boolean cold = path.contains("cold");
+            boolean cold = path.contains("cold") || rockyCoast;
 
             // Patches: each species has its own drift noise, a point only plants where its own patch is strong
             float patch = noise.noise2(x / 38.0f + 91.0f, z / 38.0f - 47.0f) + noise.noise2(x / 11.0f + 7.0f, z / 11.0f + 3.0f) * 0.3f;

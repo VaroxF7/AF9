@@ -93,6 +93,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Holder<Biome> jaggedPeaks;
     /** novigen:emerald_mountains, the cold high mountain biome (empty only if the data file is missing, then jagged peaks stand in). */
     private final Optional<Holder<Biome>> emeraldMountains;
+    /** novigen:rocky_ridges, the granite skerry coast of cool and cold seas (empty only if the data file is missing, then the ordinary coast stays). */
+    private final Optional<Holder<Biome>> rockyRidges;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
 
@@ -193,6 +195,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.mangroveSwamp = get(Biomes.MANGROVE_SWAMP);
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
         this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
+        this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
@@ -301,6 +304,7 @@ public class NovigenBiomeSource extends BiomeSource {
         unique.add(deepDark);
         unique.addAll(terraCaves);
         emeraldMountains.ifPresent(unique::add);
+        rockyRidges.ifPresent(unique::add); // placed by the coast rule only, never by the climate pools (the discovery below skips it)
 
         // Auto-discover any other overworld surface biomes from installed terrain/biome mods
         // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks).
@@ -430,7 +434,7 @@ public class NovigenBiomeSource extends BiomeSource {
         appendPool(sb, "terraVolcanic", terraVolcanic);
         appendPool(sb, "caves", terraCaves);
         sb.append("bop=").append(bopVolcano.isPresent()).append(bopVolcanicPlains.isPresent()).append(bopDuneBeach.isPresent()).append(bopGravelBeach.isPresent());
-        sb.append(";continental=").append(continental);
+        sb.append(";continental=").append(continental).append(";rockyRidges=").append(rockyRidges.isPresent());
         sb.append(";useBop=").append(NovigenConfig.enableBiomesOPlentyIntegration).append(";useTerra=").append(NovigenConfig.enableTerralithIntegration);
         sb.append(";size=").append(NovigenConfig.biomeSizeMultiplier).append(";offsets=").append(NovigenConfig.biomeOffsetX).append(',').append(NovigenConfig.biomeOffsetZ)
                 .append(',').append(NovigenConfig.landmassOffsetX).append(',').append(NovigenConfig.landmassOffsetZ);
@@ -476,6 +480,9 @@ public class NovigenBiomeSource extends BiomeSource {
             "ad_astra", "ae2", "aether", "deep_aether", "af9", "allthemodium", "blue_skies", "blueprint", "bloodmagic",
             "deeperdarker", "lionfishapi", "mythicbotany", "nullscape", "sgjourney", "terrablender", "twilightforest",
             "undergarden", "voidscape", "evilcraft", "mahoutsukai", "the_bumblezone", "rftoolsdim", "javd", "beyond_earth");
+
+    /** Novigen's granite skerry coast biome (data/novigen/worldgen/biome/rocky_ridges.json). */
+    public static final ResourceLocation ROCKY_RIDGES_ID = new ResourceLocation("novigen", "rocky_ridges");
 
     private static final Set<String> EXCLUDED_BIOMES = Set.of(
             "biomesoplenty:origin_valley",
@@ -907,6 +914,18 @@ public class NovigenBiomeSource extends BiomeSource {
         return picked;
     }
 
+    /**
+     * Sea that belongs to a rocky coast (call where the Rocky Ridges strength is above 0.5): a feathered strip of 8 to 36 blocks along the shore,
+     * so its coves and sounds carry the biome's water, and every skerry whose rock comes up to about the water line (the terrain's own
+     * {@link NovigenTerrain#rockyShore}), so an islet is Rocky Ridges with its pines and granite, not a stray patch of ocean.
+     */
+    private boolean rockyWater(int blockX, int blockZ, float coastDist) {
+        float band = 22.0f + terrainNoise.noise2(blockX / 31.0f + 407.0f, blockZ / 31.0f - 91.0f) * 10.0f
+                + terrainNoise.noise2(blockX / 9.0f - 33.0f, blockZ / 9.0f + 17.0f) * 4.0f;
+        if (-coastDist < band) return true;
+        return NovigenTerrain.rockyShore(terrainNoise, blockX, blockZ, coastDist, 0) > -1.0f;
+    }
+
     /** Muskeg survives where this mask noise (-1..1) exceeds the value: about 15 to 20 percent of the climate pick's area. */
     private static final float MUSKEG_MASK_MIN = 0.45f;
 
@@ -943,7 +962,12 @@ public class NovigenBiomeSource extends BiomeSource {
             int lz = blockZ + NovigenConfig.landmassOffsetZ;
             float coastDist = NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(continents, lx, lz), blockX, blockZ);
             coastForMountains = coastDist;
+            float rocky = rockyRidges.isPresent() ? NovigenTerrain.rockyRidgeStrength(terrainNoise, blockX, blockZ, temp) : 0.0f;
             if (coastDist < 0.0f) {
+                // Rocky Ridges reach out to sea: every skerry that stands out of the water, and the strip of sounds and coves along the shore
+                if (rocky > 0.5f && coastDist > -NovigenTerrain.SKERRY_REACH && rockyWater(blockX, blockZ, coastDist)) {
+                    return rockyRidges.get();
+                }
                 // The edge between ocean and deep ocean is a feathered band, not a line: fine noise moves the comparison by up to ~40 blocks, so the
                 // two biomes (and their seagrass, kelp and colours) mix over some tens of blocks instead of a straight cut
                 float feather = terrainNoise.noise2(blockX / 13.0f + 17.0f, blockZ / 13.0f - 53.0f) * 26.0f
@@ -969,6 +993,11 @@ public class NovigenBiomeSource extends BiomeSource {
                     && mangroveStretch > 0.15f) {
                 if (coastDist < 20.0f) return beach;
                 return mangroveSwamp;
+            }
+
+            // Rocky Ridges: the granite skerry coast takes the place of the beach and reaches 70 to 160 blocks inland
+            if (rocky > 0.5f && coastDist < NovigenTerrain.rockyRidgeWidth(terrainNoise, blockX, blockZ)) {
+                return rockyRidges.get();
             }
 
             if (coastDist < Math.max(28.0f, Math.min(150.0f, NovigenTerrain.beachWidth(terrainNoise, blockX, blockZ) * 0.8f))) {

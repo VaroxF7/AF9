@@ -1,0 +1,285 @@
+package novigen.worldgen;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.RegistryObject;
+
+import novigen.NovigenCaveSlabs;
+import novigen.NovigenRocks;
+import novigen.util.NoiseGenerator;
+
+/**
+ * The ground of Rocky Ridges, the skerry coast of cool and cold seas (after the Stockholm and Turku archipelagos): bare, glacially smoothed
+ * pink-grey granite whalebacks ({@link NovigenTerrain#rockyRidgeRelief}) that run straight into the sea, with
+ * <ul>
+ * <li>bands at the water: a broken black band right at the water line (basalt, the "sea tar" lichen), a dark wet band one block up (phyllite),
+ * then the cleanest, freshly washed granite;</li>
+ * <li>above that granite (TFC granite, a muted pink-grey; vanilla granite is too orange), polished granite on the gentle ramps, grey patches of
+ * gneiss and rhyolite that grow with height (lichen-aged rock), thin quartzite veins, and rough granite with fallen cobble on the steep lee steps;</li>
+ * <li>thin soil only in hollows and clefts (grass, podzol, coarse dirt, moss), so heather and pines stand in the cracks and the crowns stay bare;</li>
+ * <li>sand and gravel only in a few sheltered coves;</li>
+ * <li>half slabs of the same rock on the one-block steps of the gentle ramps, so a dome reads as one smooth shell (never on the steep lee side,
+ * whose steps stay as fresh fracture faces).</li>
+ * </ul>
+ * Everything is a pure function of the position, the height field and the noise, and it runs inside {@link NovigenColumns#paintSurface}, so the
+ * real chunks and Noviux SeedGen paint the same blocks. Written for Novigen; no code or data of other mods.
+ */
+public final class NovigenRockyRidges {
+
+    private NovigenRockyRidges() {}
+
+    public static final String ID = "novigen:rocky_ridges";
+
+    public static boolean is(Holder<Biome> biome) {
+        return ID.equals(NovigenColumns.biomeId(biome));
+    }
+
+    /** The rocks and their slabs: Novigen's TFC rocks in the game, vanilla stand-ins where the registry is not there (unit tests). */
+    static final class Palette {
+        final BlockState granite, smooth, gneiss, rhyolite, quartzite, cobble, phyllite, basalt;
+        final Map<Block, BlockState> slabs = new IdentityHashMap<>();
+        final boolean tfc;
+
+        Palette() {
+            BlockState g = NovigenRocks.raw("granite");
+            this.tfc = g != null;
+            if (tfc) {
+                granite = g;
+                smooth = form("granite_smooth", Blocks.POLISHED_GRANITE.defaultBlockState());
+                gneiss = orElse(NovigenRocks.raw("gneiss"), Blocks.ANDESITE.defaultBlockState());
+                rhyolite = orElse(NovigenRocks.raw("rhyolite"), Blocks.STONE.defaultBlockState());
+                quartzite = orElse(NovigenRocks.raw("quartzite"), Blocks.DIORITE.defaultBlockState());
+                cobble = form("granite_cobble", Blocks.COBBLESTONE.defaultBlockState());
+                phyllite = orElse(NovigenRocks.raw("phyllite"), Blocks.TUFF.defaultBlockState());
+                basalt = orElse(NovigenRocks.raw("basalt"), Blocks.SMOOTH_BASALT.defaultBlockState());
+                for (BlockState rock : new BlockState[] {granite, gneiss, rhyolite, quartzite, phyllite, basalt}) {
+                    Block slab = NovigenCaveSlabs.slabOf(rock.getBlock());
+                    if (slab != null) slabs.put(rock.getBlock(), slab.defaultBlockState());
+                }
+                slab(smooth, "granite_smooth_slab");
+                slab(cobble, "granite_cobble_slab");
+            } else {
+                granite = Blocks.GRANITE.defaultBlockState();
+                smooth = Blocks.POLISHED_GRANITE.defaultBlockState();
+                gneiss = Blocks.ANDESITE.defaultBlockState();
+                rhyolite = Blocks.STONE.defaultBlockState();
+                quartzite = Blocks.DIORITE.defaultBlockState();
+                cobble = Blocks.COBBLESTONE.defaultBlockState();
+                phyllite = Blocks.TUFF.defaultBlockState();
+                basalt = Blocks.SMOOTH_BASALT.defaultBlockState();
+                slabs.put(Blocks.GRANITE, Blocks.GRANITE_SLAB.defaultBlockState());
+                slabs.put(Blocks.POLISHED_GRANITE, Blocks.POLISHED_GRANITE_SLAB.defaultBlockState());
+                slabs.put(Blocks.ANDESITE, Blocks.ANDESITE_SLAB.defaultBlockState());
+                slabs.put(Blocks.STONE, Blocks.STONE_SLAB.defaultBlockState());
+                slabs.put(Blocks.DIORITE, Blocks.DIORITE_SLAB.defaultBlockState());
+                slabs.put(Blocks.COBBLESTONE, Blocks.COBBLESTONE_SLAB.defaultBlockState());
+            }
+        }
+
+        private static BlockState orElse(BlockState s, BlockState fallback) {
+            return s != null ? s : fallback;
+        }
+
+        private static BlockState form(String id, BlockState fallback) {
+            try {
+                RegistryObject<Block> ro = NovigenRocks.BLOCKS.get(id);
+                return ro != null && ro.isPresent() ? ro.get().defaultBlockState() : fallback;
+            } catch (RuntimeException | LinkageError e) {
+                return fallback;
+            }
+        }
+
+        private void slab(BlockState full, String slabId) {
+            BlockState s = form(slabId, null);
+            if (s != null) slabs.put(full.getBlock(), s);
+        }
+
+        /** The bottom slab of a rock, or null when it has none. */
+        BlockState slabOf(BlockState rock) {
+            return slabs.get(rock.getBlock());
+        }
+    }
+
+    private static volatile Palette palette;
+
+    static Palette palette() {
+        Palette p = palette;
+        if (p == null) {
+            p = new Palette();
+            palette = p;
+        }
+        return p;
+    }
+
+    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
+    private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
+    private static final BlockState PODZOL = Blocks.PODZOL.defaultBlockState();
+    private static final BlockState COARSE_DIRT = Blocks.COARSE_DIRT.defaultBlockState();
+    private static final BlockState MOSS = Blocks.MOSS_BLOCK.defaultBlockState();
+    private static final BlockState SAND = Blocks.SAND.defaultBlockState();
+    private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
+
+    /** Soil collects where this score (hollow depth, height above the water, noise, minus steepness) is above the value; moss rims a little below it. */
+    static final float SOIL_MIN = 0.45f;
+    static final float MOSS_MIN = 0.32f;
+    /** A slab lip only on ramps gentler than this (blocks of rise per block over a 7 block span): the steep lee steps stay bare. */
+    static final float SLAB_MAX_GRADIENT = 0.6f;
+
+    /**
+     * Paints the top of a Rocky Ridges column that stands out of the water ({@code topY >= seaLevel}, the ground block at {@code topY}).
+     *
+     * @param maxDiff the biggest height step to the four neighbours, as {@link NovigenColumns#maxDiff} gives it
+     */
+    static void paint(NovigenColumns.Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff,
+            int seaLevel, int minY) {
+        Palette p = palette();
+        int above = topY - seaLevel;
+        float hf = biomes.heightFAt(wx, wz, seaLevel);
+        // hollow (+) or crown (-): the four columns three blocks out against this one
+        float around = (biomes.heightFAt(wx - 3, wz, seaLevel) + biomes.heightFAt(wx + 3, wz, seaLevel)
+                + biomes.heightFAt(wx, wz - 3, seaLevel) + biomes.heightFAt(wx, wz + 3, seaLevel)) * 0.25f;
+        float hollow = around - hf;
+        float local = noise.noise2(wx / 7.0f + 513.0f, wz / 7.0f - 291.0f); // patches of 4 to 12 blocks
+        float region = noise.noise2(wx / 96.0f - 177.0f, wz / 96.0f + 233.0f); // zones of 60 to 130 blocks
+
+        BlockState top;
+        BlockState under;
+        boolean rock = true;
+        float cove = noise.noise2(wx / 38.0f + 71.0f, wz / 38.0f - 19.0f) + hollow * 0.3f;
+        if (above <= 1 && maxDiff <= 1 && cove > 0.42f) {
+            // a sheltered cove between the knobs: a little sand and shingle
+            top = local > 0.2f ? GRAVEL : SAND;
+            under = top;
+            rock = false;
+        } else if (above <= 1 && waterNear(biomes, wx, wz, seaLevel) <= 2 - above) {
+            // the water's edge only (a gentle ramp would otherwise turn every block at the water line dark): a broken black band right at the
+            // water (sea tar lichen) with the wet rock in its gaps, and one block up the dark wet band with flecks of black and of clean rock
+            top = above == 0 ? (local > -0.35f ? p.basalt : p.phyllite) : (local > 0.55f ? p.basalt : (local < -0.45f ? p.smooth : p.phyllite));
+            under = p.granite;
+        } else if (above <= 1) {
+            // low rock back from the edge: washed clean, the palest pink of the coast
+            top = local < 0.25f ? p.smooth : p.granite;
+            under = p.granite;
+        } else {
+            float soilScore = hollow * 0.9f + (smooth(2.5f, 14.0f, above) * 0.55f - 0.15f)
+                    + noise.noise2(wx / 11.0f - 41.0f, wz / 11.0f + 77.0f) * 0.35f - (maxDiff >= 2 ? 0.8f : 0.0f);
+            if (soilScore > SOIL_MIN) {
+                // a soil pocket in a hollow or cleft: grass with podzol, coarse dirt and moss, one block of dirt over the rock
+                float s = noise.noise2(wx / 5.3f + 9.0f, wz / 5.3f - 4.0f);
+                top = s > 0.5f ? COARSE_DIRT : (s > 0.15f ? PODZOL : (s < -0.5f ? MOSS : GRASS));
+                under = DIRT;
+                rock = false;
+            } else if (soilScore > MOSS_MIN && maxDiff <= 1) {
+                // the damp rim of a hollow: moss straight on the rock
+                top = MOSS;
+                under = p.granite;
+                rock = false;
+            } else {
+                top = rockAt(p, noise, wx, wz, above, maxDiff, local, region);
+                under = p.granite;
+            }
+        }
+
+        // the steep lee steps show rock down their whole face, the rest gets a skin of three blocks
+        int depth = rock && maxDiff >= 2 ? Math.min(14, 3 + maxDiff * 2) : 3;
+        int painted = 0;
+        for (int y = topY; y >= Math.max(minY + 1, topY - depth); y--) {
+            BlockState cur = col.get(y);
+            if (!(cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE))) continue;
+            BlockState out;
+            if (painted == 0) out = top;
+            else if (painted == 1) out = under;
+            else out = rock ? rockAt(p, noise, wx, wz, y - seaLevel, maxDiff, local, region) : p.granite;
+            col.set(y, out);
+            painted++;
+        }
+
+        if (rock && painted > 0) slabLip(col, biomes, p, top, wx, wz, topY, hf, seaLevel);
+    }
+
+    /** The bare rock block at a height above the water: veins, rough lee steps, the clean washed band, grey lichen-aged patches higher up, granite. */
+    private static BlockState rockAt(Palette p, NoiseGenerator noise, int wx, int wz, int above, int maxDiff, float local, float region) {
+        if (Math.abs(noise.noise2(wx / 29.0f + 61.0f, wz / 29.0f - 7.0f)) < 0.012f) return p.quartzite; // thin pale veins (about 3%)
+        if (maxDiff >= 2) return local > 0.45f ? p.cobble : p.granite; // plucked lee steps: rough granite and fallen blocks
+        if (above <= 3) return local < 0.25f ? p.smooth : p.granite; // freshly uplifted, wave-washed: the cleanest pink rock
+        float grey = region * 0.6f + local * 0.4f + (above - 4) * 0.03f;
+        if (grey > 0.38f) return region > 0.0f ? p.gneiss : p.rhyolite;
+        return local < -0.3f ? p.smooth : p.granite;
+    }
+
+    /**
+     * A half slab of the same rock on the low side of a one-block step, where the slope as a whole is gentle (a stoss ramp): one neighbour is
+     * exactly one block higher, none is two or more higher or lower (a cliff or a lee step), and the unrounded ground lies at or above the middle
+     * of the block, so on a ramp the half step falls where the real surface is.
+     */
+    private static void slabLip(NovigenColumns.Column col, NovigenBiomeSource biomes, Palette p, BlockState top, int wx, int wz, int topY, float hf,
+            int seaLevel) {
+        if (topY < seaLevel || !col.get(topY + 1).isAir()) return;
+        float off = hf - topY;
+        if (off < -0.2f || off > 0.75f) return; // a structure's foundation or a clamped height: not this column's own ground
+        BlockState slab = p.slabOf(top);
+        if (slab == null) return;
+        int[] nb = {
+                NovigenColumns.rawHeight(biomes, wx - 1, wz, seaLevel), NovigenColumns.rawHeight(biomes, wx + 1, wz, seaLevel),
+                NovigenColumns.rawHeight(biomes, wx, wz - 1, seaLevel), NovigenColumns.rawHeight(biomes, wx, wz + 1, seaLevel)};
+        boolean step = false;
+        for (int h : nb) {
+            int d = h - topY;
+            if (d >= 2 || d <= -2) return;
+            if (d == 1) step = true;
+        }
+        if (!step) return;
+        if (gradient(biomes, wx, wz, seaLevel) >= SLAB_MAX_GRADIENT) return;
+        col.set(topY + 1, slab);
+    }
+
+    /** 1 when a neighbouring column (the eight around) is under water, 2 when one two blocks out (straight) is, 3 otherwise. */
+    static int waterNear(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && NovigenColumns.rawHeight(biomes, wx + dx, wz + dz, seaLevel) < seaLevel) return 1;
+            }
+        }
+        if (NovigenColumns.rawHeight(biomes, wx - 2, wz, seaLevel) < seaLevel || NovigenColumns.rawHeight(biomes, wx + 2, wz, seaLevel) < seaLevel
+                || NovigenColumns.rawHeight(biomes, wx, wz - 2, seaLevel) < seaLevel || NovigenColumns.rawHeight(biomes, wx, wz + 2, seaLevel) < seaLevel) {
+            return 2;
+        }
+        return 3;
+    }
+
+    /** The average slope over a 7 block span (blocks of rise per block), from the raw heights. */
+    static float gradient(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        int dx = NovigenColumns.rawHeight(biomes, wx + 3, wz, seaLevel) - NovigenColumns.rawHeight(biomes, wx - 3, wz, seaLevel);
+        int dz = NovigenColumns.rawHeight(biomes, wx, wz + 3, seaLevel) - NovigenColumns.rawHeight(biomes, wx, wz - 3, seaLevel);
+        return (float) Math.sqrt((double) dx * dx + (double) dz * dz) / 6.0f;
+    }
+
+    /**
+     * The bed under the water of a rocky coast, down to {@code maxDepth}: the granite carries on under the water (smooth in the first metres),
+     * with gravel in the hollows and some sand. Null where it is deeper (the ordinary sea floor).
+     */
+    static BlockState seabed(NoiseGenerator noise, int wx, int wz, int depth, float n1, float n2) {
+        if (depth > 10) return null;
+        Palette p = palette();
+        if (n2 < -0.3f) return GRAVEL;
+        if (n1 > 0.55f) return SAND;
+        return depth <= 3 ? p.smooth : p.granite;
+    }
+
+    /** Whether a block is one of the slabs this biome lays (so a cave mouth under it can take it away). */
+    static boolean isLipSlab(BlockState s) {
+        return s.getBlock() instanceof SlabBlock && palette().slabs.containsValue(s);
+    }
+
+    private static float smooth(float edge0, float edge1, float x) {
+        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3.0f - 2.0f * t);
+    }
+}

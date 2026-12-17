@@ -94,6 +94,8 @@ class ColumnParityTest {
         for (int i = 0; i < other.length; i++) {
             add(registry, "unknownmod", other[i], 0.0f + (i % 11) * 0.17f, 0.0f + (i % 5) * 0.22f);
         }
+        // Novigen's own coast biome (data/novigen/worldgen/biome/rocky_ridges.json), so its surface rules are part of the comparison
+        add(registry, "novigen", "rocky_ridges", 0.3f, 0.6f);
         registry.freeze();
         return registry;
     }

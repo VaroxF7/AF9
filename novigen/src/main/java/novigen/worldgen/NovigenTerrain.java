@@ -416,6 +416,94 @@ public final class NovigenTerrain {
         return n.noise2(wx / 420.0f - 301.0f, wz / 420.0f + 163.0f) > 0.05f;
     }
 
+    // ------------------------------------------------------------------ Rocky Ridges: a skerry coast of glacially smoothed granite
+    // Everything here is a pure function of the terrain noise, the position and the climate temperature (cast to float, as the GPU kernel gets it),
+    // so the chunks, the biome layer, SeedGen and gpu/terrain_parts.cl + gpu/height.cl agree. Keep the kernel in step with any change.
+
+    /** How far out to sea (blocks) a rocky coast carries skerries and its rock shelf; the ordinary sea floor takes over beyond it. */
+    public static final float SKERRY_REACH = 110.0f;
+    /** The ice flow the whalebacks lie along: toward the south-east (bearing about 143 degrees, the NW-SE grain of the Turku archipelago). */
+    private static final float FLOW_X = 0.602f;
+    private static final float FLOW_Z = 0.799f;
+
+    /**
+     * 0..1: how much a stretch of coast is Rocky Ridges (the biome stands where this is above 0.5, the terrain blends in with it). Regional
+     * noise picks about a third of the coasts, and only seas that are the plain or the cold ocean carry it (climate temperature about -0.40 to
+     * 0.10): never frozen, lukewarm or warm seas.
+     */
+    public static float rockyRidgeStrength(NoiseGenerator n, int wx, int wz, double temp) {
+        float t = (float) temp;
+        float climate = smooth(-0.44f, -0.38f, t) * (1.0f - smooth(0.06f, 0.14f, t));
+        if (climate <= 0.0f) return 0.0f;
+        float region = n.noise2(wx / 760.0f + 911.0f, wz / 760.0f - 377.0f) * 0.8f
+                + n.noise2(wx / 240.0f - 61.0f, wz / 240.0f + 143.0f) * 0.2f;
+        return smooth(0.30f, 0.70f, smooth(0.0f, ROCKY_REGION_EDGE, region) * climate);
+    }
+
+    /** The regional noise reaches full Rocky Ridges at this value (half of it is the biome's edge). */
+    static final float ROCKY_REGION_EDGE = 0.26f;
+
+    /** How far inland (blocks) Rocky Ridges reach from the water: 70 to 160, changing along the coast. */
+    public static float rockyRidgeWidth(NoiseGenerator n, int wx, int wz) {
+        return 70.0f + 90.0f * (n.noise2(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
+    }
+
+    /** One knob field: twice as long along the ice flow ({@code a}) as across it ({@code b}). */
+    private static float rockyKnob(NoiseGenerator n, float a, float b) {
+        return n.noise2(a / 58.0f + 101.0f, b / 27.0f - 37.0f) * 0.75f + n.noise2(a / 22.0f - 11.0f, b / 12.0f + 59.0f) * 0.25f;
+    }
+
+    /**
+     * A joint cleft: a straight crack in the rock, 1 to 2 blocks across and up to 3 deep, along lines {@code spacing} blocks apart (bent a
+     * little by noise) and open only in segments. Returns how deep it cuts here.
+     */
+    private static float rockyCleft(NoiseGenerator n, float across, float along, float spacing, float salt) {
+        float x = (across + n.noise2(along / 70.0f + salt, across / 70.0f) * 5.0f) / spacing;
+        float dist = Math.abs(x - (float) Math.floor(x + 0.5f)) * spacing;
+        float width = 1.0f + 1.2f * (n.noise2(along / 25.0f - salt, across / 25.0f) * 0.5f + 0.5f);
+        if (dist >= width) return 0.0f;
+        float open = smooth(-0.15f, 0.15f, n.noise2(along / 45.0f + salt * 0.5f, across / 45.0f + 33.0f));
+        return (1.0f - dist / width) * 3.0f * open;
+    }
+
+    /**
+     * Blocks of bare rock relief on a rocky coast, 0 to about 12: whalebacks (roches moutonnées) twice as long as wide, all lying along one ice
+     * flow that a broad warp bends by a few degrees from place to place. The knob field is read a second time upstream by its own height, which
+     * steepens the down-ice (lee) side into short steps and stretches the up-ice (stoss) side into a long smooth ramp. Two joint sets that cross
+     * at about 80 degrees cut narrow clefts into it, where soil and pines collect.
+     */
+    public static float rockyRidgeRelief(NoiseGenerator n, int wx, int wz) {
+        float px = wx + n.noise2(wx / 310.0f + 5.0f, wz / 310.0f - 9.0f) * 34.0f;
+        float pz = wz + n.noise2(wx / 310.0f - 71.0f, wz / 310.0f + 3.0f) * 34.0f;
+        float a = px * FLOW_X + pz * FLOW_Z;
+        float b = pz * FLOW_X - px * FLOW_Z;
+        float g1 = rockyKnob(n, a, b);
+        float g = rockyKnob(n, a - 10.0f * g1, b);
+        float dome = Math.max(0.0f, Math.min(1.0f, (g + 0.08f) / 0.78f));
+        float rel = dome * (2.0f - dome) * 11.0f
+                + n.noise2(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * Math.min(1.0f, dome * 4.0f);
+        float cleft = Math.max(rockyCleft(n, b, a, 23.0f, 301.0f), rockyCleft(n, a * 0.98f + b * 0.17f, b, 31.0f, -517.0f));
+        rel -= cleft * Math.min(1.0f, rel / 3.0f);
+        return Math.max(0.0f, rel);
+    }
+
+    /**
+     * The ground of a rocky coast at a signed coast distance (positive inland): a rock platform that rises slowly inland and sinks slowly out to
+     * sea, with the whaleback relief on it. The two sides meet at the coastline (2.5 blocks under the water plus three quarters of the relief), so
+     * the waterline wanders between the knobs (coves and sounds between them) and the knobs further out stand up as skerries, lower and fewer the
+     * further out they are.
+     */
+    public static float rockyShore(NoiseGenerator n, int wx, int wz, float coastDist, int seaLevel) {
+        float rel = rockyRidgeRelief(n, wx, wz);
+        if (coastDist >= 0.0f) {
+            float base = seaLevel - 2.5f + Math.min(coastDist, 120.0f) * 0.06f;
+            return base + rel * (0.75f + 0.25f * smooth(0.0f, 60.0f, coastDist));
+        }
+        float d = -coastDist;
+        float base = seaLevel - 2.5f - d * 0.035f;
+        return base + rel * (0.75f - 0.30f * smooth(0.0f, SKERRY_REACH, d));
+    }
+
     private static final int RELIEF_SIDE = 256; // per thread, direct mapped by the low bits: any 256 x 256 area fits without collisions
 
     /** Per thread: the climate-independent parts of the mountain relief at positions already asked for. */
@@ -682,6 +770,8 @@ public final class NovigenTerrain {
         if (continents != null) {
             // Ragged coast (dents, bays, points) plus archipelagos of islands scattered over the open ocean
             float coastDist = coastEff;
+            // Rocky Ridges coasts: granite whalebacks instead of a beach on land, skerries and a rock shelf out to sea (blended by the strength)
+            float rocky = rockyRidgeStrength(noise, wx, wz, temp);
             if (coastDist < 0.0f) {
                 float d = -coastDist;
                 // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
@@ -697,6 +787,10 @@ public final class NovigenTerrain {
                         * smooth(12.0f, 80.0f, d);
                 float floor = lerp(shallow, deep, smooth(28.0f, 250.0f, dn)) + undulation
                         + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
+                if (rocky > 0.0f && d < SKERRY_REACH) {
+                    // the skerry belt fades into the ordinary sea floor over its last 50 blocks
+                    floor = lerp(floor, rockyShore(noise, wx, wz, coastDist, seaLevel), rocky * (1.0f - smooth(60.0f, SKERRY_REACH, d)));
+                }
                 return floor;
             }
             // Coast types by noise (shared with the biome source and SeedGen): wide spread-out sandy beaches in some stretches,
@@ -716,6 +810,16 @@ public final class NovigenTerrain {
                 }
                 float inland = lerp(Math.max(landHeight, shoreHeight), landHeight, flooded);
                 landHeight = shoreHeight * (1.0f - t) + inland * t;
+            }
+            if (rocky > 0.0f) {
+                // Rocky Ridges: the whalebacks hold their own height over the first half of the band, then hand over to the land behind (the
+                // beach version of it, so the inner edge meets the ordinary coast terrain without a step)
+                float width = rockyRidgeWidth(noise, wx, wz);
+                if (coastDist < width) {
+                    float shore = rockyShore(noise, wx, wz, coastDist, seaLevel);
+                    float t = smooth(0.45f, 1.0f, coastDist / width);
+                    landHeight = lerp(landHeight, lerp(shore, landHeight, t), rocky);
+                }
             }
 
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising

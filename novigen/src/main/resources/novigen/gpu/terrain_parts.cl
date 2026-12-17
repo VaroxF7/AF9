@@ -197,6 +197,61 @@ static inline float nov_beach_width(NP, int wx, int wz) {
     return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 55.0f + 45.0f * u, wide), 45.0f + 30.0f * u, stony);
 }
 
+// ---- Rocky Ridges (NovigenTerrain.rockyRidgeStrength / rockyRidgeWidth / rockyRidgeRelief / rockyShore), line for line
+
+#define NOV_SKERRY_REACH 110.0f
+
+static inline float nov_rocky_ridge_strength(NP, int wx, int wz, float t) {
+    float climate = nov_smooth(-0.44f, -0.38f, t) * (1.0f - nov_smooth(0.06f, 0.14f, t));
+    if (climate <= 0.0f) return 0.0f;
+    float region = NZ(wx / 760.0f + 911.0f, wz / 760.0f - 377.0f) * 0.8f
+            + NZ(wx / 240.0f - 61.0f, wz / 240.0f + 143.0f) * 0.2f;
+    return nov_smooth(0.30f, 0.70f, nov_smooth(0.0f, 0.26f, region) * climate);
+}
+
+static inline float nov_rocky_ridge_width(NP, int wx, int wz) {
+    return 70.0f + 90.0f * (NZ(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
+}
+
+static inline float nov_rocky_knob(NP, float a, float b) {
+    return NZ(a / 58.0f + 101.0f, b / 27.0f - 37.0f) * 0.75f + NZ(a / 22.0f - 11.0f, b / 12.0f + 59.0f) * 0.25f;
+}
+
+static inline float nov_rocky_cleft(NP, float across, float along, float spacing, float salt) {
+    float x = (across + NZ(along / 70.0f + salt, across / 70.0f) * 5.0f) / spacing;
+    float dist = fabs(x - floor(x + 0.5f)) * spacing;
+    float width = 1.0f + 1.2f * (NZ(along / 25.0f - salt, across / 25.0f) * 0.5f + 0.5f);
+    if (dist >= width) return 0.0f;
+    float open = nov_smooth(-0.15f, 0.15f, NZ(along / 45.0f + salt * 0.5f, across / 45.0f + 33.0f));
+    return (1.0f - dist / width) * 3.0f * open;
+}
+
+static inline float nov_rocky_ridge_relief(NP, int wx, int wz) {
+    float px = wx + NZ(wx / 310.0f + 5.0f, wz / 310.0f - 9.0f) * 34.0f;
+    float pz = wz + NZ(wx / 310.0f - 71.0f, wz / 310.0f + 3.0f) * 34.0f;
+    float a = px * 0.602f + pz * 0.799f;
+    float b = pz * 0.602f - px * 0.799f;
+    float g1 = nov_rocky_knob(NA, a, b);
+    float g = nov_rocky_knob(NA, a - 10.0f * g1, b);
+    float dome = fmax(0.0f, fmin(1.0f, (g + 0.08f) / 0.78f));
+    float rel = dome * (2.0f - dome) * 11.0f
+            + NZ(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * fmin(1.0f, dome * 4.0f);
+    float cleft = fmax(nov_rocky_cleft(NA, b, a, 23.0f, 301.0f), nov_rocky_cleft(NA, a * 0.98f + b * 0.17f, b, 31.0f, -517.0f));
+    rel -= cleft * fmin(1.0f, rel / 3.0f);
+    return fmax(0.0f, rel);
+}
+
+static inline float nov_rocky_shore(NP, int wx, int wz, float coastDist, int seaLevel) {
+    float rel = nov_rocky_ridge_relief(NA, wx, wz);
+    if (coastDist >= 0.0f) {
+        float base = seaLevel - 2.5f + fmin(coastDist, 120.0f) * 0.06f;
+        return base + rel * (0.75f + 0.25f * nov_smooth(0.0f, 60.0f, coastDist));
+    }
+    float d = -coastDist;
+    float base = seaLevel - 2.5f - d * 0.035f;
+    return base + rel * (0.75f - 0.30f * nov_smooth(0.0f, NOV_SKERRY_REACH, d));
+}
+
 static inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, float riverD, float channelWidth, int seaLevel) {
     float floorW = 36.0f + 110.0f * nov_smooth(-0.2f, 0.6f, NZ(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
     float edge = channelWidth + floorW;
