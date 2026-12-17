@@ -583,7 +583,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.climateNoise = new PerlinNoise(seed ^ 0xBF58476D1CE4E5B9L);
             this.biomeCell = new CellNoise(seed ^ 0x94D049BB133111EBL, (short) 0);
             // Minimum biome size: the cell points sit within 0.3 of their cell centre, so two neighbouring points are at least 0.4 cells
-            // apart. A cell is 190 * size blocks, so at the default 4x no cell is narrower than about 300 blocks (19 chunks); no maximum.
+            // apart. A cell is 380 * size blocks (see roundedCellValue), so at the default 8x no cell is narrower than about 1200 blocks; no maximum.
             this.biomeCell.setJitter(0.3);
             this.flatCache.clear();
             this.wideFlatCache.clear();
@@ -907,6 +907,61 @@ public class NovigenBiomeSource extends BiomeSource {
         return picked;
     }
 
+    /** A biome cell is this many times 190 * size blocks wide (2x the old cells: Janne, 2026-12-16, "make each biome 2x bigger"). */
+    static final double CELL_SIZE_FACTOR = 2.0;
+    /** Rounding radius as a fraction of a cell: corners of a cell are cut by a majority vote over this ring (the blur-and-argmax of the shape study). */
+    private static final double CELL_ROUND_RADIUS = 0.085;
+    private static final double[][] CELL_RING = ring(16);
+
+    private static double[][] ring(int n) {
+        double[][] r = new double[n][2];
+        for (int i = 0; i < n; i++) {
+            double a = 2.0 * Math.PI * (i + 0.5) / n;
+            r[i][0] = Math.cos(a);
+            r[i][1] = Math.sin(a);
+        }
+        return r;
+    }
+
+    /**
+     * The biome cell value (-1..1, constant inside a cell) at a warped position, with organic shapes instead of straight Voronoi edges: the
+     * position is bent by a large smooth warp (about a quarter of a cell) and each corner is rounded by a majority vote of the cell ids on a ring
+     * around the point (centre counts a quarter of the ring). Cells are {@link #CELL_SIZE_FACTOR} x 190 x size blocks wide, their points sit within 0.3 of the
+     * cell centre, so no cell is narrower than about 0.4 of that (more than 1200 blocks at size 8, the minimum is 512 = 32 chunks).
+     * Pure function of position (SeedGen shares it).
+     */
+    float roundedCellValue(double x, double z, double scale) {
+        double cell = 190.0 * scale * CELL_SIZE_FACTOR;
+        double wx = x + climateNoise.noise2((float) (x / (cell * 0.58) + 7.7), (float) (z / (cell * 0.58) - 3.1)) * (cell * 0.23);
+        double wz = z + climateNoise.noise2((float) (x / (cell * 0.58) - 55.5), (float) (z / (cell * 0.58) + 21.9)) * (cell * 0.23);
+        float centre = biomeCell.noise(wx / cell, wz / cell, 1.0);
+        double rr = cell * CELL_ROUND_RADIUS;
+        float best = centre;
+        float bestW = 4.0f;
+        float[] ids = new float[CELL_RING.length];
+        float[] ws = new float[CELL_RING.length];
+        int n = 0;
+        for (double[] d : CELL_RING) {
+            float v = biomeCell.noise((wx + d[0] * rr) / cell, (wz + d[1] * rr) / cell, 1.0);
+            int k = 0;
+            while (k < n && ids[k] != v) k++;
+            if (k == n) {
+                ids[n] = v;
+                ws[n] = 0;
+                n++;
+            }
+            ws[k] += 1.0f;
+        }
+        for (int k = 0; k < n; k++) {
+            float w = ws[k] + (ids[k] == centre ? 4.0f : 0.0f);
+            if (w > bestW) {
+                bestW = w;
+                best = ids[k];
+            }
+        }
+        return best;
+    }
+
     /** Muskeg survives where this mask noise (-1..1) exceeds the value: about 15 to 20 percent of the climate pick's area. */
     private static final float MUSKEG_MASK_MIN = 0.45f;
 
@@ -934,7 +989,7 @@ public class NovigenBiomeSource extends BiomeSource {
                 + climateNoise.noise2((float) (wbx / 9.0 - 5.0), (float) (wbz / 9.0 + 19.0)) * 0.25) * 14.0;
         double edgeZ = (climateNoise.noise2((float) (wbx / 24.0 - 97.0), (float) (wbz / 24.0 + 13.0)) * 0.75
                 + climateNoise.noise2((float) (wbx / 9.0 + 29.0), (float) (wbz / 9.0 - 61.0)) * 0.25) * 14.0;
-        double detail = clamp01((biomeCell.noise((wbx + edgeX) / (190.0 * scale), (wbz + edgeZ) / (190.0 * scale), 1.0) + 1.0) * 0.5);
+        double detail = clamp01((roundedCellValue(wbx + edgeX, wbz + edgeZ, scale) + 1.0) * 0.5);
         double subDetail = clamp01((climateNoise.noise2((float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
 
         float coastForMountains = Float.MAX_VALUE;

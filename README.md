@@ -288,6 +288,7 @@ GT++ Volcanus controller face) · Ad Astra · KubeJS · LDLib · Jade · Curios 
 - TerraFirmaCraft rock and plant assets used by Novigen: **EUPL-1.2** (source of copied parts must be offered on release)
 - Tectonic ideas reimplemented in Novigen: **MIT**, see [`docs/novigen-tectonic-credits.md`](docs/novigen-tectonic-credits.md)
 - Ad Astra: Giselle Addon (the Fuel Loader's logic, ported): **MIT**, Copyright (c) 2021 gisellevonbingen, see `licenses/ad-astra-giselle-addon-MIT.txt`; Ad Astra's own code is MIT too, its art is not used
+- Create: Astral (the Shimmer Lakes, ported as the Moon's oil lakes): **All Rights Reserved**, used with the Astral team's permission (Discord reply, 2026-12-15), see `licenses/create-astral-permission.md`
 - Terralith: licence forbids copying, so nothing of it is included
 - *Create: High Technology* (datacenter idea): original code and art only, nothing copied
 

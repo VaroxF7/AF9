@@ -111,11 +111,19 @@ static inline float nov_river_max_depth(NP, int wx, int wz) {
     return fmax(1.0f, fmin(8.0f, d));
 }
 
+// Narrow coves and inlets cut into the coast (NovigenTerrain.coastNotch)
+static inline float nov_coast_notch(NP, int wx, int wz) {
+    float line = 1.0f - fabs(NZ(wx / 52.0f + 19.0f, wz / 52.0f - 61.0f));
+    float where = nov_smooth(-0.1f, 0.4f, NZ(wx / 300.0f - 13.0f, wz / 300.0f + 37.0f));
+    return 20.0f * nov_smooth(0.86f, 0.96f, line) * where;
+}
+
 static inline float nov_coast_ragged(NP, int wx, int wz) {
     return NZ(wx / 420.0f - 53.0f, wz / 420.0f + 91.0f) * 42.0f
             + NZ(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 24.0f
             + NZ(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 12.0f
-            + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f;
+            + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f
+            - nov_coast_notch(NA, wx, wz);
 }
 
 static inline float nov_blob_island_field(NP, int wx, int wz, float cell, float minR, float rangeR, float empty, float salt) {

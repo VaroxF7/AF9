@@ -211,6 +211,7 @@ class ColumnParityTest {
                     generator.buildSurface(seed, chunk);
                     generator.carveNoiseCaves(chunk, seed, false);
                     generator.carveMountainRivers(chunk);
+                    generator.clearFloatingLayers(chunk);
                     for (int lx = 0; lx < 16; lx++) {
                         for (int lz = 0; lz < 16; lz++) {
                             int wx = (cx << 4) + lx;

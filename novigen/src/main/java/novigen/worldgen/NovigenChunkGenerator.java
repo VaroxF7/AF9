@@ -143,10 +143,14 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             int minZ = chunkPos.getMinBlockZ();
             int seaLevel = getSeaLevel();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            boolean[][] nearWater = nearWaterColumns(minX, minZ, seaLevel);
 
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
                     int surfaceY = computeHeight(minX + lx, minZ + lz, seaLevel);
+                    if (nearWater[lx][lz]) {
+                        refillUnderWater(chunk, lx, lz, surfaceY, pos);
+                    }
                     if (surfaceY < seaLevel) {
                         for (int y = surfaceY + 1; y <= seaLevel; y++) {
                             pos.set(lx, y, lz);
@@ -176,9 +180,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     /**
      * The surface paint lays snow and sand layers (and a few plants) on the top of a column before the carvers run, and a cave, a ravine or a
      * cave entrance that cuts the surface takes the block under such a layer and leaves it hanging in the air: whole mountain tops had snow layers
-     * floating a few blocks above the ground. After the carvers every layer or cover plant with air directly under it is removed.
+     * floating a few blocks above the ground. After the carvers every layer or cover plant with air directly under it is removed, and so is a
+     * whole snow or sand block lying above the ground (the layers can be a full block plus up to seven eighths) with air under it.
      */
-    private void clearFloatingLayers(ChunkAccess chunk) {
+    void clearFloatingLayers(ChunkAccess chunk) {
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
         int minX = chunk.getPos().getMinBlockX();
@@ -189,10 +194,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int top = NovigenColumns.clampSurface(computeHeight(minX + lx, minZ + lz, seaLevel), minY, maxY);
-                for (int y = Math.min(top + 3, maxY - 1); y >= Math.max(minY + 1, top - 2); y--) {
+                // from the bottom up: a layer lying on a whole snow or sand block that is removed has air under it once that block is gone
+                for (int y = Math.max(minY + 1, top - 2); y <= Math.min(top + 3, maxY - 1); y++) {
                     pos.set(lx, y, lz);
                     BlockState state = chunk.getBlockState(pos);
-                    if (state.isAir() || !isLayerOrCoverPlant(state)) {
+                    if (state.isAir() || !(isLayerOrCoverPlant(state) || (y > top && isWholeLayerBlock(state)))) {
                         continue;
                     }
                     below.set(lx, y - 1, lz);
@@ -202,6 +208,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+    }
+
+    /** The whole block the smooth snow and sand layers lay on top of the ground when the surface is a full block higher (they float over a carved entrance). */
+    private static boolean isWholeLayerBlock(BlockState s) {
+        return s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SAND) || s.is(Blocks.RED_SAND);
     }
 
     private static boolean isLayerOrCoverPlant(BlockState s) {
@@ -223,6 +234,64 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int maxY = minY + getGenDepth() - 1;
         SubterraneanBeardifier.applyToChunk(
                 chunk, ctx, novigenBiomeSource.getTerrainNoise(), (wx, wz) -> computeHeight(wx, wz, seaLevel), minY, maxY);
+    }
+
+    /** Blocks from the ground down that stay solid under and beside water (the same depth as the noise caves keep under low ground). */
+    private static final int WATER_ROOF_DEPTH = 24;
+    /** How far from a water column (ground under sea level + 3) a carver may not hollow the rock under the ground. */
+    private static final int WATER_ROOF_RADIUS = 8;
+
+    /**
+     * Which columns of the chunk lie within {@link #WATER_ROOF_RADIUS} blocks of a water column (ground below sea level + 3: sea, river, pond
+     * or beach). Heights are read over the chunk and the margin around it (memoised, so the columns of the chunk itself are free).
+     */
+    boolean[][] nearWaterColumns(int minX, int minZ, int seaLevel) {
+        int r = WATER_ROOF_RADIUS;
+        int n = 16 + 2 * r;
+        boolean[][] wet = new boolean[n][n];
+        boolean any = false;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (computeHeight(minX - r + i, minZ - r + j, seaLevel) < seaLevel + 3) {
+                    wet[i][j] = true;
+                    any = true;
+                }
+            }
+        }
+        boolean[][] near = new boolean[16][16];
+        if (!any) {
+            return near;
+        }
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                search:
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (dx * dx + dz * dz <= r * r && wet[lx + r + dx][lz + r + dz]) {
+                            near[lx][lz] = true;
+                            break search;
+                        }
+                    }
+                }
+            }
+        }
+        return near;
+    }
+
+    /**
+     * Under a river, sea or pond and beside it the rock is never hollowed near the ground: a vanilla carver (or a noise cave) that cut a canyon or a cavern
+     * right beside the water left the 2 refilled blocks of the bed hanging over the hole as a floating shelf with the water running off it. Every air or
+     * fluid block from the ground down {@link #WATER_ROOF_DEPTH} blocks becomes stone (deepslate under y 0) again; deeper caves are untouched.
+     */
+    private void refillUnderWater(ChunkAccess chunk, int lx, int lz, int surfaceY, BlockPos.MutableBlockPos pos) {
+        int top = Math.min(surfaceY, getMinY() + getGenDepth() - 1);
+        for (int y = Math.max(getMinY() + 5, surfaceY - WATER_ROOF_DEPTH); y <= top; y++) {
+            pos.set(lx, y, lz);
+            BlockState state = chunk.getBlockState(pos);
+            if (state.isAir() || !state.getFluidState().isEmpty()) {
+                chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+            }
+        }
     }
 
     /**

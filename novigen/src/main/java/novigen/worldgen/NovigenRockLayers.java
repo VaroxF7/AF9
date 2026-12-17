@@ -96,17 +96,36 @@ public final class NovigenRockLayers {
         return null;
     }
 
-    // ---- strata: inside a region the stone is laid in thick beds that are tilted and folded, not one block of one stone
-    /** Bed thickness in blocks, by region: 8 to 30. */
+    // ---- strata: inside a region the stone is laid in thick beds that are folded into domes and cut by dikes, not one block of one stone
+    /** Bed thickness in blocks, by region: 7 to 16. */
     static int bedThickness(long hash) {
-        return 8 + (int) ((hash >>> 20 & 0xFFFF) % 23);
+        return 7 + (int) ((hash >>> 20 & 0xFFFF) % 10);
     }
 
-    /** Tilt of the beds (blocks of rise per block) along x and z for a region: 0.10 to 0.35 in a direction taken from the region's hash. */
-    static float[] tilt(long hash) {
+    /** Dike spacing in blocks, by region: 34 to 52 (one thin vein of quartzite every this many blocks, across the beds). */
+    static int dikeSpacing(long hash) {
+        return 34 + (int) ((hash >>> 24 & 0xFFFF) % 19);
+    }
+
+    /** Dike direction (unit vector in x, z) for a region, taken from its hash. */
+    static float[] dikeDirection(long hash) {
         double angle = ((hash >>> 32) & 0xFFFF) / 65536.0 * Math.PI * 2.0;
-        float mag = 0.10f + 0.25f * (((hash >>> 48) & 0xFFFF) / 65535.0f);
-        return new float[] {(float) Math.cos(angle) * mag, (float) Math.sin(angle) * mag};
+        return new float[] {(float) Math.cos(angle), (float) Math.sin(angle)};
+    }
+
+    /** Half-width of a dike in blocks (full width about 3). */
+    static final float DIKE_HALF_WIDTH = 1.6f;
+    /** Height of the folds (domes) in blocks. */
+    static final float DOME_HEIGHT = 26.0f;
+
+    /**
+     * The folded bed surface: a dome/saddle pattern (cos x * cos z, with a bent phase and a seed-dependent shift), so the bands curve over
+     * peaks and ridges instead of running flat, plus a broad and a fine ragged wobble. Function of x and z only (one value per column).
+     */
+    static float foldOffset(NoiseGenerator noise, int x, int z) {
+        double phase = 2.5 * noise.noise2(x / 230.0f + 17.0f, z / 230.0f - 31.0f);
+        double dome = DOME_HEIGHT * Math.cos(x / 52.0 + 1.2 * Math.sin(z / 80.0) + phase) * Math.cos(z / 64.0 + 0.7 - phase);
+        return (float) dome + 6.0f * noise.noise2(x / 30.0f + 311.0f, z / 30.0f - 113.0f) + 1.2f * noise.noise2(x / 7.0f - 29.0f, z / 7.0f + 43.0f);
     }
 
     /**
@@ -167,8 +186,10 @@ public final class NovigenRockLayers {
         private String mainRock;
         private int table;
         private int thickness;
-        private float tiltTerm;
         private final float fold;
+        private float dikeSpacing, dikeX, dikeZ, dikeBase;
+        private boolean dikeMask;
+        private String dikeRock;
         private int lastBedKey = Integer.MIN_VALUE;
         private String bedRock;
 
@@ -180,8 +201,8 @@ public final class NovigenRockLayers {
             this.coast = topY < 58; // sea floors and the shore: limestone, chalk, basalt
             this.wobbleX = 3.0 * noise.noise2(x / 11.0f + 5.0f, z / 11.0f - 9.0f);
             this.wobbleZ = 3.0 * noise.noise2(x / 11.0f - 41.0f, z / 11.0f + 17.0f);
-            // the beds are folded and ragged: a broad undulation (about 5 blocks over 40 to 60) and a fine edge, both functions of x and z only
-            this.fold = 4.5f * noise.noise2(x / 47.0f + 311.0f, z / 47.0f - 113.0f) + 1.2f * noise.noise2(x / 7.0f - 29.0f, z / 7.0f + 43.0f);
+            // folded strata: domes and saddles plus a ragged edge, one value per column
+            this.fold = foldOffset(noise, x, z);
         }
 
         /** Rock id at this height, or null for vanilla stone. */
@@ -199,13 +220,24 @@ public final class NovigenRockLayers {
                     table = tableOf(r.hash, group);
                     mainRock = pick(r.hash, table);
                     thickness = bedThickness(r.hash);
-                    float[] t = tilt(r.hash);
-                    tiltTerm = t[0] * x + t[1] * z;
+                    dikeSpacing = dikeSpacing(r.hash);
+                    float[] dd = dikeDirection(r.hash);
+                    dikeX = dd[0];
+                    dikeZ = dd[1];
+                    // the dike planes lean (0.35 blocks of height per block) so they cut across the beds; a little wobble keeps them ragged
+                    dikeBase = dikeX * x + dikeZ * z + 4.0f * noise.noise2(x / 25.0f + 71.0f, z / 25.0f - 19.0f);
+                    dikeRock = "quartzite";
                     lastBedKey = Integer.MIN_VALUE;
                 }
+                // dikes only exist in some places (a slow noise): the others are plain strata
+                dikeMask = noise.noise3(x / 70.0f, (b << 2) / 70.0f, z / 70.0f) > -0.2f;
             }
-            // the bed this height lies in: a tilted, folded plane through the region
-            int bed = (int) Math.floor((y + tiltTerm + fold) / thickness);
+            if (dikeMask) {
+                float d = (dikeBase + 0.35f * y) / dikeSpacing;
+                if (Math.abs(d - Math.round(d)) * dikeSpacing < DIKE_HALF_WIDTH) return dikeRock;
+            }
+            // the bed this height lies in: a folded surface through the region
+            int bed = (int) Math.floor((y + fold) / thickness);
             if (bed != lastBedKey) {
                 lastBedKey = bed;
                 bedRock = rockOfBed(regionHash, table, bed, mainRock);
