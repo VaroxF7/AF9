@@ -635,6 +635,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Grass, flowers, shrubs and Dynamic Trees bushes on archipelago islands and islets (their biome features leave them bare)
         NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
+        // Shrubs, bushes and low green on the soil of the Rocky Ridges skerry coast
+        NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 

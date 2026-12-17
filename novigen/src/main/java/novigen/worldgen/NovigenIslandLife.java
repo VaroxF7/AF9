@@ -167,7 +167,7 @@ public final class NovigenIslandLife {
     }
 
     /** A low shrub of persistent leaves: one block, sometimes two high with a few more around it, inside this chunk. */
-    private static void leafShrub(WorldGenLevel level, BlockPos pos, int x, int y, int z, float temp, float rain, RandomSource rand, int minX, int minZ) {
+    static void leafShrub(WorldGenLevel level, BlockPos pos, int x, int y, int z, float temp, float rain, RandomSource rand, int minX, int minZ) {
         Block leaves = temp < 0.2f ? Blocks.SPRUCE_LEAVES : (temp > 0.7f && rain > 0.4f ? Blocks.JUNGLE_LEAVES : (temp > 0.45f && rain < 0.1f ? Blocks.ACACIA_LEAVES : Blocks.OAK_LEAVES));
         BlockState l = leaves.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true).setValue(LeavesBlock.DISTANCE, 1);
         int[][] offs = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
