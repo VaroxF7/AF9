@@ -16,6 +16,17 @@ public class ContinentalNoise {
     /** Matches the legacy small-biome footprint so individual taint patches keep their familiar size. */
     public static final double TAINTED_LAND_RADIUS = 75D;
     private static final int POISSON_ROUNDS = 8;
+    /**
+     * Least open sea in blocks between the coasts of two continents: the archipelago ({@code NovigenArchipelago}) lets land reach at most
+     * {@code OUTER_REACH} blocks out to sea from a coast, and the ragged coast moves it out by 45 more at most places, so 12 chunks (192 blocks)
+     * stay open between the outermost islands of two continents.
+     */
+    public static final double MIN_CONTINENT_GAP = 192D + 2D * (130D + 45D);
+    /**
+     * Largest field change per block the separation trusts. The domain warp stretches the field by about 4 at most; where the warp folds over itself
+     * the measured slope runs to 100, and extrapolating it would claim a coast a few dozen blocks away and cut the continent in two.
+     */
+    private static final double MAX_FIELD_SLOPE = 4D;
     private static final double WARP_SCALE = 3600D;
     private static final double WARP_STRENGTH = 1800D;
     // Calibrated against preview-sized samples of the eight-round point field. This converts the second moment of
@@ -53,6 +64,20 @@ public class ContinentalNoise {
         @Override
         protected double[] initialValue() {
             return new double[5];
+        }
+    };
+    private final ThreadLocal<double[]> continentFields = new ThreadLocal<double[]>() {
+
+        @Override
+        protected double[] initialValue() {
+            return new double[8];
+        }
+    };
+    private final ThreadLocal<double[]> warpSamples = new ThreadLocal<double[]>() {
+
+        @Override
+        protected double[] initialValue() {
+            return new double[4];
         }
     };
     private final ThreadLocal<LandformSample> landformSamples = new ThreadLocal<LandformSample>() {
@@ -238,6 +263,52 @@ public class ContinentalNoise {
         return center;
     }
 
+    /**
+     * The continent field (largest of radius - distance over the points near the position, in the warped plane) with every two continents drawn
+     * apart to at least {@link #MIN_CONTINENT_GAP} blocks of sea between their coasts. A field value is a distance to a coast in the warped plane,
+     * and the warp stretches or squeezes that by up to a factor of two or so, so the distance in blocks is the value over the field's slope per block
+     * (a finite difference of the same two fields over a few blocks). Where the sea between the two coasts, in blocks, falls short, both coasts
+     * draw back by half the shortfall: the field of the nearer one drops by that many blocks' worth. The shift is symmetric in the two fields (so it
+     * is continuous where the nearer continent changes), zero wherever there is room, and below one block per block.
+     */
+    private double separatedContinent(int x, int y, double wx, double wz) {
+        double[] f = continentFields.get();
+        points.sampleMaxFieldTwo(wx, wz, continentRadii, f);
+        double first = f[0];
+        double second = f[4];
+        if (!(second > Double.NEGATIVE_INFINITY)) return first;
+        // cheap exit: with first + second below this the two coasts are far apart whatever the warp does
+        if (first + second < -MIN_CONTINENT_GAP * 3D) return first;
+        double h = 8D;
+        double[] shifted = warpSamples.get();
+        warp(x + h, y, shifted, 0);
+        warp(x, y + h, shifted, 2);
+        double slope1 = slope(f[1], f[2], f[3], first, wx, wz, shifted);
+        double slope2 = slope(f[5], f[6], f[7], second, wx, wz, shifted);
+        // blocks out to the coast, never negative: deep inside a continent the coast is behind it, which says nothing about the sea beyond
+        double blocks1 = Math.max(0D, -first / slope1);
+        double blocks2 = Math.max(0D, -second / slope2);
+        double shortfall = MIN_CONTINENT_GAP * .5D - (blocks1 + blocks2) * .5D;
+        if (shortfall <= 0D) return first;
+        return first - shortfall * (slope1 + slope2) * .5D;
+    }
+
+    /** Blocks-to-field slope of one continent's field: how fast radius - distance changes per block step at the position. */
+    private double slope(double cx, double cz, double radius, double value, double wx, double wz, double[] shifted) {
+        double dx = radius - Math.hypot(shifted[0] + offsetX - cx, shifted[1] + offsetY - cz) - value;
+        double dz = radius - Math.hypot(shifted[2] + offsetX - cx, shifted[3] + offsetY - cz) - value;
+        return Math.min(MAX_FIELD_SLOPE, Math.max(.25D, Math.hypot(dx, dz) / 8D));
+    }
+
+    private void warp(double x, double y, double[] out, int at) {
+        double noiseX = x / warpScale;
+        double noiseY = y / warpScale;
+        out[at] = x + warpX.noise2((float) noiseX, (float) noiseY) * warpStrength
+                + warpX.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
+        out[at + 1] = y + warpY.noise2((float) noiseX, (float) noiseY) * warpStrength
+                + warpY.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
+    }
+
     private LandformSample sampleLandform(int x, int y) {
         LandformSample result = landformSamples.get();
         if (result.valid && result.x == x && result.y == y) return result;
@@ -250,7 +321,7 @@ public class ContinentalNoise {
         double warpedY = y + warpY.noise2((float) noiseX, (float) noiseY) * warpStrength
                 + warpY.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
         points.sample(warpedX + offsetX, warpedY + offsetY, sample);
-        double continent = points.sampleMaxField(warpedX + offsetX, warpedY + offsetY, continentRadii);
+        double continent = separatedContinent(x, y, warpedX + offsetX, warpedY + offsetY);
 
         result.x = x;
         result.y = y;

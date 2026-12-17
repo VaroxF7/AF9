@@ -88,16 +88,37 @@ public final class NoviuxOptions {
                         .setImpact(OptionImpact.MEDIUM)
                         .build())
                 .add(OptionImpl.createBuilder(Integer.class, STORAGE)
-                        .setName(t("Pixels^2 of subdivision size")).setTooltip(t("Voxy's own setting: a LOD node is split into finer ones while it covers more than this many pixels^2 on screen. Smaller is finer detail (and more triangles). Voxy's default is 64, range 28 to 256."))
+                        .setName(t("LOD detail (subdivision size)")).setTooltip(t("Pixels^2 of subdivision size, Voxy's own setting: a LOD node is split into finer ones while it covers more than this many pixels^2 on screen. Smaller is finer detail (and more triangles). Voxy's default is 64, range 28 to 256."))
                         .setControl(o -> new SliderControl(o, 0, 100, 1, v -> t(Integer.toString(Math.round(VoxyConfig.sliderToSubDiv(v))))))
                         .setBinding((c, v) -> c.subDivisionSize = VoxyConfig.sliderToSubDiv(v), c -> VoxyConfig.subDivToSlider(c.subDivisionSize))
                         .setImpact(OptionImpact.HIGH).build())
                 .add(tick("Dynamic quality", "Lower the detail when the frame rate is low and raise it when there is room, like Voxy's auto balance.",
                         (c, v) -> c.dynamicQuality = v, c -> c.dynamicQuality))
-                .add(slider("Dynamic quality: lower below", "Frame rate below which detail is reduced.", 20, 240, 5, " fps",
+                .add(slider("Dynamic quality: lower detail below", "Frame rate below which detail is reduced.", 20, 240, 5, " fps",
                         (c, v) -> c.dynamicQualityMinFps = v, c -> c.dynamicQualityMinFps))
-                .add(slider("Dynamic quality: raise above", "Frame rate above which detail is increased.", 25, 480, 5, " fps",
+                .add(slider("Dynamic quality: raise detail above", "Frame rate above which detail is increased.", 25, 480, 5, " fps",
                         (c, v) -> c.dynamicQualityMaxFps = v, c -> c.dynamicQualityMaxFps))
+                .build();
+
+        var fog = new OptionGroup.Builder()
+                .add(OptionImpl.createBuilder(FogMode.class, STORAGE)
+                        .setName(t("Fog mode")).setTooltip(t("Distance fog (default, like Distant Horizons): far terrain fades into the fog and sky colour, with the start, falloff, sky blend and height settings below. Follow vanilla: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy, so clear air has no fog and the LOD edge stays sharp. Vanilla fog: vanilla's render distance fog stays on the terrain and the LODs get none. Off: no render distance fog at all. Rebuilds the renderer when changed."))
+                        .setControl(o -> new CyclingControl<>(o, FogMode.class, new Component[]{t("Follow vanilla"), t("Distance fog"), t("Vanilla fog"), t("Off")}))
+                        .setBinding((c, v) -> {
+                            c.followVanillaFog = v == FogMode.FOLLOW;
+                            c.useEnvironmentalFog = v == FogMode.HAZE;
+                            c.renderVanillaFog = v == FogMode.VANILLA;
+                            RenderHolder.INSTANCE.voxy$shutdownRenderer();
+                        }, c -> c.followVanillaFog ? FogMode.FOLLOW : c.useEnvironmentalFog ? FogMode.HAZE : c.renderVanillaFog ? FogMode.VANILLA : FogMode.OFF)
+                        .setImpact(OptionImpact.VARIES).build())
+                .add(slider("Fog start", "Fog mode Distance fog: distance from you where the haze starts, in chunks. Nothing before it, then it builds up to full fog at the edge of the LOD distance. Applies at once.", 4, 64, 1, " chunks",
+                        (c, v) -> c.hazeStartChunks = v, c -> Math.max(4, Math.min(64, c.hazeStartChunks))))
+                .add(slider("Fog falloff", "Fog mode Distance fog: how the haze builds up after its start. 100% = evenly, higher = clearer for longer and denser far away. Applies at once.", 50, 400, 10, "%",
+                        (c, v) -> c.hazeFalloffPercent = v, c -> Math.max(50, Math.min(400, c.hazeFalloffPercent))))
+                .add(tick("Fog blends into the sky", "Fog mode Distance fog: above the horizon the fog colour turns into the sky colour, so far terrain melts into the sky instead of a flat horizon band. Overworld-like dimensions only. Applies at once.",
+                        (c, v) -> c.hazeSkyBlend = v, c -> c.hazeSkyBlend))
+                .add(slider("Fog height thinning", "Fog mode Distance fog: terrain higher than you sits in thinner fog (0% = the same everywhere, 100% = no fog 192 blocks above you), so mountains stand out of the haze like in Distant Horizons. Applies at once.", 0, 100, 5, "%",
+                        (c, v) -> c.hazeHeightThinPercent = v, c -> Math.max(0, Math.min(100, c.hazeHeightThinPercent))))
                 .build();
 
         var edge = new OptionGroup.Builder()
@@ -108,20 +129,6 @@ public final class NoviuxOptions {
                         .setImpact(OptionImpact.LOW).build())
                 .add(slider("World edge width", "How wide the fade/dissolve band is, as a percentage of the LOD distance.", 5, 60, 1, "%",
                         (c, v) -> c.fadeBand = v / 100f, c -> Math.round(c.fadeBand * 100f)))
-                .add(OptionImpl.createBuilder(FogMode.class, STORAGE)
-                        .setName(t("Fog mode")).setTooltip(t("Follow vanilla: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy. Haze: Noviux haze with the start and falloff below. Vanilla fog: vanilla's render distance fog stays on the terrain and the LODs get none. Off: no render distance fog at all. Rebuilds the renderer when changed."))
-                        .setControl(o -> new CyclingControl<>(o, FogMode.class, new Component[]{t("Follow vanilla"), t("Haze"), t("Vanilla fog"), t("Off")}))
-                        .setBinding((c, v) -> {
-                            c.followVanillaFog = v == FogMode.FOLLOW;
-                            c.useEnvironmentalFog = v == FogMode.HAZE;
-                            c.renderVanillaFog = v == FogMode.VANILLA;
-                            RenderHolder.INSTANCE.voxy$shutdownRenderer();
-                        }, c -> c.followVanillaFog ? FogMode.FOLLOW : c.useEnvironmentalFog ? FogMode.HAZE : c.renderVanillaFog ? FogMode.VANILLA : FogMode.OFF)
-                        .setImpact(OptionImpact.VARIES).build())
-                .add(slider("Haze start", "Fog mode Haze: distance from you where the haze starts, in chunks. Nothing before it, then it builds up to full fog at the edge of the LOD distance. Applies at once.", 4, 64, 1, " chunks",
-                        (c, v) -> c.hazeStartChunks = v, c -> Math.max(4, Math.min(64, c.hazeStartChunks))))
-                .add(slider("Haze falloff", "Fog mode Haze: how the haze builds up after its start. 100% = evenly, higher = clearer for longer and denser far away. Applies at once.", 50, 400, 10, "%",
-                        (c, v) -> c.hazeFalloffPercent = v, c -> Math.max(50, Math.min(400, c.hazeFalloffPercent))))
                 .build();
 
         var look = new OptionGroup.Builder()
@@ -129,11 +136,8 @@ public final class NoviuxOptions {
                         (c, v) -> c.saturationPercent = v, c -> Math.max(50, Math.min(200, c.saturationPercent))))
                 .add(tick("LOD anti-aliasing (no shaders)", "Smooths jagged and shimmering edges of far terrain (thin lines, block steps) with an edge-aware filter on the LOD image. Only used without a shader pack, packs have their own anti-aliasing. Costs a fraction of a millisecond.",
                         (c, v) -> c.lodAntiAliasing = v, c -> c.lodAntiAliasing))
-                .build();
-
-        var gen = new OptionGroup.Builder()
-                .add(tick("Record loaded chunks", "ON: every chunk you load is saved into the LOD database, so new terrain you fly to gets LODs. OFF: nothing new is recorded (LODs only show terrain recorded earlier), new areas will have no LODs until you turn this on again.",
-                        (c, v) -> c.ingestEnabled = v, c -> c.ingestEnabled))
+                .add(tick("Beacon beams in LODs", "Draws the beams of lit beacons out to the LOD distance, widened with distance so they stay visible. A beacon is remembered once it has been loaded and lit, and forgotten when it goes dark or is broken. With a shader pack the beams end at the normal view limit.",
+                        (c, v) -> c.beaconBeams = v, c -> c.beaconBeams))
                 .build();
 
         var pregen = new OptionGroup.Builder()
@@ -157,8 +161,6 @@ public final class NoviuxOptions {
                 .build();
 
         var clouds = new OptionGroup.Builder()
-                .add(tick("Beacon beams in LODs", "Draws the beams of lit beacons out to the LOD distance, widened with distance so they stay visible. A beacon is remembered once it has been loaded and lit, and forgotten when it goes dark or is broken. With a shader pack the beams end at the normal view limit.",
-                        (c, v) -> c.beaconBeams = v, c -> c.beaconBeams))
                 .add(cloudModeOption())
                 .add(OptionImpl.createBuilder(Integer.class, STORAGE)
                         .setName(t("Cloud height"))
@@ -174,6 +176,8 @@ public final class NoviuxOptions {
                 .build();
 
         var seedgen = new OptionGroup.Builder()
+                .add(tick("Record loaded chunks into LODs", "ON: every chunk you load is saved into the LOD database, so new terrain you fly to gets LODs. OFF: nothing new is recorded (LODs only show terrain recorded earlier), new areas will have no LODs until you turn this on again.",
+                        (c, v) -> c.ingestEnabled = v, c -> c.ingestEnabled))
                 .add(tick("SeedGen: fill LODs from the world seed", "Fills the LODs around you from the world seed (terrain, biomes, surface, trees, structures) without visiting the chunks. Single player and typed seeds only, entirely client side (nothing is asked of a server). Tick to start, untick to stop. Seed: single player reads it from level.dat, otherwise /voxy seedgen seed <seed>.",
                         (c, v) -> {
                             var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
@@ -206,11 +210,11 @@ public final class NoviuxOptions {
         var vram = buildVramGroup();
 
         var diag = new OptionGroup.Builder()
-                .add(tick("Open Noviux diagnostics (tick to open, also key F9)", "Shows live stats, blocks that were removed from the LOD database (removed mods) and Noviux warnings/errors. Has copy and clear buttons.",
+                .add(tick("Open diagnostics (tick to open, or press F9)", "Shows live stats, blocks that were removed from the LOD database (removed mods) and Noviux warnings/errors. Has copy and clear buttons.",
                         (c, v) -> { if (v) OPEN_DIAG_FROM_PAGE = true; }, c -> false))
                 .build();
 
-        return new OptionPage(t("Noviux"), ImmutableList.of(lods, seedgen, clouds, edge, look, gen, perf, vram, diag));
+        return new OptionPage(t("Noviux"), ImmutableList.of(lods, fog, edge, clouds, look, seedgen, perf, vram, diag));
     }
 
     /**

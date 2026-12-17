@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "af9:moon/lunar_plains",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_sands",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_asurine_sparse",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_asurine_dense",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_chorus_sparse",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_chorus_dense",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_corals_sparse",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_corals_dense",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_lights_sparse",
+      "required": false
+    },
+    {
+      "id": "af9:moon/lunar_lights_dense",
+      "required": false
+    }
+  ]
+}

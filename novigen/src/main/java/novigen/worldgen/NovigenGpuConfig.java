@@ -4,7 +4,7 @@ import novigen.config.NovigenConfig;
 
 /**
  * The part of the terrain configuration the GPU kernels bake in at build time (a changed value means a rebuilt program): the tectonic switch and
- * style, and the float constants and slope-limiter ring offsets that the CPU computes with {@code Math.cos/sin/round}, passed as the exact Java values so
+ * style, the mega archipelago switch and Normal / Sparse mix, and the float constants and slope-limiter ring offsets that the CPU computes with {@code Math.cos/sin/round}, passed as the exact Java values so
  * the kernels never recompute them. Lives in this package because the sources of those values are package-private.
  */
 public final class NovigenGpuConfig {
@@ -16,7 +16,7 @@ public final class NovigenGpuConfig {
         return Float.toHexString(f) + "f";
     }
 
-    /** {@code #define}s for {@code mountains.cl}. */
+    /** {@code #define}s for {@code terrain_parts.cl} and {@code mountains.cl}. */
     public static String kernelDefines() {
         return kernelDefines(true);
     }
@@ -27,6 +27,11 @@ public final class NovigenGpuConfig {
         sb.append("#define NOV_CONTINENTAL ").append(continental ? 1 : 0).append('\n');
         sb.append("#define NOV_TECTONIC ").append(NovigenConfig.tectonicTerrain ? 1 : 0).append('\n');
         sb.append("#define NOV_STYLE ").append(NovigenTectonics.style).append('\n');
+        // mega archipelago continents (NovigenArchipelago): the switch, the Normal / Sparse mix and the exact Java threshold for the mix
+        float share = NovigenConfig.sparseArchipelagoShare;
+        sb.append("#define NOV_ARCHIPELAGO ").append(NovigenConfig.archipelagoContinents ? 1 : 0).append('\n');
+        sb.append("#define NOV_SPARSE_MODE ").append(share <= 0.0f ? 0 : share >= 1.0f ? 2 : 1).append('\n');
+        sb.append("#define NOV_SPARSE_Q (").append(hex(share > 0.0f && share < 1.0f ? NovigenArchipelago.shareThreshold(share) : 0.0f)).append(")\n");
         sb.append("#define NOV_WIDEN ").append(hex(NovigenTectonics.WIDEN)).append('\n');
         sb.append("#define NOV_MASSIF_SCALE ").append(hex(NovigenTectonics.massifScale())).append('\n');
         sb.append("#define NOV_RANGE_SCALE ").append(hex(NovigenTectonics.rangeScale())).append('\n');

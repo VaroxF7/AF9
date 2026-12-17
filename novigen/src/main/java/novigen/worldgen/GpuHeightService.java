@@ -66,7 +66,7 @@ final class GpuHeightService {
         boolean computing;
     }
 
-    private record TileKey(int tx, int tz, int noiseId, int sea, boolean tectonic) {}
+    private record TileKey(int tx, int tz, int noiseId, int sea, boolean tectonic, boolean archipelago, float sparseShare) {}
 
     private static final Map<TileKey, Tile> TILES = new LinkedHashMap<>(64, 0.75f, true) {
         @Override
@@ -85,7 +85,8 @@ final class GpuHeightService {
             NoiseGenerator noise = source.getTerrainNoise();
             if (!(noise instanceof OpenSimplexNoise)) return Integer.MIN_VALUE;
             int tx = Math.floorDiv(wx, TILE), tz = Math.floorDiv(wz, TILE);
-            TileKey key = new TileKey(tx, tz, System.identityHashCode(noise), seaLevel, NovigenConfig.tectonicTerrain);
+            TileKey key = new TileKey(tx, tz, System.identityHashCode(noise), seaLevel, NovigenConfig.tectonicTerrain,
+                    NovigenConfig.archipelagoContinents, NovigenConfig.sparseArchipelagoShare);
             Tile tile;
             synchronized (TILES) {
                 tile = TILES.computeIfAbsent(key, k -> new Tile());
@@ -155,10 +156,12 @@ final class GpuHeightService {
     }
 
     private static synchronized Backend backendFor(OpenSimplexNoise noise, boolean continental) {
-        Object key = java.util.List.of(System.identityHashCode(noise), continental, NovigenConfig.tectonicTerrain);
+        // keyed on the defines themselves, so any setting the kernel bakes in (tectonic style, archipelago type mix...) rebuilds it
+        String defines = NovigenGpuConfig.kernelDefines(continental);
+        Object key = java.util.List.of(System.identityHashCode(noise), defines);
         if (backend == null || !key.equals(backendKey)) {
             if (backend != null) backend.close();
-            backend = new Backend(noise, NovigenGpuConfig.kernelDefines(continental));
+            backend = new Backend(noise, defines);
             backendKey = key;
         }
         return backend;

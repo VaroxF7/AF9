@@ -209,7 +209,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int groundEnd = Math.max(surfaceY, sea) - minY + 1;
         boolean frozenSea = surfaceY < sea && NovigenIce.carries(biome);
         if (frozenSea) {
-            // pack ice and icebergs stand above the water: the column runs up to the highest block of them
+            // pack ice stands above the water: the column runs up to the highest block of them
             for (int i = height - 1; i >= groundEnd; i--) {
                 if (states[i] != AIR) {
                     groundEnd = i + 1;
@@ -281,6 +281,9 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         TreeTemplate.Column standing = structures.isEmpty() ? null : this.sampleStructure(structures, wx, wz, stride, surfaceY - minY, structureBase);
         if (standing != null) {
             top = this.addStructure(column, standing, structureBase[0], top, height, biome);
+        } else if (surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
+            // the smooth snow and sand layers over the ground block (a tree, a plant or a structure stands where they were; the real chunks replace them there too)
+            top = GroundLayers.add(column, states, top, biome);
         }
         if (top < height) {
             column.add(top, height, AIR, biome, 0, 15);
@@ -408,7 +411,13 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 || id.contains("steppe") || id.contains("prairie") || id.contains("meadow")) {
             return 0.05;
         }
-        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS) || biome.is(Biomes.SNOWY_PLAINS)) {
+        if (biome.is(Biomes.SNOWY_PLAINS)) {
+            return 0.14; // keep equal to NovigenTrees.biomeTreeDensity
+        }
+        if (id.contains("muskeg") || id.contains("tundra")) {
+            return 0.06;
+        }
+        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS)) {
             return 0.02;
         }
         if (biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {

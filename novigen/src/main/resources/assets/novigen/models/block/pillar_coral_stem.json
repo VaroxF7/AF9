@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/coral_stem_template",
+  "textures": {
+    "stem": "novigen:block/pillar_coral_stem"
+  }
+}

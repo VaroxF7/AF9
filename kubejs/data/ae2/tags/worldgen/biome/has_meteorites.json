@@ -2,6 +2,16 @@
   "replace": true,
   "values": [
     "ad_astra:lunar_wastelands",
+    "af9:moon/lunar_lights_dense",
+    "af9:moon/lunar_lights_sparse",
+    "af9:moon/lunar_corals_dense",
+    "af9:moon/lunar_corals_sparse",
+    "af9:moon/lunar_chorus_dense",
+    "af9:moon/lunar_chorus_sparse",
+    "af9:moon/lunar_asurine_dense",
+    "af9:moon/lunar_asurine_sparse",
+    "af9:moon/lunar_sands",
+    "af9:moon/lunar_plains",
     "ad_astra:martian_wastelands",
     "ad_astra:martian_canyon_creek",
     "ad_astra:martian_polar_caps"
