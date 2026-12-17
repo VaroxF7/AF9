@@ -1,0 +1,39 @@
+package novigen.worldgen;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import novigen.NovigenCorals;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Every coral block, stem, sprout, anemone and fern has its blockstate, model, loot table, lang entry and texture. */
+class NovigenCoralAssetsTest {
+    private static final Path RES = Path.of("src/main/resources");
+
+    @Test
+    void everyBlockHasItsAssets() throws Exception {
+        java.util.List<String> ids = new java.util.ArrayList<>(java.util.List.of("sea_anemone_magenta", "sea_anemone_teal", "reef_fern"));
+        for (String n : NovigenCorals.NAMES) {
+            ids.add(n + "_coral_block");
+            ids.add(n + "_coral_stem");
+            ids.add(n + "_coral_sprout");
+        }
+        String lang = Files.readString(RES.resolve("assets/novigen/lang/en_us.json"));
+        for (String id : ids) {
+            assertTrue(Files.exists(RES.resolve("assets/novigen/blockstates/" + id + ".json")), "blockstate " + id);
+            assertTrue(Files.exists(RES.resolve("assets/novigen/models/item/" + id + ".json")), "item model " + id);
+            assertTrue(Files.exists(RES.resolve("data/novigen/loot_tables/blocks/" + id + ".json")), "loot " + id);
+            assertTrue(Files.exists(RES.resolve("assets/novigen/textures/block/" + id + ".png")), "texture " + id);
+            assertTrue(lang.contains("\"block.novigen." + id + "\""), "lang " + id);
+        }
+        for (String n : NovigenCorals.NAMES) {
+            for (int age = 0; age < 4; age++) {
+                assertTrue(Files.exists(RES.resolve("assets/novigen/models/block/" + n + "_coral_sprout_age" + age + ".json")), "sprout model " + n + age);
+            }
+            assertTrue(Files.exists(RES.resolve("assets/novigen/models/block/" + n + "_coral_block.json")));
+            assertTrue(Files.exists(RES.resolve("assets/novigen/models/block/" + n + "_coral_stem.json")));
+        }
+    }
+}

@@ -27,9 +27,10 @@ public final class GpuTerrainParts implements AutoCloseable {
     private final long perm2d;
     private final long gradients;
 
-    public GpuTerrainParts(GpuDevice gpu, OpenSimplexNoise noise) {
+    /** @param defines {@code NovigenGpuConfig.kernelDefines()} (the archipelago settings select the coast code) */
+    public GpuTerrainParts(GpuDevice gpu, OpenSimplexNoise noise, String defines) {
         this.gpu = gpu;
-        this.program = gpu.buildProgram(GpuDevice.loadSource("/novigen/gpu/simplex2.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/terrain_parts.cl"));
+        this.program = gpu.buildProgram(defines + "\n" + GpuDevice.loadSource("/novigen/gpu/simplex2.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/terrain_parts.cl"));
         this.kernel = gpu.createKernel(this.program, "terrain_parts");
         this.perm = gpu.readOnlyBuffer(GpuBuffers.ints(noise.gpuPerm()));
         this.perm2d = gpu.readOnlyBuffer(GpuBuffers.ints(noise.gpuPerm2D()));

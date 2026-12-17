@@ -10,9 +10,12 @@ import novigen.util.NoiseGenerator;
 import novigen.worldgen.NovigenColumns.Column;
 
 /**
- * The ice of the frozen oceans (own code): broken pack ice floes with open cracks and leads between them, pressure ridges where
- * the plates push together, and sparse, irregular icebergs (flat topped tabular bergs, domes and jagged pinnacled ones) with a deep
- * keel, a blue waterline and a snow cap. Replaces the vanilla iceberg features and the flat vanilla ice sheet, which the
+ * The ice of the frozen oceans (own code): broken pack ice of many kinds and sizes. Big ragged plates with open leads and pressure
+ * ridges, medium floes (rounded, lumpy, a few tall blocky ones with sheer walls) and small brash chunks, each floe with its own
+ * look (snow covered, bare pale ice, thin clear ice, blue ice). There are no icebergs. The ice does not stop at the biome border:
+ * a smooth "ice field" value follows the climate temperature and runs on into the cold ocean next door, where first the big plates
+ * round off and break up (the leads widen), then only medium floes and finally single small chunks are left and the last of them fade
+ * out into the open water. Replaces the vanilla iceberg features and the flat vanilla ice sheet, which the
  * {@code novigen:no_vanilla_ice} biome modifier removes.
  *
  * <p>Everything is a pure function of the seed and the block position, written into a {@link Column} from the surface pass, so the
@@ -34,10 +37,26 @@ public final class NovigenIce {
     };
 
     private static final int FLOE_CELL = 26;
-    private static final int BERG_CELL = 84;
+    private static final int MID_CELL = 13;
+    private static final int CHUNK_CELL = 6;
 
+    /** Temperature at which the ice field is full strength, and the one at which the last chunk is gone (the frozen ocean starts at -0.40). */
+    private static final double FIELD_FULL = -0.46;
+    private static final double FIELD_NONE = -0.24;
+
+    /** Columns that may hold ice: the frozen oceans and the cold oceans next to them (the ice field thins out there). */
     public static boolean carries(Holder<Biome> biome) {
-        return biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN);
+        return biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN)
+                || biome.is(Biomes.COLD_OCEAN) || biome.is(Biomes.DEEP_COLD_OCEAN);
+    }
+
+    /** 0..1 how much ice the sea here wants (1 deep in the frozen ocean, fading to 0 in the cold ocean). */
+    static double field(NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz) {
+        double t = biomes.getClimateTemp(wx, wz);
+        double f = (FIELD_NONE - t) / (FIELD_NONE - FIELD_FULL);
+        // ragged: lobes and tongues of ice run out into the open water, never a clean contour
+        f += 0.13 * noise.noise2(wx / 46.0f + 9.0f, wz / 46.0f - 23.0f) + 0.06 * noise.noise2(wx / 17.0f - 4.0f, wz / 17.0f + 12.0f);
+        return Math.max(0.0, Math.min(1.0, f));
     }
 
     // ------------------------------------------------------------------ hashing
@@ -71,21 +90,64 @@ public final class NovigenIce {
     public static void apply(Column col, NovigenBiomeSource biomes, boolean deep, int wx, int wz, int topY, int seaLevel, int minY) {
         if (topY != seaLevel || !col.get(topY).is(Blocks.WATER)) return;
         NoiseGenerator noise = biomes.getTerrainNoise();
+        double f = field(biomes, noise, wx, wz);
+        if (f <= 0.0) return;
         long seed = biomes.seed();
         // the floor, searched no deeper than any ice can reach (the deepest keel)
         int floor = seaLevel;
-        int limit = Math.max(minY + 1, seaLevel - 44);
+        int limit = Math.max(minY + 1, seaLevel - 12);
         while (floor > limit && col.get(floor).is(Blocks.WATER)) floor--;
         if (floor < seaLevel && col.get(floor).is(Blocks.WATER)) floor = limit; // deeper than any keel: the floor is out of reach
         if (floor >= seaLevel - 1) return; // too shallow for ice to float in
 
-        if (berg(col, noise, seed, deep, wx, wz, seaLevel, floor)) return;
-        floe(col, noise, seed, deep, wx, wz, seaLevel, floor);
+        if (plates(col, noise, seed, deep, f, wx, wz, seaLevel, floor)) return;
+        if (blobs(col, noise, seed, f, wx, wz, seaLevel, floor, MID_CELL, 30, 0.7 * smooth(f / 0.85), 0.26, 0.2, true)) return;
+        blobs(col, noise, seed, f, wx, wz, seaLevel, floor, CHUNK_CELL, 40, 0.62 * Math.sqrt(f), 0.2, 0.2, false);
     }
 
-    // ------------------------------------------------------------------ pack ice floes
+    // ------------------------------------------------------------------ writing one floe
 
-    private static void floe(Column col, NoiseGenerator noise, long seed, boolean deep, int wx, int wz, int sea, int floor) {
+    /**
+     * @param edge   blocks to the rim of the floe (0 at the rim)
+     * @param style  0 snow covered, 1 bare pale, 2 thin clear ice, 3 blue ice
+     * @param thick  blocks of ice, 1..4 (without the part above the water)
+     * @param top    the top block
+     */
+    private static void column(Column col, NoiseGenerator noise, long seed, int wx, int wz, int floor, int top, int thick, int style, double edge) {
+        int bottom = Math.max(floor + 1, top - thick + 1);
+        boolean thin = edge < 1.6 || thick <= 1;
+        for (int y = bottom; y <= top; y++) {
+            BlockState s;
+            if (style == 2) {
+                s = ICE;
+            } else if (style == 3) {
+                s = y == top && thin ? PACKED : BLUE;
+            } else if (thin && y == top) {
+                s = ICE;
+            } else if (y == bottom && thick >= 3 && unit(mix(seed, wx, wz, y)) < 0.5) {
+                s = ICE;
+            } else if (style == 1 && edge > 3.0 && noise.noise2(wx / 5.0f + 30.0f, wz / 5.0f - 2.0f) > 0.25f) {
+                s = BLUE;
+            } else {
+                s = PACKED;
+            }
+            col.set(y, s);
+        }
+        int above = top + 1;
+        if (style == 0 && edge > 1.5 && thick > 1) {
+            double snow = noise.noise2(wx / 14.0f + 5.0f, wz / 14.0f - 3.0f);
+            if (snow > -0.3) col.set(above, SNOW[snow > 0.4 ? 2 : 1]);
+        } else if (style == 1 && edge > 2.5 && noise.noise2(wx / 9.0f - 6.0f, wz / 9.0f + 1.0f) > 0.45f) {
+            col.set(above, SNOW[1]);
+        }
+    }
+
+    // ------------------------------------------------------------------ big plates
+
+    /** @return true when a plate covers this column or when the column is a lead between plates (the smaller floes keep out of both) */
+    private static boolean plates(Column col, NoiseGenerator noise, long seed, boolean deep, double f, int wx, int wz, int sea, int floor) {
+        double presence = smooth((f - 0.35) / 0.45);
+        if (presence <= 0.0) return false;
         // domain warp: the plate outlines are ragged, never straight
         double px = wx + noise.noise2(wx / 17.0f + 3.0f, wz / 17.0f - 5.0f) * 6.0 + noise.noise2(wx / 6.5f - 7.0f, wz / 6.5f + 2.0f) * 1.6;
         double pz = wz + noise.noise2(wx / 17.0f - 11.0f, wz / 17.0f + 9.0f) * 6.0 + noise.noise2(wx / 6.5f + 5.0f, wz / 6.5f - 8.0f) * 1.6;
@@ -113,18 +175,20 @@ public final class NovigenIce {
         }
         // how much of the sea is pack ice here: broad regions of dense floes and regions of open leads
         double region = 0.5 + 0.5 * noise.noise2(wx / 190.0f + 31.0f, wz / 190.0f - 17.0f);
-        double coverage = 0.5 + 0.42 * region + (deep ? 0.08 : 0.0);
+        double coverage = (0.5 + 0.42 * region + (deep ? 0.08 : 0.0)) * presence;
         long cell = mix(seed, bx, bz, 3);
-        if (unit(cell) >= coverage) return; // an open water cell
+        if (unit(cell) >= coverage) return false; // an open water cell
 
         double edge = (d2 - d1) * 0.5; // about the distance to the next plate
         double crackNoise = 0.5 + 0.5 * noise.noise2(wx / 33.0f + 71.0f, wz / 33.0f + 13.0f);
-        double crack = 0.35 + 1.9 * crackNoise * crackNoise;
-        if (edge < crack) return; // a crack between two plates, water stays
+        // the leads widen as the ice field thins, so the plates round off and break up before they vanish
+        double crack = 0.35 + 1.9 * crackNoise * crackNoise + (1.0 - presence) * 7.0;
+        if (edge < crack) return false; // a crack between two plates; smaller floes may drift in it
+        edge -= crack;
 
         // thickness: thick in the middle, thinning to the rim
         int base = 2 + (int) (unit(mix(seed, bx, bz, 4)) * 2.99);
-        double rimT = smooth(edge / 4.0);
+        double rimT = smooth((edge + crack) / 4.0);
         int thick = Math.max(1, (int) Math.round(base * (0.4 + 0.6 * rimT)));
         // each plate lies a little tilted, a fifth of them riding up on their neighbours
         double gx = (unit(mix(seed, bx, bz, 5)) - 0.5) * 0.14;
@@ -133,90 +197,84 @@ public final class NovigenIce {
         int tilt = (int) Math.floor((px - fx) * gx + (pz - fz) * gz + bias + 0.5);
         tilt = Math.max(-1, Math.min(1, tilt));
         int top = sea + tilt;
-        int bottom = Math.max(floor + 1, top - thick + 1);
-        boolean thin = edge < 2.2 || thick <= 1;
-        for (int y = bottom; y <= top; y++) {
-            col.set(y, thin && y == top ? ICE : (y == bottom && thick >= 3 && unit(mix(seed, wx, wz, y)) < 0.5 ? ICE : PACKED));
-        }
+        double sv = unit(mix(seed, bx, bz, 9));
+        int style = sv < 0.5 ? 0 : sv < 0.78 ? 1 : sv < 0.9 ? 2 : 3;
+        column(col, noise, seed, wx, wz, floor, top, style == 2 ? 1 : thick, style, edge + 1.0);
         int above = top + 1;
         // pressure ridge: slabs pushed up and piled where plates grind together
         double ridge = noise.noise2(wx / 9.0f - 21.0f, wz / 9.0f + 44.0f);
-        if (edge < crack + 2.0 && ridge > 0.3) {
+        if (edge < 2.0 && ridge > 0.3 && style != 2) {
             int h = 1 + (int) ((ridge - 0.3) * 4.0 + unit(mix(seed, wx, wz, 8)) * 1.5);
             h = Math.min(h, 3);
             for (int i = 0; i < h; i++) col.set(above + i, PACKED);
-            above += h;
         }
-        // snow on the plate
-        if (edge > 2.0) {
-            double snow = noise.noise2(wx / 14.0f + 5.0f, wz / 14.0f - 3.0f);
-            if (snow > -0.25) col.set(above, SNOW[snow > 0.35 ? 2 : 1]);
-        }
+        return true;
     }
 
-    // ------------------------------------------------------------------ icebergs
+    // ------------------------------------------------------------------ medium floes and small chunks
 
-    /** @return true when a berg covers this column (so the floes keep out of it) */
-    private static boolean berg(Column col, NoiseGenerator noise, long seed, boolean deep, int wx, int wz, int sea, int floor) {
-        int cx0 = Math.floorDiv(wx, BERG_CELL);
-        int cz0 = Math.floorDiv(wz, BERG_CELL);
-        double chance = deep ? 0.5 : 0.4;
+    /**
+     * Rounded, lumpy floes of one size class, one (jittered) per grid cell where the cell is picked.
+     *
+     * @return true when a floe covers this column
+     */
+    private static boolean blobs(Column col, NoiseGenerator noise, long seed, double f, int wx, int wz, int sea, int floor,
+                                 int cell, int salt, double density, double radiusBase, double radiusVar, boolean mayBeTall) {
+        if (density <= 0.0) return false;
+        int cx0 = Math.floorDiv(wx, cell);
+        int cz0 = Math.floorDiv(wz, cell);
+        double region = 0.7 + 0.3 * noise.noise2(wx / 120.0f - 5.0f + salt, wz / 120.0f + 19.0f);
+        double best = 0.0;
+        int bcx = 0, bcz = 0;
+        double bq = 2.0, brad = 0;
         for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
             for (int cz = cz0 - 1; cz <= cz0 + 1; cz++) {
-                long h = mix(seed, cx, cz, 20);
-                if (unit(h) >= chance) continue;
-                double ccx = (cx + 0.2 + 0.6 * unit(mix(seed, cx, cz, 21))) * BERG_CELL;
-                double ccz = (cz + 0.2 + 0.6 * unit(mix(seed, cx, cz, 22))) * BERG_CELL;
-                double u = unit(mix(seed, cx, cz, 23));
-                int kind = (int) (unit(mix(seed, cx, cz, 24)) * 3.0); // 0 tabular, 1 dome, 2 pinnacled
-                double radius = kind == 0 ? 11.0 + 13.0 * u : 7.0 + 11.0 * u * u;
-                if (Math.abs(wx - ccx) > radius * 1.5 || Math.abs(wz - ccz) > radius * 1.5) continue;
-                double angle = unit(mix(seed, cx, cz, 25)) * Math.PI;
-                double stretch = 0.55 + 0.45 * unit(mix(seed, cx, cz, 26));
+                if (unit(mix(seed, cx, cz, salt)) >= density * region) continue;
+                double ccx = (cx + 0.15 + 0.7 * unit(mix(seed, cx, cz, salt + 1))) * cell;
+                double ccz = (cz + 0.15 + 0.7 * unit(mix(seed, cx, cz, salt + 2))) * cell;
+                double u = unit(mix(seed, cx, cz, salt + 3));
+                double radius = cell * (radiusBase + radiusVar * u * u) * (0.55 + 0.45 * f);
+                if (radius < 0.9) continue;
+                if (Math.abs(wx - ccx) > radius * 1.6 || Math.abs(wz - ccz) > radius * 1.6) continue;
+                double angle = unit(mix(seed, cx, cz, salt + 4)) * Math.PI;
+                double stretch = 0.5 + 0.5 * unit(mix(seed, cx, cz, salt + 5));
                 double dx = wx - ccx, dz = wz - ccz;
                 double ca = Math.cos(angle), sa = Math.sin(angle);
                 double ax = (dx * ca + dz * sa) / radius;
                 double az = (-dx * sa + dz * ca) / (radius * stretch);
                 double q = Math.sqrt(ax * ax + az * az);
-                q *= 1.0 + 0.32 * noise.noise2(wx / 8.5f + 13.0f * cx, wz / 8.5f - 9.0f * cz) + 0.12 * noise.noise2(wx / 3.5f, wz / 3.5f);
+                // lumpy outline: two scales of noise pull and push the rim
+                q *= 1.0 + 0.3 * noise.noise2(wx / (cell * 0.45f) + 13.0f * cx, wz / (cell * 0.45f) - 9.0f * cz)
+                        + 0.1 * noise.noise2(wx / 2.6f, wz / 2.6f);
                 if (q >= 1.0) continue;
-
-                double hMax = kind == 0 ? 5.0 + 7.0 * u : kind == 1 ? 7.0 + 9.0 * u : 12.0 + 16.0 * u;
-                double f;
-                if (kind == 0) {
-                    f = Math.min(1.0, (1.0 - q) / 0.22);
-                } else if (kind == 1) {
-                    f = Math.pow(1.0 - q * q, 0.6);
-                } else {
-                    double ridge = 1.0 - Math.abs(noise.noise2(wx / 5.5f + 2.0f, wz / 5.5f - 4.0f));
-                    f = Math.pow(1.0 - q, 0.7) * (0.4 + 0.95 * Math.max(0.0, ridge));
+                if (1.0 - q > best) {
+                    best = 1.0 - q;
+                    bcx = cx;
+                    bcz = cz;
+                    bq = q;
+                    brad = radius;
                 }
-                double rough = noise.noise2(wx / 3.0f, wz / 3.0f) * (kind == 0 ? 0.7 : 1.1);
-                int height = (int) Math.round(hMax * f + rough);
-                int top = sea + Math.max(height, 0);
-                double keelDepth = 2.5 + hMax * (1.3 + 1.2 * unit(mix(seed, cx, cz, 27))) * Math.sqrt(Math.max(0.0, 1.0 - q * q));
-                int bottom = Math.max(floor + 1, sea - (int) Math.min(40.0, keelDepth));
-                if (bottom > top) continue;
-
-                int capThick = height > 5 ? 1 + (noise.noise2(wx / 6.0f + 3.0f, wz / 6.0f) > 0.0f ? 2 : 1) : 1;
-                for (int y = bottom; y <= top; y++) {
-                    BlockState s;
-                    if (y > top - capThick && y > sea + 2 && q < 0.88) {
-                        s = SNOW_BLOCK;
-                    } else if (y >= sea - 4 && y <= sea + 1) {
-                        s = noise.noise3(wx / 6.0f, y / 3.0f, wz / 6.0f) > -0.3f ? BLUE : PACKED; // the blue band at the waterline
-                    } else if (y < sea - 4) {
-                        s = noise.noise3(wx / 7.0f, y / 5.0f, wz / 7.0f) > -0.35f ? BLUE : PACKED;
-                    } else {
-                        s = q > 0.72 && noise.noise3(wx / 5.0f, y / 4.0f, wz / 5.0f) > 0.45f ? BLUE : PACKED; // fresh blue ice on the steep faces
-                    }
-                    col.set(y, s);
-                }
-                // a dusting of snow on the flat tops
-                if (kind == 0 && top > sea + 2 && q < 0.8) col.set(top + 1, SNOW[1 + ((wx + wz) & 1)]);
-                return true;
             }
         }
-        return false;
+        if (best <= 0.0) return false;
+        double edge = best * brad * 0.8;
+        double sv = unit(mix(seed, bcx, bcz, salt + 6));
+        boolean tall = mayBeTall && sv < 0.14 && f > 0.5;
+        int style = tall ? 1 : sv < 0.4 ? 0 : sv < 0.65 ? 1 : sv < 0.85 ? 2 : 3;
+        int thick = 1 + (int) (unit(mix(seed, bcx, bcz, salt + 7)) * 2.99 * smooth(edge / 3.0 + 0.3));
+        int top = sea;
+        if (tall) {
+            // a blocky slab with sheer walls riding high in the water
+            int rise = 1 + (int) (unit(mix(seed, bcx, bcz, salt + 8)) * 2.99);
+            top = sea + rise;
+            thick = rise + 2 + (int) (unit(mix(seed, bcx, bcz, salt + 9)) * 2.0);
+        } else if (cell <= CHUNK_CELL) {
+            thick = Math.min(thick, 2);
+            if (unit(mix(seed, bcx, bcz, salt + 8)) < 0.3) top = sea + 1; // a few chunks stand up a block
+        } else if (unit(mix(seed, bcx, bcz, salt + 8)) < 0.18) {
+            top = sea + 1;
+        }
+        column(col, noise, seed, wx, wz, floor, top, style == 2 ? 1 : thick, style, edge);
+        return true;
     }
 }

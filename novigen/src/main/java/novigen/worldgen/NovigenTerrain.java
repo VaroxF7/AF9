@@ -22,6 +22,12 @@ public final class NovigenTerrain {
         return t * t * (3.0f - 2.0f * t);
     }
 
+    /** Quintic smoothstep: like {@link #smooth} but with zero first and second derivative at both ends. */
+    static float smoother(float edge0, float edge1, float x) {
+        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
+    }
+
     static float lerp(float a, float b, float t) {
         return a + (b - a) * t;
     }
@@ -271,8 +277,10 @@ public final class NovigenTerrain {
 
     /**
      * Round blob islands, one per jittered grid cell of {@code cell} blocks: signed distance in blocks from the nearest blob's shore (radius minus
-     * distance). A cell holds no island when its random value is under {@code empty}; radius is {@code minR + t*t*rangeR}. Only the 2x2 cells around a
-     * column are searched, so minR + rangeR must stay under 0.4 * cell (a centre is jittered by up to 0.3 cell). {@code salt} moves the random lookups so
+     * distance). A cell holds no island when its random value is under {@code empty}; radius is {@code minR + t*t*rangeR}. The 3x3 cells around the
+     * one whose centre is nearest are searched, so the nearest island is found exactly as long as it is within about 0.8 cell of its shore (farther
+     * ones may be missed: callers fade the field out below -0.46 cell) and minR + rangeR must stay under 0.4 * cell (a centre is jittered by up to
+     * 0.3 cell). Land (positive values) is the same as with the 2x2 cells around the column, which hold every island that covers it. {@code salt} moves the random lookups so
      * two fields never share blobs. The outline is bent by a mild warp, never stretched, so shores have lumps and coves but no long thin shapes.
      */
     static float blobIslandField(NoiseGenerator n, int wx, int wz, float cell, float minR, float rangeR, float empty, float salt) {
@@ -282,11 +290,11 @@ public final class NovigenTerrain {
                 + n.noise2(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
         float gx = fx / cell - 0.5f;
         float gz = fz / cell - 0.5f;
-        int ci = (int) Math.floor(gx);
-        int cj = (int) Math.floor(gz);
+        int ci = Math.round(gx);
+        int cj = Math.round(gz);
         float best = -9999.0f;
-        for (int dj = 0; dj <= 1; dj++) {
-            for (int di = 0; di <= 1; di++) {
+        for (int dj = -1; dj <= 1; dj++) {
+            for (int di = -1; di <= 1; di++) {
                 int i = ci + di;
                 int j = cj + dj;
                 float jx = n.noise2(i * 61.7f + 11.3f + salt, j * 47.3f - 5.9f);
@@ -381,6 +389,7 @@ public final class NovigenTerrain {
     }
 
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
+        if (NovigenConfig.archipelagoContinents) return archipelagoCoast(n, continentCoast + coastRagged(n, wx, wz), wx, wz);
         float coast = continentCoast + coastRagged(n, wx, wz);
         if (coast < -24.0f) {
             float island = islandField(n, wx, wz);
@@ -403,6 +412,87 @@ public final class NovigenTerrain {
             if (open > coast) coast = open;
         }
         return coast;
+    }
+
+    /** Blocks by which the open-sea islands keep further away from a mega archipelago than from a plain coast (fading out 500 to 1100 blocks off it). */
+    static final float ARCHIPELAGO_CLEARANCE = 400.0f;
+
+    /**
+     * {@link #effectiveCoast} with mega archipelago continents ({@link NovigenArchipelago}): the continent (coast distance {@code ac}, ragged edge
+     * included) becomes islands, and the open-sea islands stay out of the archipelago's reach. They shrink away toward it continuously instead of
+     * being cut off at a line: each one may only rise as far as the room left beyond its gate, and blends in over the first 60 blocks of that room.
+     */
+    static float archipelagoCoast(NoiseGenerator n, float ac, int wx, int wz) {
+        float coast = NovigenArchipelago.coast(n, ac, wx, wz, NovigenConfig.sparseArchipelagoShare);
+        float near = ARCHIPELAGO_CLEARANCE * smooth(-1100.0f, -500.0f, ac);
+        // The land is the union of the archipelago and the two island fields, so the signed distance is the largest of the three. An island field is
+        // a distance too, but one that stays clear of what is already there: it is lowered by how deep the column lies inside the clearance zone of
+        // that land (a few dozen blocks, and a lot more off an archipelago), so an island shrinks away toward the land and never touches it. Every
+        // part changes by a few blocks per block at most and is flat (the cap) where no island is near, so the sum has no step anywhere: the sea
+        // floor, which follows it, is as smooth as the distance. Past SEA_DISTANCE_CAP blocks from any land the distance is the cap, which is
+        // deeper than the floor still deepens anyway.
+        float clear1 = Math.max(0.0f, 24.0f + near + coast);
+        float i1 = Math.max(clusterIslandDistance(n, wx, wz), -SEA_DISTANCE_CAP) - clear1;
+        if (i1 > coast) coast = i1;
+        float clear2 = Math.max(0.0f, 24.0f + OPEN_ISLAND_CLEARANCE + near + coast);
+        float i2 = Math.max(openIslandField(n, wx, wz), -SEA_DISTANCE_CAP) - clear2;
+        if (i2 > coast) coast = i2;
+        return coast;
+    }
+
+    /** The farthest sea distance (blocks off land) that the archipelago coast keeps apart: the sea floor has reached its deepest by then. */
+    static final float SEA_DISTANCE_CAP = 520.0f;
+
+    /**
+     * Signed distance in blocks from the shore of the nearest island of the archipelago regions (positive inland), negative far out and capped at
+     * -{@link #SEA_DISTANCE_CAP}. Like {@link #islandField}, but every island is decided as a whole by how strong the region is at its own centre
+     * (not column by column, which made the field step where the region mask ended and the distance to the nearest island jump with it): none
+     * where the region is weak, and smaller toward the edge of a region. Round blobs from jittered cells of 1100 blocks, the 3x3 cells around the
+     * nearest centre searched, so every island that matters is found exactly.
+     */
+    static float clusterIslandDistance(NoiseGenerator n, int wx, int wz) {
+        float fx = wx + n.noise2(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + n.noise2(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
+                + n.noise2(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
+        float fz = wz + n.noise2(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + n.noise2(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
+                + n.noise2(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
+        float gx = fx / 1100.0f - 0.5f;
+        float gz = fz / 1100.0f - 0.5f;
+        int ci = Math.round(gx);
+        int cj = Math.round(gz);
+        float best = -SEA_DISTANCE_CAP;
+        for (int dj = -1; dj <= 1; dj++) {
+            for (int di = -1; di <= 1; di++) {
+                int i = ci + di;
+                int j = cj + dj;
+                float u = n.noise2(i * 37.9f + 501.3f + 4000.0f, j * 43.7f - 311.9f) * 0.5f + 0.5f;
+                if (u < 0.4f) continue;
+                float jx = n.noise2(i * 61.7f + 11.3f + 4000.0f, j * 47.3f - 5.9f);
+                float jz = n.noise2(i * 53.1f - 207.7f + 4000.0f, j * 71.9f + 93.1f);
+                float cx = (i + 0.5f + jx * 0.3f) * 1100.0f;
+                float cz = (j + 0.5f + jz * 0.3f) * 1100.0f;
+                float cluster = smooth(0.34f, 0.72f, n.noise2(cx / 1500.0f + 411.0f, cz / 1500.0f - 173.0f) * 0.5f + 0.5f);
+                if (cluster < 0.25f) continue;
+                float variety = n.noise2(cx / 520.0f - 63.0f, cz / 520.0f + 207.0f) * 0.5f + 0.5f;
+                float t = (u - 0.4f) / (1.0f - 0.4f);
+                float radius = (150.0f + 60.0f * variety + t * t * 230.0f) * (0.6f + 0.4f * smooth(0.25f, 0.70f, cluster));
+                float dx = fx - cx;
+                float dz = fz - cz;
+                float v = radius - (float) Math.sqrt(dx * dx + dz * dz);
+                if (v > best) best = v;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * 0..1: how much of the archipelago-island hills ({@link #computeHeight}) a land column gets, from its raw continent coast distance plus the
+     * ragged edge ({@code rc}). Plain continents: all of them off the continent ({@code rc < -24}), none on it; no land straddles that line there.
+     * Mega archipelago continents: the islands do straddle it, so the hills fade in from -24 to -144 instead of standing up as a step.
+     * {@link NovigenIslandLife#isIslandColumn} follows the same weight.
+     */
+    static float islandHillWeight(float rc) {
+        if (NovigenConfig.archipelagoContinents) return smooth(-24.0f, -144.0f, rc);
+        return rc < -24.0f ? 1.0f : 0.0f;
     }
 
     /** Computes the terrain surface height of a column. */
@@ -532,7 +622,8 @@ public final class NovigenTerrain {
     private static final class ReliefCache {
         NoiseGenerator noise;
         ContinentalNoise continents;
-        boolean tectonic;
+        boolean tectonic, archipelago;
+        float sparseShare;
         int style, offsetX, offsetZ;
         final long[] keys = new long[RELIEF_SIDE * RELIEF_SIDE];
         final boolean[] used = new boolean[RELIEF_SIDE * RELIEF_SIDE];
@@ -563,13 +654,16 @@ public final class NovigenTerrain {
     private static ReliefCache reliefCache(NoiseGenerator noise, ContinentalNoise continents) {
         ReliefCache c = RELIEF_CACHE.get();
         if (c.noise != noise || c.continents != continents || c.tectonic != NovigenConfig.tectonicTerrain || c.style != NovigenTectonics.style
-                || c.offsetX != NovigenConfig.landmassOffsetX || c.offsetZ != NovigenConfig.landmassOffsetZ) {
+                || c.offsetX != NovigenConfig.landmassOffsetX || c.offsetZ != NovigenConfig.landmassOffsetZ
+                || c.archipelago != NovigenConfig.archipelagoContinents || c.sparseShare != NovigenConfig.sparseArchipelagoShare) {
             c.noise = noise;
             c.continents = continents;
             c.tectonic = NovigenConfig.tectonicTerrain;
             c.style = NovigenTectonics.style;
             c.offsetX = NovigenConfig.landmassOffsetX;
             c.offsetZ = NovigenConfig.landmassOffsetZ;
+            c.archipelago = NovigenConfig.archipelagoContinents;
+            c.sparseShare = NovigenConfig.sparseArchipelagoShare;
             java.util.Arrays.fill(c.used, false);
         }
         return c;
@@ -798,17 +892,20 @@ public final class NovigenTerrain {
                 float d = -coastDist;
                 // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
                 float shallow = seaLevel - 0.6f - Math.min(3.0f, d * 0.12f);
-                float deep = seaLevel - 4.0f - Math.min(56.0f, d * 0.2f); // twice as deep as before (30 -> 60 below sea level), reached over a longer, equally gentle slope
-                // The shelf break is irregular and gradual: the distance is warped by noise (so the edge of the shelf is a ragged line with bays and
-                // points, not a copy of the coast) and the fall to the deep takes over 100 blocks, with the slope itself undulating.
-                float ragged = noise.noise2(wx / 170.0f + 303.0f, wz / 170.0f - 211.0f) * 38.0f
-                        + noise.noise2(wx / 55.0f - 71.0f, wz / 55.0f + 19.0f) * 13.0f
-                        + noise.noise2(wx / 18.0f + 5.0f, wz / 18.0f - 33.0f) * 4.0f;
+                float deep = seaLevel - 4.0f - Math.min(56.0f, d * 0.2f); // twice as deep as before (30 -> 60 below sea level), reached over a long, gentle slope
+                // One smooth curve from the shore to the deep: a gentle shelf, a long even slope and a soft landing on the deep floor (a quintic ease
+                // over 460 blocks, steepest 0.2 blocks per block, with no corner anywhere). The distance is warped by two slow waves (so the lines of
+                // equal depth wind and are no copy of the coast) that are too gentle to fold it back, so depth only ever increases away from the shore.
+                float ragged = noise.noise2(wx / 260.0f + 303.0f, wz / 260.0f - 211.0f) * 40.0f
+                        + noise.noise2(wx / 95.0f - 71.0f, wz / 95.0f + 19.0f) * 8.0f;
                 float dn = Math.max(0.0f, d + ragged);
+                // the small bumps of the floor die away with the depth, so the deep is calm
+                float calm = 1.0f - 0.7f * smooth(150.0f, 400.0f, d);
                 float undulation = (noise.noise2(wx / 37.0f + 17.0f, wz / 37.0f - 9.0f) * 0.9f + noise.noise2(wx / 400.0f - 57.0f, wz / 400.0f + 83.0f) * 2.2f)
-                        * smooth(12.0f, 80.0f, d);
-                float floor = lerp(shallow, deep, smooth(28.0f, 250.0f, dn)) + undulation
-                        + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
+                        * smooth(12.0f, 80.0f, d) * calm;
+                float floor = lerp(shallow, deep, smoother(20.0f, 480.0f, dn)) + undulation
+                        + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f
+                        + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - smooth(60.0f, 160.0f, d));
                 if (rocky > 0.0f && d < SKERRY_REACH) {
                     // the skerry belt fades into the ordinary sea floor over its last 50 blocks
                     floor = lerp(floor, rockyShore(noise, wx, wz, coastDist, seaLevel), rocky * (1.0f - smooth(60.0f, SKERRY_REACH, d)));
@@ -846,13 +943,16 @@ public final class NovigenTerrain {
 
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
             // from the beach (nothing within 30 blocks of the water), and some taller ones on the big islands, whose inland distance gets large.
-            if (coastDist > 0.0f && continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ) + coastRagged(noise, wx, wz) < -24.0f) {
+            float islandHills = coastDist > 0.0f
+                    ? islandHillWeight(continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ) + coastRagged(noise, wx, wz))
+                    : 0.0f;
+            if (islandHills > 0.0f) {
                 float ramp = smooth(4.0f, 50.0f, coastDist);
                 float rolling = (noise.noise2(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                         + noise.noise2(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
                 float big = smooth(110.0f, 320.0f, coastDist);
                 float tall = (noise.noise2(fx / 120.0f - 77.0f, fz / 120.0f + 31.0f) * 0.5f + 0.5f) * 16.0f;
-                landHeight += ramp * Math.max(0.0f, rolling) + ramp * big * tall;
+                landHeight += islandHills * (ramp * Math.max(0.0f, rolling) + ramp * big * tall);
             }
 
             float riverH = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);

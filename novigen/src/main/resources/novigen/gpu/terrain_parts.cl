@@ -13,6 +13,11 @@ static inline float nov_smooth(float edge0, float edge1, float x) {
     return t * t * (3.0f - 2.0f * t);
 }
 
+static inline float nov_smoother(float edge0, float edge1, float x) {
+    float t = fmax(0.0f, fmin(1.0f, (x - edge0) / (edge1 - edge0)));
+    return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
+}
+
 static inline float nov_tlerp(float a, float b, float t) {
     return a + (b - a) * t;
 }
@@ -22,6 +27,11 @@ static inline int nov_round(float x) {
     float f = floor(x);
     int r = (int) f;
     return (x - f >= 0.5f) ? r + 1 : r;
+}
+
+static inline float nov_smin(float a, float b, float k) {
+    float h = fmax(k - fabs(a - b), 0.0f) / k;
+    return fmin(a, b) - h * h * k * 0.25f;
 }
 
 static inline float nov_warp_x(NP, int wx, int wz, float scale, float amp) {
@@ -128,11 +138,11 @@ static inline float nov_blob_island_field(NP, int wx, int wz, float cell, float 
             + NZ(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
     float gx = fx / cell - 0.5f;
     float gz = fz / cell - 0.5f;
-    int ci = (int) floor(gx);
-    int cj = (int) floor(gz);
+    int ci = nov_round(gx);
+    int cj = nov_round(gz);
     float best = -9999.0f;
-    for (int dj = 0; dj <= 1; dj++) {
-        for (int di = 0; di <= 1; di++) {
+    for (int dj = -1; dj <= 1; dj++) {
+        for (int di = -1; di <= 1; di++) {
             int i = ci + di;
             int j = cj + dj;
             float jx = NZ(i * 61.7f + 11.3f + salt, j * 47.3f - 5.9f);
@@ -170,7 +180,159 @@ static inline float nov_open_island_field(NP, int wx, int wz) {
     return nov_blob_island_field(NA, wx, wz, 1000.0f, 120.0f, 280.0f, 0.45f, 0.0f);
 }
 
+// ---- Mega archipelago continents: NovigenArchipelago and NovigenTerrain.archipelagoCoast / islandHillWeight, ported line for line ----
+// NOV_ARCHIPELAGO: 1 when the continents are mega archipelagos (NovigenConfig.archipelagoContinents).
+// NOV_SPARSE_MODE: 0 = every continent Normal (share <= 0), 2 = every continent Sparse (share >= 1), 1 = mixed by the regional noise against
+// NOV_SPARSE_Q (NovigenArchipelago.shareThreshold(share), passed as the exact Java float). All three come from NovigenGpuConfig.kernelDefines.
+#ifndef NOV_ARCHIPELAGO
+#error "NOV_ARCHIPELAGO is not defined: prepend NovigenGpuConfig.kernelDefines() to the program source"
+#endif
+
+#define NOV_ARCH_G 1.67f
+#define NOV_ARCH_REACH -600.0f
+#define NOV_ARCH_OUTER_REACH 130.0f
+
+static inline float nov_smax(float a, float b, float k) {
+    return -nov_smin(-a, -b, k);
+}
+
+static inline float nov_arch_sound(NP, int wx, int wz, float lam, float warpLam, float warpAmp, float salt) {
+    float fine = warpLam * 0.37f;
+    float fx = wx + NZ(wx / warpLam + salt, wz / warpLam - 71.0f) * warpAmp
+            + NZ(wx / fine - 13.0f, wz / fine + salt) * (warpAmp * 0.35f);
+    float fz = wz + NZ(wx / warpLam - 301.0f, wz / warpLam + salt) * warpAmp
+            + NZ(wx / fine + salt, wz / fine + 59.0f) * (warpAmp * 0.35f);
+    return fabs(NZ(fx / lam + 37.0f, fz / lam - salt)) * lam / NOV_ARCH_G;
+}
+
+static inline float nov_arch_unit(NP, int wx, int wz, float lam, float salt) {
+    return NZ(wx / lam + salt, wz / lam - salt * 0.5f) * 0.5f + 0.5f;
+}
+
+static inline float nov_arch_fine_ragged(NP, int wx, int wz) {
+    return NZ(wx / 21.0f + 811.0f, wz / 21.0f - 377.0f) * 3.0f + NZ(wx / 7.0f - 97.0f, wz / 7.0f + 613.0f) * 1.2f;
+}
+
+static inline float nov_arch_hills(NP, int wx, int wz, float lam, float third, float salt) {
+    float wl = lam * 1.4f;
+    float wa = lam * 0.55f;
+    float fx = wx + NZ(wx / wl + salt, wz / wl + 191.0f) * wa;
+    float fz = wz + NZ(wx / wl - 487.0f, wz / wl + salt) * wa;
+    float l2 = lam * 0.4f;
+    float l3 = lam * 0.16f;
+    return (NZ(fx / lam - salt, fz / lam + 23.0f)
+            + NZ(fx / l2 + 71.0f, fz / l2 - salt) * 0.4f
+            + NZ(fx / l3 - 5.0f, fz / l3 + salt) * third) / 1.15f;
+}
+
+static inline float nov_arch_normal(NP, float ac, float typeEdge, int wx, int wz) {
+    float w1 = 22.0f + 70.0f * nov_arch_unit(NA, wx, wz, 405.0f, 911.0f) + 0.30f * fmax(0.0f, 450.0f - ac);
+    float a = nov_smin(ac, nov_arch_sound(NA, wx, wz, 1035.0f, 540.0f, 440.0f, 1201.0f) - w1, 25.0f);
+    float heart = fmin(ac, typeEdge + 500.0f);
+    float core = nov_smooth(700.0f, 1300.0f, heart);
+    if (core > 0.0f) a += (heart - a) * core;
+    float z2 = nov_smooth(800.0f, 300.0f, ac);
+    if (z2 > 0.0f) {
+        float w2 = 10.0f + 30.0f * nov_arch_unit(NA, wx, wz, 225.0f, 1733.0f);
+        float fine = nov_smin(a, nov_arch_sound(NA, wx, wz, 383.0f, 270.0f, 207.0f, 2459.0f) - w2, 25.0f);
+        a += (fine - a) * z2;
+    }
+    if (a > 65.0f) return a;
+    float m = nov_smooth(-260.0f, -60.0f, ac);
+    if (m <= 0.0f) return a;
+    float lam = 95.0f;
+    float tIslet = 0.36f + 0.25f * nov_smooth(-60.0f, -300.0f, ac);
+    float islet = (nov_arch_hills(NA, wx, wz, lam, 0.0f, 3371.0f) - tIslet) * lam / (NOV_ARCH_G * 1.05f) + nov_arch_fine_ragged(NA, wx, wz);
+    return a + (nov_smax(a, islet, 10.0f) - a) * m;
+}
+
+static inline float nov_arch_sparse(NP, float ac, int wx, int wz) {
+    float lam = 330.0f;
+    float tIsland = 0.25f - 0.29f * nov_smooth(-200.0f, 1800.0f, ac);
+    float island = (nov_arch_hills(NA, wx, wz, lam, 0.04f, 4127.0f) - tIsland) * lam / (NOV_ARCH_G * 1.05f);
+    float split = nov_arch_sound(NA, wx, wz, 212.0f, 171.0f, 127.0f, 5303.0f) - (10.0f + 14.0f * nov_arch_unit(NA, wx, wz, 135.0f, 6151.0f));
+    island = nov_smin(island, split, 12.0f) + nov_arch_fine_ragged(NA, wx, wz);
+    float reach = NOV_ARCH_OUTER_REACH * nov_smooth(-500.0f, -100.0f, ac);
+    return nov_smin(ac + reach, island, 40.0f);
+}
+
+static inline float nov_arch_coast(NP, float ac, int wx, int wz) {
+    if (ac < NOV_ARCH_REACH) return ac;
+    float t = 0.0f;
+    float typeEdge = FLT_MAX;
+#if NOV_SPARSE_MODE == 2
+    t = 1.0f;
+#elif NOV_SPARSE_MODE == 1
+    {
+        float s = NZ(wx / 3150.0f + 517.0f, wz / 3150.0f - 233.0f);
+        t = nov_smooth(NOV_SPARSE_Q - 0.12f, NOV_SPARSE_Q + 0.12f, s);
+        typeEdge = (NOV_SPARSE_Q - 0.12f - s) * (3150.0f / NOV_ARCH_G);
+    }
+#endif
+    float normal = t < 1.0f ? nov_arch_normal(NA, ac, typeEdge, wx, wz) : 0.0f;
+    float sparse = t > 0.0f ? nov_arch_sparse(NA, ac, wx, wz) : 0.0f;
+    return normal + (sparse - normal) * t;
+}
+
+// NovigenTerrain.clusterIslandDistance: the islands of the archipelago regions as a distance field, capped at -520
+static inline float nov_cluster_island_distance(NP, int wx, int wz) {
+    float fx = wx + NZ(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + NZ(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
+            + NZ(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
+    float fz = wz + NZ(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + NZ(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
+            + NZ(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
+    float gx = fx / 1100.0f - 0.5f;
+    float gz = fz / 1100.0f - 0.5f;
+    int ci = nov_round(gx);
+    int cj = nov_round(gz);
+    float best = -520.0f;
+    for (int dj = -1; dj <= 1; dj++) {
+        for (int di = -1; di <= 1; di++) {
+            int i = ci + di;
+            int j = cj + dj;
+            float u = NZ(i * 37.9f + 501.3f + 4000.0f, j * 43.7f - 311.9f) * 0.5f + 0.5f;
+            if (u < 0.4f) continue;
+            float jx = NZ(i * 61.7f + 11.3f + 4000.0f, j * 47.3f - 5.9f);
+            float jz = NZ(i * 53.1f - 207.7f + 4000.0f, j * 71.9f + 93.1f);
+            float cx = (i + 0.5f + jx * 0.3f) * 1100.0f;
+            float cz = (j + 0.5f + jz * 0.3f) * 1100.0f;
+            float cluster = nov_smooth(0.34f, 0.72f, NZ(cx / 1500.0f + 411.0f, cz / 1500.0f - 173.0f) * 0.5f + 0.5f);
+            if (cluster < 0.25f) continue;
+            float variety = NZ(cx / 520.0f - 63.0f, cz / 520.0f + 207.0f) * 0.5f + 0.5f;
+            float t = (u - 0.4f) / (1.0f - 0.4f);
+            float radius = (150.0f + 60.0f * variety + t * t * 230.0f) * (0.6f + 0.4f * nov_smooth(0.25f, 0.70f, cluster));
+            float dx = fx - cx;
+            float dz = fz - cz;
+            float v = radius - sqrt(dx * dx + dz * dz);
+            if (v > best) best = v;
+        }
+    }
+    return best;
+}
+
+static inline float nov_archipelago_coast(NP, float ac, int wx, int wz) {
+    float coast = nov_arch_coast(NA, ac, wx, wz);
+    float near = 400.0f * nov_smooth(-1100.0f, -500.0f, ac);
+    float clear1 = fmax(0.0f, 24.0f + near + coast);
+    float i1 = fmax(nov_cluster_island_distance(NA, wx, wz), -520.0f) - clear1;
+    if (i1 > coast) coast = i1;
+    float clear2 = fmax(0.0f, 24.0f + 110.0f + near + coast);
+    float i2 = fmax(nov_open_island_field(NA, wx, wz), -520.0f) - clear2;
+    if (i2 > coast) coast = i2;
+    return coast;
+}
+
+static inline float nov_island_hill_weight(float rc) {
+#if NOV_ARCHIPELAGO
+    return nov_smooth(-24.0f, -144.0f, rc);
+#else
+    return rc < -24.0f ? 1.0f : 0.0f;
+#endif
+}
+
 static inline float nov_effective_coast(NP, float continentCoast, int wx, int wz) {
+#if NOV_ARCHIPELAGO
+    return nov_archipelago_coast(NA, continentCoast + nov_coast_ragged(NA, wx, wz), wx, wz);
+#else
     float coast = continentCoast + nov_coast_ragged(NA, wx, wz);
     if (coast < -24.0f) {
         float island = nov_island_field(NA, wx, wz);
@@ -188,6 +350,7 @@ static inline float nov_effective_coast(NP, float continentCoast, int wx, int wz
         if (open > coast) coast = open;
     }
     return coast;
+#endif
 }
 
 static inline float nov_shore_noise(NP, int wx, int wz) {

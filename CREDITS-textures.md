@@ -279,3 +279,7 @@ silhouettes of the Galaxy Space tier 4 to 6 rockets. Geometry and textures are g
 ## Cargo Rocket model
 
 The Cargo Rocket draws `saturn_t6` (see the rocket models above), our own Saturn V style stack from `tools/models/gen_rockets.py`.
+
+
+## Moon terrain
+The Moon's biome layout, surface rock noise, crater features and surface-rule layout are adapted from **TerraFirmaGreg-Team/Modpack-Modern** (`kubejs/data/tfg/worldgen`, commit `63e5395`), LGPL-3.0; licence text in `licenses/TerraFirmaGreg-Core-Modern-LGPL-3.0.txt`. Details: `docs/moon-terrain.md`.

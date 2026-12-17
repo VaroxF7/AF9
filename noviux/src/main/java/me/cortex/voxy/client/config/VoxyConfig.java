@@ -35,15 +35,19 @@ public class VoxyConfig {
     public float subDivisionSize = 64;
     /** Fog compatibility (default): the LODs use the fog vanilla (or a third-party fog mod) really sets: colour, start and end read from the render state every frame.
      *  Only the plain render-distance fog is pushed out, since it would hide the LODs. Off = the older Noviux fog settings below (haze / vanilla fog toggle) */
-    public boolean followVanillaFog = true;
+    public boolean followVanillaFog = false;
     /** Voxy 0.2.6: keep vanilla's own render distance fog (off: vanilla terrain fog is pushed out so it does not hide the LODs) */
     public boolean renderVanillaFog = false;
     /** Voxy 0.2.6 "environmental fog": the LODs get vanilla's atmospheric fog (start -8, end half the view distance, fog colour) */
-    public boolean useEnvironmentalFog = false;
+    public boolean useEnvironmentalFog = true;
     /** Noviux haze (environmental fog): distance from the player in chunks where the haze starts (0% before it) */
     public int hazeStartChunks = 15;
     /** Noviux haze: how fast it builds up from there to 100% at the edge of the LOD distance; 100 = linear, higher = clearer for longer, then denser far out */
     public int hazeFalloffPercent = 200;
+    /** Noviux haze: how much thinner the fog is for terrain that lies higher than the camera (0 = same everywhere, 100 = gone 192 blocks above you), like Distant Horizons' height fog: peaks stand out of the haze */
+    public int hazeHeightThinPercent = 35;
+    /** Noviux haze: above the horizon the fog colour turns into the sky colour, so far terrain blends into the sky and not into a flat horizon band */
+    public boolean hazeSkyBlend = true;
     /** LOD quality 0-100 chosen by the user. With dynamic quality on this is the best quality allowed, it is only lowered when the frame rate is low */
     public int qualityPercent = 63;
     /** 2 = quality percent is a log scale of the Voxy subDivisionSize (100% = 28, 63% = 64 = the Voxy default, 0% = 256) */
@@ -157,7 +161,15 @@ public class VoxyConfig {
                             conf.subDivisionSize = (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, conf.qualityPercent)) / 100.0));
                             Logger.info("voxy config migrated: sub division size " + conf.subDivisionSize + " from quality " + conf.qualityPercent + "%");
                         }
-                        conf.farGeneration = false; conf.configVersion = 7;
+                        if (conf.configVersion < 8) {//8: Noviux distance fog (haze, Distant Horizons style) is the default; "follow vanilla" gave no fog at all in clear air, a hard LOD edge against the sky
+                            if (conf.followVanillaFog) {
+                                conf.followVanillaFog = false;
+                                conf.renderVanillaFog = false;
+                                conf.useEnvironmentalFog = true;
+                                Logger.info("voxy config migrated: fog mode Follow vanilla -> Distance fog");
+                            }
+                        }
+                        conf.farGeneration = false; conf.configVersion = 8;
                         conf.save();
                         return conf;
                     } else {
@@ -173,7 +185,7 @@ public class VoxyConfig {
                 Logger.info("Config file doesnt exist, creating new");
             }
             var config = new VoxyConfig();
-            config.configVersion = 7;
+            config.configVersion = 8;
             config.save();
             return config;
         } else {

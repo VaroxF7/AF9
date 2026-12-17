@@ -26,6 +26,7 @@ public final class NovigenConfig {
 
     // --- Settings / Features ---
     public static boolean enableMountainLife = true;
+    public static boolean enableReefLife = true;
     /** Terrain shaped like Minecraft 1.18+ (folded peaks and valleys, jagged crests) in the ranges, plus hill country between the plains and the ranges. */
     public static boolean tectonicTerrain = true;
     /** Compute terrain heights on the GPU (OpenCL) for 256x256-column tiles; the result is identical to the CPU's. Off by default; falls back to the CPU when there is no usable GPU. */
@@ -70,6 +71,10 @@ public final class NovigenConfig {
     public static float biomeSizeMultiplier = 8.0f;
     public static boolean perContinentTaintedLand = true;
     public static float averageTaintedLandPerContinent = 0.75f;
+    /** Continents are mega archipelagos (see novigen.worldgen.NovigenArchipelago) instead of solid land. */
+    public static boolean archipelagoContinents = true;
+    /** Share of continents that are Sparse archipelagos (many small islands close together); the rest are Normal (island belt around a mainland heart). */
+    public static float sparseArchipelagoShare = 0.4f;
 
     // --- Climate Bands ---
     public static boolean climateBandsEnabled = false;
@@ -98,6 +103,7 @@ public final class NovigenConfig {
 
     // Backing ForgeConfigSpec values
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
+    private static final ForgeConfigSpec.BooleanValue CFG_REEF_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
     private static final ForgeConfigSpec.BooleanValue CFG_GPU_HEIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
@@ -130,6 +136,8 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.DoubleValue CFG_BIOME_SIZE_MULT;
     private static final ForgeConfigSpec.BooleanValue CFG_PER_CONT_TAINT;
     private static final ForgeConfigSpec.DoubleValue CFG_AVG_TAINT;
+    private static final ForgeConfigSpec.BooleanValue CFG_ARCHIPELAGO;
+    private static final ForgeConfigSpec.DoubleValue CFG_SPARSE_SHARE;
 
     private static final ForgeConfigSpec.BooleanValue CFG_CLIMATE_ENABLED;
     private static final ForgeConfigSpec.DoubleValue CFG_SNOW_WIDTH;
@@ -162,6 +170,8 @@ public final class NovigenConfig {
         b.comment("Feature toggles read while chunks generate.").push("settings");
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) on and around mountain ranges.")
                 .define("enableMountainLife", true);
+        CFG_REEF_LIFE = b.comment("Coral reefs in warm oceans: branching coral trees, plates, domes, fans, sea pickles and sea grass beds.")
+                .define("enableReefLife", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
         CFG_GPU_HEIGHT = b.comment("Experimental: compute terrain heights on the GPU (OpenCL, needs the CCVA GPU module's OpenCL binding and a GPU with a working driver). The heights are identical to the CPU's; any problem falls back to the CPU for the rest of the session. Off by default.")
@@ -215,6 +225,10 @@ public final class NovigenConfig {
                 .worldRestart().define("perContinentTaintedLand", true);
         CFG_AVG_TAINT = b.comment("Average Tainted Land patches per continent when per-continent seeding is enabled. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("averageTaintedLandPerContinent", 0.75, 0.0, 16.0);
+        CFG_ARCHIPELAGO = b.comment("Continents are mega archipelagos: Normal ones are a wide belt of big islands split by winding sounds around a mainland heart with the mountains, Sparse ones are many smaller islands close together. " + WORLDGEN_WARNING)
+                .worldRestart().define("archipelagoContinents", true);
+        CFG_SPARSE_SHARE = b.comment("Share of continents that are Sparse archipelagos (0 = all Normal, 1 = all Sparse). " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("sparseArchipelagoShare", 0.4, 0.0, 1.0);
         b.pop();
 
         b.comment("Optional north-south temperature and east-west humidity climate bands (disabled by default).").push("climate_bands");
@@ -276,6 +290,10 @@ public final class NovigenConfig {
                 "Alpine plants, shrubs and moss on and around mountain ranges.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
+        addBool("enableReefLife", "Enable Coral Reefs",
+                "Coral reefs in warm oceans: branching coral trees, table corals, brain domes, fans, sea pickles and sea grass beds.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableReefLife, v -> enableReefLife = v);
         addBool("tectonicTerrain", "Tectonic Terrain",
                 "Mountains and hills shaped like Minecraft 1.18+ terrain: long ridges and valleys, rough crests, hill country between plains and ranges. Only affects chunks that are not generated yet.",
                 NovigenCategory.SETTINGS, true, false,
@@ -402,6 +420,14 @@ public final class NovigenConfig {
                 "Average special/tainted patches per continent when per-continent seeding is enabled.",
                 NovigenCategory.CONTINENTAL, 0.75f, 0f, 16f, true,
                 () -> averageTaintedLandPerContinent, v -> averageTaintedLandPerContinent = v);
+        addBool("archipelagoContinents", "Mega Archipelago Continents",
+                "Continents are mega archipelagos: Normal ones are a wide belt of big islands split by winding sounds around a mainland heart with the mountains, Sparse ones are many smaller islands close together.",
+                NovigenCategory.CONTINENTAL, true, true,
+                () -> archipelagoContinents, v -> archipelagoContinents = v);
+        addFloat("sparseArchipelagoShare", "Sparse Archipelago Share",
+                "Share of continents that are Sparse archipelagos (0 = all Normal, 1 = all Sparse).",
+                NovigenCategory.CONTINENTAL, 0.4f, 0f, 1f, true,
+                () -> sparseArchipelagoShare, v -> sparseArchipelagoShare = v);
 
         // Climate Bands
         addBool("climateBandsEnabled", "Enable Climate Bands",
@@ -523,6 +549,7 @@ public final class NovigenConfig {
 
     public static void loadFromSpec() {
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
+        enableReefLife = CFG_REEF_LIFE.get();
         tectonicTerrain = CFG_TECTONIC.get();
         gpuHeight = CFG_GPU_HEIGHT.get();
         enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
@@ -555,6 +582,8 @@ public final class NovigenConfig {
         biomeSizeMultiplier = CFG_BIOME_SIZE_MULT.get().floatValue();
         perContinentTaintedLand = CFG_PER_CONT_TAINT.get();
         averageTaintedLandPerContinent = CFG_AVG_TAINT.get().floatValue();
+        archipelagoContinents = CFG_ARCHIPELAGO.get();
+        sparseArchipelagoShare = CFG_SPARSE_SHARE.get().floatValue();
 
         climateBandsEnabled = CFG_CLIMATE_ENABLED.get();
         snowWidth = CFG_SNOW_WIDTH.get().floatValue();
@@ -580,6 +609,7 @@ public final class NovigenConfig {
 
     public static void saveToSpec() {
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
+        CFG_REEF_LIFE.set(enableReefLife);
         CFG_TECTONIC.set(tectonicTerrain);
         CFG_GPU_HEIGHT.set(gpuHeight);
         CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);
@@ -612,6 +642,8 @@ public final class NovigenConfig {
         CFG_BIOME_SIZE_MULT.set((double) biomeSizeMultiplier);
         CFG_PER_CONT_TAINT.set(perContinentTaintedLand);
         CFG_AVG_TAINT.set((double) averageTaintedLandPerContinent);
+        CFG_ARCHIPELAGO.set(archipelagoContinents);
+        CFG_SPARSE_SHARE.set((double) sparseArchipelagoShare);
 
         CFG_CLIMATE_ENABLED.set(climateBandsEnabled);
         CFG_SNOW_WIDTH.set((double) snowWidth);
