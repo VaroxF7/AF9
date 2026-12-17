@@ -383,6 +383,16 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                         entrancesOnly ? groundY - NovigenCaveField.ENTRANCE_DEPTH : minY);
             }
         }
+        // Lava tubes of the volcanic caves, once every noise cave of the chunk is carved (their lava checks read it). They stay below the zone
+        // SeedGen reproduces, so the entrance-only run (column parity) skips them.
+        if (!entrancesOnly && NovigenConfig.generateCaveBiomes) {
+            NovigenLavaTubes.Cache tubes = new NovigenLavaTubes.Cache();
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    NovigenLavaTubes.carve(column.at(chunk, lx, lz), chunk, novigenBiomeSource, field, tubes, minX + lx, minZ + lz, minY, maxY, seaLevel);
+                }
+            }
+        }
     }
 
     private static final class ChunkColumn implements NovigenColumns.Column {
@@ -665,6 +675,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // TFC-style rock provinces and strata, after every ore vein is in place
         NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
+
+        // Ice, sand and volcanic caves: walls, floors and decorations of Novigen's own cave biomes (before the formations and slabs, which use them)
+        if (NovigenConfig.generateCaveBiomes) {
+            NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
+            NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
+        }
 
         // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)
         if (NovigenConfig.enableVillageSmeltery) {

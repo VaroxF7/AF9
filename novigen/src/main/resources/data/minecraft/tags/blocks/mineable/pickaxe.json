@@ -315,6 +315,8 @@
     "novigen:formation_tfc_phyllite",
     "novigen:formation_tfc_schist",
     "novigen:formation_tfc_gneiss",
-    "novigen:formation_tfc_marble"
+    "novigen:formation_tfc_marble",
+    "novigen:formation_ice",
+    "novigen:cave_smooth_basalt_slab"
   ]
 }

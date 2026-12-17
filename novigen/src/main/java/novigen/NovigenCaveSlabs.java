@@ -26,7 +26,12 @@ public final class NovigenCaveSlabs {
     private NovigenCaveSlabs() {}
 
     /** vanilla cave materials: block id (minecraft namespace), whether a shovel digs it */
-    public static final String[] VANILLA = {"stone", "deepslate", "tuff", "andesite", "diorite", "granite", "calcite", "dripstone_block", "dirt", "moss_block"};
+    public static final String[] VANILLA = {"stone", "deepslate", "tuff", "andesite", "diorite", "granite", "calcite", "dripstone_block", "dirt", "moss_block",
+            "smooth_basalt"};
+    /** cave materials that have a slab in vanilla already (full block id to slab id, minecraft namespace): the steps of the sand and volcanic caves */
+    private static final String[][] VANILLA_SLABS = {{"sandstone", "sandstone_slab"}, {"smooth_sandstone", "smooth_sandstone_slab"},
+            {"red_sandstone", "red_sandstone_slab"}, {"smooth_red_sandstone", "smooth_red_sandstone_slab"}, {"blackstone", "blackstone_slab"},
+            {"basalt", "cave_smooth_basalt_slab"}};
     public static final String[] SHOVEL = {"dirt", "moss_block"};
 
     /** material name (e.g. "stone", "marble") to its slab */
@@ -70,6 +75,12 @@ public final class NovigenCaveSlabs {
             for (Map.Entry<String, RegistryObject<Block>> e : NovigenRocks.BLOCKS.entrySet()) {
                 RegistryObject<Block> slab = SLABS.get("tfc_" + e.getKey());
                 if (slab != null && slab.isPresent() && e.getValue().isPresent()) m.put(e.getValue().get(), slab.get());
+            }
+            for (String[] pair : VANILLA_SLABS) {
+                Block material = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft", pair[0]));
+                Block slab = pair[1].startsWith("cave_") ? (SLABS.get("smooth_basalt").isPresent() ? SLABS.get("smooth_basalt").get() : null)
+                        : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft", pair[1]));
+                if (material != null && material != Blocks.AIR && slab != null && slab != Blocks.AIR) m.put(material, slab);
             }
             slabFor = m;
         }

@@ -95,6 +95,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> emeraldMountains;
     /** novigen:rocky_ridges, the granite skerry coast of cool and cold seas (empty only if the data file is missing, then the ordinary coast stays). */
     private final Optional<Holder<Biome>> rockyRidges;
+    /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
+    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
 
@@ -196,6 +198,9 @@ public class NovigenBiomeSource extends BiomeSource {
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
         this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
+        this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
+        this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
+        this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
@@ -305,6 +310,9 @@ public class NovigenBiomeSource extends BiomeSource {
         unique.addAll(terraCaves);
         emeraldMountains.ifPresent(unique::add);
         rockyRidges.ifPresent(unique::add); // placed by the coast rule only, never by the climate pools (the discovery below skips it)
+        iceCaves.ifPresent(unique::add);
+        sandCaves.ifPresent(unique::add);
+        volcanicCaves.ifPresent(unique::add);
 
         // Auto-discover any other overworld surface biomes from installed terrain/biome mods
         // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks).
@@ -702,10 +710,12 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     /**
-     * Underground biomes (lush caves, dripstone caves, deep dark, Terralith caves) in 3D noise volumes at least {@link #CAVE_SURFACE_MARGIN} blocks
-     * below the local surface or sea floor, so their features (moss, azalea, dripstone, sculk, Immersive Weathering's lush-cave moss and loam)
-     * generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave biome there, as in vanilla 1.18+.
-     * Returns null when the position is not in a cave biome.
+     * Underground biomes (Novigen's ice, sand and volcanic caves, lush caves, dripstone caves, deep dark, Terralith caves) in 3D noise volumes at
+     * least {@link #CAVE_SURFACE_MARGIN} blocks below the local surface or sea floor, so their features (moss, azalea, dripstone, sculk, Immersive
+     * Weathering's lush-cave moss and loam, Novigen's cave dressing) generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave
+     * biome there, as in vanilla 1.18+. Returns null when the position is not in a cave biome.
+     *
+     * <p>Order: deep dark first (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
      */
     public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
         if (blockY > 50) return null;
@@ -718,6 +728,10 @@ public class NovigenBiomeSource extends BiomeSource {
             float d = climateNoise.noise3(blockX / 110.0f - 400.0f, blockY / 36.0f, blockZ / 110.0f + 150.0f);
             if (d > CAVE_DEEP_DARK_THRESHOLD) return deepDark;
         }
+        if (NovigenConfig.generateCaveBiomes) {
+            Holder<Biome> own = novigenCaveAt(blockX, blockY, blockZ, surf);
+            if (own != null) return own;
+        }
         if (NovigenConfig.enableTerralithIntegration && !terraCaves.isEmpty()) {
             float m = climateNoise.noise3(blockX / 140.0f + 900.0f, blockY / 64.0f, blockZ / 140.0f - 600.0f);
             if (m > 0.52f) {
@@ -727,6 +741,124 @@ public class NovigenBiomeSource extends BiomeSource {
         if (n > CAVE_BIOME_THRESHOLD) return lushCaves;
         if (n < -CAVE_BIOME_THRESHOLD && blockY >= DRIPSTONE_MIN_Y) return dripstoneCaves;
         return null;
+    }
+
+    // ---- Novigen's climate cave biomes: ice caves under cold land, sand caves under deserts, volcanic caves deep down
+
+    /** Share of the underground the ice and sand caves take where their climate is full: the mask noise is above this (about 60%). */
+    static final float CLIMATE_CAVE_FULL_THRESHOLD = -0.06f;
+    /** ... and where the climate weight is just above zero (practically none). */
+    static final float CLIMATE_CAVE_EMPTY_THRESHOLD = 0.62f;
+    /** Ice caves: full share down to this height, none below {@link #ICE_CAVE_BOTTOM} (deep rock is warm; ice caves are cold traps near the surface). */
+    static final int ICE_CAVE_FULL_Y = 8, ICE_CAVE_BOTTOM = -24;
+    /** Sand caves: sandstone lies over the deep rock; full share down to this height, none below {@link #SAND_CAVE_BOTTOM}. */
+    static final int SAND_CAVE_FULL_Y = 16, SAND_CAVE_BOTTOM = -8;
+    /** Volcanic caves start below this height (below {@link #VOLCANIC_TOP_VOLCANIC_LAND} under volcanic land) and are full 16 blocks deeper. */
+    static final int VOLCANIC_TOP = -8, VOLCANIC_TOP_VOLCANIC_LAND = 24;
+    /** Volcanic caves where their mask noise is above this: about 14% of the deep underground (hot climates and volcanic land lower it). */
+    static final float VOLCANIC_THRESHOLD = 0.22f;
+
+    /** What a surface biome means for the caves under it (from its id and climate, never from tags: those are not bound when this source is built). */
+    static final int LAND_PLAIN = 0, LAND_SNOWY = 1, LAND_SANDY = 2, LAND_RED_SANDY = 3, LAND_VOLCANIC = 4;
+    private final java.util.concurrent.ConcurrentHashMap<Holder<Biome>, Integer> landKinds = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The kind of land of a surface biome, see {@link #LAND_PLAIN} etc. */
+    int landKind(Holder<Biome> biome) {
+        Integer k = landKinds.get(biome);
+        if (k == null) {
+            k = classifyLand(biome);
+            landKinds.put(biome, k);
+        }
+        return k;
+    }
+
+    static int classifyLand(Holder<Biome> biome) {
+        String path = biome.unwrapKey().map(key -> key.location().getPath()).orElse("");
+        if (path.contains("volcan") || path.contains("caldera") || path.contains("magma") || path.contains("yellowstone") || path.startsWith("ash")
+                || path.contains("_ash")) {
+            return LAND_VOLCANIC;
+        }
+        if (path.contains("badlands") || path.contains("mesa") || (path.contains("canyon") && !path.contains("amethyst")) || path.contains("red_")
+                || path.contains("bryce") || path.contains("painted") || path.contains("outback")) {
+            return path.contains("ocean") || path.contains("river") ? LAND_PLAIN : LAND_RED_SANDY;
+        }
+        if (path.contains("desert") || path.contains("dune") || path.contains("wasteland") || path.contains("sand") || path.contains("arid")) {
+            return path.contains("ocean") || path.contains("river") || path.contains("beach") ? LAND_PLAIN : LAND_SANDY;
+        }
+        // vanilla's own snow rule: precipitation falls as snow below 0.15 (snowy plains, taiga, slopes, peaks, frozen rivers, BOP's snowy biomes)
+        if (biome.value().getBaseTemperature() < 0.15f) return LAND_SNOWY;
+        return LAND_PLAIN;
+    }
+
+    private static float smooth(float edge0, float edge1, float v) {
+        float t = (v - edge0) / (edge1 - edge0);
+        t = t < 0f ? 0f : (t > 1f ? 1f : t);
+        return t * t * (3f - 2f * t);
+    }
+
+    /** The mask threshold for a climate weight: the higher the weight, the bigger the share of the underground the biome takes. */
+    private static float climateThreshold(float weight) {
+        return CLIMATE_CAVE_EMPTY_THRESHOLD + (CLIMATE_CAVE_FULL_THRESHOLD - CLIMATE_CAVE_EMPTY_THRESHOLD) * weight;
+    }
+
+    /** Novigen's ice, sand or volcanic caves at a position below the surface layer, or null. */
+    private Holder<Biome> novigenCaveAt(int x, int y, int z, int surf) {
+        if (volcanicCaves.isPresent() && volcanicMargin(x, y, z) > 0f) return volcanicCaves.get();
+        if (y <= ICE_CAVE_BOTTOM && y <= SAND_CAVE_BOTTOM) return null; // below both: no need for the land and the climate
+        int land = landKind(getBiomeAtBlock(x, z));
+        double[] climate = climateAt(x, z);
+        float temp = (float) climate[0];
+        float rain = (float) climate[1];
+        if (iceCaves.isPresent()) {
+            // snowy land, the cold edge of the cold band, and the high mountains above the snow line (alpine ice caves)
+            float cold = Math.max(land == LAND_SNOWY ? 1f : 0f, smooth(-0.26f, -0.42f, temp));
+            int snowLine = NovigenColumns.snowLineAt(this, x, z, CAVE_SEA_LEVEL);
+            cold = Math.max(cold, smooth(snowLine - 40f, snowLine - 10f, surf));
+            float w = cold * smooth(ICE_CAVE_BOTTOM, ICE_CAVE_FULL_Y, y);
+            if (w > 0.02f && climateNoise.noise3(x / 120.0f + 2100.0f, y / 48.0f, z / 120.0f - 1700.0f) > climateThreshold(w)) return iceCaves.get();
+        }
+        if (sandCaves.isPresent()) {
+            float dry = Math.max(land == LAND_SANDY || land == LAND_RED_SANDY ? 1f : 0f, smooth(0.30f, 0.42f, temp) * smooth(0.0f, -0.12f, rain));
+            float w = dry * smooth(SAND_CAVE_BOTTOM, SAND_CAVE_FULL_Y, y);
+            if (w > 0.02f && climateNoise.noise3(x / 120.0f - 3300.0f, y / 48.0f, z / 120.0f + 2500.0f) > climateThreshold(w)) return sandCaves.get();
+        }
+        return null;
+    }
+
+    /**
+     * How far inside the volcanic caves a position is, in mask noise units: above 0 inside. Deep down everywhere, more of it under hot climates,
+     * most under volcanic land (where it also reaches up to y=24). Pure function of position and seed, so the lava tubes
+     * ({@link NovigenLavaTubes}) follow the biome and taper out at its edge.
+     */
+    public float volcanicMargin(int x, int y, int z) {
+        if (!NovigenConfig.generateCaveBiomes || volcanicCaves.isEmpty() || y >= Math.max(VOLCANIC_TOP, VOLCANIC_TOP_VOLCANIC_LAND)) return -1f;
+        ensureInitialized();
+        boolean volcanicLand = landKind(getBiomeAtBlock(x, z)) == LAND_VOLCANIC;
+        int top = volcanicLand ? VOLCANIC_TOP_VOLCANIC_LAND : VOLCANIC_TOP;
+        if (y >= top) return -1f;
+        float depth = smooth(top, top - 16, y);
+        float hot = smooth(0.12f, 0.40f, (float) climateAt(x, z)[0]);
+        float threshold = VOLCANIC_THRESHOLD - 0.08f * hot - (volcanicLand ? 0.25f : 0f) + (1f - depth) * 0.45f;
+        return climateNoise.noise3(x / 170.0f - 1300.0f, y / 56.0f, z / 170.0f + 770.0f) - threshold;
+    }
+
+    /** True when the sand caves under this column are red (red sandstone and terracotta, under badlands and red deserts). */
+    public boolean redSandCavesAt(int x, int z) {
+        ensureInitialized();
+        return landKind(getBiomeAtBlock(x, z)) == LAND_RED_SANDY;
+    }
+
+    /** Novigen's cave biomes, for the cave dressing (empty when the data file is missing). */
+    public Optional<Holder<Biome>> iceCaves() {
+        return iceCaves;
+    }
+
+    public Optional<Holder<Biome>> sandCaves() {
+        return sandCaves;
+    }
+
+    public Optional<Holder<Biome>> volcanicCaves() {
+        return volcanicCaves;
     }
 
     /**

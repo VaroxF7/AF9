@@ -739,6 +739,11 @@ public final class NovigenColumns {
         return -0.2f + Math.max(-0.5f, Math.min(0.8f, 0.25f - temp));
     }
 
+    /** The noise-free snow line of a column (what the cave biomes use to put ice caves under the high mountains). */
+    static int snowLineAt(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        return snowLine(biomes, wx, wz, seaLevel, 0.0f);
+    }
+
     private static int snowLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, float detailNoise) {
         double temp = biomes.climateAt(wx, wz)[0];
         float t = (float) Math.max(-0.6, Math.min(0.8, temp));
