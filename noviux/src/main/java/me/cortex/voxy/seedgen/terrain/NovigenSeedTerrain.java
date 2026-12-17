@@ -209,7 +209,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int groundEnd = Math.max(surfaceY, sea) - minY + 1;
         boolean frozenSea = surfaceY < sea && NovigenIce.carries(biome);
         if (frozenSea) {
-            // pack ice and icebergs stand above the water: the column runs up to the highest block of them
+            // pack ice stands above the water: the column runs up to the highest block of them
             for (int i = height - 1; i >= groundEnd; i--) {
                 if (states[i] != AIR) {
                     groundEnd = i + 1;

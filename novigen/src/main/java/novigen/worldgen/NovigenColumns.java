@@ -386,7 +386,7 @@ public final class NovigenColumns {
         // saw a false cliff at every chunk edge (the neighbour over the edge is its raw height, the ones inside are the water line)
         if (!isVolcano && topY <= seaLevel && col.get(topY).is(Blocks.WATER)) {
             paintSeabed(col, noise, biomes, wx, wz, topY, seaLevel, minY);
-            // frozen oceans: pack ice floes with cracks, pressure ridges and icebergs (the vanilla ice sheet and icebergs are removed by a biome modifier)
+            // frozen oceans: pack ice of many sizes (plates, floes, chunks) that thins out into the cold ocean (the vanilla ice sheet and icebergs are removed by a biome modifier)
             if (NovigenIce.carries(columnBiome)) {
                 NovigenIce.apply(col, biomes, columnBiome.is(Biomes.DEEP_FROZEN_OCEAN), wx, wz, topY, seaLevel, minY);
             }
