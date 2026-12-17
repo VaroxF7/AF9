@@ -3,6 +3,7 @@ package novigen.worldgen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
@@ -25,19 +26,50 @@ import novigen.util.NoiseGenerator;
  * inside a patch two or three coral colours dominate (also by noise, so whole reef gardens share a palette) and the
  * floor is dressed with tree-like branching corals, table corals on stems, brain domes, fan sprays, sea pickles and
  * tall sea grass. Every structure is built from vanilla coral blocks, plants and fans, all waterlogged and only placed
- * where they touch water, so nothing dies. Lukewarm oceans get thin, sparse reefs. Decoration only: terrain and
- * SeedGen are untouched (LODs show the sea floor, which this does not change).
+ * where they touch water, so nothing dies. Lukewarm oceans get thin, sparse reefs.
+ *
+ * <p>Reefs grow on the sea floor in water of at least {@link #MIN_REEF_DEPTH} blocks, thickest from about 12 to 30 blocks deep
+ * and thinning out towards 42, never in the shallows along the shore. No reef block is ever placed with less than
+ * {@link #MIN_WATER_ABOVE} blocks of water above it, and every structure is sized from the depth with a random extra clearance,
+ * so coral tops end at varied depths and nothing reaches the surface. The game's own warm ocean corals and sea pickles, which
+ * only need one block of water and so stood out of Novigen's shallow shore water, are removed by the
+ * {@code novigen:no_vanilla_warm_ocean_corals} biome modifier; the reefs here place the same vanilla corals instead.
+ * Decoration only: terrain is untouched, and SeedGen's real-chunk pipeline runs this same decoration.
  */
 public final class NovigenReef {
 
     private NovigenReef() {}
 
+    /** Blocks of water every reef block keeps above it: corals never touch or come near the surface. */
+    static final int MIN_WATER_ABOVE = 3;
+    /** Water blocks (sea floor to surface) a column needs before a reef starts on it. */
+    static final int MIN_REEF_DEPTH = 7;
+    /** Depth from which reefs thin out; none from 42 down (no light). */
+    static final int REEF_FADE_DEPTH = 32;
+    static final int MAX_REEF_DEPTH = 42;
+
+    /**
+     * 0..1: how likely a reef is at a column with this many water blocks over its floor. 0 in the shallows (below
+     * {@link #MIN_REEF_DEPTH}), rising to 1 by 12 blocks, full down to {@link #REEF_FADE_DEPTH}, 0 at {@link #MAX_REEF_DEPTH}.
+     */
+    static float depthWeight(int depth) {
+        if (depth < MIN_REEF_DEPTH || depth >= MAX_REEF_DEPTH) return 0.0f;
+        float rise = smooth((depth - MIN_REEF_DEPTH + 1) / 6.0f);
+        float fade = smooth((MAX_REEF_DEPTH - depth) / (float) (MAX_REEF_DEPTH - REEF_FADE_DEPTH));
+        return Math.min(rise, fade);
+    }
+
+    private static float smooth(float t) {
+        t = Math.max(0.0f, Math.min(1.0f, t));
+        return t * t * (3.0f - 2.0f * t);
+    }
+
     /** One coral kind: full block, plant, fan and wall fan. */
-    private record Coral(Block block, Block plant, Block fan, Block wallFan) {}
+    record Coral(Block block, Block plant, Block fan, Block wallFan) {}
 
     private static Coral[] corals;
 
-    private static synchronized Coral[] corals() {
+    static synchronized Coral[] corals() {
         if (corals == null) {
             corals = new Coral[] {
                     new Coral(Blocks.TUBE_CORAL_BLOCK, Blocks.TUBE_CORAL, Blocks.TUBE_CORAL_FAN, Blocks.TUBE_CORAL_WALL_FAN),
@@ -74,22 +106,24 @@ public final class NovigenReef {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         Coral[] palette = corals();
 
-        for (int i = 0; i < 90; i++) {
+        for (int i = 0; i < 120; i++) {
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
             String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
             boolean warm = path.contains("warm") && !path.contains("lukewarm") && path.contains("ocean");
-            boolean lukewarm = path.contains("lukewarm") && !path.contains("deep");
+            boolean lukewarm = path.contains("lukewarm"); // deep lukewarm too: its shallower edge carries the reef on instead of a cut at the biome line
             if (!warm && !lukewarm) continue;
 
             float strength = reefStrength(noise, x, z) * (warm ? 1.0f : 0.35f);
-            if (strength <= 0.0f || rand.nextFloat() > strength) continue;
+            if (strength <= 0.0f) continue;
 
             int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
-            int depth = seaLevel - floor + 1;
-            if (depth < 2) continue;
+            int depth = seaLevel - floor + 1; // water blocks from the floor up to the surface (Novigen fills water up to sea level)
+            strength *= depthWeight(depth);
+            if (strength <= 0.0f || rand.nextFloat() > strength) continue;
             pos.set(x, floor, z);
+            if (!waterAbove(level, pos, depth - 1)) continue; // open water all the way up (no overhang, no ice)
             if (!level.getBlockState(pos).is(Blocks.WATER)) continue;
             BlockState bed = level.getBlockState(pos.below());
             if (!(bed.is(Blocks.SAND) || bed.is(Blocks.GRAVEL) || bed.is(Blocks.CLAY) || bed.is(Blocks.RED_SAND)
@@ -106,23 +140,26 @@ public final class NovigenReef {
             NovigenCorals.Species own = NovigenCorals.ALL.get(rand.nextInt(10) < 5 ? dominant(noise, x, z, 3) : dominant(noise, x, z, 4));
             boolean ownKind = rand.nextInt(3) != 0;
 
+            // water left for the structure: the depth less the water kept above it and a random extra clearance, so tops end at varied depths
+            int room = depth - MIN_WATER_ABOVE - rand.nextInt(5);
+
             float r = rand.nextFloat();
             BlockPos base = pos.immutable();
-            if (r < 0.24f && depth >= 4) {
-                if (ownKind) buildOwnTree(level, base, own, rand, Math.min(depth - 2, 10), true);
-                else coralTree(level, base, c, accent, depth, rand);
-            } else if (r < 0.36f && depth >= 4) {
-                if (ownKind) ownTable(level, base, own, depth, rand);
-                else tableCoral(level, base, c, depth, rand);
-            } else if (r < 0.46f) {
-                if (ownKind) ownDome(level, base, own, rand);
-                else brainDome(level, base, c, rand);
+            if (r < 0.24f && room >= 7) {
+                if (ownKind) buildOwnTree(level, base, own, rand, Math.min(room - 4, 11), true); // a fork's bulb can reach 4 over the trunk
+                else coralTree(level, base, c, accent, Math.min(room - 3, 10), rand);
+            } else if (r < 0.36f && room >= 4) {
+                if (ownKind) ownTable(level, base, own, room, rand);
+                else tableCoral(level, base, c, room, rand);
+            } else if (r < 0.46f && room >= 3) {
+                if (ownKind) ownDome(level, base, own, room, rand);
+                else brainDome(level, base, c, room, rand);
             } else if (r < 0.56f) fanSpray(level, base, c, rand);
             else if (r < 0.64f) coralClump(level, base, c, rand);
             else if (r < 0.74f) sproutMeadow(level, base, own, rand);
             else if (r < 0.82f) anemones(level, base, rand);
             else if (r < 0.88f) seaPickles(level, base, rand);
-            else tallSeagrass(level, base, depth, rand);
+            else tallSeagrass(level, base, rand);
         }
     }
 
@@ -139,8 +176,19 @@ public final class NovigenReef {
         return canWrite(level, p) && (level.getBlockState(p).is(Blocks.WATER) || level.getBlockState(p).getBlock() instanceof CoralSproutBlock);
     }
 
+    /** True when the {@code n} blocks above {@code p} all hold water (open water or a waterlogged plant or coral). */
+    private static boolean waterAbove(LevelAccessor level, BlockPos p, int n) {
+        BlockPos.MutableBlockPos q = p.mutable();
+        for (int k = 0; k < n; k++) {
+            q.move(Direction.UP);
+            if (!level.getFluidState(q).is(FluidTags.WATER)) return false;
+        }
+        return true;
+    }
+
+    /** Places a reef block in open water that keeps at least {@link #MIN_WATER_ABOVE} blocks of water over it. */
     private static boolean put(LevelAccessor level, BlockPos p, BlockState s) {
-        if (!free(level, p)) return false;
+        if (!free(level, p) || !waterAbove(level, p, MIN_WATER_ABOVE)) return false;
         level.setBlock(p, s, 2);
         return true;
     }
@@ -165,8 +213,7 @@ public final class NovigenReef {
     }
 
     /** Branching coral tree: a leaning trunk of coral blocks with 2 to 4 forks that bend outwards and rise, tips dressed with plants/fans. */
-    private static void coralTree(LevelAccessor level, BlockPos base, Coral c, Coral accent, int depth, RandomSource rand) {
-        int maxH = Math.min(depth - 2, 9);
+    static void coralTree(LevelAccessor level, BlockPos base, Coral c, Coral accent, int maxH, RandomSource rand) {
         if (maxH < 3) return;
         int height = 3 + rand.nextInt(maxH - 2);
         BlockState block = c.block().defaultBlockState();
@@ -175,7 +222,11 @@ public final class NovigenReef {
         int leanEvery = 3 + rand.nextInt(3);
         BlockPos top = base;
         for (int h = 0; h < height; h++) {
-            if (h > 0 && h % leanEvery == 0) p.move(lean);
+            if (h > 0 && h % leanEvery == 0) {
+                // the trunk steps sideways: two blocks side by side on this level, so it stays joined face to face (no diagonal gap)
+                if (!put(level, p, block)) break;
+                p.move(lean);
+            }
             if (!put(level, p, block)) break;
             top = p.immutable();
             p.move(Direction.UP);
@@ -207,8 +258,8 @@ public final class NovigenReef {
     }
 
     /** Table coral: a short stem and a flat disc of coral block, fringed with fans. */
-    private static void tableCoral(LevelAccessor level, BlockPos base, Coral c, int depth, RandomSource rand) {
-        int stem = 2 + rand.nextInt(Math.max(1, Math.min(4, depth - 3)));
+    static void tableCoral(LevelAccessor level, BlockPos base, Coral c, int room, RandomSource rand) {
+        int stem = 2 + rand.nextInt(Math.max(1, Math.min(4, room - 3))); // disc and fans sit 2 over the stem
         BlockState block = c.block().defaultBlockState();
         BlockPos.MutableBlockPos p = base.mutable();
         for (int h = 0; h < stem; h++) {
@@ -230,8 +281,8 @@ public final class NovigenReef {
     }
 
     /** Brain dome: half sphere of coral block with plants on the shoulders. */
-    private static void brainDome(LevelAccessor level, BlockPos base, Coral c, RandomSource rand) {
-        int rad = 1 + rand.nextInt(3);
+    static void brainDome(LevelAccessor level, BlockPos base, Coral c, int room, RandomSource rand) {
+        int rad = Math.min(1 + rand.nextInt(3), room - 2); // the dome is rad + 1 high, plus a plant on top
         BlockState block = c.block().defaultBlockState();
         for (int dx = -rad; dx <= rad; dx++) {
             for (int dz = -rad; dz <= rad; dz++) {
@@ -289,12 +340,11 @@ public final class NovigenReef {
         }
     }
 
-    private static void tallSeagrass(LevelAccessor level, BlockPos base, int depth, RandomSource rand) {
-        if (depth < 3) return;
+    private static void tallSeagrass(LevelAccessor level, BlockPos base, RandomSource rand) {
         int n = 3 + rand.nextInt(5);
         for (int k = 0; k < n; k++) {
             BlockPos t = findFloor(level, base.offset(rand.nextInt(5) - 2, 0, rand.nextInt(5) - 2));
-            if (t == null || !inWater(level, t.above())) continue;
+            if (t == null || !inWater(level, t.above()) || !waterAbove(level, t.above(), MIN_WATER_ABOVE)) continue;
             BlockState tall = Blocks.TALL_SEAGRASS.defaultBlockState();
             level.setBlock(t, tall.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF,
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 2);
@@ -313,13 +363,17 @@ public final class NovigenReef {
         return sp.sprout().get().defaultBlockState().setValue(CoralSproutBlock.AGE, age);
     }
 
-    /** Called by a fully grown sprout: replaces it with a small coral tree when there is room, otherwise it keeps waiting. */
+    /**
+     * Called by a fully grown sprout: replaces it with a small coral tree when there is room, otherwise it keeps waiting. The tree
+     * keeps {@link #MIN_WATER_ABOVE} blocks of water over its top like the generated ones, so a sprout in shallow water stays a sprout.
+     */
     public static boolean growCoralTree(LevelAccessor level, BlockPos pos, NovigenCorals.Species sp, RandomSource rand) {
         if (sp == null) return false;
         int room = 0;
-        while (room < 8 && free(level, pos.above(room))) room++;
-        if (room < 4) return false; // needs open water above
-        return buildOwnTree(level, pos, sp, rand, room - 1, false);
+        while (room < 14 && free(level, pos.above(room))) room++;
+        int maxH = Math.min(room - MIN_WATER_ABOVE - 4, 8); // a fork's bulb can reach 4 over the trunk
+        if (maxH < 3) return false; // needs open water above
+        return buildOwnTree(level, pos, sp, rand, maxH, false);
     }
 
     /**
@@ -336,12 +390,13 @@ public final class NovigenReef {
         java.util.List<BlockPos> trunk = new java.util.ArrayList<>();
         for (int h = 0; h < height; h++) {
             if (h > 0 && h % leanEvery == 0) {
+                // the trunk steps sideways: a lying stem here and one beside it, then it rises again from the second (joined face to face)
+                if (!put(level, p, stem(sp, lean.getAxis()))) break;
+                trunk.add(p.immutable());
                 p.move(lean);
                 if (!put(level, p, stem(sp, lean.getAxis()))) break;
                 trunk.add(p.immutable());
                 p.move(Direction.UP);
-                if (!put(level, p, stem(sp, Direction.Axis.Y))) break;
-                trunk.add(p.immutable());
                 continue;
             }
             if (!put(level, p, stem(sp, Direction.Axis.Y))) break;
@@ -381,8 +436,8 @@ public final class NovigenReef {
         }
     }
 
-    private static void ownTable(LevelAccessor level, BlockPos base, NovigenCorals.Species sp, int depth, RandomSource rand) {
-        int stemH = 2 + rand.nextInt(Math.max(1, Math.min(4, depth - 3)));
+    private static void ownTable(LevelAccessor level, BlockPos base, NovigenCorals.Species sp, int room, RandomSource rand) {
+        int stemH = 2 + rand.nextInt(Math.max(1, Math.min(4, room - 3))); // disc and sprouts sit 2 over the stem
         for (int h = 0; h < stemH; h++) {
             if (!put(level, base.above(h), stem(sp, Direction.Axis.Y))) return;
         }
@@ -401,8 +456,8 @@ public final class NovigenReef {
         }
     }
 
-    private static void ownDome(LevelAccessor level, BlockPos base, NovigenCorals.Species sp, RandomSource rand) {
-        int rad = 1 + rand.nextInt(3);
+    private static void ownDome(LevelAccessor level, BlockPos base, NovigenCorals.Species sp, int room, RandomSource rand) {
+        int rad = Math.min(1 + rand.nextInt(3), room - 2); // the dome is rad + 1 high, plus a sprout on top
         BlockState block = sp.block().get().defaultBlockState();
         for (int dx = -rad; dx <= rad; dx++) {
             for (int dz = -rad; dz <= rad; dz++) {
