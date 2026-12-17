@@ -64,7 +64,10 @@ public final class NovigenMountains {
         }
         if (NovigenConfig.tectonicTerrain) {
             // the Emerald region (cold or not, the biome decides) is the biggest of the ranges: its footprint grows where the region noise is high
-            float eg = smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wx, wz));
+            // and the region's own strength joins the blobs into one continuous massif, so an Emerald range is a huge range and not a few
+            // separate peaks with lowland between them
+            float eg = emeraldRegionWeight(n, wx, wz);
+            blob += EMERALD_MASSIF * eg;
             return smooth(0.40f - (0.07f + EMERALD_APRON) * eg, 0.62f - 0.05f * eg, blob);
         }
         return smooth(0.40f, 0.62f, blob);
@@ -74,9 +77,26 @@ public final class NovigenMountains {
      * Emerald Mountains region noise (-1..1), a few hundred blocks per cell so a whole massif is either emerald or not. Shared by the biome
      * source (which turns it into the biome) and the terrain (which turns it into the taller, rounder shape), so both always agree.
      */
-    // Only the strongest part of the region noise is emerald (a bit under a fifth of the ground), so most cold ranges stay ordinary mountains.
+    // Only the strongest part of the region noise is emerald (about a third of the ground), so plenty of ranges stay ordinary mountains.
     // The terrain shape fades in from EDGE0 to EDGE1 and the biome starts at BIOME_MIN, inside that fade, so the rock is already ridged where the biome begins.
     static final float EMERALD_EDGE0 = 0.12f, EMERALD_EDGE1 = 0.40f, EMERALD_BIOME_MIN = 0.22f;
+    /**
+     * Length scale of the region noise in blocks. 950 made regions smaller than one massif (the massif blobs are about 1700 blocks with the
+     * Tectonic style), so a range was only partly Emerald and the biome came out in patches of under a square kilometre: Janne (2026-12-17) found
+     * no huge Emerald Mountains at all. At 1900 one region holds a whole range of several kilometres.
+     */
+    static final float EMERALD_REGION_SCALE = 1900.0f;
+    /** How much the region adds to the massif noise of the mountain mask: the region's core is mountain country all the way across. */
+    static final float EMERALD_MASSIF = 0.34f;
+    /**
+     * The climate the Emerald Mountains need: the terrain shape fades in from COLD_EDGE0 to COLD_EDGE1 (temperature falling) and the biome
+     * stands below BIOME_MAX_TEMP. They used to be cold-only (below -0.12, a third of the land), which together with the region and the massif
+     * left almost nothing; alpine ranges belong in cool and temperate country too (spruce and grass at the foot, snow on the summits, whose snow
+     * line follows the climate). Warm (savanna, desert, jungle) climates never get them.
+     */
+    static final float EMERALD_COLD_EDGE0 = 0.20f, EMERALD_COLD_EDGE1 = 0.06f, EMERALD_BIOME_MAX_TEMP = 0.16f;
+    /** In the Emerald region the biome already starts on the upper foothills (mountain strength above this), so the range reads as one big range. */
+    public static final float EMERALD_BIOME_RIDGE = 0.18f;
     // Gentle Emerald flanks: whole blocks on a face steeper than about one block per block read as chunky saw teeth, so the ranges are wide for
     // their height (nine tenths of the flank columns stay under about 0.8 blocks per block; only the crests and a few faces are steeper). These
     // numbers are mirrored in mountains.cl.
@@ -85,7 +105,7 @@ public final class NovigenMountains {
     /** How far the foot of the mountain mask reaches out in the Emerald region, so the range climbs over a longer apron. */
     static final float EMERALD_APRON = 0.19f;
     /** The shape is fully Emerald from this region noise and this temperature on, so the biome's own ground has the gentle shape and not half of the other ranges. */
-    static final float EMERALD_SHAPE_EDGE1 = 0.30f, EMERALD_SHAPE_COLD = -0.165f;
+    static final float EMERALD_SHAPE_EDGE1 = 0.30f, EMERALD_SHAPE_COLD = 0.115f;
     /** How far the relief is evened out toward {@link #EMERALD_EVEN_LEVEL}. */
     /** How far (skeleton units) the valley floor rises from the middle of a basin to the foot of a ridge. */
     static final float EMERALD_FLOOR_CLIMB = 0.32f;
@@ -99,13 +119,21 @@ public final class NovigenMountains {
     /** How much higher an Emerald column may stand above the slope limiter's rings: 1 + this (the crests stay crests, without the walls under them). */
     static final float EMERALD_CREST_ALLOWANCE = 0.45f;
 
-    public static float emeraldRegion(NoiseGenerator n, int wx, int wz) {
-        return n.noise2(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
+    /** How far from the coast (blocks) an Emerald range starts to rise and where it has full strength (see NovigenTerrain.coastFade). */
+    static final float EMERALD_COAST_NEAR = 40.0f, EMERALD_COAST_FULL = 460.0f;
+
+    /** 0..1 strength of the Emerald region at a column (no climate): the mountain mask and the coast fade grow with it. */
+    static float emeraldRegionWeight(NoiseGenerator n, int wx, int wz) {
+        return smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wx, wz));
     }
 
-    /** True where the biome source places the cold, high Emerald Mountains instead of jagged peaks (a cold climate and the region noise high enough). */
+    public static float emeraldRegion(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / EMERALD_REGION_SCALE + 233.0f, wz / EMERALD_REGION_SCALE - 417.0f);
+    }
+
+    /** True where the biome source places the high Emerald Mountains (a cold to temperate climate and the region noise high enough). */
     public static boolean isEmeraldMountains(NoiseGenerator n, int wx, int wz, double temp) {
-        return temp < -0.12 && emeraldRegion(n, wx, wz) > EMERALD_BIOME_MIN;
+        return temp < EMERALD_BIOME_MAX_TEMP && emeraldRegion(n, wx, wz) > EMERALD_BIOME_MIN;
     }
 
     /**
@@ -113,7 +141,7 @@ public final class NovigenMountains {
      * gradually across the edge of the region (never a step) and the foothills of an emerald range look like any other foothills.
      */
     static float emeraldWeight(NoiseGenerator n, int wx, int wz, double temp) {
-        return smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wx, wz)) * smooth(-0.08f, -0.22f, (float) temp);
+        return smooth(EMERALD_EDGE0, EMERALD_EDGE1, emeraldRegion(n, wx, wz)) * smooth(EMERALD_COLD_EDGE0, EMERALD_COLD_EDGE1, (float) temp);
     }
 
     /**
@@ -482,7 +510,7 @@ public final class NovigenMountains {
         // Emerald Mountains (cold high mountain class): ridge networks with sharp, ragged crests (see emeraldRidges), the crests lifted above
         // the usual range height.
         // The mountain mask and the m^1.18 ramp still build the range up from foothills, so nothing here can spike at a coast or edge.
-        float emerald = parts[at + EMERALD_REGION] * smooth(-0.08f, EMERALD_SHAPE_COLD, (float) temp);
+        float emerald = parts[at + EMERALD_REGION] * smooth(EMERALD_COLD_EDGE0, EMERALD_SHAPE_COLD, (float) temp);
         if (emerald > 0.0f) {
             shape = lerp(shape, parts[at + EMERALD_SHAPE], 0.95f * emerald);
             shape = lerp(shape, EMERALD_EVEN_LEVEL, EMERALD_EVEN * emerald);

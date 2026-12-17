@@ -749,6 +749,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         StructureGround ground0 = structureGround(chunk.getPos(), structureManager);
         NovigenSnowCleanup.Layers snowLayers = NovigenSnowCleanup.remember(chunk,
                 i -> ground0 != null ? ground0.surface()[i] : NovigenColumns.clampSurface(computeHeight(minX0 + (i >> 4), minZ0 + (i & 15), sea0), minY0, maxY0));
+        // the freeze feature of a neighbouring cold biome would freeze the leads between the pack ice and snow on the floes: undone below
+        NovigenIce.Surface seaIce = NovigenIce.rememberSurface(chunk, sea0);
         try {
             super.applyBiomeDecoration(level, chunk, structureManager);
         } catch (RuntimeException e) {
@@ -759,6 +761,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenGtOres.placeVeinsFallback(this, level, chunk, e);
         }
         NovigenSnowCleanup.restore(chunk, snowLayers);
+        NovigenIce.restoreSurface(chunk, seaIce);
 
         ChunkPos chunkPos = chunk.getPos();
         NovigenTreeDiagnostics.check(level, chunkPos, "biome features");

@@ -986,6 +986,20 @@ public class NovigenBiomeSource extends BiomeSource {
      */
     private static final double TEMP_STRETCH = 1.6;
     private static final double RAIN_STRETCH = 1.5;
+    /** How much drier the dry belts are, and the temperatures over which they fade in (none in temperate country, full from warm on). */
+    static final double DRY_BELT = 0.32, DRY_BELT_WARM0 = 0.12, DRY_BELT_WARM1 = 0.32;
+
+    /**
+     * Desert climate: hot and dry, or (the dry end of a Whittaker diagram) warm and very dry. The rain limit falls from -0.05 at the hot band
+     * (0.38) to -0.23 at 0.26, so a desert fades through scrub and savanna into wetter country instead of ending at a line.
+     */
+    static boolean aridClimate(double temp, double rain) {
+        if (temp >= 0.38) return rain < -0.05;
+        return temp >= 0.26 && rain < -0.05 - (0.38 - temp) * 1.5;
+    }
+
+    /** Inside the arid pool the BOP and other desert-like biomes take the cells where this detail noise (0..1) is higher; desert keeps the rest. */
+    private static final double ARID_POOL_DETAIL = 0.55;
 
     private double[] computeClimate(int blockX, int blockZ) {
         double bx = blockX + NovigenConfig.biomeOffsetX;
@@ -1006,6 +1020,14 @@ public class NovigenBiomeSource extends BiomeSource {
         // far smaller than the minimum biome size. The 64 block micro warp above still makes the borders meander.
         double temp = (tempMacro * 0.78 + tempMid * 0.22) * TEMP_STRETCH;
         double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (850.0 * scale)), (float) ((wbz - 54321.0) / (850.0 * scale))) * RAIN_STRETCH;
+        // Dry belts: about half of the warm and hot country lies in a belt of its own noise where the rain is lower, the way the subtropical
+        // deserts lie in dry belts. Without them the rain noise was as wet as dry in the heat and deserts (hot AND dry) almost never came up:
+        // Janne (2026-12-17) found basically no desert. The other half keeps its jungles and wet savannas. Cold and temperate climates are untouched.
+        double warm = smooth((float) DRY_BELT_WARM0, (float) DRY_BELT_WARM1, (float) temp);
+        if (warm > 0.0) {
+            double belt = smooth(-0.25f, 0.35f, climateNoise.noise2((float) ((wbx - 7717.0) / (900.0 * scale)), (float) ((wbz + 3301.0) / (900.0 * scale))));
+            rain = Math.max(-1.0, rain - DRY_BELT * warm * belt);
+        }
         return new double[] {temp, rain, wbx, wbz};
     }
 
@@ -1187,7 +1209,12 @@ public class NovigenBiomeSource extends BiomeSource {
                 return rockyRidges.get();
             }
 
-            if (coastDist < Math.max(28.0f, Math.min(150.0f, NovigenTerrain.beachWidth(terrainNoise, blockX, blockZ) * 0.8f))) {
+            // in a desert climate the desert's own sand runs down to a thin beach strip (12 to 22 blocks): the desert meets the sea
+            float beachBand = Math.max(28.0f, Math.min(150.0f, NovigenTerrain.beachWidth(terrainNoise, blockX, blockZ) * 0.8f));
+            if (aridClimate(temp, rain)) {
+                beachBand = Math.min(beachBand, 17.0f + terrainNoise.noise2(blockX / 23.0f - 61.0f, blockZ / 23.0f + 47.0f) * 5.0f);
+            }
+            if (coastDist < beachBand) {
                 if (temp < -0.35) return snowyBeach;
                 if (NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)) {
                     return useBop && bopGravelBeach.isPresent() && subDetail > 0.4 ? bopGravelBeach.get() : stonyShore;
@@ -1217,16 +1244,18 @@ public class NovigenBiomeSource extends BiomeSource {
 
         // Mountain ridges from NovigenMountains. Every column the terrain lifts into a massif gets a mountain biome (no gaps of plains or
         // swamp on a peak); in the foothills around it the ground is rolling, so flat wetland biomes and hill-only biomes are decided by it too.
-        float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ) * NovigenTerrain.coastFade(coastForMountains);
+        float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ) * NovigenTerrain.coastFade(terrainNoise, blockX, blockZ, coastForMountains);
         boolean hilly = ridge > 0.10f;
         // rolling country (the terrain's roughness mask): hill-only biomes (moor, rocky shrubland...) may stand here too, not only in the ranges
         boolean rolling = hilly || terrainNoise.noise2(blockX / 900.0f + 17.0f, blockZ / 900.0f - 91.0f) > 0.15f;
+        // Emerald Mountains: the high alpine class (same region noise and climate gate as the terrain shape, see NovigenMountains.emeraldWeight).
+        // The biome covers the upper foothills too, so a range is one big Emerald range and not a few islands of it on the summits.
+        if (ridge > NovigenMountains.EMERALD_BIOME_RIDGE && emeraldMountains.isPresent()
+                && NovigenMountains.isEmeraldMountains(terrainNoise, blockX, blockZ, temp)) {
+            return emeraldMountains.get();
+        }
         if (ridge > 0.30f) {
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
-            // Emerald Mountains: the cold high mountain class (same noise and cold gate as the terrain shape, see NovigenMountains.emeraldWeight)
-            if (emeraldMountains.isPresent() && NovigenMountains.isEmeraldMountains(terrainNoise, blockX, blockZ, temp)) {
-                return emeraldMountains.get();
-            }
             if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22 && anyFits(mountainPool, temp, rain)) {
                 return pickByClimate(mountainPool, temp, rain, detail, true);
             }
@@ -1287,6 +1316,10 @@ public class NovigenBiomeSource extends BiomeSource {
 
         // Warm transition band (0.14 .. 0.38): bridges Temperate -> Hot without sudden jumps
         if (temp < 0.38) {
+            // its very dry end is already desert (see aridClimate)
+            if (aridClimate(temp, rain)) {
+                return aridBiome(aridPool, temp, rain, detail, subDetail, rolling, canyon);
+            }
             if (temp > 0.18 && rain > 0.1 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.1) {
                 return pickByClimate(hotWetPool, temp, rain, detail, false);
             }
@@ -1328,7 +1361,16 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Hot / Arid
-        if (!aridPool.isEmpty() && subDetail > 0.30) {
+        return aridBiome(aridPool, temp, rain, detail, subDetail, rolling, canyon);
+    }
+
+    /**
+     * The biome of desert climate land: mostly the vanilla desert (the sand sea), with the pack's other arid biomes (lush desert, wasteland,
+     * steppe...) on part of the cells and badlands on the edges of canyon regions. The arid pool used to take 70% of the cells and split them
+     * evenly, so the plain desert was only a tenth of the hot dry land.
+     */
+    private Holder<Biome> aridBiome(List<Holder<Biome>> aridPool, double temp, double rain, double detail, double subDetail, boolean rolling, float canyon) {
+        if (!aridPool.isEmpty() && subDetail > ARID_POOL_DETAIL) {
             return pickByClimate(aridPool, temp, rain, detail, rolling);
         }
         // badlands only on the edge of a canyon region (where the terrain turns into mesas); elsewhere the dry ground is sand

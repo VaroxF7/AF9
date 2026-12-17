@@ -12,7 +12,7 @@ layered caverns, noodle tubes at 1/48 and the lava tunnels (`lavaTunnel`) were r
 cutoff under the surface is not used either: vanilla's own surface fade-out is.
 
 Emerald Mountains: Tectonic itself does not define the biome. The look comes from Terralith's Emerald Peaks, whose licence forbids copying
-its code or data, so `novigen:emerald_mountains` and its terrain shape are written from scratch (cold, high ridged green massif: noise-built branching ridge network with arête crests and ragged rock, with
+its code or data, so `novigen:emerald_mountains` and its terrain shape are written from scratch (cold to temperate, high ridged green massif that fills the heart of its landmass: noise-built branching ridge network with arête crests and ragged rock, with
 moss, sparse spruce, emerald ore).
 
 Not ported yet: Tectonic's underground rivers (disabled in the pack for now, see PR 147).

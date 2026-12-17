@@ -40,7 +40,7 @@ class GpuHeightBenchmarkTest {
             for (int x = -24000; x <= 24000; x += 512) {
                 for (int z = -24000; z <= 24000; z += 512) {
                     float coast = NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, x + offX, z + offZ), x, z);
-                    if (NovigenMountains.mountainMask(n, x, z) * NovigenTerrain.coastFade(coast) > 0.5f) {
+                    if (NovigenMountains.mountainMask(n, x, z) * NovigenTerrain.coastFade(n, x, z, coast) > 0.5f) {
                         ox = x;
                         oz = z;
                         break search;
