@@ -13,7 +13,7 @@ import novigen.util.NoiseGenerator;
  * far enough from any water for the mountains to rise to their full height, gradually, as everywhere else.</li>
  * <li><b>Sparse</b>: a cluster of small and medium islands lying close together, with narrow shallow channels between them, so the
  * continent is a landmass of islands that are not connected. Islands are bigger and closer in the middle of the cluster and smaller and
- * further apart toward its edge, and the cluster reaches a little beyond the continent's own coast.</li>
+ * further apart toward its edge, and the cluster reaches a little (up to 130 blocks) beyond the continent's own coast.</li>
  * </ul>
  *
  * <p>The result is a signed distance from the shore in blocks (positive on land), the same unit as the continent coast it replaces, so the
@@ -28,8 +28,13 @@ public final class NovigenArchipelago {
 
     /** Slope of {@code noise2} at its zero crossings per unit of input (measured): a value v of noise2(x / L) is about v * L / G blocks from its zero line. */
     static final float G = 1.67f;
+    /**
+     * The farthest the islands of an archipelago reach out to sea from the continent's coast, in blocks. Two continents are at least
+     * {@code ContinentalNoise.MIN_CONTINENT_GAP} apart, which leaves 12 chunks (192 blocks) of open sea between their outermost islands.
+     */
+    static final float OUTER_REACH = 130.0f;
     /** Below this continent coast distance (far out at sea) neither type changes anything: the result is the continent coast itself. */
-    static final float REACH = -1000.0f;
+    static final float REACH = -600.0f;
 
     /** Seam-free blend of the two types: 0 = Normal, 1 = Sparse. {@code share} is the fraction of continents that are Sparse. */
     public static float sparseWeight(NoiseGenerator n, int wx, int wz, float share) {
@@ -145,12 +150,12 @@ public final class NovigenArchipelago {
         // An islet stands at most (1.22 - 0.36) * 54.2 + 4.2 = 51 blocks high, and smax only rounds within k = 10 of the higher value, so above
         // 65 the islet field cannot change the result (an early exit at the islet maximum itself would leave a small step in the field).
         if (a > 65.0f) return a;
-        // islets and skerries: peaks of a small drowned-hill field, off the coast and in the sounds, none far out at sea (blended out from 250 to
-        // 480 blocks off the continent's coast, which also keeps their underwater shoals gentle)
-        float m = NovigenTerrain.smooth(-480.0f, -250.0f, ac);
+        // islets and skerries: peaks of a small drowned-hill field, off the coast and in the sounds, none farther out to sea than OUTER_REACH
+        // (an islet needs the blend to be over about x / (45 + x) at x blocks off the coast, so none stands beyond about 120)
+        float m = NovigenTerrain.smooth(-260.0f, -60.0f, ac);
         if (m <= 0.0f) return a;
         float lam = 95.0f;
-        float tIslet = 0.36f + 0.25f * NovigenTerrain.smooth(-100.0f, -520.0f, ac);
+        float tIslet = 0.36f + 0.25f * NovigenTerrain.smooth(-60.0f, -300.0f, ac);
         float islet = (hills(n, wx, wz, lam, 0.0f, 3371.0f) - tIslet) * lam / (G * 1.05f) + fineRagged(n, wx, wz);
         return a + (smax(a, islet, 10.0f) - a) * m;
     }
@@ -163,7 +168,7 @@ public final class NovigenArchipelago {
         // narrow channels keep neighbouring islands apart, so the cluster stays a group of separate islands
         float split = sound(n, wx, wz, 212.0f, 171.0f, 127.0f, 5303.0f) - (10.0f + 14.0f * unit(n, wx, wz, 135.0f, 6151.0f));
         island = NovigenTerrain.smin(island, split, 12.0f) + fineRagged(n, wx, wz);
-        float reach = 300.0f * NovigenTerrain.smooth(REACH, -200.0f, ac);
+        float reach = OUTER_REACH * NovigenTerrain.smooth(-500.0f, -100.0f, ac);
         return NovigenTerrain.smin(ac + reach, island, 40.0f);
     }
 }

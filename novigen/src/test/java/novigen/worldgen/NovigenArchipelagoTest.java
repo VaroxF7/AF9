@@ -32,11 +32,12 @@ class NovigenArchipelagoTest {
 
     @Test
     void noLandFarOffTheContinent() {
-        // islets end about 300 blocks off the coast, Sparse islands about 450 blocks off it; at 560 there is only water, for every type
+        // the islands of an archipelago reach at most OUTER_REACH blocks out to sea (which keeps 12 chunks of open sea between two continents,
+        // see ContinentalNoise.MIN_CONTINENT_GAP), for every type and the mix
         Random r = new Random(2);
-        for (int i = 0; i < 200_000; i++) {
+        for (int i = 0; i < 400_000; i++) {
             int x = r.nextInt(400_000) - 200_000, z = r.nextInt(400_000) - 200_000;
-            float ac = -560.0f - r.nextFloat() * 440.0f;
+            float ac = -NovigenArchipelago.OUTER_REACH - 2.0f - r.nextFloat() * 700.0f;
             for (float share : SHARES) {
                 float c = NovigenArchipelago.coast(N, ac, x, z, share);
                 assertTrue(c < 0.0f, "land at continent distance " + ac + " (" + x + "," + z + ") share " + share + ": " + c);

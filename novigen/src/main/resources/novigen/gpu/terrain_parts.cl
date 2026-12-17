@@ -13,6 +13,11 @@ static inline float nov_smooth(float edge0, float edge1, float x) {
     return t * t * (3.0f - 2.0f * t);
 }
 
+static inline float nov_smoother(float edge0, float edge1, float x) {
+    float t = fmax(0.0f, fmin(1.0f, (x - edge0) / (edge1 - edge0)));
+    return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
+}
+
 static inline float nov_tlerp(float a, float b, float t) {
     return a + (b - a) * t;
 }
@@ -133,11 +138,11 @@ static inline float nov_blob_island_field(NP, int wx, int wz, float cell, float 
             + NZ(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
     float gx = fx / cell - 0.5f;
     float gz = fz / cell - 0.5f;
-    int ci = (int) floor(gx);
-    int cj = (int) floor(gz);
+    int ci = nov_round(gx);
+    int cj = nov_round(gz);
     float best = -9999.0f;
-    for (int dj = 0; dj <= 1; dj++) {
-        for (int di = 0; di <= 1; di++) {
+    for (int dj = -1; dj <= 1; dj++) {
+        for (int di = -1; di <= 1; di++) {
             int i = ci + di;
             int j = cj + dj;
             float jx = NZ(i * 61.7f + 11.3f + salt, j * 47.3f - 5.9f);
@@ -184,7 +189,8 @@ static inline float nov_open_island_field(NP, int wx, int wz) {
 #endif
 
 #define NOV_ARCH_G 1.67f
-#define NOV_ARCH_REACH -1000.0f
+#define NOV_ARCH_REACH -600.0f
+#define NOV_ARCH_OUTER_REACH 130.0f
 
 static inline float nov_smax(float a, float b, float k) {
     return -nov_smin(-a, -b, k);
@@ -232,10 +238,10 @@ static inline float nov_arch_normal(NP, float ac, float typeEdge, int wx, int wz
         a += (fine - a) * z2;
     }
     if (a > 65.0f) return a;
-    float m = nov_smooth(-480.0f, -250.0f, ac);
+    float m = nov_smooth(-260.0f, -60.0f, ac);
     if (m <= 0.0f) return a;
     float lam = 95.0f;
-    float tIslet = 0.36f + 0.25f * nov_smooth(-100.0f, -520.0f, ac);
+    float tIslet = 0.36f + 0.25f * nov_smooth(-60.0f, -300.0f, ac);
     float islet = (nov_arch_hills(NA, wx, wz, lam, 0.0f, 3371.0f) - tIslet) * lam / (NOV_ARCH_G * 1.05f) + nov_arch_fine_ragged(NA, wx, wz);
     return a + (nov_smax(a, islet, 10.0f) - a) * m;
 }
@@ -246,7 +252,7 @@ static inline float nov_arch_sparse(NP, float ac, int wx, int wz) {
     float island = (nov_arch_hills(NA, wx, wz, lam, 0.04f, 4127.0f) - tIsland) * lam / (NOV_ARCH_G * 1.05f);
     float split = nov_arch_sound(NA, wx, wz, 212.0f, 171.0f, 127.0f, 5303.0f) - (10.0f + 14.0f * nov_arch_unit(NA, wx, wz, 135.0f, 6151.0f));
     island = nov_smin(island, split, 12.0f) + nov_arch_fine_ragged(NA, wx, wz);
-    float reach = 300.0f * nov_smooth(NOV_ARCH_REACH, -200.0f, ac);
+    float reach = NOV_ARCH_OUTER_REACH * nov_smooth(-500.0f, -100.0f, ac);
     return nov_smin(ac + reach, island, 40.0f);
 }
 
@@ -268,24 +274,50 @@ static inline float nov_arch_coast(NP, float ac, int wx, int wz) {
     return normal + (sparse - normal) * t;
 }
 
+// NovigenTerrain.clusterIslandDistance: the islands of the archipelago regions as a distance field, capped at -520
+static inline float nov_cluster_island_distance(NP, int wx, int wz) {
+    float fx = wx + NZ(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + NZ(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
+            + NZ(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
+    float fz = wz + NZ(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + NZ(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
+            + NZ(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
+    float gx = fx / 1100.0f - 0.5f;
+    float gz = fz / 1100.0f - 0.5f;
+    int ci = nov_round(gx);
+    int cj = nov_round(gz);
+    float best = -520.0f;
+    for (int dj = -1; dj <= 1; dj++) {
+        for (int di = -1; di <= 1; di++) {
+            int i = ci + di;
+            int j = cj + dj;
+            float u = NZ(i * 37.9f + 501.3f + 4000.0f, j * 43.7f - 311.9f) * 0.5f + 0.5f;
+            if (u < 0.4f) continue;
+            float jx = NZ(i * 61.7f + 11.3f + 4000.0f, j * 47.3f - 5.9f);
+            float jz = NZ(i * 53.1f - 207.7f + 4000.0f, j * 71.9f + 93.1f);
+            float cx = (i + 0.5f + jx * 0.3f) * 1100.0f;
+            float cz = (j + 0.5f + jz * 0.3f) * 1100.0f;
+            float cluster = nov_smooth(0.34f, 0.72f, NZ(cx / 1500.0f + 411.0f, cz / 1500.0f - 173.0f) * 0.5f + 0.5f);
+            if (cluster < 0.25f) continue;
+            float variety = NZ(cx / 520.0f - 63.0f, cz / 520.0f + 207.0f) * 0.5f + 0.5f;
+            float t = (u - 0.4f) / (1.0f - 0.4f);
+            float radius = (150.0f + 60.0f * variety + t * t * 230.0f) * (0.6f + 0.4f * nov_smooth(0.25f, 0.70f, cluster));
+            float dx = fx - cx;
+            float dz = fz - cz;
+            float v = radius - sqrt(dx * dx + dz * dz);
+            if (v > best) best = v;
+        }
+    }
+    return best;
+}
+
 static inline float nov_archipelago_coast(NP, float ac, int wx, int wz) {
     float coast = nov_arch_coast(NA, ac, wx, wz);
     float near = 400.0f * nov_smooth(-1100.0f, -500.0f, ac);
-    float gate = coast + near;
-    if (gate < -24.0f) {
-        float island = nov_island_field(NA, wx, wz);
-        if (island > -9000.0f) {
-            float room = -gate - 24.0f;
-            float v = fmin(island * 0.3f, room);
-            if (v > coast) coast += (v - coast) * nov_smooth(0.0f, 60.0f, room);
-            gate = coast + near;
-        }
-    }
-    if (gate < -24.0f - 110.0f) {
-        float room = -gate - 24.0f - 110.0f;
-        float open = fmin(nov_open_island_field(NA, wx, wz), room);
-        if (open > coast) coast += (open - coast) * nov_smooth(0.0f, 60.0f, room);
-    }
+    float clear1 = fmax(0.0f, 24.0f + near + coast);
+    float i1 = fmax(nov_cluster_island_distance(NA, wx, wz), -520.0f) - clear1;
+    if (i1 > coast) coast = i1;
+    float clear2 = fmax(0.0f, 24.0f + 110.0f + near + coast);
+    float i2 = fmax(nov_open_island_field(NA, wx, wz), -520.0f) - clear2;
+    if (i2 > coast) coast = i2;
     return coast;
 }
 
