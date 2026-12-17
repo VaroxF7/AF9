@@ -592,6 +592,14 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         novigenBiomeSource.initForSeed(level.getSeed());
+        // the game's freeze_top_layer feature overwrites every snow layer with a one-layer snow: remember the smooth snow of the surface rules, put it back below
+        int minX0 = chunk.getPos().getMinBlockX();
+        int minZ0 = chunk.getPos().getMinBlockZ();
+        int sea0 = getSeaLevel();
+        int minY0 = getMinY();
+        int maxY0 = minY0 + getGenDepth() - 1;
+        NovigenSnowCleanup.Layers snowLayers = NovigenSnowCleanup.remember(chunk,
+                i -> NovigenColumns.clampSurface(computeHeight(minX0 + (i >> 4), minZ0 + (i & 15), sea0), minY0, maxY0));
         try {
             super.applyBiomeDecoration(level, chunk, structureManager);
         } catch (RuntimeException e) {
@@ -601,6 +609,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             // GregTechCEu's ore mixin (tail of this method) was aborted by the out-of-region lookup: place its veins now.
             NovigenGtOres.placeVeinsFallback(this, level, chunk, e);
         }
+        NovigenSnowCleanup.restore(chunk, snowLayers);
 
         ChunkPos chunkPos = chunk.getPos();
         NovigenTreeDiagnostics.check(level, chunkPos, "biome features");
