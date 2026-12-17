@@ -454,23 +454,30 @@ public final class NovigenTerrain {
     }
 
     /**
-     * A joint cleft: a straight crack in the rock, 1 to 2 blocks across and up to 3 deep, along lines {@code spacing} blocks apart (bent a
-     * little by noise) and open only in segments. Returns how deep it cuts here.
+     * A joint crack: a thin, winding crack in the rock, 1 to 2 blocks across and up to 3 deep. It runs where a smooth noise field crosses zero, so
+     * it bends and branches like a real fracture (never a straight ruled line, never evenly spaced) and it is open only in segments. {@code u} and
+     * {@code v} are the rock's own coordinates (the field is stretched by {@code su} and {@code sv}), {@code salt} tells the sets apart. Returns how
+     * deep it cuts here.
      */
-    private static float rockyCleft(NoiseGenerator n, float across, float along, float spacing, float salt) {
-        float x = (across + n.noise2(along / 70.0f + salt, across / 70.0f) * 5.0f) / spacing;
-        float dist = Math.abs(x - (float) Math.floor(x + 0.5f)) * spacing;
-        float width = 1.0f + 1.2f * (n.noise2(along / 25.0f - salt, across / 25.0f) * 0.5f + 0.5f);
-        if (dist >= width) return 0.0f;
-        float open = smooth(-0.15f, 0.15f, n.noise2(along / 45.0f + salt * 0.5f, across / 45.0f + 33.0f));
-        return (1.0f - dist / width) * 3.0f * open;
+    private static float rockyCleft(NoiseGenerator n, float u, float v, float su, float sv, float salt) {
+        float f = n.noise2(u / su + salt, v / sv - salt) * 0.85f + n.noise2(u / 13.0f - salt, v / 17.0f + salt) * 0.15f;
+        float w = 0.03f + 0.025f * (n.noise2(u / 27.0f + salt * 0.5f, v / 31.0f - 9.0f) * 0.5f + 0.5f);
+        float d = Math.abs(f);
+        if (d >= w) return 0.0f;
+        float open = smooth(-0.1f, 0.25f, n.noise2(u / 41.0f + salt * 0.3f, v / 37.0f + 33.0f));
+        return (1.0f - d / w) * 3.0f * open;
+    }
+
+    /** The deepest crack of the two crack sets at the rock coordinates {@code a} (along the ice flow) and {@code b} (across it). */
+    static float rockyCracks(NoiseGenerator n, float a, float b) {
+        return Math.max(rockyCleft(n, a, b, 67.0f, 31.0f, 301.0f), rockyCleft(n, a * 0.64f + b * 0.77f, b * 0.64f - a * 0.77f, 44.0f, 58.0f, -517.0f));
     }
 
     /**
      * Blocks of bare rock relief on a rocky coast, 0 to about 10: whalebacks (roches moutonnées) twice as long as wide, all lying along one ice
      * flow that a broad warp bends by a few degrees from place to place. The knob field is read a second time upstream by its own height, which
-     * steepens the down-ice (lee) side into short steps and stretches the up-ice (stoss) side into a long smooth ramp. Two joint sets that cross
-     * at about 80 degrees cut narrow clefts into it, where soil and pines collect.
+     * steepens the down-ice (lee) side into short steps and stretches the up-ice (stoss) side into a long smooth ramp. Two sets of winding
+     * cracks cut narrow clefts into it, where soil and pines collect.
      */
     public static float rockyRidgeRelief(NoiseGenerator n, int wx, int wz) {
         float px = wx + n.noise2(wx / 310.0f + 5.0f, wz / 310.0f - 9.0f) * 34.0f;
@@ -484,7 +491,7 @@ public final class NovigenTerrain {
         float shape = dome * dome * (1.5f - dome) + dome * (1.0f - 0.5f * dome);
         float rel = shape * 9.5f
                 + n.noise2(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * Math.min(1.0f, dome * 4.0f);
-        float cleft = Math.max(rockyCleft(n, b, a, 23.0f, 301.0f), rockyCleft(n, a * 0.98f + b * 0.17f, b, 31.0f, -517.0f));
+        float cleft = rockyCracks(n, a, b);
         rel -= cleft * Math.min(1.0f, rel / 3.0f);
         return Math.max(0.0f, rel);
     }

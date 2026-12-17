@@ -217,13 +217,17 @@ static inline float nov_rocky_knob(NP, float a, float b) {
     return NZ(a / 58.0f + 101.0f, b / 27.0f - 37.0f) * 0.75f + NZ(a / 22.0f - 11.0f, b / 12.0f + 59.0f) * 0.25f;
 }
 
-static inline float nov_rocky_cleft(NP, float across, float along, float spacing, float salt) {
-    float x = (across + NZ(along / 70.0f + salt, across / 70.0f) * 5.0f) / spacing;
-    float dist = fabs(x - floor(x + 0.5f)) * spacing;
-    float width = 1.0f + 1.2f * (NZ(along / 25.0f - salt, across / 25.0f) * 0.5f + 0.5f);
-    if (dist >= width) return 0.0f;
-    float open = nov_smooth(-0.15f, 0.15f, NZ(along / 45.0f + salt * 0.5f, across / 45.0f + 33.0f));
-    return (1.0f - dist / width) * 3.0f * open;
+static inline float nov_rocky_cleft(NP, float u, float v, float su, float sv, float salt) {
+    float f = NZ(u / su + salt, v / sv - salt) * 0.85f + NZ(u / 13.0f - salt, v / 17.0f + salt) * 0.15f;
+    float w = 0.03f + 0.025f * (NZ(u / 27.0f + salt * 0.5f, v / 31.0f - 9.0f) * 0.5f + 0.5f);
+    float d = fabs(f);
+    if (d >= w) return 0.0f;
+    float open = nov_smooth(-0.1f, 0.25f, NZ(u / 41.0f + salt * 0.3f, v / 37.0f + 33.0f));
+    return (1.0f - d / w) * 3.0f * open;
+}
+
+static inline float nov_rocky_cracks(NP, float a, float b) {
+    return fmax(nov_rocky_cleft(NA, a, b, 67.0f, 31.0f, 301.0f), nov_rocky_cleft(NA, a * 0.64f + b * 0.77f, b * 0.64f - a * 0.77f, 44.0f, 58.0f, -517.0f));
 }
 
 static inline float nov_rocky_ridge_relief(NP, int wx, int wz) {
@@ -237,7 +241,7 @@ static inline float nov_rocky_ridge_relief(NP, int wx, int wz) {
     float shape = dome * dome * (1.5f - dome) + dome * (1.0f - 0.5f * dome);
     float rel = shape * 9.5f
             + NZ(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * fmin(1.0f, dome * 4.0f);
-    float cleft = fmax(nov_rocky_cleft(NA, b, a, 23.0f, 301.0f), nov_rocky_cleft(NA, a * 0.98f + b * 0.17f, b, 31.0f, -517.0f));
+    float cleft = nov_rocky_cracks(NA, a, b);
     rel -= cleft * fmin(1.0f, rel / 3.0f);
     return fmax(0.0f, rel);
 }

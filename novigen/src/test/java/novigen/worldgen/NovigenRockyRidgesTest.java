@@ -134,6 +134,40 @@ class NovigenRockyRidgesTest {
         assertTrue(up.size() > down.size(), "the gentle stoss ramps must be longer than the lee drops");
     }
 
+    /** The cracks wind and are unevenly spaced: no ruled grid (crossings along a line are far from evenly spaced) and they are a small share of the rock. */
+    @Test
+    void cracksWindInsteadOfFormingAGrid() {
+        OpenSimplexNoise n = new OpenSimplexNoise(27L);
+        long cracked = 0, total = 0;
+        double cvSum = 0;
+        int lines = 0;
+        for (int line = 0; line < 120; line++) {
+            float b0 = 37.0f * line + 11.0f;
+            List<Float> crossings = new ArrayList<>();
+            boolean inside = false;
+            for (float a = 0.0f; a < 4000.0f; a += 0.5f) {
+                boolean c = NovigenTerrain.rockyCracks(n, a, b0) > 0.3f;
+                total++;
+                if (c) cracked++;
+                if (c && !inside) crossings.add(a);
+                inside = c;
+            }
+            if (crossings.size() < 4) continue;
+            double[] gaps = new double[crossings.size() - 1];
+            double mean = 0;
+            for (int i = 0; i < gaps.length; i++) { gaps[i] = crossings.get(i + 1) - crossings.get(i); mean += gaps[i]; }
+            mean /= gaps.length;
+            double var = 0;
+            for (double g : gaps) var += (g - mean) * (g - mean);
+            cvSum += Math.sqrt(var / gaps.length) / mean;
+            lines++;
+        }
+        double share = (double) cracked / total, cv = cvSum / Math.max(1, lines);
+        System.out.println("ROCKY cracks: share of ground " + String.format("%.3f", share) + ", spacing variation " + String.format("%.2f", cv) + " over " + lines + " lines");
+        assertTrue(share > 0.02 && share < 0.12, "crack share " + share);
+        assertTrue(cv > 0.6, "cracks must be unevenly spaced, spacing variation " + cv);
+    }
+
     @Test
     void reliefIsLowRockWithClefts() {
         OpenSimplexNoise n = new OpenSimplexNoise(25L);
