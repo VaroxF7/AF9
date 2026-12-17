@@ -142,6 +142,10 @@ public final class StructureTerrainBlender {
             } else if (r.mode == AdjustmentMode.BURY) {
                 pad = 0.0;
                 maxR = Math.min(BURY_MAX_RADIUS, 4.0 + Math.abs(diff) * 0.35);
+            } else if (r.mode == AdjustmentMode.PLATEAU) {
+                // a village is levelled by up to ~20 blocks: its skirt is wide enough to ramp that back like a hillside, not a cliff wall
+                pad = FOOTPRINT_PAD;
+                maxR = Math.min(VILLAGE_SKIRT_MAX, Math.max(6.0, 4.0 + Math.abs(diff) * VILLAGE_RADIUS_PER_BLOCK_DIFF));
             } else {
                 pad = FOOTPRINT_PAD;
                 maxR = Math.min(MAX_INFLUENCE_RADIUS, Math.max(5.5, BASE_SKIRT_RADIUS + Math.abs(diff) * RADIUS_PER_BLOCK_DIFF));
@@ -226,7 +230,7 @@ public final class StructureTerrainBlender {
                 int ground = villageGroundLevel(pieces);
                 for (int pi = 0, pn = pieces.size(); pi < pn; pi++) {
                     StructurePiece piece = pieces.get(pi);
-                    if (!piece.isCloseToChunk(chunkPos, CHUNK_MARGIN + VILLAGE_PAD)) {
+                    if (!piece.isCloseToChunk(chunkPos, VILLAGE_REACH)) {
                         continue;
                     }
                     BoundingBox box = piece.getBoundingBox();
@@ -414,8 +418,56 @@ public final class StructureTerrainBlender {
         return maxH - minH <= maxRelief;
     }
 
-    /** Padding (blocks) added around every village piece when its ground is levelled. Kept small so padding plus skirt stays inside the 12 block chunk margin. */
+    /** Padding (blocks) added around every village piece when its ground is levelled. */
     static final int VILLAGE_PAD = 3;
+    /** Widest skirt (blocks) of the village plateau, reached at a height step of about 15 blocks. */
+    static final double VILLAGE_SKIRT_MAX = 24.0;
+    /** How fast the village skirt widens with the height step (about 1.3 blocks out per block up or down, an even hillside). */
+    static final double VILLAGE_RADIUS_PER_BLOCK_DIFF = 1.3;
+    /** How far (blocks) from a village piece's own box the levelled ground and its skirt can reach: padding plus the widest skirt. */
+    public static final int VILLAGE_REACH = VILLAGE_PAD + (int) Math.ceil(VILLAGE_SKIRT_MAX);
+    /**
+     * Extra margin (blocks) by which the generator adds village references to chunks, beyond the 12 blocks the game already adds around every
+     * structure with a terrain adjustment. A chunk only sees the structures it holds a reference to, so without it the village skirt
+     * ({@link #VILLAGE_REACH} blocks) stopped dead at the first chunk border outside that 12 block margin: a straight step in the ground.
+     */
+    public static final int VILLAGE_REFERENCE_MARGIN = VILLAGE_REACH - 12 + 1;
+
+    /** Rock (blocks) kept solid under the ground of a village piece or a rigid structure piece, as vanilla's beard keeps caves away from them. */
+    static final int STRUCTURE_CAVE_ROOF = 12;
+    /** Over how many blocks beside a piece's footprint that solid rock thins out to nothing. */
+    static final double STRUCTURE_CAVE_ROOF_TAPER = 8.0;
+
+    /**
+     * How many blocks under {@code surfaceY} (the column's ground after the structure blend) must stay solid rock: {@link #STRUCTURE_CAVE_ROOF}
+     * under and right beside a village piece or a rigid surface structure piece, thinning out over {@link #STRUCTURE_CAVE_ROOF_TAPER} blocks.
+     * The vanilla noise router adds the structure beard to its density, so its caves never open under a village; Novigen carves its caves and
+     * runs vanilla's carvers after the terrain is filled, so this rock is put back after them. Buried structures and structures deep under the
+     * ground (Ancient Cities) do not count. 0 when no piece is near.
+     */
+    public static int caveRoofDepth(int wx, int wz, int surfaceY, List<FootprintRegion> regions) {
+        if (regions == null || regions.isEmpty()) {
+            return 0;
+        }
+        double best = 0.0;
+        for (int i = 0, n = regions.size(); i < n; i++) {
+            FootprintRegion r = regions.get(i);
+            if (r.isJunction || r.mode == AdjustmentMode.NONE || r.mode == AdjustmentMode.BURY) {
+                continue;
+            }
+            if (r.maxY < surfaceY - STRUCTURE_CAVE_ROOF || r.groundY - 1 > surfaceY + STRUCTURE_CAVE_ROOF * 2) {
+                continue; // a structure deep under this ground, or one floating far above it
+            }
+            int dx = Math.max(0, Math.max(r.minX - wx, wx - r.maxX));
+            int dz = Math.max(0, Math.max(r.minZ - wz, wz - r.maxZ));
+            double dist = Math.hypot(dx, dz);
+            double w = dist <= FOOTPRINT_PAD ? 1.0 : 1.0 - smoothstep((dist - FOOTPRINT_PAD) / STRUCTURE_CAVE_ROOF_TAPER);
+            if (w > best) {
+                best = w;
+            }
+        }
+        return (int) Math.round(STRUCTURE_CAVE_ROOF * best);
+    }
 
     /** True for vanilla and modded villages (the village tag, or a "village" structure id). */
     public static boolean isVillage(Registry<Structure> registry, Structure structure) {
