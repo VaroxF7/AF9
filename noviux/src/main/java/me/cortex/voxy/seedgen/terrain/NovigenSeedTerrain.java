@@ -408,7 +408,13 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 || id.contains("steppe") || id.contains("prairie") || id.contains("meadow")) {
             return 0.05;
         }
-        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS) || biome.is(Biomes.SNOWY_PLAINS)) {
+        if (biome.is(Biomes.SNOWY_PLAINS)) {
+            return 0.14; // keep equal to NovigenTrees.biomeTreeDensity
+        }
+        if (id.contains("muskeg") || id.contains("tundra")) {
+            return 0.06;
+        }
+        if (biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS)) {
             return 0.02;
         }
         if (biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
