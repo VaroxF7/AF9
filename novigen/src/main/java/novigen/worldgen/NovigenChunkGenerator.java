@@ -130,12 +130,16 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             ChunkAccess chunk,
             GenerationStep.Carving carving) {
         novigenBiomeSource.initForSeed(seed);
+        // the real ground of the chunk: a village plateau lifts or cuts the natural height, and every cave rule below must measure from it
+        StructureGround ground = structureGround(chunk.getPos(), structureManager);
         if (NovigenConfig.generateCaves) {
+            BlockState[][] roof = snapshotStructureRoof(chunk, ground);
             vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
-            drainInlandCaves(chunk, carving, seed);
+            drainInlandCaves(chunk, carving, seed, ground);
             if (carving == GenerationStep.Carving.AIR) {
-                carveNoiseCaves(chunk, seed, false);
+                carveNoiseCaves(chunk, seed, false, ground);
             }
+            restoreStructureRoof(chunk, ground, roof);
 
             // Prevent vanilla carvers from punching air holes through ocean water or the ocean floor
             ChunkPos chunkPos = chunk.getPos();
@@ -147,7 +151,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
-                    int surfaceY = computeHeight(minX + lx, minZ + lz, seaLevel);
+                    int surfaceY = groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel);
                     if (nearWater[lx][lz]) {
                         refillUnderWater(chunk, lx, lz, surfaceY, pos);
                     }
@@ -171,10 +175,125 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             }
         }
         if (carving == GenerationStep.Carving.AIR) {
-            carveMountainRivers(chunk);
+            carveMountainRivers(chunk, ground);
         }
         applySubterraneanBeardifier(chunk, structureManager);
-        clearFloatingLayers(chunk);
+        clearFloatingLayers(chunk, ground);
+    }
+
+    /**
+     * The ground height of every column of a chunk with the structure foundations applied (above all the village plateau, which cuts hills
+     * down and fills hollows by up to ~20 blocks), and how much rock must stay solid under it ({@link StructureTerrainBlender#caveRoofDepth}).
+     */
+    record StructureGround(int[] surface, int[] roof) {
+        int surfaceAt(int lx, int lz) {
+            return surface[lx * 16 + lz];
+        }
+
+        int roofAt(int lx, int lz) {
+            return roof[lx * 16 + lz];
+        }
+    }
+
+    /** {@link StructureGround} of the chunk, or null when no structure with a terrain adjustment reaches it (then the ground is the natural height). */
+    StructureGround structureGround(ChunkPos chunkPos, StructureManager structureManager) {
+        if (structureManager == null) {
+            return null;
+        }
+        List<StructureTerrainBlender.FootprintRegion> regions = StructureTerrainBlender.collectRegions(structureManager, chunkPos);
+        return structureGround(chunkPos, regions);
+    }
+
+    /** As above, from already collected structure regions (the same blend {@link #fillFromNoise} applies, so the heights match the filled terrain). */
+    StructureGround structureGround(ChunkPos chunkPos, List<StructureTerrainBlender.FootprintRegion> regions) {
+        if (regions.isEmpty()) {
+            return null;
+        }
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        int minY = getMinY();
+        int maxY = minY + getGenDepth() - 1;
+        int[] surface = new int[256];
+        int[] roof = new int[256];
+        boolean any = false;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int wx = minX + lx;
+                int wz = minZ + lz;
+                int base = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
+                int y = StructureTerrainBlender.blendColumn(wx, wz, base, minY, maxY, regions).surfaceY();
+                surface[lx * 16 + lz] = y;
+                roof[lx * 16 + lz] = StructureTerrainBlender.caveRoofDepth(wx, wz, y, regions);
+                any |= y != base || roof[lx * 16 + lz] > 0;
+            }
+        }
+        return any ? new StructureGround(surface, roof) : null;
+    }
+
+    /** The column's real ground height: the structure-blended one where a structure reaches the chunk, else the natural height. */
+    private int groundAt(StructureGround ground, int lx, int lz, int wx, int wz, int seaLevel) {
+        return ground != null ? ground.surfaceAt(lx, lz) : computeHeight(wx, wz, seaLevel);
+    }
+
+    /**
+     * The rock under village pieces (and rigid surface structure pieces), from the ground down {@link StructureGround#roofAt} blocks, as it is
+     * before any carver runs. Null when there is none.
+     */
+    BlockState[][] snapshotStructureRoof(ChunkAccess chunk, StructureGround ground) {
+        if (ground == null) {
+            return null;
+        }
+        int minY = getMinY() + 5;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockState[][] saved = new BlockState[256][];
+        boolean any = false;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int depth = ground.roofAt(lx, lz);
+                if (depth <= 0) continue;
+                int top = ground.surfaceAt(lx, lz);
+                BlockState[] col = new BlockState[depth];
+                for (int k = 0; k < depth && top - k >= minY; k++) {
+                    col[k] = chunk.getBlockState(pos.set(lx, top - k, lz));
+                }
+                saved[lx * 16 + lz] = col;
+                any = true;
+            }
+        }
+        return any ? saved : null;
+    }
+
+    private static boolean isAirOrFluid(BlockState s) {
+        return s.isAir() || s.is(Blocks.WATER) || s.is(Blocks.LAVA);
+    }
+
+    /**
+     * Puts the rock under village pieces back where a carver (vanilla's caves and canyons, Novigen's noise caves) hollowed it: the vanilla noise
+     * router keeps its caves away from structures through the beard, but Novigen carves after the terrain is filled, so the levelled village
+     * ground sat on a thin crust over open caves (holes in the village floor, hollow hills in the lifted ground beside it). Only carved blocks
+     * (now air or fluid) are restored; mountain river tunnels are carved afterwards and stay.
+     */
+    void restoreStructureRoof(ChunkAccess chunk, StructureGround ground, BlockState[][] saved) {
+        if (saved == null) {
+            return;
+        }
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                BlockState[] col = saved[lx * 16 + lz];
+                if (col == null) continue;
+                int top = ground.surfaceAt(lx, lz);
+                for (int k = 0; k < col.length; k++) {
+                    BlockState was = col[k];
+                    if (was == null || isAirOrFluid(was)) continue;
+                    pos.set(lx, top - k, lz);
+                    if (isAirOrFluid(chunk.getBlockState(pos))) {
+                        chunk.setBlockState(pos, was, false);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -184,6 +303,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      * whole snow or sand block lying above the ground (the layers can be a full block plus up to seven eighths) with air under it.
      */
     void clearFloatingLayers(ChunkAccess chunk) {
+        clearFloatingLayers(chunk, null);
+    }
+
+    private void clearFloatingLayers(ChunkAccess chunk, StructureGround ground) {
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
         int minX = chunk.getPos().getMinBlockX();
@@ -193,7 +316,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
-                int top = NovigenColumns.clampSurface(computeHeight(minX + lx, minZ + lz, seaLevel), minY, maxY);
+                int top = NovigenColumns.clampSurface(groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel), minY, maxY);
                 // from the bottom up: a layer lying on a whole snow or sand block that is removed has air under it once that block is gone
                 for (int y = Math.max(minY + 1, top - 2); y <= Math.min(top + 3, maxY - 1); y++) {
                     pos.set(lx, y, lz);
@@ -324,7 +447,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      * with no exceptions: a leftover cell of water is a floating block-shaped lake in a ravine. Underground lakes come from {@link NovigenCaveField#fluidAt} (floor-up, never floating). Water that other
      * code placed (mountain river channels, ocean floors) is not in the carving mask and stays.
      */
-    private void drainInlandCaves(ChunkAccess chunk, GenerationStep.Carving carving, long seed) {
+    private void drainInlandCaves(ChunkAccess chunk, GenerationStep.Carving carving, long seed, StructureGround ground) {
         if (!(chunk instanceof ProtoChunk proto)) {
             return;
         }
@@ -342,7 +465,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
-                int surfaceY = computeHeight(wx, wz, seaLevel);
+                int surfaceY = groundAt(ground, lx, lz, wx, wz, seaLevel);
                 int maxY = getMinY() + getGenDepth() - 1;
                 // Preserve shallow seabed/riverbed water near the surface, but drain deep aquifer water underneath (e.g. y=-51).
                 int top = Math.min(surfaceY <= seaLevel + 1 ? surfaceY - 3 : surfaceY, maxY);
@@ -365,6 +488,15 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** Caves and Cliffs style caves (entrancesOnly: just the zone SeedGen reproduces, for the parity test) (cheese, spaghetti, noodle, surface entrances, aquifers); the rules are in {@link NovigenCaveField}. */
     void carveNoiseCaves(ChunkAccess chunk, long seed, boolean entrancesOnly) {
+        carveNoiseCaves(chunk, seed, entrancesOnly, null);
+    }
+
+    /**
+     * As above; where a structure reaches the chunk the cave depth is measured from the structure-blended ground ({@code ground}), the height the
+     * column was really filled to. Measured from the natural height, a village cut 10 blocks into a hill had its caves' 13 block entrance-only
+     * zone still up in the removed hill (big caves 3 blocks under the village floor), and the ground lifted beside a village was hollow.
+     */
+    void carveNoiseCaves(ChunkAccess chunk, long seed, boolean entrancesOnly, StructureGround ground) {
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -377,7 +509,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
-                int groundY = NovigenColumns.clampSurface(NovigenColumns.rawHeight(novigenBiomeSource, wx, wz, seaLevel), minY, maxY);
+                int groundY = ground != null ? ground.surfaceAt(lx, lz)
+                        : NovigenColumns.clampSurface(NovigenColumns.rawHeight(novigenBiomeSource, wx, wz, seaLevel), minY, maxY);
                 NovigenColumns.carveCaves(column.at(chunk, lx, lz), field, wx, wz, groundY,
                         groundY, minY, seaLevel, seed,
                         entrancesOnly ? groundY - NovigenCaveField.ENTRANCE_DEPTH : minY);
@@ -423,6 +556,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** Rivers that run into a mountain range go underground (the rules are in {@link NovigenColumns#carveMountainRiver}). */
     void carveMountainRivers(ChunkAccess chunk) {
+        carveMountainRivers(chunk, null);
+    }
+
+    private void carveMountainRivers(ChunkAccess chunk, StructureGround ground) {
         if (!NovigenConfig.generateMountainRiverTunnels) return;
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
@@ -439,7 +576,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 int wz = minZ + lz;
                 if (NovigenTerrain.riverTunnelGate(noise, wx, wz) <= 0.02f) continue; // only massifs that let a river through
                 if (NovigenTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
-                int surfaceY = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
+                int surfaceY = NovigenColumns.clampSurface(groundAt(ground, lx, lz, wx, wz, seaLevel), minY, maxY);
                 NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, surfaceY, seaLevel);
             }
         }
@@ -512,7 +649,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 NovigenColumns.paintSurface(column.at(chunk, lx, lz), novigenBiomeSource, novigenBiomeSource.getBiomeAtBlock(wx, wz), wx, wz, topY,
                         slopes[lx * 16 + lz], seaLevel, minY);
                 // soft pond, lake and river beds and banks: the same rule SeedGen applies to its columns (shared, so the LODs match)
-                int groundY = NovigenColumns.clampSurface(NovigenColumns.rawHeight(novigenBiomeSource, wx, wz, seaLevel), minY, maxY); // same ground height SeedGen uses
+                // same ground height SeedGen uses (no structures there); a village plateau's levelled ground where one reaches the chunk
+                int groundY = effectiveNeighborHeight(wx, wz, minY, maxY, seaLevel, structureRegions);
                 NovigenWaterLife.applyEdges(column.at(chunk, lx, lz), novigenBiomeSource, novigenBiomeSource.getBiomeAtBlock(wx, wz), wx, wz,
                         groundY, seaLevel, minY, maxY);
             }
@@ -608,8 +746,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int sea0 = getSeaLevel();
         int minY0 = getMinY();
         int maxY0 = minY0 + getGenDepth() - 1;
+        StructureGround ground0 = structureGround(chunk.getPos(), structureManager);
         NovigenSnowCleanup.Layers snowLayers = NovigenSnowCleanup.remember(chunk,
-                i -> NovigenColumns.clampSurface(computeHeight(minX0 + (i >> 4), minZ0 + (i & 15), sea0), minY0, maxY0));
+                i -> ground0 != null ? ground0.surface()[i] : NovigenColumns.clampSurface(computeHeight(minX0 + (i >> 4), minZ0 + (i & 15), sea0), minY0, maxY0));
         try {
             super.applyBiomeDecoration(level, chunk, structureManager);
         } catch (RuntimeException e) {
@@ -868,6 +1007,40 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 if (!isSuitableGroundForMansion(start, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
                     logRejected(id, chunkPos, "mansion site (water, coast or steep ground)");
+                }
+            }
+        }
+    }
+
+    /**
+     * Vanilla references a structure from every chunk its box (grown by 12 blocks for structures with a terrain adjustment) touches, and a
+     * chunk only blends the structures it references. A village's levelled ground and its skirt reach further than that
+     * ({@link StructureTerrainBlender#VILLAGE_REACH}), so villages are also referenced from the chunks in a wider margin: otherwise the skirt
+     * stopped at the first chunk border outside the 12 blocks and left a straight step or wall in the ground around the village.
+     */
+    @Override
+    public void createReferences(WorldGenLevel level, StructureManager structureManager, ChunkAccess chunk) {
+        super.createReferences(level, structureManager, chunk);
+        Registry<Structure> structureRegistry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        ChunkPos pos = chunk.getPos();
+        int minX = pos.getMinBlockX();
+        int minZ = pos.getMinBlockZ();
+        net.minecraft.core.SectionPos section = net.minecraft.core.SectionPos.bottomOf(chunk);
+        for (int cx = pos.x - 8; cx <= pos.x + 8; cx++) {
+            for (int cz = pos.z - 8; cz <= pos.z + 8; cz++) {
+                long origin = ChunkPos.asLong(cx, cz);
+                for (StructureStart start : level.getChunk(cx, cz).getAllStarts().values()) {
+                    if (!start.isValid() || start.getStructure().terrainAdaptation() == net.minecraft.world.level.levelgen.structure.TerrainAdjustment.NONE
+                            || !StructureTerrainBlender.isVillage(structureRegistry, start.getStructure())) {
+                        continue;
+                    }
+                    BoundingBox box = start.getBoundingBox();
+                    if (box.intersects(minX, minZ, minX + 15, minZ + 15)) {
+                        continue; // vanilla already referenced it
+                    }
+                    if (box.inflatedBy(StructureTerrainBlender.VILLAGE_REFERENCE_MARGIN).intersects(minX, minZ, minX + 15, minZ + 15)) {
+                        structureManager.addReferenceForStructure(section, start.getStructure(), origin, chunk);
+                    }
                 }
             }
         }
