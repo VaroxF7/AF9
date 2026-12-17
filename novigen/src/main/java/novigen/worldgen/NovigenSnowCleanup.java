@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -19,6 +21,94 @@ final class NovigenSnowCleanup {
     private static final int DEPTH = 64;
 
     private NovigenSnowCleanup() {}
+
+    /**
+     * The smooth snow the surface rules lay on the ground of one chunk (a snow layer of two to seven eighths at the ground + 1, or a whole
+     * block with a layer on top of it), taken before the biome features run and put back after them.
+     *
+     * <p>The game's own {@code freeze_top_layer} feature runs in every cold biome and replaces any snow layer under the sky with a one-layer snow,
+     * so after the decoration pass every snowy column of the world was the same one eighth over a whole block and the smooth ramps the surface rules
+     * had built were gone. The feature itself stays (it freezes water and snows the canopies and plain ground); only its overwrite of Novigen's
+     * layers is undone, and only where the freeze left exactly its own one-layer snow on the same block as before, so a tree, a house, a plant or
+     * a changed ground block keeps what the feature put there.
+     */
+    static final class Layers {
+        private static final int NONE = Integer.MIN_VALUE;
+        private final int minX;
+        private final int minZ;
+        private final int[] ground = new int[256];
+        private final BlockState[] under = new BlockState[256];
+        private final BlockState[] first = new BlockState[256];
+        private final BlockState[] second = new BlockState[256];
+        private boolean any;
+
+        private Layers(int minX, int minZ) {
+            this.minX = minX;
+            this.minZ = minZ;
+            java.util.Arrays.fill(this.ground, NONE);
+        }
+
+        /** whether a layer of two or more eighths was found (a one-layer snow is what the freeze makes anyway) */
+        boolean isEmpty() {
+            return !this.any;
+        }
+    }
+
+    /** @param groundAt the ground height of a column of the chunk by its index {@code lx * 16 + lz}, as the surface rules had it */
+    static Layers remember(ChunkAccess chunk, java.util.function.IntUnaryOperator groundAt) {
+        ChunkPos pos = chunk.getPos();
+        Layers layers = new Layers(pos.getMinBlockX(), pos.getMinBlockZ());
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int minY = chunk.getMinBuildHeight();
+        int maxY = chunk.getMaxBuildHeight() - 1;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int i = lx * 16 + lz;
+                int g = groundAt.applyAsInt(i);
+                if (g < minY || g + 2 > maxY) continue;
+                BlockState a = chunk.getBlockState(at.set(layers.minX + lx, g + 1, layers.minZ + lz));
+                BlockState b = chunk.getBlockState(at.set(layers.minX + lx, g + 2, layers.minZ + lz));
+                boolean thick = a.is(Blocks.SNOW) && a.getValue(SnowLayerBlock.LAYERS) > 1;
+                boolean thickTop = a.is(Blocks.SNOW_BLOCK) && b.is(Blocks.SNOW) && b.getValue(SnowLayerBlock.LAYERS) > 1;
+                if (!thick && !thickTop) continue;
+                layers.ground[i] = g;
+                layers.under[i] = chunk.getBlockState(at.set(layers.minX + lx, g, layers.minZ + lz));
+                layers.first[i] = a;
+                layers.second[i] = b;
+                layers.any = true;
+            }
+        }
+        return layers;
+    }
+
+    /** puts back the layers {@link #remember} found where the freeze feature replaced them with its one-layer snow */
+    static void restore(ChunkAccess chunk, Layers layers) {
+        if (layers == null || layers.isEmpty()) return;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int i = lx * 16 + lz;
+                int g = layers.ground[i];
+                if (g == Layers.NONE) continue;
+                int x = layers.minX + lx;
+                int z = layers.minZ + lz;
+                // from the bottom up, so a layer on a whole block is judged by the block that is under it now
+                if (layers.first[i].is(Blocks.SNOW)) {
+                    putBack(chunk, at.set(x, g + 1, z), layers.first[i], layers.under[i]);
+                }
+                if (layers.second[i].is(Blocks.SNOW)) {
+                    putBack(chunk, at.set(x, g + 2, z), layers.second[i], layers.first[i]);
+                }
+            }
+        }
+    }
+
+    private static void putBack(ChunkAccess chunk, BlockPos.MutableBlockPos pos, BlockState wanted, BlockState support) {
+        BlockState now = chunk.getBlockState(pos);
+        if (now == wanted || !now.is(Blocks.SNOW) || now.getValue(SnowLayerBlock.LAYERS) != 1) return;
+        if (chunk.getBlockState(pos.below()) != support) return;
+        chunk.setBlockState(pos, wanted, false);
+    }
 
     /** removes a snow layer resting directly on {@code pos} (call after removing the block at pos) */
     static void clearAbove(WorldGenLevel level, BlockPos pos) {

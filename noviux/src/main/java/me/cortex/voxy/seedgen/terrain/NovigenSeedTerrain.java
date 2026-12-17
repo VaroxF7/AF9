@@ -281,6 +281,9 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         TreeTemplate.Column standing = structures.isEmpty() ? null : this.sampleStructure(structures, wx, wz, stride, surfaceY - minY, structureBase);
         if (standing != null) {
             top = this.addStructure(column, standing, structureBase[0], top, height, biome);
+        } else if (surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
+            // the smooth snow and sand layers over the ground block (a tree, a plant or a structure stands where they were; the real chunks replace them there too)
+            top = GroundLayers.add(column, states, top, biome);
         }
         if (top < height) {
             column.add(top, height, AIR, biome, 0, 15);
