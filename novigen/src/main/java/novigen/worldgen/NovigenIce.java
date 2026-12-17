@@ -1,6 +1,9 @@
 package novigen.worldgen;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.biome.Biome;
@@ -12,7 +15,9 @@ import novigen.worldgen.NovigenColumns.Column;
 /**
  * The ice of the frozen oceans (own code): broken pack ice of many kinds and sizes. Big ragged plates with open leads and pressure
  * ridges, medium floes (rounded, lumpy, a few tall blocky ones with sheer walls) and small brash chunks, each floe with its own
- * look (snow covered, bare pale ice, thin clear ice, blue ice). There are no icebergs. The ice does not stop at the biome border:
+ * look (snow covered, bare pale ice, thin clear ice, blue ice). The floes are not flat: their rims lie at the water line and the
+ * surface rises inward in broad hummocks, domes and ridges, one or two blocks above the water (never more, never under it). There
+ * are no icebergs. The ice does not stop at the biome border:
  * a smooth "ice field" value follows the climate temperature and runs on into the cold ocean next door, where first the big plates
  * round off and break up (the leads widen), then only medium floes and finally single small chunks are left and the last of them fade
  * out into the open water. Replaces the vanilla iceberg features and the flat vanilla ice sheet, which the
@@ -35,6 +40,9 @@ public final class NovigenIce {
             Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 2),
             Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 3)
     };
+
+    /** the most a floe's surface rises above the water (Janne: 1-2 blocks, no bergs) */
+    static final int MAX_RISE = 2;
 
     private static final int FLOE_CELL = 26;
     private static final int MID_CELL = 13;
@@ -100,9 +108,140 @@ public final class NovigenIce {
         if (floor < seaLevel && col.get(floor).is(Blocks.WATER)) floor = limit; // deeper than any keel: the floor is out of reach
         if (floor >= seaLevel - 1) return; // too shallow for ice to float in
 
-        if (plates(col, noise, seed, deep, f, wx, wz, seaLevel, floor)) return;
-        if (blobs(col, noise, seed, f, wx, wz, seaLevel, floor, MID_CELL, 30, 0.7 * smooth(f / 0.85), 0.26, 0.2, true)) return;
-        blobs(col, noise, seed, f, wx, wz, seaLevel, floor, CHUNK_CELL, 40, 0.62 * Math.sqrt(f), 0.2, 0.2, false);
+        Floe floe = new Floe();
+        if (!floe(noise, seed, deep, f, wx, wz, floe)) return;
+        if (floe.rise > 0) {
+            // never a lone block standing up: a raised column rises no higher than its highest neighbour would on its own. A neighbour
+            // that is clipped by this rule is clipped to a height one of its own neighbours keeps, so no raised column is left higher
+            // than all four of its neighbours. Each column decides it alone, so real chunks and LODs stay the same.
+            int highest = 0;
+            for (int i = 0; i < 4 && highest < floe.rise; i++) {
+                int nx = wx + (i == 0 ? 1 : i == 1 ? -1 : 0);
+                int nz = wz + (i == 2 ? 1 : i == 3 ? -1 : 0);
+                highest = Math.max(highest, rawRise(biomes, noise, seed, deep, nx, nz, seaLevel));
+            }
+            floe.rise = Math.min(floe.rise, highest);
+        }
+        column(col, noise, seed, wx, wz, seaLevel, floor, floe.rise, floe.thick, floe.style, floe.edge);
+    }
+
+    /** what one column of ice looks like, before it is written */
+    private static final class Floe {
+        int style;
+        int thick;
+        int rise;
+        double edge;
+
+        boolean set(int style, int thick, int rise, double edge) {
+            this.style = style;
+            this.thick = thick;
+            this.rise = rise;
+            this.edge = edge;
+            return true;
+        }
+    }
+
+    /** @return true when ice covers the column (big plates first, then medium floes, then small chunks, which drift in the leads) */
+    private static boolean floe(NoiseGenerator noise, long seed, boolean deep, double f, int wx, int wz, Floe out) {
+        if (plates(noise, seed, deep, f, wx, wz, out)) return true;
+        if (blobs(noise, seed, f, wx, wz, MID_CELL, 30, 0.7 * smooth(f / 0.85), 0.26, 0.2, true, out)) return true;
+        return blobs(noise, seed, f, wx, wz, CHUNK_CELL, 40, 0.62 * Math.sqrt(f), 0.2, 0.2, false, out);
+    }
+
+    /** the height a column's ice would rise to above the water before the lone-block rule (0 for open water, shallows and land) */
+    private static int rawRise(NovigenBiomeSource biomes, NoiseGenerator noise, long seed, boolean deep, int wx, int wz, int seaLevel) {
+        // the same "too shallow for ice" rule as apply; the terrain height is memoised (the column build reads the neighbours' heights anyway)
+        if (NovigenColumns.rawHeight(biomes, wx, wz, seaLevel) >= seaLevel - 1) return 0;
+        double f = field(biomes, noise, wx, wz);
+        if (f <= 0.0) return 0;
+        Floe floe = new Floe();
+        return floe(noise, seed, deep, f, wx, wz, floe) ? floe.rise : 0;
+    }
+
+    // ------------------------------------------------------------------ keeping the game's freeze off the pack ice
+
+    /** blocks from the water line up that {@link #rememberSurface} keeps: the water line, the ice above it and the snow on top */
+    private static final int KEPT = MAX_RISE + 3;
+
+    /**
+     * The water line and the ice and snow above it in the frozen-ocean columns of one chunk, taken before the biome features run.
+     *
+     * <p>The game's {@code freeze_top_layer} feature is removed from the frozen oceans, but it still runs over a whole chunk whenever the
+     * chunk's corner lies in another cold biome (a snowy beach or tundra next to the sea). It then froze the open leads between the floes into
+     * a flat ice sheet with straight chunk-border edges and dropped one-layer snow on the blue ice: odd blocks on top of the floes, and not
+     * what the Noviux SeedGen LODs show (they never run the biome features). {@link #restoreSurface} undoes exactly those two changes.
+     */
+    static final class Surface {
+        private final int minX, minZ, sea;
+        private final BlockState[] states; // 256 columns x KEPT, null where the column is no frozen ocean
+
+        private Surface(int minX, int minZ, int sea, BlockState[] states) {
+            this.minX = minX;
+            this.minZ = minZ;
+            this.sea = sea;
+            this.states = states;
+        }
+    }
+
+    /** @return the frozen-ocean water line of the chunk, or null when the chunk has no frozen ocean */
+    static Surface rememberSurface(ChunkAccess chunk, int sea) {
+        if (sea < chunk.getMinBuildHeight() || sea + KEPT > chunk.getMaxBuildHeight()) return null;
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        BlockState[] states = null;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int qx = 0; qx < 4; qx++) {
+            for (int qz = 0; qz < 4; qz++) {
+                Holder<Biome> b = chunk.getNoiseBiome(QuartPos.fromBlock(minX) + qx, QuartPos.fromBlock(sea), QuartPos.fromBlock(minZ) + qz);
+                if (!b.is(Biomes.FROZEN_OCEAN) && !b.is(Biomes.DEEP_FROZEN_OCEAN)) continue;
+                if (states == null) states = new BlockState[256 * KEPT];
+                for (int lx = qx * 4; lx < qx * 4 + 4; lx++) {
+                    for (int lz = qz * 4; lz < qz * 4 + 4; lz++) {
+                        int base = (lx * 16 + lz) * KEPT;
+                        for (int i = 0; i < KEPT; i++) states[base + i] = chunk.getBlockState(at.set(minX + lx, sea + i, minZ + lz));
+                    }
+                }
+            }
+        }
+        return states == null ? null : new Surface(minX, minZ, sea, states);
+    }
+
+    /** turns the freeze feature's ice in the leads back into water and takes away the snow it added on the floes */
+    static void restoreSurface(ChunkAccess chunk, Surface surface) {
+        if (surface == null) return;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int base = (lx * 16 + lz) * KEPT;
+                if (surface.states[base] == null) continue;
+                for (int i = 0; i < KEPT; i++) {
+                    BlockState was = surface.states[base + i];
+                    at.set(surface.minX + lx, surface.sea + i, surface.minZ + lz);
+                    BlockState now = chunk.getBlockState(at);
+                    if (now == was) continue;
+                    boolean frozenLead = now.is(Blocks.ICE) && was.is(Blocks.WATER);
+                    boolean newSnow = now.is(Blocks.SNOW) && (was.isAir() || was.is(Blocks.SNOW));
+                    if (frozenLead || newSnow) chunk.setBlockState(at, was, false);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ height above the water
+
+    /**
+     * The hummocky surface of a floe: broad, gentle swells (a dozen blocks across) with a ragged outline, so the raised parts are
+     * patches and ridges of many blocks and never a lone block standing up. 0..1.
+     */
+    private static double hummocks(NoiseGenerator noise, int wx, int wz) {
+        double broad = noise.noise2(wx / 12.0f + 57.0f, wz / 12.0f - 41.0f);
+        double fine = noise.noise2(wx / 7.0f - 19.0f, wz / 7.0f + 66.0f);
+        return Math.max(0.0, Math.min(1.0, 0.5 + 0.5 * broad + 0.1 * fine));
+    }
+
+    /** @return blocks the surface stands above the water, 0..{@link #MAX_RISE} */
+    private static int rise(double h) {
+        return Math.max(0, Math.min(MAX_RISE, (int) Math.floor(h)));
     }
 
     // ------------------------------------------------------------------ writing one floe
@@ -110,11 +249,12 @@ public final class NovigenIce {
     /**
      * @param edge   blocks to the rim of the floe (0 at the rim)
      * @param style  0 snow covered, 1 bare pale, 2 thin clear ice, 3 blue ice
-     * @param thick  blocks of ice, 1..4 (without the part above the water)
-     * @param top    the top block
+     * @param thick  blocks of ice under the water line (1..4); the part above the water comes on top
+     * @param rise   blocks the top stands above the water (0..{@link #MAX_RISE}), the top is never below the water line
      */
-    private static void column(Column col, NoiseGenerator noise, long seed, int wx, int wz, int floor, int top, int thick, int style, double edge) {
-        int bottom = Math.max(floor + 1, top - thick + 1);
+    private static void column(Column col, NoiseGenerator noise, long seed, int wx, int wz, int sea, int floor, int rise, int thick, int style, double edge) {
+        int top = sea + rise;
+        int bottom = Math.max(floor + 1, sea - thick + 1);
         boolean thin = edge < 1.6 || thick <= 1;
         for (int y = bottom; y <= top; y++) {
             BlockState s;
@@ -122,17 +262,19 @@ public final class NovigenIce {
                 s = ICE;
             } else if (style == 3) {
                 s = y == top && thin ? PACKED : BLUE;
-            } else if (thin && y == top) {
+            } else if (thin && y == top && rise == 0) {
                 s = ICE;
-            } else if (y == bottom && thick >= 3 && unit(mix(seed, wx, wz, y)) < 0.5) {
+            } else if (y == bottom && thick >= 3 && y < sea && unit(mix(seed, wx, wz, y)) < 0.5) {
                 s = ICE;
-            } else if (style == 1 && edge > 3.0 && noise.noise2(wx / 5.0f + 30.0f, wz / 5.0f - 2.0f) > 0.25f) {
+            } else if (style == 1 && y < top && edge > 3.0 && noise.noise2(wx / 5.0f + 30.0f, wz / 5.0f - 2.0f) > 0.25f) {
+                // blue veins only inside the floe (its flanks and under water), never as odd spots on the white top
                 s = BLUE;
             } else {
                 s = PACKED;
             }
             col.set(y, s);
         }
+        // snow on the top: always in the air above the floe (the top is never under the water line)
         int above = top + 1;
         if (style == 0 && edge > 1.5 && thick > 1) {
             double snow = noise.noise2(wx / 14.0f + 5.0f, wz / 14.0f - 3.0f);
@@ -144,8 +286,8 @@ public final class NovigenIce {
 
     // ------------------------------------------------------------------ big plates
 
-    /** @return true when a plate covers this column or when the column is a lead between plates (the smaller floes keep out of both) */
-    private static boolean plates(Column col, NoiseGenerator noise, long seed, boolean deep, double f, int wx, int wz, int sea, int floor) {
+    /** @return true when a plate covers this column (open cells and the cracks between plates are left to the smaller floes) */
+    private static boolean plates(NoiseGenerator noise, long seed, boolean deep, double f, int wx, int wz, Floe out) {
         double presence = smooth((f - 0.35) / 0.45);
         if (presence <= 0.0) return false;
         // domain warp: the plate outlines are ragged, never straight
@@ -155,7 +297,6 @@ public final class NovigenIce {
         int cz0 = (int) Math.floor(pz / FLOE_CELL);
         double d1 = Double.MAX_VALUE, d2 = Double.MAX_VALUE;
         int bx = 0, bz = 0;
-        double fx = 0, fz = 0;
         for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
             for (int cz = cz0 - 1; cz <= cz0 + 1; cz++) {
                 double jx = (cx + 0.12 + 0.76 * unit(mix(seed, cx, cz, 1))) * FLOE_CELL;
@@ -166,8 +307,6 @@ public final class NovigenIce {
                     d1 = d;
                     bx = cx;
                     bz = cz;
-                    fx = jx;
-                    fz = jz;
                 } else if (d < d2) {
                     d2 = d;
                 }
@@ -186,28 +325,28 @@ public final class NovigenIce {
         if (edge < crack) return false; // a crack between two plates; smaller floes may drift in it
         edge -= crack;
 
-        // thickness: thick in the middle, thinning to the rim
+        // thickness under the water: thick in the middle, thinning to the rim
         int base = 2 + (int) (unit(mix(seed, bx, bz, 4)) * 2.99);
         double rimT = smooth((edge + crack) / 4.0);
         int thick = Math.max(1, (int) Math.round(base * (0.4 + 0.6 * rimT)));
-        // each plate lies a little tilted, a fifth of them riding up on their neighbours
-        double gx = (unit(mix(seed, bx, bz, 5)) - 0.5) * 0.14;
-        double gz = (unit(mix(seed, bx, bz, 6)) - 0.5) * 0.14;
-        double bias = unit(mix(seed, bx, bz, 7)) < 0.2 ? 0.9 : 0.0;
-        int tilt = (int) Math.floor((px - fx) * gx + (pz - fz) * gz + bias + 0.5);
-        tilt = Math.max(-1, Math.min(1, tilt));
-        int top = sea + tilt;
         double sv = unit(mix(seed, bx, bz, 9));
         int style = sv < 0.5 ? 0 : sv < 0.78 ? 1 : sv < 0.9 ? 2 : 3;
-        column(col, noise, seed, wx, wz, floor, top, style == 2 ? 1 : thick, style, edge + 1.0);
-        int above = top + 1;
-        // pressure ridge: slabs pushed up and piled where plates grind together
-        double ridge = noise.noise2(wx / 9.0f - 21.0f, wz / 9.0f + 44.0f);
-        if (edge < 2.0 && ridge > 0.3 && style != 2) {
-            int h = 1 + (int) ((ridge - 0.3) * 4.0 + unit(mix(seed, wx, wz, 8)) * 1.5);
-            h = Math.min(h, 3);
-            for (int i = 0; i < h; i++) col.set(above + i, PACKED);
+        if (style == 2) {
+            // thin new ice lies flat on the water
+            out.set(style, 1, 0, edge + 1.0);
+            return true;
         }
+        // the surface: low at the rim, rising inward in broad hummocks; each plate has its own relief, from nearly flat to hilly
+        double relief = 0.45 + 2.3 * unit(mix(seed, bx, bz, 5));
+        double h = relief * smooth((edge - 0.6) / 3.6) * (0.3 + 0.9 * hummocks(noise, wx, wz));
+        // pressure ridges: a raised band two to three blocks wide just in from the rim, where plates grind together; long and continuous
+        // along the rim (the band has a flat top, so it never thins out to a line of single blocks)
+        double ridge = noise.noise2(wx / 14.0f - 21.0f, wz / 14.0f + 44.0f);
+        if (ridge > 0.3) {
+            double band = smooth((edge - 0.4) / 0.8) * smooth((3.6 - edge) / 0.8);
+            if (band > 0.5) h = Math.max(h, ridge > 0.62 ? 2.0 : 1.0);
+        }
+        out.set(style, thick, rise(h), edge + 1.0);
         return true;
     }
 
@@ -218,15 +357,15 @@ public final class NovigenIce {
      *
      * @return true when a floe covers this column
      */
-    private static boolean blobs(Column col, NoiseGenerator noise, long seed, double f, int wx, int wz, int sea, int floor,
-                                 int cell, int salt, double density, double radiusBase, double radiusVar, boolean mayBeTall) {
+    private static boolean blobs(NoiseGenerator noise, long seed, double f, int wx, int wz,
+                                 int cell, int salt, double density, double radiusBase, double radiusVar, boolean mayBeTall, Floe out) {
         if (density <= 0.0) return false;
         int cx0 = Math.floorDiv(wx, cell);
         int cz0 = Math.floorDiv(wz, cell);
         double region = 0.7 + 0.3 * noise.noise2(wx / 120.0f - 5.0f + salt, wz / 120.0f + 19.0f);
         double best = 0.0;
         int bcx = 0, bcz = 0;
-        double bq = 2.0, brad = 0;
+        double brad = 0;
         for (int cx = cx0 - 1; cx <= cx0 + 1; cx++) {
             for (int cz = cz0 - 1; cz <= cz0 + 1; cz++) {
                 if (unit(mix(seed, cx, cz, salt)) >= density * region) continue;
@@ -251,7 +390,6 @@ public final class NovigenIce {
                     best = 1.0 - q;
                     bcx = cx;
                     bcz = cz;
-                    bq = q;
                     brad = radius;
                 }
             }
@@ -262,19 +400,21 @@ public final class NovigenIce {
         boolean tall = mayBeTall && sv < 0.14 && f > 0.5;
         int style = tall ? 1 : sv < 0.4 ? 0 : sv < 0.65 ? 1 : sv < 0.85 ? 2 : 3;
         int thick = 1 + (int) (unit(mix(seed, bcx, bcz, salt + 7)) * 2.99 * smooth(edge / 3.0 + 0.3));
-        int top = sea;
+        double lift = unit(mix(seed, bcx, bcz, salt + 8));
+        int rise = 0;
         if (tall) {
             // a blocky slab with sheer walls riding high in the water
-            int rise = 1 + (int) (unit(mix(seed, bcx, bcz, salt + 8)) * 2.99);
-            top = sea + rise;
-            thick = rise + 2 + (int) (unit(mix(seed, bcx, bcz, salt + 9)) * 2.0);
+            rise = 1 + (int) (lift * 1.99);
+            thick = 3 + (int) (unit(mix(seed, bcx, bcz, salt + 9)) * 2.0);
+        } else if (style == 2) {
+            thick = 1; // thin clear ice lies flat
         } else if (cell <= CHUNK_CELL) {
-            thick = Math.min(thick, 2);
-            if (unit(mix(seed, bcx, bcz, salt + 8)) < 0.3) top = sea + 1; // a few chunks stand up a block
-        } else if (unit(mix(seed, bcx, bcz, salt + 8)) < 0.18) {
-            top = sea + 1;
+            thick = Math.min(thick, 2); // small chunks are brash: flat on the water
+        } else if (brad >= 3.6) {
+            // medium floes big enough for it: a low dome or hummocks, from flat (most) to two blocks in the middle
+            double relief = lift < 0.4 ? 0.0 : 0.8 + 2.0 * (lift - 0.4) / 0.6;
+            rise = rise(relief * smooth((edge - 0.5) / 2.6) * (0.55 + 0.6 * hummocks(noise, wx, wz)));
         }
-        column(col, noise, seed, wx, wz, floor, top, style == 2 ? 1 : thick, style, edge);
-        return true;
+        return out.set(style, thick, rise, edge);
     }
 }
