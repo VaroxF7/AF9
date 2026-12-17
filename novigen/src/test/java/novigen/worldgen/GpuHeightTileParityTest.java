@@ -47,7 +47,7 @@ class GpuHeightTileParityTest {
                     for (int z = -24000; z <= 24000; z += 512) {
                         float cv = NovigenTerrain.continentValue(continents, x + offX, z + offZ);
                         float coast = NovigenTerrain.effectiveCoast(n, cv, x, z);
-                        float mask = NovigenMountains.mountainMask(n, x, z) * NovigenTerrain.coastFade(coast);
+                        float mask = NovigenMountains.mountainMask(n, x, z) * NovigenTerrain.coastFade(n, x, z, coast);
                         float island = NovigenTerrain.islandField(n, x, z);
                         float rc = continents.getValue(x + offX, z + offZ) + NovigenTerrain.coastRagged(n, x, z);
                         boolean take = false;
@@ -85,7 +85,7 @@ class GpuHeightTileParityTest {
                             int wx = tile[0] + (i % TILE), wz = tile[1] + (i / TILE);
                             int cpu = NovigenTerrain.computeHeight(n, continents, wx, wz, sea, flats[i], lows[i], floods[i], (double) temps[i], (double) rains[i]);
                             float coast = NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, wx + offX, wz + offZ), wx, wz);
-                            if (NovigenMountains.mountainMask(n, wx, wz) * NovigenTerrain.coastFade(coast) > 0.0f) mountainCols++;
+                            if (NovigenMountains.mountainMask(n, wx, wz) * NovigenTerrain.coastFade(n, wx, wz, coast) > 0.0f) mountainCols++;
                             if (coast < 0.0f) oceanCols++;
                             if (coast < -24.0f && NovigenTerrain.islandField(n, wx, wz) > -9000f) islandCols++;
                             if (coast >= 0.0f && coast < 230.0f) coastCols++;

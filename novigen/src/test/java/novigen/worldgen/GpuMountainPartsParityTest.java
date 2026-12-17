@@ -45,7 +45,7 @@ class GpuMountainPartsParityTest {
                 for (int x = -24000; x <= 24000 && tiles.size() < 5; x += 512) {
                     for (int z = -24000; z <= 24000 && tiles.size() < 5; z += 512) {
                         float mask = NovigenMountains.mountainMask(n, x, z);
-                        float fade = NovigenTerrain.coastFade(NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, x + offX, z + offZ), x, z));
+                        float fade = NovigenTerrain.coastFade(n, x, z, NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, x + offX, z + offZ), x, z));
                         if (mask * fade > 0.5f) tiles.add(new int[] { x - TILE / 2, z - TILE / 2 });
                     }
                 }
@@ -81,7 +81,7 @@ class GpuMountainPartsParityTest {
                             cpu[1] = NovigenTectonics.hillRelief(n, wx, wz);
                             cpu[2] = NovigenTerrain.canyonMask(n, wx, wz, temp);
                             cpu[3] = NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, wx + offX, wz + offZ), wx, wz);
-                            cpu[4] = cpu[0] * NovigenTerrain.coastFade(cpu[3]);
+                            cpu[4] = cpu[0] * NovigenTerrain.coastFade(n, wx, wz, cpu[3]);
                             cpu[5] = NovigenMountains.mountainElevation(n, wx, wz, cpu[4], flat, temp, rain);
                             cpu[6] = cpu[4] > 0.0f ? NovigenTerrain.limitedMountainElevation(n, continents, wx, wz, cpu[4], flat, temp, rain) : 0.0f;
                             cpu[7] = NovigenMountains.emeraldWeight(n, wx, wz, temp);

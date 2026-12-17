@@ -7,14 +7,14 @@ import org.junit.jupiter.api.Test;
 
 import novigen.util.OpenSimplexNoise;
 
-/** Emerald Mountains: a cold-only biome class, present in a fair share of the cold ranges, with terrain that climbs steadily. */
+/** Emerald Mountains: a cold to temperate biome class (never warm), present in a fair share of the ranges, with terrain that climbs steadily. */
 class NovigenEmeraldMountainsTest {
     @Test
     void neverInWarmClimates() {
         OpenSimplexNoise n = new OpenSimplexNoise(3L);
         for (int x = 0; x < 20000; x += 97) {
             for (int z = 0; z < 20000; z += 101) {
-                assertFalse(NovigenMountains.isEmeraldMountains(n, x, z, 0.0));
+                assertFalse(NovigenMountains.isEmeraldMountains(n, x, z, 0.2));
                 assertFalse(NovigenMountains.isEmeraldMountains(n, x, z, 0.4));
             }
         }
