@@ -58,9 +58,14 @@ final class NovigenSections {
     }
 
     private ChunkAccess chunk(int chunkX, int chunkZ) {
-        if (this.level instanceof WorldGenRegion region) {
+        return chunkAt(this.level, chunkX, chunkZ);
+    }
+
+    /** The chunk of a world generation region (or of a test level that is a {@link Source}), null when the level cannot hand it out. */
+    static ChunkAccess chunkAt(WorldGenLevel level, int chunkX, int chunkZ) {
+        if (level instanceof WorldGenRegion region) {
             return region.hasChunk(chunkX, chunkZ) ? region.getChunk(chunkX, chunkZ) : null;
         }
-        return this.level instanceof Source source ? source.chunkAt(chunkX, chunkZ) : null;
+        return level instanceof Source source ? source.chunkAt(chunkX, chunkZ) : null;
     }
 }
