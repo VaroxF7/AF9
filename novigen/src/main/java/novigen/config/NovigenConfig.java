@@ -70,6 +70,10 @@ public final class NovigenConfig {
     public static float biomeSizeMultiplier = 8.0f;
     public static boolean perContinentTaintedLand = true;
     public static float averageTaintedLandPerContinent = 0.75f;
+    /** Continents are mega archipelagos (see novigen.worldgen.NovigenArchipelago) instead of solid land. */
+    public static boolean archipelagoContinents = true;
+    /** Share of continents that are Sparse archipelagos (many small islands close together); the rest are Normal (island belt around a mainland heart). */
+    public static float sparseArchipelagoShare = 0.4f;
 
     // --- Climate Bands ---
     public static boolean climateBandsEnabled = false;
@@ -130,6 +134,8 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.DoubleValue CFG_BIOME_SIZE_MULT;
     private static final ForgeConfigSpec.BooleanValue CFG_PER_CONT_TAINT;
     private static final ForgeConfigSpec.DoubleValue CFG_AVG_TAINT;
+    private static final ForgeConfigSpec.BooleanValue CFG_ARCHIPELAGO;
+    private static final ForgeConfigSpec.DoubleValue CFG_SPARSE_SHARE;
 
     private static final ForgeConfigSpec.BooleanValue CFG_CLIMATE_ENABLED;
     private static final ForgeConfigSpec.DoubleValue CFG_SNOW_WIDTH;
@@ -215,6 +221,10 @@ public final class NovigenConfig {
                 .worldRestart().define("perContinentTaintedLand", true);
         CFG_AVG_TAINT = b.comment("Average Tainted Land patches per continent when per-continent seeding is enabled. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("averageTaintedLandPerContinent", 0.75, 0.0, 16.0);
+        CFG_ARCHIPELAGO = b.comment("Continents are mega archipelagos: Normal ones are a wide belt of big islands split by winding sounds around a mainland heart with the mountains, Sparse ones are many smaller islands close together. " + WORLDGEN_WARNING)
+                .worldRestart().define("archipelagoContinents", true);
+        CFG_SPARSE_SHARE = b.comment("Share of continents that are Sparse archipelagos (0 = all Normal, 1 = all Sparse). " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("sparseArchipelagoShare", 0.4, 0.0, 1.0);
         b.pop();
 
         b.comment("Optional north-south temperature and east-west humidity climate bands (disabled by default).").push("climate_bands");
@@ -402,6 +412,14 @@ public final class NovigenConfig {
                 "Average special/tainted patches per continent when per-continent seeding is enabled.",
                 NovigenCategory.CONTINENTAL, 0.75f, 0f, 16f, true,
                 () -> averageTaintedLandPerContinent, v -> averageTaintedLandPerContinent = v);
+        addBool("archipelagoContinents", "Mega Archipelago Continents",
+                "Continents are mega archipelagos: Normal ones are a wide belt of big islands split by winding sounds around a mainland heart with the mountains, Sparse ones are many smaller islands close together.",
+                NovigenCategory.CONTINENTAL, true, true,
+                () -> archipelagoContinents, v -> archipelagoContinents = v);
+        addFloat("sparseArchipelagoShare", "Sparse Archipelago Share",
+                "Share of continents that are Sparse archipelagos (0 = all Normal, 1 = all Sparse).",
+                NovigenCategory.CONTINENTAL, 0.4f, 0f, 1f, true,
+                () -> sparseArchipelagoShare, v -> sparseArchipelagoShare = v);
 
         // Climate Bands
         addBool("climateBandsEnabled", "Enable Climate Bands",
@@ -555,6 +573,8 @@ public final class NovigenConfig {
         biomeSizeMultiplier = CFG_BIOME_SIZE_MULT.get().floatValue();
         perContinentTaintedLand = CFG_PER_CONT_TAINT.get();
         averageTaintedLandPerContinent = CFG_AVG_TAINT.get().floatValue();
+        archipelagoContinents = CFG_ARCHIPELAGO.get();
+        sparseArchipelagoShare = CFG_SPARSE_SHARE.get().floatValue();
 
         climateBandsEnabled = CFG_CLIMATE_ENABLED.get();
         snowWidth = CFG_SNOW_WIDTH.get().floatValue();
@@ -612,6 +632,8 @@ public final class NovigenConfig {
         CFG_BIOME_SIZE_MULT.set((double) biomeSizeMultiplier);
         CFG_PER_CONT_TAINT.set(perContinentTaintedLand);
         CFG_AVG_TAINT.set((double) averageTaintedLandPerContinent);
+        CFG_ARCHIPELAGO.set(archipelagoContinents);
+        CFG_SPARSE_SHARE.set((double) sparseArchipelagoShare);
 
         CFG_CLIMATE_ENABLED.set(climateBandsEnabled);
         CFG_SNOW_WIDTH.set((double) snowWidth);

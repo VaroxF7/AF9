@@ -92,6 +92,37 @@ public class PoissonPointNoise {
         return best;
     }
 
+    /**
+     * The two largest values of (radius - distance), each from a different point. Output: slot 0 is what {@link #sampleMaxField} returns, slots 1 to
+     * 3 the point's X, Z and radius; slots 4 to 7 the same for the runner-up (value negative infinity when none is near).
+     */
+    public void sampleMaxFieldTwo(double x, double z, RadiusFunction radii, double[] output) {
+        int queryCellX = floor(x / cellSize);
+        int queryCellZ = floor(z / cellSize);
+        double best = Double.NEGATIVE_INFINITY, second = Double.NEGATIVE_INFINITY;
+        double bx = 0, bz = 0, br = 0, sx = 0, sz = 0, sr = 0;
+        for (Candidate candidate : region(queryCellX, queryCellZ)) {
+            double dx = candidate.x - x;
+            double dz = candidate.z - z;
+            double radius = radii.radius(candidate.cellX, candidate.cellZ);
+            double value = radius - Math.sqrt(dx * dx + dz * dz);
+            if (value > best) {
+                second = best; sx = bx; sz = bz; sr = br;
+                best = value; bx = candidate.x; bz = candidate.z; br = radius;
+            } else if (value > second) {
+                second = value; sx = candidate.x; sz = candidate.z; sr = radius;
+            }
+        }
+        output[0] = best;
+        output[1] = bx;
+        output[2] = bz;
+        output[3] = br;
+        output[4] = second;
+        output[5] = sx;
+        output[6] = sz;
+        output[7] = sr;
+    }
+
     /** Output contains the nearest point in slots 0-4 and the second-nearest point in slots 5-9. */
     public void sampleTwo(double x, double z, double[] output) {
         int queryCellX = floor(x / cellSize);

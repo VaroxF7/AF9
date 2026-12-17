@@ -5,7 +5,7 @@
 // temp and rain (the biome layer's inputs, temp and rain already cast to float as every use in Java does), and `raw`, the unblurred continent value
 // continents.getValue(wx + offX, wz + offZ). The blurred continent field comes from `grid` (see nov_continent_value).
 //
-// NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`).
+// NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`). NOV_ARCHIPELAGO / NOV_SPARSE_*: see terrain_parts.cl.
 
 static inline int nov_compute_height(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
                                     int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float temp, float rain, float raw) {
@@ -114,14 +114,15 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             float d = -coastDist;
             float shallow = seaLevel - 0.6f - fmin(3.0f, d * 0.12f);
             float deep = seaLevel - 4.0f - fmin(56.0f, d * 0.2f);
-            float ragged = NZ(wx / 170.0f + 303.0f, wz / 170.0f - 211.0f) * 38.0f
-                    + NZ(wx / 55.0f - 71.0f, wz / 55.0f + 19.0f) * 13.0f
-                    + NZ(wx / 18.0f + 5.0f, wz / 18.0f - 33.0f) * 4.0f;
+            float ragged = NZ(wx / 260.0f + 303.0f, wz / 260.0f - 211.0f) * 40.0f
+                    + NZ(wx / 95.0f - 71.0f, wz / 95.0f + 19.0f) * 8.0f;
             float dn = fmax(0.0f, d + ragged);
+            float calm = 1.0f - 0.7f * nov_smooth(150.0f, 400.0f, d);
             float undulation = (NZ(wx / 37.0f + 17.0f, wz / 37.0f - 9.0f) * 0.9f + NZ(wx / 400.0f - 57.0f, wz / 400.0f + 83.0f) * 2.2f)
-                    * nov_smooth(12.0f, 80.0f, d);
-            float floor_ = nov_tlerp(shallow, deep, nov_smooth(28.0f, 250.0f, dn)) + undulation
-                    + NZ(wx / 150.0f, wz / 150.0f) * 1.5f + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f;
+                    * nov_smooth(12.0f, 80.0f, d) * calm;
+            float floor_ = nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)) + undulation
+                    + NZ(wx / 150.0f, wz / 150.0f) * 1.5f
+                    + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(60.0f, 160.0f, d));
             return nov_round(floor_);
         }
         float beachWidth = nov_beach_width(NA, wx, wz);
@@ -141,13 +142,14 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             landHeight = shoreHeight * (1.0f - t) + inland * t;
         }
 
-        if (coastDist > 0.0f && raw + nov_coast_ragged(NA, wx, wz) < -24.0f) {
+        float islandHills = coastDist > 0.0f ? nov_island_hill_weight(raw + nov_coast_ragged(NA, wx, wz)) : 0.0f;
+        if (islandHills > 0.0f) {
             float ramp = nov_smooth(4.0f, 50.0f, coastDist);
             float rolling = (NZ(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                     + NZ(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
             float big = nov_smooth(110.0f, 320.0f, coastDist);
             float tall = (NZ(fx / 120.0f - 77.0f, fz / 120.0f + 31.0f) * 0.5f + 0.5f) * 16.0f;
-            landHeight += ramp * fmax(0.0f, rolling) + ramp * big * tall;
+            landHeight += islandHills * (ramp * fmax(0.0f, rolling) + ramp * big * tall);
         }
 
         float riverH = nov_apply_river(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
