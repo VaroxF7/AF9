@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "novigen:block/rose_coral_stem"
+    },
+    "axis=z": {
+      "model": "novigen:block/rose_coral_stem",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "novigen:block/rose_coral_stem",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
