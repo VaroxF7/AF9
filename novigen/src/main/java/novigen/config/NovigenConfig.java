@@ -26,6 +26,7 @@ public final class NovigenConfig {
 
     // --- Settings / Features ---
     public static boolean enableMountainLife = true;
+    public static boolean enableReefLife = true;
     /** Terrain shaped like Minecraft 1.18+ (folded peaks and valleys, jagged crests) in the ranges, plus hill country between the plains and the ranges. */
     public static boolean tectonicTerrain = true;
     /** Compute terrain heights on the GPU (OpenCL) for 256x256-column tiles; the result is identical to the CPU's. Off by default; falls back to the CPU when there is no usable GPU. */
@@ -98,6 +99,7 @@ public final class NovigenConfig {
 
     // Backing ForgeConfigSpec values
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
+    private static final ForgeConfigSpec.BooleanValue CFG_REEF_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
     private static final ForgeConfigSpec.BooleanValue CFG_GPU_HEIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
@@ -162,6 +164,8 @@ public final class NovigenConfig {
         b.comment("Feature toggles read while chunks generate.").push("settings");
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) on and around mountain ranges.")
                 .define("enableMountainLife", true);
+        CFG_REEF_LIFE = b.comment("Coral reefs in warm oceans: branching coral trees, plates, domes, fans, sea pickles and sea grass beds.")
+                .define("enableReefLife", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
         CFG_GPU_HEIGHT = b.comment("Experimental: compute terrain heights on the GPU (OpenCL, needs the CCVA GPU module's OpenCL binding and a GPU with a working driver). The heights are identical to the CPU's; any problem falls back to the CPU for the rest of the session. Off by default.")
@@ -276,6 +280,10 @@ public final class NovigenConfig {
                 "Alpine plants, shrubs and moss on and around mountain ranges.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
+        addBool("enableReefLife", "Enable Coral Reefs",
+                "Coral reefs in warm oceans: branching coral trees, table corals, brain domes, fans, sea pickles and sea grass beds.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> enableReefLife, v -> enableReefLife = v);
         addBool("tectonicTerrain", "Tectonic Terrain",
                 "Mountains and hills shaped like Minecraft 1.18+ terrain: long ridges and valleys, rough crests, hill country between plains and ranges. Only affects chunks that are not generated yet.",
                 NovigenCategory.SETTINGS, true, false,
@@ -523,6 +531,7 @@ public final class NovigenConfig {
 
     public static void loadFromSpec() {
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
+        enableReefLife = CFG_REEF_LIFE.get();
         tectonicTerrain = CFG_TECTONIC.get();
         gpuHeight = CFG_GPU_HEIGHT.get();
         enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
@@ -580,6 +589,7 @@ public final class NovigenConfig {
 
     public static void saveToSpec() {
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
+        CFG_REEF_LIFE.set(enableReefLife);
         CFG_TECTONIC.set(tectonicTerrain);
         CFG_GPU_HEIGHT.set(gpuHeight);
         CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);

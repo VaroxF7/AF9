@@ -622,6 +622,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Underwater plants: sea lettuce, eelgrass, bull and golden kelp
         NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
+        // Warm ocean coral reefs: coral trees, plates, domes, fans, sea pickles
+        if (NovigenConfig.enableReefLife) {
+            NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        }
+
         // Fallen logs on forest floors (after RTG's DecoFallenTree)
         NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
