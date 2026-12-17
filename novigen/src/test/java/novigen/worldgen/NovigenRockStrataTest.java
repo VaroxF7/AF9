@@ -14,7 +14,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The stone inside a region lies in thick, tilted, folded beds (Janne's rule: thick, tilted, ragged, never straight stripes). */
+/** The stone inside a region lies in thick beds folded into domes and cut by quartzite dikes (Janne's rule: thick, ragged, never straight stripes). */
 class NovigenRockStrataTest {
     private static NovigenBiomeSource source;
 
@@ -33,11 +33,33 @@ class NovigenRockStrataTest {
         for (long i = 0; i < 20000; i++) {
             long h = i * 0x9E3779B97F4A7C15L + 99L;
             int t = NovigenRockLayers.bedThickness(h);
-            assertTrue(t >= 8 && t <= 30, "thickness " + t);
-            float[] tilt = NovigenRockLayers.tilt(h);
-            double mag = Math.hypot(tilt[0], tilt[1]);
-            assertTrue(mag >= 0.0999 && mag <= 0.3501, "tilt " + mag);
+            assertTrue(t >= 7 && t <= 16, "thickness " + t);
+            int sp = NovigenRockLayers.dikeSpacing(h);
+            assertTrue(sp >= 34 && sp <= 52, "dike spacing " + sp);
+            float[] dir = NovigenRockLayers.dikeDirection(h);
+            assertEquals(1.0, Math.hypot(dir[0], dir[1]), 1e-4);
         }
+    }
+
+    @Test
+    void foldsCurveAndDikesExistButStayRare() {
+        float min = 1e9f, max = -1e9f;
+        for (int i = 0; i < 400; i++) {
+            float f = NovigenRockLayers.foldOffset(source.getTerrainNoise(), i * 37, i * 53 - 4000);
+            min = Math.min(min, f);
+            max = Math.max(max, f);
+        }
+        assertTrue(max - min > 20, "the fold surface should rise and fall by tens of blocks: " + (max - min));
+        long dike = 0, total = 0;
+        for (int i = 0; i < 80; i++) {
+            int x = 9000 + i * 137, z = 2000 - i * 91;
+            for (int y = 0; y <= 120; y++) {
+                total++;
+                if ("quartzite".equals(NovigenRockLayers.rockAt(source, x, y, z, 120))) dike++;
+            }
+        }
+        System.out.println("STRATA quartzite share " + (double) dike / total);
+        assertTrue(dike > 0, "dikes should appear");
     }
 
     @Test
@@ -63,8 +85,8 @@ class NovigenRockStrataTest {
     }
 
     @Test
-    void bedsAreThickAndTilted() {
-        // down one column the rock changes only every 8 blocks or more, and a bed's boundary sits at another height 40 blocks along
+    void bedsAreThickAndFolded() {
+        // down one column the rock changes only every few blocks, and a bed's boundary sits at another height 40 blocks along (the beds are folded)
         int bad = 0;
         int columns = 0;
         long shifted = 0;
@@ -78,6 +100,10 @@ class NovigenRockStrataTest {
             int firstBoundary = Integer.MIN_VALUE;
             for (int y = 0; y <= 140; y++) {
                 String r = NovigenRockLayers.rockAt(source, x, y, z, 140);
+                if ("quartzite".equals(r)) { // a dike cuts across the beds: not a bed boundary
+                    run++;
+                    continue;
+                }
                 if (y > 0 && !Objects.equals(r, prev)) {
                     if (run < minRun) minRun = run;
                     if (firstBoundary == Integer.MIN_VALUE) firstBoundary = y;
@@ -108,6 +134,6 @@ class NovigenRockStrataTest {
         System.out.println("STRATA columns " + columns + " with a run under 4 blocks " + bad + " first boundaries shifted along x " + shifted + " of " + boundaries);
         assertEquals(columns, 60);
         assertTrue(bad <= columns / 5, "beds must be thick: " + bad + " of " + columns + " columns have a run under 4 blocks");
-        assertTrue(boundaries > 20 && shifted > boundaries * 0.7, "beds must be tilted: " + shifted + " of " + boundaries);
+        assertTrue(boundaries > 20 && shifted > boundaries * 0.7, "beds must be folded: " + shifted + " of " + boundaries);
     }
 }

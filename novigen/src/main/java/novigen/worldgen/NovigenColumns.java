@@ -110,6 +110,7 @@ public final class NovigenColumns {
         if (NovigenConfig.generateCaves) {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
             carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+            dropFloatingLayers(col, groundY, maxY);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
@@ -117,6 +118,22 @@ public final class NovigenColumns {
         NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
+    }
+
+    /**
+     * A cave entrance that cut the ground under the snow or sand layers leaves them in the air (the layers are painted before the caves, and can be a
+     * whole block plus seven eighths). From the ground up, every snow or sand layer or whole snow or sand block with air under it is removed, as the
+     * real chunks do in {@code NovigenChunkGenerator#clearFloatingLayers}.
+     */
+    static void dropFloatingLayers(Column col, int groundY, int maxY) {
+        if (!col.get(groundY).isAir()) return;
+        for (int y = groundY + 1; y <= Math.min(groundY + 3, maxY - 1); y++) {
+            BlockState s = col.get(y);
+            boolean layer = s.is(Blocks.SNOW) || s.getBlock() instanceof novigen.block.SandLayerBlock
+                    || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SAND) || s.is(Blocks.RED_SAND);
+            if (!layer) break;
+            col.set(y, AIR);
+        }
     }
 
     private static final java.util.concurrent.ConcurrentHashMap<Holder<Biome>, String> BIOME_IDS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -397,9 +414,12 @@ public final class NovigenColumns {
             // has a beach ring (the low rim) and a middle of grass with dirt patches; on stony islands the middle is stone all the way, with a few
             // sand spots on the beachfront.
             int above = topY - seaLevel;
+            // the shore follows the water's temperature: warm seas have sand, cold and frozen seas shingle (gravel with pebbles)
+            boolean coldSea = coldWater(biome);
             if (above <= 0) {
-                topBlock = detailNoise < -0.35f ? GRAVEL : SAND;
-                fillerBlock = detailNoise < -0.35f ? GRAVEL : SANDSTONE;
+                boolean gravelBed = detailNoise < (coldSea ? 0.2f : -0.35f);
+                topBlock = gravelBed ? GRAVEL : SAND;
+                fillerBlock = gravelBed ? GRAVEL : SANDSTONE;
             } else {
                 boolean stonyIsle = noise.noise2(wx / 110.0f + 19.0f, wz / 110.0f - 47.0f) > 0.3f;
                 float spots = noise.noise2(wx / 6.0f + 3.0f, wz / 6.0f - 8.0f);
@@ -408,9 +428,14 @@ public final class NovigenColumns {
                     topBlock = sandSpot ? SAND : STONE;
                     fillerBlock = sandSpot ? SANDSTONE : STONE;
                 } else if (above <= 1 && spots < 0.3f) {
-                    // the beach ring: only the lowest rim is sand (a few grass tufts reach down to it)
-                    topBlock = SAND;
-                    fillerBlock = SANDSTONE;
+                    // the beach ring: only the lowest rim is sand (a few grass tufts reach down to it); on a cold sea it is shingle
+                    if (coldSea) {
+                        topBlock = detailNoise > 0.45f ? ANDESITE : (detailNoise < -0.5f ? COBBLE : GRAVEL);
+                        fillerBlock = GRAVEL;
+                    } else {
+                        topBlock = SAND;
+                        fillerBlock = SANDSTONE;
+                    }
                 } else {
                     boolean dirtPatch = spots < -0.5f;
                     topBlock = dirtPatch ? (detailNoise > 0.0f ? COARSE_DIRT : DIRT) : GRASS;
@@ -469,7 +494,7 @@ public final class NovigenColumns {
             } else if (above > (stonyBeach ? 6.0f : 3.4f) && topY > seaLevel) {
                 topBlock = GRASS;
                 fillerBlock = DIRT;
-            } else if (m < (stonyBeach ? 0.45f : -0.2f)) {
+            } else if (m < (stonyBeach ? 0.45f : beachGravelShare(biomes, wx, wz))) {
                 topBlock = detailNoise > 0.4f ? ANDESITE : (detailNoise < -0.45f ? COBBLE : GRAVEL);
                 fillerBlock = GRAVEL;
             } else {
@@ -539,7 +564,7 @@ public final class NovigenColumns {
         } else if (topY < seaLevel - 1) {
             topBlock = detailNoise > 0.15f ? GRAVEL : SAND;
             fillerBlock = DIRT;
-        } else if (topY > seaLevel + 40 && topY > snowLine(biomes, wx, wz, seaLevel, detailNoise) && snowHolds(biomes, wx, wz, seaLevel, maxDiff)) {
+        } else if (topY > seaLevel + 40 && snowEdgeCovered(biomes, noise, wx, wz, topY, seaLevel, detailNoise, maxDiff)) {
             topBlock = SNOW_BLOCK;
             fillerBlock = STONE;
         } else if (maxDiff >= 3 || (topY > 92 + detailNoise * 7.0f && maxDiff >= 2) || topY > 136 + detailNoise * 10.0f) {
@@ -676,6 +701,43 @@ public final class NovigenColumns {
     private static final String EMERALD = "novigen:emerald_mountains";
     /** The Emerald Mountains' snow line lies this many blocks under the ordinary one. */
     private static final int EMERALD_SNOW_DROP = 12;
+
+    /**
+     * Whether a column above the snow line is under snow, with a ragged edge instead of one even contour. The line itself wanders by a few
+     * blocks with broad tongues (snow reaching down the gullies, bare ground reaching up the spurs), and on gentle ground a little below the
+     * line the snow block creeps on in patches next to the snow, so the edge is a scatter and not a ruled line. Steep ground stays bare as
+     * before. Pure function of position and the biome source, so SeedGen paints the same.
+     */
+    static boolean snowEdgeCovered(NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, float detailNoise, int maxDiff) {
+        int line = snowLine(biomes, wx, wz, seaLevel, detailNoise * 0.5f); // the fine wobble is halved: the broad tongues below take over, and snow still never reaches under the tree line
+        float tongue = noise.noise2(wx * 0.037f + 411.0f, wz * 0.037f - 263.0f) * 0.7f + noise.noise2(wx * 0.11f - 71.0f, wz * 0.11f + 29.0f) * 0.3f;
+        int ragged = line - Math.round(tongue * 4.0f);
+        if (topY > ragged) return snowHolds(biomes, wx, wz, seaLevel, maxDiff);
+        // creep: gentle ground up to 2 blocks under the edge (never below the tree line) takes snow in patches where the tongue noise is high
+        if (topY > ragged - 2 && maxDiff <= 1 && tongue > 0.25f && noise.noise2(wx * 0.19f + 5.0f, wz * 0.19f - 17.0f) > 0.1f) {
+            return snowHolds(biomes, wx, wz, seaLevel, maxDiff);
+        }
+        return false;
+    }
+
+    /** Test hook for the coast notch depth. */
+    static float coastNotchForTest(NoiseGenerator noise, int wx, int wz) {
+        return NovigenTerrain.coastNotch(noise, wx, wz);
+    }
+
+    /** Cold and frozen oceans: their shores are shingle, not sand. */
+    static boolean coldWater(Holder<Biome> biome) {
+        return biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN) || biome.is(Biomes.COLD_OCEAN) || biome.is(Biomes.DEEP_COLD_OCEAN);
+    }
+
+    /**
+     * The noise threshold under which a beach column is gravel: vanilla-like (a fifth of the ground) at temperate climate, most of the beach in
+     * the cold, almost none in the heat.
+     */
+    static float beachGravelShare(NovigenBiomeSource biomes, int wx, int wz) {
+        float temp = (float) biomes.climateAt(wx, wz)[0];
+        return -0.2f + Math.max(-0.5f, Math.min(0.8f, 0.25f - temp));
+    }
 
     private static int snowLine(NovigenBiomeSource biomes, int wx, int wz, int seaLevel, float detailNoise) {
         double temp = biomes.climateAt(wx, wz)[0];
