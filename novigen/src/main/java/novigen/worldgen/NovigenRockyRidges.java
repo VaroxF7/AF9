@@ -19,12 +19,14 @@ import novigen.util.NoiseGenerator;
  * The ground of Rocky Ridges, the skerry coast of cool and cold seas (after the Stockholm and Turku archipelagos): bare, glacially smoothed
  * pink-grey granite whalebacks ({@link NovigenTerrain#rockyRidgeRelief}) that run straight into the sea, with
  * <ul>
- * <li>bands at the water: a broken black band right at the water line (basalt, the "sea tar" lichen), a dark wet band one block up (phyllite),
- * then the cleanest, freshly washed granite;</li>
- * <li>above that granite (TFC granite, a muted pink-grey; vanilla granite is too orange), polished granite on the gentle ramps, grey patches of
- * gneiss and rhyolite that grow with height (lichen-aged rock), thin quartzite veins, and rough granite with fallen cobble on the steep lee steps;</li>
- * <li>thin soil only in hollows and clefts (grass, podzol, coarse dirt, moss), so heather and pines stand in the cracks and the crowns stay bare;</li>
- * <li>sand and gravel only in a few sheltered coves;</li>
+ * <li>bands at the water's edge only: a broken black band right at the water line (basalt, the "sea tar" lichen) and a dark wet band one
+ * block up (phyllite);</li>
+ * <li>in the wash zone the cleanest pink rock (TFC granite, a muted pink-grey; vanilla granite is too orange) and polished granite;</li>
+ * <li>above it weathered rock, mostly warm grey (rhyolite) with pink granite, pale sun-bleached patches and grey lichen-aged gneiss that grows
+ * with height, thin quartzite veins, and rough granite with fallen cobble on the steep lee steps;</li>
+ * <li>thin soil in the low ground between the whalebacks and in hollows and clefts (grass, podzol, coarse dirt, moss), so heather and pines
+ * stand there and the crowns, the lee steps and the wash zone stay bare;</li>
+ * <li>sand and gravel only in a few sheltered coves at the water;</li>
  * <li>half slabs of the same rock on the one-block steps of the gentle ramps, so a dome reads as one smooth shell (never on the steep lee side,
  * whose steps stay as fresh fracture faces).</li>
  * </ul>
@@ -128,16 +130,15 @@ public final class NovigenRockyRidges {
 
     /** Soil collects where this score (hollow depth, height above the water, noise, minus steepness) is above the value; moss rims a little below it. */
     static final float SOIL_MIN = 0.45f;
-    static final float MOSS_MIN = 0.32f;
+    static final float MOSS_MIN = 0.37f;
     /** A slab lip only on ramps gentler than this (blocks of rise per block over a 7 block span): the steep lee steps stay bare. */
     static final float SLAB_MAX_GRADIENT = 0.6f;
 
     /**
      * Paints the top of a Rocky Ridges column that stands out of the water ({@code topY >= seaLevel}, the ground block at {@code topY}).
      *
-     * @param maxDiff the biggest height step to the four neighbours, as {@link NovigenColumns#maxDiff} gives it
      */
-    static void paint(NovigenColumns.Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int maxDiff,
+    static void paint(NovigenColumns.Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY,
             int seaLevel, int minY) {
         Palette p = palette();
         int above = topY - seaLevel;
@@ -146,6 +147,14 @@ public final class NovigenRockyRidges {
         float around = (biomes.heightFAt(wx - 3, wz, seaLevel) + biomes.heightFAt(wx + 3, wz, seaLevel)
                 + biomes.heightFAt(wx, wz - 3, seaLevel) + biomes.heightFAt(wx, wz + 3, seaLevel)) * 0.25f;
         float hollow = around - hf;
+        // the same at eight blocks: the crown of a whaleback (bare) against the low ground between them (soil and pines)
+        float around8 = (biomes.heightFAt(wx - 8, wz, seaLevel) + biomes.heightFAt(wx + 8, wz, seaLevel)
+                + biomes.heightFAt(wx, wz - 8, seaLevel) + biomes.heightFAt(wx, wz + 8, seaLevel)) * 0.25f;
+        float hollow8 = around8 - hf;
+        int waterNear = waterNear(biomes, wx, wz, seaLevel);
+        // the slope from the raw heights (not the surface pass's maxDiff, which is one block off over every chunk edge and drew the chunk grid
+        // into the soil and rock patterns)
+        int maxDiff = localStep(biomes, wx, wz, seaLevel);
         float local = noise.noise2(wx / 7.0f + 513.0f, wz / 7.0f - 291.0f); // patches of 4 to 12 blocks
         float region = noise.noise2(wx / 96.0f - 177.0f, wz / 96.0f + 233.0f); // zones of 60 to 130 blocks
 
@@ -153,27 +162,30 @@ public final class NovigenRockyRidges {
         BlockState under;
         boolean rock = true;
         float cove = noise.noise2(wx / 38.0f + 71.0f, wz / 38.0f - 19.0f) + hollow * 0.3f;
-        if (above <= 1 && maxDiff <= 1 && cove > 0.42f) {
-            // a sheltered cove between the knobs: a little sand and shingle
+        if (above <= 1 && maxDiff <= 1 && waterNear <= 2 && cove > 0.5f) {
+            // a sheltered cove at the water between the knobs: a little sand and shingle
             top = local > 0.2f ? GRAVEL : SAND;
             under = top;
             rock = false;
-        } else if (above <= 1 && waterNear(biomes, wx, wz, seaLevel) <= 2 - above) {
+        } else if (above <= 1 && waterNear <= 2 - above) {
             // the water's edge only (a gentle ramp would otherwise turn every block at the water line dark): a broken black band right at the
             // water (sea tar lichen) with the wet rock in its gaps, and one block up the dark wet band with flecks of black and of clean rock
             top = above == 0 ? (local > -0.35f ? p.basalt : p.phyllite) : (local > 0.55f ? p.basalt : (local < -0.45f ? p.smooth : p.phyllite));
             under = p.granite;
-        } else if (above <= 1) {
-            // low rock back from the edge: washed clean, the palest pink of the coast
+        } else if (waterNear <= 2) {
+            // the wash zone just back from the edge: bare, washed clean, the palest pink of the coast
             top = local < 0.25f ? p.smooth : p.granite;
             under = p.granite;
         } else {
-            float soilScore = hollow * 0.9f + (smooth(2.5f, 14.0f, above) * 0.55f - 0.15f)
+            // soil gathers in the low ground between the whalebacks and in hollows and clefts, the crowns and the steep lee steps stay bare
+            // (a level stretch of low ground is a wet meadow in patches, not a bare rock pavement)
+            float lowFlat = above <= 2 && maxDiff == 0 && gradient(biomes, wx, wz, seaLevel) < 0.2f ? 0.35f : 0.0f;
+            float soilScore = hollow * 0.6f + Math.max(-1.2f, Math.min(1.2f, hollow8 * 0.35f)) + smooth(0.5f, 5.0f, above) * 0.3f + 0.05f + lowFlat
                     + noise.noise2(wx / 11.0f - 41.0f, wz / 11.0f + 77.0f) * 0.35f - (maxDiff >= 2 ? 0.8f : 0.0f);
             if (soilScore > SOIL_MIN) {
                 // a soil pocket in a hollow or cleft: grass with podzol, coarse dirt and moss, one block of dirt over the rock
                 float s = noise.noise2(wx / 5.3f + 9.0f, wz / 5.3f - 4.0f);
-                top = s > 0.5f ? COARSE_DIRT : (s > 0.15f ? PODZOL : (s < -0.5f ? MOSS : GRASS));
+                top = s > 0.65f ? COARSE_DIRT : (s > 0.35f ? PODZOL : (s < -0.45f ? MOSS : GRASS)); // mostly grass, a little needle litter
                 under = DIRT;
                 rock = false;
             } else if (soilScore > MOSS_MIN && maxDiff <= 1) {
@@ -208,10 +220,17 @@ public final class NovigenRockyRidges {
     private static BlockState rockAt(Palette p, NoiseGenerator noise, int wx, int wz, int above, int maxDiff, float local, float region) {
         if (Math.abs(noise.noise2(wx / 29.0f + 61.0f, wz / 29.0f - 7.0f)) < 0.012f) return p.quartzite; // thin pale veins (about 3%)
         if (maxDiff >= 2) return local > 0.45f ? p.cobble : p.granite; // plucked lee steps: rough granite and fallen blocks
-        if (above <= 3) return local < 0.25f ? p.smooth : p.granite; // freshly uplifted, wave-washed: the cleanest pink rock
+        if (above <= 1) return local < 0.25f ? p.smooth : p.granite; // freshly uplifted, wave-washed: the cleanest pink rock
+        if (above <= 3 && local < -0.1f) return p.smooth; // the washed pink thins out going up
         float grey = region * 0.6f + local * 0.4f + (above - 4) * 0.03f;
-        if (grey > 0.38f) return region > 0.0f ? p.gneiss : p.rhyolite;
-        return local < -0.3f ? p.smooth : p.granite;
+        if (grey > 0.3f) return region > 0.0f ? p.gneiss : p.rhyolite;
+        if (local < -0.4f) return p.smooth;
+        // weathered rock in patches of 5 to 20 blocks: mostly warm grey (rhyolite), pink granite and some sun-bleached pale rock (quartzite), so
+        // above the wash zone the coast reads grey with a pink cast, as in the reference photo, and the clean pink stays at the water
+        float weather = noise.noise2(wx / 17.0f - 211.0f, wz / 17.0f + 157.0f);
+        if (weather > -0.05f) return p.rhyolite;
+        if (weather < -0.4f) return p.quartzite;
+        return p.granite;
     }
 
     /**
@@ -238,6 +257,18 @@ public final class NovigenRockyRidges {
         if (!step) return;
         if (gradient(biomes, wx, wz, seaLevel) >= SLAB_MAX_GRADIENT) return;
         col.set(topY + 1, slab);
+    }
+
+    /**
+     * The biggest height step to the four neighbouring columns, with water counted at the water line: what {@link NovigenColumns#maxDiff} measures
+     * inside a chunk, but the same on both sides of a chunk edge.
+     */
+    static int localStep(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        int self = Math.max(seaLevel, NovigenColumns.rawHeight(biomes, wx, wz, seaLevel));
+        int m = Math.abs(Math.max(seaLevel, NovigenColumns.rawHeight(biomes, wx - 1, wz, seaLevel)) - self);
+        m = Math.max(m, Math.abs(Math.max(seaLevel, NovigenColumns.rawHeight(biomes, wx + 1, wz, seaLevel)) - self));
+        m = Math.max(m, Math.abs(Math.max(seaLevel, NovigenColumns.rawHeight(biomes, wx, wz - 1, seaLevel)) - self));
+        return Math.max(m, Math.abs(Math.max(seaLevel, NovigenColumns.rawHeight(biomes, wx, wz + 1, seaLevel)) - self));
     }
 
     /** 1 when a neighbouring column (the eight around) is under water, 2 when one two blocks out (straight) is, 3 otherwise. */

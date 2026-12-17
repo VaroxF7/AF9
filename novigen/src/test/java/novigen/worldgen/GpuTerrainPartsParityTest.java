@@ -71,6 +71,10 @@ class GpuTerrainPartsParityTest {
                         cpu[13] = NovigenTerrain.smin(land, coasts[i], 8.0f);
                         cpu[14] = Math.round(land);
                         cpu[15] = NovigenTerrain.warpX(n, wx, wz, 0.0022f, 160.0f);
+                        cpu[16] = NovigenTerrain.rockyRidgeStrength(n, wx, wz, (land - 170.0f) / 130.0f);
+                        cpu[17] = NovigenTerrain.rockyRidgeWidth(n, wx, wz);
+                        cpu[18] = NovigenTerrain.rockyRidgeRelief(n, wx, wz);
+                        cpu[19] = NovigenTerrain.rockyShore(n, wx, wz, coasts[i] * 0.25f, sea);
                         for (int p = 0; p < GpuTerrainParts.PARTS; p++) {
                             float gv = g[i * GpuTerrainParts.PARTS + p];
                             if (Float.floatToRawIntBits(cpu[p]) != Float.floatToRawIntBits(gv)) {

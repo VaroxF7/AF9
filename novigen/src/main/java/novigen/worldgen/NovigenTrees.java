@@ -194,7 +194,7 @@ public final class NovigenTrees {
             return 0.55f; // dense spruce forest at the foot; the tree line thins it out going up
         }
         if (id.equals(NovigenRockyRidges.ID)) {
-            return 0.45f; // pines in the soil pockets and clefts only (the bare rock between them takes no tree), see NovigenRockyRidges
+            return 0.75f; // pines on the soil between the whalebacks and in the clefts (the bare rock takes no tree), see NovigenRockyRidges
         }
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN)
                 || biome.is(BiomeTags.IS_BEACH) || biome.is(Biomes.DESERT)

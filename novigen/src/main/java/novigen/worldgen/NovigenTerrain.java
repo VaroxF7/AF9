@@ -467,7 +467,7 @@ public final class NovigenTerrain {
     }
 
     /**
-     * Blocks of bare rock relief on a rocky coast, 0 to about 12: whalebacks (roches moutonnées) twice as long as wide, all lying along one ice
+     * Blocks of bare rock relief on a rocky coast, 0 to about 10: whalebacks (roches moutonnées) twice as long as wide, all lying along one ice
      * flow that a broad warp bends by a few degrees from place to place. The knob field is read a second time upstream by its own height, which
      * steepens the down-ice (lee) side into short steps and stretches the up-ice (stoss) side into a long smooth ramp. Two joint sets that cross
      * at about 80 degrees cut narrow clefts into it, where soil and pines collect.
@@ -479,8 +479,10 @@ public final class NovigenTerrain {
         float b = pz * FLOW_X - px * FLOW_Z;
         float g1 = rockyKnob(n, a, b);
         float g = rockyKnob(n, a - 10.0f * g1, b);
-        float dome = Math.max(0.0f, Math.min(1.0f, (g + 0.08f) / 0.78f));
-        float rel = dome * (2.0f - dome) * 11.0f
+        float dome = Math.max(0.0f, Math.min(1.0f, (g + 0.12f) / 0.95f));
+        // half a smoothstep (flat at the foot, so the rock slides into the water at a gentle angle) and half a dome (round on top)
+        float shape = dome * dome * (1.5f - dome) + dome * (1.0f - 0.5f * dome);
+        float rel = shape * 9.5f
                 + n.noise2(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * Math.min(1.0f, dome * 4.0f);
         float cleft = Math.max(rockyCleft(n, b, a, 23.0f, 301.0f), rockyCleft(n, a * 0.98f + b * 0.17f, b, 31.0f, -517.0f));
         rel -= cleft * Math.min(1.0f, rel / 3.0f);

@@ -233,8 +233,9 @@ static inline float nov_rocky_ridge_relief(NP, int wx, int wz) {
     float b = pz * 0.602f - px * 0.799f;
     float g1 = nov_rocky_knob(NA, a, b);
     float g = nov_rocky_knob(NA, a - 10.0f * g1, b);
-    float dome = fmax(0.0f, fmin(1.0f, (g + 0.08f) / 0.78f));
-    float rel = dome * (2.0f - dome) * 11.0f
+    float dome = fmax(0.0f, fmin(1.0f, (g + 0.12f) / 0.95f));
+    float shape = dome * dome * (1.5f - dome) + dome * (1.0f - 0.5f * dome);
+    float rel = shape * 9.5f
             + NZ(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * fmin(1.0f, dome * 4.0f);
     float cleft = fmax(nov_rocky_cleft(NA, b, a, 23.0f, 301.0f), nov_rocky_cleft(NA, a * 0.98f + b * 0.17f, b, 31.0f, -517.0f));
     rel -= cleft * fmin(1.0f, rel / 3.0f);
@@ -290,8 +291,8 @@ static inline float nov_smin(float a, float b, float k) {
     return fmin(a, b) - h * h * k * 0.25f;
 }
 
-// Test kernel: every part above for one column, 16 floats per column, for the parity test.
-#define PARTS 16
+// Test kernel: every part above for one column, 20 floats per column, for the parity test.
+#define PARTS 20
 __kernel void terrain_parts(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
                             __global const int* wxs, __global const int* wzs, __global const float* coasts, __global const float* lands,
                             const int seaLevel, __global float* out, const int count) {
@@ -322,4 +323,8 @@ __kernel void terrain_parts(__global const int* perm, __global const int* perm2d
     o[13] = nov_smin(land, coasts[gid], 8.0f);
     o[14] = (float) nov_round(land);
     o[15] = nov_warp_x(NA, wx, wz, 0.0022f, 160.0f);
+    o[16] = nov_rocky_ridge_strength(NA, wx, wz, (land - 170.0f) / 130.0f); // a climate temperature of about -1..1 from the land input
+    o[17] = nov_rocky_ridge_width(NA, wx, wz);
+    o[18] = nov_rocky_ridge_relief(NA, wx, wz);
+    o[19] = nov_rocky_shore(NA, wx, wz, coasts[gid] * 0.25f, seaLevel); // about -145..155: the skerry belt and the land band
 }

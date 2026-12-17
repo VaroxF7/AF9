@@ -35,7 +35,7 @@ class GpuHeightTileParityTest {
             System.out.println("Height tile parity on: " + gpu.name());
             final int sea = 63;
             long total = 0, mismatches = 0;
-            long mountainCols = 0, oceanCols = 0, islandCols = 0, coastCols = 0;
+            long mountainCols = 0, oceanCols = 0, islandCols = 0, coastCols = 0, rockyCols = 0;
             int worst = 0;
             for (long seed : new long[] { 42L, 5807981371709050635L }) {
                 OpenSimplexNoise n = new OpenSimplexNoise(seed ^ 0x9E3779B97F4A7C15L);
@@ -87,6 +87,7 @@ class GpuHeightTileParityTest {
                             if (coast < 0.0f) oceanCols++;
                             if (coast < -24.0f && NovigenTerrain.islandField(n, wx, wz) > -9000f) islandCols++;
                             if (coast >= 0.0f && coast < 230.0f) coastCols++;
+                            if (coast > -NovigenTerrain.SKERRY_REACH && coast < 160.0f && NovigenTerrain.rockyRidgeStrength(n, wx, wz, temps[i]) > 0.0f) rockyCols++;
                             if (cpu != g[i]) {
                                 mismatches++;
                                 worst = Math.max(worst, Math.abs(cpu - g[i]));
@@ -98,8 +99,10 @@ class GpuHeightTileParityTest {
                 }
             }
             System.out.println("HEIGHT columns " + total + ": mismatches " + mismatches + ", worst difference " + worst + " blocks");
-            System.out.println("HEIGHT coverage: mountain " + mountainCols + ", sea " + oceanCols + ", island-field sea " + islandCols + ", coast strip " + coastCols);
+            System.out.println("HEIGHT coverage: mountain " + mountainCols + ", sea " + oceanCols + ", island-field sea " + islandCols + ", coast strip " + coastCols
+                    + ", rocky coast " + rockyCols);
             assertTrue(mountainCols > 10_000 && oceanCols > 10_000 && coastCols > 5_000, "the tiles do not cover mountains, sea and coast enough to prove anything");
+            assertTrue(rockyCols > 2_000, "the tiles do not cover Rocky Ridges coasts enough to prove anything");
             assertEquals(0L, mismatches, "GPU heights differ from computeHeight, see the HEIGHT lines");
         }
     }

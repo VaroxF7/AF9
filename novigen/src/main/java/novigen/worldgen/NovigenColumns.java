@@ -382,7 +382,7 @@ public final class NovigenColumns {
 
         // Rocky Ridges: the bare granite skerry coast has rules of its own (bands at the water, soil only in hollows, slab lips on the ramps)
         if (!isVolcano && biomeId.equals(NovigenRockyRidges.ID) && topY >= seaLevel) {
-            NovigenRockyRidges.paint(col, biomes, noise, wx, wz, topY, maxDiff, seaLevel, minY);
+            NovigenRockyRidges.paint(col, biomes, noise, wx, wz, topY, seaLevel, minY);
             return;
         }
 
