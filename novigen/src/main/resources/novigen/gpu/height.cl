@@ -60,7 +60,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
 #if NOV_CONTINENTAL
     coastEff = nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, wx + offX, wz + offZ), wx, wz);
 #endif
-    float mountains = nov_mountain_mask(NA, wx, wz) * nov_coast_fade(coastEff);
+    float mountains = nov_mountain_mask(NA, wx, wz) * nov_coast_fade(NA, wx, wz, coastEff);
 #if NOV_TECTONIC
     {
         float hill = nov_hill_relief(NA, wx, wz);

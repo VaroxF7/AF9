@@ -331,6 +331,20 @@ public final class NovigenTerrain {
     }
 
     /**
+     * {@link #coastFade(float)} at a column: in the Emerald Mountains region the ranges start to climb a bit nearer the water (full strength
+     * from about {@link NovigenMountains#EMERALD_COAST_FULL} blocks instead of 800), so an Emerald range fills the heart of its landmass and is a
+     * huge range, not a small knot in the middle. Still nothing within 40 blocks of the coast and still under the build-up profile
+     * (NovigenCoastBuildUpTest). The terrain, the slope limiter, the biome layer and the GPU kernels all use this.
+     */
+    public static float coastFade(NoiseGenerator n, int wx, int wz, float coastDist) {
+        float base = coastFade(coastDist);
+        if (base >= 1.0f || !NovigenConfig.tectonicTerrain) return base;
+        float eg = NovigenMountains.emeraldRegionWeight(n, wx, wz);
+        if (eg <= 0.0f) return base;
+        return lerp(base, smooth(NovigenMountains.EMERALD_COAST_NEAR, NovigenMountains.EMERALD_COAST_FULL, coastDist), eg);
+    }
+
+    /**
      * The coast distance the terrain and the biome layer use: the continental coast with its dents and bays, raised by
      * archipelago islands out in the open sea (never right against a continent's own coast).
      */
@@ -638,7 +652,7 @@ public final class NovigenTerrain {
             this.used[slot] = false;
             float m = mountainMask(this.noise, x, z);
             if (m > 0.0f && this.continents != null) {
-                m *= coastFade(effectiveCoast(this.noise, continentValue(this.continents, x + this.offsetX, z + this.offsetZ), x, z));
+                m *= coastFade(this.noise, x, z, effectiveCoast(this.noise, continentValue(this.continents, x + this.offsetX, z + this.offsetZ), x, z));
             }
             if (m > 0.0f) NovigenMountains.prepare(this.noise, x, z, m, this.parts, slot * NovigenMountains.PARTS);
             this.strength[slot] = m;
@@ -835,7 +849,7 @@ public final class NovigenTerrain {
         if (continents != null) {
             coastEff = effectiveCoast(noise, continentValue(continents, wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
         }
-        float mountains = mountainMask(noise, wx, wz) * coastFade(coastEff);
+        float mountains = mountainMask(noise, wx, wz) * coastFade(noise, wx, wz, coastEff);
         // Hill country (Minecraft 1.18+ style rolling land with ridge and valley lines): between the plains and the big ranges, away from the
         // coast, damped by the biome layer's flatness and wetlands, and left to the ranges where they rise. Added after the terracing and the
         // wetland pull so it is smooth, and before the ranges, valleys and rivers, which cut and carve through it.

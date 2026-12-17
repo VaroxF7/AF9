@@ -20,7 +20,13 @@ static inline float nov_ridged(NP, float x, float z) {
 #define NOV_EMERALD_BREADTH 3.4f
 #define NOV_EMERALD_APRON 0.19f
 #define NOV_EMERALD_SHAPE_EDGE1 0.30f
-#define NOV_EMERALD_SHAPE_COLD -0.165f
+#define NOV_EMERALD_SHAPE_COLD 0.115f
+#define NOV_EMERALD_REGION_SCALE 1900.0f
+#define NOV_EMERALD_MASSIF 0.34f
+#define NOV_EMERALD_COLD_EDGE0 0.20f
+#define NOV_EMERALD_COLD_EDGE1 0.06f
+#define NOV_EMERALD_COAST_NEAR 40.0f
+#define NOV_EMERALD_COAST_FULL 460.0f
 #define NOV_EMERALD_EVEN 0.57f
 #define NOV_EMERALD_EVEN_LEVEL 0.26f
 #define NOV_EMERALD_FLOOR_CLIMB 0.32f
@@ -31,11 +37,11 @@ static inline float nov_ridged(NP, float x, float z) {
 #define NOV_EMERALD_CREST_ALLOWANCE 0.45f
 
 static inline float nov_emerald_region(NP, int wx, int wz) {
-    return NZ(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
+    return NZ(wx / NOV_EMERALD_REGION_SCALE + 233.0f, wz / NOV_EMERALD_REGION_SCALE - 417.0f);
 }
 
 static inline float nov_emerald_weight(NP, int wx, int wz, float temp) {
-    return nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz)) * nov_smooth(-0.08f, -0.22f, temp);
+    return nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz)) * nov_smooth(NOV_EMERALD_COLD_EDGE0, NOV_EMERALD_COLD_EDGE1, temp);
 }
 
 static inline float nov_arete(NP, float x, float z) {
@@ -158,6 +164,7 @@ static inline float nov_mountain_mask(NP, int wx, int wz) {
 #if NOV_TECTONIC
     blob += NZ(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
     float eg = nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz));
+    blob += NOV_EMERALD_MASSIF * eg;
     return nov_smooth(0.40f - (0.07f + NOV_EMERALD_APRON) * eg, 0.62f - 0.05f * eg, blob);
 #else
     return nov_smooth(0.40f, 0.62f, blob);
@@ -428,7 +435,7 @@ static inline float nov_mountain_elevation(NP, int wxReal, int wzReal, float mou
 #endif
 
     float emerald = nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_SHAPE_EDGE1, nov_emerald_region(NA, wxReal, wzReal))
-            * nov_smooth(-0.08f, NOV_EMERALD_SHAPE_COLD, temp);
+            * nov_smooth(NOV_EMERALD_COLD_EDGE0, NOV_EMERALD_SHAPE_COLD, temp);
     if (emerald > 0.0f) {
         float emeraldShape = nov_emerald_ridges(NA, fx, fz, nov_clamp01(eroded), peaks, crease);
         shape = nov_tlerp(shape, emeraldShape, 0.95f * emerald);
@@ -482,8 +489,21 @@ static inline float nov_continent_value(__global const float* grid, int gridX0, 
     return (v00 + (v10 - v00) * fx) * (1.0f - fz) + (v01 + (v11 - v01) * fx) * fz;
 }
 
-static inline float nov_coast_fade(float coastDist) {
+static inline float nov_coast_fade_base(float coastDist) {
     return nov_smooth(60.0f, 800.0f, coastDist);
+}
+
+// NovigenTerrain.coastFade(n, wx, wz, coastDist): the Emerald region's ranges climb nearer the water
+static inline float nov_coast_fade(NP, int wx, int wz, float coastDist) {
+    float base = nov_coast_fade_base(coastDist);
+#if NOV_TECTONIC
+    if (base >= 1.0f) return base;
+    float eg = nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz));
+    if (eg <= 0.0f) return base;
+    return nov_tlerp(base, nov_smooth(NOV_EMERALD_COAST_NEAR, NOV_EMERALD_COAST_FULL, coastDist), eg);
+#else
+    return base;
+#endif
 }
 
 // ---- slope limiter (NovigenTerrain.limitedMountainElevation)
@@ -499,7 +519,7 @@ static inline float nov_mountain_relief_at(NP, __global const float* grid, int g
     float m = nov_mountain_mask(NA, x, z);
     if (m <= 0.0f) return 0.0f;
 #if NOV_CONTINENTAL
-    m *= nov_coast_fade(nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, x + offX, z + offZ), x, z));
+    m *= nov_coast_fade(NA, x, z, nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, x + offX, z + offZ), x, z));
 #endif
     return m > 0.0f ? nov_mountain_elevation(NA, x, z, m, flat, temp, rain) : 0.0f;
 }
@@ -542,7 +562,7 @@ __kernel void mountain_parts(__global const int* perm, __global const int* perm2
     o[2] = nov_canyon_mask(NA, wx, wz, temp);
     float coastEff = nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, wx + offX, wz + offZ), wx, wz);
     o[3] = coastEff;
-    float mountains = mask * nov_coast_fade(coastEff);
+    float mountains = mask * nov_coast_fade(NA, wx, wz, coastEff);
     o[4] = mountains;
     o[5] = nov_mountain_elevation(NA, wx, wz, mountains, flat, temp, rain);
     o[6] = mountains > 0.0f
