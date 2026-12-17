@@ -5,7 +5,7 @@
 // temp and rain (the biome layer's inputs, temp and rain already cast to float as every use in Java does), and `raw`, the unblurred continent value
 // continents.getValue(wx + offX, wz + offZ). The blurred continent field comes from `grid` (see nov_continent_value).
 //
-// NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`).
+// NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`). NOV_ARCHIPELAGO / NOV_SPARSE_*: see terrain_parts.cl.
 
 static inline int nov_compute_height(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
                                     int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float temp, float rain, float raw) {
@@ -141,13 +141,14 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             landHeight = shoreHeight * (1.0f - t) + inland * t;
         }
 
-        if (coastDist > 0.0f && raw + nov_coast_ragged(NA, wx, wz) < -24.0f) {
+        float islandHills = coastDist > 0.0f ? nov_island_hill_weight(raw + nov_coast_ragged(NA, wx, wz)) : 0.0f;
+        if (islandHills > 0.0f) {
             float ramp = nov_smooth(4.0f, 50.0f, coastDist);
             float rolling = (NZ(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                     + NZ(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
             float big = nov_smooth(110.0f, 320.0f, coastDist);
             float tall = (NZ(fx / 120.0f - 77.0f, fz / 120.0f + 31.0f) * 0.5f + 0.5f) * 16.0f;
-            landHeight += ramp * fmax(0.0f, rolling) + ramp * big * tall;
+            landHeight += islandHills * (ramp * fmax(0.0f, rolling) + ramp * big * tall);
         }
 
         float riverH = nov_apply_river(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);

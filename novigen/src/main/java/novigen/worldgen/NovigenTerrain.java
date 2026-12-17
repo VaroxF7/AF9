@@ -368,6 +368,7 @@ public final class NovigenTerrain {
     }
 
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
+        if (NovigenConfig.archipelagoContinents) return archipelagoCoast(n, continentCoast + coastRagged(n, wx, wz), wx, wz);
         float coast = continentCoast + coastRagged(n, wx, wz);
         if (coast < -24.0f) {
             float island = islandField(n, wx, wz);
@@ -390,6 +391,46 @@ public final class NovigenTerrain {
             if (open > coast) coast = open;
         }
         return coast;
+    }
+
+    /** Blocks by which the open-sea islands keep further away from a mega archipelago than from a plain coast (fading out 500 to 1100 blocks off it). */
+    static final float ARCHIPELAGO_CLEARANCE = 400.0f;
+
+    /**
+     * {@link #effectiveCoast} with mega archipelago continents ({@link NovigenArchipelago}): the continent (coast distance {@code ac}, ragged edge
+     * included) becomes islands, and the open-sea islands stay out of the archipelago's reach. They shrink away toward it continuously instead of
+     * being cut off at a line: each one may only rise as far as the room left beyond its gate, and blends in over the first 60 blocks of that room.
+     */
+    static float archipelagoCoast(NoiseGenerator n, float ac, int wx, int wz) {
+        float coast = NovigenArchipelago.coast(n, ac, wx, wz, NovigenConfig.sparseArchipelagoShare);
+        float near = ARCHIPELAGO_CLEARANCE * smooth(-1100.0f, -500.0f, ac);
+        float gate = coast + near;
+        if (gate < -24.0f) {
+            float island = islandField(n, wx, wz);
+            if (island > -9000.0f) {
+                float room = -gate - 24.0f;
+                float v = Math.min(island * 0.3f, room);
+                if (v > coast) coast += (v - coast) * smooth(0.0f, 60.0f, room);
+                gate = coast + near;
+            }
+        }
+        if (gate < -24.0f - OPEN_ISLAND_CLEARANCE) {
+            float room = -gate - 24.0f - OPEN_ISLAND_CLEARANCE;
+            float open = Math.min(openIslandField(n, wx, wz), room);
+            if (open > coast) coast += (open - coast) * smooth(0.0f, 60.0f, room);
+        }
+        return coast;
+    }
+
+    /**
+     * 0..1: how much of the archipelago-island hills ({@link #computeHeight}) a land column gets, from its raw continent coast distance plus the
+     * ragged edge ({@code rc}). Plain continents: all of them off the continent ({@code rc < -24}), none on it; no land straddles that line there.
+     * Mega archipelago continents: the islands do straddle it, so the hills fade in from -24 to -144 instead of standing up as a step.
+     * {@link NovigenIslandLife#isIslandColumn} follows the same weight.
+     */
+    static float islandHillWeight(float rc) {
+        if (NovigenConfig.archipelagoContinents) return smooth(-24.0f, -144.0f, rc);
+        return rc < -24.0f ? 1.0f : 0.0f;
     }
 
     /** Computes the terrain surface height of a column. */
@@ -422,7 +463,8 @@ public final class NovigenTerrain {
     private static final class ReliefCache {
         NoiseGenerator noise;
         ContinentalNoise continents;
-        boolean tectonic;
+        boolean tectonic, archipelago;
+        float sparseShare;
         int style, offsetX, offsetZ;
         final long[] keys = new long[RELIEF_SIDE * RELIEF_SIDE];
         final boolean[] used = new boolean[RELIEF_SIDE * RELIEF_SIDE];
@@ -453,13 +495,16 @@ public final class NovigenTerrain {
     private static ReliefCache reliefCache(NoiseGenerator noise, ContinentalNoise continents) {
         ReliefCache c = RELIEF_CACHE.get();
         if (c.noise != noise || c.continents != continents || c.tectonic != NovigenConfig.tectonicTerrain || c.style != NovigenTectonics.style
-                || c.offsetX != NovigenConfig.landmassOffsetX || c.offsetZ != NovigenConfig.landmassOffsetZ) {
+                || c.offsetX != NovigenConfig.landmassOffsetX || c.offsetZ != NovigenConfig.landmassOffsetZ
+                || c.archipelago != NovigenConfig.archipelagoContinents || c.sparseShare != NovigenConfig.sparseArchipelagoShare) {
             c.noise = noise;
             c.continents = continents;
             c.tectonic = NovigenConfig.tectonicTerrain;
             c.style = NovigenTectonics.style;
             c.offsetX = NovigenConfig.landmassOffsetX;
             c.offsetZ = NovigenConfig.landmassOffsetZ;
+            c.archipelago = NovigenConfig.archipelagoContinents;
+            c.sparseShare = NovigenConfig.sparseArchipelagoShare;
             java.util.Arrays.fill(c.used, false);
         }
         return c;
@@ -720,13 +765,16 @@ public final class NovigenTerrain {
 
             // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
             // from the beach (nothing within 30 blocks of the water), and some taller ones on the big islands, whose inland distance gets large.
-            if (coastDist > 0.0f && continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ) + coastRagged(noise, wx, wz) < -24.0f) {
+            float islandHills = coastDist > 0.0f
+                    ? islandHillWeight(continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ) + coastRagged(noise, wx, wz))
+                    : 0.0f;
+            if (islandHills > 0.0f) {
                 float ramp = smooth(4.0f, 50.0f, coastDist);
                 float rolling = (noise.noise2(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
                         + noise.noise2(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
                 float big = smooth(110.0f, 320.0f, coastDist);
                 float tall = (noise.noise2(fx / 120.0f - 77.0f, fz / 120.0f + 31.0f) * 0.5f + 0.5f) * 16.0f;
-                landHeight += ramp * Math.max(0.0f, rolling) + ramp * big * tall;
+                landHeight += islandHills * (ramp * Math.max(0.0f, rolling) + ramp * big * tall);
             }
 
             float riverH = applyRiver(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);

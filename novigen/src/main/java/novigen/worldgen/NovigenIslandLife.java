@@ -36,14 +36,20 @@ public final class NovigenIslandLife {
 
     /**
      * True when this column belongs to an archipelago island and not to a continent. The same test the terrain uses to give
-     * islands their own hills (see {@code NovigenTerrain.computeHeight}), so the two always agree.
+     * islands their own hills (see {@code NovigenTerrain.islandHillWeight}), so the two always agree. With mega archipelago
+     * continents that weight fades in over a band of the continent's edge; there the cover is dithered by fine noise in the same
+     * proportion, so it thins out across the band and never stops at a line.
      */
     public static boolean isIslandColumn(NovigenBiomeSource biomes, int wx, int wz) {
         if (!biomes.isContinental()) return false;
         ContinentalNoise continents = biomes.getContinents();
         if (continents == null) return false;
+        NoiseGenerator noise = biomes.getTerrainNoise();
         float continent = continents.getValue(wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ);
-        return continent + NovigenTerrain.coastRagged(biomes.getTerrainNoise(), wx, wz) < -24.0f;
+        float weight = NovigenTerrain.islandHillWeight(continent + NovigenTerrain.coastRagged(noise, wx, wz));
+        if (weight <= 0.0f) return false;
+        if (weight >= 1.0f) return true;
+        return weight > noise.noise2(wx / 3.7f + 151.0f, wz / 3.7f - 419.0f) * 0.5f + 0.5f;
     }
 
     /** Island land: a column of an archipelago island, or the land of a shoal islet (an ocean biome standing above the water). */
