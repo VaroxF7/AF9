@@ -36,7 +36,8 @@
     "ae2.FalloutMixin",
     "ae2.FalloutCopyMixin",
     "ae2.MeteoriteStructureMixin",
-    "naturesaura.AuraChunkMixin"
+    "naturesaura.AuraChunkMixin",
+    "almostunified.RecipeTransformerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
