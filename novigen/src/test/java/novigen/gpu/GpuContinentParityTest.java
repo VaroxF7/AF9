@@ -62,6 +62,48 @@ class GpuContinentParityTest {
     }
 
     @Test
+    void gpuContinentGridMatchesJavaBitForBit() throws Exception {
+        GpuDevice gpu = GpuDevice.open();
+        if (Boolean.getBoolean("novigen.gpu.required") && gpu == null) throw new AssertionError("novigen.gpu.required is set but no OpenCL GPU was found");
+        assumeTrue(gpu != null, "no OpenCL GPU on this machine");
+        java.lang.reflect.Method cpuGrid = Class.forName("novigen.worldgen.NovigenTerrain").getDeclaredMethod("gridContinent", ContinentalNoise.class, int.class, int.class);
+        cpuGrid.setAccessible(true);
+        try (gpu) {
+            int total = 0;
+            for (long seed : new long[] { 5807981371709050635L, 42L }) {
+                ContinentalNoise continents = new ContinentalNoise(seed);
+                try (GpuContinent kernel = new GpuContinent(gpu, continents)) {
+                    Random r = new Random(seed ^ 0xBEEFL);
+                    java.util.List<int[]> blocks = new java.util.ArrayList<>();
+                    blocks.add(new int[] { 0, 0 });
+                    for (int i = 0; i < 6; i++) blocks.add(new int[] { r.nextInt(40_000) - 20_000, r.nextInt(40_000) - 20_000 });
+                    Random scan = new Random(seed);
+                    for (int i = 0; i < 60_000 && blocks.size() < 20; i++) {
+                        int sx = scan.nextInt(600_000) - 300_000, sz = scan.nextInt(600_000) - 300_000;
+                        if (Math.abs(continents.getValue(sx, sz)) < 250f) blocks.add(new int[] { Math.floorDiv(sx, 16) - 20, Math.floorDiv(sz, 16) - 20 });
+                    }
+                    for (int[] b : blocks) {
+                        int gw = 40, gh = 40;
+                        float[] g = kernel.grid(b[0], b[1], gw, gh);
+                        int mismatches = 0;
+                        for (int row = 0; row < gh; row++) {
+                            for (int col = 0; col < gw; col++) {
+                                float cpu = (Float) cpuGrid.invoke(null, continents, b[0] + col, b[1] + row);
+                                if (Float.floatToRawIntBits(cpu) != Float.floatToRawIntBits(g[row * gw + col])) {
+                                    if (mismatches++ < 5) System.out.println("grid mismatch seed " + seed + " at " + (b[0] + col) + "," + (b[1] + row) + ": cpu=" + cpu + " gpu=" + g[row * gw + col]);
+                                }
+                            }
+                        }
+                        assertEquals(0, mismatches, mismatches + " grid values differ (seed " + seed + ")");
+                        total += gw * gh;
+                    }
+                }
+            }
+            System.out.println("Continent grid parity: " + total + " grid points equal");
+        }
+    }
+
+    @Test
     void gpuHypotMatchesJavaBitForBit() {
         GpuDevice gpu = GpuDevice.open();
         if (Boolean.getBoolean("novigen.gpu.required") && gpu == null) throw new AssertionError("novigen.gpu.required is set but no OpenCL GPU was found");

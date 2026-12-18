@@ -73,6 +73,47 @@ public final class GpuContinent implements AutoCloseable {
         return result;
     }
 
+    /**
+     * {@code NovigenTerrain.gridContinent} (the blurred continent value on the 16-block grid) for a {@code gridW x gridH} block of grid points whose first is
+     * (gridX0, gridZ0): row-major, as the height kernel's {@code grid} argument wants it. Throws like {@link #values} when a point cannot be answered exactly.
+     */
+    public float[] grid(int gridX0, int gridZ0, int gridW, int gridH) {
+        int n = gridW * gridH;
+        float[] result = new float[n];
+        if (n == 0) return result;
+        double[] p = this.continents.gpuParams();
+        double reach = this.continents.gpuWarpReach() + 48.0, cell = p[4], offX = p[2], offZ = p[3];
+        int cx0 = (int) Math.floor((gridX0 * 16.0 - reach + offX) / cell), cx1 = (int) Math.floor(((gridX0 + gridW) * 16.0 + reach + offX) / cell);
+        int cz0 = (int) Math.floor((gridZ0 * 16.0 - reach + offZ) / cell), cz1 = (int) Math.floor(((gridZ0 + gridH) * 16.0 + reach + offZ) / cell);
+        ContinentalNoise.GpuTables t = this.continents.gpuTables(cx0, cz0, cx1, cz1);
+        long gk = this.gpu.createKernel(this.program, "continent_grid");
+        ByteBuffer[] host = { GpuBuffers.ints(t.continentOffsets), GpuBuffers.doubles(t.continents), GpuBuffers.ints(t.islandOffsets), GpuBuffers.doubles(t.islands) };
+        long[] dev = new long[host.length];
+        for (int i = 0; i < host.length; i++) dev[i] = this.gpu.readOnlyBuffer(host[i]);
+        long out = this.gpu.writeOnlyBuffer(4L * n);
+        ByteBuffer readBack = MemoryUtil.memAlloc(4 * n).order(ByteOrder.nativeOrder());
+        try {
+            this.gpu.setArgs(gk, this.px, this.gx, this.py, this.gy, dev[0], dev[1], dev[2], dev[3], this.params);
+            int[] ints = { gridX0, gridZ0, gridW, t.cellX0, t.cellZ0, t.nx, t.nz };
+            for (int i = 0; i < ints.length; i++) this.gpu.setIntArg(gk, 9 + i, ints[i]);
+            GpuDevice.check(CL10.clSetKernelArg1p(gk, 16, out), "clSetKernelArg1p(out)");
+            this.gpu.setIntArg(gk, 17, n);
+            this.gpu.run(gk, n);
+            this.gpu.read(out, readBack);
+            readBack.asFloatBuffer().get(result);
+        } finally {
+            MemoryUtil.memFree(readBack);
+            for (ByteBuffer b : host) MemoryUtil.memFree(b);
+            for (long d : dev) this.gpu.release(d);
+            this.gpu.release(out);
+            CL10.clReleaseKernel(gk);
+        }
+        for (float v : result) {
+            if (v != v) throw new IllegalStateException("the GPU continent grid kernel could not answer a point exactly");
+        }
+        return result;
+    }
+
     /** {@code Math.hypot(xs[i], ys[i])} on the device (NaN where the port does not cover the operands); parity-test support. */
     public double[] hypot(double[] xs, double[] ys) {
         int n = xs.length;

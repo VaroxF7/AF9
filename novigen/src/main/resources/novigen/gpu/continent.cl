@@ -89,18 +89,13 @@ static inline double nov_continent_slope(double cx, double cz, double radius, do
     return nov_jmin(maxSlope, nov_jmax(0.25, nov_hypot(dx, dz, bad) / 8.0));
 }
 
+// ContinentalNoise.getValue(x, y) as a float, or NaN when this column cannot be answered exactly.
 // params: warpScale, warpStrength, offsetX, offsetY, cellSize, maximumIslandWidth, minContinentGap, maxFieldSlope
-__kernel void continent_value(__global const int* px, __global const float* gx, __global const int* py, __global const float* gy,
-                              __global const int* contOff, __global const double* cont, __global const int* islOff, __global const double* isl,
-                              __global const double* params,
-                              const int x0, const int z0, const int w, const int cx0, const int cz0, const int nx, const int nz,
-                              __global float* out, const int count) {
-    int gid = get_global_id(0);
-    if (gid >= count) return;
+static inline float nov_continent_at(__global const int* px, __global const float* gx, __global const int* py, __global const float* gy,
+                                     __global const int* contOff, __global const double* cont, __global const int* islOff, __global const double* isl,
+                                     __global const double* params, int cx0, int cz0, int nx, int nz, int x, int y) {
     const double warpScale = params[0], warpStrength = params[1], offX = params[2], offY = params[3];
     const double cellSize = params[4], maxIsland = params[5], minGap = params[6], maxSlope = params[7];
-    const int x = x0 + (gid % w);
-    const int y = z0 + (gid / w);
 
     double warpedX, warpedY;
     nov_continent_warp(px, gx, py, gy, (double) x, (double) y, warpScale, warpStrength, &warpedX, &warpedY);
@@ -110,10 +105,7 @@ __kernel void continent_value(__global const int* px, __global const float* gx, 
     // the query cell and its tables
     const int qx = nov_floor_d(wx / cellSize);
     const int qz = nov_floor_d(wz / cellSize);
-    if (qx < cx0 || qz < cz0 || qx >= cx0 + nx || qz >= cz0 + nz) {
-        out[gid] = NAN;
-        return;
-    }
+    if (qx < cx0 || qz < cz0 || qx >= cx0 + nx || qz >= cz0 + nz) return NAN;
     const int cell = (qz - cz0) * nx + (qx - cx0);
 
     // PoissonPointNoise.sampleMaxFieldTwo with ContinentalNoise.continentRadii (the radius comes in the table)
@@ -152,15 +144,9 @@ __kernel void continent_value(__global const int* px, __global const float* gx, 
         if (shortfall <= 0.0) continent = best;
         else continent = best - shortfall * (slope1 + slope2) * 0.5;
     }
-    if (bad) {
-        out[gid] = NAN;
-        return;
-    }
+    if (bad) return NAN;
 
-    if (continent >= maxIsland) {
-        out[gid] = (float) continent;
-        return;
-    }
+    if (continent >= maxIsland) return (float) continent;
 
     // IslandPointNoise.sample
     double ibest = -DBL_MAX;
@@ -176,7 +162,38 @@ __kernel void continent_value(__global const int* px, __global const float* gx, 
         double value = width - sqrt(distanceSquared);
         if (value > ibest) ibest = value;
     }
-    out[gid] = (float) nov_jmax(continent, ibest);
+    return (float) nov_jmax(continent, ibest);
+}
+
+// A w-wide block of columns whose first column is (x0, z0): out[row * w + col] = getValue(x0 + col, z0 + row)
+__kernel void continent_value(__global const int* px, __global const float* gx, __global const int* py, __global const float* gy,
+                              __global const int* contOff, __global const double* cont, __global const int* islOff, __global const double* isl,
+                              __global const double* params,
+                              const int x0, const int z0, const int w, const int cx0, const int cz0, const int nx, const int nz,
+                              __global float* out, const int count) {
+    int gid = get_global_id(0);
+    if (gid >= count) return;
+    out[gid] = nov_continent_at(px, gx, py, gy, contOff, cont, islOff, isl, params, cx0, cz0, nx, nz, x0 + (gid % w), z0 + (gid / w));
+}
+
+// NovigenTerrain.gridContinent for a gw-wide block of grid points whose first is (gx0, gz0) (16-block spacing): the blurred continent value, in the
+// exact float order of Java: centre twice, the four axis neighbours at 40, the four diagonals at 28, summed left to right, over 10.
+__kernel void continent_grid(__global const int* px, __global const float* gx, __global const int* py, __global const float* gy,
+                             __global const int* contOff, __global const double* cont, __global const int* islOff, __global const double* isl,
+                             __global const double* params,
+                             const int gx0, const int gz0, const int gw, const int cx0, const int cz0, const int nx, const int nz,
+                             __global float* out, const int count) {
+    int gid = get_global_id(0);
+    if (gid >= count) return;
+    const int lx = (gx0 + (gid % gw)) * 16;
+    const int lz = (gz0 + (gid / gw)) * 16;
+    const int r = 40, d = 28;
+#define V(ax, az) nov_continent_at(px, gx, py, gy, contOff, cont, islOff, isl, params, cx0, cz0, nx, nz, (ax), (az))
+    float sum = V(lx, lz) * 2.0f
+            + V(lx + r, lz) + V(lx - r, lz) + V(lx, lz + r) + V(lx, lz - r)
+            + V(lx + d, lz + d) + V(lx - d, lz + d) + V(lx + d, lz - d) + V(lx - d, lz - d);
+#undef V
+    out[gid] = sum / 10.0f;
 }
 
 // Parity test support: StrictMath.hypot for pairs of doubles; NaN where the port does not cover the operands.
