@@ -71,7 +71,7 @@ static inline float nov_rounded_cell_value(__global const int* p, __global const
     return best;
 }
 
-static inline double nov_clamp01(const double v) {
+static inline double nov_clamp01d(const double v) {
     double a = v < 0.999999 ? v : 0.999999; // Math.min(0.999999, v)
     return 0.0 > a ? 0.0 : a;               // Math.max(0.0, .)
 }
@@ -83,12 +83,12 @@ static inline void nov_pick_inputs(__global const int* p, __global const float* 
             + nov_noise2(p, g2, (float) (wbx / 9.0 - 5.0), (float) (wbz / 9.0 + 19.0)) * 0.25) * 14.0;
     double edgeZ = (nov_noise2(p, g2, (float) (wbx / 24.0 - 97.0), (float) (wbz / 24.0 + 13.0)) * 0.75
             + nov_noise2(p, g2, (float) (wbx / 9.0 + 29.0), (float) (wbz / 9.0 - 61.0)) * 0.25) * 14.0;
-    double detail = nov_clamp01((nov_rounded_cell_value(p, g2, ring, seed, seedOffset, jitter, sizeFactor, roundRadius, wbx + edgeX, wbz + edgeZ, scale) + 1.0) * 0.5);
-    double subDetail = nov_clamp01((nov_noise2(p, g2, (float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
+    double detail = nov_clamp01d((nov_rounded_cell_value(p, g2, ring, seed, seedOffset, jitter, sizeFactor, roundRadius, wbx + edgeX, wbz + edgeZ, scale) + 1.0) * 0.5);
+    double subDetail = nov_clamp01d((nov_noise2(p, g2, (float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
     double flavT = nov_noise2(p, g2, (float) ((wbx + 4421.0) / 650.0), (float) ((wbz - 9137.0) / 650.0));
     double flavR = nov_noise2(p, g2, (float) ((wbx - 2203.0) / 950.0), (float) ((wbz + 6329.0) / 950.0));
     double pickShift = nov_noise2(p, g2, (float) (wbx / 700.0 + 77.0), (float) (wbz / 700.0 - 29.0)) * 0.8 + 9.0;
-    double tPick = nov_clamp01(detail + pickShift - floor(detail + pickShift));
+    double tPick = nov_clamp01d(detail + pickShift - floor(detail + pickShift));
     out[0] = detail;
     out[1] = subDetail;
     out[2] = flavT;
