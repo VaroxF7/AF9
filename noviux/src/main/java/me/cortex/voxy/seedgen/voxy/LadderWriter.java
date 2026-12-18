@@ -2,8 +2,10 @@ package me.cortex.voxy.seedgen.voxy;
 
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import me.cortex.voxy.common.voxelization.VoxelizedSection;
 import me.cortex.voxy.common.world.WorldEngine;
 import me.cortex.voxy.common.world.WorldSection;
+import me.cortex.voxy.common.world.WorldUpdater;
 import me.cortex.voxy.common.world.other.Mapper;
 import me.cortex.voxy.seedgen.terrain.ColumnSpans;
 import me.cortex.voxy.seedgen.terrain.SeedTerrain;
@@ -97,6 +99,42 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
 
    public void chunkFinished(int chunkX, int chunkZ) {
       this.stats.chunksWritten.increment();
+   }
+
+   /**
+    * Writes the levels from..4 of a chunk section that was voxelized at level 0 and mipped with Voxy's own section mipper (what real chunks go through),
+    * into the sections this writer holds. Same voxels as {@code WorldUpdater.insertUpdate} stores at those levels, without storing level 0 (or finer) data.
+    */
+   void writeVoxelized(VoxelizedSection voxelized, int from) {
+      long startedAt = System.nanoTime();
+      for(int level = Math.max(from, 0); level <= 4; ++level) {
+         int sectionX = voxelized.x >> level + 1;
+         int sectionY = voxelized.y >> level + 1;
+         int sectionZ = voxelized.z >> level + 1;
+         int held = this.hold(level, sectionX, sectionY, sectionZ);
+         WorldUpdater.insertSectionLvlIntoWorld(voxelized, this.heldSections[held]);
+         int base = VoxelizedSection.getBaseIndexForLevel(level);
+         int count = 4096 >> level * 3;
+         boolean solid = false;
+         for(int i = base; i < base + count; ++i) {
+            if (!Mapper.isAir(voxelized.section[i])) {
+               solid = true;
+               break;
+            }
+         }
+
+         if (solid) {
+            if (!this.heldSolid[held] && this.heldLevels[held] > 4) {
+               CoarseRings.hasGround(WorldEngine.getWorldSectionId(this.heldLevels[held], this.heldX[held], this.heldY[held], this.heldZ[held]));
+            }
+
+            this.heldSolid[held] = true;
+            // the neighbours may show new faces: tell all sides
+            this.heldFaces[held] |= 63;
+         }
+      }
+
+      this.stats.fillNanos.add(System.nanoTime() - startedAt);
    }
 
    void endTile() {

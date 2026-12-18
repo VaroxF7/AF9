@@ -211,6 +211,77 @@ public class ContinentalNoise {
         return sampleLandform(x, y).value;
     }
 
+    /** The point tables of a rectangle of query cells (inclusive), for the GPU continent kernel; see {@code continent.cl}. */
+    public static final class GpuTables {
+        public final int cellX0, cellZ0, nx, nz;
+        /** Start of each cell's points (in points, three doubles each), with one extra entry at the end. */
+        public final int[] continentOffsets, islandOffsets;
+        public final double[] continents, islands;
+
+        GpuTables(int cellX0, int cellZ0, int nx, int nz, int[] continentOffsets, double[] continents, int[] islandOffsets, double[] islands) {
+            this.cellX0 = cellX0;
+            this.cellZ0 = cellZ0;
+            this.nx = nx;
+            this.nz = nz;
+            this.continentOffsets = continentOffsets;
+            this.continents = continents;
+            this.islandOffsets = islandOffsets;
+            this.islands = islands;
+        }
+    }
+
+    /** Size of the query cells of the point fields, in blocks of the warped plane. */
+    public double gpuCellSize() {
+        return points.getCellSize();
+    }
+
+    /** warpScale, warpStrength, offsetX, offsetY, cellSize, maximumIslandWidth, minimum gap between continents, steepest field slope: what the kernel needs besides the tables. */
+    public double[] gpuParams() {
+        return new double[] { warpScale, warpStrength, offsetX, offsetY, points.getCellSize(), maximumIslandWidth, MIN_CONTINENT_GAP, MAX_FIELD_SLOPE };
+    }
+
+    /** The largest distance the domain warp moves a position, in blocks (twice the strength times the noise's bound, with slack). */
+    public double gpuWarpReach() {
+        return warpStrength * 2D * 1.5D + 16D;
+    }
+
+    public PerlinNoise gpuWarpX() {
+        return (PerlinNoise) warpX;
+    }
+
+    public PerlinNoise gpuWarpY() {
+        return (PerlinNoise) warpY;
+    }
+
+    /** The point tables for query cells {@code cellX0..cellX1} by {@code cellZ0..cellZ1}, as the CPU path's own region lookups give them. */
+    public GpuTables gpuTables(int cellX0, int cellZ0, int cellX1, int cellZ1) {
+        int nx = cellX1 - cellX0 + 1, nz = cellZ1 - cellZ0 + 1;
+        int[] contOff = new int[nx * nz + 1], islOff = new int[nx * nz + 1];
+        java.util.ArrayList<double[]> conts = new java.util.ArrayList<>(), isls = new java.util.ArrayList<>();
+        for (int cz = 0; cz < nz; cz++) {
+            for (int cx = 0; cx < nx; cx++) {
+                int cell = cz * nx + cx;
+                double[] c = points.regionTable(cellX0 + cx, cellZ0 + cz, continentRadii);
+                double[] i = islands.regionTable(cellX0 + cx, cellZ0 + cz);
+                conts.add(c);
+                isls.add(i);
+                contOff[cell + 1] = contOff[cell] + c.length / 3;
+                islOff[cell + 1] = islOff[cell] + i.length / 3;
+            }
+        }
+        return new GpuTables(cellX0, cellZ0, nx, nz, contOff, flatten(conts, contOff[nx * nz]), islOff, flatten(isls, islOff[nx * nz]));
+    }
+
+    private static double[] flatten(java.util.List<double[]> parts, int points) {
+        double[] all = new double[points * 3];
+        int at = 0;
+        for (double[] part : parts) {
+            System.arraycopy(part, 0, all, at, part.length);
+            at += part.length;
+        }
+        return all;
+    }
+
     /** True when this land coordinate belongs to the smaller island field rather than a continent. */
     public boolean isIsland(int x, int y) {
         return sampleLandform(x, y).island;

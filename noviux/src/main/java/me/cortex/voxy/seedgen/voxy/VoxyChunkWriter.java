@@ -26,6 +26,9 @@ final class VoxyChunkWriter implements SeedTerrain.ColumnSink {
    private int tileChunkX;
    private int tileChunkZ;
    private long skippedChunks;
+   /** when set, the chunk's mipped sections are written to levels fromLevel..4 only, through this writer (far tiles: no level-0 data is stored) */
+   private LadderWriter levelsInto;
+   private int fromLevel;
    private final VoxelizedSection section = VoxelizedSection.createEmpty();
    private final int[] positionColumn = new int[256];
    private final int[] columnFirstSpan = new int[256];
@@ -66,9 +69,19 @@ final class VoxyChunkWriter implements SeedTerrain.ColumnSink {
    }
 
    void beginTile(int chunkX, int chunkZ, long skipped) {
+      this.beginTile(chunkX, chunkZ, skipped, null, 0);
+   }
+
+   /**
+    * @param levelsInto null writes every level 0..4 like a real chunk; a ladder writer writes only levels fromLevel..4. Both go through the same
+    *                   level-0 voxels and Voxy's own section mipper, so the coarse levels are exactly what real chunks would give
+    */
+   void beginTile(int chunkX, int chunkZ, long skipped, LadderWriter levelsInto, int fromLevel) {
       this.tileChunkX = chunkX;
       this.tileChunkZ = chunkZ;
       this.skippedChunks = skipped;
+      this.levelsInto = fromLevel > 0 ? levelsInto : null;
+      this.fromLevel = fromLevel;
    }
 
    public boolean wantsChunk(int chunkX, int chunkZ) {
@@ -208,7 +221,12 @@ final class VoxyChunkWriter implements SeedTerrain.ColumnSink {
                WorldVoxilizedSectionMipper.mipSection(this.section, this.mapper);
             }
 
-            WorldUpdater.insertUpdate(this.engine, this.section.setPosition(chunkX, sectionY, chunkZ));
+            this.section.setPosition(chunkX, sectionY, chunkZ);
+            if (this.levelsInto != null) {
+               this.levelsInto.writeVoxelized(this.section, this.fromLevel);
+            } else {
+               WorldUpdater.insertUpdate(this.engine, this.section);
+            }
             this.stats.sectionsWritten.increment();
          }
       }

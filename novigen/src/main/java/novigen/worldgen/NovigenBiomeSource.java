@@ -939,6 +939,33 @@ public class NovigenBiomeSource extends BiomeSource {
         return m;
     }
 
+    private static final ThreadLocal<boolean[]> GPU_HEIGHT_THREAD = ThreadLocal.withInitial(() -> new boolean[1]);
+
+    /**
+     * Lets {@link #heightAt} on this thread use the GPU (see {@link #prefetchGpuHeights}) even when the {@code gpuHeight} setting is off: for the worker
+     * threads of a SeedGen fill, which ask for whole areas. The answers are the same numbers (the parity tests); only the speed differs. Only for threads
+     * that were told so; real chunk generation keeps following the setting.
+     */
+    public static void useGpuHeightOnThisThread(boolean on) {
+        GPU_HEIGHT_THREAD.get()[0] = on;
+    }
+
+    /** Forgets the GPU height tiles kept so far (benchmarks that compare cold runs). */
+    public static void forgetGpuHeights() {
+        GpuHeightService.clear();
+    }
+
+    static boolean gpuHeightOnThisThread() {
+        return GPU_HEIGHT_THREAD.get()[0];
+    }
+
+    /** Computes on the GPU the heights of the area (blocks), ahead of the {@link #heightAt} calls that will ask for them. Does nothing unless this thread opted in. */
+    public void prefetchGpuHeights(int x0, int z0, int width, int height, int seaLevel) {
+        if (!gpuHeightOnThisThread()) return;
+        ensureInitialized();
+        GpuHeightService.prefetch(this, x0, z0, width, height, seaLevel);
+    }
+
     /**
      * {@link NovigenTerrain#computeHeight} with the inputs the generator gives it (the biome layer's flatness and climate), memoised per thread.
      * The returned climate arrays of {@link #climateAt} are shared through the same memo: callers must not modify them.
@@ -950,7 +977,7 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(wx, wz);
         int slot = Memo.slot(wx, wz);
         if (m.hKeys[slot] == key) return m.hVals[slot];
-        if (NovigenConfig.gpuHeight) {
+        if (NovigenConfig.gpuHeight || gpuHeightOnThisThread()) {
             int gpu = GpuHeightService.tryHeight(this, wx, wz, seaLevel);
             if (gpu != Integer.MIN_VALUE) {
                 m.hKeys[slot] = key;
@@ -1007,6 +1034,18 @@ public class NovigenBiomeSource extends BiomeSource {
     private static final double ARID_POOL_DETAIL = 0.55;
     /** how far (in climate units) the regional flavour axis shifts the climate a pool pick fits against */
     private static final double FLAVOUR_TEMP = 0.16, FLAVOUR_RAIN = 0.50;
+
+    /** For the GPU climate kernel: the Perlin noise the climate is made of ({@link novigen.gpu.GpuClimate}). */
+    public PerlinNoise gpuClimateNoise() {
+        ensureInitialized();
+        return (PerlinNoise) climateNoise;
+    }
+
+    /** For the GPU climate kernel: biomeOffsetX, biomeOffsetZ, scale, temperature and rain stretch, dry belt strength, warm band start and end. */
+    public static double[] gpuClimateParams() {
+        return new double[] { NovigenConfig.biomeOffsetX, NovigenConfig.biomeOffsetZ, Math.max(0.25, NovigenConfig.biomeSizeMultiplier), TEMP_STRETCH, RAIN_STRETCH,
+                DRY_BELT, DRY_BELT_WARM0, DRY_BELT_WARM1 };
+    }
 
     private double[] computeClimate(int blockX, int blockZ) {
         double bx = blockX + NovigenConfig.biomeOffsetX;

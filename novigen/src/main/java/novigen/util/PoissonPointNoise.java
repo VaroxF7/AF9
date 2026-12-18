@@ -123,6 +123,21 @@ public class PoissonPointNoise {
         output[7] = sr;
     }
 
+    /**
+     * For the GPU: the points a query cell sees, exactly the list {@link #sampleMaxFieldTwo} walks for any position in that cell, in the same order.
+     * Three values per point: X, Z and the radius from {@code radii}.
+     */
+    public double[] regionTable(int queryCellX, int queryCellZ, RadiusFunction radii) {
+        Candidate[] list = region(queryCellX, queryCellZ);
+        double[] table = new double[list.length * 3];
+        for (int i = 0; i < list.length; i++) {
+            table[i * 3] = list[i].x;
+            table[i * 3 + 1] = list[i].z;
+            table[i * 3 + 2] = radii.radius(list[i].cellX, list[i].cellZ);
+        }
+        return table;
+    }
+
     /** Output contains the nearest point in slots 0-4 and the second-nearest point in slots 5-9. */
     public void sampleTwo(double x, double z, double[] output) {
         int queryCellX = floor(x / cellSize);
