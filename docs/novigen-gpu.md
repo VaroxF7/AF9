@@ -18,3 +18,14 @@ The official C2ME OpenCL module cannot be used (All Rights Reserved; Fabric/NeoF
 - The OpenCL binding (lwjgl-opencl) is **not bundled** by Novigen. It is found at run time; CCVA (the C2ME fork in `c2me/`) nests it. Without it `gpuHeight` logs nothing harmful and the CPU computes. Bundling it in Novigen would repeat CCVA's dedicated-server module-descriptor problem (see `c2me/build.gradle`), so it needs care and a server test.
 - No pack instance currently carries CCVA (they still use c2meforge 0.2.0), so the in-game path is untested.
 - Only `tectonicTerrain=true` is covered by the parity tests (the other setting is compiled but unproven).
+
+
+## Update 2026-12-18: the column inputs on the GPU (PR 387)
+Bit-equal to the CPU, proven on the RX 9070 XT and on a CPU OpenCL device (pocl):
+- `continent.cl` / `GpuContinent`: `ContinentalNoise.getValue` (1,671,168 columns of 3 seeds incl. coasts) and the blurred 16-block grid `gridContinent` (64,000 points). 4096x4096 values in about 65-73 ms; the CPU on all threads needs about 7.7 s.
+- `climate.cl` / `GpuClimate`: `NovigenBiomeSource.computeClimate` (temperature, rain, warped x/z as doubles; 589,824 columns).
+- `GpuHeightService` takes the raw continent value, the grid, temperature and rain from those kernels; flatness, lowland and flooded stay on the CPU (bilinear over a coarse biome grid). A tile the GPU cannot answer exactly (the kernels return NaN) uses the CPU numbers. `heightAt` with the GPU: 2,097,152 columns, 0 mismatches.
+- How the point fields were ported without porting their recursion: the CPU builds, per query cell, the list of points the cell sees (`PoissonPointNoise.regionTable`, `IslandPointNoise.regionTable`, same order as the CPU lookup) and the kernel does the per-column maths. `StrictMath.hypot` (fdlibm) is ported and checked on 1M pairs.
+- Noviux ships the OpenCL binding (`lwjgl-opencl` 3.3.1, shaded) and its `SeedGpu` self-test; `/voxy seedgen gpu` shows the result in game.
+
+Still on the CPU (the next ports, biggest first): `NovigenColumns.buildColumn` (surface rules, water life, cave entrances, mountain river tunnels, rock layers), then the biome pick (`computeBiomeUnshrunk`: about fifteen terrain helpers, most already in `terrain_parts.cl` / `mountains.cl`, plus `pickByClimate`).
