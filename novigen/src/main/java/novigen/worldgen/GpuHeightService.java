@@ -127,24 +127,33 @@ final class GpuHeightService {
         final int offX = NovigenConfig.landmassOffsetX, offZ = NovigenConfig.landmassOffsetZ;
         final int count = TILE * TILE;
         final float[] flats = new float[count], lows = new float[count], floods = new float[count], temps = new float[count], rains = new float[count], raws = new float[count];
+        // flatness, lowland and flooded are cheap (bilinear over a coarse grid of biome picks) and need the biome registry: CPU
         IntStream.range(0, count).parallel().forEach(i -> {
             int wx = x0 + (i % TILE), wz = z0 + (i / TILE);
             flats[i] = source.flatness(wx, wz);
             lows[i] = source.lowland(wx, wz);
             floods[i] = source.flooded(wx, wz);
-            double[] climate = source.climateAt(wx, wz);
-            temps[i] = (float) climate[0];
-            rains[i] = (float) climate[1];
-            raws[i] = continents != null ? continents.getValue(wx + offX, wz + offZ) : 0.0f;
         });
         int gx0 = Math.floorDiv(x0 + offX - MARGIN, 16), gz0 = Math.floorDiv(z0 + offZ - MARGIN, 16);
         int gx1 = Math.floorDiv(x0 + TILE + offX + MARGIN, 16) + 1, gz1 = Math.floorDiv(z0 + TILE + offZ + MARGIN, 16) + 1;
         final int gridW = gx1 - gx0 + 1, gridH = gz1 - gz0 + 1;
-        final float[] grid = new float[gridW * gridH];
-        if (continents != null) {
-            IntStream.range(0, gridW * gridH).parallel().forEach(i -> grid[i] = NovigenTerrain.gridContinent(continents, gx0 + (i % gridW), gz0 + (i / gridW)));
+        float[] gridOut = new float[gridW * gridH];
+        Backend b = backendFor(noise, source, continents);
+        // temperature, rain, the raw continent value and the blurred continent grid: on the GPU too (bit-equal to the CPU, see the parity tests),
+        // and when that fails for a tile the CPU computes the very same numbers
+        if (!b.prepOnGpu(x0, z0, TILE, offX, offZ, gx0, gz0, gridW, gridH, temps, rains, raws, gridOut)) {
+            IntStream.range(0, count).parallel().forEach(i -> {
+                int wx = x0 + (i % TILE), wz = z0 + (i / TILE);
+                double[] climate = source.climateAt(wx, wz);
+                temps[i] = (float) climate[0];
+                rains[i] = (float) climate[1];
+                raws[i] = continents != null ? continents.getValue(wx + offX, wz + offZ) : 0.0f;
+            });
+            if (continents != null) {
+                IntStream.range(0, gridW * gridH).parallel().forEach(i -> gridOut[i] = NovigenTerrain.gridContinent(continents, gx0 + (i % gridW), gz0 + (i / gridW)));
+            }
         }
-        Backend b = backendFor(noise, continents != null);
+        final float[] grid = gridOut;
         long t0 = System.nanoTime();
         int[] heights = b.heights(x0, z0, TILE, seaLevel, flats, lows, floods, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
         TILES_COMPUTED.incrementAndGet();
@@ -155,13 +164,14 @@ final class GpuHeightService {
         return heights;
     }
 
-    private static synchronized Backend backendFor(OpenSimplexNoise noise, boolean continental) {
+    private static synchronized Backend backendFor(OpenSimplexNoise noise, NovigenBiomeSource source, ContinentalNoise continents) {
         // keyed on the defines themselves, so any setting the kernel bakes in (tectonic style, archipelago type mix...) rebuilds it
-        String defines = NovigenGpuConfig.kernelDefines(continental);
-        Object key = java.util.List.of(System.identityHashCode(noise), defines);
+        String defines = NovigenGpuConfig.kernelDefines(continents != null);
+        Object key = java.util.List.of(System.identityHashCode(noise), System.identityHashCode(continents), System.identityHashCode(source.gpuClimateNoise()), defines,
+                java.util.Arrays.toString(NovigenBiomeSource.gpuClimateParams()));
         if (backend == null || !key.equals(backendKey)) {
             if (backend != null) backend.close();
-            backend = new Backend(noise, defines);
+            backend = new Backend(noise, source, continents, defines);
             backendKey = key;
         }
         return backend;
@@ -171,11 +181,51 @@ final class GpuHeightService {
     private static final class Backend {
         private final novigen.gpu.GpuDevice device;
         private final novigen.gpu.GpuHeightTile kernel;
+        private final novigen.gpu.GpuContinent continentKernel;
+        private final novigen.gpu.GpuClimate climateKernel;
+        private boolean prepFailureLogged;
 
-        Backend(OpenSimplexNoise noise, String defines) {
+        Backend(OpenSimplexNoise noise, NovigenBiomeSource source, ContinentalNoise continents, String defines) {
             this.device = novigen.gpu.GpuDevice.open();
             if (this.device == null) throw new IllegalStateException("no usable OpenCL GPU");
             this.kernel = new novigen.gpu.GpuHeightTile(this.device, noise, defines);
+            novigen.gpu.GpuContinent c = null;
+            novigen.gpu.GpuClimate cl = null;
+            try {
+                c = continents != null ? new novigen.gpu.GpuContinent(this.device, continents) : null;
+                cl = new novigen.gpu.GpuClimate(this.device, source.gpuClimateNoise(), NovigenBiomeSource.gpuClimateParams());
+            } catch (Throwable t) {
+                LOGGER.warn("Novigen GPU: the continent and climate kernels did not build, the CPU supplies those inputs: {}", t.toString());
+                c = null;
+                cl = null;
+            }
+            this.continentKernel = c;
+            this.climateKernel = cl;
+        }
+
+        /** Fills temps, rains, raws and grid from the GPU; false (nothing usable written) when that is not possible for this tile. */
+        synchronized boolean prepOnGpu(int x0, int z0, int width, int offX, int offZ, int gx0, int gz0, int gridW, int gridH, float[] temps, float[] rains, float[] raws,
+                float[] grid) {
+            if (this.climateKernel == null) return false;
+            try {
+                double[] climate = this.climateKernel.climate(x0, z0, width, width);
+                float[] raw = this.continentKernel != null ? this.continentKernel.values(x0 + offX, z0 + offZ, width, width) : null;
+                float[] g = this.continentKernel != null ? this.continentKernel.grid(gx0, gz0, gridW, gridH) : null;
+                int n = width * width;
+                for (int i = 0; i < n; i++) {
+                    temps[i] = (float) climate[i * 4];
+                    rains[i] = (float) climate[i * 4 + 1];
+                    raws[i] = raw != null ? raw[i] : 0.0f;
+                }
+                if (g != null) System.arraycopy(g, 0, grid, 0, g.length);
+                return true;
+            } catch (Throwable t) {
+                if (!this.prepFailureLogged) {
+                    this.prepFailureLogged = true;
+                    LOGGER.info("Novigen GPU: a tile's inputs were not exact on the GPU, the CPU computed them ({})", t.toString());
+                }
+                return false;
+            }
         }
 
         String deviceName() {
@@ -189,6 +239,8 @@ final class GpuHeightService {
 
         void close() {
             try {
+                if (this.continentKernel != null) this.continentKernel.close();
+                if (this.climateKernel != null) this.climateKernel.close();
                 this.kernel.close();
                 this.device.close();
             } catch (Throwable ignored) {
