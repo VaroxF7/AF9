@@ -69,6 +69,18 @@ final class IslandPointNoise {
         output[3] = bestZ;
     }
 
+    /** For the GPU: the islands a query cell sees, in the order {@link #sample} walks them. Three values per island: X, Z and the width. */
+    synchronized double[] regionTable(int cellX, int cellZ) {
+        IslandCandidate[] list = region(cellX, cellZ);
+        double[] table = new double[list.length * 3];
+        for (int i = 0; i < list.length; i++) {
+            table[i * 3] = list[i].x;
+            table[i * 3 + 1] = list[i].z;
+            table[i * 3 + 2] = list[i].width;
+        }
+        return table;
+    }
+
     private IslandCandidate[] region(int cellX, int cellZ) {
         long key = cellKey(cellX, cellZ);
         IslandCandidate[] cached = regions.get(key);
