@@ -70,6 +70,7 @@ public final class SeedFill {
    private final TerrainSettings settings;
    private final boolean detailByDistance;
    private final boolean continuous;
+   private final boolean exactMip;
    private final WrittenTiles written;
    private final FillProgress.Held progress;
    private final Map<Long, Integer> demanded = new ConcurrentHashMap();
@@ -108,9 +109,10 @@ public final class SeedFill {
       this.settings = config.terrainSettings();
       this.detailByDistance = config.detailByDistance;
       this.continuous = config.continuous;
+      this.exactMip = config.exactMip;
       this.debug = config.debug;
       // "lod-v2": strided columns sample trees and structures over their whole area; fills saved before that keep thin LODs, so they are redone
-      String settingsKey = SeedSource.canRunRealChunks(dimension) ? (this.settings + "|real-v1") : (this.settings + "|lod-v2");
+      String settingsKey = SeedSource.canRunRealChunks(dimension) ? (this.settings + "|real-v1") : (this.settings + (config.exactMip ? "|lod-v3-exact" : "|lod-v2"));
       this.progress = FillProgress.resume(new FillProgress.Key(String.valueOf(world), dimension.location().toString(), settingsKey, this.detailByDistance, this.continuous, this.continuous ? 0 : centerChunkX, this.continuous ? 0 : centerChunkZ));
       this.written = this.progress.written;
       this.sweptCircle = this.progress.swept >= radius;
@@ -581,6 +583,15 @@ public final class SeedFill {
       if (finest == 0) {
          writer.beginTile(chunkX, chunkZ, skipped);
          boolean anything = terrain.buildTile(originX, originZ, 128, 1, this.settings, writer);
+         this.stats.columns.add(columnsIn(built, 1));
+         return anything;
+      } else if (this.exactMip) {
+         // every level-0 column is built and mipped by Voxy's own section mipper, so the coarse levels are exactly what real chunks give; only levels finest..4 are stored
+         this.waitForVoxy();
+         ladder.beginTile(chunkX, chunkZ, skipped, finest, coarsest);
+         writer.beginTile(chunkX, chunkZ, skipped, ladder, finest);
+         boolean anything = terrain.buildTile(originX, originZ, 128, 1, this.settings, writer);
+         ladder.endTile();
          this.stats.columns.add(columnsIn(built, 1));
          return anything;
       } else {

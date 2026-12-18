@@ -29,6 +29,11 @@ public final class VoxySeedGenConfig {
     public boolean detailByDistance = true;
     public boolean continuous = false;
     /**
+     * far tiles (levels 1 to 4) are built from every level-0 column and mipped with Voxy's own mipper, like real chunks, instead of one sampled column per voxel.
+     * Slower per far tile, exact at every level. Changing it redoes the fills already saved.
+     */
+    public boolean exactMip = true;
+    /**
      * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
      * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
      */
