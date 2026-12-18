@@ -86,6 +86,10 @@ public final class NoviuxCommands {
                         .executes(c -> seedgenVerify(c, 8))
                         .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 32))
                                 .executes(c -> seedgenVerify(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
+                .then(Commands.literal("bench")
+                        .executes(c -> { say(c, me.cortex.voxy.seedgen.gpu.SeedGpuBench.start(4)); return 0; })
+                        .then(Commands.argument("tiles", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 16))
+                                .executes(c -> { say(c, me.cortex.voxy.seedgen.gpu.SeedGpuBench.start(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tiles"))); return 0; })))
                 .then(Commands.literal("gpu")
                         .executes(c -> { say(c, me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe()); return 0; })
                         .then(Commands.literal("retest").executes(c -> {

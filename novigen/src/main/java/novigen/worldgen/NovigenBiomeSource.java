@@ -950,6 +950,11 @@ public class NovigenBiomeSource extends BiomeSource {
         GPU_HEIGHT_THREAD.get()[0] = on;
     }
 
+    /** Forgets the GPU height tiles kept so far (benchmarks that compare cold runs). */
+    public static void forgetGpuHeights() {
+        GpuHeightService.clear();
+    }
+
     static boolean gpuHeightOnThisThread() {
         return GPU_HEIGHT_THREAD.get()[0];
     }

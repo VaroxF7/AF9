@@ -144,8 +144,16 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     private static final java.util.concurrent.atomic.AtomicBoolean GPU_HEIGHTS_BROKEN = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** True when full-detail tiles may take their heights from the GPU: the setting is on, the GPU passed its bit-exact self-test, and nothing failed so far. */
+    private static volatile Boolean gpuOverride;
+
+    /** Forces the GPU heights on or off for a benchmark; null goes back to the setting. */
+    public static void overrideGpuHeights(Boolean on) {
+        gpuOverride = on;
+    }
+
     private static boolean gpuHeights() {
-        if (GPU_HEIGHTS_BROKEN.get() || !me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill) return false;
+        Boolean forced = gpuOverride;
+        if (GPU_HEIGHTS_BROKEN.get() || !(forced != null ? forced : me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill)) return false;
         try {
             return me.cortex.voxy.seedgen.gpu.SeedGpu.ready();
         } catch (Throwable t) {
