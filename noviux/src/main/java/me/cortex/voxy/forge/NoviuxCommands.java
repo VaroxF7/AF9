@@ -86,6 +86,13 @@ public final class NoviuxCommands {
                         .executes(c -> seedgenVerify(c, 8))
                         .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 32))
                                 .executes(c -> seedgenVerify(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
+                .then(Commands.literal("gpu")
+                        .executes(c -> { say(c, me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe()); return 0; })
+                        .then(Commands.literal("retest").executes(c -> {
+                            me.cortex.voxy.seedgen.gpu.SeedGpu.reset();
+                            say(c, me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe());
+                            return 0;
+                        })))
                 .then(Commands.literal("allowmods").executes(c -> {
                     var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
                     cfg.allowAlteredWorldgen = true;

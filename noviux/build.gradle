@@ -39,6 +39,9 @@ dependencies {
     shade 'org.lz4:lz4-java:1.8.0'
     shade 'org.tukaani:xz:1.10'
     shade 'org.xerial:sqlite-jdbc:3.49.1.0'
+    // OpenCL binding for the SeedGen GPU path (pure Java, no natives: it opens the driver's OpenCL library at run time). Must match the LWJGL core Minecraft 1.20.1 ships (3.3.1).
+    // Not transitive: LWJGL core comes from Minecraft.
+    shade('org.lwjgl:lwjgl-opencl:3.3.1') { transitive = false }
     compileOnly files(findProperty('embeddiumJar') ?: '../instances/af9-lod-test/mods/embeddium-0.3.31+mc1.20.1.jar')
     compileOnly files(findProperty('neovisJar') ?: '../neovis-ci/neovis-mc1.20.1-1.8.0.1-neovis.2.jar')
     // novigen (the af9 world generator mod, jar Novigen-<version>.jar since the rename) is read by SeedGen's novigen terrain; compile time only, only touched when the mod is loaded
