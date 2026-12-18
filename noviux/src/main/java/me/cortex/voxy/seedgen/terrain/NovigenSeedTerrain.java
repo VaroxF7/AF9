@@ -122,6 +122,39 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         if (((originX | originZ | width) & 15) != 0) {
             throw new IllegalArgumentException("A tile must cover whole chunks, not " + width + " blocks from " + originX + ", " + originZ);
         }
+        boolean onGpu = stride == 1 && gpuHeights();
+        if (onGpu) {
+            try {
+                // every column of the tile (and the ring the surface rules read) gets its terrain height from the GPU, computed one 256 block tile at a time
+                NovigenBiomeSource.useGpuHeightOnThisThread(true);
+                this.biomes.prefetchGpuHeights(originX - 1, originZ - 1, width + 2, width + 2, this.seaLevel);
+            } catch (Throwable t) {
+                onGpu = false;
+                GPU_HEIGHTS_BROKEN.set(true);
+                VoxySeedGen.LOGGER.warn("Voxy SeedGen: GPU heights are off for this session, the CPU builds the terrain ({})", t.toString());
+            }
+        }
+        try {
+            return buildTileColumns(originX, originZ, width, stride, settings, sink);
+        } finally {
+            if (onGpu) NovigenBiomeSource.useGpuHeightOnThisThread(false);
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean GPU_HEIGHTS_BROKEN = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** True when full-detail tiles may take their heights from the GPU: the setting is on, the GPU passed its bit-exact self-test, and nothing failed so far. */
+    private static boolean gpuHeights() {
+        if (GPU_HEIGHTS_BROKEN.get() || !me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill) return false;
+        try {
+            return me.cortex.voxy.seedgen.gpu.SeedGpu.ready();
+        } catch (Throwable t) {
+            GPU_HEIGHTS_BROKEN.set(true);
+            return false;
+        }
+    }
+
+    private boolean buildTileColumns(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink) {
         ColumnSpans column = this.columns.get();
         StructureCover structures = this.structureCovers.get();
         int[] structureBase = this.structureBases.get();

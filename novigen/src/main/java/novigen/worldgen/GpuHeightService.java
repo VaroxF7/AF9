@@ -34,7 +34,7 @@ final class GpuHeightService {
     private static final int MARGIN = 64;
     /** Columns of a tile that must be asked for before the GPU computes the whole tile. */
     private static final int THRESHOLD = 96;
-    private static final int MAX_TILES = 24;
+    private static final int MAX_TILES = 192; // SeedGen fills keep a few tiles per worker thread (256 KB each)
 
     private GpuHeightService() {}
 
@@ -92,6 +92,12 @@ final class GpuHeightService {
                 tile = TILES.computeIfAbsent(key, k -> new Tile());
             }
             int[] data = tile.heights;
+            if (data == null && NovigenBiomeSource.gpuHeightOnThisThread()) {
+                // a SeedGen worker asks for whole areas: compute the tile now (waiting for a thread that is already on it)
+                ensure(source, (OpenSimplexNoise) noise, tile, tx, tz, seaLevel);
+                data = tile.heights;
+                if (data == null) return Integer.MIN_VALUE;
+            }
             if (data == null) {
                 if (tile.asked.incrementAndGet() < THRESHOLD) return Integer.MIN_VALUE;
                 boolean mine = false;
@@ -119,6 +125,46 @@ final class GpuHeightService {
             failed = true;
             LOGGER.warn("Novigen GPU height is switched off for this session, the CPU computes the terrain: {}", t.toString());
             return Integer.MIN_VALUE;
+        }
+    }
+
+    /** Makes sure the tile is computed, waiting for another thread that is already computing it. */
+    private static void ensure(NovigenBiomeSource source, OpenSimplexNoise noise, Tile tile, int tx, int tz, int seaLevel) throws InterruptedException {
+        synchronized (tile) {
+            while (tile.computing) tile.wait();
+            if (tile.heights != null) return;
+            tile.computing = true;
+        }
+        try {
+            tile.heights = computeTile(source, noise, tx * TILE, tz * TILE, seaLevel);
+        } finally {
+            synchronized (tile) {
+                tile.computing = false;
+                tile.notifyAll();
+            }
+        }
+    }
+
+    /** Computes every tile that covers the area (x0, z0, w x h blocks), so the heights asked for next come from the GPU. Never throws. */
+    static void prefetch(NovigenBiomeSource source, int x0, int z0, int w, int h, int seaLevel) {
+        if (failed) return;
+        try {
+            NoiseGenerator noise = source.getTerrainNoise();
+            if (!(noise instanceof OpenSimplexNoise)) return;
+            for (int tz = Math.floorDiv(z0, TILE); tz <= Math.floorDiv(z0 + h - 1, TILE); tz++) {
+                for (int tx = Math.floorDiv(x0, TILE); tx <= Math.floorDiv(x0 + w - 1, TILE); tx++) {
+                    TileKey key = new TileKey(tx, tz, System.identityHashCode(noise), seaLevel, NovigenConfig.tectonicTerrain, NovigenConfig.archipelagoContinents,
+                            NovigenConfig.sparseArchipelagoShare);
+                    Tile tile;
+                    synchronized (TILES) {
+                        tile = TILES.computeIfAbsent(key, k -> new Tile());
+                    }
+                    ensure(source, (OpenSimplexNoise) noise, tile, tx, tz, seaLevel);
+                }
+            }
+        } catch (Throwable t) {
+            failed = true;
+            LOGGER.warn("Novigen GPU height is switched off for this session, the CPU computes the terrain: {}", t.toString());
         }
     }
 

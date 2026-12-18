@@ -33,6 +33,8 @@ public final class VoxySeedGenConfig {
      * Slower per far tile, exact at every level. Changing it redoes the fills already saved.
      */
     public boolean exactMip = true;
+    /** Full-detail tiles take their terrain heights from the GPU when it passed the bit-exact self-test (the numbers are the same, only faster); false keeps everything on the CPU. */
+    public boolean gpuFill = true;
     /**
      * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
      * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
