@@ -1047,6 +1047,34 @@ public class NovigenBiomeSource extends BiomeSource {
                 DRY_BELT, DRY_BELT_WARM0, DRY_BELT_WARM1 };
     }
 
+    /** For the GPU biome pick: the biome cell noise ({@link novigen.gpu.GpuBiomePick}). */
+    public CellNoise gpuBiomeCell() {
+        ensureInitialized();
+        return biomeCell;
+    }
+
+    /** For the GPU biome pick: the (cos, sin) pairs of the cell rounding ring, flattened. */
+    public static double[] gpuCellRing() {
+        double[] flat = new double[CELL_RING.length * 2];
+        for (int i = 0; i < CELL_RING.length; i++) {
+            flat[i * 2] = CELL_RING[i][0];
+            flat[i * 2 + 1] = CELL_RING[i][1];
+        }
+        return flat;
+    }
+
+    /** For the GPU biome pick: the cell jitter, cell size factor, rounding radius and the biome size scale. */
+    public double[] gpuCellParams() {
+        ensureInitialized();
+        return new double[] { biomeCell.getJitter(), CELL_SIZE_FACTOR, CELL_ROUND_RADIUS, Math.max(0.25, NovigenConfig.biomeSizeMultiplier) };
+    }
+
+    /** test hook: the noise inputs of the biome pick at a warped position (see {@link #pickInputs}) */
+    public double[] pickInputsForTest(double wbx, double wbz) {
+        ensureInitialized();
+        return pickInputs(wbx, wbz, Math.max(0.25, NovigenConfig.biomeSizeMultiplier));
+    }
+
     private double[] computeClimate(int blockX, int blockZ) {
         double bx = blockX + NovigenConfig.biomeOffsetX;
         double bz = blockZ + NovigenConfig.biomeOffsetZ;
@@ -1213,23 +1241,11 @@ public class NovigenBiomeSource extends BiomeSource {
     /** Muskeg survives where this mask noise (-1..1) exceeds the value: about 15 to 20 percent of the climate pick's area. */
     private static final float MUSKEG_MASK_MIN = 0.45f;
 
-    private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
-        boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
-        boolean useTerra = NovigenConfig.enableTerralithIntegration;
-        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
-        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
-        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
-        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
-        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
-        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
-        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
-        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
-        double[] climate = climateAt(blockX, blockZ);
-        double scale = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
-        double wbx = climate[2];
-        double wbz = climate[3];
-        double temp = climate[0];
-        double rain = climate[1];
+    /**
+     * The noise inputs of the biome pick at a warped climate position: {detail, subDetail, flavT, flavR, tPick}. One definition for the CPU pick
+     * ({@link #computeBiomeUnshrunk}) and the parity test of the GPU kernel ({@code biome_pick.cl}).
+     */
+    double[] pickInputs(double wbx, double wbz, double scale) {
         // the cell noise returns -1..1 (it used to be clamped, which made half of all cells 0 and the first biome of every pool far too common)
         // Cell borders (where the pick of a pool changes) get a ragged edge of about 14 blocks at a 24 block scale, so a border is not a smooth
         // curve; the cell value is constant inside a cell, so only the borders move (RTF's border displacement).
@@ -1249,6 +1265,32 @@ public class NovigenBiomeSource extends BiomeSource {
         double pickShift = climateNoise.noise2((float) (wbx / 700.0 + 77.0), (float) (wbz / 700.0 - 29.0)) * 0.8 + 9.0;
         // a wrapped sum stays evenly spread over 0..1, so the first and the last biome of a pool still come up as often as the middle ones
         double tPick = clamp01(detail + pickShift - Math.floor(detail + pickShift));
+        return new double[] {detail, subDetail, flavT, flavR, tPick};
+    }
+
+    private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
+        boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
+        boolean useTerra = NovigenConfig.enableTerralithIntegration;
+        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
+        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
+        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
+        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
+        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
+        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
+        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
+        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
+        double[] climate = climateAt(blockX, blockZ);
+        double scale = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
+        double wbx = climate[2];
+        double wbz = climate[3];
+        double temp = climate[0];
+        double rain = climate[1];
+        double[] in = pickInputs(wbx, wbz, scale);
+        double detail = in[0];
+        double subDetail = in[1];
+        double flavT = in[2];
+        double flavR = in[3];
+        double tPick = in[4];
         double ft = temp + flavT * FLAVOUR_TEMP;
         double fr = rain + flavR * FLAVOUR_RAIN;
 

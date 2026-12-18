@@ -10,12 +10,8 @@ static inline float nov_climate_smooth(float edge0, float edge1, float v) {
 }
 
 // params: biomeOffsetX, biomeOffsetZ, scale (max(0.25, biomeSizeMultiplier)), TEMP_STRETCH, RAIN_STRETCH, DRY_BELT, DRY_BELT_WARM0, DRY_BELT_WARM1
-__kernel void climate_block(__global const int* p, __global const float* g2, __global const double* params,
-                            const int x0, const int z0, const int w, __global double* out, const int count) {
-    int gid = get_global_id(0);
-    if (gid >= count) return;
-    const int blockX = x0 + (gid % w);
-    const int blockZ = z0 + (gid / w);
+// out = {temp, rain, warped x, warped z}
+static inline void nov_climate_at(__global const int* p, __global const float* g2, __global const double* params, const int blockX, const int blockZ, double* out) {
     const double offX = params[0], offZ = params[1], scale = params[2], tempStretch = params[3], rainStretch = params[4];
     const double dryBelt = params[5], warm0 = params[6], warm1 = params[7];
 
@@ -38,8 +34,20 @@ __kernel void climate_block(__global const int* p, __global const float* g2, __g
         double lowered = rain - dryBelt * warm * belt;
         rain = lowered > -1.0 ? lowered : -1.0; // Math.max(-1.0, x): x is never NaN here
     }
-    out[gid * 4] = temp;
-    out[gid * 4 + 1] = rain;
-    out[gid * 4 + 2] = wbx;
-    out[gid * 4 + 3] = wbz;
+    out[0] = temp;
+    out[1] = rain;
+    out[2] = wbx;
+    out[3] = wbz;
+}
+
+__kernel void climate_block(__global const int* p, __global const float* g2, __global const double* params,
+                            const int x0, const int z0, const int w, __global double* out, const int count) {
+    int gid = get_global_id(0);
+    if (gid >= count) return;
+    double c[4];
+    nov_climate_at(p, g2, params, x0 + (gid % w), z0 + (gid / w), c);
+    out[gid * 4] = c[0];
+    out[gid * 4 + 1] = c[1];
+    out[gid * 4 + 2] = c[2];
+    out[gid * 4 + 3] = c[3];
 }
