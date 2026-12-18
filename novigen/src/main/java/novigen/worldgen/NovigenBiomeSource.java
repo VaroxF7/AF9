@@ -1001,6 +1001,18 @@ public class NovigenBiomeSource extends BiomeSource {
     /** Inside the arid pool the BOP and other desert-like biomes take the cells where this detail noise (0..1) is higher; desert keeps the rest. */
     private static final double ARID_POOL_DETAIL = 0.55;
 
+    /** For the GPU climate kernel: the Perlin noise the climate is made of ({@link novigen.gpu.GpuClimate}). */
+    public PerlinNoise gpuClimateNoise() {
+        ensureInitialized();
+        return (PerlinNoise) climateNoise;
+    }
+
+    /** For the GPU climate kernel: biomeOffsetX, biomeOffsetZ, scale, temperature and rain stretch, dry belt strength, warm band start and end. */
+    public static double[] gpuClimateParams() {
+        return new double[] { NovigenConfig.biomeOffsetX, NovigenConfig.biomeOffsetZ, Math.max(0.25, NovigenConfig.biomeSizeMultiplier), TEMP_STRETCH, RAIN_STRETCH,
+                DRY_BELT, DRY_BELT_WARM0, DRY_BELT_WARM1 };
+    }
+
     private double[] computeClimate(int blockX, int blockZ) {
         double bx = blockX + NovigenConfig.biomeOffsetX;
         double bz = blockZ + NovigenConfig.biomeOffsetZ;
