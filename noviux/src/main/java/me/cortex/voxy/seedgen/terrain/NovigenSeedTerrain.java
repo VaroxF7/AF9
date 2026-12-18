@@ -127,6 +127,9 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             try {
                 // every column of the tile (and the ring the surface rules read) gets its terrain height from the GPU, computed one 256 block tile at a time
                 NovigenBiomeSource.useGpuHeightOnThisThread(true);
+                // the biomes of the tile and a ring around it (the surface rules blend biomes over up to 12 blocks) come off the GPU first, so the flatness and
+                // heights below find them; any failure leaves the CPU to pick them
+                this.biomes.prefetchGpuBiomes(originX - 16, originZ - 16, width + 32, width + 32);
                 this.biomes.prefetchGpuHeights(originX - 1, originZ - 1, width + 2, width + 2, this.seaLevel);
             } catch (Throwable t) {
                 onGpu = false;
@@ -137,7 +140,10 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         try {
             return buildTileColumns(originX, originZ, width, stride, settings, sink);
         } finally {
-            if (onGpu) NovigenBiomeSource.useGpuHeightOnThisThread(false);
+            if (onGpu) {
+                this.biomes.forgetGpuBiomes();
+                NovigenBiomeSource.useGpuHeightOnThisThread(false);
+            }
         }
     }
 

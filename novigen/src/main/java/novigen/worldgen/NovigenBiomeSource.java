@@ -905,6 +905,9 @@ public class NovigenBiomeSource extends BiomeSource {
         final long[] bKeys = new long[SIZE];
         @SuppressWarnings("unchecked")
         final Holder<Biome>[] bVals = (Holder<Biome>[]) new Holder<?>[SIZE];
+        /** the block of biomes the GPU computed ahead for this thread (see prefetchGpuBiomes): first column, size, row-major biomes; null when none */
+        int tileX0, tileZ0, tileW, tileH;
+        Holder<Biome>[] tile;
 
         static long key(int x, int z) {
             return ((long) x << 32) | (z & 0xFFFFFFFFL);
@@ -935,7 +938,10 @@ public class NovigenBiomeSource extends BiomeSource {
 
     private Memo memo() {
         Memo m = this.memos.get();
-        if (m.generation != this.memoGeneration) m.reset(this.memoGeneration, m.sea);
+        if (m.generation != this.memoGeneration) {
+            m.reset(this.memoGeneration, m.sea);
+            m.tile = null; // another world: the biomes the GPU computed ahead are not its
+        }
         return m;
     }
 
@@ -957,6 +963,28 @@ public class NovigenBiomeSource extends BiomeSource {
 
     static boolean gpuHeightOnThisThread() {
         return GPU_HEIGHT_THREAD.get()[0];
+    }
+
+    /**
+     * Computes on the GPU the biomes of the area (blocks) and keeps them for this thread, ahead of the {@link #getBiomeAtBlock} calls that will ask for
+     * them; replaces the block kept before. The answers are the same biomes as the CPU's (parity test and a canary block). Does nothing unless this thread
+     * opted in (see {@link #useGpuHeightOnThisThread}) and the GPU biome switch is on; the CPU answers wherever there is no GPU block.
+     */
+    public void prefetchGpuBiomes(int x0, int z0, int width, int height) {
+        if (!gpuHeightOnThisThread() || !NovigenConfig.gpuBiome) return;
+        ensureInitialized();
+        Memo m = this.memo();
+        Holder<Biome>[] tile = GpuBiomeService.compute(this, x0, z0, width, height);
+        m.tile = tile;
+        m.tileX0 = x0;
+        m.tileZ0 = z0;
+        m.tileW = width;
+        m.tileH = height;
+    }
+
+    /** Forgets the biome block kept for this thread. */
+    public void forgetGpuBiomes() {
+        this.memo().tile = null;
     }
 
     /** Computes on the GPU the heights of the area (blocks), ahead of the {@link #heightAt} calls that will ask for them. Does nothing unless this thread opted in. */
@@ -1198,7 +1226,13 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(blockX, blockZ);
         int slot = Memo.slot(blockX, blockZ);
         if (m.bKeys[slot] == key) return m.bVals[slot];
-        Holder<Biome> biome = computeBiome(blockX, blockZ);
+        Holder<Biome> biome = null;
+        Holder<Biome>[] tile = m.tile;
+        if (tile != null) {
+            int dx = blockX - m.tileX0, dz = blockZ - m.tileZ0;
+            if (dx >= 0 && dz >= 0 && dx < m.tileW && dz < m.tileH) biome = tile[dz * m.tileW + dx];
+        }
+        if (biome == null) biome = computeBiome(blockX, blockZ);
         m.bKeys[slot] = key;
         m.bVals[slot] = biome;
         return biome;

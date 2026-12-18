@@ -66,7 +66,7 @@ public final class SeedGpuBench {
             int different = 0;
             for (int i = 0; i < gpuSums.length; i++) if (gpuSums[i] != cpuSums[i]) different++;
             long columns = (long) side * side * 128 * 128;
-            lines.add(String.format("Noviux SeedGen bench: %,d columns. GPU heights %,d ms (%,d columns/s), CPU %,d ms (%,d columns/s), x%.2f.", columns, gpuMs,
+            lines.add(String.format("Noviux SeedGen bench: %,d columns. GPU heights and biomes %,d ms (%,d columns/s), CPU %,d ms (%,d columns/s), x%.2f.", columns, gpuMs,
                     columns * 1000L / Math.max(1, gpuMs), cpuMs, columns * 1000L / Math.max(1, cpuMs), (double) cpuMs / Math.max(1, gpuMs)));
             lines.add(different == 0 ? "Every column is identical (" + gpuSums.length + " tile checksums equal)." : "DIFFERENT: " + different + " of " + gpuSums.length + " tile checksums differ between GPU and CPU!");
         } catch (Throwable t) {

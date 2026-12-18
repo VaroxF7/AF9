@@ -1,0 +1,145 @@
+package novigen.worldgen;
+
+import java.util.Arrays;
+
+import org.slf4j.Logger;
+
+import com.mojang.logging.LogUtils;
+
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
+import novigen.config.NovigenConfig;
+import novigen.util.ContinentalNoise;
+import novigen.util.NoiseGenerator;
+import novigen.util.OpenSimplexNoise;
+
+/**
+ * The biome of a block of columns from the GPU, for the worker threads of a SeedGen fill (see {@link NovigenBiomeSource#prefetchGpuBiomes}). The kernel is
+ * {@code NovigenBiomeSource.computeBiome} ported line for line and checked against it on 3 million columns ({@code GpuBiomeTreeParityTest}); on top of that a
+ * canary block is compared with the CPU the first time a kernel is built, and any difference or failure switches the GPU biome off for the session (the CPU
+ * then answers, nothing else changes).
+ */
+final class GpuBiomeService {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int CANARY = 96;
+
+    private GpuBiomeService() {}
+
+    private static volatile boolean failed;
+    private static volatile boolean announced;
+    private static Backend backend;
+    private static Object backendKey;
+
+    static boolean hasFailed() {
+        return failed;
+    }
+
+    /** Biomes of the {@code w x h} columns whose first one (row-major) is (x0, z0); null when the CPU must answer. Never throws. */
+    @SuppressWarnings("unchecked")
+    static Holder<Biome>[] compute(NovigenBiomeSource source, int x0, int z0, int w, int h) {
+        if (failed) return null;
+        try {
+            NoiseGenerator noise = source.getTerrainNoise();
+            if (!(noise instanceof OpenSimplexNoise)) return null;
+            ContinentalNoise continents = source.getContinents();
+            NovigenBiomeSource.GpuBiomeData data = source.gpuBiomeData();
+            int offX = NovigenConfig.landmassOffsetX, offZ = NovigenConfig.landmassOffsetZ;
+            Backend b;
+            synchronized (GpuBiomeService.class) {
+                String defines = NovigenGpuConfig.kernelDefines(continents != null);
+                Object key = java.util.List.of(System.identityHashCode(source), System.identityHashCode(noise), System.identityHashCode(continents), defines,
+                        Arrays.toString(NovigenBiomeSource.gpuClimateParams()), Arrays.toString(source.gpuCellParams()), Arrays.hashCode(data.tables().slots()),
+                        Arrays.hashCode(data.tables().poolStart()), Arrays.hashCode(data.tables().entIdx()), Arrays.hashCode(data.tables().entFlags()),
+                        Arrays.hashCode(data.tables().rareOk()), offX, offZ);
+                if (backend == null || !key.equals(backendKey)) {
+                    if (backend != null) backend.close();
+                    backend = null;
+                    backendKey = null;
+                    Backend fresh = new Backend(source, (OpenSimplexNoise) noise, continents, defines, data);
+                    // the canary: a block of columns near the first request must come out equal to the CPU's pick, or the GPU biome stays off
+                    int cx = x0, cz = z0;
+                    int[] got = fresh.pick(cx, cz, CANARY, CANARY, offX, offZ);
+                    for (int i = 0; i < got.length; i++) {
+                        Holder<Biome> cpu = source.getBiomeAtBlock(cx + (i % CANARY), cz + (i / CANARY));
+                        if (got[i] < 0 || got[i] >= data.palette().size() || data.palette().get(got[i]) != cpu) {
+                            fresh.close();
+                            failed = true;
+                            LOGGER.warn("Novigen GPU biome is off for this session: the canary block differs from the CPU at {},{}", cx + (i % CANARY), cz + (i / CANARY));
+                            return null;
+                        }
+                    }
+                    backend = fresh;
+                    backendKey = key;
+                }
+                b = backend;
+            }
+            long t0 = System.nanoTime();
+            int[] idx;
+            try {
+                idx = b.pick(x0, z0, w, h, offX, offZ);
+            } catch (IllegalStateException notExact) {
+                // one block where the GPU could not answer exactly (a continent value): the CPU picks this block, the GPU stays on
+                return null;
+            }
+            java.util.List<Holder<Biome>> palette = data.palette();
+            Holder<Biome>[] out = (Holder<Biome>[]) new Holder<?>[idx.length];
+            for (int i = 0; i < idx.length; i++) {
+                if (idx[i] < 0 || idx[i] >= palette.size()) return null;
+                out[i] = palette.get(idx[i]);
+            }
+            if (!announced) {
+                announced = true;
+                LOGGER.info("Novigen GPU biome is on: first {}x{} block in {} ms on {}", w, h, (System.nanoTime() - t0) / 1_000_000L, b.deviceName());
+            }
+            return out;
+        } catch (Throwable t) {
+            failed = true;
+            LOGGER.warn("Novigen GPU biome is switched off for this session, the CPU picks the biomes: {}", t.toString());
+            return null;
+        }
+    }
+
+    /** The only class here that touches the OpenCL binding, so a missing binding fails inside it (caught above). */
+    private static final class Backend {
+        private final novigen.gpu.GpuDevice device;
+        private final novigen.gpu.GpuBiomeTree tree;
+        private final novigen.gpu.GpuContinent continentKernel;
+        private final ContinentalNoise continents;
+
+        Backend(NovigenBiomeSource source, OpenSimplexNoise noise, ContinentalNoise continents, String defines, NovigenBiomeSource.GpuBiomeData data) {
+            this.device = novigen.gpu.GpuDevice.open();
+            if (this.device == null) throw new IllegalStateException("no usable OpenCL GPU");
+            this.continents = continents;
+            this.tree = new novigen.gpu.GpuBiomeTree(this.device, defines, noise, source.gpuClimateNoise(), source.gpuBiomeCell(), NovigenBiomeSource.gpuClimateParams(),
+                    NovigenBiomeSource.gpuCellRing(), source.gpuCellParams(), NovigenBiomeSource.GPU_SLOT_NAMES, data.tables());
+            this.continentKernel = continents != null ? new novigen.gpu.GpuContinent(this.device, continents) : null;
+        }
+
+        synchronized int[] pick(int x0, int z0, int w, int h, int offX, int offZ) {
+            int gx0 = Math.floorDiv(x0 + offX, 16), gz0 = Math.floorDiv(z0 + offZ, 16);
+            int gx1 = Math.floorDiv(x0 + w - 1 + offX, 16), gz1 = Math.floorDiv(z0 + h - 1 + offZ, 16);
+            int gridW = gx1 - gx0 + 2, gridH = gz1 - gz0 + 2;
+            float[] grid;
+            if (this.continentKernel != null) {
+                grid = this.continentKernel.grid(gx0, gz0, gridW, gridH); // throws when a value is not exact on the GPU: the caller falls back to the CPU
+            } else {
+                grid = new float[1];
+            }
+            return this.tree.biomes(x0, z0, w, h, grid, gx0, gz0, gridW, offX, offZ);
+        }
+
+        String deviceName() {
+            return this.device.name();
+        }
+
+        void close() {
+            try {
+                if (this.continentKernel != null) this.continentKernel.close();
+                this.tree.close();
+                this.device.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+}
