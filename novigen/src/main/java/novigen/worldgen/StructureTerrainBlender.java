@@ -70,7 +70,10 @@ public final class StructureTerrainBlender {
     }
 
     /** Blended column height together with the peak structure blend factor in {@code [0, 1]}. */
-    public record BlendResult(int surfaceY, double blendWeight) {
+    public record BlendResult(int surfaceY, double blendWeight, double surfaceF) {
+        public BlendResult(int surfaceY, double blendWeight) {
+            this(surfaceY, blendWeight, surfaceY);
+        }
     }
 
     public static double smoothstep(double t) {
@@ -93,8 +96,34 @@ public final class StructureTerrainBlender {
             int minY,
             int maxY,
             List<FootprintRegion> regions) {
+        return blendColumn(wx, wz, baseSurfaceY, baseSurfaceY, minY, maxY, regions);
+    }
+
+    /**
+     * As above for a natural ground height that still has its fraction ({@code baseSurfaceF}, rounding to the whole block heights the
+     * blend works on). {@link BlendResult#surfaceF()} is then the blended height with its fraction: the smooth sand and snow layers follow it
+     * over the village skirt instead of leaving it a staircase of whole blocks.
+     */
+    public static BlendResult blendColumn(
+            int wx,
+            int wz,
+            double baseSurfaceF,
+            int minY,
+            int maxY,
+            List<FootprintRegion> regions) {
+        return blendColumn(wx, wz, (int) Math.round(baseSurfaceF), baseSurfaceF, minY, maxY, regions);
+    }
+
+    private static BlendResult blendColumn(
+            int wx,
+            int wz,
+            int baseSurfaceY,
+            double baseSurfaceF,
+            int minY,
+            int maxY,
+            List<FootprintRegion> regions) {
         if (regions == null || regions.isEmpty()) {
-            return new BlendResult(baseSurfaceY, 0.0);
+            return new BlendResult(baseSurfaceY, 0.0, baseSurfaceF);
         }
 
         double lockedSum = 0.0;
@@ -186,18 +215,20 @@ public final class StructureTerrainBlender {
         }
 
         if (maxWeight <= 0.0) {
-            return new BlendResult(baseSurfaceY, 0.0);
+            return new BlendResult(baseSurfaceY, 0.0, baseSurfaceF);
         }
 
         if (lockedCount > 0) {
             int pinnedY = Math.max(clampMinY, Math.min(clampMaxY, (int) Math.round(lockedSum / lockedCount)));
-            return new BlendResult(pinnedY, 1.0);
+            return new BlendResult(pinnedY, 1.0, pinnedY);
         }
 
         double blendedTarget = weightedTargetSum / weightSum;
-        double smoothY = baseSurfaceY * (1.0 - maxWeight) + blendedTarget * maxWeight;
+        double smoothY = baseSurfaceF * (1.0 - maxWeight) + blendedTarget * maxWeight;
         int finalY = Math.max(clampMinY, Math.min(clampMaxY, (int) Math.round(smoothY)));
-        return new BlendResult(finalY, maxWeight);
+        // the fraction is only meaningful while the whole block height was not clamped
+        double smoothF = Math.max(clampMinY, Math.min(clampMaxY, smoothY));
+        return new BlendResult(finalY, maxWeight, smoothF);
     }
 
     /**

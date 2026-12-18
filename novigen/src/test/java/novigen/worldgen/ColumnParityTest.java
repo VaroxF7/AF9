@@ -65,6 +65,10 @@ class ColumnParityTest {
 
     /** vanilla's biomes plus stand-ins for Terralith and BOP (their ids, so the surface rules by id are exercised) and some unknown modded ones */
     static Registry<Biome> moddedBiomes() {
+        return moddedBiomes(true);
+    }
+
+    static Registry<Biome> moddedBiomes(boolean extras) {
         HolderLookup.RegistryLookup<Biome> vanilla = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME);
         MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
         vanilla.listElements().forEach(h -> registry.register(h.key(), h.value(), Lifecycle.stable()));
@@ -77,7 +81,7 @@ class ColumnParityTest {
                 "tropical_jungle", "rocky_jungle", "jungle_mountains", "ashen_savanna", "fractured_savanna", "savanna_slopes", "arid_highlands", "savanna_badlands",
                 "ancient_sands", "gravel_desert", "desert_canyon", "desert_spires", "lush_desert", "red_oasis", "desert_oasis", "sandstone_valley", "bryce_canyon",
                 "warped_mesa", "white_mesa", "yellowstone", "volcanic_peaks", "cave/andesite_caves", "cave/crystal_caves", "cave/thermal_caves"};
-        for (int i = 0; i < terralith.length; i++) {
+        for (int i = 0; extras && i < terralith.length; i++) {
             add(registry, "terralith", terralith[i], 0.05f + (i % 17) * 0.1f, 0.1f + (i % 9) * 0.1f);
         }
         String[] bop = {"volcano", "volcanic_plains", "dune_beach", "gravel_beach", "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
@@ -91,7 +95,7 @@ class ColumnParityTest {
         }
         String[] other = {"ember_peaks", "glacial_fen", "red_dunes", "blue_jungle", "ash_wasteland", "pine_ridge", "sunny_meadow", "salt_flats", "dark_bog",
                 "frost_crag", "magma_caldera", "cloud_steppe", "obsidian_cliffs", "mossy_hollow", "coral_oasis", "old_forest", "birch_clearing"};
-        for (int i = 0; i < other.length; i++) {
+        for (int i = 0; extras && i < other.length; i++) {
             add(registry, "unknownmod", other[i], 0.0f + (i % 11) * 0.17f, 0.0f + (i % 5) * 0.22f);
         }
         // Novigen's own coast biome (data/novigen/worldgen/biome/rocky_ridges.json), so its surface rules are part of the comparison

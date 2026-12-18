@@ -45,9 +45,11 @@ dependencies {
     compileOnly files(findProperty('embeddiumJar') ?: '../instances/af9-lod-test/mods/embeddium-0.3.31+mc1.20.1.jar')
     compileOnly files(findProperty('neovisJar') ?: '../neovis-ci/neovis-mc1.20.1-1.8.0.1-neovis.2.jar')
     // novigen (the af9 world generator mod, jar Novigen-<version>.jar since the rename) is read by SeedGen's novigen terrain; compile time only, only touched when the mod is loaded
-    compileOnly(findProperty('novigenJar') ? files(findProperty('novigenJar')) : fileTree('../novigen/build/libs') { include 'Novigen-*.jar'; exclude '*-sources.jar' })
-    // the same jar at test run time (GroundLayers and the SeedGen GPU self-test load Novigen classes); not shipped, tests only
-    testRuntimeOnly(findProperty('novigenJar') ? files(findProperty('novigenJar')) : fileTree('../novigen/build/libs') { include 'Novigen-*.jar'; exclude '*-sources.jar' })
+    def novigenFiles = findProperty('novigenJar') ? files(findProperty('novigenJar')) : fileTree('../novigen/build/libs') { include 'Novigen-*.jar'; exclude '*-sources.jar' }
+    compileOnly(novigenFiles)
+    // the tests run code that names novigen classes (GroundLayers: novigen.block.SandLayerBlock), which the game gets from the mod itself
+    testRuntimeOnly(novigenFiles)
+    // LWJGL natives for the SeedGen GPU self-test (SeedGpuTest)
     testRuntimeOnly 'org.lwjgl:lwjgl:3.3.1:natives-windows'
     testRuntimeOnly 'org.lwjgl:lwjgl:3.3.1:natives-linux'
     compileOnly 'org.jetbrains:annotations:24.1.0'
