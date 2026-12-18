@@ -593,10 +593,15 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** The surface step without a level, so a chunk can be built from just the seed (the rules are in {@link NovigenColumns#paintSurface}). */
     public void buildSurface(long seed, ChunkAccess chunk) {
-        buildSurface(seed, null, chunk);
+        buildSurface(seed, (StructureManager) null, chunk);
     }
 
     private void buildSurface(long seed, StructureManager structureManager, ChunkAccess chunk) {
+        buildSurface(seed, structureManager == null ? List.of() : StructureTerrainBlender.collectRegions(structureManager, chunk.getPos()), chunk);
+    }
+
+    /** The surface rules of one chunk with the structure foundations {@code structureRegions} applied (split out of the above for tests). */
+    void buildSurface(long seed, List<StructureTerrainBlender.FootprintRegion> structureRegions, ChunkAccess chunk) {
         novigenBiomeSource.initForSeed(seed);
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
@@ -604,9 +609,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int seaLevel = getSeaLevel();
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
-        List<StructureTerrainBlender.FootprintRegion> structureRegions = structureManager == null
-                ? List.of()
-                : StructureTerrainBlender.collectRegions(structureManager, chunkPos);
         ChunkColumn column = new ChunkColumn();
 
         // Pass 1: read every column's height and slope off the heightmaps BEFORE anything is painted. Painting can
@@ -639,7 +641,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             }
         }
 
-        // Pass 2: paint
+        // Pass 2: paint (the smooth sand and snow layers read the ground with the structure foundations applied, see GroundField)
+        NovigenColumns.setGroundField(structureRegions.isEmpty() ? null : structureGroundField(structureRegions, minY, maxY, seaLevel));
+        try {
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int topY = tops[lx * 16 + lz];
@@ -655,6 +659,40 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                         groundY, seaLevel, minY, maxY);
             }
         }
+        } finally {
+            NovigenColumns.setGroundField(null);
+        }
+    }
+
+    /** The natural height blended with the structure foundations, with its fraction, as the terrain was filled (memoised: the layers ask for the same columns often). */
+    private NovigenColumns.GroundField structureGroundField(List<StructureTerrainBlender.FootprintRegion> regions, int minY, int maxY, int seaLevel) {
+        java.util.HashMap<Long, StructureTerrainBlender.BlendResult> memo = new java.util.HashMap<>();
+        java.util.function.BiFunction<Integer, Integer, StructureTerrainBlender.BlendResult> blend = (wx, wz) ->
+                memo.computeIfAbsent(((long) wx << 32) ^ (wz & 0xffffffffL), k -> {
+                    float natural = novigenBiomeSource.heightFAt(wx, wz, seaLevel);
+                    int base = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
+                    // the whole block height is the very one the terrain fill used; its fraction comes from the float height where it is in range
+                    double baseF = Math.abs(natural - base) <= 0.75f ? natural : base;
+                    StructureTerrainBlender.BlendResult r = StructureTerrainBlender.blendColumn(wx, wz, baseF, minY, maxY, regions);
+                    int y = StructureTerrainBlender.blendColumn(wx, wz, base, minY, maxY, regions).surfaceY();
+                    return new StructureTerrainBlender.BlendResult(y, r.blendWeight(), Math.abs(r.surfaceF() - y) <= 0.75 ? r.surfaceF() : y);
+                });
+        return new NovigenColumns.GroundField() {
+            @Override
+            public float heightF(int wx, int wz) {
+                return (float) blend.apply(wx, wz).surfaceF();
+            }
+
+            @Override
+            public int height(int wx, int wz) {
+                return blend.apply(wx, wz).surfaceY();
+            }
+
+            @Override
+            public double weight(int wx, int wz) {
+                return blend.apply(wx, wz).blendWeight();
+            }
+        };
     }
 
     @Override
@@ -691,6 +729,14 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             StructureManager structureManager,
             ChunkAccess chunk) {
         return CompletableFuture.supplyAsync(() -> {
+            fillTerrainChunk(chunk, StructureTerrainBlender.collectRegions(structureManager, chunk.getPos()));
+            return chunk;
+        }, fillExecutor(executor));
+    }
+
+    /** The terrain fill of one chunk with the structure foundations {@code structureRegions} applied (split out of {@link #fillFromNoise} for tests). */
+    void fillTerrainChunk(ChunkAccess chunk, List<StructureTerrainBlender.FootprintRegion> structureRegions) {
+        {
             ChunkPos chunkPos = chunk.getPos();
             int minX = chunkPos.getMinBlockX();
             int minZ = chunkPos.getMinBlockZ();
@@ -701,8 +747,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             ChunkColumn column = new ChunkColumn();
             Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
             Heightmap worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
-            List<StructureTerrainBlender.FootprintRegion> structureRegions =
-                    StructureTerrainBlender.collectRegions(structureManager, chunkPos);
 
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
@@ -722,8 +766,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     worldSurface.update(lx, Math.max(surfaceY, seaLevel), lz, surfaceY < seaLevel ? WATER : STONE);
                 }
             }
-            return chunk;
-        }, fillExecutor(executor));
+        }
     }
 
     /**

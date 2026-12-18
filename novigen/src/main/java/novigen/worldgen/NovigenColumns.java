@@ -837,17 +837,20 @@ public final class NovigenColumns {
         net.minecraft.world.level.block.Block full = sand == null ? Blocks.SNOW_BLOCK : (sand ? Blocks.RED_SAND : Blocks.SAND);
         if (!col.get(topY).is(full)) return false;
         if (sand != null && novigen.NovigenBlocks.sandLayer(sand, 1) == null) return false;
-        float hf = biomes.heightFAt(wx, wz, seaLevel);
+        // a village plateau holds its own ground: no layers on it, and they thicken again over the skirt (below)
+        double structure = groundWeight(wx, wz);
+        if (structure >= 0.999) return false;
+        float hf = heightF(biomes, wx, wz, seaLevel);
         float off = hf - topY;
         if (off < -0.75f || off > 0.75f) return false; // a clamped height or a structure's foundation: not this column's own ground
         // drift gathers where the ground around is higher: the mean of the four columns three blocks out against this one
-        float around = (biomes.heightFAt(wx - 3, wz, seaLevel) + biomes.heightFAt(wx + 3, wz, seaLevel)
-                + biomes.heightFAt(wx, wz - 3, seaLevel) + biomes.heightFAt(wx, wz + 3, seaLevel)) * 0.25f;
+        float around = (heightF(biomes, wx - 3, wz, seaLevel) + heightF(biomes, wx + 3, wz, seaLevel)
+                + heightF(biomes, wx, wz - 3, seaLevel) + heightF(biomes, wx, wz + 3, seaLevel)) * 0.25f;
         float hollow = Math.max(0.0f, Math.min(2.5f, around - hf));
         float wander = noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.05f;
         float depth = 0.5f + hollow * 0.6f + wander;
         float fade = 1.0f - smoothstep(1.3f, 1.9f, broadGradient(biomes, wx, wz, seaLevel));
-        float best = Math.min(1.875f, Math.max(0.0f, (off + depth) * fade));
+        float best = Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
         int eighths = Math.round(best * 8.0f);
         if (eighths <= 0) return false;
         if (eighths >= 8) {
@@ -860,6 +863,45 @@ public final class NovigenColumns {
     }
 
     /**
+     * The ground of the chunk being painted where a structure (above all a village plateau and its skirt) reaches it: the natural height blended
+     * with the structure foundations, as {@code fillFromNoise} fills it. The smooth sand and snow layers read it instead of the natural ground, so
+     * the skirt around a village is a smooth ramp and not a staircase of whole blocks, and the layers do not guess at the levelled ground.
+     */
+    public interface GroundField {
+        /** The blended ground height with its fraction. */
+        float heightF(int wx, int wz);
+
+        /** The blended ground height (whole blocks, as filled). */
+        int height(int wx, int wz);
+
+        /** How much a structure holds this column, 0 (natural ground) to 1 (the plateau itself). */
+        double weight(int wx, int wz);
+    }
+
+    private static final ThreadLocal<GroundField> GROUND_FIELD = new ThreadLocal<>();
+
+    /** Sets (or with null clears) the structure ground that {@link #paintSurface} reads on this thread. Always clear it in a finally block. */
+    public static void setGroundField(GroundField field) {
+        if (field == null) GROUND_FIELD.remove();
+        else GROUND_FIELD.set(field);
+    }
+
+    private static float heightF(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        GroundField g = GROUND_FIELD.get();
+        return g != null ? g.heightF(wx, wz) : biomes.heightFAt(wx, wz, seaLevel);
+    }
+
+    private static int groundHeight(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+        GroundField g = GROUND_FIELD.get();
+        return g != null ? g.height(wx, wz) : rawHeight(biomes, wx, wz, seaLevel);
+    }
+
+    private static double groundWeight(int wx, int wz) {
+        GroundField g = GROUND_FIELD.get();
+        return g != null ? g.weight(wx, wz) : 0.0;
+    }
+
+    /**
      * Sand layers: the same fractional layers as the snow ({@link #fractionalLayers}) with sand, plus wind ripples: on flat sand with no
      * step nearby, low drifts of one to two layers form in streaks that run across the wind, so open desert is not a flat sheet.
      */
@@ -867,10 +909,10 @@ public final class NovigenColumns {
         if (novigen.NovigenBlocks.sandLayer(red, 1) == null || !col.get(topY + 1).isAir()) return;
         fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE);
         if (!col.get(topY + 1).isAir()) return;
-        int hl = rawHeight(biomes, wx - 1, wz, seaLevel);
-        int hr = rawHeight(biomes, wx + 1, wz, seaLevel);
-        int hd = rawHeight(biomes, wx, wz - 1, seaLevel);
-        int hu = rawHeight(biomes, wx, wz + 1, seaLevel);
+        int hl = groundHeight(biomes, wx - 1, wz, seaLevel);
+        int hr = groundHeight(biomes, wx + 1, wz, seaLevel);
+        int hd = groundHeight(biomes, wx, wz - 1, seaLevel);
+        int hu = groundHeight(biomes, wx, wz + 1, seaLevel);
         if (hl != topY || hr != topY || hd != topY || hu != topY) return; // ripples only on level sand
         // ripple field: stretched along one axis so the drifts read as dune ridges
         float ripple = noise.noise2(wx * 0.045f + 12.0f, wz * 0.16f - 7.0f) * 0.7f + noise.noise2(wx * 0.11f - 3.0f, wz * 0.3f + 5.0f) * 0.3f;
@@ -887,8 +929,8 @@ public final class NovigenColumns {
      * happens to step by two.
      */
     private static float broadGradient(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
-        int dx = rawHeight(biomes, wx + 3, wz, seaLevel) - rawHeight(biomes, wx - 3, wz, seaLevel);
-        int dz = rawHeight(biomes, wx, wz + 3, seaLevel) - rawHeight(biomes, wx, wz - 3, seaLevel);
+        int dx = groundHeight(biomes, wx + 3, wz, seaLevel) - groundHeight(biomes, wx - 3, wz, seaLevel);
+        int dz = groundHeight(biomes, wx, wz + 3, seaLevel) - groundHeight(biomes, wx, wz - 3, seaLevel);
         return (float) Math.sqrt((double) dx * dx + (double) dz * dz) / 6.0f;
     }
 
