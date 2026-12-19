@@ -27,10 +27,35 @@ public final class GpuDevice implements AutoCloseable {
     public static final String PARITY_OPTIONS = "-cl-fp32-correctly-rounded-divide-sqrt";
 
     private final long platform;
+    /**
+     * Every call into the OpenCL driver from the worldgen services runs under this one lock. Drivers differ in how well they take several contexts and queues being
+     * used from several threads at once (pocl's kernel cache races and takes the JVM down; a real fill on an AMD card died with heap corruption two seconds in),
+     * and the GPU is one device anyway: the kernels still run in parallel on it, only the host calls take turns. Always the innermost lock.
+     */
+    public static final Object GPU_LOCK = new Object();
+
     private final long device;
     private final long context;
     private final long queue;
     private final String name;
+    private boolean shared;
+    private static GpuDevice sharedDevice;
+    private static boolean sharedTried;
+
+    /**
+     * One device (context and queue) for all the worldgen services, opened on first use and kept for the life of the process: {@link #close} on it does nothing.
+     * Several SeedGen workers can each own a terrain and so a set of kernels; they share the context instead of opening one each. Null when there is no usable GPU.
+     */
+    public static GpuDevice shared() {
+        synchronized (GPU_LOCK) {
+            if (!sharedTried) {
+                sharedTried = true;
+                sharedDevice = open();
+                if (sharedDevice != null) sharedDevice.shared = true;
+            }
+            return sharedDevice;
+        }
+    }
 
     private GpuDevice(long platform, long device, long context, long queue, String name) {
         this.platform = platform;
@@ -42,6 +67,12 @@ public final class GpuDevice implements AutoCloseable {
 
     /** The first GPU device that exists, or null when there is none (no driver, no device, no binding). Never throws. */
     public static GpuDevice open() {
+        synchronized (GPU_LOCK) {
+            return openLocked();
+        }
+    }
+
+    private static GpuDevice openLocked() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer count = stack.mallocInt(1);
             if (CL10.clGetPlatformIDs(null, count) != CL10.CL_SUCCESS || count.get(0) == 0) return null;
@@ -103,6 +134,27 @@ public final class GpuDevice implements AutoCloseable {
 
     /** Builds a program; throws with the driver's build log when the source does not compile. */
     public long buildProgram(String source) {
+        synchronized (GPU_LOCK) {
+            return buildProgramLocked(source);
+        }
+    }
+
+    /** programs by source on this device, each held once by this map: a second terrain asking for the same kernels gets the program that is built, not another build (a build takes seconds and drivers do not like many at once) */
+    private final java.util.Map<String, Long> programs = new java.util.HashMap<>();
+
+    private long buildProgramLocked(String source) {
+        Long known = this.programs.get(source);
+        if (known != null) {
+            check(CL10.clRetainProgram(known), "clRetainProgram");
+            return known;
+        }
+        long program = buildNewProgram(source);
+        check(CL10.clRetainProgram(program), "clRetainProgram(cache)");
+        this.programs.put(source, program);
+        return program;
+    }
+
+    private long buildNewProgram(String source) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer err = stack.mallocInt(1);
             long program = CL10.clCreateProgramWithSource(this.context, source, err);
@@ -122,6 +174,12 @@ public final class GpuDevice implements AutoCloseable {
     }
 
     public long createKernel(long program, String kernelName) {
+        synchronized (GPU_LOCK) {
+            return createKernelLocked(program, kernelName);
+        }
+    }
+
+    private long createKernelLocked(long program, String kernelName) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer err = stack.mallocInt(1);
             long kernel = CL10.clCreateKernel(program, kernelName, err);
@@ -179,6 +237,9 @@ public final class GpuDevice implements AutoCloseable {
 
     @Override
     public void close() {
+        if (this.shared) return;
+        for (long program : this.programs.values()) CL10.clReleaseProgram(program);
+        this.programs.clear();
         CL10.clReleaseCommandQueue(this.queue);
         CL10.clReleaseContext(this.context);
     }

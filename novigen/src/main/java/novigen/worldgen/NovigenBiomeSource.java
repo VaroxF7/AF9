@@ -905,6 +905,9 @@ public class NovigenBiomeSource extends BiomeSource {
         final long[] bKeys = new long[SIZE];
         @SuppressWarnings("unchecked")
         final Holder<Biome>[] bVals = (Holder<Biome>[]) new Holder<?>[SIZE];
+        /** the block of biomes the GPU computed ahead for this thread (see prefetchGpuBiomes): first column, size, row-major biomes; null when none */
+        int tileX0, tileZ0, tileW, tileH;
+        Holder<Biome>[] tile;
 
         static long key(int x, int z) {
             return ((long) x << 32) | (z & 0xFFFFFFFFL);
@@ -935,7 +938,10 @@ public class NovigenBiomeSource extends BiomeSource {
 
     private Memo memo() {
         Memo m = this.memos.get();
-        if (m.generation != this.memoGeneration) m.reset(this.memoGeneration, m.sea);
+        if (m.generation != this.memoGeneration) {
+            m.reset(this.memoGeneration, m.sea);
+            m.tile = null; // another world: the biomes the GPU computed ahead are not its
+        }
         return m;
     }
 
@@ -957,6 +963,28 @@ public class NovigenBiomeSource extends BiomeSource {
 
     static boolean gpuHeightOnThisThread() {
         return GPU_HEIGHT_THREAD.get()[0];
+    }
+
+    /**
+     * Computes on the GPU the biomes of the area (blocks) and keeps them for this thread, ahead of the {@link #getBiomeAtBlock} calls that will ask for
+     * them; replaces the block kept before. The answers are the same biomes as the CPU's (parity test and a canary block). Does nothing unless this thread
+     * opted in (see {@link #useGpuHeightOnThisThread}) and the GPU biome switch is on; the CPU answers wherever there is no GPU block.
+     */
+    public void prefetchGpuBiomes(int x0, int z0, int width, int height) {
+        if (!gpuHeightOnThisThread() || !NovigenConfig.gpuBiome) return;
+        ensureInitialized();
+        Memo m = this.memo();
+        Holder<Biome>[] tile = GpuBiomeService.compute(this, x0, z0, width, height);
+        m.tile = tile;
+        m.tileX0 = x0;
+        m.tileZ0 = z0;
+        m.tileW = width;
+        m.tileH = height;
+    }
+
+    /** Forgets the biome block kept for this thread. */
+    public void forgetGpuBiomes() {
+        this.memo().tile = null;
     }
 
     /** Computes on the GPU the heights of the area (blocks), ahead of the {@link #heightAt} calls that will ask for them. Does nothing unless this thread opted in. */
@@ -1047,6 +1075,117 @@ public class NovigenBiomeSource extends BiomeSource {
                 DRY_BELT, DRY_BELT_WARM0, DRY_BELT_WARM1 };
     }
 
+    /** The biomes the pick names directly, in the order of the kernel's NOV_SLOT_ defines. */
+    public static final String[] GPU_SLOT_NAMES = {"OCEAN", "DEEP_OCEAN", "FROZEN_OCEAN", "WARM_OCEAN", "LUKEWARM_OCEAN", "COLD_OCEAN", "DEEP_LUKEWARM_OCEAN",
+            "DEEP_COLD_OCEAN", "DEEP_FROZEN_OCEAN", "BEACH", "SNOWY_BEACH", "STONY_SHORE", "RIVER", "FROZEN_RIVER", "SNOWY_PLAINS", "ICE_SPIKES", "SNOWY_TAIGA",
+            "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
+            "DESERT", "BADLANDS", "ERODED_BADLANDS", "WOODED_BADLANDS", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
+            "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST"};
+
+    /** The biome palette and the tables of the GPU biome pick ({@code biome_tree.cl}); the kernel returns indices into {@link #palette()}. */
+    public record GpuBiomeData(List<Holder<Biome>> palette, novigen.gpu.GpuBiomeTables tables) {}
+
+    /** Builds the tables for the current config (the pools depend on the BOP and Terralith switches). Call again after a config change. */
+    public GpuBiomeData gpuBiomeData() {
+        ensureInitialized();
+        boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
+        boolean useTerra = NovigenConfig.enableTerralithIntegration;
+        java.util.Map<String, Holder<Biome>> named = new java.util.HashMap<>();
+        named.put("OCEAN", ocean); named.put("DEEP_OCEAN", deepOcean); named.put("FROZEN_OCEAN", frozenOcean); named.put("WARM_OCEAN", warmOcean);
+        named.put("LUKEWARM_OCEAN", lukewarmOcean); named.put("COLD_OCEAN", coldOcean); named.put("DEEP_LUKEWARM_OCEAN", deepLukewarmOcean);
+        named.put("DEEP_COLD_OCEAN", deepColdOcean); named.put("DEEP_FROZEN_OCEAN", deepFrozenOcean); named.put("BEACH", beach);
+        named.put("SNOWY_BEACH", snowyBeach); named.put("STONY_SHORE", stonyShore); named.put("RIVER", river); named.put("FROZEN_RIVER", frozenRiver);
+        named.put("SNOWY_PLAINS", snowyPlains); named.put("ICE_SPIKES", iceSpikes); named.put("SNOWY_TAIGA", snowyTaiga); named.put("TAIGA", taiga);
+        named.put("OLD_GROWTH_PINE_TAIGA", oldGrowthPineTaiga); named.put("PLAINS", plains); named.put("SUNFLOWER_PLAINS", sunflowerPlains);
+        named.put("MEADOW", meadow); named.put("FOREST", forest); named.put("BIRCH_FOREST", birchForest); named.put("DARK_FOREST", darkForest);
+        named.put("SAVANNA", savanna); named.put("WINDSWEPT_SAVANNA", windsweptSavanna); named.put("DESERT", desert); named.put("BADLANDS", badlands);
+        named.put("ERODED_BADLANDS", erodedBadlands); named.put("WOODED_BADLANDS", woodedBadlands); named.put("JUNGLE", jungle);
+        named.put("SPARSE_JUNGLE", sparseJungle); named.put("SWAMP", swamp); named.put("MANGROVE_SWAMP", mangroveSwamp); named.put("JAGGED_PEAKS", jaggedPeaks);
+        named.put("STONY_PEAKS", stonyPeaks); named.put("WINDSWEPT_HILLS", windsweptHills);
+        emeraldMountains.ifPresent(h -> named.put("EMERALD_MOUNTAINS", h));
+        rockyRidges.ifPresent(h -> named.put("ROCKY_RIDGES", h));
+        bopGravelBeach.ifPresent(h -> named.put("BOP_GRAVEL_BEACH", h));
+        bopDuneBeach.ifPresent(h -> named.put("BOP_DUNE_BEACH", h));
+        bopMuskeg.ifPresent(h -> named.put("BOP_MUSKEG", h));
+        bopConiferousForest.ifPresent(h -> named.put("BOP_CONIFEROUS_FOREST", h));
+
+        java.util.LinkedHashMap<Holder<Biome>, Integer> palette = new java.util.LinkedHashMap<>();
+        int[] slots = new int[GPU_SLOT_NAMES.length];
+        for (int i = 0; i < slots.length; i++) {
+            Holder<Biome> h = named.get(GPU_SLOT_NAMES[i]);
+            slots[i] = h == null ? -1 : palette.computeIfAbsent(h, k -> palette.size());
+        }
+        // the pools in the kernel's NOV_POOL_ order: arid, savanna, hot wet, swamp, temperate, cold, snow, mountain, rare
+        List<List<Holder<Biome>>> pools = List.of(pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth), pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth),
+                pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth), pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth),
+                pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth), pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth),
+                pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth), pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth), rareLandBiomes);
+        int total = 0;
+        for (List<Holder<Biome>> p : pools) total += p.size();
+        int[] poolStart = new int[pools.size() + 1];
+        int[] entIdx = new int[total], entFlags = new int[total];
+        float[] entT = new float[total], entR = new float[total];
+        int e = 0;
+        for (int k = 0; k < pools.size(); k++) {
+            poolStart[k] = e;
+            for (Holder<Biome> h : pools.get(k)) {
+                Fit f = fit(h);
+                entIdx[e] = palette.computeIfAbsent(h, x -> palette.size());
+                entFlags[e] = (f.climate() != null ? 1 : 0) | (f.hillOnly() ? 2 : 0);
+                if (f.climate() != null) {
+                    entT[e] = f.climate()[0];
+                    entR[e] = f.climate()[1];
+                }
+                e++;
+            }
+        }
+        poolStart[pools.size()] = e;
+        List<Holder<Biome>> list = new ArrayList<>(palette.keySet());
+        int[] rareOk = new int[Math.max(1, list.size())];
+        for (int i = 0; i < list.size(); i++) rareOk[i] = rareCandidate(list.get(i)) ? 1 : 0;
+        return new GpuBiomeData(list, new novigen.gpu.GpuBiomeTables(slots, poolStart, entIdx, entT, entR, entFlags, rareOk, continental && continents != null));
+    }
+
+    /** For the GPU biome pick: the terrain noise the pick reads. */
+    public OpenSimplexNoise gpuTerrainNoise() {
+        ensureInitialized();
+        return (OpenSimplexNoise) terrainNoise;
+    }
+
+    /** For the GPU biome pick: the continent field (null in a world without continents). */
+    public ContinentalNoise gpuContinents() {
+        ensureInitialized();
+        return continents;
+    }
+
+    /** For the GPU biome pick: the biome cell noise ({@link novigen.gpu.GpuBiomePick}). */
+    public CellNoise gpuBiomeCell() {
+        ensureInitialized();
+        return biomeCell;
+    }
+
+    /** For the GPU biome pick: the (cos, sin) pairs of the cell rounding ring, flattened. */
+    public static double[] gpuCellRing() {
+        double[] flat = new double[CELL_RING.length * 2];
+        for (int i = 0; i < CELL_RING.length; i++) {
+            flat[i * 2] = CELL_RING[i][0];
+            flat[i * 2 + 1] = CELL_RING[i][1];
+        }
+        return flat;
+    }
+
+    /** For the GPU biome pick: the cell jitter, cell size factor, rounding radius and the biome size scale. */
+    public double[] gpuCellParams() {
+        ensureInitialized();
+        return new double[] { biomeCell.getJitter(), CELL_SIZE_FACTOR, CELL_ROUND_RADIUS, Math.max(0.25, NovigenConfig.biomeSizeMultiplier) };
+    }
+
+    /** test hook: the noise inputs of the biome pick at a warped position (see {@link #pickInputs}) */
+    public double[] pickInputsForTest(double wbx, double wbz) {
+        ensureInitialized();
+        return pickInputs(wbx, wbz, Math.max(0.25, NovigenConfig.biomeSizeMultiplier));
+    }
+
     private double[] computeClimate(int blockX, int blockZ) {
         double bx = blockX + NovigenConfig.biomeOffsetX;
         double bz = blockZ + NovigenConfig.biomeOffsetZ;
@@ -1087,10 +1226,30 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(blockX, blockZ);
         int slot = Memo.slot(blockX, blockZ);
         if (m.bKeys[slot] == key) return m.bVals[slot];
-        Holder<Biome> biome = computeBiome(blockX, blockZ);
+        Holder<Biome> biome = null;
+        Holder<Biome>[] tile = m.tile;
+        if (tile != null) {
+            int dx = blockX - m.tileX0, dz = blockZ - m.tileZ0;
+            if (dx >= 0 && dz >= 0 && dx < m.tileW && dz < m.tileH) biome = tile[dz * m.tileW + dx];
+        }
+        if (biome == null) biome = computeBiome(blockX, blockZ);
         m.bKeys[slot] = key;
         m.bVals[slot] = biome;
         return biome;
+    }
+
+    private static final String[] RARE_EXCLUDED = {"swamp", "mangrove", "desert", "badlands", "ice", "peaks", "jungle", "river", "ocean", "beach", "shore", "rocky",
+            "bog", "marsh", "wetland", "floodplain", "wasteland", "crag", "highland", "moor", "cliffs", "tropics", "rainforest", "spikes"};
+
+    /** an ordinary land biome (with a climate of its own, not water, coast, wetland, desert, ice or mountain) that a rare patch may replace */
+    private static boolean rareCandidate(Holder<Biome> picked) {
+        String id = picked.unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (!BIOME_CLIMATE.containsKey(id)) return false;
+        String path = id.substring(id.indexOf(':') + 1);
+        for (String bad : RARE_EXCLUDED) {
+            if (path.contains(bad)) return false;
+        }
+        return true;
     }
 
     /** patches of the rare land biomes are about 250 to 450 blocks across and cover about a tenth of the ordinary land */
@@ -1104,14 +1263,7 @@ public class NovigenBiomeSource extends BiomeSource {
      */
     private Holder<Biome> rarePatch(int blockX, int blockZ, Holder<Biome> picked) {
         if (rareLandBiomes.isEmpty()) return picked;
-        String id = picked.unwrapKey().map(k -> k.location().toString()).orElse("");
-        if (!BIOME_CLIMATE.containsKey(id)) return picked;
-        String path = id.substring(id.indexOf(':') + 1);
-        for (String bad : new String[] {"swamp", "mangrove", "desert", "badlands", "ice", "peaks", "jungle", "river", "ocean", "beach", "shore", "rocky",
-                "bog", "marsh", "wetland", "floodplain", "wasteland", "crag", "highland", "moor", "cliffs", "tropics", "rainforest", "spikes"}) {
-            if (path.contains(bad)) return picked;
-        }
-        double s = 1.0;
+        if (!rareCandidate(picked)) return picked;
         float n = climateNoise.noise2((float) (blockX / 300.0 + 611.0), (float) (blockZ / 300.0 - 288.0)) * 0.8f
                 + climateNoise.noise2((float) (blockX / 100.0 - 19.0), (float) (blockZ / 100.0 + 73.0)) * 0.2f;
         if (n < RARE_PATCH_MIN) return picked;
@@ -1213,23 +1365,11 @@ public class NovigenBiomeSource extends BiomeSource {
     /** Muskeg survives where this mask noise (-1..1) exceeds the value: about 15 to 20 percent of the climate pick's area. */
     private static final float MUSKEG_MASK_MIN = 0.45f;
 
-    private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
-        boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
-        boolean useTerra = NovigenConfig.enableTerralithIntegration;
-        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
-        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
-        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
-        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
-        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
-        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
-        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
-        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
-        double[] climate = climateAt(blockX, blockZ);
-        double scale = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
-        double wbx = climate[2];
-        double wbz = climate[3];
-        double temp = climate[0];
-        double rain = climate[1];
+    /**
+     * The noise inputs of the biome pick at a warped climate position: {detail, subDetail, flavT, flavR, tPick}. One definition for the CPU pick
+     * ({@link #computeBiomeUnshrunk}) and the parity test of the GPU kernel ({@code biome_pick.cl}).
+     */
+    double[] pickInputs(double wbx, double wbz, double scale) {
         // the cell noise returns -1..1 (it used to be clamped, which made half of all cells 0 and the first biome of every pool far too common)
         // Cell borders (where the pick of a pool changes) get a ragged edge of about 14 blocks at a 24 block scale, so a border is not a smooth
         // curve; the cell value is constant inside a cell, so only the borders move (RTF's border displacement).
@@ -1249,6 +1389,32 @@ public class NovigenBiomeSource extends BiomeSource {
         double pickShift = climateNoise.noise2((float) (wbx / 700.0 + 77.0), (float) (wbz / 700.0 - 29.0)) * 0.8 + 9.0;
         // a wrapped sum stays evenly spread over 0..1, so the first and the last biome of a pool still come up as often as the middle ones
         double tPick = clamp01(detail + pickShift - Math.floor(detail + pickShift));
+        return new double[] {detail, subDetail, flavT, flavR, tPick};
+    }
+
+    private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
+        boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
+        boolean useTerra = NovigenConfig.enableTerralithIntegration;
+        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
+        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
+        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
+        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
+        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
+        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
+        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
+        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
+        double[] climate = climateAt(blockX, blockZ);
+        double scale = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
+        double wbx = climate[2];
+        double wbz = climate[3];
+        double temp = climate[0];
+        double rain = climate[1];
+        double[] in = pickInputs(wbx, wbz, scale);
+        double detail = in[0];
+        double subDetail = in[1];
+        double flavT = in[2];
+        double flavR = in[3];
+        double tPick = in[4];
         double ft = temp + flavT * FLAVOUR_TEMP;
         double fr = rain + flavR * FLAVOUR_RAIN;
 

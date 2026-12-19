@@ -31,6 +31,11 @@ public final class NovigenConfig {
     public static boolean tectonicTerrain = true;
     /** Compute terrain heights on the GPU (OpenCL) for 256x256-column tiles; the result is identical to the CPU's. Off by default; falls back to the CPU when there is no usable GPU. */
     public static boolean gpuHeight = false;
+    /**
+     * Pick the biomes of whole blocks of columns on the GPU for SeedGen worker threads that opted in (not saved: it only ever changes speed, the picks are the
+     * CPU's, see GpuBiomeTreeParityTest). Switch off with {@code -Dnovigen.nogpubiome=true} should it ever misbehave.
+     */
+    public static boolean gpuBiome = !Boolean.getBoolean("novigen.nogpubiome");
     public static boolean enableVillageSmeltery = true;
     public static boolean enableFlightSpeedCommand = true;
     public static boolean generateCaves = true;

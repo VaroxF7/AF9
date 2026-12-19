@@ -93,6 +93,15 @@ public class CellNoise {
         this.jitter = jitter;
     }
 
+    /** for the GPU kernels: the second hash seed (the first is {@link #getSeed()}) and the jitter */
+    public long getSeedOffset() {
+        return seedOffset;
+    }
+
+    public double getJitter() {
+        return jitter;
+    }
+
     public float noise(double x, double z, double frequency) {
         x *= frequency;
         z *= frequency;

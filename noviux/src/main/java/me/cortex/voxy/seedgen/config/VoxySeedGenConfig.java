@@ -36,6 +36,11 @@ public final class VoxySeedGenConfig {
     /** Full-detail tiles take their terrain heights from the GPU when it passed the bit-exact self-test (the numbers are the same, only faster); false keeps everything on the CPU. */
     public boolean gpuFill = true;
     /**
+     * singleplayer fills build the tiles near the player from real chunks and the far ones from the seed. The seed has no real feature passes, so its trees and
+     * ground plants are a statistical guess that stands where the real ones do not: off by default (the far ground is exact but bare of them). Changing it redoes the far tiles.
+     */
+    public boolean hybridFarTrees = false;
+    /**
      * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
      * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
      */
