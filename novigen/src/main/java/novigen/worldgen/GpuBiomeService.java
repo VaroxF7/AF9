@@ -28,8 +28,9 @@ final class GpuBiomeService {
 
     private static volatile boolean failed;
     private static volatile boolean announced;
-    private static Backend backend;
-    private static Object backendKey;
+    /** Several terrains can ask at once (each SeedGen worker may own its own biome source), so the kernels of the last few are kept instead of rebuilding and closing one per request. */
+    private static final int MAX_BACKENDS = 6;
+    private static final java.util.LinkedHashMap<Object, Backend> BACKENDS = new java.util.LinkedHashMap<>(16, 0.75f, true);
 
     static boolean hasFailed() {
         return failed;
@@ -52,10 +53,8 @@ final class GpuBiomeService {
                         Arrays.toString(NovigenBiomeSource.gpuClimateParams()), Arrays.toString(source.gpuCellParams()), Arrays.hashCode(data.tables().slots()),
                         Arrays.hashCode(data.tables().poolStart()), Arrays.hashCode(data.tables().entIdx()), Arrays.hashCode(data.tables().entFlags()),
                         Arrays.hashCode(data.tables().rareOk()), offX, offZ);
-                if (backend == null || !key.equals(backendKey)) {
-                    if (backend != null) backend.close();
-                    backend = null;
-                    backendKey = null;
+                b = BACKENDS.get(key);
+                if (b == null) {
                     Backend fresh = new Backend(source, (OpenSimplexNoise) noise, continents, defines, data);
                     // the canary: a block of columns near the first request must come out equal to the CPU's pick, or the GPU biome stays off
                     int cx = x0, cz = z0;
@@ -69,10 +68,16 @@ final class GpuBiomeService {
                             return null;
                         }
                     }
-                    backend = fresh;
-                    backendKey = key;
+                    BACKENDS.put(key, fresh);
+                    b = fresh;
+                    var it = BACKENDS.entrySet().iterator();
+                    while (BACKENDS.size() > MAX_BACKENDS && it.hasNext()) {
+                        Backend eldest = it.next().getValue();
+                        if (eldest == b) continue;
+                        it.remove();
+                        eldest.close(); // waits for a pick that is still running on it; a later pick on it answers "closed" and that block comes from the CPU
+                    }
                 }
-                b = backend;
             }
             long t0 = System.nanoTime();
             int[] idx;
@@ -108,15 +113,26 @@ final class GpuBiomeService {
         private final ContinentalNoise continents;
 
         Backend(NovigenBiomeSource source, OpenSimplexNoise noise, ContinentalNoise continents, String defines, NovigenBiomeSource.GpuBiomeData data) {
-            this.device = novigen.gpu.GpuDevice.open();
-            if (this.device == null) throw new IllegalStateException("no usable OpenCL GPU");
-            this.continents = continents;
-            this.tree = new novigen.gpu.GpuBiomeTree(this.device, defines, noise, source.gpuClimateNoise(), source.gpuBiomeCell(), NovigenBiomeSource.gpuClimateParams(),
-                    NovigenBiomeSource.gpuCellRing(), source.gpuCellParams(), NovigenBiomeSource.GPU_SLOT_NAMES, data.tables());
-            this.continentKernel = continents != null ? new novigen.gpu.GpuContinent(this.device, continents) : null;
+            synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
+                this.device = novigen.gpu.GpuDevice.shared();
+                if (this.device == null) throw new IllegalStateException("no usable OpenCL GPU");
+                this.continents = continents;
+                this.tree = new novigen.gpu.GpuBiomeTree(this.device, defines, noise, source.gpuClimateNoise(), source.gpuBiomeCell(), NovigenBiomeSource.gpuClimateParams(),
+                        NovigenBiomeSource.gpuCellRing(), source.gpuCellParams(), NovigenBiomeSource.GPU_SLOT_NAMES, data.tables());
+                this.continentKernel = continents != null ? new novigen.gpu.GpuContinent(this.device, continents) : null;
+            }
         }
 
+        private boolean closed;
+
         synchronized int[] pick(int x0, int z0, int w, int h, int offX, int offZ) {
+            if (this.closed) throw new IllegalStateException("GPU biome kernels were closed");
+            synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
+                return pickLocked(x0, z0, w, h, offX, offZ);
+            }
+        }
+
+        private int[] pickLocked(int x0, int z0, int w, int h, int offX, int offZ) {
             int gx0 = Math.floorDiv(x0 + offX, 16), gz0 = Math.floorDiv(z0 + offZ, 16);
             int gx1 = Math.floorDiv(x0 + w - 1 + offX, 16), gz1 = Math.floorDiv(z0 + h - 1 + offZ, 16);
             int gridW = gx1 - gx0 + 2, gridH = gz1 - gz0 + 2;
@@ -133,12 +149,16 @@ final class GpuBiomeService {
             return this.device.name();
         }
 
-        void close() {
-            try {
-                if (this.continentKernel != null) this.continentKernel.close();
-                this.tree.close();
-                this.device.close();
-            } catch (Throwable ignored) {
+        synchronized void close() {
+            if (this.closed) return;
+            this.closed = true;
+            synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
+                try {
+                    if (this.continentKernel != null) this.continentKernel.close();
+                    this.tree.close();
+                    this.device.close();
+                } catch (Throwable ignored) {
+                }
             }
         }
     }

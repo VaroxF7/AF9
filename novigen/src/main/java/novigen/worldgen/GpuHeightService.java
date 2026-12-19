@@ -75,8 +75,15 @@ final class GpuHeightService {
         }
     };
 
-    private static Backend backend;
-    private static Object backendKey;
+    /** Several terrains can ask at once, so the kernels of the last few are kept (see GpuBiomeService). */
+    private static final int MAX_BACKENDS = 6;
+    private static final java.util.LinkedHashMap<Object, Backend> BACKENDS = new java.util.LinkedHashMap<>(16, 0.75f, true);
+
+    private static final class BackendClosed extends RuntimeException {
+        BackendClosed() {
+            super("GPU height kernels were closed", null, false, false);
+        }
+    }
 
     /** The height of a column from the GPU, or {@link Integer#MIN_VALUE} when the CPU path must answer. */
     static int tryHeight(NovigenBiomeSource source, int wx, int wz, int seaLevel) {
@@ -185,6 +192,18 @@ final class GpuHeightService {
         final int gridW = gx1 - gx0 + 1, gridH = gz1 - gz0 + 1;
         float[] gridOut = new float[gridW * gridH];
         Backend b = backendFor(noise, source, continents);
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return computeTileOn(b, source, noise, continents, x0, z0, seaLevel, offX, offZ, count, flats, lows, floods, temps, rains, raws, gx0, gz0, gridW, gridH, gridOut);
+            } catch (BackendClosed closed) {
+                if (attempt >= 3) throw new IllegalStateException("GPU height kernels kept being closed", closed);
+                b = backendFor(noise, source, continents);
+            }
+        }
+    }
+
+    private static int[] computeTileOn(Backend b, NovigenBiomeSource source, OpenSimplexNoise noise, ContinentalNoise continents, int x0, int z0, int seaLevel, int offX, int offZ, int count,
+            float[] flats, float[] lows, float[] floods, float[] temps, float[] rains, float[] raws, int gx0, int gz0, int gridW, int gridH, float[] gridOut) {
         // temperature, rain, the raw continent value and the blurred continent grid: on the GPU too (bit-equal to the CPU, see the parity tests),
         // and when that fails for a tile the CPU computes the very same numbers
         if (!b.prepOnGpu(x0, z0, TILE, offX, offZ, gx0, gz0, gridW, gridH, temps, rains, raws, gridOut)) {
@@ -215,12 +234,19 @@ final class GpuHeightService {
         String defines = NovigenGpuConfig.kernelDefines(continents != null);
         Object key = java.util.List.of(System.identityHashCode(noise), System.identityHashCode(continents), System.identityHashCode(source.gpuClimateNoise()), defines,
                 java.util.Arrays.toString(NovigenBiomeSource.gpuClimateParams()));
-        if (backend == null || !key.equals(backendKey)) {
-            if (backend != null) backend.close();
-            backend = new Backend(noise, source, continents, defines);
-            backendKey = key;
+        Backend b = BACKENDS.get(key);
+        if (b == null) {
+            b = new Backend(noise, source, continents, defines);
+            BACKENDS.put(key, b);
+            var it = BACKENDS.entrySet().iterator();
+            while (BACKENDS.size() > MAX_BACKENDS && it.hasNext()) {
+                Backend eldest = it.next().getValue();
+                if (eldest == b) continue;
+                it.remove();
+                eldest.close(); // waits for a call that is still running on it
+            }
         }
-        return backend;
+        return b;
     }
 
     /** The only class here that touches the OpenCL binding, so a missing binding fails inside it (caught above) and not when this service loads. */
@@ -230,47 +256,53 @@ final class GpuHeightService {
         private final novigen.gpu.GpuContinent continentKernel;
         private final novigen.gpu.GpuClimate climateKernel;
         private boolean prepFailureLogged;
+        private boolean closed;
 
         Backend(OpenSimplexNoise noise, NovigenBiomeSource source, ContinentalNoise continents, String defines) {
-            this.device = novigen.gpu.GpuDevice.open();
-            if (this.device == null) throw new IllegalStateException("no usable OpenCL GPU");
-            this.kernel = new novigen.gpu.GpuHeightTile(this.device, noise, defines);
-            novigen.gpu.GpuContinent c = null;
-            novigen.gpu.GpuClimate cl = null;
-            try {
-                c = continents != null ? new novigen.gpu.GpuContinent(this.device, continents) : null;
-                cl = new novigen.gpu.GpuClimate(this.device, source.gpuClimateNoise(), NovigenBiomeSource.gpuClimateParams());
-            } catch (Throwable t) {
-                LOGGER.warn("Novigen GPU: the continent and climate kernels did not build, the CPU supplies those inputs: {}", t.toString());
-                c = null;
-                cl = null;
+            synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
+                this.device = novigen.gpu.GpuDevice.shared();
+                if (this.device == null) throw new IllegalStateException("no usable OpenCL GPU");
+                this.kernel = new novigen.gpu.GpuHeightTile(this.device, noise, defines);
+                novigen.gpu.GpuContinent c = null;
+                novigen.gpu.GpuClimate cl = null;
+                try {
+                    c = continents != null ? new novigen.gpu.GpuContinent(this.device, continents) : null;
+                    cl = new novigen.gpu.GpuClimate(this.device, source.gpuClimateNoise(), NovigenBiomeSource.gpuClimateParams());
+                } catch (Throwable t) {
+                    LOGGER.warn("Novigen GPU: the continent and climate kernels did not build, the CPU supplies those inputs: {}", t.toString());
+                    c = null;
+                    cl = null;
+                }
+                this.continentKernel = c;
+                this.climateKernel = cl;
             }
-            this.continentKernel = c;
-            this.climateKernel = cl;
         }
 
         /** Fills temps, rains, raws and grid from the GPU; false (nothing usable written) when that is not possible for this tile. */
         synchronized boolean prepOnGpu(int x0, int z0, int width, int offX, int offZ, int gx0, int gz0, int gridW, int gridH, float[] temps, float[] rains, float[] raws,
                 float[] grid) {
+            if (this.closed) throw new BackendClosed();
             if (this.climateKernel == null) return false;
-            try {
-                double[] climate = this.climateKernel.climate(x0, z0, width, width);
-                float[] raw = this.continentKernel != null ? this.continentKernel.values(x0 + offX, z0 + offZ, width, width) : null;
-                float[] g = this.continentKernel != null ? this.continentKernel.grid(gx0, gz0, gridW, gridH) : null;
-                int n = width * width;
-                for (int i = 0; i < n; i++) {
-                    temps[i] = (float) climate[i * 4];
-                    rains[i] = (float) climate[i * 4 + 1];
-                    raws[i] = raw != null ? raw[i] : 0.0f;
+            synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
+                try {
+                    double[] climate = this.climateKernel.climate(x0, z0, width, width);
+                    float[] raw = this.continentKernel != null ? this.continentKernel.values(x0 + offX, z0 + offZ, width, width) : null;
+                    float[] g = this.continentKernel != null ? this.continentKernel.grid(gx0, gz0, gridW, gridH) : null;
+                    int n = width * width;
+                    for (int i = 0; i < n; i++) {
+                        temps[i] = (float) climate[i * 4];
+                        rains[i] = (float) climate[i * 4 + 1];
+                        raws[i] = raw != null ? raw[i] : 0.0f;
+                    }
+                    if (g != null) System.arraycopy(g, 0, grid, 0, g.length);
+                    return true;
+                } catch (Throwable t) {
+                    if (!this.prepFailureLogged) {
+                        this.prepFailureLogged = true;
+                        LOGGER.info("Novigen GPU: a tile's inputs were not exact on the GPU, the CPU computed them ({})", t.toString());
+                    }
+                    return false;
                 }
-                if (g != null) System.arraycopy(g, 0, grid, 0, g.length);
-                return true;
-            } catch (Throwable t) {
-                if (!this.prepFailureLogged) {
-                    this.prepFailureLogged = true;
-                    LOGGER.info("Novigen GPU: a tile's inputs were not exact on the GPU, the CPU computed them ({})", t.toString());
-                }
-                return false;
             }
         }
 
@@ -280,16 +312,23 @@ final class GpuHeightService {
 
         synchronized int[] heights(int x0, int z0, int width, int sea, float[] flats, float[] lows, float[] floods, float[] temps, float[] rains, float[] raws,
                 float[] grid, int gx0, int gz0, int gridW, int offX, int offZ) {
-            return this.kernel.heights(x0, z0, width, sea, flats, lows, floods, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+            if (this.closed) throw new BackendClosed();
+            synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
+                return this.kernel.heights(x0, z0, width, sea, flats, lows, floods, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+            }
         }
 
-        void close() {
-            try {
-                if (this.continentKernel != null) this.continentKernel.close();
-                if (this.climateKernel != null) this.climateKernel.close();
-                this.kernel.close();
-                this.device.close();
-            } catch (Throwable ignored) {
+        synchronized void close() {
+            if (this.closed) return;
+            this.closed = true;
+            synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
+                try {
+                    if (this.continentKernel != null) this.continentKernel.close();
+                    if (this.climateKernel != null) this.climateKernel.close();
+                    this.kernel.close();
+                    this.device.close();
+                } catch (Throwable ignored) {
+                }
             }
         }
     }
