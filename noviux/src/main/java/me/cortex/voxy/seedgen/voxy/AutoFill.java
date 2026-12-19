@@ -20,6 +20,8 @@ public final class AutoFill {
     private static Object levelKey;
     private static int ticks;
     private static boolean done;
+    /** test switch (-Dnoviux.autofill.singleplayer=true): start the fill by itself in singleplayer too, so unattended runs need no typed command */
+    private static final boolean SINGLEPLAYER_TEST = Boolean.getBoolean("noviux.autofill.singleplayer");
 
     private AutoFill() {}
 
@@ -58,7 +60,7 @@ public final class AutoFill {
                 done = true;
                 return;
             }
-            if (SeedFill.stillWorking() || SeedSource.canRunRealChunks(level.dimension())) {
+            if (SeedFill.stillWorking() || (!SINGLEPLAYER_TEST && SeedSource.canRunRealChunks(level.dimension()))) {
                 done = true;
                 return;
             }
