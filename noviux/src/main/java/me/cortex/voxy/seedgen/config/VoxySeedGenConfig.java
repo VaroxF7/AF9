@@ -37,9 +37,10 @@ public final class VoxySeedGenConfig {
     public boolean gpuFill = true;
     /**
      * singleplayer fills build the tiles near the player from real chunks and the far ones from the seed. The seed has no real feature passes, so its trees and
-     * ground plants are a statistical guess that stands where the real ones do not: off by default (the far ground is exact but bare of them). Changing it redoes the far tiles.
+     * ground plants are a statistical guess (right density per biome, not the real positions). Janne wants far trees: on by default, and configs written before
+     * version 2 are switched on once (the false in them was only the old default, see {@link #load()}). Changing it redoes the far tiles.
      */
-    public boolean hybridFarTrees = false;
+    public boolean hybridFarTrees = true;
     /**
      * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
      * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
@@ -58,7 +59,7 @@ public final class VoxySeedGenConfig {
     public boolean shareSeedWithPlayers = true;
     /** 0 in files written before the version was stored (Gson keeps this initializer for a missing field), see {@link #load()}; save() writes the current one */
     public int configVersion = 0;
-    private static final int CONFIG_VERSION = 1;
+    private static final int CONFIG_VERSION = 2;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static volatile VoxySeedGenConfig instance;
 
@@ -107,10 +108,16 @@ public final class VoxySeedGenConfig {
             if (loaded == null) return new VoxySeedGenConfig();
             loaded.fillRadius = Mth.clamp(loaded.fillRadius, MIN_RADIUS, loaded.maxFillRadius());
             loaded.distantReach = Mth.clamp(loaded.distantReach, MIN_DISTANT_REACH, MAX_DISTANT_REACH);
-            if (loaded.configVersion < 1) {
+            final int from = loaded.configVersion; // save() stamps the current version, so read it once
+            if (from < 1) {
                 // the old default thread count kept running in every existing config (the new, lower default never reached them)
                 if (loaded.threads == oldDefaultThreads()) loaded.threads = defaultThreads();
                 loaded.threads = Mth.clamp(loaded.threads, 1, maxThreads());
+                loaded.save();
+            }
+            if (from < 2) {
+                // far trees were off by default for one release, which every saved config kept; drawing them is what the player wants
+                loaded.hybridFarTrees = true;
                 loaded.save();
             }
             loaded.threads = Mth.clamp(loaded.threads, 1, maxThreads());
