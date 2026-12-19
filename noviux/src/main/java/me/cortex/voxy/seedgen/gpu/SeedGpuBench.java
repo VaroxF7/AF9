@@ -58,6 +58,11 @@ public final class SeedGpuBench {
         List<String> lines = new ArrayList<>();
         try {
             // GPU first on cold tiles, then the CPU: the CPU pass finds the biome-grid caches the first pass filled, which only favours the CPU
+            // warm-up on tiles far from the measured ones: the first GPU tile builds the OpenCL programs (seconds on a big GPU, once per session) and the first CPU
+            // tiles are Java code that is not compiled yet; neither belongs in a comparison of a long fill
+            long warmGpuMs = pass(terrain, originX + 8192, originZ + 8192, 2, threads, true, new long[4]);
+            long warmCpuMs = pass(terrain, originX - 8192, originZ - 8192, 2, threads, false, new long[4]);
+            lines.add(String.format("Noviux SeedGen bench warm-up: GPU start-up %,d ms for 4 tiles (kernel builds, once per session), CPU %,d ms for 4 tiles.", warmGpuMs, warmCpuMs));
             novigen.worldgen.NovigenBiomeSource.forgetGpuHeights();
             long[] gpuSums = new long[side * side];
             long gpuMs = pass(terrain, originX, originZ, side, threads, true, gpuSums);
@@ -66,7 +71,7 @@ public final class SeedGpuBench {
             int different = 0;
             for (int i = 0; i < gpuSums.length; i++) if (gpuSums[i] != cpuSums[i]) different++;
             long columns = (long) side * side * 128 * 128;
-            lines.add(String.format("Noviux SeedGen bench: %,d columns. GPU heights %,d ms (%,d columns/s), CPU %,d ms (%,d columns/s), x%.2f.", columns, gpuMs,
+            lines.add(String.format("Noviux SeedGen bench: %,d columns. GPU heights and biomes %,d ms (%,d columns/s), CPU %,d ms (%,d columns/s), x%.2f.", columns, gpuMs,
                     columns * 1000L / Math.max(1, gpuMs), cpuMs, columns * 1000L / Math.max(1, cpuMs), (double) cpuMs / Math.max(1, gpuMs)));
             lines.add(different == 0 ? "Every column is identical (" + gpuSums.length + " tile checksums equal)." : "DIFFERENT: " + different + " of " + gpuSums.length + " tile checksums differ between GPU and CPU!");
         } catch (Throwable t) {

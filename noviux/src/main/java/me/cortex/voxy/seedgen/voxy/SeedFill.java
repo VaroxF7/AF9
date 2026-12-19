@@ -70,6 +70,8 @@ public final class SeedFill {
    private final TerrainSettings settings;
    private final boolean detailByDistance;
    private final boolean continuous;
+   /** the settings the seed builds far tiles with (see the constructor) */
+   private final me.cortex.voxy.seedgen.terrain.TerrainSettings seedSettings;
    private final boolean exactMip;
    private final WrittenTiles written;
    private final FillProgress.Held progress;
@@ -107,12 +109,19 @@ public final class SeedFill {
       this.viewDistance = viewDistance;
       this.threads = threads;
       this.settings = config.terrainSettings();
+      // far tiles of a singleplayer fill come from the seed: trees and ground plants there are drawn from a statistical rule, not the real feature passes, so they
+      // stand where the real ones do not. By default the far ground stays bare of them (exact terrain, no invented vegetation); hybridFarTrees draws them anyway.
+      this.seedSettings = SeedSource.canRunRealChunks(dimension) && !config.hybridFarTrees
+              ? new me.cortex.voxy.seedgen.terrain.TerrainSettings(this.settings.structures(), false, this.settings.waterFeatures(), false) : this.settings;
       this.detailByDistance = config.detailByDistance;
       this.continuous = config.continuous;
       this.exactMip = config.exactMip;
       this.debug = config.debug;
       // "lod-v2": strided columns sample trees and structures over their whole area; fills saved before that keep thin LODs, so they are redone
-      String settingsKey = SeedSource.canRunRealChunks(dimension) ? (this.settings + "|real-v1") : (this.settings + (config.exactMip ? "|lod-v3-exact" : "|lod-v2"));
+      // near tiles come from real chunks, far ones from the seed: the key changes with every rule that decides what a saved far tile holds
+      String settingsKey = SeedSource.canRunRealChunks(dimension)
+              ? (this.settings + (config.exactMip ? "|hybrid-v2-exact" : "|hybrid-v2") + (config.hybridFarTrees ? "" : "|far-bare"))
+              : (this.settings + (config.exactMip ? "|lod-v3-exact" : "|lod-v2"));
       this.progress = FillProgress.resume(new FillProgress.Key(String.valueOf(world), dimension.location().toString(), settingsKey, this.detailByDistance, this.continuous, this.continuous ? 0 : centerChunkX, this.continuous ? 0 : centerChunkZ));
       this.written = this.progress.written;
       this.sweptCircle = this.progress.swept >= radius;
@@ -125,8 +134,8 @@ public final class SeedFill {
    public static Component start(int radius, int threads, boolean announce) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null && client.player != null) {
-         boolean realChunks = SeedSource.canRunRealChunks(client.level.dimension());
-         String altered = (realChunks || SeedSource.usesNovigen(client.level)) ? null : alteringMods();
+         // far tiles are built from the seed even next to real chunks, so altered worldgen matters here too
+         String altered = SeedSource.usesNovigen(client.level) ? null : alteringMods();
          if (altered != null && !VoxySeedGenConfig.get().allowAlteredWorldgen) {
             return error("This pack changes world generation in code (" + altered + "), which SeedGen cannot reproduce from the seed (it would build wrong heights and biomes and overwrite real LODs). Not started. To run it anyway: /voxy seedgen allowmods");
          }
@@ -303,7 +312,7 @@ public final class SeedFill {
             this.startedAt = System.nanoTime();
             this.seed = sl != null ? sl.getSeed() : terrain.seed();
             String modeDesc = this.realPipeline != null
-                    ? "real 1:1 chunks at block detail everywhere"
+                    ? "hybrid: real 1:1 chunks within " + this.realRadiusChunks() + " chunks, then " + (this.detailByDistance ? "Voxy's levels from the seed" : "block detail from the seed")
                     : (this.detailByDistance ? "Voxy's levels (block detail to " + Math.round(LodLevels.reachOf(0)) + " blocks)" : "block detail everywhere");
             VoxySeedGen.LOGGER.info("Voxy SeedGen fill started in {} of seed {}: radius {} {} chunk {}, {}, {} tiles, {} threads, received chunks left to real chunks (view distance {}), full detail within {}, {}", new Object[]{this.dimension.location(), this.seed, this.radius, this.continuous ? "kept up around you, from" : "around", this.centerChunkX, this.centerChunkZ, tiles.length, this.threads, this.viewDistance, modeDesc, this.settings});
             if (this.sweptCircle) {
@@ -478,12 +487,12 @@ public final class SeedFill {
    private void work(TileGenerator terrain, WorldEngine engine, long[] tiles, AtomicInteger next, int batch, boolean refining) {
       RealChunkPipeline pipeline = this.realPipeline;
       ServerLevel serverLevel = this.realServerLevel;
-      boolean useReal = pipeline != null && serverLevel != null;
+      boolean realAvailable = pipeline != null && serverLevel != null;
+      // hybrid: real chunks only close to the player (exact, but 50-100 ms of CPU per chunk), the seed-based LOD ladder everywhere further out
+      long realRadiusSquared = (long)this.realRadiusChunks() * (long)this.realRadiusChunks();
 
-      VoxyChunkWriter writer = useReal ? null : new VoxyChunkWriter(engine, terrain.minY(), terrain.maxY(), this::waitForVoxy, this.stats);
-      LadderWriter ladder = useReal ? null : new LadderWriter(engine, terrain.minY(), terrain.maxY(), this.stats, true, this::waitForVoxy);
-      int checkMinY = useReal ? serverLevel.getMinBuildHeight() : terrain.minY();
-      int checkMaxY = useReal ? serverLevel.getMaxBuildHeight() - 1 : terrain.maxY();
+      VoxyChunkWriter writer = new VoxyChunkWriter(engine, terrain.minY(), terrain.maxY(), this::waitForVoxy, this.stats);
+      LadderWriter ladder = new LadderWriter(engine, terrain.minY(), terrain.maxY(), this.stats, true, this::waitForVoxy);
 
       try {
          int from;
@@ -498,6 +507,9 @@ public final class SeedFill {
                   int tileZ = (int)tile;
                   int chunkX = tileX * 8;
                   int chunkZ = tileZ * 8;
+                  boolean useReal = realAvailable && this.nearSquared(chunkX, chunkZ, 8) <= realRadiusSquared;
+                  int checkMinY = useReal ? serverLevel.getMinBuildHeight() : terrain.minY();
+                  int checkMaxY = useReal ? serverLevel.getMaxBuildHeight() - 1 : terrain.maxY();
                   int finest = useReal ? 0 : (this.detailByDistance ? this.finestLevelFor(chunkX, chunkZ) : 0);
                   Integer wanted = (Integer)this.demanded.get(tile);
                   if (!useReal && wanted != null) {
@@ -549,9 +561,7 @@ public final class SeedFill {
                   }
                }
 
-               if (ladder != null) {
-                  ladder.endPass();
-               }
+               ladder.endPass();
             }
          } catch (CancellationException ignored) {
             // Normal exit when stopRequested is set during world closing or /voxy seedgen stop.
@@ -564,9 +574,7 @@ public final class SeedFill {
             VoxySeedGen.LOGGER.error("Voxy SeedGen fill worker failed", var34);
          }
       } finally {
-         if (ladder != null) {
-            ladder.endPass();
-         }
+         ladder.endPass();
          if (THREAD_TIMES.isCurrentThreadCpuTimeSupported()) {
             this.stats.cpuNanos.add(THREAD_TIMES.getCurrentThreadCpuTime());
          }
@@ -582,7 +590,7 @@ public final class SeedFill {
       int chunkZ = tileZ * 8;
       if (finest == 0) {
          writer.beginTile(chunkX, chunkZ, skipped);
-         boolean anything = terrain.buildTile(originX, originZ, 128, 1, this.settings, writer);
+         boolean anything = terrain.buildTile(originX, originZ, 128, 1, this.seedSettings, writer);
          this.stats.columns.add(columnsIn(built, 1));
          return anything;
       } else if (this.exactMip) {
@@ -590,14 +598,14 @@ public final class SeedFill {
          this.waitForVoxy();
          ladder.beginTile(chunkX, chunkZ, skipped, finest, coarsest);
          writer.beginTile(chunkX, chunkZ, skipped, ladder, finest);
-         boolean anything = terrain.buildTile(originX, originZ, 128, 1, this.settings, writer);
+         boolean anything = terrain.buildTile(originX, originZ, 128, 1, this.seedSettings, writer);
          ladder.endTile();
          this.stats.columns.add(columnsIn(built, 1));
          return anything;
       } else {
          this.waitForVoxy();
          ladder.beginTile(chunkX, chunkZ, skipped, finest, coarsest);
-         boolean anything = terrain.buildTile(originX, originZ, 128, ladder.stride(), this.settings, ladder);
+         boolean anything = terrain.buildTile(originX, originZ, 128, ladder.stride(), this.seedSettings, ladder);
          ladder.endTile();
          this.stats.columns.add(columnsIn(built, ladder.stride()));
          return anything;
@@ -612,6 +620,11 @@ public final class SeedFill {
          long perColumn = (long)(stride / 16) * (long)(stride / 16);
          return Math.max(1L, (long)chunks / perColumn);
       }
+   }
+
+   /** real chunks (through the integrated server) are only built this close to the player; further out the seed builds the LODs, which is ~100x cheaper */
+   private int realRadiusChunks() {
+      return Mth.clamp(this.viewDistance + 8, 16, 40);
    }
 
    private int finestLevelFor(int chunkX, int chunkZ) {
