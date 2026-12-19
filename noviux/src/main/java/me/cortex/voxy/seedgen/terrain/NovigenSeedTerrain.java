@@ -137,6 +137,11 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 VoxySeedGen.LOGGER.warn("Voxy SeedGen: GPU heights are off for this session, the CPU builds the terrain ({})", t.toString());
             }
         }
+        if (onGpu && GPU_ANNOUNCED.compareAndSet(false, true)) {
+            VoxySeedGen.LOGGER.info("Voxy SeedGen: full-detail tiles take their terrain heights and biomes from the GPU ({})", me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe());
+        } else if (!onGpu && stride == 1 && CPU_ANNOUNCED.compareAndSet(false, true)) {
+            VoxySeedGen.LOGGER.info("Voxy SeedGen: full-detail tiles are built on the CPU (gpuFill {}, GPU heights broken: {})", me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill, GPU_HEIGHTS_BROKEN.get());
+        }
         try {
             return buildTileColumns(originX, originZ, width, stride, settings, sink);
         } finally {
@@ -147,6 +152,8 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         }
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean GPU_ANNOUNCED = new java.util.concurrent.atomic.AtomicBoolean();
+    private static final java.util.concurrent.atomic.AtomicBoolean CPU_ANNOUNCED = new java.util.concurrent.atomic.AtomicBoolean();
     private static final java.util.concurrent.atomic.AtomicBoolean GPU_HEIGHTS_BROKEN = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** True when full-detail tiles may take their heights from the GPU: the setting is on, the GPU passed its bit-exact self-test, and nothing failed so far. */
