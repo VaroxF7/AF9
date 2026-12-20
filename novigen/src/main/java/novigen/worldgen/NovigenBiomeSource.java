@@ -661,6 +661,7 @@ public class NovigenBiomeSource extends BiomeSource {
         long seed = seedValue();
         if (field == null || field.noise() != noise || field.seed() != seed) {
             field = new NovigenCaveField(noise, seed);
+            field.setZones(this::sandCaveWeight);
             this.caveFields.set(field);
         }
         return field;
@@ -840,6 +841,22 @@ public class NovigenBiomeSource extends BiomeSource {
             if (w > 0.02f && climateNoise.noise3(x / 120.0f - 3300.0f, y / 48.0f, z / 120.0f + 2500.0f) > climateThreshold(w)) return sandCaves.get();
         }
         return null;
+    }
+
+    /**
+     * 0..1: how much the point lies in the sand caves (the same mask {@link #novigenCaveAt} uses, softened at its edge). The cave field cuts the
+     * tunnels there about 1.2x wider; sampled on the field's lattice, so the width blends smoothly over the edge of the zone.
+     */
+    float sandCaveWeight(int x, int y, int z) {
+        if (!NovigenConfig.generateCaveBiomes || sandCaves.isEmpty() || y > 50 || y <= SAND_CAVE_BOTTOM) return 0f;
+        ensureInitialized();
+        int land = landKind(getBiomeAtBlock(x, z));
+        double[] climate = climateAt(x, z);
+        float dry = Math.max(land == LAND_SANDY || land == LAND_RED_SANDY ? 1f : 0f, smooth(0.30f, 0.42f, (float) climate[0]) * smooth(0.0f, -0.12f, (float) climate[1]));
+        float w = dry * smooth(SAND_CAVE_BOTTOM, SAND_CAVE_FULL_Y, y);
+        if (w <= 0.02f) return 0f;
+        float margin = climateNoise.noise3(x / 120.0f - 3300.0f, y / 48.0f, z / 120.0f + 2500.0f) - climateThreshold(w);
+        return smooth(-0.05f, 0.05f, margin);
     }
 
     private float coldness(int land, float temp, int x, int z, int surf) {
