@@ -114,6 +114,25 @@ public final class ClientWorldgen {
       }
    }
 
+   /**
+    * Forge's biome modifiers (data/&lt;mod&gt;/forge/biome_modifier) applied to this copy of the biomes, as a server applies them when it starts: they add and remove
+    * features (Novigen removes the vanilla icebergs, a mod adds its own plants...), which changes the feature lists the real chunks decorate with and so which
+    * random seed each feature gets. Without them the plants and trees of the far terrain would stand at other places than the real ones.
+    */
+   static void applyBiomeModifiers(RegistryAccess access) {
+      try {
+         applyBiomeModifiers(access, access.registryOrThrow(net.minecraftforge.registries.ForgeRegistries.Keys.BIOME_MODIFIERS).holders().map(Holder::value).toList());
+      } catch (LinkageError | RuntimeException e) {
+         VoxySeedGen.LOGGER.warn("Voxy SeedGen could not apply the biome modifiers ({}); features the real world adds or removes are not known to the far terrain", e.toString());
+      }
+   }
+
+   /** the modifiers in load order, applied to every biome of the registry (what a server does when it starts) */
+   static void applyBiomeModifiers(RegistryAccess access, List<net.minecraftforge.common.world.BiomeModifier> modifiers) {
+      access.registryOrThrow(Registries.BIOME).holders().forEach((biome) -> biome.value().modifiableBiomeInfo().applyBiomeModifiers(biome, modifiers));
+      VoxySeedGen.LOGGER.info("Voxy SeedGen applied {} biome modifier(s) to its copy of the biomes", modifiers.size());
+   }
+
    private static List<RegistryDataLoader.RegistryData<?>> landShaping(List<RegistryDataLoader.RegistryData<?>> all) {
       List<RegistryDataLoader.RegistryData<?>> kept = new ArrayList();
       List<String> dropped = new ArrayList();
@@ -150,6 +169,7 @@ public final class ClientWorldgen {
             RegistryAccess.Frozen builtIn = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
             RegistryAccess.Frozen worldgen = RegistryDataLoader.load(resources, builtIn, wholeSet ? dynamicRegistries(withMods) : landShaping(dynamicRegistries(withMods)));
             worldgen.registries().forEach((entry) -> bindTags(entry, resources));
+            applyBiomeModifiers(worldgen);
             int defined = 0;
 
             try {

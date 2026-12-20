@@ -42,6 +42,11 @@ public final class VoxySeedGenConfig {
      */
     public boolean hybridFarTrees = true;
     /**
+     * Full-detail tiles run the real generator's surface decoration (plants, shrubs, trees, snow layers, ice, ...) over their ground in memory instead of SeedGen's
+     * statistical trees and plants: block for block what the real chunks have, at the cost of about the real decoration time per chunk. Off until it is fast enough.
+     */
+    public boolean exactDecoration = false;
+    /**
      * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
      * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
      */

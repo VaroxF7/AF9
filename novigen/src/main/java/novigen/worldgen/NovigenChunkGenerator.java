@@ -763,6 +763,93 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+        decorate(level, chunk, structureManager, false);
+    }
+
+    /**
+     * The decoration a real chunk gets, minus everything under the ground (ores, caves, cave biomes, formations, lakes of the underground): vanilla's
+     * surface steps and the Novigen populators in their real order with their real random sequence, so the plants, trees, snow and ice on top come out
+     * block for block as in a real chunk. Noviux SeedGen runs it on an in-memory copy of the ground to draw the far terrain exactly.
+     */
+    public void decorateSurface(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+        decorate(level, chunk, structureManager, true);
+    }
+
+    /** the vanilla feature steps that can change what is seen on the surface */
+    private static final java.util.Set<GenerationStep.Decoration> SURFACE_STEPS = java.util.EnumSet.of(GenerationStep.Decoration.LAKES,
+            GenerationStep.Decoration.LOCAL_MODIFICATIONS, GenerationStep.Decoration.FLUID_SPRINGS, GenerationStep.Decoration.VEGETAL_DECORATION,
+            GenerationStep.Decoration.TOP_LAYER_MODIFICATION);
+    private final java.util.function.Supplier<List<net.minecraft.world.level.biome.FeatureSorter.StepFeatureData>> featureSteps = com.google.common.base.Suppliers.memoize(
+            () -> net.minecraft.world.level.biome.FeatureSorter.buildFeaturesPerStep(List.copyOf(getBiomeSource().possibleBiomes()),
+                    b -> getBiomeGenerationSettings(b).features(), true));
+
+    /**
+     * Vanilla's {@code ChunkGenerator.applyBiomeDecoration} (same feature order, same seeds: the index of a feature in the sorted list of its step), for the
+     * surface steps only and without structures (their starts are placed by the caller).
+     */
+    private void applyVanillaSurfaceFeatures(WorldGenLevel level, ChunkAccess chunk) {
+        ChunkPos chunkPos = chunk.getPos();
+        net.minecraft.core.SectionPos sectionPos = net.minecraft.core.SectionPos.of(chunkPos, level.getMinSection());
+        BlockPos origin = sectionPos.origin();
+        List<net.minecraft.world.level.biome.FeatureSorter.StepFeatureData> steps = featureSteps.get();
+        net.minecraft.world.level.levelgen.WorldgenRandom random = new net.minecraft.world.level.levelgen.WorldgenRandom(
+                new net.minecraft.world.level.levelgen.XoroshiroRandomSource(0L));
+        long decorationSeed = random.setDecorationSeed(level.getSeed(), origin.getX(), origin.getZ());
+        java.util.Set<Holder<Biome>> present = new it.unimi.dsi.fastutil.objects.ObjectArraySet<>();
+        ChunkPos.rangeClosed(chunkPos, 1).forEach(p -> {
+            for (net.minecraft.world.level.chunk.LevelChunkSection section : level.getChunk(p.x, p.z).getSections()) {
+                section.getBiomes().getAll(present::add);
+            }
+        });
+        present.retainAll(getBiomeSource().possibleBiomes());
+        for (GenerationStep.Decoration step : SURFACE_STEPS) {
+            int k = step.ordinal();
+            if (k >= steps.size()) continue;
+            it.unimi.dsi.fastutil.ints.IntSet indices = new it.unimi.dsi.fastutil.ints.IntArraySet();
+            net.minecraft.world.level.biome.FeatureSorter.StepFeatureData data = steps.get(k);
+            for (Holder<Biome> biome : present) {
+                List<net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.placement.PlacedFeature>> perStep = getBiomeGenerationSettings(biome).features();
+                if (k < perStep.size()) {
+                    perStep.get(k).stream().map(Holder::value).forEach(f -> indices.add(data.indexMapping().applyAsInt(f)));
+                }
+            }
+            int[] sorted = indices.toIntArray();
+            java.util.Arrays.sort(sorted);
+            for (int index : sorted) {
+                net.minecraft.world.level.levelgen.placement.PlacedFeature feature = data.features().get(index);
+                random.setFeatureSeed(decorationSeed, index, k);
+                try {
+                    feature.placeWithBiomeCheck(level, this, random, origin);
+                } catch (RuntimeException | StackOverflowError | LinkageError e) {
+                    String id = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature) + "";
+                    if (GUARD_LOGGED.size() < 6 && GUARD_LOGGED.add(id)) {
+                        StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
+                        LOGGER.warn("Novigen: the feature {} failed in memory ({}{}); it is left out", id, e, at == null ? "" : " at " + at);
+                    }
+                }
+            }
+        }
+    }
+
+    private static final java.util.Set<String> GUARD_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** One populator of the decoration; the surface variant (made for far terrain drawn in memory) skips a pass that fails instead of losing the whole chunk. */
+    private static void guarded(boolean surfaceOnly, String what, Runnable pass) {
+        if (!surfaceOnly) {
+            pass.run();
+            return;
+        }
+        try {
+            pass.run();
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            if (GUARD_LOGGED.size() < 6 && GUARD_LOGGED.add(what)) {
+                StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
+                LOGGER.warn("Novigen: the surface decoration pass {} failed in memory ({}{}); it is left out", what, e, at == null ? "" : " at " + at);
+            }
+        }
+    }
+
+    private void decorate(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly) {
         novigenBiomeSource.initForSeed(level.getSeed());
         // the game's freeze_top_layer feature overwrites every snow layer with a one-layer snow: remember the smooth snow of the surface rules, put it back below
         int minX0 = chunk.getPos().getMinBlockX();
@@ -776,7 +863,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // the freeze feature of a neighbouring cold biome would freeze the leads between the pack ice and snow on the floes: undone below
         NovigenIce.Surface seaIce = NovigenIce.rememberSurface(chunk, sea0);
         try {
-            super.applyBiomeDecoration(level, chunk, structureManager);
+            if (surfaceOnly) {
+                applyVanillaSurfaceFeatures(level, chunk);
+            } else {
+                super.applyBiomeDecoration(level, chunk, structureManager);
+            }
         } catch (RuntimeException e) {
             if (!messageContains(e, "asking a region for a chunk out of bound")) {
                 throw e;
@@ -795,115 +886,118 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int seaLevel = getSeaLevel();
 
         // Custom Novigen procedural trees & rocky forest outcrops
-        NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         NovigenTreeDiagnostics.check(level, chunkPos, "Novigen trees");
 
         // Reeds, seagrass and lily pads along rivers
-        NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenRiverLife.populateChunk", () -> NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Living ponds, lakes and rivers: lily pad meadows, shallows plants, softened muddy mossy banks with foliage
-        NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenWaterLife.populateChunk", () -> NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Underwater plants: sea lettuce, eelgrass, bull and golden kelp
-        NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenSeaLife.populateChunk", () -> NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Warm ocean coral reefs: coral trees, plates, domes, fans, sea pickles
         if (NovigenConfig.enableReefLife) {
-            NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+            guarded(surfaceOnly, "NovigenReef.populateChunk", () -> NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
         // Fallen logs on forest floors (after RTG's DecoFallenTree)
-        NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenFallenTrees.populateChunk", () -> NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Noise-patch flower fields (after RTG's DecoFlowersRTG)
-        NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenFlowerFields.populateChunk", () -> NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
-        NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
-        NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenWildPlants.populateChunk", () -> NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+        guarded(surfaceOnly, "NovigenWildPlants.populateShallows", () -> NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Grass, flowers, shrubs and Dynamic Trees bushes on archipelago islands and islets (their biome features leave them bare)
-        NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenIslandLife.populateChunk", () -> NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Shrubs, bushes and low green on the soil of the Rocky Ridges skerry coast
-        NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenRockyRidgesLife.populateChunk", () -> NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
-        NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenForestFloor.populateChunk", () -> NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Alpine plants, shrubs and moss on and around mountain ranges
         if (NovigenConfig.enableMountainLife) {
-            NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+            guarded(surfaceOnly, "NovigenMountainLife.populateChunk", () -> NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
-        // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
-        NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, structureManager, rand);
+        if (!surfaceOnly) { // everything below is under the ground, in structures or after the plants: not needed to draw the surface
+            // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
+            NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, structureManager, rand);
 
-        // TFC-style rock provinces and strata, after every ore vein is in place
-        NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
+            // TFC-style rock provinces and strata, after every ore vein is in place
+            NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
-        // Ice, sand and volcanic caves: walls, floors and decorations of Novigen's own cave biomes (before the formations and slabs, which use them)
-        if (NovigenConfig.generateCaveBiomes) {
-            NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
-            NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
-            NovigenIceCaverns.populateChunk(level, chunkPos, novigenBiomeSource, rand);
-        }
-
-        // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)
-        if (NovigenConfig.enableVillageSmeltery) {
-            NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager);
-        }
-
-        // Stalactites, stalagmites and columns in the stone of the caves (before the slabs, which then smooth floors and ceilings)
-        if (NovigenConfig.generateCaveFormations) {
-            NovigenCaveFormations.populateChunk(level, chunkPos, structureManager, rand);
-        }
-
-        // Half slabs on the steps of cave floors and ceilings (underground only)
-        NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
-
-        // Geysers and hot springs on volcanic ground
-        NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
-
-        // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
-        if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {
-            BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), 12 + rand.nextInt(36), minZ + 4 + rand.nextInt(8));
-            if (!structureManager.hasAnyStructureAt(pocketPos)) {
-                placeSmallPocket(level, pocketPos, WATER, rand);
+            // Ice, sand and volcanic caves: walls, floors and decorations of Novigen's own cave biomes (before the formations and slabs, which use them)
+            if (NovigenConfig.generateCaveBiomes) {
+                NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
+                NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
+                NovigenIceCaverns.populateChunk(level, chunkPos, novigenBiomeSource, rand);
             }
-        }
 
-        // Underground lava lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLavaLakes)
-        if (NovigenConfig.generateUndergroundLavaLakes && NovigenConfig.generateCaveFluids && rand.nextInt(18) == 0) {
-            BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), -48 + rand.nextInt(44), minZ + 4 + rand.nextInt(8));
-            if (!structureManager.hasAnyStructureAt(pocketPos)) {
-                placeSmallPocket(level, pocketPos, LAVA, rand);
+            // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)
+            if (NovigenConfig.enableVillageSmeltery) {
+                NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager);
             }
-        }
 
-        // Sealed underground oil deposits (GregTech's gtceu:oil), about one per NovigenConfig.undergroundOilChance chunks
-        if (NovigenConfig.generateUndergroundOil) {
-            BlockPos oilProbe = new BlockPos(minX + 8, 0, minZ + 8);
-            NovigenOilDeposits.populateChunk(level, chunkPos, rand, NovigenConfig.undergroundOilChance,
-                    structureManager.hasAnyStructureAt(oilProbe));
-        }
+            // Stalactites, stalagmites and columns in the stone of the caves (before the slabs, which then smooth floors and ceilings)
+            if (NovigenConfig.generateCaveFormations) {
+                NovigenCaveFormations.populateChunk(level, chunkPos, structureManager, rand);
+            }
 
-        // Extra emeralds in mountain biomes (GT:NH 2.9 SettingsConfig.generateEmeralds)
-        if (NovigenConfig.generateEmeralds) {
-            Holder<Biome> centerBiome = novigenBiomeSource.getBiomeAtBlock(minX + 8, minZ + 8);
-            boolean emeraldRange = centerBiome.unwrapKey().map(k -> k.location().toString().equals("novigen:emerald_mountains")).orElse(false);
-            if (emeraldRange || centerBiome.is(Biomes.JAGGED_PEAKS) || centerBiome.is(Biomes.STONY_PEAKS) || centerBiome.is(Biomes.WINDSWEPT_HILLS)) {
-                int count = (emeraldRange ? 6 : 3) + rand.nextInt(5); // Emerald Mountains are rich in emerald ore
-                for (int i = 0; i < count; i++) {
-                    int ex = minX + rand.nextInt(16);
-                    int ez = minZ + rand.nextInt(16);
-                    int ey = 4 + rand.nextInt(48);
-                    BlockPos ePos = new BlockPos(ex, ey, ez);
-                    if (level.getBlockState(ePos).is(Blocks.STONE)) {
-                        level.setBlock(ePos, Blocks.EMERALD_ORE.defaultBlockState(), 2);
+            // Half slabs on the steps of cave floors and ceilings (underground only)
+            NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
+
+            // Geysers and hot springs on volcanic ground
+            NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
+            // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
+            if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {
+                BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), 12 + rand.nextInt(36), minZ + 4 + rand.nextInt(8));
+                if (!structureManager.hasAnyStructureAt(pocketPos)) {
+                    placeSmallPocket(level, pocketPos, WATER, rand);
+                }
+            }
+
+            // Underground lava lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLavaLakes)
+            if (NovigenConfig.generateUndergroundLavaLakes && NovigenConfig.generateCaveFluids && rand.nextInt(18) == 0) {
+                BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), -48 + rand.nextInt(44), minZ + 4 + rand.nextInt(8));
+                if (!structureManager.hasAnyStructureAt(pocketPos)) {
+                    placeSmallPocket(level, pocketPos, LAVA, rand);
+                }
+            }
+
+            // Sealed underground oil deposits (GregTech's gtceu:oil), about one per NovigenConfig.undergroundOilChance chunks
+            if (NovigenConfig.generateUndergroundOil) {
+                BlockPos oilProbe = new BlockPos(minX + 8, 0, minZ + 8);
+                NovigenOilDeposits.populateChunk(level, chunkPos, rand, NovigenConfig.undergroundOilChance,
+                        structureManager.hasAnyStructureAt(oilProbe));
+            }
+
+            // Extra emeralds in mountain biomes (GT:NH 2.9 SettingsConfig.generateEmeralds)
+            if (NovigenConfig.generateEmeralds) {
+                Holder<Biome> centerBiome = novigenBiomeSource.getBiomeAtBlock(minX + 8, minZ + 8);
+                boolean emeraldRange = centerBiome.unwrapKey().map(k -> k.location().toString().equals("novigen:emerald_mountains")).orElse(false);
+                if (emeraldRange || centerBiome.is(Biomes.JAGGED_PEAKS) || centerBiome.is(Biomes.STONY_PEAKS) || centerBiome.is(Biomes.WINDSWEPT_HILLS)) {
+                    int count = (emeraldRange ? 6 : 3) + rand.nextInt(5); // Emerald Mountains are rich in emerald ore
+                    for (int i = 0; i < count; i++) {
+                        int ex = minX + rand.nextInt(16);
+                        int ez = minZ + rand.nextInt(16);
+                        int ey = 4 + rand.nextInt(48);
+                        BlockPos ePos = new BlockPos(ex, ey, ez);
+                        if (level.getBlockState(ePos).is(Blocks.STONE)) {
+                            level.setBlock(ePos, Blocks.EMERALD_ORE.defaultBlockState(), 2);
+                        }
                     }
                 }
             }
+
         }
 
         // Last pass: no pockets of air inside the sea (carvers, features and structures can leave them)
