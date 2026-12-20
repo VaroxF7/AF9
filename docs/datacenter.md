@@ -19,7 +19,7 @@ textures and models here are original and follow the mod's public description an
 ## Handling
 
 - Right-click a rack with a module: it slides into the bay you hit. Empty hand on an installed module opens that module's
-  page, empty hand elsewhere opens the rack page (power, heat, I/O buttons, overclock). Sneak + empty hand slides it out.
+  page, empty hand elsewhere opens the rack page (power, heat, I/O buttons, overclock level). Sneak + empty hand slides it out.
 - Heat: running modules give off heat. Ethanol-Water Coolant in the rack's tank is turned into Hot Ethanol-Water Coolant. No cooling means
   the rack overheats at 100 C and stops its modules until it is below 60 C.
 - Tall rack: place a Server Rack on top of another one with the same facing and the two become a Tall Server Rack: the block
@@ -30,8 +30,22 @@ textures and models here are original and follow the mod's public description an
 - Hovering: the module under the crosshair gets a thin, nearly transparent grey outline (world), and so does the module row
   under the cursor in the screen. Modules are lit by the air in front of the rack (no brightness floor: dark at night, like
   the block next to it).
-- Power: a rack needs GTCEu EU (MV, energy input on every face except the front; fluid hatches/pipes too). Each running
-  module draws EU/t (Computing 32, Hosting 8, Storage Bay 4, Network 4, Badge 2). Without enough power the modules stop. The rack takes up to UV voltage at 16 A (a rack that only runs small modules needs only a small supply); the IV and UV Co-processing Modules draw 4 A of their tier.
+- Power: a rack needs GTCEu EU (energy input on every face except the front; fluid hatches/pipes too). It takes up to UV voltage at 16 A. **Every running module draws a base of 1 A of MV (128 EU/t) plus its own requirement on top**:
+
+  | Module | Own requirement | Total (EU/t) |
+  | --- | --- | --- |
+  | Computing | 4 A MV (512) | 640 |
+  | Computing, OC 1 (standard) | 8 A MV (1 024) | 1 152 |
+  | Computing, OC 2 / 3 / 4 | 8 A HV / EV / IV (4 096 / 16 384 / 65 536) | 4 224 / 16 512 / 65 664 |
+  | Badge | 1 A IV (8 192) | 8 320 |
+  | Hosting | 2 A MV (256) | 384 |
+  | Storage Bay | 2 A MV (256) | 384 |
+  | Network | 1 A MV (128) | 256 |
+  | Co-processing LV / IV / UV | 1 A LV (32) / 4 A IV (32 768) / 4 A UV (2 097 152) | own + 128 |
+
+  Without enough power for all running modules, they stop. The numbers are chosen values (Janne gave Badge 1 A IV, Computing 4 A MV, OC 8 A MV); the **Server Rack Energy** page in JEI / EMI lists them for every module.
+- Overclock (Computing Module, the **OC** button cycles the level 0 to 4, the module page lists the scale): level 1 is the standard overclock (8 A of MV, output x2, heat x2); every further level is a perfect-voltage overclock: the same 8 A one voltage tier higher, 4x the EU/t and 4x the output (x8, x32, x128), heat x2 per level.
+- Overheating: from 70 C a hot rack slowly loses computing: its Computing Modules give a falling share of their CU (100 % at 70 C, 0 % at 100 C, shown on the rack page and the module page; other modules are not affected). At 100 C (0 %) the rack is fully overheated and turns all modules off until it is under 60 C. No smoke or steam particles and no red glow any more.
 - Modules are **offline** after they slid in. Switch them on in the module page (or the rack page); they run only while the
   rack has the power for all running modules and is not overheated.
 - Inputs: power and fluids only from the back, the sides, the top and the bottom, never the front (the module face).

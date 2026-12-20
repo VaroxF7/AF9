@@ -126,7 +126,7 @@ def module_base(accent):
     d.rectangle([1, 1, 94, 30], outline=(100, 107, 118, 255))
     for x, y in ((3, 3), (92, 3), (3, 28), (92, 28)):
         d.rectangle([x - 1, y - 1, x, y], fill=(130, 136, 146, 255))
-    noise(img, 3, hash(accent) & 0xFFFF)
+    noise(img, 3, ord(accent[0]))
     return img, ImageDraw.Draw(img)
 
 
@@ -143,7 +143,6 @@ def computing():
                 d.rectangle([x0 + 2, y0 + 1, x0 + 4, y0 + 2], fill=rnd.choice(colors))
     for y in range(8, 25, 3):
         d.line([(70, y), (88, y)], fill=(16, 17, 20, 255))
-    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 
 
@@ -156,7 +155,6 @@ def badge():
     d.rectangle([54, 12, 70, 14], fill=(250, 204, 21, 255))
     d.rectangle([54, 17, 80, 18], fill=(96, 165, 250, 255))
     d.rectangle([54, 20, 66, 21], fill=(96, 165, 250, 255))
-    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 
 
@@ -170,7 +168,6 @@ def hosting():
     d.rectangle([64, 10, 84, 12], fill=(125, 211, 252, 255))
     d.rectangle([64, 15, 78, 16], fill=(56, 140, 200, 255))
     d.rectangle([64, 19, 74, 20], fill=(56, 140, 200, 255))
-    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 
 
@@ -183,7 +180,6 @@ def storage():
         d.rectangle([x0 - 1, 5, x0 + 5, 29], fill=(26, 28, 33, 255))  # the frame of the slot
         d.rectangle([x0, 6, x0 + 4, 24], fill=(10, 11, 13, 255), outline=(78, 84, 94, 255))
         d.rectangle([x0 + 1, 26, x0 + 3, 28], fill=(16, 17, 20, 255))  # the socket of the status light
-    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 
 
@@ -200,7 +196,6 @@ def network():
     d.line([(72, 20), (78, 12)], fill=(165, 214, 167, 255))
     d.line([(78, 12), (84, 20)], fill=(165, 214, 167, 255))
     d.rectangle([76, 20, 80, 21], fill=(165, 214, 167, 255))
-    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 
 
@@ -214,7 +209,6 @@ def coprocessing(chips=4, tint=(255, 112, 67)):
         d.rectangle([x0 + 5, 14, x0 + 6, 18], fill=(255, 204, 128, 255))
     for y in range(8, 25, 3):
         d.line([(70, y), (88, y)], fill=(16, 17, 20, 255))
-    d.rectangle([84, 4, 90, 6], fill=(74, 222, 128, 255))
     return img
 
 

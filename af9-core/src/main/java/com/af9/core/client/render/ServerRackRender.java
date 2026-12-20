@@ -39,8 +39,7 @@ import org.joml.Matrix4f;
 /**
  * The modules of a server rack ({@link ServerRackMachine}), drawn in the bays behind the rack's open front: each a flat
  * box with its face texture ({@code textures/entity/rack/<module>.png}) and a status light, resting just inside the
- * front plane. A module that was just installed slides in from the front (14 ticks); a switched-off one is dimmed, an
- * overheated rack blinks red. The blocks' own model (rails, plates, backplate) is a normal block model.
+ * front plane. A module that was just installed slides in from the front (14 ticks); a switched-off one is dimmed. The blocks' own model (rails, plates, backplate) is a normal block model.
  * <p>
  * Light: the rack block is a solid cube, so the light at its own position is (near) zero and the modules inside looked black.
  * They are lit with the light of the air in front of the rack instead, exactly as bright as the room (so as dark as the night
@@ -108,7 +107,6 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
         Direction facing = rack.getFrontFacing();
         float height = 1F;
         float bay = (height - 2 * MARGIN) / rack.slots;
-        boolean blink = rack.isOverheated() && (now / 6) % 2 == 0;
 
         poseStack.pushPose();
         poseStack.translate(0.5, 0, 0.5);
@@ -129,7 +127,7 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
             float zFront = -0.5F + REST - (1F - eased) * 0.9F;
             float zBack = zFront + DEPTH;
             float shade = !rack.isEnabled(i) ? 0.45F : !rack.hasPower() ? 0.7F : 0.9F;
-            float red = blink ? 1F : shade, other = blink ? 0.45F : shade;
+            float red = shade, other = shade;
 
             // the face
             VertexConsumer face = buffer.getBuffer(RenderType.entityCutoutNoCull(RackUI.moduleTexture(type)));
@@ -149,8 +147,9 @@ public class ServerRackRender extends DynamicRender<ServerRackMachine, ServerRac
             // the status light at the right end of the face (full bright): green running, amber switched on but no power
             // (or too hot), red switched off; above and below it two more lights wander between off, on and standby colours
             if (t >= 1F) {
-                float led = Math.min(0.04F, bay * 0.12F);
-                float lx = -HALF_WIDTH + 0.065F;
+                // in the free strip right of the face's artwork (texture pixels 90 to 93 of 96), clear of its logos and panels
+                float led = 3F * 2F * HALF_WIDTH / 96F;
+                float lx = HALF_WIDTH - 93F * 2F * HALF_WIDTH / 96F;
                 float ly = bottom + bay * 0.5F + 0.006F - led / 2F;
                 boolean on = rack.isRunning(i);
                 boolean waiting = !on && rack.isEnabled(i);

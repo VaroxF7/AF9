@@ -30,7 +30,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -90,6 +89,8 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     public static final float AMBIENT = 20F;
     /** Temperatures (°C): the modules stop above OVERHEAT and start again below RECOVER. */
     public static final int OVERHEAT = 100, RECOVER = 60;
+    /** From this temperature the Computing Modules slowly lose output, down to 0 % at OVERHEAT (then the rack is off). */
+    public static final int DEGRADE_FROM = 70;
     /** Cooling Fluid a heat unit takes a second (mB). */
     /** Coolant a CU of the network's use takes: 100 mB a tick (2000 a second), shared out between the racks of the network. */
     public static final int COOLANT_PER_CU_TICK = 100;
@@ -137,6 +138,9 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     @Persisted
     @DescSynced
     private boolean overheated;
+    /** Percent of its output the Computing Modules still give (heat degradation). */
+    @DescSynced
+    private int efficiency = 100;
     /** Whether the running modules got their power last tick, and what they draw (EU/t), for the screen. */
     @DescSynced
     private boolean powered;
@@ -329,7 +333,27 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     }
 
     public boolean isOverclocked(int slot) {
-        return (flags & (1 << (8 + slot))) != 0;
+        return ocLevel(slot) > 0;
+    }
+
+    /** The overclock level of the bay's module (0 = off); stored in bits 20 + 3 * slot, the old single overclock bit counts as level 1. */
+    public int ocLevel(int slot) {
+        RackModuleType type = moduleAt(slot);
+        if (type == null) return 0;
+        int level = (flags >> (20 + 3 * slot)) & 7;
+        if (level == 0 && (flags & (1 << (8 + slot))) != 0) level = 1;
+        return Math.min(level, type.maxOc());
+    }
+
+    /** Computing: the share of its output the rack still gives at this temperature (100 below {@link #DEGRADE_FROM}, 0 at {@link #OVERHEAT}), in percent. */
+    public int computingPercent() {
+        return efficiency;
+    }
+
+    private static int efficiencyAt(float temp, boolean over) {
+        if (over || temp >= OVERHEAT) return 0;
+        if (temp <= DEGRADE_FROM) return 100;
+        return Math.round(100F * (OVERHEAT - temp) / (OVERHEAT - DEGRADE_FROM));
     }
 
     /** The Hosting Module's mode in the bay: 0 Crafting Calculation (an AE2 crafting CPU), 1 placeholder. */
@@ -376,13 +400,13 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
     /** Heat of the bay's module, heat units a second (0 when off). */
     public int slotHeat(int slot) {
         RackModuleType type = moduleAt(slot);
-        return type == null || !isRunning(slot) ? 0 : type.heat * (isOverclocked(slot) ? 2 : 1);
+        return type == null || !isRunning(slot) ? 0 : type.heat * type.heatFactor(ocLevel(slot));
     }
 
     private void setModule(int slot, @Nullable RackModuleType type) {
         layout = (layout & ~(0xF << (4 * slot))) | ((type == null ? 0 : type.code()) << (4 * slot));
         // a module is offline after it is installed: the player switches it on
-        flags = flags & ~((1 << slot) | (1 << (8 + slot)) | (1 << (16 + slot)));
+        flags = flags & ~((1 << slot) | (1 << (8 + slot)) | (1 << (16 + slot)) | (7 << (20 + 3 * slot)));
         markDirty();
         onStorageChanged();
     }
@@ -395,10 +419,13 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         onStorageChanged();
     }
 
-    /** Overclock a bay (server): twice the output and the heat of its module. */
-    public void setOverclocked(int slot, boolean on) {
-        if (moduleAt(slot) == null) return;
-        flags = on ? flags | (1 << (8 + slot)) : flags & ~(1 << (8 + slot));
+    /** Set the overclock level of a bay (server, clamped to what the module can). */
+    public void setOcLevel(int slot, int level) {
+        RackModuleType type = moduleAt(slot);
+        if (type == null) return;
+        level = Mth.clamp(level, 0, type.maxOc());
+        flags &= ~((1 << (8 + slot)) | (7 << (20 + 3 * slot)));
+        if (level > 0) flags |= (1 << (8 + slot)) | (level << (20 + 3 * slot));
         markDirty();
         onStorageChanged();
     }
@@ -574,25 +601,6 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         return true;
     }
 
-    /** Client: while the rack is being cooled, a light plume of steam rises from the fan on its roof (the lower half of a tall rack has no roof). */
-    @Override
-    @net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)
-    public void clientTick() {
-        super.clientTick();
-        Level level = getLevel();
-        if (level == null || coolantUse <= 0 || stack() == Stack.LOWER) return;
-        var random = level.getRandom();
-        if (random.nextInt(2) != 0) return;
-        double x = getPos().getX() + 0.5, y = getPos().getY() + 1.05, z = getPos().getZ() + 0.5;
-        level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, x + (random.nextDouble() - 0.5) * 0.5, y,
-                z + (random.nextDouble() - 0.5) * 0.5, (random.nextDouble() - 0.5) * 0.01,
-                0.05 + random.nextDouble() * 0.03, (random.nextDouble() - 0.5) * 0.01);
-        if (random.nextInt(3) == 0) {
-            level.addParticle(ParticleTypes.CLOUD, true, x + (random.nextDouble() - 0.5) * 0.4, y + 0.2,
-                    z + (random.nextDouble() - 0.5) * 0.4, 0, 0.07, 0);
-        }
-    }
-
     @Override
     public ModularUI createUI(Player player) {
         return RackUI.create(this, player);
@@ -693,7 +701,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
         for (int i = 0; i < slots; i++) {
             RackModuleType type = moduleAt(i);
             if (type == null || !isEnabled(i) || overheated) continue;
-            draw += type.eut * (isOverclocked(i) ? 2 : 1);
+            draw += type.totalEut(ocLevel(i));
         }
         return draw;
     }
@@ -733,9 +741,11 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             for (int i = 0; i < half.slots; i++) {
                 RackModuleType type = half.moduleAt(i);
                 if (type == null || !half.isRunning(i)) continue;
-                int factor = half.isOverclocked(i) ? 2 : 1;
-                own[h] += type.heat * factor;
-                provided[h] += type.provides * factor;
+                int level = half.ocLevel(i);
+                own[h] += type.heat * type.heatFactor(level);
+                int out = type.provides * type.outputFactor(level);
+                // a hot rack slowly loses computing (Computing Modules only): the share the temperature allows
+                provided[h] += type == RackModuleType.COMPUTING ? (int) ((long) out * efficiencyAt(temperature(), false) / 100) : out;
                 used[h] += type.uses;
             }
             heat += own[h];
@@ -812,10 +822,7 @@ public class ServerRackMachine extends MetaMachine implements IUIMachine, IInter
             ServerRackMachine half = halves.get(h);
             half.heatTenths = tenths;
             half.overheated = over;
-            if (over && half.getLevel() instanceof ServerLevel server) {
-                server.sendParticles(ParticleTypes.LARGE_SMOKE, half.getPos().getX() + 0.5, half.getPos().getY() + 1,
-                        half.getPos().getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0.02);
-            }
+            half.efficiency = efficiencyAt(temp, over);
             half.load = own[h];
             half.cuTotal = provided[h];
             half.cuUsed = used[h];
