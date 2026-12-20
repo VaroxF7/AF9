@@ -1,0 +1,34 @@
+diff --git a/novigen/build.gradle b/novigen/build.gradle
+index fc16719a..a474c4a2 100644
+--- a/novigen/build.gradle
++++ b/novigen/build.gradle
+@@ -34,6 +34,8 @@ minecraft {
+         configureEach {
+             workingDirectory project.file('run')
+             property 'forge.logging.markers', 'REGISTRIES'
++            property 'mixin.env.remapRefMap','true'
++            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+             property 'forge.logging.console.level', 'debug'
+ 
+             mods {
+@@ -63,6 +65,7 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
+ 
+ repositories {
+     mavenCentral()
++    maven { url 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+ }
+ 
+ dependencies {
+diff --git a/novigen/src/main/resources/META-INF/mods.toml b/novigen/src/main/resources/META-INF/mods.toml
+index cf8b3477..14c930df 100644
+--- a/novigen/src/main/resources/META-INF/mods.toml
++++ b/novigen/src/main/resources/META-INF/mods.toml
+@@ -36,7 +36,7 @@ description='''${mod_description}'''
+ # (its licence is All Rights Reserved, so nothing of it is bundled here) and must load before novigen.
+ [[dependencies.${mod_id}]]
+     modId="biomesoplenty"
+-    mandatory=true
++    mandatory=false
+     versionRange="[19.0.0,20.0.0)"
+     ordering="AFTER"
+     side="BOTH"
