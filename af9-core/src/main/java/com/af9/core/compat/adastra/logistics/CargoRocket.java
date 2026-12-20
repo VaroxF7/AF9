@@ -176,7 +176,14 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
 
         @Override
         public boolean stillValid(@NotNull Player player) {
-            return !isRemoved() && player.distanceToSqr(CargoRocket.this) < 64.0;
+            // the distance to the box, not to the rocket's feet: the rocket is 19 blocks tall, and a player clicking its upper
+            // part is far from its feet (the screen closed at once)
+            var box = getBoundingBox();
+            var eye = player.getEyePosition();
+            double dx = Math.max(Math.max(box.minX - eye.x, 0.0), eye.x - box.maxX);
+            double dy = Math.max(Math.max(box.minY - eye.y, 0.0), eye.y - box.maxY);
+            double dz = Math.max(Math.max(box.minZ - eye.z, 0.0), eye.z - box.maxZ);
+            return !isRemoved() && dx * dx + dy * dy + dz * dz < 64.0;
         }
 
         @Override
@@ -364,8 +371,10 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     /** The hold as a chest screen. */
     public void openCargo(Player player) {
         if (level().isClientSide()) return;
-        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.sixRows(id, inventory, cargo),
-                Component.translatable("entity.af9.cargo_rocket")));
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) return;
+        net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,
+                new SimpleMenuProvider((id, inventory, p) -> new CargoRocketMenu(id, inventory, cargo, CargoRocketMenu.dataOf(this)),
+                        Component.translatable("entity.af9.cargo_rocket")), buffer -> buffer.writeVarInt(getId()));
     }
 
     // ---- movement (Ad Astra's Vehicle) ----

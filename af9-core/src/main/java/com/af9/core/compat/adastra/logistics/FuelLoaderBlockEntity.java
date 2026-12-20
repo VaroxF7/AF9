@@ -166,27 +166,15 @@ public class FuelLoaderBlockEntity extends BlockEntity implements MenuProvider, 
         rejectedFluid = !source.isEmpty() && !holdsFuel(source) ? firstFluidId(source) : -1;
         if (!source.isEmpty() && tank.getSpace() > 0) {
             IFluidHandlerItem handler = source.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
-            if (handler != null) {
-                FluidStack wanted = handler.drain(Math.min(rate, tank.getSpace()), IFluidHandler.FluidAction.SIMULATE);
-                if (!wanted.isEmpty() && tank.isFluidValid(wanted)) {
-                    int accepted = tank.fill(wanted, IFluidHandler.FluidAction.EXECUTE);
-                    if (accepted > 0) {
-                        handler.drain(new FluidStack(wanted, accepted), IFluidHandler.FluidAction.EXECUTE);
-                        items.setStackInSlot(SLOT_SOURCE, handler.getContainer());
-                    }
-                }
+            if (handler != null && FuelHelper.emptyItemInto(handler, tank, rate) > 0) {
+                items.setStackInSlot(SLOT_SOURCE, handler.getContainer());
             }
         }
         ItemStack sink = items.getStackInSlot(SLOT_SINK);
         if (!sink.isEmpty() && !tank.isEmpty()) {
             IFluidHandlerItem handler = sink.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
-            if (handler != null) {
-                FluidStack offer = new FluidStack(tank.getFluid(), Math.min(rate, tank.getFluidAmount()));
-                int accepted = handler.fill(offer, IFluidHandler.FluidAction.EXECUTE);
-                if (accepted > 0) {
-                    tank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
-                    items.setStackInSlot(SLOT_SINK, handler.getContainer());
-                }
+            if (handler != null && FuelHelper.fillItemFrom(handler, tank, rate) > 0) {
+                items.setStackInSlot(SLOT_SINK, handler.getContainer());
             }
         }
     }

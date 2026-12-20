@@ -79,8 +79,8 @@ public final class AF9Config {
                 .defineInRange("capacity", 16000, 1000, 1_000_000);
         FUEL_LOADER_TRANSFER = builder.comment("Millibuckets per tick moved into a vehicle or out of a container.")
                 .defineInRange("transfer", 250, 1, 100_000);
-        FUEL_LOADER_RANGE = builder.comment("Working range in blocks to each side (half of it up).")
-                .defineInRange("range", 2, 1, 16);
+        FUEL_LOADER_RANGE = builder.comment("Working range in blocks to each side (half of it up). Doubled from 2 to 4; this is a new key, so an old config's range = 2 no longer applies.")
+                .defineInRange("workingRange", 4, 1, 32);
         builder.pop();
         builder.comment("The Cargo Rocket (needs Ad Astra): a rocket without a seat that flies cargo from launch pad to launch pad.")
                 .push("cargoRocket");
@@ -90,8 +90,8 @@ public final class AF9Config {
                 .defineInRange("fuelCapacity", 16000, 3000, 1_000_000);
         CARGO_LOADER_TANK = builder.comment("Cargo Loader fuel tank size in millibuckets.")
                 .defineInRange("loaderTank", 16000, 1000, 1_000_000);
-        CARGO_LOADER_ITEMS = builder.comment("Items the Cargo Loader moves into the rocket on its pad every second.")
-                .defineInRange("loaderItemsPerSecond", 256, 1, 4096);
+        CARGO_LOADER_ITEMS = builder.comment("Items the Cargo Loader moves into the rocket on its pad each time it works, which is four times a second.")
+                .defineInRange("loaderItemsPerPass", 256, 1, 4096);
         CARGO_LAUNCH_ON_SELECT = builder.comment("Picking a destination in the Cargo Loader launches the rocket at once when the flight is possible. "
                 + "When false, the Launch button has to be pressed as well.").define("launchOnSelect", true);
         builder.pop();

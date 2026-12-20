@@ -84,6 +84,53 @@ public final class FuelHelper {
     }
 
     /**
+     * Empties a container item (bucket, canister) into the tank: up to {@code rate} millibuckets, but a bucket only gives its
+     * whole content (Forge's bucket wrapper refuses to drain less than 1000 mB), and then only when that fits.
+     * @return the millibuckets moved
+     */
+    public static int emptyItemInto(net.minecraftforge.fluids.capability.IFluidHandlerItem handler,
+                                    net.minecraftforge.fluids.capability.templates.FluidTank tank, int rate) {
+        int space = tank.getSpace();
+        if (space <= 0) return 0;
+        var simulate = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var execute = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        net.minecraftforge.fluids.FluidStack wanted = handler.drain(Math.min(rate, space), simulate);
+        if (wanted.isEmpty()) {
+            for (int i = 0; i < handler.getTanks() && wanted.isEmpty(); i++) {
+                int whole = handler.getFluidInTank(i).getAmount();
+                if (whole > 0 && whole <= space) wanted = handler.drain(whole, simulate);
+            }
+        }
+        if (wanted.isEmpty() || !tank.isFluidValid(wanted)) return 0;
+        if (tank.fill(wanted, simulate) < wanted.getAmount()) return 0;
+        tank.fill(wanted, execute);
+        handler.drain(new net.minecraftforge.fluids.FluidStack(wanted, wanted.getAmount()), execute);
+        return wanted.getAmount();
+    }
+
+    /**
+     * Fills a container item from the tank: up to {@code rate} millibuckets, or a whole bucket (1000 mB) when the item takes
+     * nothing less.
+     * @return the millibuckets moved
+     */
+    public static int fillItemFrom(net.minecraftforge.fluids.capability.IFluidHandlerItem handler,
+                                   net.minecraftforge.fluids.capability.templates.FluidTank tank, int rate) {
+        if (tank.isEmpty()) return 0;
+        var simulate = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var execute = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        net.minecraftforge.fluids.FluidStack offer = new net.minecraftforge.fluids.FluidStack(tank.getFluid(), Math.min(rate, tank.getFluidAmount()));
+        int accepted = handler.fill(offer, simulate);
+        if (accepted <= 0 && tank.getFluidAmount() >= 1000) {
+            offer = new net.minecraftforge.fluids.FluidStack(tank.getFluid(), 1000);
+            accepted = handler.fill(offer, simulate);
+        }
+        if (accepted <= 0) return 0;
+        accepted = handler.fill(new net.minecraftforge.fluids.FluidStack(offer, accepted), execute);
+        if (accepted > 0) tank.drain(accepted, execute);
+        return accepted;
+    }
+
+    /**
      * Moves up to {@code unitsToMove} of the fluid in {@code from} (only those of the tag) into {@code to}.
      * @return what moved
      */
