@@ -6,6 +6,13 @@ def load(p):
         d[(int(a[0]),int(a[1]))]=(int(a[2]) if a[2]!='None' else None, a[3].split(';') if len(a)>3 else [])
     return d
 r=load(sys.argv[1]); s=load(sys.argv[2])
+# the real world only has the forceloaded area: its border chunks never got the trees and plants that neighbours outside it would have spilled in; --margin N leaves
+# the outer N blocks of the area out of the comparison
+margin=int(sys.argv[sys.argv.index('--margin')+1]) if '--margin' in sys.argv else 0
+if margin:
+    xs=[k[0] for k in r]; zs=[k[1] for k in r]
+    x0,x1,z0,z1=min(xs)+margin,max(xs)-margin,min(zs)+margin,max(zs)-margin
+    r={k:v for k,v in r.items() if x0<=k[0]<=x1 and z0<=k[1]<=z1}
 n=0; eqfull=0; eqtop=0; eqy=0
 diff=collections.Counter(); ydiff=collections.Counter()
 ex=collections.defaultdict(list)

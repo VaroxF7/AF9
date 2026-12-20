@@ -60,7 +60,12 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
 
     private static boolean exactDecorationOn() {
         Boolean forced = exactDecorationOverride;
-        return forced != null ? forced : me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().exactDecoration;
+        if (forced != null) return forced;
+        try {
+            return me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().exactDecoration;
+        } catch (RuntimeException e) {
+            return false; // no config folder (unit tests)
+        }
     }
 
     /** the exact decoration of a tile: the real generator's surface pass over the ground this terrain builds */

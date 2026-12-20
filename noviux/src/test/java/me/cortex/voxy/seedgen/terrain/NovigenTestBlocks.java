@@ -32,6 +32,25 @@ final class NovigenTestBlocks {
         for (Block block : BuiltInRegistries.BLOCK) {
             block.getStateDefinition().getPossibleStates().forEach(BlockBehaviour.BlockStateBase::initCache);
         }
+        // vanilla's fluid types (empty, water, lava) are objects of Forge's registry too: fluid checks (sugar cane, ponds) ask them
+        try {
+            Field entries = DeferredRegister.class.getDeclaredField("entries");
+            entries.setAccessible(true);
+            Field value = RegistryObject.class.getDeclaredField("value");
+            value.setAccessible(true);
+            // and the biome modifier serializers (add_features, remove_features, ...) the data's biome modifiers are read with
+            for (String name : new String[] {"VANILLA_FLUID_TYPES", "BIOME_MODIFIER_SERIALIZERS"}) {
+                Field registerField = net.minecraftforge.common.ForgeMod.class.getDeclaredField(name);
+                registerField.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                Map<RegistryObject<Object>, Supplier<?>> objects = (Map<RegistryObject<Object>, Supplier<?>>) entries.get(registerField.get(null));
+                for (Map.Entry<RegistryObject<Object>, Supplier<?>> e : objects.entrySet()) {
+                    value.set(e.getKey(), e.getValue().get());
+                }
+            }
+        } catch (Throwable t) {
+            System.out.println("NovigenTestBlocks: could not make the fluid types (" + t + ")");
+        }
         Class.forName("novigen.NovigenRocks");
         Field entriesField = DeferredRegister.class.getDeclaredField("entries");
         entriesField.setAccessible(true);

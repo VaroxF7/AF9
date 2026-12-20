@@ -95,6 +95,7 @@ class RealMatchDumpTest {
                 System.out.println("MATCH could not bind the tags of " + own.key() + ": " + e);
             }
         }
+        applyBiomeModifiers(registries, resources);
         ClientWorldgen.useForTests(registries, resources);
         Holder<NoiseGeneratorSettings> noise = registries.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NovigenSeedTerrain.overrideGpuHeights(false);
@@ -103,6 +104,30 @@ class RealMatchDumpTest {
         announced.setAccessible(true);
         ((java.util.concurrent.atomic.AtomicBoolean) announced.get(null)).set(true);
         terrain = NovigenSeedTerrain.create(SEED, true, registries, registries, noise, -96, 608, 63, null);
+    }
+
+    /**
+     * The biome modifiers of the data (data/&lt;mod&gt;/forge/biome_modifier), as a server applies them at start: they add and remove features, which shifts the
+     * index (and so the random seed) of every feature after them. A unit test has no Forge registry events, so the serializers it needs are listed here.
+     */
+    private static void applyBiomeModifiers(RegistryAccess access, ResourceManager resources) {
+        Map<String, com.mojang.serialization.Codec<? extends net.minecraftforge.common.world.BiomeModifier>> codecs = Map.of(
+                "forge:add_features", net.minecraftforge.common.ForgeMod.ADD_FEATURES_BIOME_MODIFIER_TYPE.get(),
+                "forge:remove_features", net.minecraftforge.common.ForgeMod.REMOVE_FEATURES_BIOME_MODIFIER_TYPE.get(),
+                "novigen:remove_optional_features", novigen.worldgen.RemoveOptionalFeaturesBiomeModifier.CODEC);
+        List<net.minecraftforge.common.world.BiomeModifier> modifiers = new ArrayList<>();
+        net.minecraft.resources.RegistryOps<com.google.gson.JsonElement> ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
+        for (Map.Entry<ResourceLocation, net.minecraft.server.packs.resources.Resource> e : new java.util.TreeMap<>(resources.listResources("forge/biome_modifier", id -> id.getPath().endsWith(".json"))).entrySet()) {
+            try (java.io.Reader reader = e.getValue().openAsReader()) {
+                com.google.gson.JsonObject json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                com.mojang.serialization.Codec<? extends net.minecraftforge.common.world.BiomeModifier> codec = codecs.get(json.get("type").getAsString());
+                if (codec == null) continue; // spawns, ores of other mods: no effect on the surface features
+                modifiers.add(codec.parse(ops, json).getOrThrow(false, msg -> { throw new IllegalStateException(e.getKey() + ": " + msg); }));
+            } catch (Exception ex) {
+                System.out.println("MATCH could not read the biome modifier " + e.getKey() + ": " + ex);
+            }
+        }
+        ClientWorldgen.applyBiomeModifiers(access, modifiers);
     }
 
     private static <T> void bindTags(RegistryAccess.RegistryEntry<T> entry, ResourceManager resources) {

@@ -787,8 +787,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      * Vanilla's {@code ChunkGenerator.applyBiomeDecoration} (same feature order, same seeds: the index of a feature in the sorted list of its step), for the
      * surface steps only and without structures (their starts are placed by the caller).
      */
-    static final java.util.concurrent.ConcurrentHashMap<String,Integer> DBGF = new java.util.concurrent.ConcurrentHashMap<>();
-    static { Runtime.getRuntime().addShutdownHook(new Thread(() -> { if (System.getenv("NOVIGEN_DBG") != null) new java.util.TreeMap<>(DBGF).forEach((a,b) -> System.err.println("FEATDBG " + a + " " + b)); })); }
     private void applyVanillaSurfaceFeatures(WorldGenLevel level, ChunkAccess chunk) {
         ChunkPos chunkPos = chunk.getPos();
         net.minecraft.core.SectionPos sectionPos = net.minecraft.core.SectionPos.of(chunkPos, level.getMinSection());
@@ -820,8 +818,33 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             for (int index : sorted) {
                 net.minecraft.world.level.levelgen.placement.PlacedFeature feature = data.features().get(index);
                 random.setFeatureSeed(decorationSeed, index, k);
-                boolean ok = feature.placeWithBiomeCheck(level, this, random, origin);
-                if (System.getenv("NOVIGEN_DBG") != null) { String nm = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature) + ""; DBGF.merge(k + " " + nm + (ok ? " ok" : " no"), 1, Integer::sum); }
+                try {
+                    feature.placeWithBiomeCheck(level, this, random, origin);
+                } catch (RuntimeException | StackOverflowError | LinkageError e) {
+                    String id = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature) + "";
+                    if (GUARD_LOGGED.size() < 6 && GUARD_LOGGED.add(id)) {
+                        StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
+                        LOGGER.warn("Novigen: the feature {} failed in memory ({}{}); it is left out", id, e, at == null ? "" : " at " + at);
+                    }
+                }
+            }
+        }
+    }
+
+    private static final java.util.Set<String> GUARD_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** One populator of the decoration; the surface variant (made for far terrain drawn in memory) skips a pass that fails instead of losing the whole chunk. */
+    private static void guarded(boolean surfaceOnly, String what, Runnable pass) {
+        if (!surfaceOnly) {
+            pass.run();
+            return;
+        }
+        try {
+            pass.run();
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            if (GUARD_LOGGED.size() < 6 && GUARD_LOGGED.add(what)) {
+                StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
+                LOGGER.warn("Novigen: the surface decoration pass {} failed in memory ({}{}); it is left out", what, e, at == null ? "" : " at " + at);
             }
         }
     }
@@ -863,45 +886,45 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int seaLevel = getSeaLevel();
 
         // Custom Novigen procedural trees & rocky forest outcrops
-        NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         NovigenTreeDiagnostics.check(level, chunkPos, "Novigen trees");
 
         // Reeds, seagrass and lily pads along rivers
-        NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenRiverLife.populateChunk", () -> NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Living ponds, lakes and rivers: lily pad meadows, shallows plants, softened muddy mossy banks with foliage
-        NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenWaterLife.populateChunk", () -> NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Underwater plants: sea lettuce, eelgrass, bull and golden kelp
-        NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenSeaLife.populateChunk", () -> NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Warm ocean coral reefs: coral trees, plates, domes, fans, sea pickles
         if (NovigenConfig.enableReefLife) {
-            NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+            guarded(surfaceOnly, "NovigenReef.populateChunk", () -> NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
         // Fallen logs on forest floors (after RTG's DecoFallenTree)
-        NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenFallenTrees.populateChunk", () -> NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Noise-patch flower fields (after RTG's DecoFlowersRTG)
-        NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenFlowerFields.populateChunk", () -> NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
-        NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
-        NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenWildPlants.populateChunk", () -> NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+        guarded(surfaceOnly, "NovigenWildPlants.populateShallows", () -> NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Grass, flowers, shrubs and Dynamic Trees bushes on archipelago islands and islets (their biome features leave them bare)
-        NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenIslandLife.populateChunk", () -> NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Shrubs, bushes and low green on the soil of the Rocky Ridges skerry coast
-        NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenRockyRidgesLife.populateChunk", () -> NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
-        NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+        guarded(surfaceOnly, "NovigenForestFloor.populateChunk", () -> NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
         // Alpine plants, shrubs and moss on and around mountain ranges
         if (NovigenConfig.enableMountainLife) {
-            NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+            guarded(surfaceOnly, "NovigenMountainLife.populateChunk", () -> NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
         if (!surfaceOnly) { // everything below is under the ground, in structures or after the plants: not needed to draw the surface
