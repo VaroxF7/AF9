@@ -35,11 +35,11 @@ public class VoxyConfig {
     public float subDivisionSize = 64;
     /** Fog compatibility (default): the LODs use the fog vanilla (or a third-party fog mod) really sets: colour, start and end read from the render state every frame.
      *  Only the plain render-distance fog is pushed out, since it would hide the LODs. Off = the older Noviux fog settings below (haze / vanilla fog toggle) */
-    public boolean followVanillaFog = false;
+    public boolean followVanillaFog = true;
     /** Voxy 0.2.6: keep vanilla's own render distance fog (off: vanilla terrain fog is pushed out so it does not hide the LODs) */
     public boolean renderVanillaFog = false;
     /** Voxy 0.2.6 "environmental fog": the LODs get vanilla's atmospheric fog (start -8, end half the view distance, fog colour) */
-    public boolean useEnvironmentalFog = true;
+    public boolean useEnvironmentalFog = false;
     /** Noviux haze (environmental fog): distance from the player in chunks where the haze starts (0% before it) */
     public int hazeStartChunks = 15;
     /** Noviux haze: how fast it builds up from there to 100% at the edge of the LOD distance; 100 = linear, higher = clearer for longer, then denser far out */
@@ -169,7 +169,13 @@ public class VoxyConfig {
                                 Logger.info("voxy config migrated: fog mode Follow vanilla -> Distance fog");
                             }
                         }
-                        conf.farGeneration = false; conf.configVersion = 8;
+                        if (conf.configVersion < 9 && conf.useEnvironmentalFog && !conf.followVanillaFog) {//9: the Distance fog default of version 8 washed the whole LOD out (pale, flat, no depth); back to Follow vanilla. Distance fog stays selectable
+                            conf.followVanillaFog = true;
+                            conf.useEnvironmentalFog = false;
+                            conf.renderVanillaFog = false;
+                            Logger.info("voxy config migrated: fog mode Distance fog -> Follow vanilla (the LODs were washed out)");
+                        }
+                        conf.farGeneration = false; conf.configVersion = 9;
                         conf.save();
                         return conf;
                     } else {
@@ -185,7 +191,7 @@ public class VoxyConfig {
                 Logger.info("Config file doesnt exist, creating new");
             }
             var config = new VoxyConfig();
-            config.configVersion = 8;
+            config.configVersion = 9;
             config.save();
             return config;
         } else {

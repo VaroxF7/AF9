@@ -102,7 +102,7 @@ public final class NoviuxOptions {
 
         var fog = new OptionGroup.Builder()
                 .add(OptionImpl.createBuilder(FogMode.class, STORAGE)
-                        .setName(t("Fog mode")).setTooltip(t("Distance fog (default, like Distant Horizons): far terrain fades into the fog and sky colour, with the start, falloff, sky blend and height settings below. Follow vanilla: the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy, so clear air has no fog and the LOD edge stays sharp. Vanilla fog: vanilla's render distance fog stays on the terrain and the LODs get none. Off: no render distance fog at all. Rebuilds the renderer when changed."))
+                        .setName(t("Fog mode")).setTooltip(t("Distance fog (like Distant Horizons, washes the far terrain out toward the sky colour): far terrain fades into the fog and sky colour, with the start, falloff, sky blend and height settings below. Follow vanilla (default): the LODs use the fog vanilla or a fog mod sets (colour, start, end), like Voxy, so colours and shadows stay full and the LOD edge stays sharp. Vanilla fog: vanilla's render distance fog stays on the terrain and the LODs get none. Off: no render distance fog at all. Rebuilds the renderer when changed."))
                         .setControl(o -> new CyclingControl<>(o, FogMode.class, new Component[]{t("Follow vanilla"), t("Distance fog"), t("Vanilla fog"), t("Off")}))
                         .setBinding((c, v) -> {
                             c.followVanillaFog = v == FogMode.FOLLOW;
