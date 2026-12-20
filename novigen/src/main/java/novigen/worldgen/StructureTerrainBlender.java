@@ -241,6 +241,9 @@ public final class StructureTerrainBlender {
         }
         List<StructureStart> starts = structureManager.startsForStructure(
                 chunkPos, s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
+        if (starts.isEmpty()) {
+            return Collections.emptyList();
+        }
         return collectRegions(starts, structureManager.registryAccess().registryOrThrow(Registries.STRUCTURE), chunkPos);
     }
 
