@@ -2,6 +2,7 @@ package com.af9.core.datacenter;
 
 import com.af9.core.AF9Core;
 
+import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.gui.GuiTextures;
 import com.gregtechceu.gtceu.api.gui.UITemplate;
 
@@ -106,10 +107,10 @@ public final class RackUI {
                     Component.translatable("af9.datacenter.ui.power")));
             main.addWidget(new Button(BTN_OPEN, by, 14, 14, has, () -> ">", () -> 0xFF5A5F66,
                     () -> pager.show(page), null, Component.translatable("af9.datacenter.ui.open")));
-            main.addWidget(new Button(BTN_OC, by, 18, 14,
-                    () -> half.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
+            main.addWidget(new Button(BTN_OC, by, 20, 14,
+                    () -> half.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC" + half.ocLevel(slot),
                     () -> half.isOverclocked(slot) ? 0xFFB26A00 : 0xFF5A5F66, null,
-                    () -> half.setOverclocked(slot, !half.isOverclocked(slot)),
+                    () -> half.setOcLevel(slot, nextOc(half, slot)),
                     Component.translatable("af9.datacenter.ui.overclock")));
         }
         main.addWidget(new LabelWidget(8, infoY, () -> {
@@ -119,8 +120,17 @@ public final class RackUI {
                 hottest = Math.max(hottest, half.temperature());
                 overheated |= half.isOverheated();
             }
-            return Component.translatable("af9.datacenter.ui.heat", String.format(Locale.ROOT, "%.0f", hottest),
-                    overheated ? Component.translatable("af9.datacenter.ui.overheated").getString() : "").getString();
+            String note = overheated ? Component.translatable("af9.datacenter.ui.overheated").getString() : "";
+            boolean computing = false;
+            for (ServerRackMachine half : halves) {
+                for (int b = 0; b < half.slots; b++) computing |= half.moduleAt(b) == RackModuleType.COMPUTING;
+            }
+            int pct = halves.get(halves.size() - 1).computingPercent();
+            if (computing && pct < 100 && !overheated) {
+                note = Component.translatable("af9.datacenter.ui.computing_pct", pct).getString();
+            }
+            return Component.translatable("af9.datacenter.ui.heat", String.format(Locale.ROOT, "%.0f", hottest), note)
+                    .getString();
         }));
         main.addWidget(new LabelWidget(8, infoY + 10, () -> {
             int cool = 0, hot = 0, use = 0;
@@ -173,6 +183,19 @@ public final class RackUI {
         return Component.translatable("af9.datacenter.ui.power_line", draw, state).getString();
     }
 
+    /** The overclock level a click on the OC button gives: one up, back to 0 after the highest. */
+    private static int nextOc(ServerRackMachine rack, int slot) {
+        RackModuleType type = rack.moduleAt(slot);
+        if (type == null) return 0;
+        int next = rack.ocLevel(slot) + 1;
+        return next > type.maxOc() ? 0 : next;
+    }
+
+    private static String ampsLine(RackModuleType type, int level) {
+        return Component.translatable("af9.datacenter.ui.amps", type.amps(level), GTValues.VNF[type.tier(level)],
+                fmt((int) type.ownEut(level))).getString();
+    }
+
     private static Component bayTitle(ServerRackMachine rack, int slot, int bayNumber) {
         RackModuleType type = rack.moduleAt(slot);
         return Component.literal((type == null ? Component.translatable("af9.datacenter.ui.empty_bay") : type.displayName())
@@ -187,9 +210,9 @@ public final class RackUI {
         page.addWidget(new Button(x + 18, y, 14, 14, has, () -> rack.isEnabled(slot) ? "I" : "O",
                 () -> rack.isEnabled(slot) ? 0xFF2E7D32 : 0xFF8E2A2A, null,
                 () -> rack.setEnabled(slot, !rack.isEnabled(slot)), Component.translatable("af9.datacenter.ui.power")));
-        page.addWidget(new Button(x + 36, y, 18, 14, () -> rack.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC",
+        page.addWidget(new Button(x + 36, y, 22, 14, () -> rack.moduleAt(slot) == RackModuleType.COMPUTING, () -> "OC" + rack.ocLevel(slot),
                 () -> rack.isOverclocked(slot) ? 0xFFB26A00 : 0xFF5A5F66, null,
-                () -> rack.setOverclocked(slot, !rack.isOverclocked(slot)),
+                () -> rack.setOcLevel(slot, nextOc(rack, slot)),
                 Component.translatable("af9.datacenter.ui.overclock")));
     }
 
@@ -198,18 +221,37 @@ public final class RackUI {
         page.addWidget(new LabelWidget(8, y, () -> {
             RackModuleType type = rack.moduleAt(slot);
             if (type == null) return "";
-            return Component.translatable("af9.datacenter.ui.module_load", rack.slotHeat(slot), type.heat).getString() + "   " +
-                    Component.translatable("af9.datacenter.ui.module_power", type.eut * (rack.isOverclocked(slot) ? 2 : 1))
-                            .getString();
+            return Component.translatable("af9.datacenter.ui.module_load", rack.slotHeat(slot),
+                    type.heat * type.heatFactor(rack.ocLevel(slot))).getString();
         }));
         page.addWidget(new LabelWidget(8, y + 10, () -> {
             RackModuleType type = rack.moduleAt(slot);
             if (type == null) return "";
-            int factor = rack.isOverclocked(slot) ? 2 : 1;
-            return type.provides > 0 ?
-                    Component.translatable("af9.datacenter.ui.module_provides", type.provides * factor).getString() :
-                    Component.translatable("af9.datacenter.ui.module_uses", type.uses).getString();
+            int level = rack.ocLevel(slot);
+            return Component.translatable("af9.datacenter.ui.module_power_line", fmt((int) type.totalEut(level)),
+                    GTValues.VNF[RackModuleType.BASE_TIER], ampsLine(type, level)).getString();
         }));
+        page.addWidget(new LabelWidget(8, y + 20, () -> {
+            RackModuleType type = rack.moduleAt(slot);
+            if (type == null) return "";
+            int level = rack.ocLevel(slot);
+            if (type.provides > 0) {
+                int full = type.provides * type.outputFactor(level);
+                return Component.translatable("af9.datacenter.ui.module_provides_pct", full * rack.computingPercent() / 100,
+                        full, rack.computingPercent()).getString();
+            }
+            return Component.translatable("af9.datacenter.ui.module_uses", type.uses).getString();
+        }));
+        // the overclock scale of the Computing Module: every level, the current one marked
+        for (int level = 0; level <= RackModuleType.MAX_OC; level++) {
+            int l = level;
+            page.addWidget(new LabelWidget(8, y + 70 + 10 * level, () -> {
+                RackModuleType type = rack.moduleAt(slot);
+                if (type == null || type.maxOc() == 0) return "";
+                return (rack.ocLevel(slot) == l ? "> " : "  ") + Component.translatable("af9.datacenter.ui.oc_level", l,
+                        ampsLine(type, l), type.outputFactor(l)).getString();
+            }));
+        }
     }
 
     /** The module's own screen: what it does to the rack, its switches, and (for the placeholders) that its function is not built yet. */
@@ -225,7 +267,7 @@ public final class RackUI {
                 () -> rack.hostingMode(slot) == 0 ? 0xFF1565C0 : 0xFF5A5F66, null,
                 () -> rack.setHostingMode(slot, 1 - rack.hostingMode(slot)),
                 Component.translatable("af9.datacenter.ui.hosting_mode")));
-        loadLabels(page, rack, slot, 88);
+        loadLabels(page, rack, slot, 84);
         page.addWidget(new LabelWidget(8, 114, () -> {
             RackModuleType type = rack.moduleAt(slot);
             if (type == RackModuleType.HOSTING) {
@@ -242,7 +284,7 @@ public final class RackUI {
         }));
         page.addWidget(new LabelWidget(8, 144, () -> {
             RackModuleType type = rack.moduleAt(slot);
-            if (type == null || type == RackModuleType.NETWORK || type.coProcessors() > 0 || (type == RackModuleType.HOSTING && rack.hostingMode(slot) == 0)) return "";
+            if (type == null || type == RackModuleType.NETWORK || type == RackModuleType.COMPUTING || type.coProcessors() > 0 || (type == RackModuleType.HOSTING && rack.hostingMode(slot) == 0)) return "";
             return Component.translatable("af9.datacenter.ui.placeholder").getString();
         }).setTextColor(0xFFB26A00));
         // the Network Module's page also says how the rack stands with AE2
@@ -281,7 +323,7 @@ public final class RackUI {
         page.addWidget(new LabelWidget(104, 58, () -> Component.translatable(rack.meOnline() ? "af9.datacenter.ui.me_online" :
                 "af9.datacenter.ui.me_offline").getString()));
         loadLabels(page, rack, slot, 86);
-        page.addWidget(new LabelWidget(8, 106, () -> {
+        page.addWidget(new LabelWidget(8, 116, () -> {
             if (rack.isRunning(slot)) {
                 return rack.meMounted(slot) ? Component.translatable("af9.datacenter.ui.storage_mounted").getString() :
                         Component.translatable("af9.datacenter.ui.storage_not_mounted").getString();

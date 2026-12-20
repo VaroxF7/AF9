@@ -72,7 +72,13 @@ public class AF9JeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerCategories(mezz.jei.api.registration.IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(new RackEnergyCategory(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        registration.addRecipes(RackEnergyCategory.TYPE, RackEnergyCategory.pages());
         info(registration, MUD, "gtceu:drilling_fluid_bucket", "gtceu:void_miner");
         info(registration, COOLANT, "gtceu:pcb_coolant_bucket");
         info(registration, ELEVATOR, "gtceu:space_elevator", "gtceu:space_mining_module_mk1", "gtceu:space_mining_module_mk2",
