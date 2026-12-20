@@ -80,6 +80,10 @@ public class CargoRocketRenderer extends EntityRenderer<CargoRocket> {
         public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffer,
                                  int packedLight, int packedOverlay) {
             poseStack.pushPose();
+            // the display transforms of models/item/cargo_rocket.json were made for a rocket of Ad Astra's size: the item
+            // shows the rocket as that, and the entity is AdAstraLogistics.SCALE times as big
+            float itemScale = 1.0F / com.af9.core.compat.adastra.logistics.AdAstraLogistics.SCALE;
+            poseStack.scale(itemScale, itemScale, itemScale);
             drawModel(poseStack, buffer, packedLight, packedOverlay);
             poseStack.popPose();
         }
