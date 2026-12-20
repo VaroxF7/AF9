@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the resources of Novigen's cave formations (stalactites / stalagmites of every cave stone).
+"""Generates the resources of Novigen's cave formations (stalactites / stalagmites of every cave stone), with TFC's original spike shapes.
 
 Run from the repo root after changing the material list of NovigenFormations.java:  python3 tools/gen_formation_assets.py
 Writes block models (boxes that reuse the rock's own texture), blockstates, item models, loot tables, language entries and the pickaxe tag entries.
@@ -18,35 +18,13 @@ TFC = {
 }
 THICK = ["tip", "frustum", "middle", "base", "tip_merge"]
 
-# Smooth profile of a stalactite (tip pointing down): per cell a stack of thin slices, the width (in 1/16 blocks) falling linearly from the
-# top of the cell to its bottom, so neighbouring cells join without a step and a long spike reads as one tapering cone.
-# (width at the top of the cell, width at the bottom); the cells above/below share their edge width.
-PROFILE = {
-    "base": (13.0, 9.0),
-    "middle": (9.0, 9.0),
-    "frustum": (9.0, 5.5),
-    "tip": (5.5, 0.8),
-    "tip_merge": (5.5, 5.5),
-}
-SLICES = 8
-
-
-def width(t, top, bottom, i):
-    f = (i + 0.5) / SLICES  # 0 at the top of the cell, 1 at the bottom
-    if t == "tip":
-        f = f ** 0.7  # the point is sharper than a straight cone
-    return top + (bottom - top) * f
-
-
+# TFC's own spike models (TerraFirmaCraft, EUPL-1.2, assets/tfc/models/block/rock/spike_{tip,middle,base}.json, see CREDITS-textures.md):
+# three plain full-height prisms, 4, 8 and 12 px wide, the same for stalactites and stalagmites. Our five thicknesses map onto them:
+# tip and tip_merge -> TFC tip, frustum and middle -> TFC middle, base -> TFC base.
+TFC_WIDTH = {"tip": 4, "tip_merge": 4, "frustum": 8, "middle": 8, "base": 12}
 DOWN = {}
-for _t, (_top, _bottom) in PROFILE.items():
-    boxes = []
-    for _i in range(SLICES):
-        w = width(_t, _top, _bottom, _i)
-        y2 = 16 - _i * (16 // SLICES)
-        y1 = y2 - 16 // SLICES
-        boxes.append((round(8 - w / 2, 3), y1, round(8 - w / 2, 3), round(8 + w / 2, 3), y2, round(8 + w / 2, 3)))
-    DOWN[_t] = boxes
+for _t, _w in TFC_WIDTH.items():
+    DOWN[_t] = [(8 - _w / 2, 0, 8 - _w / 2, 8 + _w / 2, 16, 8 + _w / 2)]
 
 
 def write(path, obj):
@@ -60,8 +38,12 @@ def element(b, up):
     x1, y1, z1, x2, y2, z2 = b
     if up:
         y1, y2 = 16 - y2, 16 - y1
-    face = {"texture": "#all"}
-    return {"from": [x1, y1, z1], "to": [x2, y2, z2], "faces": {d: dict(face) for d in ("north", "south", "east", "west", "up", "down")}}
+    w = x2 - x1
+    side = {"uv": [0, 0, w, 16], "texture": "#all"}
+    return {"from": [x1, y1, z1], "to": [x2, y2, z2], "faces": {
+        "north": dict(side), "east": dict(side), "south": dict(side), "west": dict(side),
+        "up": {"uv": [0, 0, w, w], "texture": "#all", "cullface": "up"},
+        "down": {"uv": [0, 0, w, w], "texture": "#all", "cullface": "down"}}}
 
 
 def main():

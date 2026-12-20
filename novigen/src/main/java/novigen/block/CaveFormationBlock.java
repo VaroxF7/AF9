@@ -36,11 +36,12 @@ public class CaveFormationBlock extends Block implements SimpleWaterloggedBlock 
     public static final EnumProperty<DripstoneThickness> THICKNESS = BlockStateProperties.DRIPSTONE_THICKNESS;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
-    private static final VoxelShape TIP_MERGE = Block.box(5.0D, 0.0D, 5.0D, 11.0D, 16.0D, 11.0D);
-    private static final VoxelShape UP_TIP = Block.box(5.0D, 0.0D, 5.0D, 11.0D, 11.0D, 11.0D);
-    private static final VoxelShape DOWN_TIP = Block.box(5.0D, 5.0D, 5.0D, 11.0D, 16.0D, 11.0D);
+    // TFC's RockSpikeBlock shapes (EUPL-1.2): tip 4 px, middle 8 px, base 12 px wide, all full height; frustum and middle share the middle prism
+    private static final VoxelShape TIP_MERGE = Block.box(6.0D, 0.0D, 6.0D, 10.0D, 16.0D, 10.0D);
+    private static final VoxelShape UP_TIP = TIP_MERGE;
+    private static final VoxelShape DOWN_TIP = TIP_MERGE;
     private static final VoxelShape FRUSTUM = Block.box(4.0D, 0.0D, 4.0D, 12.0D, 16.0D, 12.0D);
-    private static final VoxelShape MIDDLE = Block.box(3.0D, 0.0D, 3.0D, 13.0D, 16.0D, 13.0D);
+    private static final VoxelShape MIDDLE = FRUSTUM;
     private static final VoxelShape BASE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 16.0D, 14.0D);
 
     public CaveFormationBlock(Properties properties) {

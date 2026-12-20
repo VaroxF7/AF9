@@ -260,6 +260,8 @@ Novigen for where the source lives.
 
 `NovigenCaveFormations` follows the placement rules of TFC 1.20.x `CaveSpikesFeature` and `LargeCaveSpikesFeature` (1 in 8 carved cave air blocks, where no formation stands within 2 blocks, starts a small spike (TFC uses 1 in 5 without spacing; Janne found that too dense in big caverns), 1 in 167 a large one; spike sizes and the large cone's shape), re-implemented for Novigen's own formation blocks. TerraFirmaCraft is licensed under the EUPL-1.2 (licenses/TerraFirmaCraft-EUPL-1.2.txt).
 
+The formation block models and collision shapes are TFC's own rock spike models (`assets/tfc/models/block/rock/spike_tip|middle|base.json`, `RockSpikeBlock` shapes, EUPL-1.2): plain full-height prisms 4, 8 and 12 px wide. Novigen's five thicknesses map onto them (tip and tip_merge use TFC's tip, frustum and middle use TFC's middle, base uses TFC's base). They replace the slice-tapered models of PR 273; the textures are the TFC rock textures listed above.
+
 ## Galaxy Space rocket models
 
 The rocket models in `af9-core/src/main/resources/assets/af9/models/rocket/galaxyspace/` (`tier4rocket`, `tier4rocketgs`, `tier5rocket`,
