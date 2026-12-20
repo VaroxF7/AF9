@@ -84,7 +84,10 @@ class StructureGroundParityTest {
 
     private static Result compare(boolean caves) {
         boolean before = NovigenConfig.generateCaves;
+        boolean iceBefore = NovigenConfig.generateIceCaverns;
         NovigenConfig.generateCaves = caves;
+        // the ice caverns are carved by the real pipeline only; SeedGen (surface tiles) does not build them, so they are not part of this comparison
+        NovigenConfig.generateIceCaverns = false;
         try {
             BlockState[] built = new BlockState[HEIGHT];
             long columns = 0, reached = 0, badColumns = 0, badBlocks = 0;
@@ -133,6 +136,7 @@ class StructureGroundParityTest {
             return new Result(columns, reached, badColumns, badBlocks, kinds, samples);
         } finally {
             NovigenConfig.generateCaves = before;
+            NovigenConfig.generateIceCaverns = iceBefore;
         }
     }
 
