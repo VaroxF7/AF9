@@ -95,6 +95,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> emeraldMountains;
     /** novigen:rocky_ridges, the granite skerry coast of cool and cold seas (empty only if the data file is missing, then the ordinary coast stays). */
     private final Optional<Holder<Biome>> rockyRidges;
+    private final Optional<Holder<Biome>> sandSwept;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
     private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves;
     private final Holder<Biome> stonyPeaks;
@@ -200,6 +201,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
         this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
+        this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
         this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
         this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
@@ -279,6 +281,12 @@ public class NovigenBiomeSource extends BiomeSource {
         List<Holder<Biome>> savannaList = new ArrayList<>(concat(bopSavannaBiomes, terraSavanna));
         List<Holder<Biome>> aridList = new ArrayList<>(concat(bopAridBiomes, terraArid));
         List<Holder<Biome>> volcanicList = new ArrayList<>(terraVolcanic);
+        // Sand Swept Savanna sits between the desert and the savanna: it takes cells of the arid pool (dry end) and of the savanna pool. A biome
+        // in a pool more than once is picked proportionally more often (the jungle does the same); the pools are shared with the GPU pick unchanged.
+        sandSwept.ifPresent(h -> {
+            for (int i = 0; i < SAND_SWEPT_ARID_WEIGHT; i++) aridList.add(h);
+            for (int i = 0; i < SAND_SWEPT_SAVANNA_WEIGHT; i++) savannaList.add(h);
+        });
 
         this.lushCaves = get(Biomes.LUSH_CAVES);
         this.dripstoneCaves = get(Biomes.DRIPSTONE_CAVES);
@@ -314,6 +322,7 @@ public class NovigenBiomeSource extends BiomeSource {
         unique.add(deepDark);
         unique.addAll(terraCaves);
         emeraldMountains.ifPresent(unique::add);
+        sandSwept.ifPresent(unique::add);
         rockyRidges.ifPresent(unique::add); // placed by the coast rule only, never by the climate pools (the discovery below skips it)
         iceCaves.ifPresent(unique::add);
         sandCaves.ifPresent(unique::add);
@@ -1816,8 +1825,11 @@ public class NovigenBiomeSource extends BiomeSource {
         clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
         clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
         clim("scrubland", 0.35f, -0.15f); clim("rocky_shrubland", 0.38f, -0.15f);
+        BIOME_CLIMATE.put("novigen:sand_swept_savanna", new float[] {0.52f, -0.30f});
         clim("lush_desert", 0.55f, -0.30f); clim("wasteland", 0.65f, -0.50f); clim("wasteland_steppe", 0.55f, -0.40f);
     }
+
+    static final int SAND_SWEPT_ARID_WEIGHT = 2, SAND_SWEPT_SAVANNA_WEIGHT = 2;
 
     private static final float PICK_TEMP_WINDOW = 0.22f;
     private static final float PICK_RAIN_WINDOW = 0.60f;

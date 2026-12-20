@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:sand_swept_savanna",
+      "required": false
+    }
+  ]
+}

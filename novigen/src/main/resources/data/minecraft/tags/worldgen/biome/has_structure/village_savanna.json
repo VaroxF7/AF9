@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     {
+      "id": "novigen:sand_swept_savanna",
+      "required": false
+    },
+    {
       "id": "minecraft:windswept_savanna",
       "required": false
     },

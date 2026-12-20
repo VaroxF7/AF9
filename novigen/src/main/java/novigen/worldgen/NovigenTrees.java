@@ -226,6 +226,9 @@ public final class NovigenTrees {
         if (id.equals("novigen:emerald_mountains")) {
             return 0.55f; // dense spruce forest at the foot; the tree line thins it out going up
         }
+        if (id.equals(NovigenSandSwept.ID)) {
+            return 0.30f; // acacia groves on the dry soil pockets only (sand takes no tree), wide flat crowns with sand between them
+        }
         if (id.equals(NovigenRockyRidges.ID)) {
             return 0.75f; // pines on the soil between the whalebacks and in the clefts (the bare rock takes no tree), see NovigenRockyRidges
         }

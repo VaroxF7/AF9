@@ -64,7 +64,7 @@ public final class NovigenWildPlants {
     }
 
     private static boolean suits(Plant plant, String path, float temp, float rain, BlockState ground, boolean waterEdge, boolean forest) {
-        if (has(path, "desert", "badlands", "mesa", "ocean", "beach", "peak", "cave", "mushroom", "volcan", "wasteland", "frozen", "ice")) return false;
+        if (has(path, "desert", "sand_swept", "badlands", "mesa", "ocean", "beach", "peak", "cave", "mushroom", "volcan", "wasteland", "frozen", "ice")) return false;
         boolean wetland = has(path, "swamp", "marsh", "river", "bog", "fen", "mangrove", "wetland");
         switch (plant) {
             case BUTTERCUP:
@@ -203,7 +203,7 @@ public final class NovigenWildPlants {
             if (!bank) continue;
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
             String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
-            if (has(path, "ocean", "frozen", "ice", "snow", "glacier", "badlands", "mesa", "desert")) continue;
+            if (has(path, "ocean", "frozen", "ice", "snow", "glacier", "badlands", "mesa", "desert", "sand_swept")) continue;
             double[] climate = biomes.climateAt(x, z);
             if (climate[0] < -0.05) continue;
             boolean wet = has(path, "swamp", "marsh", "river", "bog", "fen", "mangrove", "wetland");

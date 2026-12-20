@@ -100,6 +100,7 @@ class ColumnParityTest {
         }
         // Novigen's own coast biome (data/novigen/worldgen/biome/rocky_ridges.json), so its surface rules are part of the comparison
         add(registry, "novigen", "rocky_ridges", 0.3f, 0.6f);
+        add(registry, "novigen", "sand_swept_savanna", 1.4f, 0.1f);
         // Novigen's own cave biomes (data files in the mod)
         add(registry, "novigen", "ice_caves", -0.7f, 0.4f);
         add(registry, "novigen", "sand_caves", 2.0f, 0.0f);
