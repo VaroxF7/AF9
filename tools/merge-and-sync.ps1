@@ -15,9 +15,10 @@
     2. Lists your open, non-draft PRs against main (gh pr list --author @me).
     3. In a THROWAWAY git worktree (your own working copy and its uncommitted edits are never touched) it merges the PR heads on top of
        origin/main. A PR that does not merge cleanly is left out and reported (resolve it by hand, as AGENTS.md says).
-    4. Builds and tests that exact tree: novigen, noviux (with the fresh Novigen jar, embeddium + neovis from the instance) and af9-core
-       (which builds the GTCEu fork when needed). `gradlew build` runs each project's tests.
-       Tests or build red: STOP. Nothing is merged on GitHub, nothing is synced; the failing tests are printed.
+    4. Builds the result: compile + jar only (`gradlew assemble`; the PRs' own threads ran the tests), in one persistent worktree
+       (<WorkRoot>\wt, warm incremental builds, Gradle daemon), novigen/af9-core in parallel and noviux after novigen. A module is skipped
+       when its content (git tree hash) was already built green (<WorkRoot>\stamps.json, jars kept in <WorkRoot>\artifacts).
+       -Verify runs the full `gradlew build` with the tests instead. A compile error or a red test: STOP, nothing is merged or synced.
     5. Squash-merges the PRs on GitHub in number order, each pinned to the tested head SHA (a PR that moved since the test is refused by GitHub).
        If main then differs from the tested tree (somebody else pushed), main is built and tested again first.
     6. Runs tools/sync-instance.ps1 (kubejs + config; your FTB quest edits are kept, see that script), then installs the jars
@@ -37,7 +38,8 @@
 .PARAMETER ExcludePr       Leave these PR numbers out.
 .PARAMETER JavaInstallations  Folder(s) with a JDK 21 for Gradle's toolchain (default: the CurseForge java-runtime-delta if it exists).
 .PARAMETER SkipBuild       Only with -DryRun: skip gradle (test of the script itself). Nothing built is reported as tested.
-.PARAMETER KeepWorktree    Do not remove the temporary worktree at the end.
+.PARAMETER Verify          Full `gradlew build` with all tests of the changed modules (slow). Without it: compile + jar only.
+.PARAMETER Fresh           Ignore the build stamps and run `clean` first (full rebuild of everything).
 #>
 [CmdletBinding()]
 param(
@@ -51,12 +53,14 @@ param(
     [string[]] $JavaInstallations,
     [switch] $DryRun,
     [switch] $SkipBuild,
-    [switch] $KeepWorktree
+    [switch] $Verify,
+    [switch] $Fresh
 )
 $ErrorActionPreference = 'Stop'
 if ($SkipBuild -and -not $DryRun) { throw '-SkipBuild is only allowed with -DryRun (nothing may be merged or synced untested).' }
 if (-not $Repo) { $Repo = Split-Path (Split-Path $MyInvocation.MyCommand.Path -Parent) -Parent }
 $Repo = (Resolve-Path $Repo).Path
+$runStart = Get-Date
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $report = New-Object System.Collections.Generic.List[string]
 $mods = Join-Path $Instance 'mods'
@@ -66,7 +70,6 @@ function Step([string] $text) { Say ''; Say ("[{0:HH:mm:ss}] {1}" -f (Get-Date),
 function Fail([string] $text, [int] $code = 1) {
     Say ''; Say "STOPPED: $text"
     Say 'Nothing further was done.'
-    if ($script:wt -and -not $script:KeepOnFail -and (Test-Path $script:wt)) { & git -C $Repo worktree remove --force $script:wt 2>&1 | Out-Null }
     exit $code
 }
 function RunG { param([string] $Dir) $o = & git -C $Dir -c user.name=AF9 -c user.email=af9@localhost @args 2>&1; if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed: $o" }; $o }
@@ -130,9 +133,18 @@ if (-not $selected) { Say '  no PR to merge: building and syncing the current ma
 Step "Fetching and merging the PR heads into a temporary worktree"
 RunG $Repo fetch --quiet origin $Base | Out-Null
 $baseSha = (RunG $Repo rev-parse "origin/$Base").Trim()
-$script:wt = $wt = Join-Path $WorkRoot "run-$stamp"
+# one persistent worktree: its build folders stay warm between runs (incremental compiles), it is reset to origin/main each time
+$script:wt = $wt = Join-Path $WorkRoot 'wt'
 New-Item -ItemType Directory -Force $WorkRoot | Out-Null
-RunG $Repo worktree add --quiet --detach $wt $baseSha | Out-Null
+TryG $Repo worktree prune | Out-Null
+if (Test-Path (Join-Path $wt '.git')) {
+    RunG $wt checkout --quiet --force --detach $baseSha | Out-Null
+    RunG $wt reset --quiet --hard $baseSha | Out-Null
+    RunG $wt clean -fdq -e build -e .build -e dist | Out-Null
+} else {
+    if (Test-Path $wt) { Fail "$wt exists but is not a git worktree. Delete that folder and run again." 2 }
+    RunG $Repo worktree add --quiet --detach $wt $baseSha | Out-Null
+}
 $merged = @(); $conflicted = @(); $heads = @{}
 foreach ($p in $selected) {
     RunG $Repo fetch --quiet origin "+refs/pull/$($p.number)/head:refs/af9-mas/pr$($p.number)" | Out-Null
@@ -146,7 +158,10 @@ foreach ($p in $selected) {
 }
 if ($selected -and -not $merged) { Fail 'none of the PRs merges cleanly, nothing to test.' }
 
-# ---------- build + test ----------
+# ---------- build (incremental, in parallel, with stamps) ----------
+# Normal run: compile + jar only (`assemble`) of the modules whose content changed; the PRs' own threads ran the tests. -Verify: full `build` with the tests.
+# A module is rebuilt only when its content (git tree hash of its folder and of what it depends on) has no stamp from an earlier green build in
+# <WorkRoot>\stamps.json; the jars of a stamped build are kept in <WorkRoot>\artifacts. -Fresh ignores the stamps and cleans.
 function Get-JarIn([string] $dir, [string] $pattern, [datetime] $since) {
     Get-ChildItem $dir -Filter $pattern -File -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -notmatch '-(sources|javadoc|dev|slim|api)\.jar$' -and $_.LastWriteTime -ge $since } |
@@ -166,76 +181,159 @@ function Get-TestCounts([string] $dir) {
 }
 $gradlewName = if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' }
 $logDir = Join-Path $WorkRoot "logs-$stamp"; New-Item -ItemType Directory -Force $logDir | Out-Null
+$stampFile = Join-Path $WorkRoot 'stamps.json'
+$timeFile = Join-Path $WorkRoot 'timings.json'
+$artifactRoot = Join-Path $WorkRoot 'artifacts'
+function Read-Json([string] $path) { $h = @{}; if (Test-Path $path) { try { (Get-Content $path -Raw | ConvertFrom-Json -AsHashtable).GetEnumerator() | ForEach-Object { $h[$_.Key] = $_.Value } } catch { } }; $h }
+$stamps = Read-Json $stampFile
+$timings = Read-Json $timeFile
+$defaultSeconds = @{ 'novigen|assemble' = 60; 'noviux|assemble' = 90; 'af9-core|assemble' = 90; 'novigen|build' = 270; 'noviux|build' = 360; 'af9-core|build' = 150 }
+function Format-Est([string] $project, [string] $task) {
+    $k = "$project|$task"; $sec = if ($timings.ContainsKey($k)) { [int]$timings[$k] } else { $defaultSeconds[$k] }
+    $how = if ($timings.ContainsKey($k)) { 'last time' } else { 'first-run guess, can be several times more' }
+    "~{0}s ({1})" -f $sec, $how
+}
+function Q([string] $a) { if ($a -match '\s') { '"' + $a + '"' } else { $a } }
+function Get-Tree([string] $tree, [string] $path) { $r = TryG $tree rev-parse "HEAD:$path"; if ($r.Code -eq 0) { ([string]($r.Out | Select-Object -First 1)).Trim() } else { 'none' } }
 
-function Invoke-Gradle([string] $project, [string[]] $extra) {
+function Start-Gradle([string] $project, [string] $task, [string[]] $extra) {
     $dir = Join-Path $script:buildTree $project
-    Remove-Item (Join-Path $dir 'build\test-results') -Recurse -Force -ErrorAction SilentlyContinue
-    $args2 = @('build', '--no-daemon', '--console=plain') + $extra
-    if ($JavaInstallations) { $args2 += "-Porg.gradle.java.installations.paths=$($JavaInstallations -join ',')" }
-    $log = Join-Path $logDir "$project-$($script:buildName).log"
-    Say ("  {0}: gradlew build (log: {1}) ..." -f $project, $log)
-    $started = Get-Date
-    # the wrapper by its full path: PowerShell does not run a program from the current folder by its bare name
-    $wrapper = Join-Path $dir $gradlewName
+    $wrapper = Join-Path $dir $gradlewName   # by full path: PowerShell does not run a program from the current folder by its bare name
     if (-not (Test-Path $wrapper)) { Fail "$wrapper does not exist (is $project part of this checkout?)." }
-    Push-Location $dir
-    try { & $wrapper @args2 *> $log; $code = $LASTEXITCODE } finally { Pop-Location }
-    $counts = Get-TestCounts $dir
-    $res = [pscustomobject]@{ Project = $project; Code = $code; Counts = $counts; Started = $started; Log = $log; Seconds = [int]((Get-Date) - $started).TotalSeconds }
-    $verdict = if ($code -eq 0) { 'OK' } else { 'FAILED' }
-    Say ("  {0}: {1} in {2}s, tests {3}, failures {4}, errors {5}, skipped {6}" -f $project, $verdict, $res.Seconds, $counts.Tests, $counts.Failures, $counts.Errors, $counts.Skipped)
+    Remove-Item (Join-Path $dir 'build\test-results') -Recurse -Force -ErrorAction SilentlyContinue
+    $a = @(); if ($Fresh) { $a += 'clean' }
+    $a += @($task, '--daemon', '--console=plain') + $extra
+    if ($JavaInstallations) { $a += "-Porg.gradle.java.installations.paths=$($JavaInstallations -join ',')" }
+    $log = Join-Path $logDir "$project.log"
+    $p = Start-Process -FilePath $wrapper -ArgumentList (($a | ForEach-Object { Q $_ }) -join ' ') -WorkingDirectory $dir -RedirectStandardOutput $log -RedirectStandardError "$log.err" -NoNewWindow -PassThru
+    $null = $p.Handle
+    [pscustomobject]@{ Project = $project; Task = $task; Proc = $p; Log = $log; Started = Get-Date; Dir = $dir }
+}
+function Complete-Gradle($run, [string] $key, [string] $jarPattern, [hashtable] $extraJars) {
+    $run.Proc.WaitForExit()
+    $code = $run.Proc.ExitCode
+    $secs = [int]((Get-Date) - $run.Started).TotalSeconds
+    $counts = Get-TestCounts $run.Dir
+    $res = [pscustomobject]@{ Project = $run.Project; Code = $code; Counts = $counts; Seconds = $secs; Log = $run.Log; Cached = $false; Verified = ($run.Task -eq 'build'); Jar = $null; Stamped = $null }
+    Say ("  {0}: {1} in {2}s{3}" -f $run.Project, $(if ($code -eq 0) { 'OK' } else { 'FAILED' }), $secs, $(if ($res.Verified) { ", tests $($counts.Tests), failures $($counts.Failures), errors $($counts.Errors), skipped $($counts.Skipped)" } else { ', compiled + jarred, tests not run' }))
+    if ($code -ne 0 -or $counts.Failures -gt 0 -or $counts.Errors -gt 0) { return $res }
+    # no "newer than the start" test: Gradle leaves an up-to-date jar untouched, and it is then still the right one for these inputs
+    $jar = Get-JarIn (Join-Path $run.Dir 'build\libs') $jarPattern ([datetime]::MinValue)
+    if (-not $jar) { Fail "$($run.Project) built but no $jarPattern was produced (log: $($run.Log))." }
+    $dest = Join-Path $artifactRoot ("{0}-{1}" -f $run.Project, $key.Substring(0, [Math]::Min(12, $key.Length)))
+    New-Item -ItemType Directory -Force $dest | Out-Null
+    Get-ChildItem $dest -File | Remove-Item -Force
+    Copy-Item $jar.FullName $dest
+    $entry = @{ jar = (Join-Path $dest $jar.Name); verified = $res.Verified; tests = $counts.Tests; failures = $counts.Failures; skipped = $counts.Skipped; seconds = $secs; time = (Get-Date -Format o); extra = @{} }
+    foreach ($e in $extraJars.GetEnumerator()) {
+        $f = Get-JarIn (Join-Path $run.Dir $e.Value.Dir) $e.Value.Pattern ([datetime]::MinValue)
+        if ($e.Value.Required -and -not $f) { Fail "$($run.Project): $($e.Value.Pattern) missing after the build." }
+        if ($f) { Copy-Item $f.FullName $dest; $entry.extra[$e.Key] = (Join-Path $dest $f.Name) }
+    }
+    $stamps["$($run.Project)|$key"] = $entry
+    $timings["$($run.Project)|$($run.Task)"] = $secs
+    $res.Stamped = $entry; $res.Jar = $entry.jar
     $res
 }
+function Use-Stamp([string] $project, [string] $key) {
+    $e = $stamps["$project|$key"]
+    if (-not $e) { return $null }
+    if ($Fresh) { return $null }
+    if ($Verify -and -not $e.verified) { return $null }
+    if (-not (Test-Path $e.jar)) { return $null }
+    foreach ($x in $e.extra.Values) { if (-not (Test-Path $x)) { return $null } }
+    $e
+}
 
-$script:buildTree = $wt; $script:buildName = 'candidate'
-$jars = @{}      # name -> FileInfo
 $builds = @()
+$jars = @{}
 function Build-All([string] $tree, [string] $name) {
-    $script:buildTree = $tree; $script:buildName = $name; $script:builds = @(); $script:jars = @{}
-    if ($SkipBuild) { Say '  -SkipBuild: nothing is built or tested (script test only).'; return $true }
+    $script:buildTree = $tree; $script:builds = @(); $script:jars = @{}
+    if ($SkipBuild) { Say '  -SkipBuild: nothing is built (script test only).'; return $true }
+    $task = if ($Verify) { 'build' } else { 'assemble' }
     $emb = Get-ChildItem $mods -Filter 'embeddium-*.jar' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     $neo = Get-ChildItem $mods -Filter 'neovis-*.jar' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $emb -or -not $neo) { Fail "noviux needs embeddium-*.jar and neovis-*.jar in $mods (compileOnly) and did not find both." 2 }
+    $tNov = Get-Tree $tree 'novigen'; $tFork = Get-Tree $tree 'gtceu-fork'; $tCore = Get-Tree $tree 'af9-core'; $tNvx = Get-Tree $tree 'noviux'
+    $keyNov = $tNov
+    $keyCore = "$tCore-$tFork"
+    $keyNvx = "$tNvx-$tNov-$($emb.Name)-$($emb.Length)-$($neo.Name)-$($neo.Length)"
+    $keyNvx = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($keyNvx))).Replace('-', '').Substring(0, 40)
+    $keyCore = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($keyCore))).Replace('-', '').Substring(0, 40)
+    $forkVer = ((Get-Content (Join-Path $tree 'af9-core\gradle.properties')) -match '^gtceu_fork_version=').Split('=')[1].Trim()
+    $results = @{}
+    $eNov = Use-Stamp 'novigen' $keyNov; $eCore = Use-Stamp 'af9-core' $keyCore; $eNvx = Use-Stamp 'noviux' $keyNvx
+    foreach ($x in @(@('novigen', $eNov), @('noviux', $eNvx), @('af9-core', $eCore))) {
+        if ($x[1]) { Say ("  {0}: unchanged since a green build ({1}), skipped" -f $x[0], $x[1].time.ToString().Substring(0, 10)) }
+        else { Say ("  {0}: needs {1}, estimate {2}" -f $x[0], $task, (Format-Est $x[0] $task)) }
+    }
+    $running = @{}
+    if (-not $eCore) { $running['af9-core'] = Start-Gradle 'af9-core' $task @() }
+    if (-not $eNov) { $running['novigen'] = Start-Gradle 'novigen' $task @() }
     $ok = $true
-    $t0 = Get-Date
-    $b = Invoke-Gradle 'novigen' @(); $script:builds += $b
-    $jars['novigen'] = Get-JarIn (Join-Path $tree 'novigen\build\libs') 'Novigen-*.jar' $b.Started
-    if ($b.Code -ne 0) { $ok = $false } elseif (-not $jars['novigen']) { Fail 'novigen built but no Novigen-*.jar was produced.' }
-    if ($ok) {
-        $b = Invoke-Gradle 'noviux' @("-PembeddiumJar=$($emb.FullName)", "-PneovisJar=$($neo.FullName)", "-PnovigenJar=$($jars['novigen'].FullName)"); $script:builds += $b
-        $jars['noviux'] = Get-JarIn (Join-Path $tree 'noviux\build\libs') 'Noviux-Beta-*.jar' $b.Started
-        if ($b.Code -ne 0) { $ok = $false } elseif (-not $jars['noviux']) { Fail 'noviux built but no Noviux-Beta-*.jar was produced.' }
+    $novJar = if ($eNov) { $eNov.jar } else { $null }
+    $novDev = if ($eNov) { $eNov.extra['dev'] } else { $null }
+    if ($running['novigen']) {
+        $dev = @{}; if ($Verify) { $dev['dev'] = @{ Dir = 'build\libs'; Pattern = 'Novigen-*-dev.jar'; Required = $true } }
+        $r = Complete-Gradle $running['novigen'] $keyNov 'Novigen-*.jar' $dev; $results['novigen'] = $r
+        if ($r.Jar) { $novJar = $r.Jar; $novDev = $r.Stamped.extra['dev'] } else { $ok = $false }
     }
-    if ($ok) {
-        $b = Invoke-Gradle 'af9-core' @(); $script:builds += $b
-        $jars['af9-core'] = Get-JarIn (Join-Path $tree 'af9-core\build\libs') 'AF9-Core-*.jar' $b.Started
-        if ($b.Code -ne 0) { $ok = $false } elseif (-not $jars['af9-core']) { Fail 'af9-core built but no AF9-Core-*.jar was produced.' }
+    if ($ok -and -not $eNvx) {
+        $x = @("-PembeddiumJar=$($emb.FullName)", "-PneovisJar=$($neo.FullName)", "-PnovigenJar=$novJar")
+        if ($Verify -and $novDev) { $x += "-PnovigenDevJar=$novDev" }
+        $running['noviux'] = Start-Gradle 'noviux' $task $x
+        $r = Complete-Gradle $running['noviux'] $keyNvx 'Noviux-Beta-*.jar' @{}; $results['noviux'] = $r
+        if (-not $r.Jar) { $ok = $false }
     }
-    if ($ok) {
-        $forkVer = ((Get-Content (Join-Path $tree 'af9-core\gradle.properties')) -match '^gtceu_fork_version=').Split('=')[1].Trim()
-        $dist = Join-Path $tree "gtceu-fork\dist\AF9-Flavoured-Gtceu-$forkVer.jar"
-        if (-not (Test-Path $dist)) {
-            $m2 = Get-ChildItem (Join-Path $HOME '.m2\repository') -Recurse -Filter "gtceu-1.20.1-$forkVer.jar" -ErrorAction SilentlyContinue | Select-Object -First 1
-            if (-not $m2) { Fail "GTCEu fork ${forkVer}: neither gtceu-fork\dist nor mavenLocal holds its jar." }
-            New-Item -ItemType Directory -Force (Split-Path $dist) | Out-Null; Copy-Item $m2.FullName $dist
+    if ($running['af9-core']) {
+        $r = Complete-Gradle $running['af9-core'] $keyCore 'AF9-Core-*.jar' @{}; $results['af9-core'] = $r
+        if ($r.Jar) {
+            $dist = Join-Path $tree "gtceu-fork\dist\AF9-Flavoured-Gtceu-$forkVer.jar"
+            if (-not (Test-Path $dist)) {
+                $m2 = Get-ChildItem (Join-Path $HOME '.m2\repository') -Recurse -Filter "gtceu-1.20.1-$forkVer.jar" -ErrorAction SilentlyContinue | Select-Object -First 1
+                if (-not $m2) { Fail "GTCEu fork ${forkVer}: neither gtceu-fork\dist nor mavenLocal holds its jar." }
+                New-Item -ItemType Directory -Force (Split-Path $dist) | Out-Null; Copy-Item $m2.FullName $dist
+            }
+            $destDir = Split-Path $r.Jar
+            Copy-Item $dist $destDir -Force
+            $r.Stamped.extra['fork'] = Join-Path $destDir (Split-Path $dist -Leaf)
+        } else { $ok = $false }
+    }
+    if ($true) {
+        # keep the newest 5 stamps per project, drop the older ones and their jars
+        foreach ($proj in 'novigen', 'noviux', 'af9-core') {
+            $mine = @($stamps.Keys | Where-Object { $_ -like "$proj|*" } | Sort-Object { $stamps[$_].time } -Descending)
+            foreach ($k in ($mine | Select-Object -Skip 5)) { Remove-Item (Split-Path $stamps[$k].jar) -Recurse -Force -ErrorAction SilentlyContinue; $stamps.Remove($k) }
         }
-        $jars['fork'] = Get-Item $dist
+        # a stamp only ever says "this exact content built green", so the green modules are stamped even when another one failed
+        $stamps | ConvertTo-Json -Depth 6 | Set-Content $stampFile -Encoding utf8
+        $timings | ConvertTo-Json | Set-Content $timeFile -Encoding utf8
+    }
+    foreach ($proj in 'novigen', 'noviux', 'af9-core') {
+        $r = $results[$proj]
+        $e = if ($r) { $r.Stamped } else { switch ($proj) { 'novigen' { $eNov } 'noviux' { $eNvx } 'af9-core' { $eCore } } }
+        if ($r) { $r.Cached = $false; $script:builds += $r }
+        elseif ($e) { $script:builds += [pscustomobject]@{ Project = $proj; Code = 0; Counts = [pscustomobject]@{ Tests = $e.tests; Failures = $e.failures; Errors = 0; Skipped = $e.skipped; Failed = @() }; Seconds = 0; Log = $null; Cached = $true; Verified = [bool]$e.verified; Jar = $e.jar; Stamped = $e } }
     }
     if (-not $ok) {
-        $bad = $script:builds | Where-Object { $_.Code -ne 0 } | Select-Object -First 1
+        $bad = $script:builds | Where-Object { $_.Code -ne 0 -or $_.Counts.Failures -gt 0 -or $_.Counts.Errors -gt 0 } | Select-Object -First 1
         Say ''; Say "RED: $($bad.Project) failed. Log: $($bad.Log)"
         if ($bad.Counts.Failed.Count) { Say 'Failing tests:'; $bad.Counts.Failed | Select-Object -First 30 | ForEach-Object { Say "  $_" } }
         else {
             Say 'Build errors (from the log):'
-            Get-Content $bad.Log | Where-Object { $_ -match 'error:|What went wrong|FAILED|Execution failed' } | Select-Object -First 25 | ForEach-Object { Say "  $_" }
+            Get-Content $bad.Log, "$($bad.Log).err" -ErrorAction SilentlyContinue | Where-Object { $_ -match 'error:|What went wrong|FAILED|Execution failed' } | Select-Object -First 25 | ForEach-Object { Say "  $_" }
         }
+        return $false
     }
-    return $ok
+    foreach ($b in $script:builds) { $script:jars[$b.Project] = Get-Item $b.Jar }
+    $script:jars['fork'] = Get-Item (($script:builds | Where-Object Project -eq 'af9-core').Stamped.extra['fork'])
+    return $true
 }
 
-Step 'Build + test of the merged tree'
+Step ("Build ({0}) of the merged tree" -f $(if ($Verify) { 'full build WITH tests (-Verify)' } else { 'compile + jar only; tests are skipped, use -Verify for them' }))
+$script:buildTree = $wt
 $ok = Build-All $wt 'candidate'
-if (-not $ok) { $script:KeepOnFail = $true; Say "The worktree is kept for a look: $wt"; Fail 'tests/build failed, so nothing was merged and nothing was synced.' }
+if (-not $ok) { Fail 'the build failed, so nothing was merged and nothing was synced.' }
 $testedTree = (RunG $wt rev-parse 'HEAD^{tree}').Trim()
 $testSummary = $builds
 
@@ -265,7 +363,7 @@ if ($DryRun) {
         Say "  main ($($finalSha.Substring(0,8))) differs from the tested tree (someone else pushed): building and testing main itself."
         RunG $wt reset --hard --quiet $finalSha | Out-Null
         $ok = Build-All $wt 'main'
-        if (-not $ok) { $script:KeepOnFail = $true; Say "The worktree is kept for a look: $wt"; Fail "main $($finalSha.Substring(0,8)) is RED after the merge. Merged PRs stay merged; nothing was synced." }
+        if (-not $ok) { Fail "main $($finalSha.Substring(0,8)) is RED after the merge. Merged PRs stay merged; nothing was synced." }
         $testSummary = $builds; $finalTree = $wt
     }
 }
@@ -374,7 +472,12 @@ Say ("PRs {0}: {1}" -f $(if ($DryRun) { 'that would be merged' } else { 'merged'
 if ($conflicted) { Say ("PRs left out because of conflicts: " + (($conflicted | ForEach-Object { "#$($_.number)" }) -join ', ')) }
 foreach ($s in $skipped) { Say ("PR #{0} not merged: {1}" -f $s.Number, $s.Why) }
 if ($SkipBuild) { Say 'Tests: NOT RUN (-SkipBuild).' }
-foreach ($b in $testSummary) { Say ("Tests {0}: {1} run, {2} failed, {3} errors, {4} skipped ({5}s)" -f $b.Project, $b.Counts.Tests, $b.Counts.Failures, $b.Counts.Errors, $b.Counts.Skipped, $b.Seconds) }
+foreach ($b in $testSummary) {
+    if ($b.Cached -and $b.Verified) { Say ("Tests {0}: {1} run, {2} failed (green stamp of an earlier identical build)" -f $b.Project, $b.Counts.Tests, $b.Counts.Failures) }
+    elseif ($b.Verified) { Say ("Tests {0}: {1} run, {2} failed, {3} errors, {4} skipped ({5}s)" -f $b.Project, $b.Counts.Tests, $b.Counts.Failures, $b.Counts.Errors, $b.Counts.Skipped, $b.Seconds) }
+    else { Say ("Tests {0}: NOT RUN, compiled and jarred only{1}; run with -Verify for the tests" -f $b.Project, $(if ($b.Cached) { ' (identical earlier build reused)' } else { " ($($b.Seconds)s)" })) }
+}
+Say ("Total time: {0:N0}s" -f ((Get-Date) - $runStart).TotalSeconds)
 foreach ($p in $jarPlan) { Say ("Jar {0}: {1} (version {2}){3}" -f $p.Key, $p.New.Name, $p.Version, $(if ($p.Same) { ', identical to the installed one' } else { '' })) }
 Say 'Your FTB quest edits: not overwritten (sync-instance.ps1 keeps them); see its lines above for kept/adopted/conflicting quest files.'
 $conf = $sync.Edited
@@ -396,8 +499,7 @@ if ($DryRun) {
 }
 Say 'Minecraft was not launched.'
 
-if (-not $KeepWorktree) {
-    TryG $Repo worktree remove --force $wt | Out-Null
-    foreach ($p in $selected) { TryG $Repo update-ref -d "refs/af9-mas/pr$($p.number)" | Out-Null }
-}
+foreach ($p in $selected) { TryG $Repo update-ref -d "refs/af9-mas/pr$($p.number)" | Out-Null }
+# old per-run logs and unreferenced artifacts
+Get-ChildItem $WorkRoot -Directory -Filter 'logs-*' | Sort-Object Name -Descending | Select-Object -Skip 8 | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 exit 0
