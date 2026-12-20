@@ -159,6 +159,19 @@ public final class RealStructureWorld {
         return this.generator;
     }
 
+    public RegistryAccess registryAccess() {
+        return this.access;
+    }
+
+    /** a manager that knows no structure starts (they are placed by this class, not by the decoration pass) */
+    public StructureManager structureManager() {
+        return this.manager;
+    }
+
+    public Registry<Biome> biomeRegistry() {
+        return this.biomeRegistry;
+    }
+
     public Registry<Structure> structureRegistry() {
         return this.structureRegistry;
     }

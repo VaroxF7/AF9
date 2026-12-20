@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Dumps SeedGen's columns for an area in the same text format as the dump of a real headless world (tools: /tmp/dumpreal.py), to compare what real chunks hold and SeedGen
- * builds, column by column. Off unless MATCH_OUT is set (environment): MATCH_SEED, MATCH_X0, MATCH_Z0, MATCH_W, MATCH_H, MATCH_EXTRA (data jars of other mods, ':' separated).
+ * builds, column by column. Off unless MATCH_OUT is set (environment): MATCH_SEED, MATCH_X0, MATCH_Z0, MATCH_W, MATCH_H, MATCH_DECORATE=1 (the real surface decoration), MATCH_EXTRA (data jars of other mods, ':' separated).
  */
 class RealMatchDumpTest {
     private static long SEED = 5807981371709050635L;
@@ -67,6 +67,7 @@ class RealMatchDumpTest {
         } catch (Throwable ignored) {
         }
         Bootstrap.bootStrap();
+        NovigenTestBlocks.register();
         PackRepository packs = new PackRepository(new ServerPacksSource());
         packs.reload();
         packs.setSelected(packs.getAvailableIds());
@@ -86,6 +87,14 @@ class RealMatchDumpTest {
         RegistryAccess.Frozen builtIn = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
         registries = RegistryDataLoader.load(resources, builtIn, RegistryDataLoader.WORLDGEN_REGISTRIES.stream().filter(d -> !d.key().location().getPath().equals("worldgen/world_preset")).toList());
         registries.registries().forEach(e -> bindTags(e, resources));
+        // the tags of the game's own registries (blocks, fluids): `state.is(BlockTags.DIRT)` and every survival check of a plant read them, and a unit test has no tag reload
+        for (Registry<?> own : List.of(BuiltInRegistries.BLOCK, BuiltInRegistries.FLUID)) {
+            try {
+                bindTags(own, resources);
+            } catch (RuntimeException e) {
+                System.out.println("MATCH could not bind the tags of " + own.key() + ": " + e);
+            }
+        }
         ClientWorldgen.useForTests(registries, resources);
         Holder<NoiseGeneratorSettings> noise = registries.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NovigenSeedTerrain.overrideGpuHeights(false);
@@ -97,7 +106,10 @@ class RealMatchDumpTest {
     }
 
     private static <T> void bindTags(RegistryAccess.RegistryEntry<T> entry, ResourceManager resources) {
-        Registry<T> registry = entry.value();
+        bindTags(entry.value(), resources);
+    }
+
+    private static <T> void bindTags(Registry<T> registry, ResourceManager resources) {
         ResourceKey<? extends Registry<T>> key = registry.key();
         @SuppressWarnings({"unchecked", "rawtypes"})
         TagLoader<Holder<T>> loader = new TagLoader((id) -> registry.getHolder(ResourceKey.create(key, (ResourceLocation) id)), TagManager.getTagDir(key));
@@ -134,7 +146,7 @@ class RealMatchDumpTest {
                 int blocks = spans.top(i) - spans.bottom(i);
                 for (int k = 0; k < blocks && count < 8; k++, count++) {
                     if (count > 0) names.append(';');
-                    names.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+                    names.append(NovigenTestBlocks.name(state.getBlock()));
                     if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LAYERS)) {
                         names.append('[').append(state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LAYERS)).append(']');
                     }
@@ -167,7 +179,7 @@ class RealMatchDumpTest {
         java.lang.reflect.Field bf = NovigenSeedTerrain.class.getDeclaredField("biomes"); bf.setAccessible(true); var src = (novigen.worldgen.NovigenBiomeSource) bf.get(terrain);
         int surface = novigen.worldgen.NovigenColumns.buildColumn(src, src.getBiomeAtBlock(wx, wz), wx, wz, -96, 608, 63, states, slope, null);
         StringBuilder sb = new StringBuilder("DEBUG surfaceY=" + surface + " biome=" + src.getBiomeAtBlock(wx, wz).unwrapKey().map(k -> k.location().toString()).orElse("?") + " :");
-        for (int y = surface + 3; y >= surface - 3; y--) sb.append(" y" + y + "=" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(states[y + 96].getBlock()));
+        for (int y = surface + 3; y >= surface - 3; y--) sb.append(" y" + y + "=" + NovigenTestBlocks.name(states[y + 96].getBlock()));
         System.out.println(sb);
         var biome = src.getBiomeAtBlock(wx, wz);
         var cover = BiomeTrees.foliageFor(biome);
@@ -185,6 +197,7 @@ class RealMatchDumpTest {
         int h = Integer.parseInt(System.getenv("MATCH_H"));
         boolean trees = !"0".equals(System.getenv("MATCH_TREES"));
         boolean foliage = !"0".equals(System.getenv("MATCH_FOLIAGE"));
+        NovigenSeedTerrain.overrideExactDecoration("1".equals(System.getenv("MATCH_DECORATE")) ? Boolean.TRUE : null);
         try (java.io.Writer out = java.nio.file.Files.newBufferedWriter(Paths.get(System.getenv("MATCH_OUT")))) {
             Dump sink = new Dump(out, x0, z0, x0 + w - 1, z0 + h - 1);
             for (int ox = Math.floorDiv(x0, 128) * 128; ox <= x0 + w - 1; ox += 128) {
@@ -193,6 +206,7 @@ class RealMatchDumpTest {
                 }
             }
         }
-        System.out.println("MATCH dump written, biome source " + terrain.biomeDescription());
+        long[] t = NovigenSeedTerrain.decorationTotals();
+        System.out.println("MATCH dump written, biome source " + terrain.biomeDescription() + "; exact decoration " + t[1] + " tile chunks in " + t[0] / 1_000_000 + " ms");
     }
 }

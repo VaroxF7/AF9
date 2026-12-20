@@ -49,6 +49,59 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     private volatile RealStructureWorld realStructures;
     /** the structure data of the tile this thread is building */
     private final ThreadLocal<TileStructures> tileStructures = new ThreadLocal<>();
+    /** the real decoration (plants, trees, snow, ...) of the tile this thread is building; null: SeedGen's own approximations are drawn */
+    private final ThreadLocal<TileDecoration> decorations = new ThreadLocal<>();
+    private static volatile Boolean exactDecorationOverride;
+
+    /** Forces the exact decoration on or off (tests, benchmarks); null goes back to the setting. */
+    public static void overrideExactDecoration(Boolean on) {
+        exactDecorationOverride = on;
+    }
+
+    private static boolean exactDecorationOn() {
+        Boolean forced = exactDecorationOverride;
+        return forced != null ? forced : me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().exactDecoration;
+    }
+
+    /** the exact decoration of a tile: the real generator's surface pass over the ground this terrain builds */
+    private TileDecoration decorate(RealStructureWorld real, TileStructures tile, int originX, int originZ, int width) {
+        long started = System.nanoTime();
+        int chunks = width >> 4;
+        TileDecoration decoration = new TileDecoration(real, this.seed, this.minY, this.maxY - this.minY, this.seaLevel, originX >> 4, originZ >> 4, chunks);
+        BlockState[] states = new BlockState[this.maxY - this.minY];
+        int[] slope = new int[1];
+        decoration.run(new TileDecoration.Ground() {
+            @Override
+            public int column(int wx, int wz, BlockState[] out) {
+                int surface = NovigenColumns.buildColumn(NovigenSeedTerrain.this.biomes, null, wx, wz, NovigenSeedTerrain.this.minY, out.length, NovigenSeedTerrain.this.seaLevel, out, slope,
+                        tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
+                RealStructureWorld.Column placed = tile == null ? null : tile.blocks.at(wx, wz);
+                if (placed != null) {
+                    for (int i = 0; i < placed.size(); i++) {
+                        int at = placed.y(i) - NovigenSeedTerrain.this.minY;
+                        if (at >= 0 && at < out.length) out[at] = placed.state(i);
+                    }
+                }
+                return surface;
+            }
+
+            @Override
+            public Holder<Biome> biome(int wx, int wz) {
+                return real.generator().getBiomeSource() instanceof NovigenBiomeSource source ? source.getBiomeAtBlock(wx, wz) : NovigenSeedTerrain.this.biomes.getBiomeAtBlock(wx, wz);
+            }
+        }, originX >> 4, originZ >> 4, chunks);
+        DECORATION_NANOS.addAndGet(System.nanoTime() - started);
+        DECORATED_CHUNKS.addAndGet((long) chunks * chunks);
+        return decoration;
+    }
+
+    private static final java.util.concurrent.atomic.AtomicLong DECORATION_NANOS = new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong DECORATED_CHUNKS = new java.util.concurrent.atomic.AtomicLong();
+
+    /** nanoseconds and tile chunks spent on the exact decoration so far (for logs and benchmarks) */
+    public static long[] decorationTotals() {
+        return new long[] {DECORATION_NANOS.get(), DECORATED_CHUNKS.get()};
+    }
 
     private NovigenSeedTerrain(long seed, NovigenBiomeSource biomes, int minY, int height, int seaLevel, ModStructures.World modStructures) {
         this.seed = seed;
@@ -200,9 +253,13 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         }
         this.tileStructures.set(tile);
         try {
+            if (real != null && stride == 1 && exactDecorationOn()) {
+                this.decorations.set(this.decorate(real, tile, originX, originZ, width));
+            }
             return buildTileColumnsIn(originX, originZ, width, stride, settings, sink, real != null);
         } finally {
             this.tileStructures.remove();
+            this.decorations.remove();
         }
     }
 
@@ -290,9 +347,14 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int surfaceY = NovigenColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope, tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
         int maxDiff = slope[0];
         // the blocks the structures place here (real pieces: foundations, paths, walls, roofs), over the ground
-        RealStructureWorld.Column placed = tile == null ? null : tile.blocks.at(wx, wz);
+        TileDecoration decoration = this.decorations.get();
+        boolean decorated = decoration != null;
+        // the decorated chunk holds the structure blocks, plants and trees already (the real decoration placed them over the ground)
+        RealStructureWorld.Column placed = tile == null || decorated ? null : tile.blocks.at(wx, wz);
         int placedTop = -1;
-        if (placed != null) {
+        if (decorated) {
+            placedTop = decoration.read(wx, wz, states) - 1;
+        } else if (placed != null) {
             for (int i = 0; i < placed.size(); i++) {
                 int at = placed.y(i) - minY;
                 if (at >= 0 && at < height) states[at] = placed.state(i);
@@ -309,8 +371,8 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int waterTopRel = sea - minY + 1;
         int groundEnd = Math.max(surfaceY, sea) - minY + 1;
         boolean frozenSea = surfaceY < sea && NovigenIce.carries(biome);
-        boolean raised = frozenSea || (placed != null && placedTop >= groundEnd);
-        if (placed != null && placedTop >= groundEnd) {
+        boolean raised = frozenSea || ((placed != null || decorated) && placedTop >= groundEnd);
+        if ((placed != null || decorated) && placedTop >= groundEnd) {
             groundEnd = placedTop + 1;
         } else if (frozenSea) {
             // pack ice stands above the water: the column runs up to the highest block of them
@@ -339,7 +401,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
             // novigen plants no tree on a snowy mountain top (snow ground well above the sea)
             boolean snowTop = surfaceBlock == SNOW_BLOCK && surfaceY > sea + 40 && biomeId.equals("novigen:emerald_mountains");
-            if (placed == null && settings.trees() && surfaceY < 156 && maxDiff < 4 && !snowTop && isTreeGround(surfaceBlock)) {
+            if (placed == null && !decorated && settings.trees() && surfaceY < 156 && maxDiff < 4 && !snowTop && isTreeGround(surfaceBlock)) {
                 double baseDensity = novigenBiomeTreeDensity(biome, biomeId);
                 if (baseDensity > 0.005) {
                     float grove = noise.noise2(wx / 135.0f + 51.0f, wz / 135.0f - 87.0f);
@@ -371,7 +433,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                     }
                 }
             }
-            if (placed == null && settings.foliage() && stride == 1 && top == groundEnd && top < height) {
+            if (placed == null && !decorated && settings.foliage() && stride == 1 && top == groundEnd && top < height) {
                 BlockState[] plant = FoliageCover.at(this.seed, wx, minY + top, wz, surfaceBlock, BiomeTrees.foliageFor(biome));
                 if (plant != null) {
                     for (BlockState state : plant) {
@@ -385,7 +447,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         TreeTemplate.Column standing = structures.isEmpty() ? null : this.sampleStructure(structures, wx, wz, stride, surfaceY - minY, structureBase);
         if (standing != null) {
             top = this.addStructure(column, standing, structureBase[0], top, height, biome);
-        } else if (placed == null && surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
+        } else if (placed == null && !decorated && surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
             // the smooth snow and sand layers over the ground block (a tree, a plant or a structure stands where they were; the real chunks replace them there too)
             top = GroundLayers.add(column, states, top, biome);
         }
