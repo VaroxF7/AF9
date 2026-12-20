@@ -24,6 +24,7 @@ public final class AdAstraLogisticsClient {
         event.enqueueWork(() -> {
             MenuScreens.register(AdAstraLogistics.FUEL_LOADER_MENU.get(), FuelLoaderScreen::new);
             MenuScreens.register(AdAstraLogistics.CARGO_LOADER_MENU.get(), CargoLoaderScreen::new);
+            MenuScreens.register(AdAstraLogistics.CARGO_ROCKET_MENU.get(), CargoRocketScreen::new);
         });
     }
 

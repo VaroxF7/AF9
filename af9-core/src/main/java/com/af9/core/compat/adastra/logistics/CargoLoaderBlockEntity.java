@@ -163,17 +163,17 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
             return;
         }
         standing++;
-        // fuel: every few ticks, at the speed of the Fuel Loader
+        // fuel: every four ticks, four times the speed of the Fuel Loader (it was the speed of the Fuel Loader)
         if (tickCounter % 4 == 0 && !tank.isEmpty()) {
-            FuelHelper.give(tank, new FuelHelper.Tank(rocket.fuelContainer(), rocket.fuelTag()), AF9Config.FUEL_LOADER_TRANSFER.get() * 4);
+            FuelHelper.give(tank, new FuelHelper.Tank(rocket.fuelContainer(), rocket.fuelTag()), AF9Config.FUEL_LOADER_TRANSFER.get() * 16);
         }
-        // cargo: once a second, up to the configured number of items. A rocket that has just landed with a delivery is emptied
-        // into the loader first, and is not loaded until it is empty.
-        if (tickCounter % 20 == 0) {
+        // cargo: four times a second (it was once), up to the configured number of items each time. A rocket that has just
+        // landed with a delivery is emptied into the loader first, and is not loaded until it is empty.
+        if (tickCounter % 5 == 0) {
             if (rocket.isDeliveryPending()) unloadDelivery(rocket);
             else loadItems(rocket);
-            if (mode != Mode.MANUAL && triggered(rocket)) tryLaunch();
         }
+        if (tickCounter % 20 == 0 && mode != Mode.MANUAL && triggered(rocket)) tryLaunch();
         if (mode == Mode.REDSTONE && pulse) {
             pulse = false;
             tryLaunch();
@@ -188,11 +188,7 @@ public class CargoLoaderBlockEntity extends BlockEntity implements MenuProvider 
         net.minecraftforge.fluids.capability.IFluidHandlerItem handler =
                 source.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
         if (handler == null) return;
-        FluidStack wanted = handler.drain(Math.min(AF9Config.FUEL_LOADER_TRANSFER.get(), tank.getSpace()), IFluidHandler.FluidAction.SIMULATE);
-        if (wanted.isEmpty() || !tank.isFluidValid(wanted)) return;
-        int accepted = tank.fill(wanted, IFluidHandler.FluidAction.EXECUTE);
-        if (accepted > 0) {
-            handler.drain(new FluidStack(wanted, accepted), IFluidHandler.FluidAction.EXECUTE);
+        if (FuelHelper.emptyItemInto(handler, tank, AF9Config.FUEL_LOADER_TRANSFER.get()) > 0) {
             fuelItem.setStackInSlot(0, handler.getContainer());
         }
     }

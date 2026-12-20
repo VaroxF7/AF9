@@ -70,7 +70,11 @@ public class CargoRocketItem extends Item implements BotariumFluidItem<WrappedIt
         Entity rocket = AdAstraLogistics.CARGO_ROCKET.get().create(level);
         if (!(rocket instanceof CargoRocket cargo)) return InteractionResult.PASS;
         cargo.setPos(pos.getX() + 0.5, pos.getY() + 0.125F, pos.getZ() + 0.5);
-        if (!level.noCollision(cargo, cargo.getBoundingBox())) {
+        // room for the foot of the rocket (the first three blocks): what is higher up is the pilot's business, as in Ad Astra
+        double half = AdAstraLogistics.WIDTH / 2.0;
+        net.minecraft.world.phys.AABB foot = new net.minecraft.world.phys.AABB(cargo.getX() - half, cargo.getY(), cargo.getZ() - half,
+                cargo.getX() + half, cargo.getY() + 3.0, cargo.getZ() + half);
+        if (!level.noCollision(cargo, foot)) {
             if (context.getPlayer() != null) context.getPlayer().displayClientMessage(Component.translatable("item.af9.cargo_rocket.no_room"), true);
             return InteractionResult.FAIL;
         }

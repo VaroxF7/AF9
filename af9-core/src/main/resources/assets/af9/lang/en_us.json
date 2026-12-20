@@ -1751,6 +1751,7 @@
     "af9.fuel_loader.area_show": "Show area",
     "af9.fuel_loader.area_hide": "Hide area",
     "af9.fuel_loader.empty": "Empty",
+    "af9.cargo_rocket.fuel_gauge": "Fuel",
     "af9.fuel_loader.not_fuel": "Not rocket fuel here: %s",
     "af9.fuel_loader.amount": "%s / %s mB",
     "block.af9.cargo_loader": "Cargo Loader",
@@ -1787,6 +1788,6 @@
     "af9.cargo_loader.status.not_enough_fuel": "Needs %s mB of fuel",
     "af9.cargo_loader.status.target_busy": "Another rocket is on or flying to that pad",
     "item.af9.cargo_rocket.fuel": "Fuel: %s / %s mB",
-    "item.af9.cargo_rocket.no_room": "Not enough room: the rocket is 19 blocks tall and 4 wide",
+    "item.af9.cargo_rocket.no_room": "Not enough room: the rocket needs a free space of 2.4 by 2.4 blocks, 3 high, on the pad",
     "item.af9.cargo_rocket.info": "No seat. Place it on a launch pad, load it with a Cargo Loader."
 }
