@@ -950,8 +950,11 @@ public final class NovigenColumns {
                 + heightF(biomes, wx, wz - 3, seaLevel) + heightF(biomes, wx, wz + 3, seaLevel)) * 0.25f;
         float hollow = Math.max(0.0f, Math.min(2.5f, around - hf));
         float wander = noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.05f;
+        float grad = broadGradient(biomes, wx, wz, seaLevel);
         float depth = 0.5f + hollow * 0.6f + wander;
-        float fade = 1.0f - smoothstep(1.3f, 1.9f, broadGradient(biomes, wx, wz, seaLevel));
+        // sand: one smooth, large dune field (not a noise threshold), fading out on slopes, so the layer edges are long sweeping contours
+        if (sand != null) depth += duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.25f, 0.9f, grad));
+        float fade = 1.0f - smoothstep(1.3f, 1.9f, grad);
         float best = Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
         int eighths = Math.round(best * 8.0f);
         if (eighths <= 0) return false;
@@ -1004,25 +1007,28 @@ public final class NovigenColumns {
     }
 
     /**
-     * Sand layers: the same fractional layers as the snow ({@link #fractionalLayers}) with sand, plus wind ripples: on flat sand with no
-     * step nearby, low drifts of one to two layers form in streaks that run across the wind, so open desert is not a flat sheet.
+     * Sand layers: the same fractional layers as the snow ({@link #fractionalLayers}) with sand, plus one smooth dune field ({@link #duneDepth})
+     * that raises the layers in large sweeping drifts, so open desert is not a flat sheet.
      */
     static void smoothSand(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, boolean red) {
         if (novigen.NovigenBlocks.sandLayer(red, 1) == null || !col.get(topY + 1).isAir()) return;
         fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE);
-        if (!col.get(topY + 1).isAir()) return;
-        int hl = groundHeight(biomes, wx - 1, wz, seaLevel);
-        int hr = groundHeight(biomes, wx + 1, wz, seaLevel);
-        int hd = groundHeight(biomes, wx, wz - 1, seaLevel);
-        int hu = groundHeight(biomes, wx, wz + 1, seaLevel);
-        if (hl != topY || hr != topY || hd != topY || hu != topY) return; // ripples only on level sand
-        // ripple field: stretched along one axis so the drifts read as dune ridges
-        float ripple = noise.noise2(wx * 0.045f + 12.0f, wz * 0.16f - 7.0f) * 0.7f + noise.noise2(wx * 0.11f - 3.0f, wz * 0.3f + 5.0f) * 0.3f;
-        float region = noise.noise2(wx / 90.0f + 71.0f, wz / 90.0f - 39.0f) * 0.5f + 0.5f; // where drifts gather
-        float v = ripple + (region - 0.5f) * 0.6f;
-        if (v > 0.38f) {
-            col.set(topY + 1, novigen.NovigenBlocks.sandLayer(red, v > 0.62f ? 2 : 1));
-        }
+    }
+
+    /**
+     * Extra sand depth in blocks (0 to about 1.1) from one smooth dune field. A warped, wind-stretched low-frequency noise is shaped with
+     * smoothstep and read in eighths of a block by the caller, so every dune is a gradual ramp of 1, 2, 3 ... layers whose edges are long
+     * contour lines, like the smooth snow layers on mountain tops. Pure function of position and seed noise (shared with SeedGen).
+     */
+    private static float duneDepth(NoiseGenerator noise, int wx, int wz) {
+        float warpX = noise.noise2(wx / 170.0f + 31.0f, wz / 170.0f + 7.0f) * 55.0f;
+        float warpZ = noise.noise2(wx / 170.0f - 19.0f, wz / 170.0f + 43.0f) * 55.0f;
+        float x = wx + warpX, z = wz + warpZ;
+        // dunes run along the wind: long in x, shorter across
+        float broad = noise.noise2(x / 150.0f + 71.0f, z / 75.0f - 39.0f);
+        float fine = noise.noise2(x / 60.0f - 5.0f, z / 28.0f + 13.0f);
+        float v = broad * 0.8f + fine * 0.2f;
+        return smoothstep(-0.15f, 0.75f, v) * 1.1f;
     }
 
     /**
