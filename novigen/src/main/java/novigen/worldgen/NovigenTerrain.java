@@ -341,7 +341,9 @@ public final class NovigenTerrain {
         if (base >= 1.0f || !NovigenConfig.tectonicTerrain) return base;
         float eg = NovigenMountains.emeraldRegionWeight(n, wx, wz);
         if (eg <= 0.0f) return base;
-        return lerp(base, smooth(NovigenMountains.EMERALD_COAST_NEAR, NovigenMountains.EMERALD_COAST_FULL, coastDist), eg);
+        // squared: the tall rugged Emerald peaks must still build up gradually from the coast (NovigenCoastBuildUpTest)
+        float em = smooth(NovigenMountains.EMERALD_COAST_NEAR, NovigenMountains.EMERALD_COAST_FULL, coastDist);
+        return lerp(base, em * em, eg);
     }
 
     /**

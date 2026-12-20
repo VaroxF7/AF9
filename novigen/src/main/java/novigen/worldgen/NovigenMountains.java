@@ -109,18 +109,18 @@ public final class NovigenMountains {
     /** How far the relief is evened out toward {@link #EMERALD_EVEN_LEVEL}. */
     /** How far (skeleton units) the valley floor rises from the middle of a basin to the foot of a ridge. */
     static final float EMERALD_FLOOR_CLIMB = 0.32f;
-    static final float EMERALD_EVEN = 0.57f, EMERALD_EVEN_LEVEL = 0.26f;
+    static final float EMERALD_EVEN = 0.0f, EMERALD_EVEN_LEVEL = 0.26f;
     /** The teeth of broken rock on the high ground are not widened as much as the rest (and are a little taller), so the crests stay ragged. */
     static final float EMERALD_TOOTH_FINENESS = 2.0f, EMERALD_TOOTH_HEIGHT = 0.12f;
     /** Extra range height of the Emerald Mountains (it keeps the summits about as high as the narrow, steep shape had them). */
-    static final float EMERALD_LIFT = 0.52f;
+    static final float EMERALD_LIFT = 1.0f;
     /** The envelope exponent is lowered by this share, so the apron starts to climb earlier and the upper flank less abruptly. */
     static final float EMERALD_RAMP = 0.12f;
     /** How much higher an Emerald column may stand above the slope limiter's rings: 1 + this (the crests stay crests, without the walls under them). */
-    static final float EMERALD_CREST_ALLOWANCE = 0.45f;
+    static final float EMERALD_CREST_ALLOWANCE = 4.0f;
 
     /** How far from the coast (blocks) an Emerald range starts to rise and where it has full strength (see NovigenTerrain.coastFade). */
-    static final float EMERALD_COAST_NEAR = 40.0f, EMERALD_COAST_FULL = 460.0f;
+    static final float EMERALD_COAST_NEAR = 40.0f, EMERALD_COAST_FULL = 480.0f;
 
     /** 0..1 strength of the Emerald region at a column (no climate): the mountain mask and the coast fade grow with it. */
     static float emeraldRegionWeight(NoiseGenerator n, int wx, int wz) {
@@ -302,58 +302,9 @@ public final class NovigenMountains {
      * rock along the high crests. Everything comes from seeded noise and a seeded hash, so no two massifs share a layout.
      */
     static float emeraldRidges(NoiseGenerator n, float fx, float fz, float eroded, float peaks, float crease) {
-        fx /= EMERALD_BREADTH;
-        fz /= EMERALD_BREADTH;
-        // meander the ridge lines (two low warps on top of the range warp already in fx/fz)
-        float rx = fx + n.noise2(fx / 260.0f + 17.0f, fz / 260.0f - 43.0f) * 55.0f + n.noise2(fx / 75.0f - 151.0f, fz / 75.0f + 87.0f) * 14.0f;
-        float rz = fz + n.noise2(fx / 260.0f - 71.0f, fz / 260.0f + 29.0f) * 55.0f + n.noise2(fx / 75.0f + 43.0f, fz / 75.0f - 199.0f) * 14.0f;
-        float base = emeraldSkeleton(n, rx, rz);
-        float e = 6.0f;
-        float gx = (emeraldSkeleton(n, rx + e, rz) - emeraldSkeleton(n, rx - e, rz)) / (2.0f * e);
-        float gz = (emeraldSkeleton(n, rx, rz + e) - emeraldSkeleton(n, rx, rz - e)) / (2.0f * e);
-        // several separate summits along the crests
-        float height = base * (0.78f + 0.36f * peaks) + 0.08f * eroded;
-
-        int salt = (int) (n.noise2(37.31f, -11.87f) * 1000000.0f);
-        float[] g = new float[3];
-        float flank = smooth(0.10f, 0.45f, base);
-        float cell = 60.0f;
-        float amp = 0.095f;
-        float slopeX = gx * 160.0f;
-        float slopeZ = gz * 160.0f;
-        for (int o = 0; o < 3; o++) {
-            float len = (float) Math.sqrt(slopeX * slopeX + slopeZ * slopeZ);
-            float k = 1.1f / (0.45f + len);
-            gullies(rx / cell, rz / cell, -slopeZ * k, slopeX * k, salt + o * 7919, g);
-            float steep = smooth(0.12f, 0.80f, len);
-            height += g[0] * amp * flank * (0.25f + 0.75f * steep);
-            slopeX += g[1] * 0.12f * steep;
-            slopeZ += g[2] * 0.12f * steep;
-            cell *= 0.5f;
-            amp *= 0.47f;
-        }
-        // knolls and buttresses: rock steps standing out of the lower flanks and the valley sides
-        float knoll = arete(n, rx / 41.0f - 313.0f, rz / 41.0f + 157.0f);
-        height += (knoll * knoll * knoll - 0.25f) * 0.055f * smooth(0.08f, 0.30f, base) * (1.0f - smooth(0.55f, 0.85f, base));
-        // crags: ragged ribs and blocks of rock on the steep ground
-        float crag = arete(n, rx / 23.0f + 87.0f, rz / 23.0f + 311.0f);
-        float rough = n.noise2(rx / 9.0f - 55.0f, rz / 9.0f - 203.0f);
-        height += ((crag * crag - 0.45f) * 0.038f + rough * 0.012f) * smooth(0.35f, 1.10f, (float) Math.sqrt(gx * gx + gz * gz) * 160.0f);
-        // broken rock: sharp little teeth on the high ground, where the crests are
-        float high = smooth(0.35f, 0.80f, height);
-        float tooth = arete(n, rx * EMERALD_TOOTH_FINENESS / 17.0f + 211.0f, rz * EMERALD_TOOTH_FINENESS / 17.0f - 97.0f);
-        height += (tooth * tooth - 0.45f) * EMERALD_TOOTH_HEIGHT * high;
-        height -= crease * 0.10f * (1.0f - height) * flank;
-        // soft limits: neither the summits nor the floors are cut off flat
-        if (height > 0.82f) {
-            float over = height - 0.82f;
-            height = 0.82f + over / (1.0f + over / 0.18f);
-        }
-        if (height < 0.05f) {
-            float under = 0.05f - height;
-            height = 0.05f - under / (1.0f + under / 0.045f);
-        }
-        return clamp01(height);
+        // Janne 2026-12-20: big pointed massifs with spines, forking gullies, flat weathered crests (see NovigenAlpine); the old knife-ridge
+        // skeleton (emeraldSkeleton and the gully cells above) is no longer used
+        return clamp01(NovigenAlpine.shape(n, fx, fz));
     }
 
     // the parts of a column's elevation that depend on its position and mountain strength only (see prepare), by index
