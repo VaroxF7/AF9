@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "novigen:block/small_glow_ice_crystal",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "novigen:block/small_glow_ice_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "novigen:block/small_glow_ice_crystal",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "novigen:block/small_glow_ice_crystal",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "novigen:block/small_glow_ice_crystal"
+    },
+    "facing=west": {
+      "model": "novigen:block/small_glow_ice_crystal",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

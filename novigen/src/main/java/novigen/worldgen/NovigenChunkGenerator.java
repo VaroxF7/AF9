@@ -525,6 +525,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     NovigenLavaTubes.carve(column.at(chunk, lx, lz), chunk, novigenBiomeSource, field, tubes, minX + lx, minZ + lz, minY, maxY, seaLevel);
                 }
             }
+            if (NovigenConfig.generateIceCaverns) {
+                for (int lx = 0; lx < 16; lx++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        NovigenIceCaverns.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, minY);
+                    }
+                }
+            }
         }
     }
 
@@ -839,6 +846,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (NovigenConfig.generateCaveBiomes) {
             NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
             NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
+            NovigenIceCaverns.populateChunk(level, chunkPos, novigenBiomeSource, rand);
         }
 
         // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)

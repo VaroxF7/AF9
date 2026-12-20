@@ -682,7 +682,7 @@ public class NovigenBiomeSource extends BiomeSource {
         return getBiomeAtBlock(blockX, blockZ);
     }
 
-    private static final int CAVE_SEA_LEVEL = 63;
+    static final int CAVE_SEA_LEVEL = 63;
     /**
      * Cave biome shares, set from the measured noise distribution over the underground the rule covers (CaveBiomeShareTest): |n| above 0.12 is about
      * 28% each for lush and dripstone caves (vanilla 1.18+ has them common, not rare patches); the rest of the mid underground stays plain caves.
@@ -704,7 +704,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private static final int CAVE_SURFACE_MARGIN = 16;
     private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private int surfaceAt(int blockX, int blockZ) {
+    int surfaceAt(int blockX, int blockZ) {
         long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
         Integer cached = surfaceCache.get(key);
         if (cached != null) return cached;
@@ -723,8 +723,12 @@ public class NovigenBiomeSource extends BiomeSource {
      * <p>Order: deep dark first (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
      */
     public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
-        if (blockY > 50) return null;
         ensureInitialized();
+        if (blockY > 50) {
+            // the ice caverns under high mountains lie above the other cave biomes' height limit
+            return NovigenConfig.generateCaveBiomes && NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, blockX, blockY, blockZ)
+                    ? iceCaves.get() : null;
+        }
         int surf = surfaceAt(blockX, blockZ);
         //under oceans, rivers, lakes and low land too (they were skipped before: about 40% of all columns had no cave biomes at all)
         if (blockY > surf - CAVE_SURFACE_MARGIN) return null;
@@ -808,6 +812,7 @@ public class NovigenBiomeSource extends BiomeSource {
 
     /** Novigen's ice, sand or volcanic caves at a position below the surface layer, or null. */
     private Holder<Biome> novigenCaveAt(int x, int y, int z, int surf) {
+        if (NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, x, y, z)) return iceCaves.get();
         if (volcanicCaves.isPresent() && volcanicMargin(x, y, z) > 0f) return volcanicCaves.get();
         if (y <= ICE_CAVE_BOTTOM && y <= SAND_CAVE_BOTTOM) return null; // below both: no need for the land and the climate
         int land = landKind(getBiomeAtBlock(x, z));
@@ -816,9 +821,7 @@ public class NovigenBiomeSource extends BiomeSource {
         float rain = (float) climate[1];
         if (iceCaves.isPresent()) {
             // snowy land, the cold edge of the cold band, and the high mountains above the snow line (alpine ice caves)
-            float cold = Math.max(land == LAND_SNOWY ? 1f : 0f, smooth(-0.26f, -0.42f, temp));
-            int snowLine = NovigenColumns.snowLineAt(this, x, z, CAVE_SEA_LEVEL);
-            cold = Math.max(cold, smooth(snowLine - 40f, snowLine - 10f, surf));
+            float cold = coldness(land, temp, x, z, surf);
             float w = cold * smooth(ICE_CAVE_BOTTOM, ICE_CAVE_FULL_Y, y);
             if (w > 0.02f && climateNoise.noise3(x / 120.0f + 2100.0f, y / 48.0f, z / 120.0f - 1700.0f) > climateThreshold(w)) return iceCaves.get();
         }
@@ -828,6 +831,18 @@ public class NovigenBiomeSource extends BiomeSource {
             if (w > 0.02f && climateNoise.noise3(x / 120.0f - 3300.0f, y / 48.0f, z / 120.0f + 2500.0f) > climateThreshold(w)) return sandCaves.get();
         }
         return null;
+    }
+
+    private float coldness(int land, float temp, int x, int z, int surf) {
+        float cold = Math.max(land == LAND_SNOWY ? 1f : 0f, smooth(-0.26f, -0.42f, temp));
+        int snowLine = NovigenColumns.snowLineAt(this, x, z, CAVE_SEA_LEVEL);
+        return Math.max(cold, smooth(snowLine - 40f, snowLine - 10f, surf));
+    }
+
+    /** How icy the land above a column is, 0..1 (snowy land, the cold edge of the cold band, mountains near the snow line): where the ice caverns may be. */
+    float iceColdness(int x, int z) {
+        ensureInitialized();
+        return coldness(landKind(getBiomeAtBlock(x, z)), (float) climateAt(x, z)[0], x, z, surfaceAt(x, z));
     }
 
     /**
