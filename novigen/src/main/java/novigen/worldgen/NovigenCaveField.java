@@ -6,6 +6,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import novigen.config.NovigenConfig;
 import novigen.util.NoiseGenerator;
 
 /**
@@ -54,7 +55,7 @@ public final class NovigenCaveField {
     private static final class CaveNoises {
         final NormalNoise layer, cheese, entrance, pillar, pillarRareness, pillarThickness, noodle, noodleThickness, noodleRidgeA, noodleRidgeB,
                 spaghetti2d, spaghetti2dElevation, spaghetti2dModulator, spaghetti2dThickness, spaghetti3d1, spaghetti3d2, spaghetti3dRarity,
-                spaghetti3dThickness, spaghettiRoughness, spaghettiRoughnessModulator;
+                spaghetti3dThickness, spaghettiRoughness, spaghettiRoughnessModulator, link1, link2, linkRarity, linkThickness, link3, link4, linkRarityB;
 
         CaveNoises(long seed) {
             PositionalRandomFactory random = new XoroshiroRandomSource(seed).forkPositional();
@@ -78,6 +79,14 @@ public final class NovigenCaveField {
             spaghetti3dThickness = make(random, "spaghetti_3d_thickness", -8, 1.0);
             spaghettiRoughness = make(random, "spaghetti_roughness", -5, 1.0);
             spaghettiRoughnessModulator = make(random, "spaghetti_roughness_modulator", -8, 1.0);
+            // Novigen's own link tunnels (not vanilla): a second spaghetti network with its own noises
+            link1 = make(random, "novigen_link_1", -7, 1.0);
+            link2 = make(random, "novigen_link_2", -7, 1.0);
+            linkRarity = make(random, "novigen_link_rarity", -10, 1.0);
+            linkThickness = make(random, "novigen_link_thickness", -8, 1.0);
+            link3 = make(random, "novigen_link_3", -6, 1.0);
+            link4 = make(random, "novigen_link_4", -6, 1.0);
+            linkRarityB = make(random, "novigen_link_rarity_b", -9, 1.0);
         }
 
         private static NormalNoise make(PositionalRandomFactory random, String name, int firstOctave, double first, double... more) {
@@ -99,7 +108,7 @@ public final class NovigenCaveField {
 
     // ---- the terms sampled on the lattice, one number each
     private static final int LAYER = 0, CHEESE = 1, ENTRANCES = 2, SPAGHETTI_2D = 3, PILLARS = 4, NOODLE_TOGGLE = 5, NOODLE_THICK = 6,
-            NOODLE_RIDGE_A = 7, NOODLE_RIDGE_B = 8, TERMS = 9;
+            NOODLE_RIDGE_A = 7, NOODLE_RIDGE_B = 8, SAND_WEIGHT = 9, LINKS = 10, TERMS = 11;
 
     /** Sample levels kept per column: y from {@code LOW_LEVEL * CELL_Y} (-256) to 511; outside it the terms are computed directly. */
     private static final int LEVELS = 96, LOW_LEVEL = -32;
@@ -191,6 +200,10 @@ public final class NovigenCaveField {
                 return inNoodleRange(y, minY) ? (float) c.noodleRidgeA.getValue(x * (8.0 / 3.0), y * (8.0 / 3.0), z * (8.0 / 3.0)) : 0f;
             case NOODLE_RIDGE_B:
                 return inNoodleRange(y, minY) ? (float) c.noodleRidgeB.getValue(x * (8.0 / 3.0), y * (8.0 / 3.0), z * (8.0 / 3.0)) : 0f;
+            case SAND_WEIGHT:
+                return this.zones == null ? 0f : this.zones.sandWeight(x, y, z);
+            case LINKS:
+                return NovigenConfig.caveLinkTunnels ? (float) links(x, y, z) : 1f;
             default:
                 throw new IllegalArgumentException("term " + term);
         }
@@ -214,6 +227,39 @@ public final class NovigenCaveField {
         return Math.min(e1, e2);
     }
 
+    /**
+     * Novigen's link tunnels: a second network of winding tunnels (vanilla's 3D spaghetti recipe with its own noises and a slightly wider cut),
+     * so the vanilla caves are joined into one system and the whole cave system is much longer. Negative inside a tunnel.
+     */
+    private double links(int x, int y, int z) {
+        double rarity = c.linkRarity.getValue(x * 2.0, y, z * 2.0);
+        double tubes = Math.max(weird(rarity, c.link1, x, y, z, false), weird(rarity, c.link2, x, y, z, false));
+        double a = tubes - LINK_WIDTH - 0.0115 * c.linkThickness.getValue(x, y, z);
+        // the second family winds in tighter loops (smaller noise scale), so it adds many more tunnels between the first
+        double rarityB = c.linkRarityB.getValue(x * 2.0, y, z * 2.0);
+        double tubesB = Math.max(weird(rarityB, c.link3, x, y, z, false), weird(rarityB, c.link4, x, y, z, false));
+        double b = tubesB - LINK_WIDTH_B;
+        return clamp(Math.min(a, b), -1.0, 1.0);
+    }
+
+    /** Radius of the link tunnels, in the units of vanilla's 3D spaghetti (0.0765 there). */
+    static final double LINK_WIDTH = 0.10, LINK_WIDTH_B = 0.09;
+
+    /** Tells the field where the sand caves are (a 0..1 weight), so their tunnels can be cut about 1.2x wider; null = nowhere. */
+    public interface Zones {
+        float sandWeight(int x, int y, int z);
+    }
+
+    private Zones zones;
+
+    /** Sets the cave zones (called once per field, before it is used). */
+    public void setZones(Zones zones) {
+        this.zones = zones;
+    }
+
+    /** Sand caves: tunnel diameter about 1.2x (Janne 2026-12-20): the tube thresholds grow by this much at full weight. */
+    static final float SAND_WIDEN_TUBES = 0.0207f, SAND_WIDEN_2D = 0.027f, SAND_WIDEN_CHEESE = 0.054f;
+
     private double spaghetti2d(int x, int y, int z) {
         double t = -0.95 - 0.35000000000000003 * c.spaghetti2dThickness.getValue(x * 2.0, y, z * 2.0);
         double w = weird(c.spaghetti2dModulator.getValue(x * 2.0, y, z * 2.0), c.spaghetti2d, x, y, z, true);
@@ -235,9 +281,93 @@ public final class NovigenCaveField {
         this.fracX = (x - this.gridX * CELL) / (float) CELL;
         this.fracZ = (z - this.gridZ * CELL) / (float) CELL;
         this.columnStamp++;
+        findShafts(x, z);
     }
 
     private int minY;
+
+    // ---- small surface entrances (Janne 2026-12-20): sparse winding ramps that run from the ground down into the caves, 2-3 blocks wide
+
+    /** Shaft cells are 64x64 blocks with one ramp each in {@link #SHAFT_CHANCE} of them; the ramp may start in a neighbouring cell. */
+    static final int SHAFT_CELL = 64;
+    static final float SHAFT_CHANCE = 0.8f;
+    /** The deepest a ramp goes (blocks under the ground), and how far it drifts sideways per block down at most. */
+    static final int SHAFT_MIN_DEPTH = 18, SHAFT_DEPTH_RANGE = 14;
+    private static final int PARAMS = 9;
+    private final float[] shafts = new float[9 * PARAMS];
+    private int shaftCount;
+
+    private static long mix(long h) {
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        return h ^ (h >>> 33);
+    }
+
+    /** The ramps whose reach covers the column (x, z): their start, direction, slope, depth, radius and phase. A pure function of the seed. */
+    private void findShafts(int x, int z) {
+        this.shaftCount = 0;
+        if (!NovigenConfig.generateCaveShafts) return;
+        int cx = Math.floorDiv(x, SHAFT_CELL);
+        int cz = Math.floorDiv(z, SHAFT_CELL);
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                int gx = cx + i, gz = cz + j;
+                long h = mix(this.seed ^ (gx * 0x9E3779B97F4A7C15L) ^ (gz * 0xC2B2AE3D27D4EB4FL) ^ 0x5AF7ED5L);
+                if (((h >>> 8) & 0xFF) >= SHAFT_CHANCE * 256f) continue;
+                float sx = gx * SHAFT_CELL + 8 + ((h >>> 16) & 0xFF) / 255f * (SHAFT_CELL - 16);
+                float sz = gz * SHAFT_CELL + 8 + ((h >>> 24) & 0xFF) / 255f * (SHAFT_CELL - 16);
+                double dirAngle = ((h >>> 32) & 0xFFFF) / 65536.0 * Math.PI * 2.0;
+                float slope = 0.45f + 0.5f * (((h >>> 48) & 0xFF) / 255f);
+                int depth = SHAFT_MIN_DEPTH + (int) (((h >>> 56) & 0xFF) / 256f * SHAFT_DEPTH_RANGE);
+                float radius = 1.7f + 0.5f * (((h >>> 4) & 0xF) / 15f);
+                float phase = ((h >>> 1) & 0x3FF) / 1024f * 6.2831855f;
+                float reach = depth * slope + 7f;
+                if (Math.abs(x - sx) > reach || Math.abs(z - sz) > reach) continue;
+                int o = this.shaftCount * PARAMS;
+                this.shafts[o] = sx;
+                this.shafts[o + 1] = sz;
+                this.shafts[o + 2] = (float) Math.cos(dirAngle);
+                this.shafts[o + 3] = (float) Math.sin(dirAngle);
+                this.shafts[o + 4] = slope;
+                this.shafts[o + 5] = depth;
+                this.shafts[o + 6] = radius;
+                this.shafts[o + 7] = phase;
+                this.shaftCount++;
+            }
+        }
+    }
+
+    /** True when the block (depth {@code d} blocks under the ground) lies in a surface ramp of the current column. */
+    private boolean inShaft(int x, int z, int d) {
+        for (int k = 0; k < this.shaftCount; k++) {
+            int o = k * PARAMS;
+            float depth = this.shafts[o + 5];
+            if (d > depth + 4) continue;
+            float slope = this.shafts[o + 4];
+            float dc = Math.min(d, depth);
+            float phase = this.shafts[o + 7];
+            float wob = 1.6f * (float) Math.sin(dc * 0.23f + phase);
+            float ax = this.shafts[o + 2], az = this.shafts[o + 3];
+            float cxs = this.shafts[o] + ax * slope * dc - az * wob;
+            float czs = this.shafts[o + 1] + az * slope * dc + ax * wob;
+            float r = this.shafts[o + 6] + 0.3f * (float) Math.sin(d * 0.7f + phase);
+            float dx = x - cxs, dz = z - czs;
+            if (d <= depth) {
+                float along = dx * ax + dz * az;
+                float across = -dx * az + dz * ax;
+                float n = (float) Math.sqrt(1f + slope * slope);
+                // the ramp is a tube slanted by its slope: distance to the axis from a horizontal offset
+                float al = along / n;
+                if (across * across + al * al < r * r) return true;
+            }
+            // a small room at the bottom where the ramp ends
+            float ey = d - depth - 1f;
+            if (dx * dx + dz * dz + ey * ey < (r + 1.4f) * (r + 1.4f) && d >= depth - 1f) return true;
+        }
+        return false;
+    }
 
     /** A term on the lattice column (gx, gz) at a level inside the kept range. */
     private float point(int term, int gx, int gz, int level) {
@@ -316,14 +446,18 @@ public final class NovigenCaveField {
             java.util.Arrays.fill(this.columnStamps, 0);
         }
         moveTo(x, z);
+        if (this.shaftCount > 0 && inShaft(x, z, surfaceY - y)) return true;
+        float sand = this.zones == null ? 0f : at(SAND_WEIGHT, y);
         float sloped = DENSITY_PER_BLOCK * (surfaceY - y); // stand-in for vanilla's sloped_cheese
-        float entrances = at(ENTRANCES, y);
+        float entrances = at(ENTRANCES, y) - SAND_WIDEN_TUBES * sand;
         float d;
         if (sloped < 1.5625f) {
             d = Math.min(sloped, 5f * entrances);
         } else {
-            float cheese = at(LAYER, y) + at(CHEESE, y) + (float) clamp(1.5 - 0.64 * sloped, 0.0, 0.5) - novigen.config.NovigenConfig.caveCavernBonus;
-            float under = Math.min(Math.min(cheese, entrances), at(SPAGHETTI_2D, y));
+            float cheese = at(LAYER, y) + at(CHEESE, y) + (float) clamp(1.5 - 0.64 * sloped, 0.0, 0.5) - NovigenConfig.caveCavernBonus
+                    - SAND_WIDEN_CHEESE * sand;
+            float under = Math.min(Math.min(cheese, entrances), at(SPAGHETTI_2D, y) - SAND_WIDEN_2D * sand);
+            if (NovigenConfig.caveLinkTunnels) under = Math.min(under, at(LINKS, y) - SAND_WIDEN_TUBES * 1.1f * sand);
             float pillars = at(PILLARS, y);
             d = Math.max(under, pillars < 0.03f ? -1.0e6f : pillars);
         }

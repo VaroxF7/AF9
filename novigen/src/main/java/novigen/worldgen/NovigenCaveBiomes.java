@@ -54,6 +54,8 @@ public final class NovigenCaveBiomes {
     static final int NONE = 0, ICE = 1, SAND = 2, RED_SAND = 3, VOLCANIC = 4;
     /** the deepest dressing behind a face, so the neighbours' cave air this far out can reach into a chunk */
     static final int MARGIN = 3;
+    /** How far (blocks) the kind lookup is pushed around at the edge of a cave biome, see {@code Pass.blendedKind}; must stay under a chunk minus {@link #MARGIN}. */
+    static final float BLEND = 7f;
     private static final int FLOOR = 0, WALL = 1, CEILING = 2;
 
     /** Which of Novigen's cave biomes holds a block, and which 16 block sections can hold one at all. */
@@ -226,17 +228,34 @@ public final class NovigenCaveBiomes {
             int bottom = this.level.getMinBuildHeight() + NovigenCaveField.FLOOR_MARGIN - 1;
             int top = Math.min(this.level.getMaxBuildHeight() - 1, 50 + MARGIN); // cave biomes end at y=50
             for (int y = top; y >= bottom; y--) {
-                if (!this.kinds.sectionMayHold(y >> 4) && !this.kinds.sectionMayHold((y - MARGIN) >> 4) && !this.kinds.sectionMayHold((y + MARGIN) >> 4)) {
+                if (!this.kinds.sectionMayHold(y >> 4) && !this.kinds.sectionMayHold((y - 8) >> 4) && !this.kinds.sectionMayHold((y + 8) >> 4)) {
                     continue;
                 }
                 for (int x = this.minX - MARGIN; x < this.minX + 16 + MARGIN; x++) {
                     for (int z = this.minZ - MARGIN; z < this.minZ + 16 + MARGIN; z++) {
                         if (!isCaveSpace(get(x, y, z))) continue;
-                        int kind = this.kinds.at(x, y, z);
+                        int kind = blendedKind(x, y, z);
                         if (kind != NONE) dressAround(x, y, z, kind);
                     }
                 }
             }
+        }
+
+        /**
+         * The cave kind that dresses a cave block. Next to the edge of another cave biome the lookup position is pushed around by a smooth
+         * noise (up to {@link #BLEND} blocks), so the rock changes from one kind to the other over a band of patches and tongues instead of at a
+         * straight plane. A pure function of the position and the biome containers, so it does not depend on the chunk order.
+         */
+        int blendedKind(int x, int y, int z) {
+            int kind = this.kinds.at(x, y, z);
+            float jx = n3(x / 9.0f, y / 9.0f, z / 9.0f, 101) * BLEND;
+            float jy = n3(x / 9.0f, y / 9.0f, z / 9.0f, 103) * BLEND * 0.6f;
+            float jz = n3(x / 9.0f, y / 9.0f, z / 9.0f, 107) * BLEND;
+            int moved = this.kinds.at(x + Math.round(jx), y + Math.round(jy), z + Math.round(jz));
+            if (moved == kind) return kind;
+            // the two kinds meet here: a second, finer noise picks which one dresses this block, so the mix is patchy and gradual
+            float pick = n3(x / 3.5f, y / 3.5f, z / 3.5f, 109);
+            return pick > 0f ? moved : kind;
         }
 
         /** Dresses the rock around one cave air block: each of the six faces, a few blocks deep. */

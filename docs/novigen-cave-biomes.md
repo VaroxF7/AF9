@@ -59,3 +59,22 @@ only.
 - ice and sand dressing on a small world
 - volcanic pools are held
 - dressing is the same whichever chunk is generated first
+
+## Cave network update (2026-12-20)
+
+Janne asked for a longer, connected cave system with small ways in from above, wider sand caves and smooth changes between cave kinds.
+
+- **Link tunnels** (`caveLinkTunnels`, default on): a second network of winding tunnels in `NovigenCaveField` (vanilla's 3D spaghetti recipe with
+  its own noises `novigen_link_*`, a slightly wider cut). It crosses the vanilla caves everywhere, so they join into one longer system.
+- **Small entrances** (`generateCaveShafts`, default on): one winding ramp per 64x64 cell in 80% of the cells, 2 to 3 blocks wide, sloping 25 to
+  45 degrees down for 18 to 32 blocks and ending in a small room. They are a pure function of the seed and the column's ground height, so they
+  are cut by real chunks and by SeedGen (inside its 34 block zone) in exactly the same way. They are never ravines: the tests demand that no new
+  opening is bigger than 60 columns.
+- **Sand caves 1.2x wider**: `NovigenBiomeSource.sandCaveWeight` (0..1, the sand cave mask softened at its edge) is sampled on the field's
+  lattice, and the tube, spaghetti and cheese thresholds grow with it, so tunnels are about 1.2x wider in diameter and the width blends smoothly
+  over the zone's edge.
+- **Smooth cave biome transitions**: `NovigenCaveBiomes.Pass.blendedKind` pushes the kind lookup around by up to 7 blocks of smooth noise and
+  mixes the two kinds with a finer noise, so ice, sand and volcanic rock grade into each other over a band of patches (no straight plane).
+
+SeedGen: the field is shared, so nothing needs mirroring. `NovigenCaveNetworkTest` covers the widening, the entrances, connectivity and field
+reuse; `ColumnParityTest` compares the entrance-only carve with the full carve.
