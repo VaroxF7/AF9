@@ -62,6 +62,7 @@ class NovigenCaveBiomesTest {
         novigen.config.NovigenConfig.generateCaves = true;
         novigen.config.NovigenConfig.generateCaveBiomes = true;
         novigen.config.NovigenConfig.volcanicCaveLava = true;
+        novigen.config.NovigenConfig.generateIceCaverns = false; // the halls have their own test (NovigenIceCavernsTest)
     }
 
     private static String id(Holder<Biome> h) {

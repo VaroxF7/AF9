@@ -57,6 +57,7 @@ public final class NovigenConfig {
     public static boolean generateCaveBiomes = true;
     /** Lava pools and lava-tube rivers in the Volcanic Caves; placed only where rock holds the lava on every side and below, so it never floats. */
     public static boolean volcanicCaveLava = true;
+    public static boolean generateIceCaverns = true;
     public static boolean generateUndergroundLavaLakes = true;
     /** Sealed blobs of GregTech oil inside solid rock (NovigenOilDeposits). */
     public static boolean generateUndergroundOil = true;
@@ -124,6 +125,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FORMATIONS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_BIOMES;
     private static final ForgeConfigSpec.BooleanValue CFG_VOLCANIC_LAVA;
+    private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVERNS;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
     private static final ForgeConfigSpec.BooleanValue CFG_MINESHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
@@ -196,6 +198,7 @@ public final class NovigenConfig {
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
         CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
         CFG_VOLCANIC_LAVA = b.comment("Lava pools and lava-tube rivers in the Volcanic Caves (only where rock holds the lava on every side and below).").define("volcanicCaveLava", true);
+        CFG_ICE_CAVERNS = b.comment("Huge ice caverns (domed halls with pools, ice pillars, glowing crystals and frost plants) deep under snowy and icy land. Applies to new chunks.").define("generateIceCaverns", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
         CFG_CAVE_BONUS = b.comment("Makes the big cheese caverns wider (Tectonic-style 'cheese additive'). 0 = vanilla 1.18+ caves, 0.1 = clearly bigger rooms (default), 0.25 = very large halls. Applies to new chunks.").defineInRange("caveCavernBonus", 0.1, 0.0, 0.4);
         CFG_EMERALDS = b.comment("Generate Emeralds in mountain biomes.").define("generateEmeralds", true);
@@ -347,6 +350,10 @@ public final class NovigenConfig {
                 "Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateCaveBiomes, v -> generateCaveBiomes = v);
+        addBool("generateIceCaverns", "Ice Caverns",
+                "Huge ice caverns deep under snowy and icy land: domed halls with teal pools, ice pillars, glowing crystals and frost plants. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateIceCaverns, v -> generateIceCaverns = v);
         addBool("volcanicCaveLava", "Volcanic Cave Lava",
                 "Lava pools and lava-tube rivers in the Volcanic Caves, only where rock holds the lava on every side and below.",
                 NovigenCategory.SETTINGS, true, false,
@@ -582,6 +589,7 @@ public final class NovigenConfig {
         generateCaveFormations = CFG_CAVE_FORMATIONS.get();
         generateCaveBiomes = CFG_CAVE_BIOMES.get();
         volcanicCaveLava = CFG_VOLCANIC_LAVA.get();
+        generateIceCaverns = CFG_ICE_CAVERNS.get();
         generateEmeralds = CFG_EMERALDS.get();
         generateMineshafts = CFG_MINESHAFTS.get();
         generateUndergroundLakes = CFG_WATER_LAKES.get();
@@ -644,6 +652,7 @@ public final class NovigenConfig {
         CFG_CAVE_FORMATIONS.set(generateCaveFormations);
         CFG_CAVE_BIOMES.set(generateCaveBiomes);
         CFG_VOLCANIC_LAVA.set(volcanicCaveLava);
+        CFG_ICE_CAVERNS.set(generateIceCaverns);
         CFG_EMERALDS.set(generateEmeralds);
         CFG_MINESHAFTS.set(generateMineshafts);
         CFG_WATER_LAKES.set(generateUndergroundLakes);

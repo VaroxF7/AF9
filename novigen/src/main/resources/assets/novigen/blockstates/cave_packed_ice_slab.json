@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/cave_packed_ice_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/cave_packed_ice_slab_top"
+    },
+    "type=double": {
+      "model": "minecraft:block/packed_ice"
+    }
+  }
+}

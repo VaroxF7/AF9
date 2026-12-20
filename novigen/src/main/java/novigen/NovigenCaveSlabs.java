@@ -27,7 +27,7 @@ public final class NovigenCaveSlabs {
 
     /** vanilla cave materials: block id (minecraft namespace), whether a shovel digs it */
     public static final String[] VANILLA = {"stone", "deepslate", "tuff", "andesite", "diorite", "granite", "calcite", "dripstone_block", "dirt", "moss_block",
-            "smooth_basalt"};
+            "smooth_basalt", "packed_ice", "blue_ice", "snow_block"};
     /** cave materials that have a slab in vanilla already (full block id to slab id, minecraft namespace): the steps of the sand and volcanic caves */
     private static final String[][] VANILLA_SLABS = {{"sandstone", "sandstone_slab"}, {"smooth_sandstone", "smooth_sandstone_slab"},
             {"red_sandstone", "red_sandstone_slab"}, {"smooth_red_sandstone", "smooth_red_sandstone_slab"}, {"blackstone", "blackstone_slab"},
