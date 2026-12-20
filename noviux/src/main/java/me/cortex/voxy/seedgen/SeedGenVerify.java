@@ -91,6 +91,9 @@ public final class SeedGenVerify {
         int columns = 0;
         int skippedModded = 0;
         int heightExact = 0;
+        int structureColumns = 0;
+        int structureHeightExact = 0;
+        int structureBlockEqual = 0;
         int heightWithin1 = 0;
         long heightAbs = 0;
         int blockEqual = 0;
@@ -171,6 +174,18 @@ public final class SeedGenVerify {
                             }
 
                             int diff = seedGroundY - groundY;
+                            boolean inStructure = false;
+                            for (net.minecraft.world.level.levelgen.structure.StructureStart start : chunk.getAllStarts().values()) {
+                                if (start.isValid() && start.getBoundingBox().isInside(x, start.getBoundingBox().minY(), z)) {
+                                    inStructure = true;
+                                    break;
+                                }
+                            }
+                            if (inStructure) {
+                                structureColumns++;
+                                if (diff == 0) structureHeightExact++;
+                                if (seedGround != null && seedGround.getBlock() == ground.getBlock()) structureBlockEqual++;
+                            }
                             heightAbs += Math.abs(diff);
                             if (diff == 0) heightExact++;
                             if (Math.abs(diff) <= 1) heightWithin1++;
@@ -219,6 +234,12 @@ public final class SeedGenVerify {
                 columns, chunks, radiusChunks, skippedModded, noGround));
         lines.add(String.format("  height:  %.1f%% exact, %.1f%% within 1 block, mean |dy| %.2f   buckets %s", 100.0 * heightExact / columns, 100.0 * heightWithin1 / columns, (double) heightAbs / columns, heightBuckets));
         lines.add(String.format("  surface block: %.1f%% same", 100.0 * blockEqual / columns));
+        if (structureColumns > 0) {
+            lines.add(String.format("  inside structures: %d columns, height %.1f%% exact, top block %.1f%% same (SeedGen builds the real structure pieces and ground)", structureColumns,
+                    100.0 * structureHeightExact / structureColumns, 100.0 * structureBlockEqual / structureColumns));
+        } else {
+            lines.add("  inside structures: no structure in the compared area");
+        }
         lines.add(String.format("  water level:   %.1f%% same", 100.0 * waterEqual / columns));
         lines.add(String.format("  biome:         %.1f%% same", 100.0 * biomeEqual / columns));
         lines.add("  SeedGen biome source: " + terrain.biomeDescription());

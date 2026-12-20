@@ -73,6 +73,13 @@ public final class NoviuxCommands {
                         .executes(c -> seedgenStart(c, me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().fillRadius))
                         .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(16, 1874999))
                                 .executes(c -> seedgenStart(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
+                .then(Commands.literal("pregen")
+                        .then(Commands.argument("chunks", com.mojang.brigadier.arguments.LongArgumentType.longArg(64L, 400000000L))
+                                .executes(c -> {
+                                    var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
+                                    say(c, me.cortex.voxy.seedgen.voxy.SeedFill.pregen(com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "chunks"), cfg.threads).getString());
+                                    return 0;
+                                })))
                 .then(Commands.literal("stop").executes(NoviuxCommands::seedgenStop))
                 .then(Commands.literal("status").executes(c -> { say(c, me.cortex.voxy.seedgen.voxy.SeedFill.status().getString()); return 0; }))
                 .then(Commands.literal("seed")

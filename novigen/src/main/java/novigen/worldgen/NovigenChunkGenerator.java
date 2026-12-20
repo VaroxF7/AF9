@@ -306,7 +306,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         clearFloatingLayers(chunk, null);
     }
 
-    private void clearFloatingLayers(ChunkAccess chunk, StructureGround ground) {
+    void clearFloatingLayers(ChunkAccess chunk, StructureGround ground) {
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
         int minX = chunk.getPos().getMinBlockX();
@@ -559,7 +559,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         carveMountainRivers(chunk, null);
     }
 
-    private void carveMountainRivers(ChunkAccess chunk, StructureGround ground) {
+    void carveMountainRivers(ChunkAccess chunk, StructureGround ground) {
         if (!NovigenConfig.generateMountainRiverTunnels) return;
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
         ChunkPos chunkPos = chunk.getPos();
@@ -666,33 +666,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** The natural height blended with the structure foundations, with its fraction, as the terrain was filled (memoised: the layers ask for the same columns often). */
     private NovigenColumns.GroundField structureGroundField(List<StructureTerrainBlender.FootprintRegion> regions, int minY, int maxY, int seaLevel) {
-        java.util.HashMap<Long, StructureTerrainBlender.BlendResult> memo = new java.util.HashMap<>();
-        java.util.function.BiFunction<Integer, Integer, StructureTerrainBlender.BlendResult> blend = (wx, wz) ->
-                memo.computeIfAbsent(((long) wx << 32) ^ (wz & 0xffffffffL), k -> {
-                    float natural = novigenBiomeSource.heightFAt(wx, wz, seaLevel);
-                    int base = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
-                    // the whole block height is the very one the terrain fill used; its fraction comes from the float height where it is in range
-                    double baseF = Math.abs(natural - base) <= 0.75f ? natural : base;
-                    StructureTerrainBlender.BlendResult r = StructureTerrainBlender.blendColumn(wx, wz, baseF, minY, maxY, regions);
-                    int y = StructureTerrainBlender.blendColumn(wx, wz, base, minY, maxY, regions).surfaceY();
-                    return new StructureTerrainBlender.BlendResult(y, r.blendWeight(), Math.abs(r.surfaceF() - y) <= 0.75 ? r.surfaceF() : y);
-                });
-        return new NovigenColumns.GroundField() {
-            @Override
-            public float heightF(int wx, int wz) {
-                return (float) blend.apply(wx, wz).surfaceF();
-            }
-
-            @Override
-            public int height(int wx, int wz) {
-                return blend.apply(wx, wz).surfaceY();
-            }
-
-            @Override
-            public double weight(int wx, int wz) {
-                return blend.apply(wx, wz).blendWeight();
-            }
-        };
+        return NovigenColumns.structureGroundField(novigenBiomeSource, regions, minY, maxY, seaLevel);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package me.cortex.voxy.seedgen.terrain;
 
+import java.util.List;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.sample.ColumnSampler;
 import me.cortex.voxy.seedgen.sample.SampleQuality;
@@ -44,6 +45,10 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     private final ThreadLocal<StructureCover> structureCovers;
     private final ThreadLocal<int[]> structureBases = ThreadLocal.withInitial(() -> new int[1]);
     private final ThreadLocal<int[]> slopes = ThreadLocal.withInitial(() -> new int[1]);
+    /** the structures as the real chunks make them (null: SeedGen's own, older structure drawing is used) */
+    private volatile RealStructureWorld realStructures;
+    /** the structure data of the tile this thread is building */
+    private final ThreadLocal<TileStructures> tileStructures = new ThreadLocal<>();
 
     private NovigenSeedTerrain(long seed, NovigenBiomeSource biomes, int minY, int height, int seaLevel, ModStructures.World modStructures) {
         this.seed = seed;
@@ -84,7 +89,18 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             }
         }
         VoxySeedGen.LOGGER.info("Voxy SeedGen: novigen terrain from seed {} (continental {}, y {}..{}, sea level {}), biome pools: {}", seed, continental, minY, minY + height, seaLevel, source.describe());
-        return new NovigenSeedTerrain(seed, source, minY, height, seaLevel, modStructures);
+        NovigenSeedTerrain terrain = new NovigenSeedTerrain(seed, source, minY, height, seaLevel, modStructures);
+        terrain.realStructures = RealStructureWorld.create(seed, dataSource, dataAccess, ClientWorldgen.resources(), settings, minY < -64, minY, height);
+        return terrain;
+    }
+
+    /** the structures come from the real structure starts and pieces (see {@link RealStructureWorld}) */
+    public boolean usesRealStructures() {
+        return this.realStructures != null;
+    }
+
+    public RealStructureWorld realStructures() {
+        return this.realStructures;
     }
 
     @Override
@@ -176,10 +192,25 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     }
 
     private boolean buildTileColumns(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink) {
+        TileStructures tile = null;
+        RealStructureWorld real = this.realStructures;
+        if (real != null && settings.structures() && stride <= STRUCTURE_MAX_STRIDE) {
+            tile = new TileStructures(real, originX >> 4, originZ >> 4, width >> 4);
+            tile.prepare(sink);
+        }
+        this.tileStructures.set(tile);
+        try {
+            return buildTileColumnsIn(originX, originZ, width, stride, settings, sink, real != null);
+        } finally {
+            this.tileStructures.remove();
+        }
+    }
+
+    private boolean buildTileColumnsIn(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink, boolean realStructuresOn) {
         ColumnSpans column = this.columns.get();
         StructureCover structures = this.structureCovers.get();
         int[] structureBase = this.structureBases.get();
-        if (settings.structures() && stride <= STRUCTURE_MAX_STRIDE) {
+        if (!realStructuresOn && settings.structures() && stride <= STRUCTURE_MAX_STRIDE) {
             structures.beginSection(originX, originZ, width, true);
         } else {
             structures.clear();
@@ -255,14 +286,33 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int height = this.maxY - minY;
         BlockState[] states = this.scratch.get();
         int[] slope = this.slopes.get();
-        int surfaceY = NovigenColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope);
+        TileStructures tile = this.tileStructures.get();
+        int surfaceY = NovigenColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope, tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
         int maxDiff = slope[0];
+        // the blocks the structures place here (real pieces: foundations, paths, walls, roofs), over the ground
+        RealStructureWorld.Column placed = tile == null ? null : tile.blocks.at(wx, wz);
+        int placedTop = -1;
+        if (placed != null) {
+            for (int i = 0; i < placed.size(); i++) {
+                int at = placed.y(i) - minY;
+                if (at >= 0 && at < height) states[at] = placed.state(i);
+            }
+            for (int i = height - 1; i >= 0; i--) {
+                if (!states[i].isAir()) {
+                    placedTop = i;
+                    break;
+                }
+            }
+        }
 
         // spans, merged by ColumnSpans when neighbours are equal; lights as in the other column builders
         int waterTopRel = sea - minY + 1;
         int groundEnd = Math.max(surfaceY, sea) - minY + 1;
         boolean frozenSea = surfaceY < sea && NovigenIce.carries(biome);
-        if (frozenSea) {
+        boolean raised = frozenSea || (placed != null && placedTop >= groundEnd);
+        if (placed != null && placedTop >= groundEnd) {
+            groundEnd = placedTop + 1;
+        } else if (frozenSea) {
             // pack ice stands above the water: the column runs up to the highest block of them
             for (int i = height - 1; i >= groundEnd; i--) {
                 if (states[i] != AIR) {
@@ -277,7 +327,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             BlockState s = i == groundEnd ? null : states[i];
             if (s != runState) {
                 // ice above the sea floor is lit from above like any other top surface
-                this.addRun(column, runStart, i, runState, biome, waterTopRel, frozenSea && runStart > surfaceY - minY ? i - 1 : surfaceY - minY);
+                this.addRun(column, runStart, i, runState, biome, waterTopRel, raised && runStart > surfaceY - minY ? i - 1 : surfaceY - minY);
                 runStart = i;
                 runState = s;
             }
@@ -289,7 +339,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
             // novigen plants no tree on a snowy mountain top (snow ground well above the sea)
             boolean snowTop = surfaceBlock == SNOW_BLOCK && surfaceY > sea + 40 && biomeId.equals("novigen:emerald_mountains");
-            if (settings.trees() && surfaceY < 156 && maxDiff < 4 && !snowTop && isTreeGround(surfaceBlock)) {
+            if (placed == null && settings.trees() && surfaceY < 156 && maxDiff < 4 && !snowTop && isTreeGround(surfaceBlock)) {
                 double baseDensity = novigenBiomeTreeDensity(biome, biomeId);
                 if (baseDensity > 0.005) {
                     float grove = noise.noise2(wx / 135.0f + 51.0f, wz / 135.0f - 87.0f);
@@ -321,7 +371,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                     }
                 }
             }
-            if (settings.foliage() && stride == 1 && top == groundEnd && top < height) {
+            if (placed == null && settings.foliage() && stride == 1 && top == groundEnd && top < height) {
                 BlockState[] plant = FoliageCover.at(this.seed, wx, minY + top, wz, surfaceBlock, BiomeTrees.foliageFor(biome));
                 if (plant != null) {
                     for (BlockState state : plant) {
@@ -335,7 +385,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         TreeTemplate.Column standing = structures.isEmpty() ? null : this.sampleStructure(structures, wx, wz, stride, surfaceY - minY, structureBase);
         if (standing != null) {
             top = this.addStructure(column, standing, structureBase[0], top, height, biome);
-        } else if (surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
+        } else if (placed == null && surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
             // the smooth snow and sand layers over the ground block (a tree, a plant or a structure stands where they were; the real chunks replace them there too)
             top = GroundLayers.add(column, states, top, biome);
         }
@@ -577,6 +627,120 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             } else {
                 column.add(bottom, top, state, biome, 0);
             }
+        }
+    }
+
+    /**
+     * The structures of one tile of chunks, as the real chunks make them: the structure foundations every chunk is filled with, and the blocks the pieces place (the real
+     * placement pass of every chunk of the tile, over the ground the real chunks have there).
+     */
+    private final class TileStructures {
+        private final RealStructureWorld world;
+        private final int minChunkX;
+        private final int minChunkZ;
+        private final int chunks;
+        private List<net.minecraft.world.level.levelgen.structure.StructureStart> candidates = List.of();
+        private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<net.minecraft.world.level.levelgen.structure.StructureStart>> referenced = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<novigen.worldgen.StructureTerrainBlender.FootprintRegion>> regions = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+        final RealStructureWorld.Blocks blocks = new RealStructureWorld.Blocks();
+
+        TileStructures(RealStructureWorld world, int minChunkX, int minChunkZ, int chunks) {
+            this.world = world;
+            this.minChunkX = minChunkX;
+            this.minChunkZ = minChunkZ;
+            this.chunks = chunks;
+        }
+
+        /** finds the starts around the tile and places their pieces chunk by chunk */
+        void prepare(SeedTerrain.ColumnSink sink) {
+            // a chunk's references come from starts within 8 chunks of it; the ground the pieces read reaches a village's width further, so two rings of margin
+            this.candidates = this.world.startsWithin(this.minChunkX - 16, this.minChunkZ - 16, this.minChunkX + this.chunks + 15, this.minChunkZ + this.chunks + 15);
+            if (this.candidates.isEmpty()) return;
+            GroundTerrain terrain = null;
+            for (int cx = this.minChunkX; cx < this.minChunkX + this.chunks; cx++) {
+                for (int cz = this.minChunkZ; cz < this.minChunkZ + this.chunks; cz++) {
+                    if (!sink.wantsChunk(cx, cz)) continue;
+                    List<net.minecraft.world.level.levelgen.structure.StructureStart> starts = this.referencedOf(cx, cz);
+                    if (starts.isEmpty()) continue;
+                    if (terrain == null) terrain = new GroundTerrain(this);
+                    this.world.placeChunk(cx, cz, starts, terrain, (pos) -> NovigenSeedTerrain.this.biomes.getBiomeAtBlock(pos.getX(), pos.getZ()), this.blocks);
+                }
+            }
+        }
+
+        List<net.minecraft.world.level.levelgen.structure.StructureStart> referencedOf(int cx, int cz) {
+            long key = net.minecraft.world.level.ChunkPos.asLong(cx, cz);
+            List<net.minecraft.world.level.levelgen.structure.StructureStart> known = this.referenced.get(key);
+            if (known == null) {
+                boolean inside = cx >= this.minChunkX - 8 && cx < this.minChunkX + this.chunks + 8 && cz >= this.minChunkZ - 8 && cz < this.minChunkZ + this.chunks + 8;
+                known = inside ? this.world.referencedBy(cx, cz, this.candidates) : this.world.referencedBy(cx, cz);
+                this.referenced.put(key, known);
+            }
+            return known;
+        }
+
+        /** the foundations the chunk is filled with; null when none reaches it */
+        List<novigen.worldgen.StructureTerrainBlender.FootprintRegion> regionsOf(int cx, int cz) {
+            if (this.candidates.isEmpty()) return null;
+            long key = net.minecraft.world.level.ChunkPos.asLong(cx, cz);
+            List<novigen.worldgen.StructureTerrainBlender.FootprintRegion> known = this.regions.get(key);
+            if (known == null) {
+                known = this.world.regions(cx, cz, this.referencedOf(cx, cz));
+                this.regions.put(key, known);
+            }
+            return known;
+        }
+    }
+
+    /** The ground the structure pieces of a tile see: the columns SeedGen builds (structure foundations included), as the real chunks have them when the pieces are placed. */
+    private final class GroundTerrain implements TreeGrower.Terrain {
+        private final TileStructures tile;
+        private final java.util.HashMap<Long, Window> windows = new java.util.HashMap<>();
+        private final BlockState[] scratch = new BlockState[NovigenSeedTerrain.this.maxY - NovigenSeedTerrain.this.minY];
+        private final int[] slope = new int[1];
+
+        GroundTerrain(TileStructures tile) {
+            this.tile = tile;
+        }
+
+        /** the blocks of a column from {@code low} up to its highest block, and the two heightmaps */
+        private record Window(int low, BlockState[] states, int worldSurface, int oceanFloor) {
+        }
+
+        private Window window(int x, int z) {
+            long key = net.minecraft.core.BlockPos.asLong(x, 0, z);
+            Window known = this.windows.get(key);
+            if (known != null) return known;
+            int minY = NovigenSeedTerrain.this.minY;
+            int height = this.scratch.length;
+            int surfaceY = NovigenColumns.buildColumn(NovigenSeedTerrain.this.biomes, null, x, z, minY, height, NovigenSeedTerrain.this.seaLevel, this.scratch, this.slope, this.tile.regionsOf(x >> 4, z >> 4));
+            int top = height - 1;
+            while (top > 0 && this.scratch[top].isAir()) top--;
+            int low = Math.max(0, Math.min(top, surfaceY - minY - 6));
+            BlockState[] kept = java.util.Arrays.copyOfRange(this.scratch, low, top + 1);
+            int floor = top;
+            while (floor > 0 && !this.scratch[floor].blocksMotion()) floor--;
+            Window made = new Window(low, kept, minY + top + 1, minY + floor + 1);
+            this.windows.put(key, made);
+            return made;
+        }
+
+        @Override
+        public BlockState at(int x, int y, int z) {
+            Window w = this.window(x, z);
+            int index = y - NovigenSeedTerrain.this.minY;
+            if (index < w.low) return y < 0 ? Blocks.DEEPSLATE.defaultBlockState() : Blocks.STONE.defaultBlockState();
+            if (index >= w.low + w.states.length) return AIR;
+            return w.states[index - w.low];
+        }
+
+        @Override
+        public int surface(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+            Window w = this.window(x, z);
+            return switch (type) {
+                case OCEAN_FLOOR, OCEAN_FLOOR_WG, MOTION_BLOCKING_NO_LEAVES -> w.oceanFloor;
+                default -> w.worldSurface;
+            };
         }
     }
 }

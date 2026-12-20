@@ -44,6 +44,7 @@ public final class ClientWorldgen {
    private static volatile Registry<LevelStem> stems;
    private static volatile RegistryAccess.Frozen loaded;
    private static volatile boolean tried;
+   private static volatile CloseableResourceManager kept;
    private static volatile boolean fellBack;
    private static volatile List<String> packNames = List.of();
    private static final boolean LAND_ONLY = Boolean.getBoolean("voxyseedgen.landOnly");
@@ -67,6 +68,19 @@ public final class ClientWorldgen {
       } else {
          return known;
       }
+   }
+
+   /** the data the registries were read from, kept open (null when they could not be read) */
+   public static ResourceManager resources() {
+      get();
+      return kept;
+   }
+
+   /** tests: stand in for the game's worldgen data (registries and the data they were read from) */
+   static void useForTests(RegistryAccess.Frozen registries, CloseableResourceManager data) {
+      loaded = registries;
+      kept = data;
+      tried = true;
    }
 
    public static boolean fellBack() {
@@ -161,7 +175,8 @@ public final class ClientWorldgen {
             throw var17;
          }
 
-         resources.close();
+         // kept open: structure templates (data/<mod>/structures/*.nbt) and the structure pools are read from it while far terrain is built
+         kept = resources;
          return var19;
       } catch (LinkageError | Exception var18) {
          VoxySeedGen.LOGGER.warn("Voxy SeedGen could not read this game's worldgen data {} the mods' own: {}", new Object[]{withMods ? "including" : "even without", var18.toString(), var18});

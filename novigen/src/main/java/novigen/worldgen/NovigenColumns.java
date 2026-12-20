@@ -1,5 +1,7 @@
 package novigen.worldgen;
 
+import java.util.List;
+
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
@@ -118,6 +120,100 @@ public final class NovigenColumns {
         NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
+    }
+
+    /**
+     * {@link #buildColumn} for a column that structure foundations reach: the village plateau and its skirt, and the footprints of the other structures with a terrain adjustment
+     * ({@code regions} as {@link StructureTerrainBlender#collectRegions} makes them for the chunk). Every step is the one a real chunk takes when structure starts reach it
+     * ({@code fillTerrainChunk}, {@code buildSurface}, the carvers with the rock roof under the pieces kept, the river tunnels): the terrain is filled to the blended height,
+     * the slope the surface rules see comes off the blended neighbours, the smooth sand and snow layers follow the blended ground, the cave entrances are measured from it.
+     * With no regions this is exactly {@link #buildColumn}.
+     */
+    public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
+            List<StructureTerrainBlender.FootprintRegion> regions) {
+        if (regions == null || regions.isEmpty()) return buildColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut);
+        int maxY = minY + height - 1;
+        for (int i = 0; i < height; i++) states[i] = AIR;
+        ArrayColumn col = new ArrayColumn(states, minY);
+        Holder<Biome> here = biome != null ? biome : biomes.getBiomeAtBlock(wx, wz);
+
+        int surfaceY = StructureTerrainBlender.blendColumn(wx, wz, clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY), minY, maxY, regions).surfaceY();
+        fillTerrain(col, wx, wz, surfaceY, minY, seaLevel);
+
+        // buildSurface: a neighbour inside the chunk is read off its heightmap (the blended surface, or the sea), over the chunk edge the blended natural height is used
+        int topY = topY(surfaceY, seaLevel);
+        int selfH = topY - 1;
+        int hL = (wx & 15) > 0 ? topY(blendedGround(biomes, wx - 1, wz, minY, maxY, seaLevel, regions), seaLevel) - 1 : blendedGround(biomes, wx - 1, wz, minY, maxY, seaLevel, regions);
+        int hR = (wx & 15) < 15 ? topY(blendedGround(biomes, wx + 1, wz, minY, maxY, seaLevel, regions), seaLevel) - 1 : blendedGround(biomes, wx + 1, wz, minY, maxY, seaLevel, regions);
+        int hD = (wz & 15) > 0 ? topY(blendedGround(biomes, wx, wz - 1, minY, maxY, seaLevel, regions), seaLevel) - 1 : blendedGround(biomes, wx, wz - 1, minY, maxY, seaLevel, regions);
+        int hU = (wz & 15) < 15 ? topY(blendedGround(biomes, wx, wz + 1, minY, maxY, seaLevel, regions), seaLevel) - 1 : blendedGround(biomes, wx, wz + 1, minY, maxY, seaLevel, regions);
+        int maxDiff = maxDiff(selfH, hL, hR, hD, hU);
+        boolean inStructureBlend = StructureTerrainBlender.blendColumn(wx, wz, rawHeight(biomes, wx, wz, seaLevel), minY, maxY, regions).blendWeight() > 0.15;
+        int slope = (inStructureBlend && maxDiff <= 3) ? 1 : maxDiff;
+        GroundField previous = GROUND_FIELD.get();
+        setGroundField(structureGroundField(biomes, regions, minY, maxY, seaLevel));
+        try {
+            paintSurface(col, biomes, here, wx, wz, topY, slope, seaLevel, minY);
+            NovigenWaterLife.applyEdges(col, biomes, here, wx, wz, blendedGround(biomes, wx, wz, minY, maxY, seaLevel, regions), seaLevel, minY, maxY);
+        } finally {
+            setGroundField(previous);
+        }
+        if (NovigenConfig.generateCaves) {
+            int groundY = surfaceY;
+            // the rock under the village pieces is kept where a carver hollowed it (NovigenChunkGenerator#restoreStructureRoof)
+            int roof = StructureTerrainBlender.caveRoofDepth(wx, wz, groundY, regions);
+            BlockState[] kept = roof > 0 ? new BlockState[roof] : null;
+            for (int k = 0; kept != null && k < roof && groundY - k >= minY + 5; k++) kept[k] = col.get(groundY - k);
+            carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+            for (int k = 0; kept != null && k < roof; k++) {
+                BlockState was = kept[k];
+                if (was == null || was.isAir() || was.is(Blocks.WATER) || was.is(Blocks.LAVA)) continue;
+                BlockState now = col.get(groundY - k);
+                if (now.isAir() || now.is(Blocks.WATER) || now.is(Blocks.LAVA)) col.set(groundY - k, was);
+            }
+            dropFloatingLayers(col, groundY, maxY);
+        }
+        if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
+        NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
+        if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
+        return surfaceY;
+    }
+
+    /** The natural height of a column (the clamped one the terrain fill uses) blended with the structure foundations: what {@code effectiveNeighborHeight} reads in a real chunk. */
+    public static int blendedGround(NovigenBiomeSource biomes, int wx, int wz, int minY, int maxY, int seaLevel, List<StructureTerrainBlender.FootprintRegion> regions) {
+        int base = Math.max(minY + 5, Math.min(maxY - 4, rawHeight(biomes, wx, wz, seaLevel)));
+        return regions == null || regions.isEmpty() ? base : StructureTerrainBlender.blendColumn(wx, wz, base, minY, maxY, regions).surfaceY();
+    }
+
+    /** The natural height blended with the structure foundations, with its fraction, as the terrain was filled (memoised: the layers ask for the same columns often). */
+    public static GroundField structureGroundField(NovigenBiomeSource biomes, List<StructureTerrainBlender.FootprintRegion> regions, int minY, int maxY, int seaLevel) {
+        java.util.HashMap<Long, StructureTerrainBlender.BlendResult> memo = new java.util.HashMap<>();
+        java.util.function.BiFunction<Integer, Integer, StructureTerrainBlender.BlendResult> blend = (wx, wz) ->
+                memo.computeIfAbsent(((long) wx << 32) ^ (wz & 0xffffffffL), k -> {
+                    float natural = biomes.heightFAt(wx, wz, seaLevel);
+                    int base = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
+                    // the whole block height is the very one the terrain fill used; its fraction comes from the float height where it is in range
+                    double baseF = Math.abs(natural - base) <= 0.75f ? natural : base;
+                    StructureTerrainBlender.BlendResult r = StructureTerrainBlender.blendColumn(wx, wz, baseF, minY, maxY, regions);
+                    int y = StructureTerrainBlender.blendColumn(wx, wz, base, minY, maxY, regions).surfaceY();
+                    return new StructureTerrainBlender.BlendResult(y, r.blendWeight(), Math.abs(r.surfaceF() - y) <= 0.75 ? r.surfaceF() : y);
+                });
+        return new GroundField() {
+            @Override
+            public float heightF(int wx, int wz) {
+                return (float) blend.apply(wx, wz).surfaceF();
+            }
+
+            @Override
+            public int height(int wx, int wz) {
+                return blend.apply(wx, wz).surfaceY();
+            }
+
+            @Override
+            public double weight(int wx, int wz) {
+                return blend.apply(wx, wz).blendWeight();
+            }
+        };
     }
 
     /**
