@@ -542,7 +542,7 @@ final class TreeGrower {
                var10000 = null;
                break;
             case 24:
-               var10000 = this.world.level() == null ? null : new TreeGrower.StandIn.StandInChunk(this.world.level(), new ChunkPos((Integer)args[0], (Integer)args[1]), (Holder)this.biomes.apply(new BlockPos((Integer)args[0] << 4, 0, (Integer)args[1] << 4)));
+               var10000 = this.world.level() == null ? (this.world.access() == null ? null : new net.minecraft.world.level.chunk.ProtoChunk(new ChunkPos((Integer)args[0], (Integer)args[1]), net.minecraft.world.level.chunk.UpgradeData.EMPTY, net.minecraft.world.level.LevelHeightAccessor.create(this.world.minY(), this.world.height()), this.world.access().registryOrThrow(net.minecraft.core.registries.Registries.BIOME), null)) : new TreeGrower.StandIn.StandInChunk(this.world.level(), new ChunkPos((Integer)args[0], (Integer)args[1]), (Holder)this.biomes.apply(new BlockPos((Integer)args[0] << 4, 0, (Integer)args[1] << 4)));
                break;
             case 25:
                var10000 = new BiomeManager((quartX, quartY, quartZ) -> (Holder)this.biomes.apply(new BlockPos(QuartPos.toBlock(quartX), QuartPos.toBlock(quartY), QuartPos.toBlock(quartZ))), this.seed);
@@ -551,7 +551,7 @@ final class TreeGrower {
                var10000 = (Holder)this.biomes.apply(new BlockPos(QuartPos.toBlock((Integer)args[0]), QuartPos.toBlock((Integer)args[1]), QuartPos.toBlock((Integer)args[2])));
                break;
             case 27:
-               var10000 = this.world.level() == null ? null : this.world.level().registryAccess();
+               var10000 = this.world.level() == null ? this.world.access() : this.world.level().registryAccess();
                break;
             case 28:
                var10000 = this.world.level() == null ? FeatureFlags.DEFAULT_FLAGS : this.world.level().enabledFeatures();
@@ -649,6 +649,9 @@ final class TreeGrower {
       int surface(Heightmap.Types var1, int var2, int var3);
    }
 
-   static record World(ChunkGenerator generator, int minY, int height, ServerLevel level) {
+   static record World(ChunkGenerator generator, int minY, int height, ServerLevel level, net.minecraft.core.RegistryAccess access) {
+      World(ChunkGenerator generator, int minY, int height, ServerLevel level) {
+         this(generator, minY, height, level, null);
+      }
    }
 }

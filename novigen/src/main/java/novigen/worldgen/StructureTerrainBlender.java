@@ -241,6 +241,18 @@ public final class StructureTerrainBlender {
         }
         List<StructureStart> starts = structureManager.startsForStructure(
                 chunkPos, s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
+        return collectRegions(starts, structureManager.registryAccess().registryOrThrow(Registries.STRUCTURE), chunkPos);
+    }
+
+    /**
+     * The same footprints from the structure starts the chunk references (every start whose box reaches the chunk, with any terrain adjustment or none: the ones with none
+     * are skipped here), for callers that hold the starts themselves instead of a {@link StructureManager}: SeedGen builds them without a level.
+     */
+    public static List<FootprintRegion> collectRegions(List<StructureStart> allStarts, Registry<Structure> structureRegistry, ChunkPos chunkPos) {
+        List<StructureStart> starts = new ArrayList<>();
+        for (StructureStart start : allStarts) {
+            if (start.getStructure().terrainAdaptation() != TerrainAdjustment.NONE) starts.add(start);
+        }
         if (starts.isEmpty()) {
             return Collections.emptyList();
         }
@@ -250,7 +262,6 @@ public final class StructureTerrainBlender {
         int maxBlockX = minBlockX + 15;
         int maxBlockZ = minBlockZ + 15;
         List<FootprintRegion> regions = new ArrayList<>();
-        Registry<Structure> structureRegistry = structureManager.registryAccess().registryOrThrow(Registries.STRUCTURE);
 
         for (int si = 0, sn = starts.size(); si < sn; si++) {
             StructureStart start = starts.get(si);
