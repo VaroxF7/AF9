@@ -69,7 +69,8 @@ public final class SeedFill {
    private final int threads;
    private final TerrainSettings settings;
    private final boolean detailByDistance;
-   private final boolean continuous;
+   /** keep-up mode (fills what Voxy asks for and refines tiles as the player comes closer); a finished pregenerate switches it on too, so its tiles are re-scaled to the player's distance */
+   private volatile boolean continuous;
    /** pregenerate mode (/voxy seedgen pregen N): a fixed circle of {@link #targetChunks} chunks, built from the seed only (never through the server's real chunks) */
    private final boolean pregen;
    private final long targetChunks;
@@ -390,6 +391,13 @@ public final class SeedFill {
                this.tell(Component.literal(this.pregen && !this.stopRequested ? String.format(Locale.ROOT, "Pregeneration done: %,d chunks in %.0f s. The details are in the log.", this.targetChunks, (double)(System.nanoTime() - this.startedAt) / 1.0E9D) : summary));
             }
 
+            if (this.pregen && this.detailByDistance && this.failure == null && !this.stopRequested) {
+               // the circle was built with the detail the player's spot had when it started; from here on tiles must get finer as the player comes closer (and
+               // Voxy's requests are answered), inside the circle. Without this loop the pregenerated far tiles stayed coarse right next to the player.
+               this.continuous = true;
+               this.keepUp(terrain, engine);
+               return;
+            }
             if (!this.pregen && (this.detailByDistance || this.continuous) && this.failure == null && !this.stopRequested) {
                this.keepUp(terrain, engine);
                return;
@@ -726,18 +734,20 @@ public final class SeedFill {
    }
 
    private void keepUp(TileGenerator terrain, WorldEngine engine) throws InterruptedException {
-      if (this.announce && this.continuous) {
+      if (this.announce && this.continuous && !this.pregen) {
          this.tell(Component.literal("Keeping up from here. /voxyseedgen stop ends it.").withStyle(ChatFormatting.GRAY));
       }
 
       CoarseFill coarse = new CoarseFill(terrain, engine, this.stats, this::waitForVoxy);
-      Thread rings = this.startRings(coarse);
+      Thread rings = this.pregen ? null : this.startRings(coarse);//a pregenerate circle has no extended rings
 
       try {
          this.keepUpInner(terrain, engine);
       } finally {
-         rings.interrupt();
-         rings.join(2000L);
+         if (rings != null) {
+            rings.interrupt();
+            rings.join(2000L);
+         }
       }
 
    }
