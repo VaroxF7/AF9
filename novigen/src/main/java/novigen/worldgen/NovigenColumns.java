@@ -499,6 +499,12 @@ public final class NovigenColumns {
             return;
         }
 
+        // Sand Swept Savanna: sand drifts, dry soil pockets and banded strata on every slope
+        if (!isVolcano && biomeId.equals(NovigenSandSwept.ID) && topY >= seaLevel) {
+            NovigenSandSwept.paint(col, biomes, noise, wx, wz, topY, seaLevel, minY);
+            return;
+        }
+
         BlockState topBlock = GRASS;
         BlockState fillerBlock = DIRT;
         boolean islandPlant = false; // grass cover (short grass and a few flowers) on an island's grass
@@ -1001,7 +1007,7 @@ public final class NovigenColumns {
      * Sand layers: the same fractional layers as the snow ({@link #fractionalLayers}) with sand, plus wind ripples: on flat sand with no
      * step nearby, low drifts of one to two layers form in streaks that run across the wind, so open desert is not a flat sheet.
      */
-    private static void smoothSand(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, boolean red) {
+    static void smoothSand(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, boolean red) {
         if (novigen.NovigenBlocks.sandLayer(red, 1) == null || !col.get(topY + 1).isAir()) return;
         fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE);
         if (!col.get(topY + 1).isAir()) return;

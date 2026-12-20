@@ -885,6 +885,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
 
+        // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
+        NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+
         // Custom Novigen procedural trees & rocky forest outcrops
         guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         NovigenTreeDiagnostics.check(level, chunkPos, "Novigen trees");
@@ -918,6 +921,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Shrubs, bushes and low green on the soil of the Rocky Ridges skerry coast
         guarded(surfaceOnly, "NovigenRockyRidgesLife.populateChunk", () -> NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+
+        // Dead bushes, cacti, acacia undergrowth and fallen rock of the Sand Swept Savanna
+        NovigenSandSwept.populateLife(level, chunkPos, novigenBiomeSource, seaLevel, rand);
 
         // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
         guarded(surfaceOnly, "NovigenForestFloor.populateChunk", () -> NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
