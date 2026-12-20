@@ -93,6 +93,8 @@ function Get-OtherBuilds { @(Get-JavaProcesses | Where-Object { $_.Cmd -match 'G
 Step "Preflight ($(if ($DryRun) { 'DRY RUN: nothing will be merged or synced' } else { 'real run' }))"
 foreach ($tool in 'git', 'gh') { if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Fail "$tool is not installed or not on PATH." 2 } }
 Assert-GameClosed 'before start'
+$null = & gh auth status 2>&1
+if ($LASTEXITCODE -ne 0) { Fail "GitHub CLI is not logged in. Open a terminal, run:  gh auth login   (choose GitHub.com, HTTPS, log in with the browser), then start this again." 2 }
 $busy = Get-OtherBuilds
 if ($busy) { Say "WARNING: $($busy.Count) other Gradle/Java build process(es) are running (another round or a benchmark?). Builds here use --no-daemon in their own folder, but timings or a measurement of theirs may be disturbed." }
 if (-not (Test-Path $mods) -and -not $DryRun) { Fail "Instance has no mods folder: $mods" 2 }
@@ -162,7 +164,7 @@ function Get-TestCounts([string] $dir) {
     }
     $c
 }
-$gradlew = if ($IsWindows) { 'gradlew.bat' } else { './gradlew' }
+$gradlewName = if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' }
 $logDir = Join-Path $WorkRoot "logs-$stamp"; New-Item -ItemType Directory -Force $logDir | Out-Null
 
 function Invoke-Gradle([string] $project, [string[]] $extra) {
@@ -173,8 +175,11 @@ function Invoke-Gradle([string] $project, [string[]] $extra) {
     $log = Join-Path $logDir "$project-$($script:buildName).log"
     Say ("  {0}: gradlew build (log: {1}) ..." -f $project, $log)
     $started = Get-Date
+    # the wrapper by its full path: PowerShell does not run a program from the current folder by its bare name
+    $wrapper = Join-Path $dir $gradlewName
+    if (-not (Test-Path $wrapper)) { Fail "$wrapper does not exist (is $project part of this checkout?)." }
     Push-Location $dir
-    try { & $gradlew @args2 *> $log; $code = $LASTEXITCODE } finally { Pop-Location }
+    try { & $wrapper @args2 *> $log; $code = $LASTEXITCODE } finally { Pop-Location }
     $counts = Get-TestCounts $dir
     $res = [pscustomobject]@{ Project = $project; Code = $code; Counts = $counts; Started = $started; Log = $log; Seconds = [int]((Get-Date) - $started).TotalSeconds }
     $verdict = if ($code -eq 0) { 'OK' } else { 'FAILED' }
