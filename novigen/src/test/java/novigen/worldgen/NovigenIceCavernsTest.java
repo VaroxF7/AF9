@@ -56,7 +56,7 @@ class NovigenIceCavernsTest {
                             NovigenIceCaverns.Section s = NovigenIceCaverns.sectionAt(source, x, z);
                             if (s == null) continue;
                             columns++;
-                            int ground = source.surfaceAt(x, z);
+                            int ground = source.groundAt(x, z);
                             if (s.ceilY > ground - NovigenCaveField.ENTRANCE_DEPTH - 2) roofTooHigh++;
                             if (s.floorY <= s.waterTop) {
                                 for (int y = s.floorY; y <= s.waterTop; y++) {

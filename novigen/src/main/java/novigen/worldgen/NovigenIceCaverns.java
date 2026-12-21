@@ -122,14 +122,14 @@ public final class NovigenIceCaverns {
         float rz = 26.0f + unit(h, 12) * 24.0f;
         float angle = unit(h, 28) * (float) Math.PI;
         // the lowest ground over the hall (centre and a ring at 70% of the radius, in the long and short directions)
-        int ground = biomes.surfaceAt(px, pz);
+        int ground = biomes.groundAt(px, pz);
         float c = (float) Math.cos(angle), s = (float) Math.sin(angle);
         for (int ring = 1; ring <= 3; ring++) {
             for (int i = 0; i < 8; i++) {
                 double a = i * Math.PI / 4;
                 float k = ring * 0.32f;
                 float ux = (float) Math.cos(a) * rx * k, uz = (float) Math.sin(a) * rz * k;
-                ground = Math.min(ground, biomes.surfaceAt(Math.round(px + ux * c - uz * s), Math.round(pz + ux * s + uz * c)));
+                ground = Math.min(ground, biomes.groundAt(Math.round(px + ux * c - uz * s), Math.round(pz + ux * s + uz * c)));
             }
         }
         if (ground < MIN_GROUND) return null;
@@ -220,7 +220,7 @@ public final class NovigenIceCaverns {
         float dome = h.height * (float) Math.pow(Math.max(0f, 1.0f - u * u), 0.55);
         float hang = n.noise2(x / 7.0f + 90.0f, z / 7.0f - 333.0f) * 0.7f + n.noise2(x / 17.0f - 12.0f, z / 17.0f + 8.0f) * 0.5f;
         int drop = hang > 0.35f ? Math.round((hang - 0.35f) * 11.0f * Math.min(1.0f, dome / 10.0f)) : 0;
-        int ceilY = Math.min(base + Math.round(dome) - drop, biomes.surfaceAt(x, z) - ROOF_MARGIN); // never closer to the ground than the margin
+        int ceilY = Math.min(base + Math.round(dome) - drop, biomes.groundAt(x, z) - ROOF_MARGIN); // never closer to the ground than the margin
         if (ceilY - floorY < 2) return null;
         // pillars (never in the pools)
         float pd = Float.MAX_VALUE, pr = 0f;
