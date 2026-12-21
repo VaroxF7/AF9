@@ -8,7 +8,7 @@
 // NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`). NOV_ARCHIPELAGO / NOV_SPARSE_*: see terrain_parts.cl.
 
 static inline int nov_compute_height(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
-                                    int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float temp, float rain, float raw) {
+                                    int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float terraced, float temp, float rain, float raw) {
     float fx = nov_warp_x(NA, wx, wz, 0.0011f, 120.0f);
     float fz = nov_warp_z(NA, wx, wz, 0.0011f, 120.0f);
 
@@ -54,6 +54,17 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         float bankTop = seaLevel + 0.5f + (NZ(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 1.1f;
         floodedFloor = nov_tlerp(bed, bankTop, bankMask);
         landHeight = nov_tlerp(landHeight, floodedFloor, flooded);
+    }
+
+    if (terraced > 0.0f) {
+        float rel = landHeight - seaLevel;
+        float stepH = 3.0f + 1.5f * (NZ(wx / 310.0f + 211.0f, wz / 310.0f - 77.0f) * 0.5f + 0.5f);
+        float warp = NZ(wx / 70.0f + 9.0f, wz / 70.0f - 31.0f) * 1.6f + NZ(wx / 23.0f - 4.0f, wz / 23.0f + 17.0f) * 0.5f;
+        float q = (rel + warp) / stepH;
+        float fl = (float) floor((double) q);
+        float shelf = (fl + nov_smooth(0.70f, 0.94f, q - fl)) * stepH - warp;
+        float k = terraced * nov_smooth(2.0f, 7.0f, rel);
+        landHeight = nov_tlerp(landHeight, seaLevel + shelf, 0.9f * k);
     }
 
     float coastEff = FLT_MAX;
@@ -182,7 +193,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             float jit = NZ(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
                     + (NZ(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
                     + NZ(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
-            landHeight += w * jit * (1.0f - 0.6f * nov_smooth(0.10f, 0.50f, mountains));
+            landHeight += w * jit * (1.0f - 0.6f * nov_smooth(0.10f, 0.50f, mountains)) * (1.0f - 0.85f * terraced);
         }
     }
 #endif
@@ -195,11 +206,11 @@ __kernel void height_tile(__global const int* perm, __global const int* perm2d, 
                           __global const float* temps, __global const float* rains, __global const float* raws,
                           __global const float* grid, const int gridX0, const int gridZ0, const int gridW, const int offX, const int offZ,
                           const int tileX0, const int tileZ0, const int width, const int seaLevel,
-                          __global int* out, const int count) {
+                          __global int* out, const int count, __global const float* terraceds) {
     int gid = get_global_id(0);
     if (gid >= count) return;
     int wx = tileX0 + (gid % width);
     int wz = tileZ0 + (gid / width);
     out[gid] = nov_compute_height(NA, grid, gridX0, gridZ0, gridW, offX, offZ, wx, wz, seaLevel,
-                                  flats[gid], lowlands[gid], floods[gid], temps[gid], rains[gid], raws[gid]);
+                                  flats[gid], lowlands[gid], floods[gid], terraceds[gid], temps[gid], rains[gid], raws[gid]);
 }
