@@ -21,14 +21,17 @@ final class SeedRegion extends WorldGenRegion {
     static final int RANGE = 8;
     private static final int SIDE = 2 * RANGE + 1;
     private final SeedLevel seedLevel;
+    private final SeedLight light;
 
     interface Chunks {
         ChunkAccess at(int chunkX, int chunkZ);
     }
 
-    SeedRegion(SeedLevel level, int centerX, int centerZ, Chunks chunks) {
+    /** @param light what the light engine of a real world would answer around this chunk */
+    SeedRegion(SeedLevel level, int centerX, int centerZ, Chunks chunks, SeedLight light) {
         super(level, window(centerX, centerZ, chunks), ChunkStatus.FEATURES, 1);
         this.seedLevel = level;
+        this.light = light;
     }
 
     /** the region's list of chunks, row by row (x first); a far chunk is only made when something asks for it */
@@ -49,7 +52,7 @@ final class SeedRegion extends WorldGenRegion {
         };
     }
 
-    @Override public LevelLightEngine getLightEngine() { return this.seedLevel.getLightEngine(); }
+    @Override public LevelLightEngine getLightEngine() { return this.light; }
     /** entities (animals of a structure, item frames) are not part of far terrain */
     @Override public boolean addFreshEntity(Entity entity) { return true; }
     @Override public boolean isOldChunkAround(net.minecraft.world.level.ChunkPos pos, int radius) { return false; }

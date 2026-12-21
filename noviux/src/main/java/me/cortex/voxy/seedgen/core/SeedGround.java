@@ -35,6 +35,8 @@ final class SeedGround {
     final long[][] heights;
     /** the lowest ground seen from straight above (the bottom of a ravine, a river bed, the surface) */
     final int lowestOpen;
+    /** the index of the highest section with blocks */
+    final int highestSection;
     final Map<Structure, StructureStart> starts;
     final Map<Structure, LongSet> references;
 
@@ -46,6 +48,9 @@ final class SeedGround {
         this.biomes = biomes;
         this.heights = heights;
         this.lowestOpen = lowestOpen;
+        int highest = sections.length - 1;
+        while (highest > 0 && sections[highest].hasOnlyAir()) highest--;
+        this.highestSection = highest;
         this.starts = starts;
         this.references = references;
     }

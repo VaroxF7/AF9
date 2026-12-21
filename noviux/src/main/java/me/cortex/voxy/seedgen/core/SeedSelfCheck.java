@@ -131,7 +131,7 @@ public final class SeedSelfCheck {
         VoxySeedGen.LOGGER.info("[selfcheck]   {}", core.report());
         compare("real -> seed", real, i -> built[i], built);
         for (String place : SHOW.split(";")) {
-            if (!place.isBlank()) show(place, chunkX, chunkZ, size, real, built);
+            if (!place.isBlank()) show(core, place, chunkX, chunkZ, size, real, built);
         }
         if (OTHER.isBlank()) return;
         Path file = Path.of(OTHER + "." + chunkX + "." + chunkZ + "." + size);
@@ -147,10 +147,11 @@ public final class SeedSelfCheck {
     private static final String OTHER = System.getProperty("noviux.seedgen.selfcheck.other", "");
     /** a part of a difference's name: how far from the chunk's edge it occurs is listed */
     private static final String EDGE = System.getProperty("noviux.seedgen.selfcheck.edge", "");
+    private static final int SHOWN = Integer.getInteger("noviux.seedgen.selfcheck.shown", 30);
     private static final String SHOW = System.getProperty("noviux.seedgen.selfcheck.show", "");
     private static final boolean REVERSED = Boolean.getBoolean("noviux.seedgen.selfcheck.reversed");
 
-    private static void show(String place, int chunkX, int chunkZ, int size, ChunkAccess[] real, SeedChunk[] built) {
+    private static void show(SeedCore core, String place, int chunkX, int chunkZ, int size, ChunkAccess[] real, SeedChunk[] built) {
         int x = Integer.parseInt(place.split(",")[0].trim());
         int z = Integer.parseInt(place.split(",")[1].trim());
         int i = ((z >> 4) - chunkZ) * size + (x >> 4) - chunkX;
@@ -158,9 +159,9 @@ public final class SeedSelfCheck {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int top = Math.max(top(real[i], x & 15, z & 15), built[i].getHighestBlock(x & 15, z & 15));
         VoxySeedGen.LOGGER.info("[selfcheck] COLUMN {},{} ground {}", x, z, built[i].getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x & 15, z & 15));
-        for (int y = top; y > top - 30; y--) {
+        for (int y = top; y > top - SHOWN; y--) {
             pos.set(x & 15, y, z & 15);
-            VoxySeedGen.LOGGER.info("[selfcheck]     {} {} | {}", y, name(real[i].getBlockState(pos)), name(built[i].getBlockState(pos)));
+            VoxySeedGen.LOGGER.info("[selfcheck]     {} {} | {}", y, name(real[i].getBlockState(pos)), name(built[i].getBlockState(pos)) + core.whoWrote(x, y, z).replaceAll("Block\\{[a-z_]*:|persistent=false,|waterlogged=false|[\\[\\]}]", ""));
         }
     }
 

@@ -208,7 +208,7 @@ public final class SeedCore {
             int dz = z - chunkZ + 1;
             if (dx >= 0 && dx < 3 && dz >= 0 && dz < 3) return work[dz * 3 + dx];
             return SeedChunk.far(x, z, this.emptySections, this.height, this.biomeRegistry, this.level.structureManager().shouldGenerateStructures() ? this.startsAt(x, z) : Map.of(), this::biomeAt);
-        });
+        }, this.level.lightUpTo((x, z) -> this.lightTop(work, chunkX, chunkZ, x, z)));
         this.level.setCurrent(region);
         try {
             this.generator.decorateSurface(region, work[4], this.level.structureManager().forWorldGenRegion(region));
@@ -219,6 +219,17 @@ public final class SeedCore {
         for (int i = 0; i < 9; i++) delta.read(i, work[i]);
         this.decorationNanos.add(System.nanoTime() - started);
         return delta;
+    }
+
+    /** see {@link SeedLight}: two sections above the highest one of the chunks around */
+    private int lightTop(SeedChunk[] work, int centerX, int centerZ, int chunkX, int chunkZ) {
+        int highest = 0;
+        for (int z = Math.max(chunkZ - 1, centerZ - 1); z <= Math.min(chunkZ + 1, centerZ + 1); z++) {
+            for (int x = Math.max(chunkX - 1, centerX - 1); x <= Math.min(chunkX + 1, centerX + 1); x++) {
+                highest = Math.max(highest, work[(z - centerZ + 1) * 3 + x - centerX + 1].ground.highestSection);
+            }
+        }
+        return this.height.getMinSection() + highest + 2;
     }
 
     // ------------------------------------------------------------------ the finished chunk
@@ -242,6 +253,23 @@ public final class SeedCore {
         this.layRock(chunk, Math.max(0, lowest - 34));
         this.mergeNanos.add(System.nanoTime() - started);
         return chunk;
+    }
+
+    /** what each of the nine decorations that reach a place put there, for looking into a difference */
+    String whoWrote(int x, int y, int z) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < 9; i++) {
+            int chunkX = (x >> 4) + i % 3 - 1;
+            int chunkZ = (z >> 4) + i / 3 - 1;
+            SeedDelta delta = this.deltas.get(ChunkPos.asLong(chunkX, chunkZ));
+            int[] places = delta.places[8 - i];
+            if (places == null) continue;
+            int wanted = y - this.height.getMinBuildHeight() << 8 | (z & 15) << 4 | x & 15;
+            for (int at = 0; at < places.length; at++) {
+                if (places[at] == wanted) out.append(' ').append(chunkX).append(',').append(chunkZ).append('=').append(delta.states[8 - i][at]);
+            }
+        }
+        return out.toString();
     }
 
     private void lay(SeedChunk chunk, SeedDelta delta, int slot, boolean first) {

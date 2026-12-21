@@ -68,7 +68,8 @@ public final class SeedLevel extends ServerLevel {
     private StructureManager structures;
     private StructureTemplateManager templates;
     private BiomeManager biomeLookup;
-    private LevelLightEngine light;
+    private SeedLight light;
+    private LightChunkGetter unlit;
     private LevelData data;
     private RandomSource sharedRandom;
     private WorldBorder border;
@@ -97,17 +98,21 @@ public final class SeedLevel extends ServerLevel {
         level.server = SeedServer.create(level, access, templates, resources);
         level.structures = new StructureManager(level, new WorldOptions(seed, generateStructures, false), null);
         level.biomeLookup = new BiomeManager((x, y, z) -> level.getUncachedNoiseBiome(x, y, z), BiomeManager.obfuscateSeed(seed));
-        // chunks that are being generated are not lit: the engine of a real server answers sky light 15 and block light 0 for them, and so does an empty one
-        level.light = new LevelLightEngine(new LightChunkGetter() {
+        level.unlit = new LightChunkGetter() {
             @Override public LightChunk getChunkForLighting(int chunkX, int chunkZ) { return null; }
             @Override public BlockGetter getLevel() { return level; }
-        }, true, type.value().hasSkyLight());
+        };
+        level.light = level.lightUpTo((chunkX, chunkZ) -> Integer.MIN_VALUE);
         Phantom.setFields(level, Level.class, RandomSource.class, level.sharedRandom);
         Phantom.setFields(level, Level.class, RegistryAccess.class, access);
         Phantom.setFields(level, Level.class, BiomeManager.class, level.biomeLookup);
         Phantom.setFields(level, Level.class, WorldBorder.class, level.border);
         Phantom.setFields(level, Level.class, Thread.class, Thread.currentThread());
         return level;
+    }
+
+    SeedLight lightUpTo(SeedLight.Tops tops) {
+        return new SeedLight(this.unlit, tops);
     }
 
     /** the calling thread decorates {@code region} from now on (null: nothing) */
@@ -128,7 +133,7 @@ public final class SeedLevel extends ServerLevel {
     @Override public StructureManager structureManager() { return this.structures; }
     @Override public StructureTemplateManager getStructureManager() { return this.templates; }
     @Override public BiomeManager getBiomeManager() { return this.biomeLookup; }
-    @Override public LevelLightEngine getLightEngine() { return this.light; }
+    @Override public LevelLightEngine getLightEngine() { SeedRegion region = this.current.get(); return region == null ? this.light : region.getLightEngine(); }
     @Override public LevelData getLevelData() { return this.data; }
     @Override public GameRules getGameRules() { return this.data.getGameRules(); }
     @Override public Difficulty getDifficulty() { return this.data.getDifficulty(); }
