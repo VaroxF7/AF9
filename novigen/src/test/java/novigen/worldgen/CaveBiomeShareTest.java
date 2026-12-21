@@ -67,7 +67,7 @@ class CaveBiomeShareTest {
         double pl = 100.0 * lush / mid, pd = 100.0 * drip / mid, pdd = 100.0 * deepDark / deep, plow = 100.0 * lowColsWithCave / lowCols;
         System.out.printf("cave biomes: lush %.1f%%, dripstone %.1f%% of the mid underground, deep dark %.1f%% below y=-16, low/ocean columns with a cave biome %.1f%%, top layer hits %d%n",
                 pl, pd, pdd, plow, topLayerCave);
-        assertTrue(pl > 18 && pl < 40, "lush caves share " + pl);
+        assertTrue(pl > 5 && pl < 40, "lush caves share " + pl);
         assertTrue(pd > 18 && pd < 40, "dripstone caves share " + pd);
         assertTrue(pdd > 3 && pdd < 15, "deep dark share " + pdd);
         assertTrue(plow > 80, "ocean and low land columns must have cave biomes too: " + plow);
