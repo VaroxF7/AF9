@@ -107,7 +107,7 @@ public final class SeedCore {
         return this.chunks.get(ChunkPos.asLong(chunkX, chunkZ));
     }
 
-    /** the lowest block of the chunk that can be seen from outside (cave mouths, beds of rivers and seas, the surface): below it is only rock */
+    /** the lowest ground of the chunk seen from straight above (the bottom of a ravine, a river bed, the surface) */
     public int lowestOpen(int chunkX, int chunkZ) {
         return this.ground(chunkX, chunkZ).lowestOpen;
     }
@@ -182,6 +182,9 @@ public final class SeedCore {
         int top = this.minY + this.worldHeight - 1 >> 2; // the caves under the surface have biomes of their own
         for (int i = 0; i < 16; i++) biomes[i] = this.biomeAt((chunkX << 2) + (i & 3), top, (chunkZ << 2) + (i >> 2));
         SeedGround ground = SeedGround.of(chunkX, chunkZ, this.minY, this.worldHeight, columns, biomes, this.biomeContainer(biomes), starts, references);
+        SeedChunk uncarved = SeedChunk.uncarved(ground, this.height, this.biomeRegistry);
+        this.generator.carveSurface(this.level.getSeed(), this.structures.randomState(), this.structures.registryAccess(), this.level.getBiomeManager(), regions, uncarved);
+        ground = ground.carved(uncarved, this.minY, this.worldHeight);
         this.groundNanos.add(System.nanoTime() - started);
         return ground;
     }

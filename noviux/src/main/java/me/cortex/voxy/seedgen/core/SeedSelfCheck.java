@@ -1,11 +1,21 @@
 package me.cortex.voxy.seedgen.core;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntFunction;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.terrain.ClientWorldgen;
 import me.cortex.voxy.seedgen.terrain.RealStructureWorld;
@@ -16,6 +26,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -33,7 +44,7 @@ import novigen.worldgen.NovigenChunkGenerator;
 public final class SeedSelfCheck {
     private static final String AREAS = System.getProperty("noviux.seedgen.selfcheck", "");
     private static final int THREADS = Integer.getInteger("noviux.seedgen.selfcheck.threads", Runtime.getRuntime().availableProcessors());
-    private static final int LISTED = 25;
+    private static final int LISTED = Integer.getInteger("noviux.seedgen.selfcheck.listed", 25);
 
     private SeedSelfCheck() {}
 
@@ -76,7 +87,7 @@ public final class SeedSelfCheck {
         server.halt(false);
     }
 
-    private static void check(ServerLevel level, SeedCore core, int chunkX, int chunkZ, int size) throws InterruptedException {
+    private static void check(ServerLevel level, SeedCore core, int chunkX, int chunkZ, int size) throws InterruptedException, IOException {
         long started = System.nanoTime();
         List<Thread> workers = new ArrayList<>();
         AtomicInteger next = new AtomicInteger();
@@ -102,26 +113,110 @@ public final class SeedSelfCheck {
         // one more chunk all around, so every neighbour that reaches the square is decorated
         for (int z = -1; z <= size; z++) {
             for (int x = -1; x <= size; x++) {
-                ChunkAccess chunk = level.getChunk(chunkX + x, chunkZ + z, ChunkStatus.FULL, true);
-                if (x >= 0 && z >= 0 && x < size && z < size) real[z * size + x] = (LevelChunk) chunk;
+                if (REVERSED) {
+                    // the same chunks from the other end: a real world depends on the order its chunks are made in
+                    level.getChunk(chunkX + size - 1 - x, chunkZ + size - 1 - z, ChunkStatus.FULL, true);
+                    continue;
+                }
+                level.getChunk(chunkX + x, chunkZ + z, ChunkStatus.FULL, true);
             }
         }
+        for (int i = 0; i < real.length; i++) real[i] = level.getChunk(chunkX + i % size, chunkZ + i / size);
         long realMillis = (System.nanoTime() - started) / 1000000L;
         for (LevelChunk chunk : real) chunk.postProcessGeneration();
 
+        VoxySeedGen.LOGGER.info(String.format(Locale.ROOT, "[selfcheck] AREA %d,%d (%d x %d chunks, %s): seed %d ms on %d threads (%.1f chunks/s), real %d ms", chunkX, chunkZ, size, size,
+                level.getBiome(new BlockPos((chunkX << 4) + size * 8, 100, (chunkZ << 4) + size * 8)).unwrapKey().map(k -> k.location().toString()).orElse("?"), seedMillis, THREADS,
+                size * size * 1000.0 / Math.max(1, seedMillis), realMillis));
+        VoxySeedGen.LOGGER.info("[selfcheck]   {}", core.report());
+        compare("real -> seed", real, i -> built[i], built);
+        for (String place : SHOW.split(";")) {
+            if (!place.isBlank()) show(place, chunkX, chunkZ, size, real, built);
+        }
+        if (OTHER.isBlank()) return;
+        Path file = Path.of(OTHER + "." + chunkX + "." + chunkZ + "." + size);
+        if (Files.exists(file)) {
+            ChunkAccess[] other = read(file, built);
+            compare("real -> real generated in another order", real, i -> other[i], built);
+            compare("other real -> seed", other, i -> built[i], built);
+        } else {
+            write(file, real);
+        }
+    }
+
+    private static final String OTHER = System.getProperty("noviux.seedgen.selfcheck.other", "");
+    /** a part of a difference's name: how far from the chunk's edge it occurs is listed */
+    private static final String EDGE = System.getProperty("noviux.seedgen.selfcheck.edge", "");
+    private static final String SHOW = System.getProperty("noviux.seedgen.selfcheck.show", "");
+    private static final boolean REVERSED = Boolean.getBoolean("noviux.seedgen.selfcheck.reversed");
+
+    private static void show(String place, int chunkX, int chunkZ, int size, ChunkAccess[] real, SeedChunk[] built) {
+        int x = Integer.parseInt(place.split(",")[0].trim());
+        int z = Integer.parseInt(place.split(",")[1].trim());
+        int i = ((z >> 4) - chunkZ) * size + (x >> 4) - chunkX;
+        if (x >> 4 < chunkX || x >> 4 >= chunkX + size || i < 0 || i >= built.length) return;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int top = Math.max(top(real[i], x & 15, z & 15), built[i].getHighestBlock(x & 15, z & 15));
+        VoxySeedGen.LOGGER.info("[selfcheck] COLUMN {},{} ground {}", x, z, built[i].getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x & 15, z & 15));
+        for (int y = top; y > top - 30; y--) {
+            pos.set(x & 15, y, z & 15);
+            VoxySeedGen.LOGGER.info("[selfcheck]     {} {} | {}", y, name(real[i].getBlockState(pos)), name(built[i].getBlockState(pos)));
+        }
+    }
+
+    private static int top(ChunkAccess chunk, int x, int z) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, 0, z);
+        for (int y = chunk.getMaxBuildHeight() - 1; y >= chunk.getMinBuildHeight(); y--) {
+            if (!chunk.getBlockState(pos.setY(y)).isAir()) return y;
+        }
+        return chunk.getMinBuildHeight() - 1;
+    }
+
+    private static void write(Path file, ChunkAccess[] chunks) throws IOException {
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(file)), 1 << 16))) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (ChunkAccess chunk : chunks) {
+                for (int y = chunk.getMinBuildHeight(); y < chunk.getMaxBuildHeight(); y++) {
+                    for (int at = 0; at < 256; at++) out.writeInt(Block.getId(chunk.getBlockState(pos.set(at & 15, y, at >> 4))));
+                }
+            }
+        }
+    }
+
+    private static ChunkAccess[] read(Path file, SeedChunk[] like) throws IOException {
+        ChunkAccess[] chunks = new ChunkAccess[like.length];
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Files.newInputStream(file)), 1 << 16))) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int i = 0; i < like.length; i++) {
+                SeedChunk chunk = like[i].bare();
+                for (int y = chunk.getMinBuildHeight(); y < chunk.getMaxBuildHeight(); y++) {
+                    for (int at = 0; at < 256; at++) {
+                        BlockState state = Block.stateById(in.readInt());
+                        pos.set(at & 15, y, at >> 4);
+                        if (chunk.getBlockState(pos) != state) chunk.put(chunk.getSectionIndex(y), at & 15, y & 15, at >> 4, state);
+                    }
+                }
+                chunks[i] = chunk;
+            }
+        }
+        return chunks;
+    }
+
+    private static void compare(String what, ChunkAccess[] first, IntFunction<ChunkAccess> second, SeedChunk[] built) {
         long columns = 0, sameHeight = 0, sameTop = 0, sameColumn = 0, blocks = 0, sameBlocks = 0, realPlants = 0, seedPlants = 0, groundSame = 0;
         Map<String, Integer> differences = new HashMap<>();
+        Map<String, Integer> edges = new java.util.TreeMap<>();
         Map<String, int[]> examples = new HashMap<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < built.length; i++) {
-            LevelChunk there = real[i];
-            SeedChunk here = built[i];
-            if (here == null) continue;
+            ChunkAccess there = first[i];
+            ChunkAccess here = second.apply(i);
+            if (here == null || there == null) continue;
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
-                    int realTop = there.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                    int seedTop = here.getHighestBlock(x, z);
-                    int floor = here.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+                    int realTop = top(there, x, z);
+                    int seedTop = top(here, x, z);
+                    int floor = built[i].getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
                     columns++;
                     if (realTop == seedTop) sameHeight++;
                     pos.set(x, realTop, z);
@@ -144,6 +239,7 @@ public final class SeedSelfCheck {
                             whole = false;
                             String key = name(r) + " -> " + name(s);
                             differences.merge(key, 1, Integer::sum);
+                            if (!EDGE.isBlank() && key.contains(EDGE)) edges.merge("d" + Math.min(Math.min(x, 15 - x), Math.min(z, 15 - z)), 1, Integer::sum);
                             examples.putIfAbsent(key, new int[] {there.getPos().getMinBlockX() + x, y, there.getPos().getMinBlockZ() + z});
                         }
                     }
@@ -151,12 +247,11 @@ public final class SeedSelfCheck {
                 }
             }
         }
-        VoxySeedGen.LOGGER.info(String.format(Locale.ROOT, "[selfcheck] AREA %d,%d (%d x %d chunks, %s): seed %d ms on %d threads (%.1f chunks/s), real %d ms", chunkX, chunkZ, size, size,
-                level.getBiome(new BlockPos((chunkX << 4) + size * 8, 100, (chunkZ << 4) + size * 8)).unwrapKey().map(k -> k.location().toString()).orElse("?"), seedMillis, THREADS,
-                size * size * 1000.0 / Math.max(1, seedMillis), realMillis));
-        VoxySeedGen.LOGGER.info(String.format(Locale.ROOT, "[selfcheck]   same height %.2f%%, same top block %.2f%%, same ground block %.2f%%, whole column the same %.2f%%, blocks the same %.2f%%; blocks above ground real %d, seed %d",
-                100.0 * sameHeight / columns, 100.0 * sameTop / columns, 100.0 * groundSame / columns, 100.0 * sameColumn / columns, 100.0 * sameBlocks / Math.max(1, blocks), realPlants, seedPlants));
-        VoxySeedGen.LOGGER.info("[selfcheck]   {}", core.report());
+        VoxySeedGen.LOGGER.info(String.format(Locale.ROOT, "[selfcheck]  %s: same height %.2f%%, same top block %.2f%%, same ground block %.2f%%, whole column the same %.2f%%, blocks the same %.2f%%; blocks above ground %d, %d",
+                what, 100.0 * sameHeight / columns, 100.0 * sameTop / columns, 100.0 * groundSame / columns, 100.0 * sameColumn / columns, 100.0 * sameBlocks / Math.max(1, blocks), realPlants, seedPlants));
+        if (!EDGE.isBlank()) {
+            VoxySeedGen.LOGGER.info("[selfcheck]   places in the chunk of {}: {}", EDGE, edges);
+        }
         differences.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(LISTED).forEach(e -> {
             int[] at = examples.get(e.getKey());
             VoxySeedGen.LOGGER.info("[selfcheck]   {} x {} e.g. {} {} {}", e.getValue(), e.getKey(), at[0], at[1], at[2]);

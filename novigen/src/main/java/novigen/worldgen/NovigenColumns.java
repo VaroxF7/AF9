@@ -93,7 +93,7 @@ public final class NovigenColumns {
     }
 
     private static int buildNaturalColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
-            boolean rockLayers) {
+            boolean finished) {
         int maxY = minY + height - 1;
         for (int i = 0; i < height; i++) states[i] = AIR;
         ArrayColumn col = new ArrayColumn(states, minY);
@@ -114,6 +114,10 @@ public final class NovigenColumns {
         // Ponds, lakes and rivers: mud, clay, moss and grass instead of bare stone and gravel on the bed and banks (same rule as the real chunks)
         NovigenWaterLife.applyEdges(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, surfaceY, seaLevel, minY, maxY);
         // Cave entrances open on the surface, so the LODs show them too (the real chunks run the same rule over the whole column)
+        if (!finished) {
+            if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
+            return surfaceY;
+        }
         if (NovigenConfig.generateCaves) {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
             carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
@@ -122,7 +126,7 @@ public final class NovigenColumns {
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
         // TFC-style rock layers on the stone the surface rules left (the real chunks do the same after their ores)
-        if (rockLayers) NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
+        NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
     }
@@ -140,12 +144,13 @@ public final class NovigenColumns {
     }
 
     /**
-     * As above; without {@code rockLayers} the stone stays plain stone, which is what a real chunk holds while its features and plants are placed. A caller that decorates
-     * the ground lays the rock layers afterwards ({@link NovigenRockLayers#applyColumn}), the way {@link NovigenChunkGenerator} does.
+     * As above; not {@code finished}, the column is what a real chunk holds before its carver step: terrain, water and surface, with neither caves nor rock layers. A caller
+     * that decorates the ground carves it with {@link NovigenChunkGenerator#carveSurface} and lays the rock layers when the plants stand
+     * ({@link NovigenRockLayers#applyColumn}), the order of a real chunk.
      */
     public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
-            List<StructureTerrainBlender.FootprintRegion> regions, boolean rockLayers) {
-        if (regions == null || regions.isEmpty()) return buildNaturalColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, rockLayers);
+            List<StructureTerrainBlender.FootprintRegion> regions, boolean finished) {
+        if (regions == null || regions.isEmpty()) return buildNaturalColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, finished);
         int maxY = minY + height - 1;
         for (int i = 0; i < height; i++) states[i] = AIR;
         ArrayColumn col = new ArrayColumn(states, minY);
@@ -172,6 +177,10 @@ public final class NovigenColumns {
         } finally {
             setGroundField(previous);
         }
+        if (!finished) {
+            if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
+            return surfaceY;
+        }
         if (NovigenConfig.generateCaves) {
             int groundY = surfaceY;
             // the rock under the village pieces is kept where a carver hollowed it (NovigenChunkGenerator#restoreStructureRoof)
@@ -188,7 +197,7 @@ public final class NovigenColumns {
             dropFloatingLayers(col, groundY, maxY);
         }
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
-        if (rockLayers) NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
+        NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
     }

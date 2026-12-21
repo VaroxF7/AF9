@@ -1,7 +1,6 @@
 package me.cortex.voxy.seedgen.core;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
@@ -34,7 +33,7 @@ final class SeedGround {
     final Holder<Biome>[] biomes;
     /** the packed heights per {@link Heightmap.Types}, relative to the lowest block, as the game stores them */
     final long[][] heights;
-    /** the lowest block that is no plain rock (cave mouths, river beds, the surface): below it nothing of this chunk can be seen */
+    /** the lowest ground seen from straight above (the bottom of a ravine, a river bed, the surface) */
     final int lowestOpen;
     final Map<Structure, StructureStart> starts;
     final Map<Structure, LongSet> references;
@@ -63,26 +62,24 @@ final class SeedGround {
     }
 
     /**
+     * The ground before the caves are carved.
+     *
      * @param columns the 256 columns (index {@code z * 16 + x}), each bottom to top from {@code minY}
      * @param biomes  the 16 biomes (index {@code z * 4 + x}) of the surface
      */
     static SeedGround of(int chunkX, int chunkZ, int minY, int height, BlockState[][] columns, Holder<Biome>[] biomes, PalettedContainerRO<Holder<Biome>> biomeContainer,
             Map<Structure, StructureStart> starts, Map<Structure, LongSet> references) {
-        SimpleBitStorage[] heights = new SimpleBitStorage[TYPES];
-        int bits = Mth.ceillog2(height + 1);
-        for (int t = 0; t < TYPES; t++) heights[t] = new SimpleBitStorage(bits, 256);
         int highest = 0;
-        int lowestOpen = height;
+        int rockTo = height;
         for (int i = 0; i < 256; i++) {
             BlockState[] column = columns[i];
             int top = height - 1;
             while (top >= 0 && column[top].isAir()) top--;
             highest = Math.max(highest, top);
-            measure(heights, i, column, top);
-            // the floor of the world is bedrock and deepslate in turns: rock like the rest
+            // the floor of the world is bedrock and deepslate in turns
             int open = 5;
             while (open <= top && (column[open] == NovigenColumns.STONE || column[open] == NovigenColumns.DEEPSLATE)) open++;
-            lowestOpen = Math.min(lowestOpen, open);
+            rockTo = Math.min(rockTo, open);
         }
         SeedSection[] sections = new SeedSection[height >> 4];
         for (int s = 0; s < sections.length; s++) {
@@ -90,12 +87,36 @@ final class SeedGround {
             BlockState first = columns[0][bottom];
             if (bottom > highest) {
                 sections[s] = new SeedSection(AIR, biomeContainer, false);
-            } else if (bottom >= 5 && bottom + 15 < lowestOpen && first == columns[0][bottom + 15] && (first == NovigenColumns.STONE || first == NovigenColumns.DEEPSLATE)) {
+            } else if (bottom >= 5 && bottom + 15 < rockTo && first == columns[0][bottom + 15] && (first == NovigenColumns.STONE || first == NovigenColumns.DEEPSLATE)) {
                 sections[s] = new SeedSection(first == NovigenColumns.STONE ? STONE : DEEPSLATE, biomeContainer, true);
             } else {
                 sections[s] = section(columns, bottom, biomeContainer);
             }
         }
+        return measured(chunkX, chunkZ, minY, height, sections, biomes, starts, references);
+    }
+
+    /** the same ground with what the carvers left of it */
+    SeedGround carved(SeedChunk chunk, int minY, int height) {
+        SeedSection[] sections = new SeedSection[this.sections.length];
+        boolean changed = false;
+        for (int s = 0; s < sections.length; s++) {
+            sections[s] = chunk.look(s);
+            if (sections[s].touched() != null) {
+                sections[s] = sections[s].view();
+                changed = true;
+            }
+        }
+        return changed ? measured(this.chunkX, this.chunkZ, minY, height, sections, this.biomes, this.starts, this.references) : this;
+    }
+
+    private static SeedGround measured(int chunkX, int chunkZ, int minY, int height, SeedSection[] sections, Holder<Biome>[] biomes, Map<Structure, StructureStart> starts,
+            Map<Structure, LongSet> references) {
+        SimpleBitStorage[] heights = new SimpleBitStorage[TYPES];
+        int bits = Mth.ceillog2(height + 1);
+        for (int t = 0; t < TYPES; t++) heights[t] = new SimpleBitStorage(bits, 256);
+        int lowestOpen = height;
+        for (int i = 0; i < 256; i++) lowestOpen = Math.min(lowestOpen, measure(heights, i, sections));
         long[][] raw = new long[TYPES][];
         for (int t = 0; t < TYPES; t++) raw[t] = heights[t].getRaw();
         return new SeedGround(chunkX, chunkZ, sections, biomes, raw, minY + lowestOpen, starts, references);
@@ -115,30 +136,44 @@ final class SeedGround {
         return new SeedSection(states, biomes, filled);
     }
 
-    /** the six height maps of a column, each the block above the highest one that counts */
-    private static void measure(SimpleBitStorage[] heights, int index, BlockState[] column, int top) {
-        heights[Heightmap.Types.WORLD_SURFACE_WG.ordinal()].set(index, top + 1);
-        heights[Heightmap.Types.WORLD_SURFACE.ordinal()].set(index, top + 1);
-        boolean floor = false, motion = false, noLeaves = false;
-        for (int y = top; y >= 0 && !(floor && motion && noLeaves); y--) {
-            BlockState state = column[y];
-            boolean blocks = state.blocksMotion();
-            if (blocks && !floor) {
-                floor = true;
-                heights[Heightmap.Types.OCEAN_FLOOR_WG.ordinal()].set(index, y + 1);
-                heights[Heightmap.Types.OCEAN_FLOOR.ordinal()].set(index, y + 1);
-            }
-            if (blocks || !state.getFluidState().isEmpty()) {
-                if (!motion) {
-                    motion = true;
-                    heights[Heightmap.Types.MOTION_BLOCKING.ordinal()].set(index, y + 1);
+    /**
+     * The six height maps of a column, each the block above the highest one that counts.
+     *
+     * @return the highest solid block, relative to the lowest one
+     */
+    private static int measure(SimpleBitStorage[] heights, int index, SeedSection[] sections) {
+        int x = index & 15, z = index >> 4;
+        boolean surface = false, motion = false, noLeaves = false;
+        for (int s = sections.length - 1; s >= 0; s--) {
+            if (sections[s].hasOnlyAir()) continue;
+            for (int y = 15; y >= 0; y--) {
+                BlockState state = sections[s].getBlockState(x, y, z);
+                if (state.isAir()) continue;
+                int above = (s << 4 | y) + 1;
+                if (!surface) {
+                    surface = true;
+                    heights[Heightmap.Types.WORLD_SURFACE_WG.ordinal()].set(index, above);
+                    heights[Heightmap.Types.WORLD_SURFACE.ordinal()].set(index, above);
                 }
-                if (!noLeaves && !(state.getBlock() instanceof LeavesBlock)) {
-                    noLeaves = true;
-                    heights[Heightmap.Types.MOTION_BLOCKING_NO_LEAVES.ordinal()].set(index, y + 1);
+                boolean blocks = state.blocksMotion();
+                if (blocks || !state.getFluidState().isEmpty()) {
+                    if (!motion) {
+                        motion = true;
+                        heights[Heightmap.Types.MOTION_BLOCKING.ordinal()].set(index, above);
+                    }
+                    if (!noLeaves && !(state.getBlock() instanceof LeavesBlock)) {
+                        noLeaves = true;
+                        heights[Heightmap.Types.MOTION_BLOCKING_NO_LEAVES.ordinal()].set(index, above);
+                    }
+                }
+                if (blocks) {
+                    heights[Heightmap.Types.OCEAN_FLOOR_WG.ordinal()].set(index, above);
+                    heights[Heightmap.Types.OCEAN_FLOOR.ordinal()].set(index, above);
+                    return above - 1;
                 }
             }
         }
+        return 0;
     }
 
     /** a rough size in bytes, to keep the store within its share of the memory */
@@ -149,9 +184,5 @@ final class SeedGround {
             own += states == STONE || states == DEEPSLATE || states == AIR ? 48 : 2600;
         }
         return own + 3000;
-    }
-
-    static List<Heightmap.Types> types() {
-        return List.of(Heightmap.Types.values());
     }
 }

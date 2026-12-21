@@ -141,7 +141,8 @@ public final class RealStructureWorld {
             }
             RegistryAccess.Frozen access = complete(loaded);
             NovigenChunkGenerator generator = new NovigenChunkGenerator(source, noise, deeper);
-            RandomState random = RandomState.create(noise.value(), access.lookupOrThrow(Registries.NOISE), seed);
+            // the game only gives its own noise generator the noise settings of the world; every other generator, Novigen's too, gets these (ChunkMap)
+            RandomState random = RandomState.create(NoiseGeneratorSettings.dummy(), access.lookupOrThrow(Registries.NOISE), seed);
             ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(random, seed, source, access.lookupOrThrow(Registries.STRUCTURE_SET));
             Path folder = Files.createTempDirectory("noviux-structures");
             folder.toFile().deleteOnExit();

@@ -132,12 +132,51 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         novigenBiomeSource.initForSeed(seed);
         // the real ground of the chunk: a village plateau lifts or cuts the natural height, and every cave rule below must measure from it
         StructureGround ground = structureGround(chunk.getPos(), structureManager);
+        carve(seed, chunk, ground, carving, false,
+                () -> vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving));
+        applySubterraneanBeardifier(chunk, structureManager);
+        clearFloatingLayers(chunk, ground);
+    }
+
+    private volatile NovigenSurfaceCarvers surfaceCarvers;
+
+    /** how far under the lowest ground of a chunk the game's ravines and caves are followed for far terrain; no ravine is deeper */
+    private static final int SURFACE_CARVE_DEPTH = 64;
+
+    /**
+     * The carver step of a chunk of far terrain: what {@link #applyCarvers} does to everything that can be seen from outside (ravines, cave mouths, mountain river
+     * tunnels), without the caves that are closed in rock deeper down.
+     *
+     * @param chunk   the filled and painted ground ({@link NovigenColumns#buildColumn}, not finished)
+     * @param regions the structure foundations that reach the chunk
+     */
+    public void carveSurface(long seed, RandomState randomState, RegistryAccess access, BiomeManager biomeManager, List<StructureTerrainBlender.FootprintRegion> regions, ProtoChunk chunk) {
+        novigenBiomeSource.initForSeed(seed);
+        NovigenSurfaceCarvers carvers = surfaceCarvers;
+        if (carvers == null || !carvers.isFor(seed, randomState)) {
+            surfaceCarvers = carvers = new NovigenSurfaceCarvers(this, vanillaDelegate, novigenBiomeSource, seed, randomState, access);
+        }
+        StructureGround ground = structureGround(chunk.getPos(), regions);
+        int lowest = Integer.MAX_VALUE;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                lowest = Math.min(lowest, groundAt(ground, lx, lz, chunk.getPos().getMinBlockX() + lx, chunk.getPos().getMinBlockZ() + lz, getSeaLevel()));
+            }
+        }
+        NovigenSurfaceCarvers used = carvers;
+        int from = lowest - SURFACE_CARVE_DEPTH;
+        carve(seed, chunk, ground, GenerationStep.Carving.AIR, true, () -> used.carve(chunk, biomeManager, from));
+        clearFloatingLayers(chunk, ground);
+    }
+
+    /** The carver step both share; {@code surfaceOnly} keeps Novigen's own caves to the zone under the surface. */
+    private void carve(long seed, ChunkAccess chunk, StructureGround ground, GenerationStep.Carving carving, boolean surfaceOnly, Runnable vanillaCarvers) {
         if (NovigenConfig.generateCaves) {
             BlockState[][] roof = snapshotStructureRoof(chunk, ground);
-            vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
+            vanillaCarvers.run();
             drainInlandCaves(chunk, carving, seed, ground);
             if (carving == GenerationStep.Carving.AIR) {
-                carveNoiseCaves(chunk, seed, false, ground);
+                carveNoiseCaves(chunk, seed, surfaceOnly, ground);
             }
             restoreStructureRoof(chunk, ground, roof);
 
@@ -177,8 +216,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (carving == GenerationStep.Carving.AIR) {
             carveMountainRivers(chunk, ground);
         }
-        applySubterraneanBeardifier(chunk, structureManager);
-        clearFloatingLayers(chunk, ground);
     }
 
     /**

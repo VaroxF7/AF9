@@ -33,7 +33,9 @@ import net.minecraft.world.ticks.ProtoChunkTicks;
 public final class SeedChunk extends ProtoChunk {
     private static final Heightmap.Types[] TYPES = Heightmap.Types.values();
     /** the maps the game keeps up to date while features are placed; the other two keep the bare ground */
-    private static final Heightmap.Types[] LIVE = {Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.WORLD_SURFACE};
+    private static final Heightmap.Types[] DECORATING = {Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.WORLD_SURFACE};
+    /** and the ones it keeps while the ground is made */
+    private static final Heightmap.Types[] CARVING = {Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG};
 
     interface FarBiomes {
         Holder<Biome> at(int quartX, int quartY, int quartZ);
@@ -42,14 +44,18 @@ public final class SeedChunk extends ProtoChunk {
     final SeedGround ground;
     private final Map<Structure, StructureStart> starts;
     private final FarBiomes farBiomes;
+    private final Heightmap.Types[] live;
+    private final Registry<Biome> biomes;
     private final Heightmap[] maps = new Heightmap[TYPES.length];
     private it.unimi.dsi.fastutil.longs.LongArrayList marks;
 
-    private SeedChunk(SeedGround ground, ChunkPos pos, SeedSection[] sections, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts, FarBiomes farBiomes) {
+    private SeedChunk(SeedGround ground, ChunkPos pos, SeedSection[] sections, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts, FarBiomes farBiomes, Heightmap.Types[] live) {
         super(pos, UpgradeData.EMPTY, sections, new ProtoChunkTicks<>(), new ProtoChunkTicks<>(), height, biomes, null);
         this.ground = ground;
         this.starts = starts;
         this.farBiomes = farBiomes;
+        this.live = live;
+        this.biomes = biomes;
         this.setStatus(ChunkStatus.CARVERS);
         if (ground != null) {
             for (Heightmap.Types type : TYPES) {
@@ -62,11 +68,21 @@ public final class SeedChunk extends ProtoChunk {
 
     /** a chunk to decorate, or to put the decorations of several chunks into */
     static SeedChunk over(SeedGround ground, LevelHeightAccessor height, Registry<Biome> biomes) {
-        return new SeedChunk(ground, new ChunkPos(ground.chunkX, ground.chunkZ), ground.sections, height, biomes, ground.starts, null);
+        return new SeedChunk(ground, new ChunkPos(ground.chunkX, ground.chunkZ), ground.sections, height, biomes, ground.starts, null, DECORATING);
+    }
+
+    /** a chunk whose caves are about to be carved */
+    static SeedChunk uncarved(SeedGround ground, LevelHeightAccessor height, Registry<Biome> biomes) {
+        return new SeedChunk(ground, new ChunkPos(ground.chunkX, ground.chunkZ), ground.sections, height, biomes, ground.starts, null, CARVING);
+    }
+
+    /** a new chunk over the same ground, without what was built on it */
+    SeedChunk bare() {
+        return new SeedChunk(this.ground, this.getPos(), this.ground.sections, this.levelHeightAccessor, this.biomes, this.starts, null, this.live);
     }
 
     static SeedChunk far(int chunkX, int chunkZ, SeedSection[] empty, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts, FarBiomes farBiomes) {
-        return new SeedChunk(null, new ChunkPos(chunkX, chunkZ), empty, height, biomes, starts, farBiomes);
+        return new SeedChunk(null, new ChunkPos(chunkX, chunkZ), empty, height, biomes, starts, farBiomes, DECORATING);
     }
 
     /** the places of the section that were written, one bit each, null when none */
@@ -116,7 +132,7 @@ public final class SeedChunk extends ProtoChunk {
         int z = pos.getZ() & 15;
         BlockState before = this.put(index, x, y & 15, z, state);
         if (before != state && this.ground != null) {
-            for (Heightmap.Types type : LIVE) this.maps[type.ordinal()].update(x, y, z, state);
+            for (Heightmap.Types type : this.live) this.maps[type.ordinal()].update(x, y, z, state);
         }
         return before;
     }
