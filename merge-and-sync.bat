@@ -14,12 +14,14 @@ if errorlevel 1 (
 )
 
 echo.
-echo   [D] Dry run  - builds and tests for real, merges nothing, does not touch the instance (recommended first)
-echo   [R] Real run - merges your open PRs, tests, syncs the instance
+echo   [D] Dry run   - builds the changed modules, merges nothing, does not touch the instance
+echo   [R] Real run  - merges your open PRs, builds the changed modules, syncs the instance (about a minute)
+echo   [V] Verified  - like R but also runs all tests of the changed modules (slow, minutes)
 echo   [Q] Quit
 echo.
-choice /c DRQ /n /m "Dry run, real run or quit? [D/R/Q] "
-if errorlevel 3 goto :end
+choice /c DRVQ /n /m "Dry run, real run, verified run or quit? [D/R/V/Q] "
+if errorlevel 4 goto :end
+if errorlevel 3 goto :verify
 if errorlevel 2 goto :real
 pwsh -NoProfile -ExecutionPolicy Bypass -File "tools\merge-and-sync.ps1" -DryRun
 goto :end
@@ -29,6 +31,13 @@ echo.
 choice /c YN /n /m "Really merge the open PRs on GitHub and sync the instance? [Y/N] "
 if errorlevel 2 goto :end
 pwsh -NoProfile -ExecutionPolicy Bypass -File "tools\merge-and-sync.ps1"
+goto :end
+
+:verify
+echo.
+choice /c YN /n /m "Really merge the open PRs on GitHub, run the tests and sync the instance? [Y/N] "
+if errorlevel 2 goto :end
+pwsh -NoProfile -ExecutionPolicy Bypass -File "tools\merge-and-sync.ps1" -Verify
 
 :end
 echo.
