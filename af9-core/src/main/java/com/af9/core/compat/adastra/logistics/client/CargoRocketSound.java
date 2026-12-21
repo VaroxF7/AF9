@@ -13,15 +13,23 @@ import net.minecraft.sounds.SoundSource;
 public class CargoRocketSound extends AbstractTickableSoundInstance {
 
     private final CargoRocket rocket;
+    /** The landing burn: it stops when the rocket stops descending. */
+    private final boolean landing;
 
-    private CargoRocketSound(CargoRocket rocket) {
+    private CargoRocketSound(CargoRocket rocket, boolean landing) {
         super(AdAstraSounds.roar(), SoundSource.AMBIENT, SoundInstance.createUnseededRandom());
         this.rocket = rocket;
         this.looping = true;
+        this.landing = landing;
     }
 
     public static void play(CargoRocket rocket) {
-        Minecraft.getInstance().getSoundManager().play(new CargoRocketSound(rocket));
+        Minecraft.getInstance().getSoundManager().play(new CargoRocketSound(rocket, false));
+    }
+
+    /** The roar of the landing burn, while the rocket comes down. */
+    public static void playLanding(CargoRocket rocket) {
+        Minecraft.getInstance().getSoundManager().play(new CargoRocketSound(rocket, true));
     }
 
     @Override
@@ -31,7 +39,7 @@ public class CargoRocketSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (!rocket.isRemoved()) {
+        if (!rocket.isRemoved() && !(landing && !rocket.isDescending())) {
             x = rocket.getX();
             y = rocket.getY();
             z = rocket.getZ();

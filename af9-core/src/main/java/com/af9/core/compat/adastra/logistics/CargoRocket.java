@@ -70,6 +70,11 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     /** The slots of cargo, six rows of nine. */
     public static final int CARGO_SLOTS = 54;
     public static final int COUNTDOWN_LENGTH = 20 * 10; // 10 seconds, like Ad Astra's rockets
+    private static final float ACCELERATION = 0.005F * AdAstraLogistics.SCALE;
+    private static final float MAX_SPEED = 1.0F * AdAstraLogistics.SCALE;
+    /** The five engines of the model (a middle one and four around it), in model units from the middle of the base; the model is 16.4 tall. */
+    private static final double[][] ENGINES = {{0, 0}, {0.55, 0.55}, {-0.55, 0.55}, {0.55, -0.55}, {-0.55, -0.55}};
+    private static final double MODEL_TO_WORLD = 4.8 * AdAstraLogistics.SCALE / 16.4;
 
     public static final EntityDataAccessor<Boolean> IS_LAUNCHING = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<Integer> LAUNCH_TICKS = SynchedEntityData.defineId(CargoRocket.class, EntityDataSerializers.INT);
@@ -82,6 +87,8 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     private final Cargo cargo = new Cargo();
 
     private boolean launchpadBound;
+    /** Client only: the landing burn's sound has been started for this descent. */
+    private boolean startedLandingSound;
     /** Where it flies to, with the fuel the flight takes (millibuckets): set by the loader that launches it. */
     @Nullable
     private GlobalPos target;
@@ -470,7 +477,9 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
             leaveAtmosphere();
             return;
         }
-        if (speed < 1) speed += 0.005F;
+        // Ad Astra's ramp (0.005 per tick up to 1 block a tick), times the rocket's size: it is four times as big, and at
+        // the normal numbers it would look four times as slow
+        if (speed < MAX_SPEED) speed = Math.min(MAX_SPEED, speed + ACCELERATION);
         Vec3 delta = getDeltaMovement();
         setDeltaMovement(delta.x(), speed, delta.z());
         if (level().isClientSide() && !startedRocketSound) {
@@ -518,6 +527,10 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
     private void descentTick() {
         if (level().isClientSide()) {
             spawnRocketParticles();
+            if (!startedLandingSound) {
+                startedLandingSound = true;
+                com.af9.core.compat.adastra.logistics.client.CargoRocketSound.playLanding(this);
+            }
             return;
         }
         BlockPos pad = landingPad == null ? blockPosition() : landingPad;
@@ -529,7 +542,8 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         // slow down towards the pad; wait above it while another rocket stands there
         boolean occupied = !level().getEntitiesOfClass(CargoRocket.class, LaunchPads.above(pad), other -> other != this && !other.isDescending()).isEmpty();
         double hold = occupied ? 4.8 * AdAstraLogistics.SCALE + 2 : 0.0;
-        double wanted = height > hold + 0.2 ? -Mth.clamp((height - hold) * 0.06, 0.12, 1.2) : 0.0;
+        // fast from high up (3 blocks a tick), then slowing in proportion to the height left: about four seconds from 120 blocks
+        double wanted = height > hold + 0.2 ? -Mth.clamp((height - hold) * 0.08, 0.25, 3.0) : 0.0;
         setDeltaMovement(0, wanted, 0);
     }
 
@@ -537,10 +551,13 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
         if (level().isClientSide() || landingPad == null) return;
         double top = padTop(landingPad);
         boolean padThere = LaunchPads.isPad(level(), landingPad);
-        if (getY() <= top + 0.02 || (onGround() && getY() < top + 3)) {
+        // landed: on the pad, or within a quarter block of it. (The descent stops pushing down at 0.2 blocks, so a rocket that
+        // stopped between 0.02 and 0.2 above the pad hovered there for ever with its descent never ending: "rocket is busy".)
+        if (getY() <= top + 0.25 || (onGround() && getY() < top + 3)) {
             if (padThere) setPos(landingPad.getX() + 0.5, top, landingPad.getZ() + 0.5);
             setDeltaMovement(Vec3.ZERO);
             entityData.set(DESCENDING, false);
+            startedLandingSound = false;
             launchpadBound = padThere;
             landingPad = null;
             level().playSound(null, blockPosition(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 2, 0.8F);
@@ -614,15 +631,23 @@ public class CargoRocket extends Entity implements FuelHelper.HasFuelTank {
 
     private void spawnRocketParticles() {
         if (!level().isClientSide()) return;
-        for (int i = 0; i < 20; i++) {
-            level().addParticle(AdAstraSounds.flame(), getX(), getY() - 0.75, getZ(),
-                    Mth.nextDouble(level().random, -0.05, 0.05), Mth.nextDouble(level().random, -0.05, 0.05),
-                    Mth.nextDouble(level().random, -0.05, 0.05));
-        }
-        for (int i = 0; i < 5; i++) {
-            level().addParticle(AdAstraSounds.smoke(), getX(), getY() - 0.75, getZ(),
-                    Mth.nextDouble(level().random, -0.05, 0.05), Mth.nextDouble(level().random, -0.05, 0.05),
-                    Mth.nextDouble(level().random, -0.05, 0.05));
+        // one exhaust for each of the five engines, turned with the rocket (the renderer turns the model by 180 - yaw)
+        double angle = Math.toRadians(180.0 - getYRot());
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        for (double[] engine : ENGINES) {
+            double x = getX() + (engine[0] * cos + engine[1] * sin) * MODEL_TO_WORLD;
+            double z = getZ() + (-engine[0] * sin + engine[1] * cos) * MODEL_TO_WORLD;
+            for (int i = 0; i < 5; i++) {
+                level().addParticle(AdAstraSounds.flame(), x, getY() - 0.2, z,
+                        Mth.nextDouble(level().random, -0.05, 0.05), Mth.nextDouble(level().random, -0.3, -0.05),
+                        Mth.nextDouble(level().random, -0.05, 0.05));
+            }
+            for (int i = 0; i < 2; i++) {
+                level().addParticle(AdAstraSounds.smoke(), x, getY() - 0.2, z,
+                        Mth.nextDouble(level().random, -0.05, 0.05), Mth.nextDouble(level().random, -0.2, -0.02),
+                        Mth.nextDouble(level().random, -0.05, 0.05));
+            }
         }
     }
 
