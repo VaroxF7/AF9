@@ -32,8 +32,8 @@ import novigen.worldgen.NovigenChunkGenerator;
 final class TileDecoration implements TreeGrower.ChunkWorld {
     /** what a tile needs of the terrain it decorates */
     interface Ground {
-        /** fills {@code states} (index y - minY) with the column, returns the surface height; structure blocks are in it already */
-        int column(int wx, int wz, BlockState[] states);
+        /** fills {@code states} (index y - minY) with the column, returns the surface height and puts the biome-blended steepness into {@code slope[0]}; structure blocks are in it already */
+        int column(int wx, int wz, BlockState[] states, int[] slope);
 
         /** the biome of a block column, with the generation settings (features) of the world's data */
         Holder<Biome> biome(int wx, int wz);
@@ -62,6 +62,18 @@ final class TileDecoration implements TreeGrower.ChunkWorld {
     private final int[] lows;
     private final BiomeManager biomeManager;
     private final ProtoChunk outside;
+    /**
+     * what the ground build found for the columns of the tile itself (not the ring), kept so the tile's own column build does not compute the ground a second time:
+     * surface height, steepness, and the blocks under the part that lives in the chunks (run length coded, they are mostly a few thick layers)
+     */
+    private final int tileChunkX;
+    private final int tileChunkZ;
+    private final int tileWidth;
+    private final int[] tileSurface;
+    private final int[] tileSlope;
+    private final BlockState[][] lowerStates;
+    private final short[][] lowerRuns;
+    private final int[] slopeOut = new int[1];
 
     TileDecoration(RealStructureWorld world, long seed, int minY, int height, int sea, int tileChunkX, int tileChunkZ, int tileChunks) {
         this.generator = world.generator();
@@ -77,6 +89,13 @@ final class TileDecoration implements TreeGrower.ChunkWorld {
         this.firstX = tileChunkX - 2;
         this.firstZ = tileChunkZ - 2;
         this.size = tileChunks + 4;
+        this.tileChunkX = tileChunkX;
+        this.tileChunkZ = tileChunkZ;
+        this.tileWidth = tileChunks * 16;
+        this.tileSurface = new int[this.tileWidth * this.tileWidth];
+        this.tileSlope = new int[this.tileWidth * this.tileWidth];
+        this.lowerStates = new BlockState[this.tileWidth * this.tileWidth][];
+        this.lowerRuns = new short[this.tileWidth * this.tileWidth][];
         this.chunks = new ProtoChunk[this.size * this.size];
         this.lows = new int[this.size * 16 * this.size * 16];
         this.biomeManager = new BiomeManager((qx, qy, qz) -> this.noiseBiome(qx, qy, qz), BiomeManager.obfuscateSeed(seed));
@@ -147,10 +166,11 @@ final class TileDecoration implements TreeGrower.ChunkWorld {
         chunk.fillBiomesFromNoise((qx, qy, qz, sampler) -> quart[(qx & 3) * 4 + (qz & 3)], null);
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
-                int surfaceY = ground.column(minX + lx, minZ + lz, states);
+                int surfaceY = ground.column(minX + lx, minZ + lz, states, this.slopeOut);
                 int top = this.height - 1;
                 while (top > 0 && states[top].isAir()) top--;
                 int low = Math.max(0, Math.min(Math.min(surfaceY, this.sea) - this.minY - DEPTH, top));
+                this.keep(minX + lx, minZ + lz, surfaceY, this.slopeOut[0], states, low);
                 this.lows[((chunkX - this.firstX) * 16 + lx) * this.size * 16 + (chunkZ - this.firstZ) * 16 + lz] = low;
                 for (int i = low; i <= top; i++) {
                     BlockState state = states[i];
@@ -164,6 +184,51 @@ final class TileDecoration implements TreeGrower.ChunkWorld {
         chunk.setStatus(ChunkStatus.CARVERS);
         Heightmap.primeHeightmaps(chunk, BEFORE_FEATURES);
         return chunk;
+    }
+
+    /** remembers the ground of a column of the tile (the ring is not asked for again): surface, steepness and the blocks below {@code low} */
+    private void keep(int wx, int wz, int surfaceY, int slope, BlockState[] states, int low) {
+        int ix = wx - (this.tileChunkX << 4);
+        int iz = wz - (this.tileChunkZ << 4);
+        if (ix < 0 || iz < 0 || ix >= this.tileWidth || iz >= this.tileWidth) return;
+        int at = ix * this.tileWidth + iz;
+        this.tileSurface[at] = surfaceY;
+        this.tileSlope[at] = slope;
+        int runs = 0;
+        for (int i = 0; i < low; i++) if (i == 0 || states[i] != states[i - 1]) runs++;
+        BlockState[] kinds = new BlockState[runs];
+        short[] lengths = new short[runs];
+        int r = -1;
+        for (int i = 0; i < low; i++) {
+            if (i == 0 || states[i] != states[i - 1]) {
+                r++;
+                kinds[r] = states[i];
+            }
+            lengths[r]++;
+        }
+        this.lowerStates[at] = kinds;
+        this.lowerRuns[at] = lengths;
+    }
+
+    /** the surface height the ground build gave this column of the tile */
+    int surface(int wx, int wz) {
+        return this.tileSurface[(wx - (this.tileChunkX << 4)) * this.tileWidth + (wz - (this.tileChunkZ << 4))];
+    }
+
+    /** the steepness the ground build gave this column of the tile */
+    int slope(int wx, int wz) {
+        return this.tileSlope[(wx - (this.tileChunkX << 4)) * this.tileWidth + (wz - (this.tileChunkZ << 4))];
+    }
+
+    /** puts the blocks of a tile column that the decorated chunks do not hold (below {@link #read}'s part) into {@code states} */
+    void readLower(int wx, int wz, BlockState[] states) {
+        int at = (wx - (this.tileChunkX << 4)) * this.tileWidth + (wz - (this.tileChunkZ << 4));
+        BlockState[] kinds = this.lowerStates[at];
+        short[] lengths = this.lowerRuns[at];
+        int i = 0;
+        for (int r = 0; r < kinds.length; r++) {
+            for (int k = 0; k < lengths[r]; k++) states[i++] = kinds[r];
+        }
     }
 
     /**

@@ -77,9 +77,17 @@ public final class NoviuxCommands {
                         .then(Commands.argument("chunks", com.mojang.brigadier.arguments.LongArgumentType.longArg(64L, 400000000L))
                                 .executes(c -> {
                                     var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
-                                    say(c, me.cortex.voxy.seedgen.voxy.SeedFill.pregen(com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "chunks"), cfg.threads).getString());
+                                    // a pregenerate is a job the player starts and waits for (no chunks of the player's are being built next to it): all cores but two, unless the config asks for more
+                                    int threads = Math.max(cfg.threads, Math.min(me.cortex.voxy.seedgen.config.VoxySeedGenConfig.maxThreads(), Runtime.getRuntime().availableProcessors() - 2));
+                                    say(c, me.cortex.voxy.seedgen.voxy.SeedFill.pregen(com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "chunks"), threads).getString());
                                     return 0;
-                                })))
+                                })
+                                .then(Commands.argument("threads", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 256))
+                                        .executes(c -> {
+                                            int threads = Math.min(me.cortex.voxy.seedgen.config.VoxySeedGenConfig.maxThreads(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "threads"));
+                                            say(c, me.cortex.voxy.seedgen.voxy.SeedFill.pregen(com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "chunks"), threads).getString());
+                                            return 0;
+                                        }))))
                 .then(Commands.literal("stop").executes(NoviuxCommands::seedgenStop))
                 .then(Commands.literal("status").executes(c -> { say(c, me.cortex.voxy.seedgen.voxy.SeedFill.status().getString()); return 0; }))
                 .then(Commands.literal("seed")
