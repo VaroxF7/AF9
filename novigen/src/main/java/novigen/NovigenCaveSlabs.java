@@ -86,4 +86,12 @@ public final class NovigenCaveSlabs {
         }
         return m.get(full);
     }
+
+    /** Whether a block is one of Novigen's cave slabs. */
+    public static boolean isCaveSlab(Block b) {
+        for (RegistryObject<Block> o : SLABS.values()) {
+            if (o.isPresent() && o.get() == b) return true;
+        }
+        return false;
+    }
 }
