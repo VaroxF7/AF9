@@ -140,6 +140,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final List<Holder<Biome>> hotWetBoth;
     private final List<Holder<Biome>> savannaBoth;
     private final List<Holder<Biome>> aridBoth;
+    /** the arid and savanna pools for packs with only one of Biomes O' Plenty and Terralith on: the same lists plus Sand Swept Savanna (the pool() choice would drop it) */
+    private final List<Holder<Biome>> aridBopSand, aridTerraSand, savannaBopSand, savannaTerraSand, aridNoMod, savannaNoMod;
 
     private final Holder<Biome> lushCaves;
     private final Holder<Biome> dripstoneCaves;
@@ -410,6 +412,13 @@ public class NovigenBiomeSource extends BiomeSource {
         this.temperateBoth = List.copyOf(temperateList);
         this.swampBoth = List.copyOf(swampList);
         this.hotWetBoth = List.copyOf(hotWetList);
+        this.aridBopSand = withSandSwept(bopAridBiomes, SAND_SWEPT_ARID_WEIGHT);
+        this.aridTerraSand = withSandSwept(terraArid, SAND_SWEPT_ARID_WEIGHT);
+        this.savannaBopSand = withSandSwept(bopSavannaBiomes, SAND_SWEPT_SAVANNA_WEIGHT);
+        this.savannaTerraSand = withSandSwept(terraSavanna, SAND_SWEPT_SAVANNA_WEIGHT);
+        // with neither mod on the pools used to be empty (plain desert and savanna only): the vanilla biome next to Sand Swept Savanna in equal share
+        this.aridNoMod = withSandSwept(java.util.Collections.nCopies(SAND_SWEPT_ARID_WEIGHT, desert), SAND_SWEPT_ARID_WEIGHT);
+        this.savannaNoMod = withSandSwept(java.util.Collections.nCopies(SAND_SWEPT_SAVANNA_WEIGHT, savanna), SAND_SWEPT_SAVANNA_WEIGHT);
         this.savannaBoth = List.copyOf(savannaList);
         this.aridBoth = List.copyOf(aridList);
         this.allBiomes = List.copyOf(unique);
@@ -580,11 +589,25 @@ public class NovigenBiomeSource extends BiomeSource {
 
     /** Picks the biome pool for a climate band, honouring the BOP and Terralith toggles. */
     private static List<Holder<Biome>> pool(boolean bop, boolean terra, List<Holder<Biome>> bopList,
+            List<Holder<Biome>> terraList, List<Holder<Biome>> both, List<Holder<Biome>> neither) {
+        if (!bop && !terra) return neither;
+        return pool(bop, terra, bopList, terraList, both);
+    }
+
+    private static List<Holder<Biome>> pool(boolean bop, boolean terra, List<Holder<Biome>> bopList,
             List<Holder<Biome>> terraList, List<Holder<Biome>> both) {
         if (bop && terra) return both;
         if (bop) return bopList;
         if (terra) return terraList;
         return List.of();
+    }
+
+    private List<Holder<Biome>> withSandSwept(List<Holder<Biome>> base, int weight) {
+        List<Holder<Biome>> list = new ArrayList<>(base);
+        sandSwept.ifPresent(h -> {
+            for (int i = 0; i < weight; i++) list.add(h);
+        });
+        return List.copyOf(list);
     }
 
     private List<Holder<Biome>> collectBop(String... ids) {
@@ -1084,7 +1107,7 @@ public class NovigenBiomeSource extends BiomeSource {
             }
         }
         double[] climate = climateAt(wx, wz);
-        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), climate[0], climate[1]);
+        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), climate[0], climate[1]);
         m.hKeys[slot] = key;
         m.hVals[slot] = h;
         return h;
@@ -1102,7 +1125,7 @@ public class NovigenBiomeSource extends BiomeSource {
         int slot = Memo.slot(wx, wz);
         if (m.fKeys[slot] == key) return m.fVals[slot];
         double[] climate = climateAt(wx, wz);
-        float h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), climate[0], climate[1]);
+        float h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), climate[0], climate[1]);
         m.fKeys[slot] = key;
         m.fVals[slot] = h;
         return h;
@@ -1186,7 +1209,7 @@ public class NovigenBiomeSource extends BiomeSource {
             slots[i] = h == null ? -1 : palette.computeIfAbsent(h, k -> palette.size());
         }
         // the pools in the kernel's NOV_POOL_ order: arid, savanna, hot wet, swamp, temperate, cold, snow, mountain, rare
-        List<List<Holder<Biome>>> pools = List.of(pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth), pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth),
+        List<List<Holder<Biome>>> pools = List.of(pool(useBop, useTerra, aridBopSand, aridTerraSand, aridBoth, aridNoMod), pool(useBop, useTerra, savannaBopSand, savannaTerraSand, savannaBoth, savannaNoMod),
                 pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth), pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth),
                 pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth), pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth),
                 pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth), pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth), rareLandBiomes);
@@ -1465,8 +1488,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
         boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
         boolean useTerra = NovigenConfig.enableTerralithIntegration;
-        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
-        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
+        List<Holder<Biome>> aridPool = pool(useBop, useTerra, aridBopSand, aridTerraSand, aridBoth, aridNoMod);
+        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, savannaBopSand, savannaTerraSand, savannaBoth, savannaNoMod);
         List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
         List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
         List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
@@ -1753,7 +1776,7 @@ public class NovigenBiomeSource extends BiomeSource {
         }).orElse(false);
     }
 
-    /** bit 0: flat biome, bit 1: wetland biome, at one grid point */
+    /** bit 0: flat biome, bit 1: wetland biome, bit 2: mangrove, bit 3: Sand Swept Savanna (terraced ground), at one grid point */
     private byte terrainClassAtGrid(int gx, int gz) {
         long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
         Byte cached = flatCache.get(key);
@@ -1761,7 +1784,7 @@ public class NovigenBiomeSource extends BiomeSource {
         Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
         boolean low = isLowBiome(b);
         boolean mangrove = b.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
-        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0));
+        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0) | (NovigenSandSwept.is(b) ? 8 : 0));
         if (flatCache.size() > 400_000) flatCache.clear();
         flatCache.put(key, f);
         return f;
@@ -1826,6 +1849,11 @@ public class NovigenBiomeSource extends BiomeSource {
         return bilinearClass(wx, wz, 4);
     }
 
+    /** 0..1 how much the biome layer wants terraced sandy ground (Sand Swept Savanna), blended like {@link #flatness}. */
+    public float terraced(int wx, int wz) {
+        return bilinearClass(wx, wz, 8);
+    }
+
     /** Temperature the biome layer uses at a block (same value {@link #climateAt} feeds the biome selection, so terrain shape and snow follow the biomes). */
     public double getClimateTemp(int blockX, int blockZ) {
         return climateAt(blockX, blockZ)[0];
@@ -1875,7 +1903,7 @@ public class NovigenBiomeSource extends BiomeSource {
         clim("lush_desert", 0.55f, -0.30f); clim("wasteland", 0.65f, -0.50f); clim("wasteland_steppe", 0.55f, -0.40f);
     }
 
-    static final int SAND_SWEPT_ARID_WEIGHT = 2, SAND_SWEPT_SAVANNA_WEIGHT = 2;
+    static final int SAND_SWEPT_ARID_WEIGHT = 8, SAND_SWEPT_SAVANNA_WEIGHT = 8;
 
     private static final float PICK_TEMP_WINDOW = 0.22f;
     private static final float PICK_RAIN_WINDOW = 0.60f;

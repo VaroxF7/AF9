@@ -783,7 +783,30 @@ public final class NovigenTerrain {
      */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, float flooded, double temp, double rain) {
-        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, temp, rain));
+        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, 0.0f, temp, rain));
+    }
+
+    /** As above with {@code terraced}: 0..1 requested by the biome layer for Sand Swept Savanna (see {@link #sandTerraceHeight}). */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, double temp, double rain) {
+        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, temp, rain));
+    }
+
+    /**
+     * Sand Swept Savanna ground: the land is pulled onto broad flat sandy shelves, 3 to 4.5 blocks apart, joined by short risers, the way wind and
+     * water cut a dry country into steps. The edges of the shelves wander (a warp of about 1.6 blocks of height at 70 and 23 block scales), so the
+     * risers wind and are no contour lines. Nothing happens within a few blocks of the water, where the coast blend takes over.
+     * Mirrored line for line in height.cl.
+     */
+    static float sandTerraceHeight(NoiseGenerator noise, int wx, int wz, int seaLevel, float landHeight, float terraced) {
+        float rel = landHeight - seaLevel;
+        float stepH = 3.0f + 1.5f * (noise.noise2(wx / 310.0f + 211.0f, wz / 310.0f - 77.0f) * 0.5f + 0.5f);
+        float warp = noise.noise2(wx / 70.0f + 9.0f, wz / 70.0f - 31.0f) * 1.6f + noise.noise2(wx / 23.0f - 4.0f, wz / 23.0f + 17.0f) * 0.5f;
+        float q = (rel + warp) / stepH;
+        float fl = (float) Math.floor(q);
+        float shelf = (fl + smooth(0.70f, 0.94f, q - fl)) * stepH - warp;
+        float k = terraced * smooth(2.0f, 7.0f, rel);
+        return lerp(landHeight, seaLevel + shelf, 0.9f * k);
     }
 
     /**
@@ -793,6 +816,11 @@ public final class NovigenTerrain {
      */
     public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, float flooded, double temp, double rain) {
+        return computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, 0.0f, temp, rain);
+    }
+
+    public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, double temp, double rain) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -842,6 +870,11 @@ public final class NovigenTerrain {
             float bankTop = seaLevel + 0.5f + (noise.noise2(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 1.1f;
             floodedFloor = lerp(bed, bankTop, bankMask);
             landHeight = lerp(landHeight, floodedFloor, flooded);
+        }
+
+        // Sand Swept Savanna: broad sandy shelves with short winding risers (after the flooded floor, before the ranges, rivers and the coast)
+        if (terraced > 0.0f) {
+            landHeight = sandTerraceHeight(noise, wx, wz, seaLevel, landHeight, terraced);
         }
 
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
@@ -989,7 +1022,7 @@ public final class NovigenTerrain {
                 float jit = noise.noise2(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
                         + (noise.noise2(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
                         + noise.noise2(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
-                landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains));
+                landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains)) * (1.0f - 0.85f * terraced); // the Sand Swept shelves stay flat
             }
         }
         return landHeight;

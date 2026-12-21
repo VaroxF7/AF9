@@ -73,4 +73,31 @@ class NovigenSandSweptTest {
         assertTrue(seen.size() >= 4, "only " + seen.size() + " kinds of rock in 40 blocks of strata");
         assertEquals(NovigenSandSwept.stratum(source.getTerrainNoise(), 100, 77, 200), NovigenSandSwept.stratum(source.getTerrainNoise(), 100, 77, 200));
     }
+
+    @Test
+    void groundIsTerracedInsideTheBiomeAndPlainOutside() {
+        int sea = 63, inside = 0, flat = 0, risers = 0, outside = 0, outsideFlat = 0;
+        java.util.Set<Integer> shelfLevels = new java.util.TreeSet<>();
+        for (int x = -6000; x < 6000; x += 24) {
+            for (int z = -6000; z < 6000; z += 24) {
+                float t = source.terraced(x, z);
+                int h = source.heightAt(x, z, sea);
+                if (h < sea + 8) continue;
+                boolean level = source.heightAt(x + 1, z, sea) == h && source.heightAt(x, z + 1, sea) == h;
+                if (t >= 0.999f) {
+                    inside++;
+                    if (level) flat++;
+                    if (Math.abs(source.heightAt(x + 1, z, sea) - h) >= 2 || Math.abs(source.heightAt(x, z + 1, sea) - h) >= 2) risers++;
+                } else if (t == 0.0f) {
+                    outside++;
+                    if (level) outsideFlat++;
+                }
+            }
+        }
+        System.out.println("TERRACE inside " + inside + " (level " + flat + ", riser " + risers + "), outside " + outside + " (level " + outsideFlat + ")");
+        assertTrue(inside > 20, "no terraced columns found, " + inside);
+        assertTrue(flat > inside * 0.6, "the shelves are not flat: " + flat + " of " + inside);
+        assertTrue(risers > 0, "no riser between the shelves");
+        assertTrue(flat / (double) inside > outsideFlat / (double) outside + 0.05, "terraced ground is not flatter than the rest");
+    }
 }

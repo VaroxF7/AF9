@@ -62,7 +62,7 @@ class GpuHeightServiceTest {
                         int got = source.heightAt(wx, wz, SEA);
                         double[] climate = source.climateAt(wx, wz);
                         int want = NovigenTerrain.computeHeight(source.getTerrainNoise(), source.getContinents(), wx, wz, SEA, source.flatness(wx, wz),
-                                source.lowland(wx, wz), source.flooded(wx, wz), climate[0], climate[1]);
+                                source.lowland(wx, wz), source.flooded(wx, wz), source.terraced(wx, wz), climate[0], climate[1]);
                         columns++;
                         if (got != want) {
                             if (mismatches++ < 5) System.out.println("mismatch at (" + wx + "," + wz + "): heightAt=" + got + " computeHeight=" + want);

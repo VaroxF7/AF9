@@ -39,17 +39,24 @@ public final class GpuHeightTile implements AutoCloseable {
      */
     public int[] heights(int tileX0, int tileZ0, int width, int seaLevel, float[] flats, float[] lowlands, float[] floods, float[] temps, float[] rains,
             float[] raws, float[] grid, int gridX0, int gridZ0, int gridW, int offX, int offZ) {
+        return heights(tileX0, tileZ0, width, seaLevel, flats, lowlands, floods, new float[flats.length], temps, rains, raws, grid, gridX0, gridZ0, gridW, offX, offZ);
+    }
+
+    /** As above with {@code terraced}: per column 0..1 how much Sand Swept Savanna terracing the biome layer asks for. */
+    public int[] heights(int tileX0, int tileZ0, int width, int seaLevel, float[] flats, float[] lowlands, float[] floods, float[] terraced, float[] temps, float[] rains,
+            float[] raws, float[] grid, int gridX0, int gridZ0, int gridW, int offX, int offZ) {
         int n = flats.length;
         int[] result = new int[n];
         if (n == 0) return result;
         ByteBuffer[] host = { GpuBuffers.floats(flats), GpuBuffers.floats(lowlands), GpuBuffers.floats(floods), GpuBuffers.floats(temps),
-                GpuBuffers.floats(rains), GpuBuffers.floats(raws), GpuBuffers.floats(grid) };
+                GpuBuffers.floats(rains), GpuBuffers.floats(raws), GpuBuffers.floats(grid), GpuBuffers.floats(terraced) };
         long[] dev = new long[host.length];
         for (int i = 0; i < host.length; i++) dev[i] = this.gpu.readOnlyBuffer(host[i]);
         long out = this.gpu.writeOnlyBuffer(4L * n);
         ByteBuffer readBack = MemoryUtil.memAlloc(4 * n).order(ByteOrder.nativeOrder());
         try {
             this.gpu.setArgs(this.kernel, this.perm, this.perm2d, this.gradients, dev[0], dev[1], dev[2], dev[3], dev[4], dev[5], dev[6]);
+            GpuDevice.check(CL10.clSetKernelArg1p(this.kernel, 21, dev[7]), "clSetKernelArg1p(terraced)");
             int[] ints = { gridX0, gridZ0, gridW, offX, offZ, tileX0, tileZ0, width, seaLevel };
             for (int i = 0; i < ints.length; i++) this.gpu.setIntArg(this.kernel, 10 + i, ints[i]);
             GpuDevice.check(CL10.clSetKernelArg1p(this.kernel, 19, out), "clSetKernelArg1p(out)");
