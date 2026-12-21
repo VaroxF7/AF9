@@ -43,9 +43,10 @@ public final class VoxySeedGenConfig {
     public boolean hybridFarTrees = true;
     /**
      * Full-detail tiles run the real generator's surface decoration (plants, shrubs, trees, snow layers, ice, ...) over their ground in memory instead of SeedGen's
-     * statistical trees and plants: block for block what the real chunks have, at the cost of about the real decoration time per chunk. Off until it is fast enough.
+     * statistical trees and plants: block for block what the real chunks have, at the cost of about the real decoration time per chunk. On by default
+     * (Janne: accuracy before speed); configs written before version 3 are switched on once, the false in them was only the old default. Changing it redoes the fills already saved.
      */
-    public boolean exactDecoration = false;
+    public boolean exactDecoration = true;
     /**
      * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
      * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
@@ -64,7 +65,7 @@ public final class VoxySeedGenConfig {
     public boolean shareSeedWithPlayers = true;
     /** 0 in files written before the version was stored (Gson keeps this initializer for a missing field), see {@link #load()}; save() writes the current one */
     public int configVersion = 0;
-    private static final int CONFIG_VERSION = 2;
+    private static final int CONFIG_VERSION = 3;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static volatile VoxySeedGenConfig instance;
 
@@ -123,6 +124,11 @@ public final class VoxySeedGenConfig {
             if (from < 2) {
                 // far trees were off by default for one release, which every saved config kept; drawing them is what the player wants
                 loaded.hybridFarTrees = true;
+                loaded.save();
+            }
+            if (from < 3) {
+                // exact decoration was off for the release that introduced it, which every saved config kept
+                loaded.exactDecoration = true;
                 loaded.save();
             }
             loaded.threads = Mth.clamp(loaded.threads, 1, maxThreads());
