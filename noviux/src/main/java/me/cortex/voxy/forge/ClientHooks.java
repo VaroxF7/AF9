@@ -546,8 +546,8 @@ public final class ClientHooks {
                 //debug: no section mask at all
             } else if (VisibleSections.active) {
                 long nowNs = System.nanoTime();
-                for (long pos : VisibleSections.current()) {
-                    if (VisibleSections.shouldMask(pos, nowNs)) vrs.visbleSectionStream.put(pos);
+                for (long pos : VisibleSections.maskedSections(nowNs)) {
+                    vrs.visbleSectionStream.put(pos);
                 }
             } else if (EXCLUDE_VANILLA_SECTIONS) {
                 int cx = (int) Math.floor(cam.x) >> 4, cz = (int) Math.floor(cam.z) >> 4;
