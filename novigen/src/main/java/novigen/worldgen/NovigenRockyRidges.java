@@ -256,6 +256,28 @@ public final class NovigenRockyRidges {
         col.set(topY + 1, slab);
     }
 
+    /** Mountain slab lip: the Rocky Ridges slab shaping on mountain rock faces (any rock with a cave slab), on the gentler parts of the slope. */
+    static final float MOUNTAIN_SLAB_MAX_GRADIENT = 1.1f;
+
+    static void mountainSlabLip(NovigenColumns.Column col, NovigenBiomeSource biomes, int wx, int wz, int topY, int seaLevel) {
+        if (topY < seaLevel || !col.get(topY + 1).isAir()) return;
+        Block slabBlock = NovigenCaveSlabs.slabOf(col.get(topY).getBlock());
+        if (slabBlock == null) return;
+        float off = biomes.heightFAt(wx, wz, seaLevel) - topY;
+        if (off < -0.2f || off > 0.75f) return;
+        boolean step = false;
+        int[] nb = {
+                NovigenColumns.rawHeight(biomes, wx - 1, wz, seaLevel), NovigenColumns.rawHeight(biomes, wx + 1, wz, seaLevel),
+                NovigenColumns.rawHeight(biomes, wx, wz - 1, seaLevel), NovigenColumns.rawHeight(biomes, wx, wz + 1, seaLevel)};
+        for (int h : nb) {
+            int d = h - topY;
+            if (d >= 2 || d <= -2) return;
+            if (d == 1) step = true;
+        }
+        if (!step || gradient(biomes, wx, wz, seaLevel) >= MOUNTAIN_SLAB_MAX_GRADIENT) return;
+        col.set(topY + 1, slabBlock.defaultBlockState());
+    }
+
     /**
      * The biggest height step to the four neighbouring columns, with water counted at the water line: what {@link NovigenColumns#maxDiff} measures
      * inside a chunk, but the same on both sides of a chunk edge.
@@ -303,7 +325,7 @@ public final class NovigenRockyRidges {
 
     /** Whether a block is one of the slabs this biome lays (so a cave mouth under it can take it away). */
     static boolean isLipSlab(BlockState s) {
-        return s.getBlock() instanceof SlabBlock && palette().slabs.containsValue(s);
+        return s.getBlock() instanceof SlabBlock && (palette().slabs.containsValue(s) || NovigenCaveSlabs.isCaveSlab(s.getBlock()));
     }
 
     private static float smooth(float edge0, float edge1, float x) {

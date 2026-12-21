@@ -39,6 +39,8 @@ final class NovigenSnowCleanup {
         private final BlockState[] under = new BlockState[256];
         private final BlockState[] first = new BlockState[256];
         private final BlockState[] second = new BlockState[256];
+        /** bare rock columns (stone under open air): the freeze feature's one-layer snow on them is removed again, rock stays clean rock */
+        private final BlockState[] bareRock = new BlockState[256];
         private boolean any;
 
         private Layers(int minX, int minZ) {
@@ -67,6 +69,12 @@ final class NovigenSnowCleanup {
                 if (g < minY || g + 2 > maxY) continue;
                 BlockState a = chunk.getBlockState(at.set(layers.minX + lx, g + 1, layers.minZ + lz));
                 BlockState b = chunk.getBlockState(at.set(layers.minX + lx, g + 2, layers.minZ + lz));
+                if (a.isAir() && isRock(chunk.getBlockState(at.set(layers.minX + lx, g, layers.minZ + lz)))) {
+                    layers.ground[i] = g;
+                    layers.bareRock[i] = chunk.getBlockState(at);
+                    layers.any = true;
+                    continue;
+                }
                 boolean thick = a.is(Blocks.SNOW) && a.getValue(SnowLayerBlock.LAYERS) > 1;
                 boolean thickTop = a.is(Blocks.SNOW_BLOCK) && b.is(Blocks.SNOW) && b.getValue(SnowLayerBlock.LAYERS) > 1;
                 if (!thick && !thickTop) continue;
@@ -91,6 +99,13 @@ final class NovigenSnowCleanup {
                 if (g == Layers.NONE) continue;
                 int x = layers.minX + lx;
                 int z = layers.minZ + lz;
+                if (layers.bareRock[i] != null) {
+                    BlockState now = chunk.getBlockState(at.set(x, g + 1, z));
+                    if (now.is(Blocks.SNOW) && now.getValue(SnowLayerBlock.LAYERS) == 1 && chunk.getBlockState(at.set(x, g, z)) == layers.bareRock[i]) {
+                        chunk.setBlockState(at.set(x, g + 1, z), Blocks.AIR.defaultBlockState(), false);
+                    }
+                    continue;
+                }
                 // from the bottom up, so a layer on a whole block is judged by the block that is under it now
                 if (layers.first[i].is(Blocks.SNOW)) {
                     putBack(chunk, at.set(x, g + 1, z), layers.first[i], layers.under[i]);
@@ -100,6 +115,11 @@ final class NovigenSnowCleanup {
                 }
             }
         }
+    }
+
+    /** Hard rock: pickaxe stone (not ice, not soil, sand, gravel or snow, which take the shovel). */
+    private static boolean isRock(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE) && !s.is(BlockTags.ICE) && !s.is(BlockTags.LEAVES) && !s.isAir();
     }
 
     private static void putBack(ChunkAccess chunk, BlockPos.MutableBlockPos pos, BlockState wanted, BlockState support) {
