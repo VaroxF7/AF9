@@ -75,6 +75,49 @@ public final class VisibleSections {
      * section as an opaque occluder, so a water-surface-only section above a seabed that Embeddium culled hid the LOD seabed below it from above and
      * left pale water floating over nothing. LOD stays under them; the stencil/depth test of voxy already keeps it out wherever vanilla draws opaque terrain.
      */
+    /**
+     * Overlap margin (Janne 2026-12-21, flicker at the edge between real chunks and LODs): a section is only hidden from the LOD when it AND all of its neighbours
+     * (the 8 neighbouring chunk columns) are drawn by vanilla. The ring of sections along the seam, and every section next to a gap in vanilla's visible set,
+     * keeps its LOD. This costs nothing visible: the per-pixel stencil / depth test (setup_stencil_depth.frag + the final depth blit) still hides the LOD wherever
+     * vanilla really drew opaque terrain, so the LOD only shows where vanilla left a pixel empty. Before, a section that Embeddium listed but did not draw that
+     * frame (rebuilding, culled by its own distance or occlusion test) had its LOD removed too and let the sky through as flickering holes.
+     * Off with -Dnoviux.maskOverlap=false.
+     */
+    private static final boolean OVERLAP = !"false".equalsIgnoreCase(System.getProperty("noviux.maskOverlap", "true"));
+    private static LongOpenHashSet cacheReady, cacheTranslucent;
+    private static long[] cacheMasked = new long[0];
+
+    /** the sections whose LOD is hidden this frame (cached until the published collection changes) */
+    public static long[] maskedSections(long nowNanos) {
+        var r = ready;
+        var t = readyTranslucent;
+        if (r == cacheReady && t == cacheTranslucent && !SeamFade.active) return cacheMasked;
+        long[] out = new long[r.size()];
+        int n = 0;
+        var columns = new LongOpenHashSet(Math.max(64, r.size() / 2));
+        for (long pos : r) columns.add(net.minecraft.world.level.ChunkPos.asLong(net.minecraft.core.SectionPos.x(pos), net.minecraft.core.SectionPos.z(pos)));
+        for (long pos : r) {
+            if (!shouldMask(pos, nowNanos)) continue;
+            if (OVERLAP && !surrounded(columns, pos)) continue;
+            out[n++] = pos;
+        }
+        cacheMasked = java.util.Arrays.copyOf(out, n);
+        cacheReady = r;
+        cacheTranslucent = t;
+        return cacheMasked;
+    }
+
+    /** all 8 neighbouring chunk columns have at least one section drawn by vanilla (empty air sections are never in the set, so the check is per column, not per y) */
+    private static boolean surrounded(LongOpenHashSet columns, long pos) {
+        int x = net.minecraft.core.SectionPos.x(pos), z = net.minecraft.core.SectionPos.z(pos);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && !columns.contains(net.minecraft.world.level.ChunkPos.asLong(x + dx, z + dz))) return false;
+            }
+        }
+        return true;
+    }
+
     public static boolean shouldMask(long sectionPos, long nowNanos) {
         if (SeamFade.active && SeamFade.inBand(net.minecraft.core.SectionPos.x(sectionPos), net.minecraft.core.SectionPos.z(sectionPos))) return false;//seam fade band: LOD stays under the dissolving vanilla terrain
         return !readyTranslucent.contains(sectionPos);
