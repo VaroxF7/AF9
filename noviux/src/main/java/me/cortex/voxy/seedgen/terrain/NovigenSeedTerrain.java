@@ -2,6 +2,7 @@ package me.cortex.voxy.seedgen.terrain;
 
 import java.util.List;
 import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.gpu.GroundAhead;
 import me.cortex.voxy.seedgen.sample.ColumnSampler;
 import me.cortex.voxy.seedgen.sample.SampleQuality;
 import net.minecraft.core.Holder;
@@ -195,58 +196,13 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         if (((originX | originZ | width) & 15) != 0) {
             throw new IllegalArgumentException("A tile must cover whole chunks, not " + width + " blocks from " + originX + ", " + originZ);
         }
-        boolean onGpu = stride == 1 && gpuHeights();
-        if (onGpu) {
-            try {
-                // every column of the tile (and the ring the surface rules read) gets its terrain height from the GPU, computed one 256 block tile at a time
-                NovigenBiomeSource.useGpuHeightOnThisThread(true);
-                // the biomes of the tile and a ring around it (the surface rules blend biomes over up to 12 blocks) come off the GPU first, so the flatness and
-                // heights below find them; any failure leaves the CPU to pick them
-                // with the exact decoration the ground of a two chunk ring around the tile is built too (the features spill over chunk borders), so the ring is that much wider
-                int ring = this.realStructures != null && exactDecorationOn() ? 32 : 0;
-                this.biomes.prefetchGpuBiomes(originX - 16 - ring, originZ - 16 - ring, width + 32 + 2 * ring, width + 32 + 2 * ring);
-                this.biomes.prefetchGpuHeights(originX - 1 - ring, originZ - 1 - ring, width + 2 + 2 * ring, width + 2 + 2 * ring, this.seaLevel);
-            } catch (Throwable t) {
-                onGpu = false;
-                GPU_HEIGHTS_BROKEN.set(true);
-                VoxySeedGen.LOGGER.warn("Voxy SeedGen: GPU heights are off for this session, the CPU builds the terrain ({})", t.toString());
-            }
-        }
-        if (onGpu && GPU_ANNOUNCED.compareAndSet(false, true)) {
-            VoxySeedGen.LOGGER.info("Voxy SeedGen: full-detail tiles take their terrain heights and biomes from the GPU ({})", me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe());
-        } else if (!onGpu && stride == 1 && CPU_ANNOUNCED.compareAndSet(false, true)) {
-            VoxySeedGen.LOGGER.info("Voxy SeedGen: full-detail tiles are built on the CPU (gpuFill {}, GPU heights broken: {})", me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill, GPU_HEIGHTS_BROKEN.get());
-        }
+        // with the exact decoration the ground of a two chunk ring around the tile is built too (the features spill over chunk borders)
+        int ring = this.realStructures != null && exactDecorationOn() ? 32 : 0;
+        boolean onGpu = stride == 1 && GroundAhead.begin(this.biomes, originX - ring, originZ - ring, width + 2 * ring, width + 2 * ring, this.seaLevel, 16, 1);
         try {
             return buildTileColumns(originX, originZ, width, stride, settings, sink);
         } finally {
-            if (onGpu) {
-                this.biomes.forgetGpuBiomes();
-                NovigenBiomeSource.useGpuHeightOnThisThread(false);
-            }
-        }
-    }
-
-    private static final java.util.concurrent.atomic.AtomicBoolean GPU_ANNOUNCED = new java.util.concurrent.atomic.AtomicBoolean();
-    private static final java.util.concurrent.atomic.AtomicBoolean CPU_ANNOUNCED = new java.util.concurrent.atomic.AtomicBoolean();
-    private static final java.util.concurrent.atomic.AtomicBoolean GPU_HEIGHTS_BROKEN = new java.util.concurrent.atomic.AtomicBoolean();
-
-    /** True when full-detail tiles may take their heights from the GPU: the setting is on, the GPU passed its bit-exact self-test, and nothing failed so far. */
-    private static volatile Boolean gpuOverride;
-
-    /** Forces the GPU heights on or off for a benchmark; null goes back to the setting. */
-    public static void overrideGpuHeights(Boolean on) {
-        gpuOverride = on;
-    }
-
-    private static boolean gpuHeights() {
-        Boolean forced = gpuOverride;
-        if (GPU_HEIGHTS_BROKEN.get() || !(forced != null ? forced : me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill)) return false;
-        try {
-            return me.cortex.voxy.seedgen.gpu.SeedGpu.ready();
-        } catch (Throwable t) {
-            GPU_HEIGHTS_BROKEN.set(true);
-            return false;
+            if (onGpu) GroundAhead.done(this.biomes);
         }
     }
 

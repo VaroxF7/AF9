@@ -48,6 +48,8 @@ public final class SeedChunk extends ProtoChunk {
     private final Registry<Biome> biomes;
     private final Heightmap[] maps = new Heightmap[TYPES.length];
     private it.unimi.dsi.fastutil.longs.LongArrayList marks;
+    private int lowestOpen;
+    private int highestSection;
 
     private SeedChunk(SeedGround ground, ChunkPos pos, SeedSection[] sections, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts, FarBiomes farBiomes, Heightmap.Types[] live) {
         super(pos, UpgradeData.EMPTY, sections, new ProtoChunkTicks<>(), new ProtoChunkTicks<>(), height, biomes, null);
@@ -146,6 +148,51 @@ public final class SeedChunk extends ProtoChunk {
             }
         }
         return this.getMinBuildHeight() - 1;
+    }
+
+    /** measures the finished chunk, see {@link #lowestOpen()} and {@link #highestSection()} */
+    void finish() {
+        int highest = this.sections.length - 1;
+        while (highest > 0 && this.sections[highest].hasOnlyAir()) highest--;
+        this.highestSection = highest;
+        // only columns that were built on can be open deeper than the bare ground was, so only their upper part has to be looked at
+        int lowest = this.ground.lowestOpen;
+        for (int s = 0; s <= highest; s++) {
+            long[] touched = this.touched(s);
+            if (touched == null) continue;
+            int bottom = this.getSectionYFromSectionIndex(s) << 4;
+            for (int column = 0; column < 256; column++) {
+                int x = column & 15, z = column >> 4;
+                int open = bottom + 15;
+                if (open < lowest || !this.openAbove(x, bottom + 16, z)) continue;
+                while (open >= bottom && !this.sections[s].getBlockState(x, open & 15, z).blocksMotion()) open--;
+                if (open < bottom) open = this.below(x, bottom - 1, z);
+                lowest = Math.min(lowest, open);
+            }
+        }
+        this.lowestOpen = lowest;
+    }
+
+    private boolean openAbove(int x, int y, int z) {
+        for (int top = (this.getSectionYFromSectionIndex(this.highestSection) << 4) + 15; y <= top; y++) {
+            if (this.sections[this.getSectionIndex(y)].getBlockState(x, y & 15, z).blocksMotion()) return false;
+        }
+        return true;
+    }
+
+    private int below(int x, int y, int z) {
+        while (y > this.getMinBuildHeight() && !this.sections[this.getSectionIndex(y)].getBlockState(x, y & 15, z).blocksMotion()) y--;
+        return y;
+    }
+
+    /** the lowest solid block seen from straight above, of the finished chunk */
+    int lowestOpen() {
+        return this.lowestOpen;
+    }
+
+    /** the highest section that is not empty, of the finished chunk */
+    int highestSection() {
+        return this.highestSection;
     }
 
     /** writes a block without keeping the height maps */

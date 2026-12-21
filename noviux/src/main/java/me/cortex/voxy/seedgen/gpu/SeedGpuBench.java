@@ -78,7 +78,7 @@ public final class SeedGpuBench {
             lines.add("Noviux SeedGen bench failed: " + t);
             VoxySeedGen.LOGGER.error("Noviux SeedGen bench failed", t);
         } finally {
-            NovigenSeedTerrain.overrideGpuHeights(null);
+            GroundAhead.force(null);
             running = false;
         }
         for (String line : lines) VoxySeedGen.LOGGER.info(line);
@@ -88,7 +88,7 @@ public final class SeedGpuBench {
     }
 
     private static long pass(NovigenSeedTerrain terrain, int originX, int originZ, int side, int threads, boolean gpu, long[] sums) throws Exception {
-        NovigenSeedTerrain.overrideGpuHeights(gpu);
+        GroundAhead.force(gpu);
         ExecutorService pool = Executors.newFixedThreadPool(threads, r -> {
             Thread t = new Thread(r, "Noviux SeedGen bench worker");
             t.setDaemon(true);

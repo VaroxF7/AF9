@@ -1,5 +1,6 @@
 package me.cortex.voxy.seedgen.core;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.HashMap;
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.LongAdder;
 import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.gpu.GroundAhead;
 import me.cortex.voxy.seedgen.terrain.RealStructureWorld;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -105,6 +107,82 @@ public final class SeedCore {
     /** the finished chunk; it is shared and must not be changed */
     public SeedChunk chunk(int chunkX, int chunkZ) {
         return this.chunks.get(ChunkPos.asLong(chunkX, chunkZ));
+    }
+
+    public boolean hasSkyLight() {
+        return this.level.dimensionType().hasSkyLight();
+    }
+
+    /**
+     * Makes the finished chunks of a square and the ring around it (whose blocks take part in the light), so that {@link #chunk} finds them. Threads that work on
+     * neighbouring squares need some of the same chunks: what another thread is making is left for the end instead of waiting for it.
+     *
+     * @param skipped the chunks of the square nobody wants, bit {@code z * size + x}
+     */
+    public void make(int chunkX, int chunkZ, int size, long skipped) {
+        LongArrayList missing = this.missing(this.chunks, chunkX, chunkZ, size, skipped, 1);
+        if (missing.isEmpty()) return;
+        LongArrayList ground = around(missing, 2);
+        ground.removeIf((long key) -> this.grounds.holds(key));
+        if (!ground.isEmpty()) {
+            int fromX = Integer.MAX_VALUE, fromZ = Integer.MAX_VALUE, toX = Integer.MIN_VALUE, toZ = Integer.MIN_VALUE;
+            for (int i = 0; i < ground.size(); i++) {
+                int x = ChunkPos.getX(ground.getLong(i)), z = ChunkPos.getZ(ground.getLong(i));
+                fromX = Math.min(fromX, x);
+                fromZ = Math.min(fromZ, z);
+                toX = Math.max(toX, x);
+                toZ = Math.max(toZ, z);
+            }
+            // the banks of rivers are carved by the water up to eight blocks away, and the surface blends biomes over up to twelve
+            boolean ahead = GroundAhead.begin(this.biomes, fromX << 4, fromZ << 4, toX - fromX + 1 << 4, toZ - fromZ + 1 << 4, this.seaLevel, 24, 9);
+            try {
+                prepare(this.grounds, ground);
+            } finally {
+                if (ahead) GroundAhead.done(this.biomes);
+            }
+        }
+        prepare(this.deltas, around(missing, 1));
+        prepare(this.chunks, missing);
+    }
+
+    private LongArrayList missing(SeedStore<?> store, int chunkX, int chunkZ, int size, long skipped, int ring) {
+        LongArrayList missing = new LongArrayList();
+        for (int z = -ring; z < size + ring; z++) {
+            for (int x = -ring; x < size + ring; x++) {
+                boolean wanted = false;
+                for (int nz = Math.max(0, z - ring); nz <= Math.min(size - 1, z + ring) && !wanted; nz++) {
+                    for (int nx = Math.max(0, x - ring); nx <= Math.min(size - 1, x + ring) && !wanted; nx++) wanted = (skipped >>> nz * size + nx & 1L) == 0L;
+                }
+                long key = ChunkPos.asLong(chunkX + x, chunkZ + z);
+                if (wanted && !store.holds(key)) missing.add(key);
+            }
+        }
+        return missing;
+    }
+
+    /** the chunks and everything up to {@code reach} chunks from one of them, row by row */
+    private static LongArrayList around(LongArrayList chunks, int reach) {
+        LongOpenHashSet all = new LongOpenHashSet();
+        for (int i = 0; i < chunks.size(); i++) {
+            int x = ChunkPos.getX(chunks.getLong(i)), z = ChunkPos.getZ(chunks.getLong(i));
+            for (int dz = -reach; dz <= reach; dz++) {
+                for (int dx = -reach; dx <= reach; dx++) all.add(ChunkPos.asLong(x + dx, z + dz));
+            }
+        }
+        LongArrayList sorted = new LongArrayList(all);
+        sorted.sort(null); // by z, then x: neighbouring columns share most of their noise
+        return sorted;
+    }
+
+    private static void prepare(SeedStore<?> store, LongArrayList keys) {
+        LongArrayList later = null;
+        for (int i = 0; i < keys.size(); i++) {
+            if (store.prepare(keys.getLong(i))) continue;
+            if (later == null) later = new LongArrayList();
+            later.add(keys.getLong(i));
+        }
+        if (later == null) return;
+        for (int i = 0; i < later.size(); i++) store.get(later.getLong(i));
     }
 
     /** the lowest ground of the chunk seen from straight above (the bottom of a ravine, a river bed, the surface) */
@@ -251,6 +329,7 @@ public final class SeedCore {
             if (i != 4) this.lay(chunk, reaching[i], 8 - i, false);
         }
         this.layRock(chunk, Math.max(0, lowest - 34));
+        chunk.finish();
         this.mergeNanos.add(System.nanoTime() - started);
         return chunk;
     }

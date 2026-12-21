@@ -56,6 +56,11 @@ public final class SeedGpu {
         }
     }
 
+    /** the self-test's result without running it */
+    public static String lastKnown() {
+        return status.describe();
+    }
+
     /** Forgets the result so the next call tests again (the /voxy seedgen gpu retest command, and tests). */
     public static void reset() {
         synchronized (LOCK) {

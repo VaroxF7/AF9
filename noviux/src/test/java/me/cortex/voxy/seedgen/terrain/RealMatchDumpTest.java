@@ -98,7 +98,7 @@ class RealMatchDumpTest {
         applyBiomeModifiers(registries, resources);
         ClientWorldgen.useForTests(registries, resources);
         Holder<NoiseGeneratorSettings> noise = registries.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
-        NovigenSeedTerrain.overrideGpuHeights(false);
+        me.cortex.voxy.seedgen.gpu.GroundAhead.force(false);
         // the one-time "built on the CPU" log line reads the game's config folder, which a unit test has not got
         java.lang.reflect.Field announced = NovigenSeedTerrain.class.getDeclaredField("CPU_ANNOUNCED");
         announced.setAccessible(true);

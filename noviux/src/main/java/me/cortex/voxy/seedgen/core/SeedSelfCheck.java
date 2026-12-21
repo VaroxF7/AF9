@@ -19,6 +19,7 @@ import java.util.zip.GZIPOutputStream;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.terrain.ClientWorldgen;
 import me.cortex.voxy.seedgen.terrain.RealStructureWorld;
+import me.cortex.voxy.seedgen.voxy.CoreTileBench;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -71,6 +72,14 @@ public final class SeedSelfCheck {
             VoxySeedGen.LOGGER.info("[selfcheck] core ready in {} ms", (System.nanoTime() - started) / 1000000L);
             for (String area : AREAS.split(";")) {
                 String[] parts = area.trim().split(",");
+                if (parts[0].equals("tiles")) {
+                    CoreTileBench.run(core, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), THREADS);
+                    continue;
+                }
+                if (parts[0].equals("light")) {
+                    light(level, core, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+                    continue;
+                }
                 check(level, core, Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()), Integer.parseInt(parts[2].trim()));
             }
             Map<String, String> failures = NovigenChunkGenerator.surfaceFailures();
@@ -142,6 +151,48 @@ public final class SeedSelfCheck {
         } else {
             write(file, real);
         }
+    }
+
+    /** compares the voxels of a tile, light included, with what Voxy makes of the real chunks */
+    private static void light(ServerLevel level, SeedCore core, int tileX, int tileZ) {
+        var engine = CoreTileBench.engineInMemory();
+        SeedTile tile = new SeedTile(core, engine.getMapper());
+        LevelChunk[] real = new LevelChunk[64];
+        for (int i = 0; i < 64; i++) real[i] = level.getChunk((tileX << 3) + (i & 7), (tileZ << 3) + (i >> 3));
+        tile.make(tileX << 3, tileZ << 3, 0L);
+        var sky = level.getLightEngine().getLayerListener(net.minecraft.world.level.LightLayer.SKY);
+        var glow = level.getLightEngine().getLayerListener(net.minecraft.world.level.LightLayer.BLOCK);
+        long[] counts = new long[4];
+        Map<String, Integer> differences = new HashMap<>();
+        Map<String, String> examples = new HashMap<>();
+        var mapper = engine.getMapper();
+        tile.sections(voxels -> {
+            LevelChunk chunk = real[(voxels.z & 7) << 3 | voxels.x & 7];
+            var section = chunk.getSection(chunk.getSectionIndexFromSectionY(voxels.y));
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int at = 0; at < 4096; at++) {
+                BlockState state = section.getBlockState(at & 15, at >> 8, at >> 4 & 15);
+                long voxel = voxels.section[at];
+                counts[0]++;
+                if (me.cortex.voxy.common.world.other.Mapper.getBlockId(voxel) != mapper.getIdForBlockState(state)) continue;
+                counts[1]++;
+                pos.set((voxels.x << 4) + (at & 15), (voxels.y << 4) + (at >> 8), (voxels.z << 4) + (at >> 4 & 15));
+                int wanted = Math.min(15, glow.getLightValue(pos)) << 4 | Math.min(15, sky.getLightValue(pos));
+                int got = me.cortex.voxy.common.world.other.Mapper.getLightId(voxel);
+                if (wanted == got) {
+                    counts[2]++;
+                } else {
+                    if (Math.abs((wanted & 15) - (got & 15)) <= 1 && wanted >> 4 == got >> 4) counts[3]++;
+                    String key = String.format(Locale.ROOT, "%02x -> %02x in %s", wanted, got, name(state));
+                    differences.merge(key, 1, Integer::sum);
+                    examples.putIfAbsent(key, pos.toShortString());
+                }
+            }
+        });
+        VoxySeedGen.LOGGER.info(String.format(Locale.ROOT, "[selfcheck] LIGHT tile %d,%d: %,d voxels, %.2f%% the same block, of those %.3f%% the same light and %.3f%% one level off", tileX, tileZ, counts[0],
+                100.0 * counts[1] / counts[0], 100.0 * counts[2] / counts[1], 100.0 * counts[3] / counts[1]));
+        differences.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(LISTED).forEach(e ->
+                VoxySeedGen.LOGGER.info("[selfcheck]   {} x {} e.g. {}", e.getValue(), e.getKey(), examples.get(e.getKey())));
     }
 
     private static final String OTHER = System.getProperty("noviux.seedgen.selfcheck.other", "");
