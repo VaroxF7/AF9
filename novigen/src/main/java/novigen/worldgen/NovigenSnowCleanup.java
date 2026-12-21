@@ -60,6 +60,15 @@ final class NovigenSnowCleanup {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int minY = chunk.getMinBuildHeight();
         int maxY = chunk.getMaxBuildHeight() - 1;
+        // a layer of two or more eighths, or a snow block with one on top, needs snow in the chunk: when the palettes hold none, the ground of the 256 columns is not even asked for
+        boolean snowy = false;
+        for (LevelChunkSection section : chunk.getSections()) {
+            if (!section.hasOnlyAir() && section.maybeHas(state -> state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK))) {
+                snowy = true;
+                break;
+            }
+        }
+        if (!snowy) return layers;
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int i = lx * 16 + lz;
@@ -126,10 +135,22 @@ final class NovigenSnowCleanup {
     static void coverCanopies(WorldGenLevel level, ChunkPos chunkPos, int minY, int maxY) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+        // the sections that hold leaves, from their palettes: a column whose 40 blocks above the ground lie in sections without any is skipped without reading it
+        NovigenSections leaves = new NovigenSections(level, state -> state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock);
         for (int x = chunkPos.getMinBlockX() - 16; x <= chunkPos.getMaxBlockX() + 16; x++) {
             for (int z = chunkPos.getMinBlockZ() - 16; z <= chunkPos.getMaxBlockZ() + 16; z++) {
                 int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-                for (int y = Math.min(maxY - 1, ground + 40); y > ground; y--) {
+                int top = Math.min(maxY - 1, ground + 40);
+                if (top <= ground) continue;
+                boolean may = false;
+                for (int y = top; y > ground; y = (y & ~15) - 1) {
+                    if (leaves.mayHold(x, y, z)) {
+                        may = true;
+                        break;
+                    }
+                }
+                if (!may) continue;
+                for (int y = top; y > ground; y--) {
                     pos.set(x, y, z);
                     BlockState s = level.getBlockState(pos);
                     if (s.isAir()) continue;

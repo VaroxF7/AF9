@@ -234,4 +234,39 @@ class RealMatchDumpTest {
         long[] t = NovigenSeedTerrain.decorationTotals();
         System.out.println("MATCH dump written, biome source " + terrain.biomeDescription() + "; exact decoration " + t[1] + " tile chunks in " + t[0] / 1_000_000 + " ms");
     }
+
+    /**
+     * Wall time of {@code MATCH_TILES} tiles (128 blocks, 8x8 chunks, from MATCH_X0/MATCH_Z0 in a row) built on {@code MATCH_THREADS} threads: how the exact decoration
+     * scales over cores. Needs MATCH_OUT set (any value) like the other tests here, MATCH_DECORATE=1 for the exact path.
+     */
+    @Test
+    void scaling() throws Exception {
+        String tilesEnv = System.getenv("MATCH_TILES");
+        org.junit.jupiter.api.Assumptions.assumeTrue(tilesEnv != null, "MATCH_TILES not set");
+        int tiles = Integer.parseInt(tilesEnv);
+        int threads = Integer.parseInt(System.getenv().getOrDefault("MATCH_THREADS", "1"));
+        int x0 = Integer.parseInt(System.getenv().getOrDefault("MATCH_X0", "0"));
+        int z0 = Integer.parseInt(System.getenv().getOrDefault("MATCH_Z0", "0"));
+        NovigenSeedTerrain.overrideExactDecoration("1".equals(System.getenv("MATCH_DECORATE")) ? Boolean.TRUE : null);
+        SeedTerrain.ColumnSink sink = new SeedTerrain.ColumnSink() {
+            public boolean wantsChunk(int x, int z) { return true; }
+            public void column(int wx, int wz, int stride, ColumnSpans spans) {}
+            public void chunkFinished(int x, int z) {}
+        };
+        TerrainSettings settings = new TerrainSettings(false, true, true, true);
+        terrain.buildTile(x0 - 128, z0, 128, 1, settings, sink); // warm up (class loading, caches)
+        java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
+        long started = System.nanoTime();
+        Thread[] pool = new Thread[threads];
+        for (int t = 0; t < threads; t++) {
+            pool[t] = new Thread(() -> {
+                int i;
+                while ((i = next.getAndIncrement()) < tiles) terrain.buildTile(x0 + (i % 8) * 128, z0 + (i / 8) * 128, 128, 1, settings, sink);
+            });
+            pool[t].start();
+        }
+        for (Thread t : pool) t.join();
+        long ms = (System.nanoTime() - started) / 1_000_000;
+        System.out.println("MATCH scaling " + tiles + " tiles (" + tiles * 64 + " chunks) on " + threads + " threads: " + ms + " ms = " + (ms * threads / (tiles * 64.0)) + " ms of thread time per chunk, " + (tiles * 64 * 1000.0 / ms) + " chunks/s");
+    }
 }

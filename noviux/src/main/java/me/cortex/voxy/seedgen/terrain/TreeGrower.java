@@ -350,6 +350,8 @@ final class TreeGrower {
 
    private static final class StandIn implements InvocationHandler {
       private static volatile Map<Method, TreeGrower.StandIn.Call> calls;
+      /** the proxy hands over the same Method objects every time: a lookup by identity costs nothing, the equals based map above is only the first answer */
+      private static volatile Map<Method, TreeGrower.StandIn.Call> fastCalls = new java.util.IdentityHashMap<>();
       private final TreeGrower.Space space;
       private final RandomSource random;
       private final Function<BlockPos, Holder<Biome>> biomes;
@@ -384,7 +386,7 @@ final class TreeGrower {
 
       static WorldGenLevel level(TreeGrower.Space space, RandomSource random, Function<BlockPos, Holder<Biome>> biomes, TreeGrower.World world, long seed) {
          TreeGrower.StandIn handler = new TreeGrower.StandIn(space, random, biomes, world, seed);
-         WorldGenLevel level = (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class[]{WorldGenLevel.class}, handler);
+         WorldGenLevel level = TreeGrower.StandIn.proxy(handler);
          if (calls == null) {
             synchronized(TreeGrower.StandIn.class) {
                if (calls == null) {
@@ -394,6 +396,11 @@ final class TreeGrower {
          }
 
          return level;
+      }
+
+      /** the same interfaces for every stand-in, so the proxy class and its Method objects are shared; Source lets the decoration sweeps skip chunk sections that hold none of what they look for */
+      private static WorldGenLevel proxy(TreeGrower.StandIn handler) {
+         return (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class[]{WorldGenLevel.class, novigen.worldgen.NovigenSections.Source.class}, handler);
       }
 
       private Map<Method, TreeGrower.StandIn.Call> recognise(WorldGenLevel level) {
@@ -437,6 +444,8 @@ final class TreeGrower {
          this.learn(TreeGrower.StandIn.Call.TICK, () -> level.scheduleTick(pos, Fluids.WATER, 1));
          this.learn(TreeGrower.StandIn.Call.TICK, () -> level.scheduleTick(pos, Fluids.WATER, 1, TickPriority.NORMAL));
          this.learning = null;
+         Map<Method, TreeGrower.StandIn.Call> identity = new java.util.IdentityHashMap<>(this.learned);
+         fastCalls = identity; // read only from here on (the map is replaced, never changed)
          return Map.copyOf(this.learned);
       }
 
@@ -455,7 +464,13 @@ final class TreeGrower {
             this.learned.putIfAbsent(method, this.learning);
             return nothing(method.getReturnType());
          } else {
-            TreeGrower.StandIn.Call call = (TreeGrower.StandIn.Call)calls.get(method);
+            TreeGrower.StandIn.Call call = fastCalls.get(method);
+            if (call == null) {
+               if (method.getDeclaringClass() == novigen.worldgen.NovigenSections.Source.class) {
+                  return this.chunkWorld == null ? null : this.chunkWorld.chunk((Integer)args[0], (Integer)args[1]);
+               }
+               call = (TreeGrower.StandIn.Call)calls.get(method);
+            }
             if (call != null) {
                return this.answer(call, args);
             } else {
@@ -711,7 +726,7 @@ final class TreeGrower {
    static WorldGenLevel chunkLevel(ChunkWorld chunks, RandomSource random, World world, long seed) {
       StandIn handler = new StandIn(new ChunkSpace(chunks), random, pos -> chunks.biomeManager().getBiome(pos), world, seed);
       handler.chunkWorld = chunks;
-      WorldGenLevel level = (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class[]{WorldGenLevel.class}, handler);
+      WorldGenLevel level = TreeGrower.StandIn.proxy(handler);
       if (StandIn.calls == null) {
          synchronized(StandIn.class) {
             if (StandIn.calls == null) {

@@ -74,10 +74,9 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int chunks = width >> 4;
         TileDecoration decoration = new TileDecoration(real, this.seed, this.minY, this.maxY - this.minY, this.seaLevel, originX >> 4, originZ >> 4, chunks);
         BlockState[] states = new BlockState[this.maxY - this.minY];
-        int[] slope = new int[1];
         decoration.run(new TileDecoration.Ground() {
             @Override
-            public int column(int wx, int wz, BlockState[] out) {
+            public int column(int wx, int wz, BlockState[] out, int[] slope) {
                 int surface = NovigenColumns.buildColumn(NovigenSeedTerrain.this.biomes, null, wx, wz, NovigenSeedTerrain.this.minY, out.length, NovigenSeedTerrain.this.seaLevel, out, slope,
                         tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
                 RealStructureWorld.Column placed = tile == null ? null : tile.blocks.at(wx, wz);
@@ -203,8 +202,10 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 NovigenBiomeSource.useGpuHeightOnThisThread(true);
                 // the biomes of the tile and a ring around it (the surface rules blend biomes over up to 12 blocks) come off the GPU first, so the flatness and
                 // heights below find them; any failure leaves the CPU to pick them
-                this.biomes.prefetchGpuBiomes(originX - 16, originZ - 16, width + 32, width + 32);
-                this.biomes.prefetchGpuHeights(originX - 1, originZ - 1, width + 2, width + 2, this.seaLevel);
+                // with the exact decoration the ground of a two chunk ring around the tile is built too (the features spill over chunk borders), so the ring is that much wider
+                int ring = this.realStructures != null && exactDecorationOn() ? 32 : 0;
+                this.biomes.prefetchGpuBiomes(originX - 16 - ring, originZ - 16 - ring, width + 32 + 2 * ring, width + 32 + 2 * ring);
+                this.biomes.prefetchGpuHeights(originX - 1 - ring, originZ - 1 - ring, width + 2 + 2 * ring, width + 2 + 2 * ring, this.seaLevel);
             } catch (Throwable t) {
                 onGpu = false;
                 GPU_HEIGHTS_BROKEN.set(true);
@@ -349,11 +350,19 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         BlockState[] states = this.scratch.get();
         int[] slope = this.slopes.get();
         TileStructures tile = this.tileStructures.get();
-        int surfaceY = NovigenColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope, tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
-        int maxDiff = slope[0];
         // the blocks the structures place here (real pieces: foundations, paths, walls, roofs), over the ground
         TileDecoration decoration = this.decorations.get();
         boolean decorated = decoration != null;
+        int surfaceY;
+        if (decorated) {
+            // the decoration pass built this ground already (same call, same inputs): its surface and steepness are taken, its lower blocks put back, the rest is read below
+            surfaceY = decoration.surface(wx, wz);
+            slope[0] = decoration.slope(wx, wz);
+            decoration.readLower(wx, wz, states);
+        } else {
+            surfaceY = NovigenColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope, tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
+        }
+        int maxDiff = slope[0];
         // the decorated chunk holds the structure blocks, plants and trees already (the real decoration placed them over the ground)
         RealStructureWorld.Column placed = tile == null || decorated ? null : tile.blocks.at(wx, wz);
         int placedTop = -1;

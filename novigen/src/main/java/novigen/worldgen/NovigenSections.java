@@ -15,10 +15,10 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
  * heights are skipped. A "yes" can be wrong (a palette keeps blocks that are gone), a "no" cannot, so a pass finds exactly what it found
  * before. One instance is for one pass: it must not outlive a step that puts the wanted blocks into new sections.
  */
-final class NovigenSections {
+public final class NovigenSections {
 
     /** A level that can hand out its chunks, for levels that are not a world generation region (tests). */
-    interface Source {
+    public interface Source {
         ChunkAccess chunkAt(int chunkX, int chunkZ);
     }
 
