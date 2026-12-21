@@ -89,6 +89,11 @@ public final class NovigenColumns {
      * @return the column's solid surface height (after the height clamp)
      */
     public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut) {
+        return buildColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, null, true);
+    }
+
+    private static int buildNaturalColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
+            boolean rockLayers) {
         int maxY = minY + height - 1;
         for (int i = 0; i < height; i++) states[i] = AIR;
         ArrayColumn col = new ArrayColumn(states, minY);
@@ -117,7 +122,7 @@ public final class NovigenColumns {
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
         // TFC-style rock layers on the stone the surface rules left (the real chunks do the same after their ores)
-        NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
+        if (rockLayers) NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
     }
@@ -131,7 +136,16 @@ public final class NovigenColumns {
      */
     public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
             List<StructureTerrainBlender.FootprintRegion> regions) {
-        if (regions == null || regions.isEmpty()) return buildColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut);
+        return buildColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, regions, true);
+    }
+
+    /**
+     * As above; without {@code rockLayers} the stone stays plain stone, which is what a real chunk holds while its features and plants are placed. A caller that decorates
+     * the ground lays the rock layers afterwards ({@link NovigenRockLayers#applyColumn}), the way {@link NovigenChunkGenerator} does.
+     */
+    public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
+            List<StructureTerrainBlender.FootprintRegion> regions, boolean rockLayers) {
+        if (regions == null || regions.isEmpty()) return buildNaturalColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, rockLayers);
         int maxY = minY + height - 1;
         for (int i = 0; i < height; i++) states[i] = AIR;
         ArrayColumn col = new ArrayColumn(states, minY);
@@ -174,7 +188,7 @@ public final class NovigenColumns {
             dropFloatingLayers(col, groundY, maxY);
         }
         if (NovigenConfig.generateMountainRiverTunnels) carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
-        NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
+        if (rockLayers) NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
         if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
         return surfaceY;
     }

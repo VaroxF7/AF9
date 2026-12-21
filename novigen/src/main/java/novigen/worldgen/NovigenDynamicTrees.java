@@ -158,12 +158,15 @@ final class NovigenDynamicTrees {
             }
 
             int radius = 3 + rand.nextInt(3);
+            // the tree takes its shape from the level's random: tie it to the place, so it does not depend on what was generated before
+            NovigenWorldgenContext.seedRandomAt(level, level.getSeed(), tx, tz);
             Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(rand);
             Object ctx = genCtxCtor.newInstance(
                     levelCtx, species, originPos, rootPos.mutable(), biome, facing, radius, bounds
             );
             return (Boolean) speciesGenerate.invoke(species, ctx);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            logOnce(t);
             return false;
         }
     }
@@ -176,6 +179,16 @@ final class NovigenDynamicTrees {
      */
     private static Object worldGenBounds(WorldGenLevel level, ChunkPos chunkPos) throws ReflectiveOperationException {
         return anyWorldGenBounds != null ? anyWorldGenBounds : safeBoundsCtor.newInstance(level, chunkPos);
+    }
+
+    private static volatile boolean failureLogged;
+
+    /** A tree that fails is left out; the first reason goes to the log, because a silent failure here means a world (or far terrain) without trees. */
+    private static void logOnce(Throwable t) {
+        if (failureLogged) return;
+        failureLogged = true;
+        Throwable cause = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
+        com.mojang.logging.LogUtils.getLogger().warn("Novigen: a Dynamic Trees tree could not be grown, it is left out (told once)", cause);
     }
 
     private static final String[] BUSH_COLD = {"dtbop:spruce_twiglet", "dtbop:maple_twiglet", "dtbop:spruce_undergrowth", "dynamictrees:oak_undergrowth"};
@@ -196,10 +209,12 @@ final class NovigenDynamicTrees {
             Object bounds = worldGenBounds(level, chunkPos);
             BlockPos rootPos = new BlockPos(tx, ty - 1, tz);
             if (!(Boolean) isAcceptableSoilForWg.invoke(species, level, rootPos, ground)) return false;
+            NovigenWorldgenContext.seedRandomAt(level, level.getSeed(), tx, tz);
             Object ctx = genCtxCtor.newInstance(levelCtx, species, new BlockPos(tx, ty, tz), rootPos.mutable(), biome,
                     Direction.Plane.HORIZONTAL.getRandomDirection(rand), 2 + rand.nextInt(2), bounds);
             return (Boolean) speciesGenerate.invoke(species, ctx);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            logOnce(t);
             return false;
         }
     }
