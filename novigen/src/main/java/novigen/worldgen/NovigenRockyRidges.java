@@ -240,7 +240,7 @@ public final class NovigenRockyRidges {
         if (topY < seaLevel || !col.get(topY + 1).isAir()) return;
         float off = hf - topY;
         if (off < -0.2f || off > 0.75f) return; // a structure's foundation or a clamped height: not this column's own ground
-        BlockState slab = p.slabOf(top);
+        BlockState slab = p.slabOf(col.get(topY)); // always the slab of the block it lies on, whatever was painted
         if (slab == null) return;
         int[] nb = {
                 NovigenColumns.rawHeight(biomes, wx - 1, wz, seaLevel), NovigenColumns.rawHeight(biomes, wx + 1, wz, seaLevel),
