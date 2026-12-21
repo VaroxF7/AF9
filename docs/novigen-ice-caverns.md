@@ -31,3 +31,13 @@ has a hall every ~150 blocks. A hall is a pure function of position and seed (ne
 ## Tests
 
 `NovigenIceCavernsTest`: halls found, never warm, floor and roof limits, pools closed, biome inside halls = ice caves.
+
+## 2026-12-21 changes (Janne: "insanely huge caves", floating pools, no lush caves in the cold)
+
+- Halls are now smaller: 34-62 wide, 12-24 high, ~38% of the grid cells under icy land. Pillars are thin (radius 0.9-2, hourglass), fewer.
+- Halls were built against `surfaceAt` (no mountains) and stood in open air on massifs; they use `groundAt` (the real height) now.
+- Floor lining: where a noise cave left air under a hall floor or pool, packed ice fills it, so a pool never hangs over a void.
+- Cave field (`NovigenCaveField`): the cheese caverns open only inside isolated pockets (`ROOMS` mask noise, fewer under tall ground); the wide
+  `cave_entrance` blobs are closed above y=35; tunnels get thinner under ground above y=110 (up to `MOUNTAIN_TUNNEL_PENALTY`). A mountain keeps
+  about 1.4% cave air (lowland about 9%). SeedGen reads the same field, so LODs stay equal to real chunks.
+- Lush caves never appear under snowy or cold land (`caveBiomeAt`): ice caves under icy land, dripstone caves in the rest of the cold.

@@ -34,14 +34,14 @@ public final class NovigenIceCaverns {
 
     static final int CELL = 128;
     /** share of the cells (in percent) that hold a hall when the land above is icy */
-    static final int SHARE = 72;
+    static final int SHARE = 38;
     /** rock between the roof and the ground (SeedGen reproduces the caves down to {@link NovigenCaveField#ENTRANCE_DEPTH}) */
     static final int ROOF_MARGIN = NovigenCaveField.ENTRANCE_DEPTH + 8;
     /** the lowest floor of a hall (the world is at least 64 deep) */
     static final int LOWEST_FLOOR = -40;
     /** lowest ground a hall is built under: no halls under beaches, lowlands next to the sea */
     static final int MIN_GROUND = NovigenBiomeSource.CAVE_SEA_LEVEL + 10;
-    static final int MIN_HEIGHT = 24, MAX_HEIGHT = 46;
+    static final int MIN_HEIGHT = 12, MAX_HEIGHT = 24;
     /** how many blocks the pool surface lies under the hall's base floor level F: water up to F-1 */
     static final int POOL_TOP_OFFSET = 1;
 
@@ -118,18 +118,18 @@ public final class NovigenIceCaverns {
         int px = gx * CELL + 28 + (int) (unit(h, 8) * (CELL - 56));
         int pz = gz * CELL + 28 + (int) (unit(h, 24) * (CELL - 56));
         if (biomes.iceColdness(px, pz) < 0.85f) return null;
-        float rx = 30.0f + unit(h, 40) * 30.0f;
-        float rz = 26.0f + unit(h, 12) * 24.0f;
+        float rx = 17.0f + unit(h, 40) * 14.0f;
+        float rz = 15.0f + unit(h, 12) * 12.0f;
         float angle = unit(h, 28) * (float) Math.PI;
         // the lowest ground over the hall (centre and a ring at 70% of the radius, in the long and short directions)
-        int ground = biomes.surfaceAt(px, pz);
+        int ground = biomes.groundAt(px, pz);
         float c = (float) Math.cos(angle), s = (float) Math.sin(angle);
         for (int ring = 1; ring <= 3; ring++) {
             for (int i = 0; i < 8; i++) {
                 double a = i * Math.PI / 4;
                 float k = ring * 0.32f;
                 float ux = (float) Math.cos(a) * rx * k, uz = (float) Math.sin(a) * rz * k;
-                ground = Math.min(ground, biomes.surfaceAt(Math.round(px + ux * c - uz * s), Math.round(pz + ux * s + uz * c)));
+                ground = Math.min(ground, biomes.groundAt(Math.round(px + ux * c - uz * s), Math.round(pz + ux * s + uz * c)));
             }
         }
         if (ground < MIN_GROUND) return null;
@@ -220,20 +220,20 @@ public final class NovigenIceCaverns {
         float dome = h.height * (float) Math.pow(Math.max(0f, 1.0f - u * u), 0.55);
         float hang = n.noise2(x / 7.0f + 90.0f, z / 7.0f - 333.0f) * 0.7f + n.noise2(x / 17.0f - 12.0f, z / 17.0f + 8.0f) * 0.5f;
         int drop = hang > 0.35f ? Math.round((hang - 0.35f) * 11.0f * Math.min(1.0f, dome / 10.0f)) : 0;
-        int ceilY = Math.min(base + Math.round(dome) - drop, biomes.surfaceAt(x, z) - ROOF_MARGIN); // never closer to the ground than the margin
+        int ceilY = Math.min(base + Math.round(dome) - drop, biomes.groundAt(x, z) - ROOF_MARGIN); // never closer to the ground than the margin
         if (ceilY - floorY < 2) return null;
         // pillars (never in the pools)
         float pd = Float.MAX_VALUE, pr = 0f;
-        if (lake == 0.0f && u < 0.9f && ceilY - floorY >= 9) {
+        if (lake == 0.0f && u < 0.9f && ceilY - floorY >= 7) {
             int pgx = Math.floorDiv(x, 17), pgz = Math.floorDiv(z, 17);
             for (int a = pgx - 1; a <= pgx + 1; a++) {
                 for (int b = pgz - 1; b <= pgz + 1; b++) {
                     long ph = hash(h.hash, a, b, 7);
-                    if (Math.floorMod(ph, 100L) >= 34) continue;
+                    if (Math.floorMod(ph, 100L) >= 22) continue;
                     float ax = a * 17 + 3 + unit(ph, 8) * 11, az = b * 17 + 3 + unit(ph, 24) * 11;
-                    float r = 1.7f + unit(ph, 40) * 2.2f;
+                    float r = 0.9f + unit(ph, 40) * 1.1f;
                     float d = (float) Math.hypot(x - ax, z - az);
-                    if (d < r * 1.4f && d < pd) {
+                    if (d < r * 1.5f && d < pd) {
                         pd = d;
                         pr = r;
                     }
@@ -269,6 +269,17 @@ public final class NovigenIceCaverns {
                 }
             }
             changed++;
+        }
+        // a floor lining: where a noise cave under the hall left air or water below the floor (or under a pool), the hall gets a bed of ice, so
+        // no pool and no floor ever hangs over a void (Janne 2026-12-21: pools floated in the air)
+        for (int y = s.floorY - 1; y >= Math.max(minY + NovigenCaveField.FLOOR_MARGIN, s.floorY - 3); y--) {
+            BlockState cur = col.get(y);
+            if (cur.isAir() || cur.is(Blocks.WATER)) {
+                col.set(y, PACKED_ICE);
+                changed++;
+            } else {
+                break;
+            }
         }
         return changed;
     }

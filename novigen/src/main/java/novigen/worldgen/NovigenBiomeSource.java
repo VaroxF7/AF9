@@ -615,6 +615,7 @@ public class NovigenBiomeSource extends BiomeSource {
             // apart. A cell is 380 * size blocks (see roundedCellValue), so at the default 8x no cell is narrower than about 1200 blocks; no maximum.
             this.biomeCell.setJitter(0.3);
             this.flatCache.clear();
+            this.groundCache.clear();
             this.wideFlatCache.clear();
             this.surfaceCache.clear();
             this.activeSeed = seed;
@@ -693,6 +694,8 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     static final int CAVE_SEA_LEVEL = 63;
+    /** lush caves need at least this climate temperature above them */
+    static final float LUSH_MIN_TEMPERATURE = 0.08f;
     /**
      * Cave biome shares, set from the measured noise distribution over the underground the rule covers (CaveBiomeShareTest): |n| above 0.12 is about
      * 28% each for lush and dripstone caves (vanilla 1.18+ has them common, not rare patches); the rest of the mid underground stays plain caves.
@@ -713,6 +716,23 @@ public class NovigenBiomeSource extends BiomeSource {
     /** cave biomes start this far below the local surface (sea floor included), so the surface biome keeps its own top layer */
     private static final int CAVE_SURFACE_MARGIN = 16;
     private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private final java.util.concurrent.ConcurrentHashMap<Long, Integer> groundCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The REAL ground height of a column, as the chunk generator fills it (mountains and rivers included; {@link #surfaceAt} leaves the mountains
+     * out and was up to 100 blocks too low on a massif). The ice caverns are built against this: against the lower value their pools and pillars
+     * stood in the open air on top of a mountain.
+     */
+    int groundAt(int blockX, int blockZ) {
+        long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
+        Integer cached = groundCache.get(key);
+        if (cached != null) return cached;
+        int h = NovigenColumns.rawHeight(this, blockX, blockZ, CAVE_SEA_LEVEL);
+        if (groundCache.size() > 300_000) groundCache.clear();
+        groundCache.put(key, h);
+        return h;
+    }
 
     int surfaceAt(int blockX, int blockZ) {
         long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
@@ -757,7 +777,16 @@ public class NovigenBiomeSource extends BiomeSource {
                 return pickFrom(terraCaves, clamp01((climateNoise.noise3(blockX / 200.0f, 0.5f, blockZ / 200.0f) + 1.0) * 0.5));
             }
         }
-        if (n > CAVE_BIOME_THRESHOLD) return lushCaves;
+        if (n > CAVE_BIOME_THRESHOLD) {
+            // no lush caves under cold land (Janne 2026-12-21): ice caves under icy land, dripstone caves elsewhere in the cold
+            int land = landKind(getBiomeAtBlock(blockX, blockZ));
+            float temp = (float) climateAt(blockX, blockZ)[0];
+            if (land == LAND_SNOWY || temp < LUSH_MIN_TEMPERATURE || getBiomeAtBlock(blockX, blockZ).value().getBaseTemperature() < 0.3f) {
+                if (blockY >= ICE_CAVE_BOTTOM && coldness(land, temp, blockX, blockZ, surf) > 0.5f && iceCaves.isPresent()) return iceCaves.get();
+                return blockY >= DRIPSTONE_MIN_Y ? dripstoneCaves : null;
+            }
+            return lushCaves;
+        }
         if (n < -CAVE_BIOME_THRESHOLD && blockY >= DRIPSTONE_MIN_Y) return dripstoneCaves;
         return null;
     }

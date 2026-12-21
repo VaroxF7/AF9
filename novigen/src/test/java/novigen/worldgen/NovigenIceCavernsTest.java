@@ -56,7 +56,7 @@ class NovigenIceCavernsTest {
                             NovigenIceCaverns.Section s = NovigenIceCaverns.sectionAt(source, x, z);
                             if (s == null) continue;
                             columns++;
-                            int ground = source.surfaceAt(x, z);
+                            int ground = source.groundAt(x, z);
                             if (s.ceilY > ground - NovigenCaveField.ENTRANCE_DEPTH - 2) roofTooHigh++;
                             if (s.floorY <= s.waterTop) {
                                 for (int y = s.floorY; y <= s.waterTop; y++) {
@@ -90,6 +90,28 @@ class NovigenIceCavernsTest {
         assertTrue(poolCells > 200, "pools: " + poolCells);
         assertTrue(openPools * 200 < poolCells, "pool cells with open air beside them: " + openPools + " of " + poolCells);
         assertEquals(0, wrongBiome, "inside a hall the biome is ice caves");
-        assertTrue(maxHeight >= 38 && maxWidthSeen >= 100);
+        assertTrue(maxHeight >= 20 && maxWidthSeen >= 50);
+    }
+
+    @Test
+    void noLushCavesUnderColdLand() {
+        long cold = 0, lush = 0;
+        for (long seed : new long[] {12345L, -42L}) {
+            source.initForSeed(seed);
+            for (int x = -12000; x < 12000; x += 211) {
+                for (int z = -12000; z < 12000; z += 223) {
+                    int land = source.landKind(source.getBiomeAtBlock(x, z));
+                    if (land != NovigenBiomeSource.LAND_SNOWY) continue;
+                    for (int y = -40; y <= 40; y += 8) {
+                        String b = id(source.caveBiomeAt(x, y, z));
+                        cold++;
+                        if (b.equals("minecraft:lush_caves")) lush++;
+                    }
+                }
+            }
+        }
+        System.out.println("cold cave samples " + cold + ", lush " + lush);
+        assertTrue(cold > 300);
+        assertEquals(0, lush, "lush caves under snowy land");
     }
 }

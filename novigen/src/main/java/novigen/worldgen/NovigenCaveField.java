@@ -53,7 +53,7 @@ public final class NovigenCaveField {
 
     // ---- the vanilla cave noises, shared by every field of a seed
     private static final class CaveNoises {
-        final NormalNoise layer, cheese, entrance, pillar, pillarRareness, pillarThickness, noodle, noodleThickness, noodleRidgeA, noodleRidgeB,
+        final NormalNoise roomMask, layer, cheese, entrance, pillar, pillarRareness, pillarThickness, noodle, noodleThickness, noodleRidgeA, noodleRidgeB,
                 spaghetti2d, spaghetti2dElevation, spaghetti2dModulator, spaghetti2dThickness, spaghetti3d1, spaghetti3d2, spaghetti3dRarity,
                 spaghetti3dThickness, spaghettiRoughness, spaghettiRoughnessModulator, link1, link2, linkRarity, linkThickness, link3, link4, linkRarityB;
 
@@ -80,6 +80,7 @@ public final class NovigenCaveField {
             spaghettiRoughness = make(random, "spaghetti_roughness", -5, 1.0);
             spaghettiRoughnessModulator = make(random, "spaghetti_roughness_modulator", -8, 1.0);
             // Novigen's own link tunnels (not vanilla): a second spaghetti network with its own noises
+            roomMask = make(random, "novigen_room_mask", -7, 1.0, 1.0);
             link1 = make(random, "novigen_link_1", -7, 1.0);
             link2 = make(random, "novigen_link_2", -7, 1.0);
             linkRarity = make(random, "novigen_link_rarity", -10, 1.0);
@@ -108,7 +109,7 @@ public final class NovigenCaveField {
 
     // ---- the terms sampled on the lattice, one number each
     private static final int LAYER = 0, CHEESE = 1, ENTRANCES = 2, SPAGHETTI_2D = 3, PILLARS = 4, NOODLE_TOGGLE = 5, NOODLE_THICK = 6,
-            NOODLE_RIDGE_A = 7, NOODLE_RIDGE_B = 8, SAND_WEIGHT = 9, LINKS = 10, TERMS = 11;
+            NOODLE_RIDGE_A = 7, NOODLE_RIDGE_B = 8, SAND_WEIGHT = 9, LINKS = 10, ROOMS = 11, TERMS = 12;
 
     /** Sample levels kept per column: y from {@code LOW_LEVEL * CELL_Y} (-256) to 511; outside it the terms are computed directly. */
     private static final int LEVELS = 96, LOW_LEVEL = -32;
@@ -204,6 +205,8 @@ public final class NovigenCaveField {
                 return this.zones == null ? 0f : this.zones.sandWeight(x, y, z);
             case LINKS:
                 return NovigenConfig.caveLinkTunnels ? (float) links(x, y, z) : 1f;
+            case ROOMS:
+                return (float) c.roomMask.getValue(x, y * 1.5, z);
             default:
                 throw new IllegalArgumentException("term " + term);
         }
@@ -220,7 +223,7 @@ public final class NovigenCaveField {
 
     private double entrances(int x, int y, int z) {
         double g = clamp((y + 10) / 40.0, 0.0, 1.0); // grad(-10 -> 30: 0.3 -> 0)
-        double e1 = 0.37 + c.entrance.getValue(x * 0.75, y * 0.5, z * 0.75) + 0.3 * (1.0 - g);
+        double e1 = 0.37 + c.entrance.getValue(x * 0.75, y * 0.5, z * 0.75) + 0.3 * (1.0 - g) + MOUNTAIN_ENTRANCE_PENALTY * clamp((y - 35) / 45.0, 0.0, 1.0);
         double rarity = c.spaghetti3dRarity.getValue(x * 2.0, y, z * 2.0);
         double tubes = Math.max(weird(rarity, c.spaghetti3d1, x, y, z, false), weird(rarity, c.spaghetti3d2, x, y, z, false));
         double e2 = roughness(x, y, z) + clamp(tubes - 0.0765 - 0.011499999999999996 * c.spaghetti3dThickness.getValue(x, y, z), -1.0, 1.0);
@@ -240,6 +243,18 @@ public final class NovigenCaveField {
         double tubesB = Math.max(weird(rarityB, c.link3, x, y, z, false), weird(rarityB, c.link4, x, y, z, false));
         double b = tubesB - LINK_WIDTH_B;
         return clamp(Math.min(a, b), -1.0, 1.0);
+    }
+
+    /** the room mask noise opens the cheese caverns between these two values; the cheese is closed (plus this penalty) elsewhere */
+    static final float MOUNTAIN_TUNNEL_PENALTY = 0.045f;
+    /** vanilla's wide entrance blobs (cave_entrance noise) hollow out whole mountains at high y: closed from y=35, fully by y=80 (Janne 2026-12-21) */
+    static final double MOUNTAIN_ENTRANCE_PENALTY = 0.6;
+    static final float ROOM_OPEN_FROM = 0.28f, ROOM_OPEN_TO = 0.5f, ROOM_CLOSED_PENALTY = 1.6f;
+
+    private static float smoothstep(float e0, float e1, float v) {
+        float t = (v - e0) / (e1 - e0);
+        t = t < 0f ? 0f : (t > 1f ? 1f : t);
+        return t * t * (3f - 2f * t);
     }
 
     /** Radius of the link tunnels, in the units of vanilla's 3D spaghetti (0.0765 there). */
@@ -456,8 +471,15 @@ public final class NovigenCaveField {
         } else {
             float cheese = at(LAYER, y) + at(CHEESE, y) + (float) clamp(1.5 - 0.64 * sloped, 0.0, 0.5) - NovigenConfig.caveCavernBonus
                     - SAND_WIDEN_CHEESE * sand;
-            float under = Math.min(Math.min(cheese, entrances), at(SPAGHETTI_2D, y) - SAND_WIDEN_2D * sand);
-            if (NovigenConfig.caveLinkTunnels) under = Math.min(under, at(LINKS, y) - SAND_WIDEN_TUBES * 1.1f * sand);
+            // big rooms only inside isolated pockets (Janne 2026-12-21: mountains were hollowed out by cheese caverns everywhere): outside the
+            // pockets the cheese is closed and only the tunnels remain; under tall mountains there are fewer pockets still
+            float open = smoothstep(ROOM_OPEN_FROM + Math.min(0.25f, Math.max(0f, (surfaceY - 110) / 160f)), ROOM_OPEN_TO + 0.25f * Math.min(1f, Math.max(0f, (surfaceY - 110) / 160f)),
+                    at(ROOMS, y));
+            cheese += ROOM_CLOSED_PENALTY * (1f - open);
+            // tunnels get thinner under tall ground, so a mountain keeps its rock: up to MOUNTAIN_TUNNEL_PENALTY smaller radius (in noise units)
+            float thin = MOUNTAIN_TUNNEL_PENALTY * Math.min(1f, Math.max(0f, (surfaceY - 110) / 120f));
+            float under = Math.min(Math.min(cheese, entrances + thin), at(SPAGHETTI_2D, y) - SAND_WIDEN_2D * sand);
+            if (NovigenConfig.caveLinkTunnels) under = Math.min(under, at(LINKS, y) + thin - SAND_WIDEN_TUBES * 1.1f * sand);
             float pillars = at(PILLARS, y);
             d = Math.max(under, pillars < 0.03f ? -1.0e6f : pillars);
         }
