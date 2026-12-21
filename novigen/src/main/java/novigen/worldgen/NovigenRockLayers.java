@@ -263,8 +263,29 @@ public final class NovigenRockLayers {
             String rock = plan.rock(y);
             if (rock == null) continue;
             BlockState state = stateOf(rock);
-            if (state != null) col.set(y, state);
+            if (state != null) {
+                col.set(y, state);
+                BlockState above = col.get(y + 1);
+                BlockState fixed = matchSlab(above, state, novigen.NovigenCaveSlabs::slabOf);
+                if (fixed != above) col.set(y + 1, fixed);
+            }
         }
+    }
+
+    /**
+     * A slab lying on a stone block that is turned into another rock must become that rock's slab (a stone slab on granite is a dark grey tile
+     * on a white block); none when the new rock has no slab. The slabs of the mountains and the Rocky Ridges are laid on the block as the surface
+     * rules had it, before these layers. Returns {@code above} itself when nothing changes.
+     */
+    static BlockState matchSlab(BlockState above, BlockState newSupport, java.util.function.Function<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.Block> slabOf) {
+        if (!(above.getBlock() instanceof net.minecraft.world.level.block.SlabBlock)) return above;
+        net.minecraft.world.level.block.Block stoneSlab = slabOf.apply(Blocks.STONE);
+        if (stoneSlab == null || above.getBlock() != stoneSlab) return above;
+        net.minecraft.world.level.block.Block wanted = slabOf.apply(newSupport.getBlock());
+        if (wanted == null) return Blocks.AIR.defaultBlockState();
+        if (wanted == above.getBlock()) return above;
+        return wanted.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE,
+                above.getValue(net.minecraft.world.level.block.SlabBlock.TYPE));
     }
 
     public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes) {
@@ -284,7 +305,12 @@ public final class NovigenRockLayers {
                     String rock = plan.rock(y);
                     if (rock == null) continue;
                     BlockState state = stateOf(rock);
-                    if (state != null) level.setBlock(pos, state, 2);
+                    if (state != null) {
+                        level.setBlock(pos, state, 2);
+                        BlockState above = level.getBlockState(pos.above());
+                        BlockState fixed = matchSlab(above, state, novigen.NovigenCaveSlabs::slabOf);
+                        if (fixed != above) level.setBlock(pos.above(), fixed, 2);
+                    }
                 }
             }
         }
