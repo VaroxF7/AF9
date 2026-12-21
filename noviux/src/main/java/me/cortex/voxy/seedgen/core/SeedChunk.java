@@ -1,0 +1,197 @@
+package me.cortex.voxy.seedgen.core;
+
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.ticks.ProtoChunkTicks;
+
+/**
+ * A chunk features can write to, over a {@link SeedGround} that stays as it is: a section or height map is only copied when the first block in it changes, and the
+ * places that were written are remembered, so what a decoration did can be read off afterwards. Without a ground it is one of the chunks further away, which a
+ * decoration may only ask for biomes and structure starts.
+ */
+public final class SeedChunk extends ProtoChunk {
+    private static final Heightmap.Types[] TYPES = Heightmap.Types.values();
+    /** the maps the game keeps up to date while features are placed; the other two keep the bare ground */
+    private static final Heightmap.Types[] LIVE = {Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.WORLD_SURFACE};
+
+    interface FarBiomes {
+        Holder<Biome> at(int quartX, int quartY, int quartZ);
+    }
+
+    final SeedGround ground;
+    private final Map<Structure, StructureStart> starts;
+    private final FarBiomes farBiomes;
+    private final Heightmap[] maps = new Heightmap[TYPES.length];
+    private it.unimi.dsi.fastutil.longs.LongArrayList marks;
+
+    private SeedChunk(SeedGround ground, ChunkPos pos, SeedSection[] sections, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts, FarBiomes farBiomes) {
+        super(pos, UpgradeData.EMPTY, sections, new ProtoChunkTicks<>(), new ProtoChunkTicks<>(), height, biomes, null);
+        this.ground = ground;
+        this.starts = starts;
+        this.farBiomes = farBiomes;
+        this.setStatus(ChunkStatus.CARVERS);
+        if (ground != null) {
+            for (Heightmap.Types type : TYPES) {
+                Heightmap map = new Heightmap(this, type);
+                map.setRawData(this, type, ground.heights[type.ordinal()]);
+                this.maps[type.ordinal()] = map;
+            }
+        }
+    }
+
+    /** a chunk to decorate, or to put the decorations of several chunks into */
+    static SeedChunk over(SeedGround ground, LevelHeightAccessor height, Registry<Biome> biomes) {
+        return new SeedChunk(ground, new ChunkPos(ground.chunkX, ground.chunkZ), ground.sections, height, biomes, ground.starts, null);
+    }
+
+    static SeedChunk far(int chunkX, int chunkZ, SeedSection[] empty, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts, FarBiomes farBiomes) {
+        return new SeedChunk(null, new ChunkPos(chunkX, chunkZ), empty, height, biomes, starts, farBiomes);
+    }
+
+    /** the places of the section that were written, one bit each, null when none */
+    long[] touched(int section) {
+        return ((SeedSection) this.sections[section]).touched();
+    }
+
+    /** whoever is handed a section may write to it, so it gets a view of its own */
+    @Override
+    public LevelChunkSection getSection(int index) {
+        LevelChunkSection section = this.sections[index];
+        if (this.ground != null && section == this.ground.sections[index]) this.sections[index] = section = ((SeedSection) section).view();
+        return section;
+    }
+
+    @Override
+    public LevelChunkSection[] getSections() {
+        for (int i = 0; i < this.sections.length; i++) this.getSection(i);
+        return this.sections;
+    }
+
+    @Override
+    public BlockState getBlockState(BlockPos pos) {
+        int y = pos.getY();
+        if (this.isOutsideBuildHeight(y)) return Blocks.VOID_AIR.defaultBlockState();
+        LevelChunkSection section = this.sections[this.getSectionIndex(y)];
+        return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(pos.getX() & 15, y & 15, pos.getZ() & 15);
+    }
+
+    @Override
+    public FluidState getFluidState(BlockPos pos) {
+        return this.getBlockState(pos).getFluidState();
+    }
+
+    /** the section for reading only */
+    SeedSection look(int index) {
+        return (SeedSection) this.sections[index];
+    }
+
+    @Override
+    public BlockState setBlockState(BlockPos pos, BlockState state, boolean isMoving) {
+        int y = pos.getY();
+        if (this.isOutsideBuildHeight(y)) return Blocks.VOID_AIR.defaultBlockState();
+        int index = this.getSectionIndex(y);
+        if (state.is(Blocks.AIR) && this.sections[index].hasOnlyAir()) return state;
+        int x = pos.getX() & 15;
+        int z = pos.getZ() & 15;
+        BlockState before = this.put(index, x, y & 15, z, state);
+        if (before != state && this.ground != null) {
+            for (Heightmap.Types type : LIVE) this.maps[type.ordinal()].update(x, y, z, state);
+        }
+        return before;
+    }
+
+    /** the highest block that is not air, read from the blocks themselves (the finished chunk keeps no height maps) */
+    public int getHighestBlock(int x, int z) {
+        for (int s = this.sections.length - 1; s >= 0; s--) {
+            if (this.sections[s].hasOnlyAir()) continue;
+            for (int y = 15; y >= 0; y--) {
+                if (!this.sections[s].getBlockState(x, y, z).isAir()) return this.getSectionYFromSectionIndex(s) * 16 + y;
+            }
+        }
+        return this.getMinBuildHeight() - 1;
+    }
+
+    /** writes a block without keeping the height maps */
+    BlockState put(int index, int x, int y, int z, BlockState state) {
+        return this.getSection(index).setBlockState(x, y, z, state, false);
+    }
+
+    @Override
+    public void markPosForPostprocessing(BlockPos pos) {
+        if (this.isOutsideBuildHeight(pos)) return;
+        if (this.marks == null) this.marks = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        this.marks.add(pos.asLong());
+    }
+
+    /** the blocks the game would fit to their neighbours when the chunk is first ticked (fences, panes, stairs of structures), null when none */
+    it.unimi.dsi.fastutil.longs.LongArrayList marks() {
+        return this.marks;
+    }
+
+    @Override
+    public int getHeight(Heightmap.Types type, int x, int z) {
+        Heightmap map = this.maps[type.ordinal()];
+        return map == null ? this.getMinBuildHeight() - 1 : map.getHighestTaken(x & 15, z & 15);
+    }
+
+    @Override
+    public Heightmap getOrCreateHeightmapUnprimed(Heightmap.Types type) {
+        Heightmap map = this.maps[type.ordinal()];
+        if (map == null) this.maps[type.ordinal()] = map = new Heightmap(this, type);
+        return map;
+    }
+
+    @Override public boolean hasPrimedHeightmap(Heightmap.Types type) { return this.maps[type.ordinal()] != null; }
+
+    @Override
+    public Collection<Map.Entry<Heightmap.Types, Heightmap>> getHeightmaps() {
+        EnumMap<Heightmap.Types, Heightmap> all = new EnumMap<>(Heightmap.Types.class);
+        for (Heightmap.Types type : TYPES) {
+            if (this.maps[type.ordinal()] != null) all.put(type, this.maps[type.ordinal()]);
+        }
+        return Collections.unmodifiableSet(all.entrySet());
+    }
+
+    @Override
+    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
+        return this.ground != null ? this.ground.biomes[(quartZ & 3) << 2 | quartX & 3] : this.farBiomes.at(quartX, quartY, quartZ);
+    }
+
+    @Override public StructureStart getStartForStructure(Structure structure) { return this.starts.get(structure); }
+    @Override public Map<Structure, StructureStart> getAllStarts() { return this.starts; }
+    @Override public void setStartForStructure(Structure structure, StructureStart start) {}
+    @Override public Map<Structure, LongSet> getAllReferences() { return this.ground == null ? Map.of() : this.ground.references; }
+    @Override public boolean hasAnyStructureReferences() { return this.ground != null && !this.ground.references.isEmpty(); }
+    @Override public void addReferenceForStructure(Structure structure, long reference) {}
+
+    @Override
+    public LongSet getReferencesForStructure(Structure structure) {
+        LongSet found = this.ground == null ? null : this.ground.references.get(structure);
+        return found == null ? LongSets.EMPTY_SET : found;
+    }
+
+    Set<Structure> structures() {
+        return this.starts.keySet();
+    }
+}

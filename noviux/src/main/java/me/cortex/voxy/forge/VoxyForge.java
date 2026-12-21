@@ -20,6 +20,9 @@ public final class VoxyForge {
         MinecraftForge.EVENT_BUS.register(me.cortex.voxy.lodsync.LodSyncServer.class);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             VoxyForgeClient.init();
+        } else if (System.getProperty("noviux.seedgen.selfcheck") != null && net.minecraftforge.fml.ModList.get().isLoaded("novigen")) {
+            // developers only: compares SeedGen's chunks with the ones this server generates, then stops the server
+            MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStartedEvent event) -> me.cortex.voxy.seedgen.core.SeedSelfCheck.run(event.getServer()));
         }
     }
 }

@@ -1,0 +1,286 @@
+package me.cortex.voxy.seedgen.core;
+
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.LongAdder;
+import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.terrain.RealStructureWorld;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import novigen.worldgen.NovigenBiomeSource;
+import novigen.worldgen.NovigenChunkGenerator;
+import novigen.worldgen.NovigenColumns;
+import novigen.worldgen.NovigenRockLayers;
+import novigen.worldgen.NovigenTreeSeeding;
+import novigen.worldgen.StructureTerrainBlender;
+
+/**
+ * Builds the chunks of a Novigen world from its seed, without a server: the blocks a real chunk has when it is generated, down to the last fern.
+ *
+ * <p>Three stages, each a pure function of the seed and the chunk position, so any number of threads can work on any chunks in any order and always get the same:
+ * <ol>
+ * <li>{@link SeedGround}: terrain, surface, water, structure plateaus, height maps, from the same column code the real generator runs;</li>
+ * <li>{@link SeedDelta}: the generator's own decoration of the chunk (structures, every biome feature of the game and of mods, Novigen's plants and trees), run by the
+ * game's code in a {@link SeedRegion} over the bare ground of the chunk and its neighbours, kept as the list of blocks it changed;</li>
+ * <li>the finished chunk: the ground, the changes of the nine decorations that reach it, and the rock layers, which come last in a real chunk too.</li>
+ * </ol>
+ */
+public final class SeedCore {
+    private final RealStructureWorld structures;
+    private final NovigenChunkGenerator generator;
+    private final NovigenBiomeSource biomes;
+    private final Registry<Biome> biomeRegistry;
+    private final SeedLevel level;
+    private final LevelHeightAccessor height;
+    private final int minY;
+    private final int worldHeight;
+    private final int seaLevel;
+    private final SeedSection[] emptySections;
+    private final SeedStore<SeedGround> grounds;
+    private final SeedStore<SeedDelta> deltas;
+    private final SeedStore<SeedChunk> chunks;
+    private final ThreadLocal<BlockState[][]> columnScratch;
+    /** nanoseconds spent in the three stages, over all threads */
+    public final LongAdder groundNanos = new LongAdder(), decorationNanos = new LongAdder(), mergeNanos = new LongAdder();
+
+    private SeedCore(RealStructureWorld structures, SeedLevel level, long memory) {
+        this.structures = structures;
+        this.generator = structures.generator();
+        this.biomes = (NovigenBiomeSource) this.generator.getBiomeSource();
+        this.biomeRegistry = structures.biomeRegistry();
+        this.level = level;
+        this.minY = this.generator.getMinY();
+        this.worldHeight = this.generator.getGenDepth();
+        this.seaLevel = this.generator.getSeaLevel();
+        this.height = LevelHeightAccessor.create(level.getMinBuildHeight(), level.getHeight());
+        this.emptySections = SeedGround.emptySections(this.height.getSectionsCount(), this.biomeContainer(null));
+        this.columnScratch = ThreadLocal.withInitial(() -> new BlockState[256][this.worldHeight]);
+        this.grounds = new SeedStore<>(memory * 2 / 5, SeedGround::weight, key -> this.makeGround(ChunkPos.getX(key), ChunkPos.getZ(key)));
+        this.deltas = new SeedStore<>(memory / 5, SeedDelta::weight, key -> this.makeDelta(ChunkPos.getX(key), ChunkPos.getZ(key)));
+        this.chunks = new SeedStore<>(memory * 2 / 5, chunk -> 14000, key -> this.makeChunk(ChunkPos.getX(key), ChunkPos.getZ(key)));
+    }
+
+    /**
+     * @param dimensionType the type of the world's dimension (its height decides how many sections a chunk has)
+     * @param memory        about how many bytes of finished chunks may be kept for their neighbours
+     */
+    public static SeedCore create(RealStructureWorld structures, long seed, ResourceKey<Level> dimension, ResourceKey<DimensionType> dimensionType, ResourceManager resources, boolean generateStructures, long memory) {
+        NovigenChunkGenerator generator = structures.generator();
+        Registry<DimensionType> types = structures.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE);
+        Holder<DimensionType> type = types.getHolderOrThrow(dimensionType);
+        if (type.value().minY() != generator.getMinY() || type.value().height() != generator.getGenDepth()) {
+            throw new IllegalStateException("the dimension type " + dimensionType.location() + " (y " + type.value().minY() + ", height " + type.value().height() + ") does not fit the generator (y "
+                    + generator.getMinY() + ", height " + generator.getGenDepth() + ")");
+        }
+        ((NovigenBiomeSource) generator.getBiomeSource()).initForSeed(seed);
+        structures.state().ensureStructuresGenerated();
+        NovigenTreeSeeding.install();
+        NovigenTreeSeeding.warmUp((NovigenBiomeSource) generator.getBiomeSource(), dimension.location());
+        SeedLevel level = SeedLevel.create(seed, structures.registryAccess(), dimension, type, generator, structures.randomState(), structures.state(), structures.templates(), resources, generateStructures);
+        SeedCore core = new SeedCore(structures, level, memory);
+        VoxySeedGen.LOGGER.info("Voxy SeedGen builds far chunks with the generator of the world itself ({} from seed {}, {} MB for neighbouring chunks)", dimension.location(), seed, memory >> 20);
+        return core;
+    }
+
+    public LevelHeightAccessor height() { return this.height; }
+    public NovigenBiomeSource biomeSource() { return this.biomes; }
+    public int seaLevel() { return this.seaLevel; }
+
+    /** the finished chunk; it is shared and must not be changed */
+    public SeedChunk chunk(int chunkX, int chunkZ) {
+        return this.chunks.get(ChunkPos.asLong(chunkX, chunkZ));
+    }
+
+    /** the lowest block of the chunk that can be seen from outside (cave mouths, beds of rivers and seas, the surface): below it is only rock */
+    public int lowestOpen(int chunkX, int chunkZ) {
+        return this.ground(chunkX, chunkZ).lowestOpen;
+    }
+
+    SeedGround ground(int chunkX, int chunkZ) {
+        return this.grounds.get(ChunkPos.asLong(chunkX, chunkZ));
+    }
+
+    boolean hasGround(int chunkX, int chunkZ) {
+        return this.grounds.holds(ChunkPos.asLong(chunkX, chunkZ));
+    }
+
+    /** how many chunks went through each stage, and how much is kept, for the log */
+    public String report() {
+        long grounds = this.grounds.made(), deltas = this.deltas.made(), chunks = this.chunks.made();
+        return String.format(java.util.Locale.ROOT, "ground %,d chunks at %.2f ms, decoration %,d at %.2f ms, finishing %,d at %.2f ms (thread time), %d MB kept", grounds, perChunk(this.groundNanos, grounds),
+                deltas, perChunk(this.decorationNanos, deltas), chunks, perChunk(this.mergeNanos, chunks), this.grounds.weight() + this.deltas.weight() + this.chunks.weight() >> 20);
+    }
+
+    private static double perChunk(LongAdder nanos, long chunks) {
+        return chunks == 0L ? 0.0 : nanos.sum() / 1.0E6 / chunks;
+    }
+
+    public void clear() {
+        this.grounds.clear();
+        this.deltas.clear();
+        this.chunks.clear();
+    }
+
+    // ------------------------------------------------------------------ ground
+
+    private PalettedContainer<Holder<Biome>> biomeContainer(Holder<Biome>[] biomes) {
+        Holder<Biome> first = biomes == null ? this.biomeRegistry.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS) : biomes[0];
+        PalettedContainer<Holder<Biome>> container = new PalettedContainer<>(this.biomeRegistry.asHolderIdMap(), first, PalettedContainer.Strategy.SECTION_BIOMES);
+        if (biomes != null) {
+            for (int i = 0; i < 16; i++) {
+                if (biomes[i] == first) continue;
+                for (int y = 0; y < 4; y++) container.getAndSetUnchecked(i & 3, y, i >> 2, biomes[i]);
+            }
+        }
+        return container;
+    }
+
+    private Holder<Biome> biomeAt(int quartX, int quartY, int quartZ) {
+        return this.biomes.getNoiseBiome(quartX, quartY, quartZ, this.structures.randomState().sampler());
+    }
+
+    private SeedGround makeGround(int chunkX, int chunkZ) {
+        Map<Structure, LongSet> references = Map.of();
+        Map<Structure, StructureStart> starts = Map.of();
+        List<StructureTerrainBlender.FootprintRegion> regions = List.of();
+        if (this.level.structureManager().shouldGenerateStructures()) {
+            List<StructureStart> referenced = this.structures.referencedBy(chunkX, chunkZ);
+            if (!referenced.isEmpty()) {
+                references = new HashMap<>();
+                for (StructureStart start : referenced) references.computeIfAbsent(start.getStructure(), s -> new LongOpenHashSet()).add(start.getChunkPos().toLong());
+                regions = this.structures.regions(chunkX, chunkZ, referenced);
+            }
+            starts = this.startsAt(chunkX, chunkZ);
+        }
+        long started = System.nanoTime();
+        BlockState[][] columns = this.columnScratch.get();
+        int blockX = chunkX << 4;
+        int blockZ = chunkZ << 4;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                NovigenColumns.buildColumn(this.biomes, null, blockX + x, blockZ + z, this.minY, this.worldHeight, this.seaLevel, columns[z << 4 | x], null, regions, false);
+            }
+        }
+        @SuppressWarnings("unchecked")
+        Holder<Biome>[] biomes = new Holder[16];
+        int top = this.minY + this.worldHeight - 1 >> 2; // the caves under the surface have biomes of their own
+        for (int i = 0; i < 16; i++) biomes[i] = this.biomeAt((chunkX << 2) + (i & 3), top, (chunkZ << 2) + (i >> 2));
+        SeedGround ground = SeedGround.of(chunkX, chunkZ, this.minY, this.worldHeight, columns, biomes, this.biomeContainer(biomes), starts, references);
+        this.groundNanos.add(System.nanoTime() - started);
+        return ground;
+    }
+
+    private Map<Structure, StructureStart> startsAt(int chunkX, int chunkZ) {
+        List<StructureStart> here = this.structures.startsAt(chunkX, chunkZ);
+        if (here.isEmpty()) return Map.of();
+        Map<Structure, StructureStart> starts = new HashMap<>();
+        for (StructureStart start : here) starts.put(start.getStructure(), start);
+        return starts;
+    }
+
+    // ------------------------------------------------------------------ decoration
+
+    private SeedDelta makeDelta(int chunkX, int chunkZ) {
+        SeedChunk[] work = new SeedChunk[9];
+        for (int i = 0; i < 9; i++) work[i] = SeedChunk.over(this.ground(chunkX + i % 3 - 1, chunkZ + i / 3 - 1), this.height, this.biomeRegistry);
+        long started = System.nanoTime();
+        SeedRegion region = new SeedRegion(this.level, chunkX, chunkZ, (x, z) -> {
+            int dx = x - chunkX + 1;
+            int dz = z - chunkZ + 1;
+            if (dx >= 0 && dx < 3 && dz >= 0 && dz < 3) return work[dz * 3 + dx];
+            return SeedChunk.far(x, z, this.emptySections, this.height, this.biomeRegistry, this.level.structureManager().shouldGenerateStructures() ? this.startsAt(x, z) : Map.of(), this::biomeAt);
+        });
+        this.level.setCurrent(region);
+        try {
+            this.generator.decorateSurface(region, work[4], this.level.structureManager().forWorldGenRegion(region));
+        } finally {
+            this.level.setCurrent(null);
+        }
+        SeedDelta delta = new SeedDelta();
+        for (int i = 0; i < 9; i++) delta.read(i, work[i]);
+        this.decorationNanos.add(System.nanoTime() - started);
+        return delta;
+    }
+
+    // ------------------------------------------------------------------ the finished chunk
+
+    private SeedChunk makeChunk(int chunkX, int chunkZ) {
+        SeedDelta[] reaching = new SeedDelta[9];
+        int lowest = Integer.MAX_VALUE;
+        for (int i = 0; i < 9; i++) {
+            int x = chunkX + i % 3 - 1;
+            int z = chunkZ + i / 3 - 1;
+            reaching[i] = this.deltas.get(ChunkPos.asLong(x, z));
+            lowest = Math.min(lowest, this.ground(x, z).lowestOpen);
+        }
+        long started = System.nanoTime();
+        SeedChunk chunk = SeedChunk.over(this.ground(chunkX, chunkZ), this.height, this.biomeRegistry);
+        this.lay(chunk, reaching[4], 4, true);
+        for (int i = 0; i < 9; i++) {
+            // the chunk at slot i of this chunk's neighbourhood sees this one at the opposite slot
+            if (i != 4) this.lay(chunk, reaching[i], 8 - i, false);
+        }
+        this.layRock(chunk, Math.max(0, lowest - 34));
+        this.mergeNanos.add(System.nanoTime() - started);
+        return chunk;
+    }
+
+    private void lay(SeedChunk chunk, SeedDelta delta, int slot, boolean first) {
+        int[] places = delta.places[slot];
+        if (places == null) return;
+        BlockState[] states = delta.states[slot];
+        for (int i = 0; i < places.length; i++) {
+            int section = places[i] >> 12;
+            int at = places[i] & 4095;
+            int x = at & 15, z = at >> 4 & 15, y = at >> 8;
+            if (!first) {
+                long[] touched = chunk.touched(section);
+                if (touched != null && (touched[at >> 6] >>> at & 1L) != 0L && SeedDelta.rank(states[i]) <= SeedDelta.rank(chunk.look(section).getBlockState(x, y, z))) continue;
+            }
+            chunk.put(section, x, y, z, states[i]);
+        }
+    }
+
+    /** the rock layers, from {@code from} up: what is deeper is not seen from outside */
+    private void layRock(SeedChunk chunk, int from) {
+        int blockX = chunk.getPos().getMinBlockX();
+        int blockZ = chunk.getPos().getMinBlockZ();
+        int bottom = this.height.getMinBuildHeight();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int cx = x, cz = z;
+                int top = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) + 1;
+                NovigenRockLayers.applyColumn(new NovigenColumns.Column() {
+                    @Override
+                    public BlockState get(int y) {
+                        int at = y - bottom;
+                        return chunk.look(at >> 4).getBlockState(cx, at & 15, cz);
+                    }
+
+                    @Override
+                    public void set(int y, BlockState state) {
+                        int at = y - bottom;
+                        chunk.put(at >> 4, cx, at & 15, cz, state);
+                    }
+                }, this.biomes, blockX + x, blockZ + z, from, top);
+            }
+        }
+    }
+
+}
