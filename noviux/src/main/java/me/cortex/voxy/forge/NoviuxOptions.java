@@ -77,7 +77,7 @@ public final class NoviuxOptions {
                 .add(tick("Enable LODs", "Draw distant terrain beyond the normal render distance.",
                         (c, v) -> c.enableRendering = v, c -> c.enableRendering))
                 .add(OptionImpl.createBuilder(Integer.class, STORAGE)
-                        .setName(t("LOD render distance")).setTooltip(t("How far LODs are drawn, shown as a chunk render distance like Voxy's own menu (64 to 512 chunks). LODs only show terrain you already loaded or recorded, nothing is generated."))
+                        .setName(t("LOD render distance")).setTooltip(t("How far LODs are drawn, shown as a chunk render distance like Voxy's own menu (64 to 512 chunks). LODs show the terrain you have loaded, and what SeedGen builds from the world's seed (see the Noviux SeedGen page)."))
                         //stored like upstream Voxy: a float in units of the top level LOD, the slider steps are 1/16 of that, displayed as chunks (value * 2): 32..256 = 64..512 chunks
                         .setControl(o -> new SliderControl(o, 32, 256, 1, v -> t((v * 2) + " chunks")))
                         .setBinding((c, v) -> {
@@ -140,26 +140,6 @@ public final class NoviuxOptions {
                         (c, v) -> c.beaconBeams = v, c -> c.beaconBeams))
                 .build();
 
-        var pregen = new OptionGroup.Builder()
-                .add(OptionImpl.createBuilder(Boolean.class, STORAGE)
-                        .setName(t("Pregenerate chunks in the LOD radius"))
-                        .setTooltip(t("Off by default. When on, the integrated server generates (or loads) chunks in a growing ring around you, out to the LOD render distance, so their LODs exist. It only generates chunks, backs off when the server is slow or you are building, and stops by itself once every chunk inside the LOD radius exists (it continues if you move away or raise the distance). Status: "
-                                + String.valueOf(FarFeeder.status() == null ? "off" : FarFeeder.status())))
-                        .setControl(TickBoxControl::new)
-                        .setBinding((c, v) -> { c.farGeneration = v; if (v) FarFeeder.reset(); }, c -> c.farGeneration)
-                        .setImpact(OptionImpact.LOW)
-                        .build())
-                .add(slider("Pregenerator chunks per server tick", "How many chunk requests the pregenerator may start per server tick (it automatically uses fewer when the server is busy).", 1, 8, 1, "",
-                        (c, v) -> c.farGenerationPerTick = v, c -> Math.max(1, Math.min(8, c.farGenerationPerTick))))
-                .build();
-
-        var seam = new OptionGroup.Builder()
-                .add(tick("Smooth fade vanilla to LOD", "Dissolves the vanilla terrain into the LOD terrain over the last chunks of the render distance (LOD is drawn under it there) instead of a hard seam. Without a shader pack only. The LOD draws a little more near the edge.",
-                        (c, v) -> c.seamFade = v, c -> c.seamFade))
-                .add(slider("Fade width", "How many chunks wide the fade band is.", 1, 8, 1, " chunks",
-                        (c, v) -> c.seamFadeChunks = v, c -> Math.max(1, Math.min(8, c.seamFadeChunks))))
-                .build();
-
         var clouds = new OptionGroup.Builder()
                 .add(cloudModeOption())
                 .add(OptionImpl.createBuilder(Integer.class, STORAGE)
@@ -175,31 +155,9 @@ public final class NoviuxOptions {
                         (c, v) -> c.betterCloudsBrightnessPercent = v, c -> c.betterCloudsBrightnessPercent))
                 .build();
 
-        var seedgen = new OptionGroup.Builder()
+        var recording = new OptionGroup.Builder()
                 .add(tick("Record loaded chunks into LODs", "ON: every chunk you load is saved into the LOD database, so new terrain you fly to gets LODs. OFF: nothing new is recorded (LODs only show terrain recorded earlier), new areas will have no LODs until you turn this on again.",
                         (c, v) -> c.ingestEnabled = v, c -> c.ingestEnabled))
-                .add(tick("SeedGen: fill LODs from the world seed", "Fills the LODs around you from the world seed (terrain, biomes, surface, trees, structures) without visiting the chunks. Single player and typed seeds only, entirely client side (nothing is asked of a server). Tick to start, untick to stop. Seed: single player reads it from level.dat, otherwise /voxy seedgen seed <seed>.",
-                        (c, v) -> {
-                            var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
-                            if (v) {
-                                var r = me.cortex.voxy.seedgen.voxy.SeedFill.start(cfg.fillRadius, cfg.threads);
-                                var mc = Minecraft.getInstance();
-                                if (mc.player != null) mc.player.displayClientMessage(r, false);
-                            } else {
-                                me.cortex.voxy.seedgen.voxy.SeedFill.stop();
-                            }
-                        }, c -> me.cortex.voxy.seedgen.voxy.SeedFill.stillWorking()))
-                .add(tick("SeedGen: progress indicator", "Shows a line at the top of the screen with the chunks SeedGen has done, how many are planned and chunks per second while it generates, like Distant Horizons does. Hidden when idle.",
-                        (c, v) -> c.seedgenIndicator = v, c -> c.seedgenIndicator))
-                .add(slider("SeedGen radius", "Radius of the seed fill around you, in chunks.", 16, 1024, 16, " chunks",
-                        (c, v) -> { var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get(); cfg.fillRadius = v; cfg.save(); },
-                        c -> Math.max(16, Math.min(1024, me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().fillRadius))))
-                .add(tick("SeedGen: exact decoration (real trees, plants, snow)", "ON: SeedGen runs the real world generator's surface decoration over its ground, so trees (species and shape), bushes, grass, flowers, ice and snow layers stand exactly where the real chunks have them. Slower to generate (about a real chunk's decoration time per chunk). OFF: fast statistical trees and plants that only match in density. Changing it redoes the LODs filled so far.",
-                        (c, v) -> { var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get(); cfg.exactDecoration = v; cfg.save(); },
-                        c -> me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().exactDecoration))
-                .add(tick("SeedGen: keep filling as you move", "Keeps the filled circle centred on you while the fill runs.",
-                        (c, v) -> { var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get(); cfg.continuous = v; cfg.save(); },
-                        c -> me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().continuous))
                 .build();
 
         var perf = new OptionGroup.Builder()
@@ -217,7 +175,7 @@ public final class NoviuxOptions {
                         (c, v) -> { if (v) OPEN_DIAG_FROM_PAGE = true; }, c -> false))
                 .build();
 
-        return new OptionPage(t("Noviux"), ImmutableList.of(lods, fog, edge, clouds, look, seedgen, perf, vram, diag));
+        return new OptionPage(t("Noviux"), ImmutableList.of(lods, fog, edge, clouds, look, recording, perf, vram, diag));
     }
 
     /**
@@ -325,6 +283,7 @@ public final class NoviuxOptions {
         OptionGUIConstructionEvent.BUS.addListener(event -> {
             replaceEmbeddiumCloudsOption(event.getPages());
             event.addPage(buildPage());
+            event.addPage(SeedGenOptions.page());
         });
     }
 

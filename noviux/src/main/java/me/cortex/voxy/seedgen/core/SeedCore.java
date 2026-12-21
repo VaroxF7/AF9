@@ -3,14 +3,20 @@ package me.cortex.voxy.seedgen.core;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.zip.CRC32;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.gpu.GroundAhead;
 import me.cortex.voxy.seedgen.terrain.RealStructureWorld;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -23,8 +29,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import novigen.config.NovigenConfig;
 import novigen.worldgen.NovigenBiomeSource;
 import novigen.worldgen.NovigenChunkGenerator;
 import novigen.worldgen.NovigenColumns;
@@ -44,6 +52,8 @@ import novigen.worldgen.StructureTerrainBlender;
  * </ol>
  */
 public final class SeedCore {
+    /** counted up when this code builds something else than before */
+    private static final int VERSION = 1;
     private final RealStructureWorld structures;
     private final NovigenChunkGenerator generator;
     private final NovigenBiomeSource biomes;
@@ -107,6 +117,38 @@ public final class SeedCore {
     /** the finished chunk; it is shared and must not be changed */
     public SeedChunk chunk(int chunkX, int chunkZ) {
         return this.chunks.get(ChunkPos.asLong(chunkX, chunkZ));
+    }
+
+    /**
+     * A digest of everything that decides what this core builds: the seed, Novigen and its settings, and which features every biome has (which mods add and remove). LODs
+     * stored under another digest were built from something else and have to be built again.
+     */
+    public String fingerprint() {
+        CRC32 crc = new CRC32();
+        StringBuilder text = new StringBuilder();
+        text.append(VERSION).append('|').append(this.level.getSeed()).append('|').append(this.biomes.isContinental()).append('|').append(this.biomes.fingerprint()).append('|')
+                .append(this.level.structureManager().shouldGenerateStructures());
+        for (Field field : NovigenConfig.class.getFields()) {
+            if (Modifier.isFinal(field.getModifiers()) || !field.getType().isPrimitive() || field.getName().startsWith("gpu")) continue;
+            try {
+                text.append('|').append(field.getName()).append('=').append(field.get(null));
+            } catch (IllegalAccessException e) {
+                text.append('|').append(field.getName());
+            }
+        }
+        this.biomes.possibleBiomes().stream().sorted(Comparator.comparing(SeedCore::name)).forEach(biome -> {
+            text.append('|').append(name(biome));
+            for (HolderSet<PlacedFeature> step : biome.value().getGenerationSettings().features()) {
+                text.append('/');
+                for (Holder<PlacedFeature> feature : step) text.append(name(feature)).append(',');
+            }
+        });
+        crc.update(text.toString().getBytes(StandardCharsets.UTF_8));
+        return String.format("%08x", crc.getValue());
+    }
+
+    private static String name(Holder<?> holder) {
+        return holder.unwrapKey().map(key -> key.location().toString()).orElse("?");
     }
 
     public boolean hasSkyLight() {

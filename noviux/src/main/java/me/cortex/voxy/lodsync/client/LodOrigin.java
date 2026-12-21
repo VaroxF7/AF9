@@ -99,6 +99,12 @@ public final class LodOrigin {
         return this.real.contains(id);
     }
 
+    /** true when the section is known to hold no real chunk: SeedGen or the server's copy made it, and nothing real changed it since */
+    public static boolean madeUp(WorldEngine engine, long id) {
+        LodOrigin origin = ALL.get(engine);
+        return origin != null && !origin.keeps(id);
+    }
+
     private boolean load() {
         if (!Files.isRegularFile(this.file)) return false;
         try (var in = new DataInputStream(new InflaterInputStream(Files.newInputStream(this.file)))) {

@@ -27,8 +27,8 @@ public final class CoreTileBench {
         return engine;
     }
 
-    /** builds {@code size} x {@code size} tiles from tile {@code tileX}, {@code tileZ} on */
-    public static void run(SeedCore core, int tileX, int tileZ, int size, int finest, int threads) throws InterruptedException {
+    /** builds {@code size} x {@code size} tiles from tile {@code tileX}, {@code tileZ} on and returns how many chunks a second that were */
+    public static double run(SeedCore core, int tileX, int tileZ, int size, int finest, int threads) throws InterruptedException {
         WorldEngine engine = engineInMemory();
         FillStats stats = new FillStats();
         AtomicInteger next = new AtomicInteger();
@@ -52,5 +52,6 @@ public final class CoreTileBench {
         VoxySeedGen.LOGGER.info(String.format(Locale.ROOT, "[selfcheck] TILES %d,%d (%d chunks, level %d up, %d threads): %.1f chunks/s, per chunk %.2f ms making, %.2f ms storing (thread time)", tileX, tileZ, chunks,
                 finest, threads, chunks / seconds, stats.fillNanos.sum() / 1.0E6 / chunks, stats.writeNanos.sum() / 1.0E6 / chunks));
         VoxySeedGen.LOGGER.info("[selfcheck]   {}", core.report());
+        return chunks / seconds;
     }
 }

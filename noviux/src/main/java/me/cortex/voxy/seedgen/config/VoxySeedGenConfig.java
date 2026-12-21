@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.platform.Services;
+import me.cortex.voxy.common.util.HardwareProfile;
 import me.cortex.voxy.seedgen.terrain.TerrainSettings;
 import net.minecraft.util.Mth;
 
@@ -17,10 +18,7 @@ import java.nio.file.Path;
 /** SeedGen settings of the Noviux port (config/noviux-seedgen.json). Server sharing and real-chunk options are not part of the port. */
 public final class VoxySeedGenConfig {
     public static final int MIN_RADIUS = 16;
-    public static final int MAX_RADIUS = 1874999;
-    public static final int MAX_DISTANT_REACH = 1874999;
-    public static final int MIN_DISTANT_REACH = 2048;
-    public static final int MAX_RADIUS_NEAR = 4096;
+    public static final int MAX_RADIUS = 4096;
     public static final int DEFAULT_RADIUS = 256;
     public boolean structures = true;
     public boolean trees = true;
@@ -28,25 +26,14 @@ public final class VoxySeedGenConfig {
     public boolean foliage = true;
     public boolean detailByDistance = true;
     public boolean continuous = false;
-    /**
-     * far tiles (levels 1 to 4) are built from every level-0 column and mipped with Voxy's own mipper, like real chunks, instead of one sampled column per voxel.
-     * Slower per far tile, exact at every level. Changing it redoes the fills already saved.
-     */
-    public boolean exactMip = true;
     /** Full-detail tiles take their terrain heights from the GPU when it passed the bit-exact self-test (the numbers are the same, only faster); false keeps everything on the CPU. */
     public boolean gpuFill = true;
-    /**
-     * singleplayer fills build the tiles near the player from real chunks and the far ones from the seed. The seed has no real feature passes, so its trees and
-     * ground plants are a statistical guess (right density per biome, not the real positions). Janne wants far trees: on by default, and configs written before
-     * version 2 are switched on once (the false in them was only the old default, see {@link #load()}). Changing it redoes the far tiles.
-     */
-    public boolean hybridFarTrees = true;
-    /**
-     * Full-detail tiles run the real generator's surface decoration (plants, shrubs, trees, snow layers, ice, ...) over their ground in memory instead of SeedGen's
-     * statistical trees and plants: block for block what the real chunks have, at the cost of about the real decoration time per chunk. On by default
-     * (Janne: accuracy before speed); configs written before version 3 are switched on once, the false in them was only the old default. Changing it redoes the fills already saved.
-     */
-    public boolean exactDecoration = true;
+    /** a pregenerate stores every chunk block for block; otherwise only with the detail it is seen with from where the player stands, and the rest when they come closer */
+    public boolean pregenFullDetail = false;
+    /** what a fill does while the game is busy with chunks of its own */
+    public GiveWay giveWay = GiveWay.BALANCED;
+    /** megabytes of finished chunks kept for their neighbours, 0: as much as fits the memory the game was given */
+    public int memoryMb = 0;
     /**
      * start the fill by itself when a world with a known seed is joined (a server that shares its seed, or a typed one). Without a running fill
      * nothing refines the LOD detail Voxy asks for and nothing fills new ground, which left holes and coarse LODs
@@ -55,22 +42,45 @@ public final class VoxySeedGenConfig {
     public boolean debug = false;
     /** start anyway in a pack whose world generation is changed in code (TerraBlender, Tectonic, ...): the result will not match the real terrain */
     public boolean allowAlteredWorldgen = false;
-    public int renderDistance = 0;
-    public int distantReach = 1874999;
-    public boolean extendedDistance = false;
-    public int coarseLevels = 11;
     public int fillRadius = 256;
-    public int threads = defaultThreads();
+    /** threads that build LODs, 0: as many as fit the processor (see {@link #workers()}) */
+    public int threads = 0;
+    /** the circle a pregenerate started from the settings builds, in chunks from its middle */
+    public int pregenRadius = 256;
     /** a server or host sends its world generation settings (seed) to joining players, so their SeedGen works (see SeedNet) */
     public boolean shareSeedWithPlayers = true;
     /** 0 in files written before the version was stored (Gson keeps this initializer for a missing field), see {@link #load()}; save() writes the current one */
     public int configVersion = 0;
-    private static final int CONFIG_VERSION = 3;
+    private static final int CONFIG_VERSION = 4;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static volatile VoxySeedGenConfig instance;
 
-    public int reach() { return this.extendedDistance ? this.distantReach : 0; }
-    public int maxFillRadius() { return this.extendedDistance ? MAX_RADIUS : MAX_RADIUS_NEAR; }
+    public enum GiveWay {
+        /** the fill never waits: fastest, real chunks and the game's own speed suffer */
+        NEVER(0),
+        BALANCED(500),
+        /** real chunks always come first */
+        ALWAYS(5000);
+
+        /** the longest a tile waits for the game, in milliseconds */
+        public final int millis;
+
+        GiveWay(int millis) {
+            this.millis = millis;
+        }
+    }
+
+    /** all settings a running fill was started with, to see whether it has to start over */
+    public String fillSettings() {
+        return this.fillRadius + " " + this.workers() + " " + this.terrainSettings() + " " + this.detailByDistance + " " + this.continuous + " " + this.giveWay + " " + this.memoryBytes() + " " + this.gpuFill;
+    }
+
+    /** how much memory a fill may keep chunks in */
+    public long memoryBytes() {
+        if (this.memoryMb > 0) return (long) this.memoryMb << 20;
+        return Math.max(192L << 20, Math.min(1024L << 20, Runtime.getRuntime().maxMemory() / 12L));
+    }
+
 
     private static Path file() { return Services.platform().configDir().resolve("noviux-seedgen.json"); }
 
@@ -88,15 +98,21 @@ public final class VoxySeedGenConfig {
         return local;
     }
 
-    public static int defaultThreads() {
-        // a quarter of the cores: the fill competes with the chunks the player is waiting for (and with every lock the world generators share)
-        return Math.max(1, Runtime.getRuntime().availableProcessors() / 4);
+    /** the threads a fill that runs next to the game builds with */
+    public int workers() {
+        return this.threads > 0 ? Math.min(this.threads, maxThreads()) : HardwareProfile.get().fillThreads();
     }
 
-    /** The default before version 1 (about half the cores). Every save wrote it into the file, so a file holding exactly this was never chosen by the player. */
-    private static int oldDefaultThreads() {
-        int half = Runtime.getRuntime().availableProcessors() / 2;
-        return Math.max(1, half - Math.max(1, half / 6));
+    /** the threads a pregenerate builds with: the player waits for it, so it may use nearly everything */
+    public int pregenWorkers() {
+        return this.threads > 0 ? Math.min(this.threads, maxThreads()) : HardwareProfile.get().pregenThreads();
+    }
+
+    /** What the threads were before version 4, where it was not chosen by the player: every save wrote the default of the time (about half the cores, then a quarter) into the file. */
+    private static boolean neverChosen(int threads) {
+        int cores = Runtime.getRuntime().availableProcessors();
+        int half = cores / 2;
+        return threads == Math.max(1, half - Math.max(1, half / 6)) || threads == Math.max(1, cores / 4);
     }
 
     public static int maxThreads() { return Math.max(1, Runtime.getRuntime().availableProcessors()); }
@@ -112,26 +128,13 @@ public final class VoxySeedGenConfig {
         try (Reader reader = Files.newBufferedReader(file(), StandardCharsets.UTF_8)) {
             var loaded = GSON.fromJson(reader, VoxySeedGenConfig.class);
             if (loaded == null) return new VoxySeedGenConfig();
-            loaded.fillRadius = Mth.clamp(loaded.fillRadius, MIN_RADIUS, loaded.maxFillRadius());
-            loaded.distantReach = Mth.clamp(loaded.distantReach, MIN_DISTANT_REACH, MAX_DISTANT_REACH);
+            loaded.fillRadius = Mth.clamp(loaded.fillRadius, MIN_RADIUS, MAX_RADIUS);
             final int from = loaded.configVersion; // save() stamps the current version, so read it once
-            if (from < 1) {
-                // the old default thread count kept running in every existing config (the new, lower default never reached them)
-                if (loaded.threads == oldDefaultThreads()) loaded.threads = defaultThreads();
-                loaded.threads = Mth.clamp(loaded.threads, 1, maxThreads());
-                loaded.save();
-            }
-            if (from < 2) {
-                // far trees were off by default for one release, which every saved config kept; drawing them is what the player wants
-                loaded.hybridFarTrees = true;
-                loaded.save();
-            }
-            if (from < 3) {
-                // exact decoration was off for the release that introduced it, which every saved config kept
-                loaded.exactDecoration = true;
-                loaded.save();
-            }
-            loaded.threads = Mth.clamp(loaded.threads, 1, maxThreads());
+            if (from < 4 && neverChosen(loaded.threads)) loaded.threads = 0;
+            if (loaded.giveWay == null) loaded.giveWay = GiveWay.BALANCED;
+            loaded.threads = Mth.clamp(loaded.threads, 0, maxThreads());
+            loaded.pregenRadius = Mth.clamp(loaded.pregenRadius, MIN_RADIUS, MAX_RADIUS);
+            if (from != CONFIG_VERSION) loaded.save();
             return loaded;
         } catch (RuntimeException | IOException e) {
             VoxySeedGen.LOGGER.warn("Could not read {}, falling back to defaults", file(), e);

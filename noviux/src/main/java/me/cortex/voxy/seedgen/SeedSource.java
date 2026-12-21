@@ -78,6 +78,19 @@ public final class SeedSource {
         }
     }
 
+    /** the folder with the saved chunks of the dimension, empty when the world is on a server */
+    public static java.util.Optional<java.nio.file.Path> savedRegions(ResourceKey<Level> dimension) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        if (server == null) return java.util.Optional.empty();
+        return java.util.Optional.of(net.minecraft.world.level.dimension.DimensionType.getStorageFolder(dimension, server.getWorldPath(LevelResource.ROOT)).resolve("region"));
+    }
+
+    /** whether structures generate in the world being played (its "Generate Structures" option); true when that is not known */
+    public static boolean generatesStructures() {
+        CompoundTag gen = worldGen();
+        return gen == null || !gen.contains("generate_features") || gen.getBoolean("generate_features");
+    }
+
     /** the noise settings the dimension of the open single player world uses (overworld, amplified, large_biomes, ...), vanilla's default when unknown */
     private static ResourceLocation settingsOf(ResourceKey<Level> dimension) {
         ResourceLocation fallback = dimension.equals(Level.NETHER) ? new ResourceLocation("nether") : dimension.equals(Level.END) ? new ResourceLocation("end") : new ResourceLocation("overworld");

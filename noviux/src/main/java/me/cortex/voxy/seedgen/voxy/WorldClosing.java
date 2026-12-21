@@ -20,14 +20,6 @@ public final class WorldClosing {
       leaving = false;
    }
 
-   public static void closed() {
-      FillProgress.forget();
-   }
-
-   public static void leavingForDelete() {
-      leaving = true;
-   }
-
    public static void closing() {
       leaving = true;
       if (SeedFill.stopForWorldClosing()) {
