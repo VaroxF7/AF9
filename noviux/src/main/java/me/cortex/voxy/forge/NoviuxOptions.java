@@ -194,6 +194,9 @@ public final class NoviuxOptions {
                 .add(slider("SeedGen radius", "Radius of the seed fill around you, in chunks.", 16, 1024, 16, " chunks",
                         (c, v) -> { var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get(); cfg.fillRadius = v; cfg.save(); },
                         c -> Math.max(16, Math.min(1024, me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().fillRadius))))
+                .add(tick("SeedGen: exact decoration (real trees, plants, snow)", "ON: SeedGen runs the real world generator's surface decoration over its ground, so trees (species and shape), bushes, grass, flowers, ice and snow layers stand exactly where the real chunks have them. Slower to generate (about a real chunk's decoration time per chunk). OFF: fast statistical trees and plants that only match in density. Changing it redoes the LODs filled so far.",
+                        (c, v) -> { var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get(); cfg.exactDecoration = v; cfg.save(); },
+                        c -> me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().exactDecoration))
                 .add(tick("SeedGen: keep filling as you move", "Keeps the filled circle centred on you while the fill runs.",
                         (c, v) -> { var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get(); cfg.continuous = v; cfg.save(); },
                         c -> me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().continuous))

@@ -133,6 +133,8 @@ public final class SeedFill {
               ? (this.settings + (config.exactMip ? "|hybrid-v2-exact" : "|hybrid-v2") + (config.hybridFarTrees ? "" : "|far-bare"))
               : (this.settings + (config.exactMip ? "|lod-v3-exact" : "|lod-v2"));
       // a pregenerate circle marks its edge tiles as written although only part of them is built: another size starts its own record
+      // tiles with the exact decoration hold other blocks than the statistical ones: they are redone when it is switched
+      if (config.exactDecoration) settingsKey += "|exact-dec";
       if (this.pregen) settingsKey += "|pregen-" + pregenChunks;
       this.progress = FillProgress.resume(new FillProgress.Key(String.valueOf(world), dimension.location().toString(), settingsKey, this.detailByDistance, this.continuous, this.continuous ? 0 : centerChunkX, this.continuous ? 0 : centerChunkZ));
       this.written = this.progress.written;
