@@ -1017,6 +1017,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         NovigenLeafSweep.sweep(level, chunkPos);
         NovigenDynamicRoots.sweep(level, chunkPos);//the root soil and surface roots of trees the passes above removed
 
+        // Two-block plants whose other half or ground a pass above took away (tree trunk over the bottom half, then removed): no floating tall grass
+        NovigenTallPlantSweep.sweep(level, chunkPos);
+
         // And the snow layers that were lying on removed trees or crowns (or anything else that is gone): no snow floating in the air
         NovigenSnowCleanup.dropUnsupported(level, chunkPos);
         // Then the snow on the crowns, over this chunk and its ring, so a tree that crosses a chunk border is covered whole
