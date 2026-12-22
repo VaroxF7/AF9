@@ -58,6 +58,10 @@ public final class NovigenConfig {
     /** Lava pools and lava-tube rivers in the Volcanic Caves; placed only where rock holds the lava on every side and below, so it never floats. */
     public static boolean volcanicCaveLava = true;
     public static boolean generateIceCaverns = true;
+    /** Teal light in the ice caves (client, IceCaveAtmosphere). */
+    public static boolean iceCaveLight = true;
+    /** Teal haze in the ice caves (client, IceCaveAtmosphere). */
+    public static boolean iceCaveFog = true;
     /** Small winding entrance ramps from the surface into the caves (NovigenCaveField). */
     public static boolean generateCaveShafts = true;
     /** A second network of winding tunnels that joins the caves into one longer system (NovigenCaveField). */
@@ -130,6 +134,8 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_BIOMES;
     private static final ForgeConfigSpec.BooleanValue CFG_VOLCANIC_LAVA;
     private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVERNS;
+    private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVE_LIGHT;
+    private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVE_FOG;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_SHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_LINKS;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
@@ -204,7 +210,9 @@ public final class NovigenConfig {
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
         CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
         CFG_VOLCANIC_LAVA = b.comment("Lava pools and lava-tube rivers in the Volcanic Caves (only where rock holds the lava on every side and below).").define("volcanicCaveLava", true);
-        CFG_ICE_CAVERNS = b.comment("Huge ice caverns (domed halls with pools, ice pillars, glowing crystals and frost plants) deep under snowy and icy land. Applies to new chunks.").define("generateIceCaverns", true);
+        CFG_ICE_CAVERNS = b.comment("Glacier caves under snowy and icy land: shafts, river tunnels, ice halls and rooms between ice and rock. Applies to new chunks.").define("generateIceCaverns", true);
+        CFG_ICE_CAVE_LIGHT = b.comment("Weak light is teal inside the ice caves; torches stay warm. Client side, no effect with a shader pack.").define("iceCaveLight", true);
+        CFG_ICE_CAVE_FOG = b.comment("A teal haze inside the ice caves, nowhere else. Client side, no effect with a shader pack.").define("iceCaveFog", true);
         CFG_CAVE_SHAFTS = b.comment("Small winding entrance ramps (2-3 blocks wide) from the surface down into the caves, so caves can be found from above. Applies to new chunks.").define("generateCaveShafts", true);
         CFG_CAVE_LINKS = b.comment("A second network of winding tunnels that joins the caves into one much longer system. Applies to new chunks.").define("caveLinkTunnels", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
@@ -367,9 +375,17 @@ public final class NovigenConfig {
                 NovigenCategory.SETTINGS, true, false,
                 () -> caveLinkTunnels, v -> caveLinkTunnels = v);
         addBool("generateIceCaverns", "Ice Caverns",
-                "Huge ice caverns deep under snowy and icy land: domed halls with teal pools, ice pillars, glowing crystals and frost plants. New chunks only.",
+                "Glacier caves under snowy and icy land: shafts, river tunnels, ice halls and rooms between ice and rock. New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateIceCaverns, v -> generateIceCaverns = v);
+        addBool("iceCaveLight", "Ice Cave Light",
+                "Weak light is teal inside the ice caves, torches stay warm. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> iceCaveLight, v -> iceCaveLight = v);
+        addBool("iceCaveFog", "Ice Cave Fog",
+                "A teal haze inside the ice caves, nowhere else. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> iceCaveFog, v -> iceCaveFog = v);
         addBool("volcanicCaveLava", "Volcanic Cave Lava",
                 "Lava pools and lava-tube rivers in the Volcanic Caves, only where rock holds the lava on every side and below.",
                 NovigenCategory.SETTINGS, true, false,
@@ -606,6 +622,8 @@ public final class NovigenConfig {
         generateCaveBiomes = CFG_CAVE_BIOMES.get();
         volcanicCaveLava = CFG_VOLCANIC_LAVA.get();
         generateIceCaverns = CFG_ICE_CAVERNS.get();
+        iceCaveLight = CFG_ICE_CAVE_LIGHT.get();
+        iceCaveFog = CFG_ICE_CAVE_FOG.get();
         generateCaveShafts = CFG_CAVE_SHAFTS.get();
         caveLinkTunnels = CFG_CAVE_LINKS.get();
         generateEmeralds = CFG_EMERALDS.get();
@@ -671,6 +689,8 @@ public final class NovigenConfig {
         CFG_CAVE_BIOMES.set(generateCaveBiomes);
         CFG_VOLCANIC_LAVA.set(volcanicCaveLava);
         CFG_ICE_CAVERNS.set(generateIceCaverns);
+        CFG_ICE_CAVE_LIGHT.set(iceCaveLight);
+        CFG_ICE_CAVE_FOG.set(iceCaveFog);
         CFG_CAVE_SHAFTS.set(generateCaveShafts);
         CFG_CAVE_LINKS.set(caveLinkTunnels);
         CFG_EMERALDS.set(generateEmeralds);
