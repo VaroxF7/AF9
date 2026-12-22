@@ -3,7 +3,6 @@
   "ambientocclusion": false,
   "textures": {
     "plume": "novigen:block/ice_cave/rose_plume_tall",
-    "feather": "novigen:block/ice_cave/frost_feather",
     "particle": "novigen:block/ice_cave/rose_plume_tall"
   },
   "elements": [
@@ -89,72 +88,6 @@
         ],
         "axis": "y",
         "angle": 45
-      }
-    },
-    {
-      "from": [
-        0.0,
-        0.0,
-        8.0
-      ],
-      "to": [
-        16.0,
-        16.0,
-        8.0
-      ],
-      "shade": false,
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#feather"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#feather"
-        }
-      }
-    },
-    {
-      "from": [
-        8.0,
-        0.0,
-        0.0
-      ],
-      "to": [
-        8.0,
-        16.0,
-        16.0
-      ],
-      "shade": false,
-      "faces": {
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#feather"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#feather"
-        }
       }
     }
   ]

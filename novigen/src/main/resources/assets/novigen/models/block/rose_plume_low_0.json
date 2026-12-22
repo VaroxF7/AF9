@@ -3,7 +3,6 @@
   "ambientocclusion": false,
   "textures": {
     "plume": "novigen:block/ice_cave/rose_plume",
-    "feather": "novigen:block/ice_cave/frost_feather",
     "particle": "novigen:block/ice_cave/rose_plume"
   },
   "elements": [

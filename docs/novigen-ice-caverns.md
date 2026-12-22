@@ -38,10 +38,12 @@ Growths (`NovigenIceDressing`, in patches with empty floor between): `glow_ice_c
 
 The ids `glow_ice_crystal`, `small_glow_ice_crystal`, `frost_fern` and `glimmerbell` are the old ones, so old worlds keep theirs with the new look.
 
-Look: standard Minecraft pixel art. One pixel of a texture is a sixteenth of a block, five or six plain colours per picture; growths are two crossed pictures. No finer textures.
+Look: the blocks are drawn like the game's own (16 pixels per block, about five close colours, small soft patches, no outlines, drawn cracks or fine detail); contrast and patch size
+were measured on stone, deepslate, tuff, gravel and packed ice. The growths have Hytale's shapes but are drawn like TerraFirmaCraft's plants: stem and separate leaves with air between
+them, two or three tones each, two crossed pictures. All of it is our own drawing. `docs/pr-images/ice-caves-vanilla-look.png` is Janne's reference for the blocks.
 
 Connected textures: the ten full blocks and the four slabs use the model loader `novigen:spread` (`SpreadModel`, client). One picture, 2, 4 or 8 blocks wide and high, lies over the
-world and every block shows its part of it, so cracks run on from block to block. `frostrock` and `rimed_frostrock` have the same stones and meet without a seam. The part comes from the
+world and every block shows its part of it, so patches cross the block edges and no tile shows. `frostrock` and `rimed_frostrock` are the same rock and meet without a seam. The part comes from the
 position, not from a block state; where the position is not known (items, far terrain) the block shows the top left part, which the generator makes the most ordinary one.
 
 Resources: `python3 tools/gen_ice_cave_assets.py`. The sides of the textures are powers of two (padded where needed): anything else would lower the mipmaps of the whole atlas.

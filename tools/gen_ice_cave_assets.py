@@ -195,8 +195,9 @@ def plumes():
     for name in ('frost_plume', 'rose_plume'):
         variants = {}
         for size, texture, height in (('tall', name + '_tall', 32), ('low', name, 16)):
-            textures = {"plume": TEXTURES + texture, "feather": TEXTURES + 'frost_feather'}
-            models = [growth('%s_%s_%d' % (name, size, i), textures, cross('#plume', height, angle) + (cross('#feather', 16, turned_by) if size == 'tall' else []))
+            foot = name == 'frost_plume' and size == 'tall'  # small leaves around the stem
+            textures = dict({"plume": TEXTURES + texture}, **({"feather": TEXTURES + 'frost_feather'} if foot else {}))
+            models = [growth('%s_%s_%d' % (name, size, i), textures, cross('#plume', height, angle) + (cross('#feather', 16, turned_by) if foot else []))
                       for i, (angle, turned_by) in enumerate(((45, 0), (22.5, -22.5)))]
             variants['tall=' + ('true' if size == 'tall' else 'false')] = turned(models)
         states(name, {"variants": variants})
