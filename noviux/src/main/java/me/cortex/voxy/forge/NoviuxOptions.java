@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.client.core.IVoxyRenderSystemHolder;
 import me.cortex.voxy.client.core.NormalRenderPipeline;
+import me.cortex.voxy.client.core.rendering.section.backend.TrackBBackends;
 import me.jellysquid.mods.sodium.client.gui.SodiumOptionsGUI;
 import me.jellysquid.mods.sodium.client.gui.options.OptionGroup;
 import me.jellysquid.mods.sodium.client.gui.options.OptionImpact;
@@ -199,6 +200,14 @@ public final class NoviuxOptions {
         int autoLod = me.cortex.voxy.client.core.VramBudget.autoLodBudgetMb();
         int autoReserve = me.cortex.voxy.client.core.VramBudget.autoShaderReserveMb();
         return new OptionGroup.Builder()
+                .add(OptionImpl.createBuilder(TrackBBackends.Choice.class, STORAGE)
+                        .setName(t("LOD renderer"))
+                        .setTooltip(t("How LODs are drawn without a shader pack. All of them look the same. Auto: picks the fastest one that is proven on your graphics card (AMD cards with mesh shaders use those). Standard: works on every card. Mesh shaders: the version made for AMD RDNA or Nvidia GTX 16 / RTX cards; falls back to Standard when the card or its driver cannot do it. The Nvidia version is new: go back to Auto if LODs look wrong. The LOD renderer is rebuilt when this changes. Your card: "
+                                + org.lwjgl.opengl.GL11C.glGetString(org.lwjgl.opengl.GL11C.GL_RENDERER)))
+                        .setControl(o -> new CyclingControl<>(o, TrackBBackends.Choice.class, new Component[]{t("Auto"), t("Standard"), t("Mesh shaders")}))
+                        .setBinding((c, v) -> { c.lodRenderer = v; RenderHolder.INSTANCE.voxy$shutdownRenderer(); }, c -> c.lodRenderer)
+                        .setImpact(OptionImpact.HIGH)
+                        .build())
                 .add(OptionImpl.createBuilder(Integer.class, STORAGE)
                         .setName(t("VRAM for LODs"))
                         .setTooltip(t("Video memory the LOD renderer may use (geometry buffer, texture atlas, LOD buffers). More lets more distant terrain stay loaded on the GPU; it never changes how LODs look. Far left = Auto ("

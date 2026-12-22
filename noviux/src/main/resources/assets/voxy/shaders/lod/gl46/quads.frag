@@ -3,6 +3,10 @@
 //Track B AMD mesh backend: the flat attributes come per primitive from meshamd/quads.mesh
 #extension GL_EXT_mesh_shader : require
 #endif
+#ifdef MESH_NV
+//Nvidia mesh backend: likewise from meshnv/quads.mesh
+#extension GL_NV_mesh_shader : require
+#endif
 //Use quad shuffling to compute fragment mip
 //#extension GL_KHR_shader_subgroup_quad: enable
 
@@ -17,6 +21,8 @@ layout(binding = 2) uniform sampler2D depthTex;
 
 #ifdef MESH_AMD
 layout(location = 0) perprimitiveEXT flat in uvec4 interData;
+#elif defined(MESH_NV)
+layout(location = 0) perprimitiveNV flat in uvec4 interData;
 #else
 layout(location = 0) in flat uvec4 interData;
 #endif

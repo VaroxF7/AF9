@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import me.cortex.voxy.client.core.NormalRenderPipeline;
+import me.cortex.voxy.client.core.rendering.section.backend.TrackBBackends;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.util.cpu.CpuLayout;
 import me.cortex.voxy.commonImpl.VoxyCommon;
@@ -114,6 +115,8 @@ public class VoxyConfig {
         return FORCE_GEN.isEmpty() ? this.shaderLodGbuffer : FORCE_GEN.equals("gbuffer");
     }
 
+    /** how the LODs are drawn without a shader pack */
+    public TrackBBackends.Choice lodRenderer = TrackBBackends.Choice.AUTO;
     public boolean dynamicQuality = false;
     public int dynamicQualityMinFps = 60;
     public int dynamicQualityMaxFps = 90;
@@ -166,6 +169,7 @@ public class VoxyConfig {
                             conf.renderVanillaFog = false;
                             Logger.info("voxy config migrated: fog mode Distance fog -> Follow vanilla (the LODs were washed out)");
                         }
+                        if (conf.lodRenderer == null) conf.lodRenderer = TrackBBackends.Choice.AUTO;
                         conf.configVersion = 9;
                         conf.save();
                         return conf;

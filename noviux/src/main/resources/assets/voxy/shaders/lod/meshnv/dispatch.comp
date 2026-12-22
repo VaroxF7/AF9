@@ -1,0 +1,27 @@
+#version 460 core
+//Nvidia mesh backend, pass 2 (one invocation): spreads the work items over draws of at most 32768 mesh workgroups (a draw is only guaranteed 65535).
+// {count, first}, as glMultiDrawMeshTasksIndirectNV reads them; the workgroup ids of a draw start at its first.
+layout(local_size_x = 1) in;
+
+layout(binding = 0, std430) restrict buffer MeshWork {
+    uint workCount;
+    uint unused0;
+    uint unused1;
+    uint unused2;
+};
+
+layout(binding = 1, std430) writeonly restrict buffer MeshDraws {
+    uvec2 draws[];
+};
+
+layout(location = 2) uniform uint maxWork;
+
+void main() {
+    uint left = min(workCount, maxWork);
+    workCount = left;
+    for (uint i = 0u; i < uint(MESH_DRAWS); i++) {
+        uint count = min(left, 32768u);
+        draws[i] = uvec2(count, i*32768u);
+        left -= count;
+    }
+}

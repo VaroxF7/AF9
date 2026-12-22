@@ -2,52 +2,80 @@ package me.cortex.voxy.client.core.rendering.section.backend;
 
 import me.cortex.voxy.client.core.AbstractRenderPipeline;
 import me.cortex.voxy.client.core.IrisVoxyRenderPipeline;
+import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.model.ModelStore;
 import me.cortex.voxy.client.core.rendering.section.AbstractSectionRenderer;
 import me.cortex.voxy.client.core.rendering.section.backend.mdic.SuperBatchMDICBackend;
+import me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend;
+import me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshNvBackend;
 import me.cortex.voxy.client.core.rendering.section.geometry.BasicSectionGeometryData;
 import me.cortex.voxy.client.core.rendering.section.geometry.IGeometryData;
 import me.cortex.voxy.common.Logger;
 
 /**
- * Track B: section backends, chosen with {@code -Dnoviux.backend=auto|legacy|meshamd|supermdic|visbuf} (default {@code auto}). Anything else (the default) returns null and
- * VoxyRenderSystem keeps the legacy {@code MDICSectionRenderer}. A stand-in until Track A's {@code BackendSelector} exists: the selection and
- * the fallback here are meant to move into it during integration.
+ * Section backends, chosen by the "LOD renderer" setting or {@code -Dnoviux.backend=auto|legacy|meshamd|meshnv|supermdic|visbuf}, which wins over the setting.
+ * Null means that VoxyRenderSystem keeps the {@code MDICSectionRenderer} every card can run.
  * <p>
- * Both backends are no-shader only (they draw with their own programs, which the Iris patching does not know); with a shader pack they log
+ * All of them are no-shader only (they draw with their own programs, which the Iris patching does not know); with a shader pack they log
  * once and the legacy backend is used. A failure while creating one (shader compile or link error) also falls back to the legacy backend.
  */
 public final class TrackBBackends {
     private TrackBBackends() {}
 
-    /** {@code auto} (default): the AMD mesh shader backend where it applies (see {@link #create}), the legacy renderer everywhere else. */
-    public static final String BACKEND = System.getProperty("noviux.backend", "auto").trim().toLowerCase(java.util.Locale.ROOT);
+    private static final String FORCED = System.getProperty("noviux.backend", "").trim().toLowerCase(java.util.Locale.ROOT);
+
+    /** What the player can choose; everything else is for development. */
+    public enum Choice {
+        /** the best one that is proven on the card */
+        AUTO,
+        /** the one for every card */
+        STANDARD,
+        /** mesh shaders of the card's maker, also where they are not proven yet */
+        MESH_SHADERS
+    }
+
+    private static String wanted() {
+        if (!FORCED.isEmpty()) return FORCED;
+        var choice = me.cortex.voxy.client.config.VoxyConfig.CONFIG.lodRenderer;
+        if (choice == Choice.STANDARD) return "legacy";
+        if (choice == Choice.MESH_SHADERS) return Capabilities.INSTANCE.isNvidia ? "meshnv" : "meshamd";
+        return "auto";
+    }
 
     public static AbstractSectionRenderer<?, ?> create(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
-        if (BACKEND.equals("auto")) {
+        String backend = wanted();
+        if (backend.equals("auto")) {
             return createForVendor(pipeline, modelStore, geometryData);
         }
-        if (!BACKEND.equals("supermdic") && !BACKEND.equals("visbuf") && !BACKEND.equals("meshamd")) {
+        if (!backend.equals("supermdic") && !backend.equals("visbuf") && !backend.equals("meshamd") && !backend.equals("meshnv")) {
+            Logger.info("noviux: standard LOD renderer (" + backend + ")");
             return null;
         }
         if (pipeline instanceof IrisVoxyRenderPipeline || !(geometryData instanceof BasicSectionGeometryData geo)) {
-            Logger.warn("noviux: -Dnoviux.backend=" + BACKEND + " only works without a shader pack, using the default backend");
+            Logger.warn("noviux: the LOD renderer " + backend + " only works without a shader pack, using the standard one");
             return null;
         }
         try {
-            if (BACKEND.equals("meshamd")) {
-                if (!me.cortex.voxy.client.core.gl.Capabilities.INSTANCE.extMeshShaders || me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend.drawFunction() == 0) {
-                    Logger.warn("noviux: -Dnoviux.backend=meshamd needs GL_EXT_mesh_shader, which this driver does not expose; using the default backend");
+            if (backend.equals("meshamd")) {
+                if (!Capabilities.INSTANCE.extMeshShaders || MeshAmdBackend.drawFunction() == 0) {
+                    Logger.warn("noviux: mesh shaders need GL_EXT_mesh_shader, which this driver does not have; using the standard renderer");
                     return null;
                 }
-                return new me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend(pipeline, modelStore, geo);
+                return new MeshAmdBackend(pipeline, modelStore, geo);
             }
-            if (BACKEND.equals("supermdic")) {
+            if (backend.equals("meshnv")) {
+                if (!Capabilities.INSTANCE.meshShaders) {
+                    Logger.warn("noviux: mesh shaders need GL_NV_mesh_shader (GTX 16, RTX), which this card does not have; using the standard renderer");
+                    return null;
+                }
+                return new MeshNvBackend(pipeline, modelStore, geo);
+            }
+            if (backend.equals("supermdic")) {
                 return new SuperBatchMDICBackend(pipeline, modelStore, geo);
             }
             return createVisBuffer(pipeline, modelStore, geo);
         } catch (RuntimeException e) {
-            Logger.error("noviux: backend " + BACKEND + " failed to start, using the default backend", e);
+            Logger.error("noviux: the LOD renderer " + backend + " failed to start, using the standard one", e);
             return null;
         }
     }
@@ -61,26 +89,24 @@ public final class TrackBBackends {
      * with their own programs, which Iris patching does not know), and so does any path that fails to start.
      * <ul>
      *     <li><b>AMD</b> with GL_EXT_mesh_shader: {@code MeshAmdBackend} (Wave-tuned EXT mesh shaders, perlane layout);</li>
-     *     <li><b>NVIDIA</b>: the NVIDIA path is Track A's {@code MeshShaderBackend} (GL_NV_mesh_shader), not on main yet; until it lands
-     *     NVIDIA uses the legacy renderer. Plug it in at the marked line;</li>
+     *     <li><b>NVIDIA</b>: {@code MeshNvBackend} (GL_NV_mesh_shader) exists but has not drawn a picture on such a card yet, so it has to be chosen in the settings;</li>
      *     <li>anything else (Intel, Mesa without the extension, older drivers): legacy renderer.</li>
      * </ul>
      */
     private static AbstractSectionRenderer<?, ?> createForVendor(AbstractRenderPipeline pipeline, ModelStore modelStore, IGeometryData geometryData) {
-        var caps = me.cortex.voxy.client.core.gl.Capabilities.INSTANCE;
+        var caps = Capabilities.INSTANCE;
         String vendor = caps.isAmd ? "AMD" : caps.isNvidia ? "NVIDIA" : caps.isIntel ? "Intel" : "other";
         if (pipeline instanceof IrisVoxyRenderPipeline || !(geometryData instanceof BasicSectionGeometryData geo)) {
             Logger.info("noviux: GPU " + vendor + ", shader pack active: default renderer");
             return null;
         }
         try {
-            if (caps.isAmd && caps.extMeshShaders && me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend.drawFunction() != 0) {
+            if (caps.isAmd && caps.extMeshShaders && MeshAmdBackend.drawFunction() != 0) {
                 Logger.info("noviux: GPU AMD: AMD mesh shader renderer");
-                return new me.cortex.voxy.client.core.rendering.section.backend.mesh.MeshAmdBackend(pipeline, modelStore, geo);
+                return new MeshAmdBackend(pipeline, modelStore, geo);
             }
             if (caps.isNvidia) {
-                //Track A: return the NVIDIA MeshShaderBackend here once it is on main
-                Logger.info("noviux: GPU NVIDIA: default renderer (the NVIDIA mesh shader renderer is not merged yet)");
+                Logger.info("noviux: GPU NVIDIA: standard renderer (setting LOD renderer = Mesh shaders tries the Nvidia one)");
                 return null;
             }
         } catch (RuntimeException e) {
