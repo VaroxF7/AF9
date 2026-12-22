@@ -31,6 +31,10 @@ class DuneDumpTest {
             }
         }
         System.out.println("DUNE center " + bx + " " + bz + " desert samples " + best);
+        java.util.Map<String,Integer> hist = new java.util.TreeMap<>();
+        for (int dx = -256; dx < 256; dx += 16) for (int dz = -256; dz < 256; dz += 16)
+            hist.merge(src.getBiomeAtBlock(bx + dx, bz + dz).unwrapKey().map(k -> k.location().toString()).orElse("?"), 1, Integer::sum);
+        System.out.println("DUNE biomes " + hist);
         int n = 512, minY = -96, h = 608;
         int[] top = new int[n * n];
         final int fx = bx - n / 2, fz = bz - n / 2;

@@ -841,6 +841,12 @@ public final class NovigenTerrain {
         return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, 0.0f, temp, rain));
     }
 
+    /** As above with {@code dunes}: 0..1 requested by the biome layer for deserts (see {@link #duneHeight}). */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, float dunes, double temp, double rain) {
+        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, dunes, temp, rain));
+    }
+
     /** As above with {@code terraced}: 0..1 requested by the biome layer for Sand Swept Savanna (see {@link #sandTerraceHeight}). */
     public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, float flooded, float terraced, double temp, double rain) {
@@ -876,6 +882,28 @@ public final class NovigenTerrain {
 
     public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, float flooded, float terraced, double temp, double rain) {
+        return computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, 0.0f, temp, rain);
+    }
+
+    /**
+     * Smooth dune country (deserts): long, wind-stretched, domain-warped dune bodies of up to about 19 blocks, with soft crest lines. One pure
+     * function of position and the seed noise, so it is also in the GPU kernel (height.cl), line for line. {@code dunes} is 0..1 from the biome layer.
+     */
+    static float duneHeight(NoiseGenerator noise, int wx, int wz, int seaLevel, float landHeight, float dunes) {
+        float rel = landHeight - seaLevel;
+        float k = dunes * smooth(2.0f, 6.0f, rel);
+        float x = wx + noise.noise2(wx / 210.0f + 3.0f, wz / 210.0f - 8.0f) * 70.0f;
+        float z = wz + noise.noise2(wx / 210.0f - 41.0f, wz / 210.0f + 17.0f) * 70.0f;
+        float big = noise.noise2(x / 300.0f + 7.0f, z / 140.0f - 13.0f);
+        float mid = noise.noise2(x / 120.0f - 29.0f, z / 60.0f + 5.0f);
+        float body = smooth(-0.45f, 0.5f, big * 0.8f + mid * 0.2f);
+        float crest = 1.0f - Math.abs(noise.noise2(x / 95.0f + 11.0f, z / 48.0f - 3.0f));
+        float h = seaLevel + 5.0f + body * 14.0f + crest * crest * 3.0f * body;
+        return lerp(landHeight, h, 0.95f * k);
+    }
+
+    public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, float dunes, double temp, double rain) {
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -930,6 +958,11 @@ public final class NovigenTerrain {
         // Sand Swept Savanna: broad sandy shelves with short winding risers (after the flooded floor, before the ranges, rivers and the coast)
         if (terraced > 0.0f) {
             landHeight = sandTerraceHeight(noise, wx, wz, seaLevel, landHeight, terraced);
+        }
+
+        // Deserts: smooth dune bodies replace the rolling land (before the ranges, rivers and the coast, like the terracing above)
+        if (dunes > 0.0f) {
+            landHeight = duneHeight(noise, wx, wz, seaLevel, landHeight, dunes);
         }
 
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
