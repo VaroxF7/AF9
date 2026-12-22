@@ -987,8 +987,18 @@ public final class NovigenColumns {
         float wander = noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.05f;
         float grad = broadGradient(biomes, wx, wz, seaLevel);
         float depth = 0.5f + hollow * 0.6f + wander;
-        // sand: one smooth, large dune field (not a noise threshold), fading out on slopes, so the layer edges are long sweeping contours
-        if (sand != null) depth += duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.25f, 0.9f, grad));
+        if (sand != null) {
+            // sand: the little bumps of the ground are filled up to the local mean (flat floors between the dunes), then one large smooth dune
+            // field is laid on that, with flat crests and flat troughs, fading out on slopes: big sweeping curves, no noise
+            float mean = 0.0f;
+            for (int i = 0; i < 8; i++) {
+                double a = i * (Math.PI / 4.0);
+                mean += heightF(biomes, wx + (int) Math.round(Math.cos(a) * 6.0), wz + (int) Math.round(Math.sin(a) * 6.0), seaLevel);
+            }
+            mean = mean * 0.125f;
+            float fill = Math.max(0.0f, Math.min(1.5f, mean - hf));
+            depth = 0.3f + fill + duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.25f, 0.9f, grad));
+        }
         float fade = 1.0f - smoothstep(1.3f, 1.9f, grad);
         float best = Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
         int eighths = Math.round(best * 8.0f);
@@ -1060,10 +1070,10 @@ public final class NovigenColumns {
         float warpZ = noise.noise2(wx / 170.0f - 19.0f, wz / 170.0f + 43.0f) * 55.0f;
         float x = wx + warpX, z = wz + warpZ;
         // dunes run along the wind: long in x, shorter across
-        float broad = noise.noise2(x / 150.0f + 71.0f, z / 75.0f - 39.0f);
-        float fine = noise.noise2(x / 60.0f - 5.0f, z / 28.0f + 13.0f);
-        float v = broad * 0.8f + fine * 0.2f;
-        return smoothstep(-0.15f, 0.75f, v) * 1.1f;
+        float broad = noise.noise2(x / 230.0f + 71.0f, z / 110.0f - 39.0f);
+        float fine = noise.noise2(x / 90.0f - 5.0f, z / 45.0f + 13.0f);
+        float v = broad * 0.85f + fine * 0.15f;
+        return smoothstep(-0.1f, 0.55f, v) * 1.5f;
     }
 
     /**
