@@ -1113,7 +1113,7 @@ public final class NovigenColumns {
      * An Immersive Weathering block by path, or {@code fallback} when the mod is absent (the real world and SeedGen
      * resolve it from the same registry, so they agree either way).
      */
-    private static BlockState iw(String path, BlockState fallback) {
+    static BlockState iw(String path, BlockState fallback) {
         BlockState cached = IW_BLOCKS.get(path);
         if (cached != null) return cached;
         BlockState resolved = fallback;

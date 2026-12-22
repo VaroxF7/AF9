@@ -24,6 +24,10 @@
     {
       "id": "biomesoplenty:wintry_origin_valley",
       "required": false
+    },
+    {
+      "id": "novigen:ice_caves",
+      "required": false
     }
   ]
 }

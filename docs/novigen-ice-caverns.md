@@ -36,6 +36,11 @@ Ice: `glacier_ice`, `deep_ice`, `scalloped_ice`, `ash_banded_ice`, `lake_ice`, `
 Growths (`NovigenIceDressing`, in patches with empty floor between): `glow_ice_crystal` (light 9), `small_glow_ice_crystal` (7), `glow_ice_shards` (5), `glimmerbell` (Glow Sprout, 7),
 `frost_plume`, `rose_plume`, `frost_fern` (Frost Feather), `frozen_shrub`, `ice_stump`, `icicle_curtain` under ice, `frostbeard` under rock.
 
+With Immersive Weathering installed the dressing also places that mod's blocks (looked up by name, nothing happens without the mod): `icicle` under ice in the icicle patches, 1 to 5 long,
+and standing on ice and rime; `frost` on the walls and roofs of bare frostrock; patches of `permafrost` in rock and till floors with `frosty_grass` and `frosty_fern`, which stand on
+nothing else here. `novigen:ice_caves` is in that mod's `icy` biome tag, otherwise its icicles would vanish by day. Icicles can fall when somebody makes noise below, as everywhere in that mod.
+Permafrost thaws and falls next to light above 11, so it is only placed on solid ground.
+
 The ids `glow_ice_crystal`, `small_glow_ice_crystal`, `frost_fern` and `glimmerbell` are the old ones, so old worlds keep theirs with the new look.
 
 Look: the blocks are drawn like the game's own (16 pixels per block, about five close colours, small soft patches, no outlines, drawn cracks or fine detail); contrast and patch size

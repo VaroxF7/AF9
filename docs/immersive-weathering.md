@@ -11,6 +11,7 @@ additive tag files (`replace: false`, every entry `required: false`) that add th
 moss, loam, ivy, lakebed, silt, permafrost and icy behaviour as vanilla biomes. SeedGen LODs run the same features as the real
 chunks, so all of them are in the far terrain too (see [seedgen.md](seedgen.md)).
 Novigen already resolves Immersive Weathering blocks by registry path (`NovigenColumns.iw`), falling back to vanilla when absent.
+The ice caves use its icicles, frost, permafrost and frosty plants ([novigen-ice-caverns.md](novigen-ice-caverns.md)).
 
 ## Tick cost
 Weathering is data driven (`data/immersive_weathering/block_growths/*.json`, 78 files, plus `fluid_generators`). Each growth runs on random,

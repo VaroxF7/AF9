@@ -8,7 +8,10 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DripstoneThickness;
 import net.minecraftforge.registries.RegistryObject;
 import novigen.NovigenIceCaveBlocks;
 import novigen.block.FrostPlumeBlock;
@@ -18,7 +21,8 @@ import novigen.util.NoiseGenerator;
 
 /**
  * What grows in the ice caves, on every floor, roof and wall made of their blocks: glow crystals on ice, glow sprouts, frost plumes and shrubs on rime and
- * rock, icicle curtains under ice and frostbeards under bare rock, each in patches with empty floor between them; and the torn edges of the ice on the rock beside it. A
+ * rock, icicle curtains under ice and frostbeards under bare rock, each in patches with empty floor between them; and the torn edges of the ice on the rock beside it. With Immersive
+ * Weathering also its icicles, frost on bare rock, and frozen ground with frosty grass and ferns. A
  * function of the position and the seed, so it does not matter which chunk comes first. Runs after the materials ({@link NovigenIceCaverns#skin},
  * {@link NovigenCaveBiomes}).
  */
@@ -40,6 +44,24 @@ final class NovigenIceDressing {
         this.structures = structures;
         this.n = biomes.getTerrainNoise();
         this.seed = biomes.seedValue();
+    }
+
+    /** Immersive Weathering's blocks, each air when the mod is not there. Looked up at the first use, when the registries are filled. */
+    static final class Weathering {
+        static final BlockState ICICLE = block("icicle"), FROST = block("frost"), PERMAFROST = block("permafrost"), FROSTY_GRASS = block("frosty_grass"),
+                FROSTY_FERN = block("frosty_fern");
+
+        private Weathering() {}
+
+        private static BlockState block(String path) {
+            return NovigenColumns.iw(path, Blocks.AIR.defaultBlockState());
+        }
+
+        /** What this class puts into cave air: a neighbour chunk still sees open space there. */
+        static boolean isGrowth(BlockState s) {
+            Block b = s.getBlock();
+            return b == ICICLE.getBlock() || b == FROST.getBlock() || b == FROSTY_GRASS.getBlock() || b == FROSTY_FERN.getBlock();
+        }
     }
 
     /** @param surfaceOnly just the edges in the shafts that open at the surface, for the far terrain */
@@ -97,7 +119,10 @@ final class NovigenIceDressing {
             look(x, y - 1, z);
             roof(x, y - 1, z, s, ice);
         }
-        if (!ice) return;
+        if (!ice) {
+            if (NovigenIceCaveBlocks.is(s, NovigenIceCaveBlocks.FROSTROCK)) frostWalls(x, y, z);
+            return;
+        }
         for (Direction d : Direction.Plane.HORIZONTAL) {
             int ax = x + d.getStepX(), az = z + d.getStepZ();
             // walls: now and then a crystal in a crystal patch, only inside this chunk
@@ -119,6 +144,7 @@ final class NovigenIceDressing {
             if (!structureAt(x, y, z)) crystal(x, y, z, Direction.UP);
             return;
         }
+        if (!ice && !rime && this.field > 0.16f && frozenGround(x, y, z, r)) return;
         if (this.patch > 0.05f && r < 0.06f) {
             plant = NovigenIceCaveBlocks.GLOW_SPROUT;
         } else if (!ice && this.field < -0.05f && r < 0.24f) {
@@ -131,6 +157,9 @@ final class NovigenIceDressing {
             plant = NovigenIceCaveBlocks.FROST_FEATHER;
         } else if (!ice && !rime && r > 0.965f) {
             plant = NovigenIceCaveBlocks.FROZEN_SHRUB;
+        } else if ((ice || rime) && r > 0.972f && r <= 0.985f && !Weathering.ICICLE.isAir()) {
+            if (!structureAt(x, y, z)) icicle(x, y, z, Direction.UP, 1 + (int) (2.2f * roll(7)));
+            return;
         } else if ((ice || rime) && r > 0.985f) {
             plant = NovigenIceCaveBlocks.ICE_STUMP;
         }
@@ -142,11 +171,59 @@ final class NovigenIceDressing {
         boolean rimed = NovigenIceCaveBlocks.is(above, NovigenIceCaveBlocks.RIMED_FROSTROCK), rock = NovigenIceCaveBlocks.is(above, NovigenIceCaveBlocks.FROSTROCK);
         if (ice && this.patch > 0.33f && r > 0.965f) {
             if (!structureAt(x, y, z)) crystal(x, y, z, Direction.DOWN);
+        } else if ((ice || rimed) && this.patch > 0.10f && r > 0.80f && r < 0.92f && !Weathering.ICICLE.isAir()) {
+            if (!structureAt(x, y, z)) icicle(x, y, z, Direction.DOWN, 1 + (int) (4.5f * roll(7) * (0.4f + this.patch)));
         } else if ((ice || rimed) && r < (this.patch > 0.14f ? 0.45f : 0.03f)) {
             hang(x, y, z, NovigenIceCaveBlocks.ICICLE_CURTAIN, 1 + (int) (3f * roll(5) * roll(5) + 0.35f));
         } else if (rock && this.patch > 0.12f && r < 0.42f) {
             hang(x, y, z, NovigenIceCaveBlocks.FROSTBEARD, 1 + (int) (4f * roll(5)));
+        } else if (rock) {
+            frost(x, y, z, Direction.UP);
         }
+    }
+
+    /** Immersive Weathering's frozen ground in place of rock or till, with its frosty plants, which stand on nothing else here. */
+    private boolean frozenGround(int x, int y, int z, float r) {
+        if (Weathering.PERMAFROST.isAir() || NovigenCaveBiomes.isCaveSpace(get(x, y - 2, z)) || structureAt(x, y, z)) return false; // it falls when it thaws
+        this.level.setBlock(this.pos.set(x, y - 1, z), Weathering.PERMAFROST, 2);
+        if (r < 0.30f) {
+            BlockState plant = r < 0.20f ? Weathering.FROSTY_GRASS : Weathering.FROSTY_FERN;
+            if (!plant.isAir()) this.level.setBlock(this.pos.set(x, y, z), plant, 2);
+        }
+        return true;
+    }
+
+    /** One of Immersive Weathering's icicles, from its foot to its tip; it leaves two blocks of air before whatever is opposite. */
+    private void icicle(int x, int y, int z, Direction tip, int length) {
+        int room = 0, step = tip.getStepY();
+        while (room < length + 2 && free(x, y + step * room, z)) room++;
+        length = Math.min(length, room - 2);
+        for (int i = 0; i < length; i++) {
+            int left = length - 1 - i;
+            DripstoneThickness part = left == 0 ? DripstoneThickness.TIP : left == 1 ? DripstoneThickness.FRUSTUM : i == 0 ? DripstoneThickness.BASE : DripstoneThickness.MIDDLE;
+            this.level.setBlock(this.pos.set(x, y + step * i, z), Weathering.ICICLE.setValue(PointedDripstoneBlock.TIP_DIRECTION, tip)
+                    .setValue(PointedDripstoneBlock.THICKNESS, part), 2);
+        }
+    }
+
+    /** Frost on the sides of a block of bare rock. Over the rim of the chunk only where nothing can stand or hang, so that the neighbour's growths are not in its way. */
+    private void frostWalls(int x, int y, int z) {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int ax = x + d.getStepX(), az = z + d.getStepZ();
+            boolean mine = (ax >> 4) == (x >> 4) && (az >> 4) == (z >> 4);
+            if (!mine && !(free(ax, y - 1, az) && free(ax, y + 1, az))) continue;
+            look(ax, y, az);
+            frost(ax, y, az, d.getOpposite());
+        }
+    }
+
+    /** Immersive Weathering's frost in the current cell, on the face towards the rock, in patches. */
+    private void frost(int x, int y, int z, Direction rock) {
+        if (Weathering.FROST.isAir() || this.field < 0.10f || roll(8) > 0.25f + 2.5f * (this.field - 0.10f)) return;
+        BlockState there = get(x, y, z);
+        BlockState s = there.is(Weathering.FROST.getBlock()) ? there : there.is(Blocks.CAVE_AIR) ? Weathering.FROST : null;
+        if (s == null || structureAt(x, y, z)) return;
+        this.level.setBlock(this.pos.set(x, y, z), s.setValue(MultifaceBlock.getFaceProperty(rock), true), 2);
     }
 
     /** One of the three sizes: big ones in the middle of a patch, shards at its rim. */

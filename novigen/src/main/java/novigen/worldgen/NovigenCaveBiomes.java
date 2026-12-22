@@ -590,7 +590,7 @@ public final class NovigenCaveBiomes {
      * cave air: snow and sand layers, formations, cave slabs. Lava too (the tubes' rivers and the pools), so their beds are dressed.
      */
     static boolean isCaveSpace(BlockState s) {
-        if (s.isAir() || s.is(Blocks.LAVA) || NovigenIceCaveBlocks.isGrowth(s)) return true;
+        if (s.isAir() || s.is(Blocks.LAVA) || NovigenIceCaveBlocks.isGrowth(s) || NovigenIceDressing.Weathering.isGrowth(s)) return true;
         Block b = s.getBlock();
         return b instanceof SnowLayerBlock || b instanceof SandLayerBlock || b instanceof novigen.block.CaveFormationBlock
                 || b instanceof net.minecraft.world.level.block.SlabBlock;
@@ -599,7 +599,8 @@ public final class NovigenCaveBiomes {
     /** The blocks the dressing puts on faces (so a neighbour chunk's dressed block still counts as part of the rock). */
     static boolean isDressing(BlockState s) {
         return s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE) || s.is(Blocks.ICE) || s.is(Blocks.SNOW_BLOCK) || isSandstone(s) || s.is(Blocks.SAND)
-                || s.is(Blocks.RED_SAND) || NovigenIceCaveBlocks.isMaterial(s) || isVolcanicDressing(s) || s.is(Blocks.BONE_BLOCK);
+                || s.is(Blocks.RED_SAND) || NovigenIceCaveBlocks.isMaterial(s) || isVolcanicDressing(s) || s.is(Blocks.BONE_BLOCK)
+                || !s.isAir() && s == NovigenIceDressing.Weathering.PERMAFROST;
     }
 
     static boolean isSandstone(BlockState s) {
