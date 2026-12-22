@@ -151,6 +151,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final List<Holder<Biome>> allBiomes;
 
     private volatile long activeSeed = Long.MIN_VALUE;
+    /** true once every noise of {@link #activeSeed} is there */
+    private volatile boolean ready;
     private volatile ContinentalNoise continents;
     private volatile NoiseGenerator terrainNoise;
     private volatile NoiseGenerator climateNoise;
@@ -623,11 +625,11 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     public void initForSeed(long seed) {
-        if (this.activeSeed == seed && this.continents != null) {
+        if (this.ready && this.activeSeed == seed) {
             return;
         }
         synchronized (this) {
-            if (this.activeSeed == seed && this.continents != null) {
+            if (this.ready && this.activeSeed == seed) {
                 return;
             }
             this.continents = continental ? new ContinentalNoise(seed) : null;
@@ -643,11 +645,12 @@ public class NovigenBiomeSource extends BiomeSource {
             this.surfaceCache.clear();
             this.activeSeed = seed;
             this.memoGeneration++;
+            this.ready = true; // last: other threads look up biomes as soon as they see it
         }
     }
 
     private void ensureInitialized() {
-        if (this.terrainNoise == null) {
+        if (!this.ready) {
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
             long seed = server != null ? server.getWorldData().worldGenOptions().seed() : 0L;
             initForSeed(seed);
