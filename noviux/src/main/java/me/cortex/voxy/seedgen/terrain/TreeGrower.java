@@ -357,7 +357,6 @@ final class TreeGrower {
       private final Function<BlockPos, Holder<Biome>> biomes;
       private final TreeGrower.World world;
       private final long seed;
-      private ChunkWorld chunkWorld;
       private TreeGrower.StandIn.Call learning;
       private final Map<Method, TreeGrower.StandIn.Call> learned = new HashMap();
       private static final Set<String> UNANSWERED = ConcurrentHashMap.newKeySet();
@@ -400,7 +399,7 @@ final class TreeGrower {
 
       /** the same interfaces for every stand-in, so the proxy class and its Method objects are shared; Source lets the decoration sweeps skip chunk sections that hold none of what they look for */
       private static WorldGenLevel proxy(TreeGrower.StandIn handler) {
-         return (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class[]{WorldGenLevel.class, novigen.worldgen.NovigenSections.Source.class}, handler);
+         return (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class[]{WorldGenLevel.class}, handler);
       }
 
       private Map<Method, TreeGrower.StandIn.Call> recognise(WorldGenLevel level) {
@@ -466,9 +465,6 @@ final class TreeGrower {
          } else {
             TreeGrower.StandIn.Call call = fastCalls.get(method);
             if (call == null) {
-               if (method.getDeclaringClass() == novigen.worldgen.NovigenSections.Source.class) {
-                  return this.chunkWorld == null ? null : this.chunkWorld.chunk((Integer)args[0], (Integer)args[1]);
-               }
                call = (TreeGrower.StandIn.Call)calls.get(method);
             }
             if (call != null) {
@@ -569,24 +565,12 @@ final class TreeGrower {
                var10000 = null;
                break;
             case 24:
-               if (this.chunkWorld != null) {
-                  var10000 = this.chunkWorld.chunk((Integer)args[0], (Integer)args[1]);
-                  break;
-               }
                var10000 = this.world.level() == null ? (this.world.access() == null ? null : new net.minecraft.world.level.chunk.ProtoChunk(new ChunkPos((Integer)args[0], (Integer)args[1]), net.minecraft.world.level.chunk.UpgradeData.EMPTY, net.minecraft.world.level.LevelHeightAccessor.create(this.world.minY(), this.world.height()), this.world.access().registryOrThrow(net.minecraft.core.registries.Registries.BIOME), null)) : new TreeGrower.StandIn.StandInChunk(this.world.level(), new ChunkPos((Integer)args[0], (Integer)args[1]), (Holder)this.biomes.apply(new BlockPos((Integer)args[0] << 4, 0, (Integer)args[1] << 4)));
                break;
             case 25:
-               if (this.chunkWorld != null) {
-                  var10000 = this.chunkWorld.biomeManager();
-                  break;
-               }
                var10000 = new BiomeManager((quartX, quartY, quartZ) -> (Holder)this.biomes.apply(new BlockPos(QuartPos.toBlock(quartX), QuartPos.toBlock(quartY), QuartPos.toBlock(quartZ))), this.seed);
                break;
             case 26:
-               if (this.chunkWorld != null) {
-                  var10000 = this.chunkWorld.noiseBiome((Integer)args[0], (Integer)args[1], (Integer)args[2]);
-                  break;
-               }
                var10000 = (Holder)this.biomes.apply(new BlockPos(QuartPos.toBlock((Integer)args[0]), QuartPos.toBlock((Integer)args[1]), QuartPos.toBlock((Integer)args[2])));
                break;
             case 27:
@@ -684,58 +668,6 @@ final class TreeGrower {
          public void markPosForPostprocessing(BlockPos pos) {
          }
       }
-   }
-
-   /** chunks held in memory that a stand-in world reads and writes, as a world generation region does its chunks */
-   interface ChunkWorld {
-      net.minecraft.world.level.chunk.ChunkAccess chunk(int chunkX, int chunkZ);
-
-      BiomeManager biomeManager();
-
-      Holder<Biome> noiseBiome(int quartX, int quartY, int quartZ);
-   }
-
-   private static final class ChunkSpace extends Space {
-      private final ChunkWorld chunks;
-
-      ChunkSpace(ChunkWorld chunks) {
-         super(null);
-         this.chunks = chunks;
-      }
-
-      @Override
-      BlockState at(BlockPos pos) {
-         return this.chunks.chunk(pos.getX() >> 4, pos.getZ() >> 4).getBlockState(pos);
-      }
-
-      @Override
-      void set(BlockPos pos, BlockState state) {
-         this.chunks.chunk(pos.getX() >> 4, pos.getZ() >> 4).setBlockState(pos, state, false);
-      }
-
-      @Override
-      int surface(Heightmap.Types type, int x, int z) {
-         return this.chunks.chunk(x >> 4, z >> 4).getHeight(type, x & 15, z & 15) + 1;
-      }
-   }
-
-   /**
-    * A stand-in {@code WorldGenLevel} over chunks held in memory: what the real generation region is to a chunk being decorated. Blocks are read from and written to
-    * the chunks themselves (their own heightmaps, whatever the chunk status keeps up), biomes come through the real biome manager.
-    */
-   static WorldGenLevel chunkLevel(ChunkWorld chunks, RandomSource random, World world, long seed) {
-      StandIn handler = new StandIn(new ChunkSpace(chunks), random, pos -> chunks.biomeManager().getBiome(pos), world, seed);
-      handler.chunkWorld = chunks;
-      WorldGenLevel level = TreeGrower.StandIn.proxy(handler);
-      if (StandIn.calls == null) {
-         synchronized(StandIn.class) {
-            if (StandIn.calls == null) {
-               StandIn.calls = handler.recognise(level);
-            }
-         }
-      }
-
-      return level;
    }
 
    interface Terrain {

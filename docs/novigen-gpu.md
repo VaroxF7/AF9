@@ -26,6 +26,6 @@ Bit-equal to the CPU, proven on the RX 9070 XT and on a CPU OpenCL device (pocl)
 - `climate.cl` / `GpuClimate`: `NovigenBiomeSource.computeClimate` (temperature, rain, warped x/z as doubles; 589,824 columns).
 - `GpuHeightService` takes the raw continent value, the grid, temperature and rain from those kernels; flatness, lowland and flooded stay on the CPU (bilinear over a coarse biome grid). A tile the GPU cannot answer exactly (the kernels return NaN) uses the CPU numbers. `heightAt` with the GPU: 2,097,152 columns, 0 mismatches.
 - How the point fields were ported without porting their recursion: the CPU builds, per query cell, the list of points the cell sees (`PoissonPointNoise.regionTable`, `IslandPointNoise.regionTable`, same order as the CPU lookup) and the kernel does the per-column maths. `StrictMath.hypot` (fdlibm) is ported and checked on 1M pairs.
-- Noviux ships the OpenCL binding (`lwjgl-opencl` 3.3.1, shaded) and its `SeedGpu` self-test; `/voxy seedgen gpu` shows the result in game.
+- Noviux ships the OpenCL binding (`lwjgl-opencl` 3.3.1, shaded) and its `SeedGpu` self-test; `/voxy seedgen status` shows the result in game.
 
 Still on the CPU (the next ports, biggest first): `NovigenColumns.buildColumn` (surface rules, water life, cave entrances, mountain river tunnels, rock layers), then the biome pick (`computeBiomeUnshrunk`: about fifteen terrain helpers, most already in `terrain_parts.cl` / `mountains.cl`, plus `pickByClimate`).

@@ -1001,6 +1001,13 @@ public class NovigenBiomeSource extends BiomeSource {
         /** the block of biomes the GPU computed ahead for this thread (see prefetchGpuBiomes): first column, size, row-major biomes; null when none */
         int tileX0, tileZ0, tileW, tileH;
         Holder<Biome>[] tile;
+        /** the shared columns looked at last */
+        Area area;
+
+        /** the four grid points around the last column asked for: their terrain classes ({@link #terrainClassAtGrid}) and wide flatness, a new column is nearly always between the same ones */
+        int classX = Integer.MIN_VALUE, classZ, wideX = Integer.MIN_VALUE, wideZ;
+        byte class00, class10, class01, class11;
+        float wide00, wide10, wide01, wide11;
 
         static long key(int x, int z) {
             return ((long) x << 32) | (z & 0xFFFFFFFFL);
@@ -1017,6 +1024,8 @@ public class NovigenBiomeSource extends BiomeSource {
         void reset(int generation, int sea) {
             this.generation = generation;
             this.sea = sea;
+            this.classX = Integer.MIN_VALUE;
+            this.wideX = Integer.MIN_VALUE;
             java.util.Arrays.fill(hKeys, EMPTY);
             java.util.Arrays.fill(fKeys, EMPTY);
             java.util.Arrays.fill(cKeys, EMPTY);
@@ -1028,6 +1037,43 @@ public class NovigenBiomeSource extends BiomeSource {
 
     private volatile int memoGeneration;
     private final ThreadLocal<Memo> memos = ThreadLocal.withInitial(Memo::new);
+
+    /**
+     * What the threads worked out for the columns of one chunk, for the others: a chunk also asks for the columns around it, and those belong to chunks other threads are at.
+     * Two threads that write the same place at once write the same number, and one that does not see it yet works it out itself, so there is no lock.
+     */
+    private static final class Area {
+        final int generation, sea, chunkX, chunkZ;
+        final float[] heights = new float[256];
+        @SuppressWarnings("unchecked")
+        final Holder<Biome>[] biomes = (Holder<Biome>[]) new Holder<?>[256];
+
+        Area(int generation, int sea, int chunkX, int chunkZ) {
+            this.generation = generation;
+            this.sea = sea;
+            this.chunkX = chunkX;
+            this.chunkZ = chunkZ;
+            java.util.Arrays.fill(this.heights, Float.NaN);
+        }
+    }
+
+    private static final int AREA_BITS = 6;
+    /** the areas around wherever the threads are, 64 x 64 chunks of them */
+    private final java.util.concurrent.atomic.AtomicReferenceArray<Area> areas = new java.util.concurrent.atomic.AtomicReferenceArray<>(1 << 2 * AREA_BITS);
+
+    private Area area(Memo m, int wx, int wz) {
+        int chunkX = wx >> 4, chunkZ = wz >> 4;
+        Area area = m.area;
+        if (area != null && area.chunkX == chunkX && area.chunkZ == chunkZ && area.generation == m.generation && area.sea == m.sea) return area;
+        int slot = (chunkX & (1 << AREA_BITS) - 1) << AREA_BITS | chunkZ & (1 << AREA_BITS) - 1;
+        area = this.areas.getAcquire(slot);
+        if (area == null || area.chunkX != chunkX || area.chunkZ != chunkZ || area.generation != m.generation || area.sea != m.sea) {
+            area = new Area(m.generation, m.sea, chunkX, chunkZ);
+            this.areas.setRelease(slot, area);
+        }
+        m.area = area;
+        return area;
+    }
 
     private Memo memo() {
         Memo m = this.memos.get();
@@ -1106,10 +1152,20 @@ public class NovigenBiomeSource extends BiomeSource {
                 return gpu;
             }
         }
-        double[] climate = climateAt(wx, wz);
-        int h = NovigenTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), climate[0], climate[1]);
+        int h = Math.round(sharedHeight(m, wx, wz, seaLevel));
         m.hKeys[slot] = key;
         m.hVals[slot] = h;
+        return h;
+    }
+
+    private float sharedHeight(Memo m, int wx, int wz, int seaLevel) {
+        Area area = area(m, wx, wz);
+        int at = (wz & 15) << 4 | wx & 15;
+        float h = area.heights[at];
+        if (h == h) return h;
+        double[] climate = climateAt(wx, wz);
+        h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), climate[0], climate[1]);
+        area.heights[at] = h;
         return h;
     }
 
@@ -1124,8 +1180,7 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(wx, wz);
         int slot = Memo.slot(wx, wz);
         if (m.fKeys[slot] == key) return m.fVals[slot];
-        double[] climate = climateAt(wx, wz);
-        float h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), climate[0], climate[1]);
+        float h = sharedHeight(m, wx, wz, seaLevel);
         m.fKeys[slot] = key;
         m.fVals[slot] = h;
         return h;
@@ -1325,7 +1380,12 @@ public class NovigenBiomeSource extends BiomeSource {
             int dx = blockX - m.tileX0, dz = blockZ - m.tileZ0;
             if (dx >= 0 && dz >= 0 && dx < m.tileW && dz < m.tileH) biome = tile[dz * m.tileW + dx];
         }
-        if (biome == null) biome = computeBiome(blockX, blockZ);
+        if (biome == null) {
+            Area area = area(m, blockX, blockZ);
+            int at = (blockZ & 15) << 4 | blockX & 15;
+            biome = area.biomes[at];
+            if (biome == null) area.biomes[at] = biome = computeBiome(blockX, blockZ);
+        }
         m.bKeys[slot] = key;
         m.bVals[slot] = biome;
         return biome;
@@ -1793,14 +1853,26 @@ public class NovigenBiomeSource extends BiomeSource {
     private float bilinearClass(int wx, int wz, int bit) {
         int gx = Math.floorDiv(wx, FLAT_GRID);
         int gz = Math.floorDiv(wz, FLAT_GRID);
+        Memo m = this.memo();
+        if (m.classX != gx || m.classZ != gz) {
+            byte c00 = terrainClassAtGrid(gx, gz), c10 = terrainClassAtGrid(gx + 1, gz), c01 = terrainClassAtGrid(gx, gz + 1), c11 = terrainClassAtGrid(gx + 1, gz + 1);
+            m.class00 = c00;
+            m.class10 = c10;
+            m.class01 = c01;
+            m.class11 = c11;
+            m.classX = gx;
+            m.classZ = gz;
+        }
+        int any = (m.class00 | m.class10 | m.class01 | m.class11) & bit;
+        if (any == 0) return 0.0f;
         float fx = (wx - gx * FLAT_GRID) / (float) FLAT_GRID;
         float fz = (wz - gz * FLAT_GRID) / (float) FLAT_GRID;
         fx = fx * fx * (3.0f - 2.0f * fx);
         fz = fz * fz * (3.0f - 2.0f * fz);
-        float a = (terrainClassAtGrid(gx, gz) & bit) != 0 ? 1.0f : 0.0f;
-        float b = (terrainClassAtGrid(gx + 1, gz) & bit) != 0 ? 1.0f : 0.0f;
-        float c = (terrainClassAtGrid(gx, gz + 1) & bit) != 0 ? 1.0f : 0.0f;
-        float d = (terrainClassAtGrid(gx + 1, gz + 1) & bit) != 0 ? 1.0f : 0.0f;
+        float a = (m.class00 & bit) != 0 ? 1.0f : 0.0f;
+        float b = (m.class10 & bit) != 0 ? 1.0f : 0.0f;
+        float c = (m.class01 & bit) != 0 ? 1.0f : 0.0f;
+        float d = (m.class11 & bit) != 0 ? 1.0f : 0.0f;
         return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
     }
 
@@ -1832,10 +1904,20 @@ public class NovigenBiomeSource extends BiomeSource {
         float fz = (wz - gz * WIDE_GRID) / (float) WIDE_GRID;
         fx = fx * fx * (3.0f - 2.0f * fx);
         fz = fz * fz * (3.0f - 2.0f * fz);
-        float a = wideFlatAtGrid(gx, gz) / 5.0f;
-        float b = wideFlatAtGrid(gx + 1, gz) / 5.0f;
-        float c = wideFlatAtGrid(gx, gz + 1) / 5.0f;
-        float d = wideFlatAtGrid(gx + 1, gz + 1) / 5.0f;
+        Memo m = this.memo();
+        if (m.wideX != gx || m.wideZ != gz) {
+            float w00 = wideFlatAtGrid(gx, gz) / 5.0f, w10 = wideFlatAtGrid(gx + 1, gz) / 5.0f, w01 = wideFlatAtGrid(gx, gz + 1) / 5.0f, w11 = wideFlatAtGrid(gx + 1, gz + 1) / 5.0f;
+            m.wide00 = w00;
+            m.wide10 = w10;
+            m.wide01 = w01;
+            m.wide11 = w11;
+            m.wideX = gx;
+            m.wideZ = gz;
+        }
+        float a = m.wide00;
+        float b = m.wide10;
+        float c = m.wide01;
+        float d = m.wide11;
         return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
     }
 

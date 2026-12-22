@@ -89,6 +89,11 @@ public final class NovigenColumns {
      * @return the column's solid surface height (after the height clamp)
      */
     public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut) {
+        return buildColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, null, true);
+    }
+
+    private static int buildNaturalColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
+            boolean finished) {
         int maxY = minY + height - 1;
         for (int i = 0; i < height; i++) states[i] = AIR;
         ArrayColumn col = new ArrayColumn(states, minY);
@@ -109,6 +114,10 @@ public final class NovigenColumns {
         // Ponds, lakes and rivers: mud, clay, moss and grass instead of bare stone and gravel on the bed and banks (same rule as the real chunks)
         NovigenWaterLife.applyEdges(col, biomes, biome != null ? biome : biomes.getBiomeAtBlock(wx, wz), wx, wz, surfaceY, seaLevel, minY, maxY);
         // Cave entrances open on the surface, so the LODs show them too (the real chunks run the same rule over the whole column)
+        if (!finished) {
+            if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
+            return surfaceY;
+        }
         if (NovigenConfig.generateCaves) {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
             carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
@@ -131,7 +140,17 @@ public final class NovigenColumns {
      */
     public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
             List<StructureTerrainBlender.FootprintRegion> regions) {
-        if (regions == null || regions.isEmpty()) return buildColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut);
+        return buildColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, regions, true);
+    }
+
+    /**
+     * As above; not {@code finished}, the column is what a real chunk holds before its carver step: terrain, water and surface, with neither caves nor rock layers. A caller
+     * that decorates the ground carves it with {@link NovigenChunkGenerator#carveSurface} and lays the rock layers when the plants stand
+     * ({@link NovigenRockLayers#applyColumn}), the order of a real chunk.
+     */
+    public static int buildColumn(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int minY, int height, int seaLevel, BlockState[] states, int[] maxDiffOut,
+            List<StructureTerrainBlender.FootprintRegion> regions, boolean finished) {
+        if (regions == null || regions.isEmpty()) return buildNaturalColumn(biomes, biome, wx, wz, minY, height, seaLevel, states, maxDiffOut, finished);
         int maxY = minY + height - 1;
         for (int i = 0; i < height; i++) states[i] = AIR;
         ArrayColumn col = new ArrayColumn(states, minY);
@@ -157,6 +176,10 @@ public final class NovigenColumns {
             NovigenWaterLife.applyEdges(col, biomes, here, wx, wz, blendedGround(biomes, wx, wz, minY, maxY, seaLevel, regions), seaLevel, minY, maxY);
         } finally {
             setGroundField(previous);
+        }
+        if (!finished) {
+            if (maxDiffOut != null) maxDiffOut[0] = maxDiff;
+            return surfaceY;
         }
         if (NovigenConfig.generateCaves) {
             int groundY = surfaceY;

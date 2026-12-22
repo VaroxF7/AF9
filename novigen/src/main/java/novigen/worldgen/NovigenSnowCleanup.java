@@ -162,17 +162,10 @@ final class NovigenSnowCleanup {
                 int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                 int top = Math.min(maxY - 1, ground + 40);
                 if (top <= ground) continue;
-                boolean may = false;
-                for (int y = top; y > ground; y = (y & ~15) - 1) {
-                    if (leaves.mayHold(x, y, z)) {
-                        may = true;
-                        break;
-                    }
-                }
-                if (!may) continue;
+                if (leaves.down(x, top, z) <= ground) continue;
                 for (int y = top; y > ground; y--) {
                     pos.set(x, y, z);
-                    BlockState s = level.getBlockState(pos);
+                    BlockState s = leaves.get(pos);
                     if (s.isAir()) continue;
                     if (s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) {
                         above.set(x, y + 1, z);

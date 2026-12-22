@@ -80,7 +80,7 @@ public final class GpuTerrainParts implements AutoCloseable {
         this.gpu.release(this.perm);
         this.gpu.release(this.perm2d);
         this.gpu.release(this.gradients);
-        CL10.clReleaseKernel(this.kernel);
+        this.gpu.releaseKernel(this.kernel);
         CL10.clReleaseProgram(this.program);
     }
 }

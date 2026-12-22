@@ -3,14 +3,15 @@ package me.cortex.voxy.seedgen.gpu;
 import java.util.Random;
 
 import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.config.VoxySeedGenConfig;
 
 /**
  * Foundation of the GPU path for SeedGen: finds out once whether this machine has an OpenCL GPU whose arithmetic
  * reproduces Novigen's terrain noise bit for bit, and says why not when it does not.
  *
  * <p>Nothing here changes the terrain. A fill only ever uses the GPU when {@link #ready()} is true, and every caller keeps the CPU
- * path as the answer for "not ready", so a machine without a driver, without the binding, or with a GPU that rounds differently
- * simply stays on the CPU and produces the identical world.
+ * path as the answer for "not ready", so a machine without a driver, without the binding, with a GPU that rounds differently or with one
+ * that would only hold the processor up simply stays on the CPU and produces the identical world.
  *
  * <p>The OpenCL binding (lwjgl-opencl) is shipped inside the Noviux jar. Novigen owns the kernels and the device wrapper
  * ({@code novigen.gpu}); this class only runs them. Everything that touches the binding or Novigen's GPU classes is in {@link Probe},
@@ -23,7 +24,7 @@ public final class SeedGpu {
     public record Status(State state, String device, String detail, int samples, long selfTestMillis) {
         public String describe() {
             return switch (this.state) {
-                case READY -> "GPU ready: " + this.device + " (self-test: " + this.samples + " noise values equal to Java in every bit, " + this.selfTestMillis + " ms)";
+                case READY -> "GPU ready: " + this.detail + " (self-test: " + this.samples + " noise values equal to Java in every bit, " + this.selfTestMillis + " ms)";
                 case UNAVAILABLE -> "GPU not used, the CPU builds the terrain: " + this.detail;
                 case UNTESTED -> "GPU not tested yet";
             };
@@ -54,6 +55,11 @@ public final class SeedGpu {
             }
             return status;
         }
+    }
+
+    /** the self-test's result without running it */
+    public static String lastKnown() {
+        return status.describe();
     }
 
     /** Forgets the result so the next call tests again (the /voxy seedgen gpu retest command, and tests). */
@@ -90,8 +96,55 @@ public final class SeedGpu {
                 if (bad != 0) {
                     return new Status(State.UNAVAILABLE, device.name(), "the GPU rounds differently from Java here (" + bad + " of " + SELF_TEST_SAMPLES + " noise values differ), so it would change the terrain", 0, ms);
                 }
-                return new Status(State.READY, device.name(), device.name(), SELF_TEST_SAMPLES, ms);
+                Speed speed = measure(device);
+                ms = (System.nanoTime() - t0) / 1_000_000L;
+                VoxySeedGen.LOGGER.info("Noviux SeedGen: {}: {} million noise values/s, one processor thread {} million/s", device.card().describe(), Math.round(speed.gpu / 1e6), Math.round(speed.thread / 1e6));
+                int workers = VoxySeedGenConfig.get().workers();
+                if (!speed.worthIt(workers)) {
+                    return new Status(State.UNAVAILABLE, device.name(), device.card().describe() + " is slower at this than the " + workers + " worker threads of the processor", SELF_TEST_SAMPLES, ms);
+                }
+                return new Status(State.READY, device.name(), device.card().describe(), SELF_TEST_SAMPLES, ms);
             }
+        }
+
+        /** noise values a second on the whole GPU and on one thread of the processor */
+        private record Speed(double gpu, double thread) {
+            /**
+             * The workers take turns on the GPU, so its speed is a limit for all of them together, while the noise is about half of what they do. Below half of what they manage
+             * themselves it would hold them up (graphics inside a processor, very old cards).
+             */
+            boolean worthIt(int workers) {
+                return this.gpu > 0.5D * workers * this.thread;
+            }
+        }
+
+        /** the shape of the real work: many noise values for each column, one number back */
+        private static Speed measure(novigen.gpu.GpuDevice device) {
+            novigen.util.OpenSimplexNoise noise = new novigen.util.OpenSimplexNoise(0x5EEDC0DEL);
+            int values = 60, width = 256, sample = 4096;
+            Random r = new Random(7L);
+            float[] scales = new float[values], offX = new float[values], offZ = new float[values];
+            for (int i = 0; i < values; i++) {
+                scales[i] = 3.0F + r.nextInt(900);
+                offX[i] = r.nextInt(600) - 300;
+                offZ[i] = r.nextInt(600) - 300;
+            }
+            long gpu = Long.MAX_VALUE, thread = Long.MAX_VALUE;
+            try (novigen.gpu.GpuSimplex2 kernel = new novigen.gpu.GpuSimplex2(device, noise)) {
+                for (int round = 0; round < 6; round++) {
+                    long started = System.nanoTime();
+                    kernel.columnSums(scales, offX, offZ, 100_000, -250_000, width);
+                    gpu = Math.min(gpu, System.nanoTime() - started);
+                }
+            }
+            float sum = 0.0F;
+            for (int round = 0; round < 6; round++) {
+                long started = System.nanoTime();
+                for (int i = 0; i < sample; i++) sum += novigen.gpu.GpuSimplex2.cpuColumnSum(noise, scales, offX, offZ, 100_000 + i % width, -250_000 + i / width);
+                thread = Math.min(thread, System.nanoTime() - started);
+            }
+            if (Float.isNaN(sum)) throw new IllegalStateException("noise that is not a number");
+            return new Speed(values * (double) (width * width) * 1e9 / gpu, values * (double) sample * 1e9 / thread);
         }
 
         /** Novigen's own height noise on the GPU against Java, over points the terrain really samples. Returns how many values differ. */

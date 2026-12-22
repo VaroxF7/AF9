@@ -80,11 +80,7 @@ class RealStructureTileTest {
         registries.registries().forEach(e -> bindTags(e, resources));
         ClientWorldgen.useForTests(registries, resources);
         Holder<NoiseGeneratorSettings> noise = registries.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
-        NovigenSeedTerrain.overrideGpuHeights(false);
-        // the one-time "built on the CPU" log line reads the game's config folder, which a unit test has not got
-        java.lang.reflect.Field announced = NovigenSeedTerrain.class.getDeclaredField("CPU_ANNOUNCED");
-        announced.setAccessible(true);
-        ((java.util.concurrent.atomic.AtomicBoolean) announced.get(null)).set(true);
+        me.cortex.voxy.seedgen.gpu.GroundAhead.force(false);
         terrain = NovigenSeedTerrain.create(SEED, true, registries, registries, noise, -96, 608, 63, null);
     }
 

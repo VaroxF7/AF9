@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import me.cortex.voxy.client.core.NormalRenderPipeline;
+import me.cortex.voxy.client.core.rendering.section.backend.TrackBBackends;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.util.cpu.CpuLayout;
 import me.cortex.voxy.commonImpl.VoxyCommon;
@@ -114,15 +115,11 @@ public class VoxyConfig {
         return FORCE_GEN.isEmpty() ? this.shaderLodGbuffer : FORCE_GEN.equals("gbuffer");
     }
 
+    /** how the LODs are drawn without a shader pack */
+    public TrackBBackends.Choice lodRenderer = TrackBBackends.Choice.AUTO;
     public boolean dynamicQuality = false;
     public int dynamicQualityMinFps = 60;
     public int dynamicQualityMaxFps = 90;
-    /** far chunk generation (FarFeeder) */
-    public boolean farGeneration = false;
-    public int farGenerationPerTick = 2;
-    /** milliseconds per server tick the feeder may spend ingesting chunks on the server thread (gameplay always comes first) */
-    public int farGenerationBudgetMs = 2;
-    public int farGenerationRadiusChunks = 96;
     /** LOD water tuning to match vanilla water at the border (1.0 = unchanged) */
     public float lodWaterBrightness = 1.0f;
     public float lodWaterOpacity = 1.0f;
@@ -154,9 +151,6 @@ public class VoxyConfig {
                             Logger.info("voxy config: LOD render distance " + (conf.sectionRenderDistance * 32) + " chunks is outside 64-512, set to " + (clamped * 32));
                             conf.sectionRenderDistance = clamped;
                         }
-                        if (conf.configVersion < 5) {//5: far chunk generation is now the optional pregenerator (Noviux page), off by default
-                            conf.farGeneration = false;
-                        }
                         if (conf.configVersion < 6) {//6: Voxy's own "pixels^2 of subdivision size" replaces the quality percent (100% = 28 ... 0% = 256, same curve)
                             conf.subDivisionSize = (float) (256.0 * Math.pow(28.0 / 256.0, Math.max(0, Math.min(100, conf.qualityPercent)) / 100.0));
                             Logger.info("voxy config migrated: sub division size " + conf.subDivisionSize + " from quality " + conf.qualityPercent + "%");
@@ -175,7 +169,8 @@ public class VoxyConfig {
                             conf.renderVanillaFog = false;
                             Logger.info("voxy config migrated: fog mode Distance fog -> Follow vanilla (the LODs were washed out)");
                         }
-                        conf.farGeneration = false; conf.configVersion = 9;
+                        if (conf.lodRenderer == null) conf.lodRenderer = TrackBBackends.Choice.AUTO;
+                        conf.configVersion = 9;
                         conf.save();
                         return conf;
                     } else {

@@ -124,10 +124,6 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
          }
 
          if (solid) {
-            if (!this.heldSolid[held] && this.heldLevels[held] > 4) {
-               CoarseRings.hasGround(WorldEngine.getWorldSectionId(this.heldLevels[held], this.heldX[held], this.heldY[held], this.heldZ[held]));
-            }
-
             this.heldSolid[held] = true;
             // the neighbours may show new faces: tell all sides
             this.heldFaces[held] |= 63;
@@ -208,10 +204,6 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
          }
 
          if (solidHere) {
-            if (!this.heldSolid[held] && this.heldLevels[held] > 4) {
-               CoarseRings.hasGround(WorldEngine.getWorldSectionId(this.heldLevels[held], this.heldX[held], this.heldY[held], this.heldZ[held]));
-            }
-
             this.heldSolid[held] = true;
             this.heldFaces[held] |= faces | (x == 0 ? 4 : (x == 31 ? 8 : 0)) | (z == 0 ? 16 : (z == 31 ? 32 : 0));
          }
@@ -263,13 +255,8 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
 
    private void release(int slot) {
       WorldSection section = this.heldSections[slot];
-      if (this.heldLevels[slot] > 4) {
-         CoarseRings.wasWritten(WorldEngine.getWorldSectionId(this.heldLevels[slot], this.heldX[slot], this.heldY[slot], this.heldZ[slot]));
-      }
-
       try {
          if (this.heldSolid[slot]) {
-            CoarseRings.hasGround(WorldEngine.getWorldSectionId(this.heldLevels[slot], this.heldX[slot], this.heldY[slot], this.heldZ[slot]));
             this.markDirty(section, 1, this.heldFaces[slot]);
             this.stats.lodSections[this.heldLevels[slot]].increment();
             if (this.declareUp) {

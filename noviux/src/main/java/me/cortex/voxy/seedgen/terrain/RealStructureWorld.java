@@ -63,8 +63,9 @@ public final class RealStructureWorld {
 
     private final long seed;
     private final NovigenChunkGenerator generator;
-    private final RegistryAccess access;
+    private final RegistryAccess.Frozen access;
     private final ChunkGeneratorStructureState state;
+    private final RandomState randomState;
     private final StructureTemplateManager templates;
     private final StructureManager manager;
     private final Registry<Structure> structureRegistry;
@@ -75,18 +76,18 @@ public final class RealStructureWorld {
     /** the structures by decoration step, in registry order, as ApplyBiomeDecoration walks them (the index in the step seeds the random) */
     private final Map<Integer, List<Structure>> byStep = new TreeMap<>();
     private final List<Holder<StructureSet>> sets;
-    private final Object layout = new Object();
     /** chunk -> the valid structure starts that begin in it (empty list: none) */
     private final ConcurrentHashMap<Long, List<StructureStart>> starts = new ConcurrentHashMap<>();
     /** chunks the layout scan of a site range has been done for */
     private final ConcurrentHashMap<Long, long[]> siteRanges = new ConcurrentHashMap<>();
 
-    private RealStructureWorld(long seed, NovigenChunkGenerator generator, RegistryAccess access, ChunkGeneratorStructureState state, StructureTemplateManager templates,
+    private RealStructureWorld(long seed, NovigenChunkGenerator generator, RegistryAccess.Frozen access, RandomState randomState, ChunkGeneratorStructureState state, StructureTemplateManager templates,
             Registry<Biome> biomeRegistry, int minY, int height) {
         this.seed = seed;
         this.generator = generator;
         this.access = access;
         this.state = state;
+        this.randomState = randomState;
         this.templates = templates;
         this.biomeRegistry = biomeRegistry;
         this.structureRegistry = access.registryOrThrow(Registries.STRUCTURE);
@@ -112,7 +113,7 @@ public final class RealStructureWorld {
     }
 
     /** The loaded worldgen registries plus the built-in ones (blocks, items, ...) that piece code looks up. */
-    private static RegistryAccess complete(RegistryAccess loaded) {
+    private static RegistryAccess.Frozen complete(RegistryAccess loaded) {
         java.util.List<net.minecraft.core.RegistryAccess.RegistryEntry<?>> all = new java.util.ArrayList<>();
         java.util.Set<net.minecraft.resources.ResourceLocation> seen = new java.util.HashSet<>();
         loaded.registries().forEach(e -> {
@@ -132,21 +133,22 @@ public final class RealStructureWorld {
      * @param resources the data the registries were read from (structure templates are read from it)
      * @return null when the world cannot be set up (the old SeedGen structures are drawn then)
      */
-    public static RealStructureWorld create(long seed, NovigenBiomeSource source, RegistryAccess access, ResourceManager resources, Holder<NoiseGeneratorSettings> noise,
+    public static RealStructureWorld create(long seed, NovigenBiomeSource source, RegistryAccess loaded, ResourceManager resources, Holder<NoiseGeneratorSettings> noise,
             boolean deeper, int minY, int height) {
         try {
-            if (resources == null || access == null) {
+            if (resources == null || loaded == null) {
                 return null;
             }
-            access = complete(access);
+            RegistryAccess.Frozen access = complete(loaded);
             NovigenChunkGenerator generator = new NovigenChunkGenerator(source, noise, deeper);
-            RandomState random = RandomState.create(noise.value(), access.lookupOrThrow(Registries.NOISE), seed);
+            // the game only gives its own noise generator the noise settings of the world; every other generator, Novigen's too, gets these (ChunkMap)
+            RandomState random = RandomState.create(NoiseGeneratorSettings.dummy(), access.lookupOrThrow(Registries.NOISE), seed);
             ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(random, seed, source, access.lookupOrThrow(Registries.STRUCTURE_SET));
             Path folder = Files.createTempDirectory("noviux-structures");
             folder.toFile().deleteOnExit();
             LevelStorageSource.LevelStorageAccess storage = LevelStorageSource.createDefault(folder).createAccess("structures");
             StructureTemplateManager templates = new StructureTemplateManager(resources, storage, net.minecraft.util.datafix.DataFixers.getDataFixer(), BuiltInRegistries.BLOCK.asLookup());
-            RealStructureWorld world = new RealStructureWorld(seed, generator, access, state, templates, access.registryOrThrow(Registries.BIOME), generator.getMinY(), generator.getGenDepth());
+            RealStructureWorld world = new RealStructureWorld(seed, generator, access, random, state, templates, access.registryOrThrow(Registries.BIOME), generator.getMinY(), generator.getGenDepth());
             VoxySeedGen.LOGGER.info("Voxy SeedGen builds structures like the real chunks: {} structure sets, {} structures", world.sets.size(), world.structureRegistry.size());
             return world;
         } catch (Throwable t) {
@@ -159,8 +161,20 @@ public final class RealStructureWorld {
         return this.generator;
     }
 
-    public RegistryAccess registryAccess() {
+    public RegistryAccess.Frozen registryAccess() {
         return this.access;
+    }
+
+    public RandomState randomState() {
+        return this.randomState;
+    }
+
+    public ChunkGeneratorStructureState state() {
+        return this.state;
+    }
+
+    public StructureTemplateManager templates() {
+        return this.templates;
     }
 
     /** a manager that knows no structure starts (they are placed by this class, not by the decoration pass) */
@@ -181,14 +195,9 @@ public final class RealStructureWorld {
         long key = ChunkPos.asLong(chunkX, chunkZ);
         List<StructureStart> known = this.starts.get(key);
         if (known != null) return known;
-        synchronized (this.layout) {
-            known = this.starts.get(key);
-            if (known != null) return known;
-            if (this.starts.size() >= MAX_CACHED_CHUNKS) this.starts.clear();
-            List<StructureStart> made = this.make(chunkX, chunkZ);
-            this.starts.put(key, made);
-            return made;
-        }
+        if (this.starts.size() >= MAX_CACHED_CHUNKS) this.starts.clear();
+        // threads that need the same chunk wait for the one that lays it out, the others go on (a big village takes a while)
+        return this.starts.computeIfAbsent(key, k -> this.make(chunkX, chunkZ));
     }
 
     private List<StructureStart> make(int chunkX, int chunkZ) {

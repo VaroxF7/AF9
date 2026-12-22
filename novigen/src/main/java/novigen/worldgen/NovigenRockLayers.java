@@ -256,10 +256,16 @@ public final class NovigenRockLayers {
      * ({@link #populateChunk}) and for Noviux SeedGen ({@link NovigenColumns#buildColumn}), so the LODs show the same rocks.
      */
     public static void applyColumn(NovigenColumns.Column col, NovigenBiomeSource biomes, int x, int z, int topY) {
+        applyColumn(col, biomes, x, z, 0, topY);
+    }
+
+    /** As above from {@code fromY} up only, for a caller that does not show what is deeper. */
+    public static void applyColumn(NovigenColumns.Column col, NovigenBiomeSource biomes, int x, int z, int fromY, int topY) {
         if (stateOf("granite") == null) return; // registry not available (unit tests)
-        Plan plan = new Plan(biomes, x, z, topY);
-        for (int y = 0; y <= topY; y++) {
+        Plan plan = null;
+        for (int y = Math.max(0, fromY); y <= topY; y++) {
             if (!col.get(y).is(Blocks.STONE)) continue;
+            if (plan == null) plan = new Plan(biomes, x, z, topY);
             String rock = plan.rock(y);
             if (rock == null) continue;
             BlockState state = stateOf(rock);

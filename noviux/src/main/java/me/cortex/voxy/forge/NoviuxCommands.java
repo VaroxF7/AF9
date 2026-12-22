@@ -1,6 +1,8 @@
 package me.cortex.voxy.forge;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -8,10 +10,20 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import me.cortex.voxy.client.ClientImportManager;
 import me.cortex.voxy.client.VoxyClientInstance;
 import me.cortex.voxy.client.core.IVoxyRenderSystemHolder;
+import me.cortex.voxy.common.util.HardwareProfile;
 import me.cortex.voxy.commonImpl.VoxyCommon;
 import me.cortex.voxy.commonImpl.WorldIdentifier;
 import me.cortex.voxy.commonImpl.importers.DHImporter;
 import me.cortex.voxy.commonImpl.importers.WorldImporter;
+import me.cortex.voxy.seedgen.SeedGenVerify;
+import me.cortex.voxy.seedgen.SeedSource;
+import me.cortex.voxy.seedgen.config.VoxySeedGenConfig;
+import me.cortex.voxy.seedgen.gpu.SeedGpu;
+import me.cortex.voxy.seedgen.voxy.AutoFill;
+import me.cortex.voxy.seedgen.voxy.FillProgress;
+import me.cortex.voxy.seedgen.voxy.SeedFill;
+import me.cortex.voxy.seedgen.voxy.SeedGenBench;
+import me.cortex.voxy.seedgen.voxy.WorldClosing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -70,60 +82,41 @@ public final class NoviuxCommands {
         }
         var seedgen = Commands.literal("seedgen")
                 .then(Commands.literal("start")
-                        .executes(c -> seedgenStart(c, me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().fillRadius))
-                        .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(16, 1874999))
-                                .executes(c -> seedgenStart(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
+                        .executes(c -> seedgenStart(c, VoxySeedGenConfig.get().fillRadius))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(VoxySeedGenConfig.MIN_RADIUS, VoxySeedGenConfig.MAX_RADIUS))
+                                .executes(c -> seedgenStart(c, IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("pregen")
-                        .then(Commands.argument("chunks", com.mojang.brigadier.arguments.LongArgumentType.longArg(64L, 400000000L))
-                                .executes(c -> {
-                                    var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
-                                    // a pregenerate is a job the player starts and waits for (no chunks of the player's are being built next to it): all cores but two, unless the config asks for more
-                                    int threads = Math.max(cfg.threads, Math.min(me.cortex.voxy.seedgen.config.VoxySeedGenConfig.maxThreads(), Runtime.getRuntime().availableProcessors() - 2));
-                                    say(c, me.cortex.voxy.seedgen.voxy.SeedFill.pregen(com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "chunks"), threads).getString());
-                                    return 0;
-                                })
-                                .then(Commands.argument("threads", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 256))
-                                        .executes(c -> {
-                                            int threads = Math.min(me.cortex.voxy.seedgen.config.VoxySeedGenConfig.maxThreads(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "threads"));
-                                            say(c, me.cortex.voxy.seedgen.voxy.SeedFill.pregen(com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "chunks"), threads).getString());
-                                            return 0;
-                                        }))))
-                .then(Commands.literal("stop").executes(NoviuxCommands::seedgenStop))
-                .then(Commands.literal("status").executes(c -> { say(c, me.cortex.voxy.seedgen.voxy.SeedFill.status().getString()); return 0; }))
+                        .then(Commands.argument("chunks", LongArgumentType.longArg(64L, 400000000L))
+                                .executes(c -> tell(c, SeedFill.pregen(LongArgumentType.getLong(c, "chunks"))))
+                                .then(Commands.argument("threads", IntegerArgumentType.integer(1, VoxySeedGenConfig.maxThreads()))
+                                        .executes(c -> tell(c, SeedFill.pregen(LongArgumentType.getLong(c, "chunks"), IntegerArgumentType.getInteger(c, "threads")))))))
+                .then(Commands.literal("stop").executes(c -> say(c, SeedFill.stop() ? "SeedGen stopped. What it built stays." : "SeedGen is not running.")))
+                .then(Commands.literal("status").executes(c -> {
+                    tell(c, SeedFill.status());
+                    say(c, HardwareProfile.get().describe());
+                    return say(c, SeedGpu.status().describe());
+                }))
+                .then(Commands.literal("rebuild").executes(c -> {
+                    FillProgress.forget();
+                    return seedgenStart(c, VoxySeedGenConfig.get().fillRadius);
+                }))
                 .then(Commands.literal("seed")
-                        .then(Commands.argument("seed", com.mojang.brigadier.arguments.LongArgumentType.longArg())
-                                .executes(c -> {
-                                    me.cortex.voxy.seedgen.SeedSource.typeSeed(com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "seed"));
-                                    say(c, "Noviux SeedGen: using the typed seed");
-                                    return 0;
-                                })))
+                        .then(Commands.literal("clear").executes(c -> {
+                            SeedSource.forget();
+                            return say(c, "The typed seed is forgotten.");
+                        }))
+                        .then(Commands.argument("seed", LongArgumentType.longArg()).executes(c -> {
+                            SeedSource.typeSeed(LongArgumentType.getLong(c, "seed"));
+                            return say(c, "SeedGen uses this seed until you leave the game. Start it with /voxy seedgen start");
+                        })))
                 .then(Commands.literal("verify")
                         .executes(c -> seedgenVerify(c, 8))
-                        .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 32))
-                                .executes(c -> seedgenVerify(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "radius")))))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 32))
+                                .executes(c -> seedgenVerify(c, IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("bench")
-                        .executes(c -> { say(c, me.cortex.voxy.seedgen.gpu.SeedGpuBench.start(6)); return 0; })
-                        .then(Commands.argument("tiles", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 16))
-                                .executes(c -> { say(c, me.cortex.voxy.seedgen.gpu.SeedGpuBench.start(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tiles"))); return 0; })))
-                .then(Commands.literal("gpu")
-                        .executes(c -> { say(c, me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe()); return 0; })
-                        .then(Commands.literal("retest").executes(c -> {
-                            me.cortex.voxy.seedgen.gpu.SeedGpu.reset();
-                            say(c, me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe());
-                            return 0;
-                        })))
-                .then(Commands.literal("allowmods").executes(c -> {
-                    var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
-                    cfg.allowAlteredWorldgen = true;
-                    cfg.save();
-                    say(c, "Noviux SeedGen: allowed in packs that change world generation in code (the result will not match the real terrain)");
-                    return 0;
-                }))
-                .then(Commands.literal("forget").executes(c -> {
-                    me.cortex.voxy.seedgen.SeedSource.forget();
-                    say(c, "Noviux SeedGen: typed seed forgotten (single player reads the seed from level.dat again)");
-                    return 0;
-                }));
+                        .executes(c -> seedgenBench(c, 3))
+                        .then(Commands.argument("tiles", IntegerArgumentType.integer(1, 8))
+                                .executes(c -> seedgenBench(c, IntegerArgumentType.getInteger(c, "tiles")))));
         d.register(Commands.literal("voxy")
                 .then(Commands.literal("reload").executes(NoviuxCommands::reload))
                 .then(seedgen)
@@ -131,8 +124,13 @@ public final class NoviuxCommands {
                 .then(imports));
     }
 
-    private static void say(CommandContext<CommandSourceStack> ctx, String msg) {
-        ctx.getSource().sendSuccess(() -> Component.literal(msg), false);
+    private static int say(CommandContext<CommandSourceStack> ctx, String msg) {
+        return tell(ctx, Component.literal(msg));
+    }
+
+    private static int tell(CommandContext<CommandSourceStack> ctx, Component msg) {
+        ctx.getSource().sendSuccess(() -> msg, false);
+        return 0;
     }
 
     private static int fail(CommandContext<CommandSourceStack> ctx, String msg) {
@@ -150,22 +148,17 @@ public final class NoviuxCommands {
     }
 
     private static int seedgenStart(CommandContext<CommandSourceStack> ctx, int radius) {
-        var cfg = me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get();
-        var result = me.cortex.voxy.seedgen.voxy.SeedFill.start(radius, cfg.threads);
-        say(ctx, result.getString());
-        return 0;
+        return tell(ctx, SeedFill.start(radius));
     }
 
-    /** compares the ground SeedGen builds with the chunks the client has loaded around the player; the full report is in the log and in noviux-seedgen-verify.txt */
+    /** compares what SeedGen builds with the chunks the client has loaded around the player; all differences are in noviux-seedgen-verify.txt */
     private static int seedgenVerify(CommandContext<CommandSourceStack> ctx, int radius) {
-        var lines = me.cortex.voxy.seedgen.SeedGenVerify.runAndRecord(radius);
-        for (int i = 0; i < Math.min(lines.size(), 6); i++) say(ctx, lines.get(i));
-        if (lines.size() > 6) say(ctx, "... the rest (" + (lines.size() - 6) + " lines) is in noviux-seedgen-verify.txt in the game folder");
+        SeedGenVerify.start(radius, line -> say(ctx, line));
         return 0;
     }
 
-    private static int seedgenStop(CommandContext<CommandSourceStack> ctx) {
-        say(ctx, me.cortex.voxy.seedgen.voxy.SeedFill.stop() ? "Noviux SeedGen: fill stopped" : "Noviux SeedGen: no fill was running");
+    private static int seedgenBench(CommandContext<CommandSourceStack> ctx, int tiles) {
+        SeedGenBench.start(tiles, line -> say(ctx, line));
         return 0;
     }
 
@@ -174,12 +167,12 @@ public final class NoviuxCommands {
         var holder = IVoxyRenderSystemHolder.getNullableHolder();
         if (holder != null) holder.voxy$shutdownRenderer();
         // a running fill holds the store open: it stops first (the shutdown hooks do the sync), and starts again after the reload
-        me.cortex.voxy.seedgen.voxy.WorldClosing.closing();
+        WorldClosing.closing();
         VoxyCommon.shutdownInstance();
         System.gc();
         VoxyCommon.createInstance();
-        me.cortex.voxy.seedgen.voxy.WorldClosing.opened();
-        me.cortex.voxy.seedgen.voxy.AutoFill.restart();
+        WorldClosing.opened();
+        AutoFill.restart();
         var r = Minecraft.getInstance().levelRenderer;
         if (r != null) r.allChanged();
         say(ctx, "Noviux: LOD instance reloaded");

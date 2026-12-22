@@ -132,12 +132,51 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         novigenBiomeSource.initForSeed(seed);
         // the real ground of the chunk: a village plateau lifts or cuts the natural height, and every cave rule below must measure from it
         StructureGround ground = structureGround(chunk.getPos(), structureManager);
+        carve(seed, chunk, ground, carving, false,
+                () -> vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving));
+        applySubterraneanBeardifier(chunk, structureManager);
+        clearFloatingLayers(chunk, ground);
+    }
+
+    private volatile NovigenSurfaceCarvers surfaceCarvers;
+
+    /** how far under the lowest ground of a chunk the game's ravines and caves are followed for far terrain; no ravine is deeper */
+    private static final int SURFACE_CARVE_DEPTH = 64;
+
+    /**
+     * The carver step of a chunk of far terrain: what {@link #applyCarvers} does to everything that can be seen from outside (ravines, cave mouths, mountain river
+     * tunnels), without the caves that are closed in rock deeper down.
+     *
+     * @param chunk   the filled and painted ground ({@link NovigenColumns#buildColumn}, not finished)
+     * @param regions the structure foundations that reach the chunk
+     */
+    public void carveSurface(long seed, RandomState randomState, RegistryAccess access, BiomeManager biomeManager, List<StructureTerrainBlender.FootprintRegion> regions, ProtoChunk chunk) {
+        novigenBiomeSource.initForSeed(seed);
+        NovigenSurfaceCarvers carvers = surfaceCarvers;
+        if (carvers == null || !carvers.isFor(seed, randomState)) {
+            surfaceCarvers = carvers = new NovigenSurfaceCarvers(this, vanillaDelegate, novigenBiomeSource, seed, randomState, access);
+        }
+        StructureGround ground = structureGround(chunk.getPos(), regions);
+        int lowest = Integer.MAX_VALUE;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                lowest = Math.min(lowest, groundAt(ground, lx, lz, chunk.getPos().getMinBlockX() + lx, chunk.getPos().getMinBlockZ() + lz, getSeaLevel()));
+            }
+        }
+        NovigenSurfaceCarvers used = carvers;
+        int from = lowest - SURFACE_CARVE_DEPTH;
+        carve(seed, chunk, ground, GenerationStep.Carving.AIR, true, () -> used.carve(chunk, biomeManager, from));
+        clearFloatingLayers(chunk, ground);
+    }
+
+    /** The carver step both share; {@code surfaceOnly} keeps Novigen's own caves to the zone under the surface. */
+    private void carve(long seed, ChunkAccess chunk, StructureGround ground, GenerationStep.Carving carving, boolean surfaceOnly, Runnable vanillaCarvers) {
         if (NovigenConfig.generateCaves) {
             BlockState[][] roof = snapshotStructureRoof(chunk, ground);
-            vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving);
+            vanillaCarvers.run();
             drainInlandCaves(chunk, carving, seed, ground);
             if (carving == GenerationStep.Carving.AIR) {
-                carveNoiseCaves(chunk, seed, false, ground);
+                carveNoiseCaves(chunk, seed, surfaceOnly, ground);
             }
             restoreStructureRoof(chunk, ground, roof);
 
@@ -177,8 +216,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (carving == GenerationStep.Carving.AIR) {
             carveMountainRivers(chunk, ground);
         }
-        applySubterraneanBeardifier(chunk, structureManager);
-        clearFloatingLayers(chunk, ground);
     }
 
     /**
@@ -460,30 +497,22 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int minZ = chunkPos.getMinBlockZ();
         int minY = getMinY();
         int seaLevel = getSeaLevel();
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int lx = 0; lx < 16; lx++) {
-            for (int lz = 0; lz < 16; lz++) {
-                int wx = minX + lx;
-                int wz = minZ + lz;
-                int surfaceY = groundAt(ground, lx, lz, wx, wz, seaLevel);
-                int maxY = getMinY() + getGenDepth() - 1;
+        int maxY = minY + getGenDepth() - 1;
+        int[] tops = new int[256];
+        java.util.Arrays.fill(tops, Integer.MIN_VALUE);
+        mask.stream(chunkPos).forEach(pos -> { // only what was carved: most chunks have little or nothing of it
+            int lx = pos.getX() & 15;
+            int lz = pos.getZ() & 15;
+            int top = tops[lx * 16 + lz];
+            if (top == Integer.MIN_VALUE) {
+                int surfaceY = groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel);
                 // Preserve shallow seabed/riverbed water near the surface, but drain deep aquifer water underneath (e.g. y=-51).
-                int top = Math.min(surfaceY <= seaLevel + 1 ? surfaceY - 3 : surfaceY, maxY);
-                if (top < minY) {
-                    continue;
-                }
-                for (int y = minY; y <= top; y++) {
-                    if (!mask.get(lx, y, lz)) {
-                        continue;
-                    }
-                    pos.set(lx, y, lz);
-                    if (!chunk.getBlockState(pos).is(Blocks.WATER)) {
-                        continue;
-                    }
-                    chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
-                }
+                tops[lx * 16 + lz] = top = Math.min(surfaceY <= seaLevel + 1 ? surfaceY - 3 : surfaceY, maxY);
             }
-        }
+            if (pos.getY() <= top && chunk.getBlockState(pos).is(Blocks.WATER)) {
+                chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
+            }
+        });
     }
 
     /** Caves and Cliffs style caves (entrancesOnly: just the zone SeedGen reproduces, for the parity test) (cheese, spaghetti, noodle, surface entrances, aquifers); the rules are in {@link NovigenCaveField}. */
@@ -763,31 +792,42 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
-        decorate(level, chunk, structureManager, false);
+        decorate(level, chunk, structureManager, false, 0);
     }
 
     /**
-     * The decoration a real chunk gets, minus everything under the ground (ores, caves, cave biomes, formations, lakes of the underground): vanilla's
-     * surface steps and the Novigen populators in their real order with their real random sequence, so the plants, trees, snow and ice on top come out
-     * block for block as in a real chunk. Noviux SeedGen runs it on an in-memory copy of the ground to draw the far terrain exactly.
+     * The decoration a real chunk gets, minus everything that only fills caves: the structures and features of every vanilla step and the Novigen populators in
+     * their real order with their real random sequence, so what stands on the ground comes out block for block as in a real chunk. Noviux SeedGen runs it on an
+     * in-memory copy of the ground to draw the far terrain exactly. The ground must still be plain stone where the rock layers go: the caller lays them afterwards
+     * ({@link NovigenRockLayers#applyColumn}), as they come after the plants in a real chunk too.
+     *
+     * @param lowestSeen the lowest ground of the 3 x 3 chunks around: what only changes rock further down is left out ({@link NovigenBuriedFeatures})
      */
-    public void decorateSurface(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
-        decorate(level, chunk, structureManager, true);
+    public void decorateSurface(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, int lowestSeen) {
+        ChunkPos pos = chunk.getPos();
+        int fromX = pos.getMinBlockX() - 17, toX = pos.getMaxBlockX() + 17, fromZ = pos.getMinBlockZ() - 17, toZ = pos.getMaxBlockZ() + 17;
+        int sea = getSeaLevel();
+        // a cliff at the very edge of those chunks is seen from the ones behind it
+        for (int i = 0; i <= toX - fromX; i++) {
+            lowestSeen = Math.min(lowestSeen, Math.min(computeHeight(fromX + i, fromZ, sea), computeHeight(fromX + i, toZ, sea)));
+            lowestSeen = Math.min(lowestSeen, Math.min(computeHeight(fromX, fromZ + i, sea), computeHeight(toX, fromZ + i, sea)));
+        }
+        decorate(level, chunk, structureManager, true, lowestSeen);
     }
 
-    /** the vanilla feature steps that can change what is seen on the surface */
-    private static final java.util.Set<GenerationStep.Decoration> SURFACE_STEPS = java.util.EnumSet.of(GenerationStep.Decoration.LAKES,
-            GenerationStep.Decoration.LOCAL_MODIFICATIONS, GenerationStep.Decoration.FLUID_SPRINGS, GenerationStep.Decoration.VEGETAL_DECORATION,
-            GenerationStep.Decoration.TOP_LAYER_MODIFICATION);
     private final java.util.function.Supplier<List<net.minecraft.world.level.biome.FeatureSorter.StepFeatureData>> featureSteps = com.google.common.base.Suppliers.memoize(
             () -> net.minecraft.world.level.biome.FeatureSorter.buildFeaturesPerStep(List.copyOf(getBiomeSource().possibleBiomes()),
                     b -> getBiomeGenerationSettings(b).features(), true));
+    private final NovigenBuriedFeatures buriedFeatures = new NovigenBuriedFeatures(this);
+    /** the structures by decoration step, in registry order (the index in the step seeds the random), as vanilla groups them for every chunk */
+    private volatile Map<Integer, List<Structure>> structureSteps;
 
     /**
-     * Vanilla's {@code ChunkGenerator.applyBiomeDecoration} (same feature order, same seeds: the index of a feature in the sorted list of its step), for the
-     * surface steps only and without structures (their starts are placed by the caller).
+     * Vanilla's {@code ChunkGenerator.applyBiomeDecoration} for far terrain: every step in the same order, the structures of a step before its features, every
+     * structure and feature with the seed the real chunk gives it. The one difference is that a feature which fails is left out and named in the log, instead of
+     * taking the chunk with it.
      */
-    private void applyVanillaSurfaceFeatures(WorldGenLevel level, ChunkAccess chunk) {
+    private void applyVanillaSurfaceFeatures(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, int lowestSeen) {
         ChunkPos chunkPos = chunk.getPos();
         net.minecraft.core.SectionPos sectionPos = net.minecraft.core.SectionPos.of(chunkPos, level.getMinSection());
         BlockPos origin = sectionPos.origin();
@@ -796,15 +836,36 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 new net.minecraft.world.level.levelgen.XoroshiroRandomSource(0L));
         long decorationSeed = random.setDecorationSeed(level.getSeed(), origin.getX(), origin.getZ());
         java.util.Set<Holder<Biome>> present = new it.unimi.dsi.fastutil.objects.ObjectArraySet<>();
-        ChunkPos.rangeClosed(chunkPos, 1).forEach(p -> {
-            for (net.minecraft.world.level.chunk.LevelChunkSection section : level.getChunk(p.x, p.z).getSections()) {
-                section.getBiomes().getAll(present::add);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                net.minecraft.world.level.chunk.PalettedContainerRO<Holder<Biome>> last = null;
+                for (net.minecraft.world.level.chunk.LevelChunkSection section : level.getChunk(chunkPos.x + dx, chunkPos.z + dz).getSections()) {
+                    if (section.getBiomes() == last) continue; // sections of far terrain share one biome container per chunk
+                    last = section.getBiomes();
+                    last.getAll(present::add);
+                }
             }
-        });
+        }
         present.retainAll(getBiomeSource().possibleBiomes());
-        for (GenerationStep.Decoration step : SURFACE_STEPS) {
-            int k = step.ordinal();
-            if (k >= steps.size()) continue;
+        boolean anyStructure = structureManager.shouldGenerateStructures() && chunk.hasAnyStructureReferences();
+        Map<Integer, List<Structure>> structures = anyStructure ? structureSteps(level) : Map.of();
+        int stepCount = Math.max(GenerationStep.Decoration.values().length, steps.size());
+        for (int k = 0; k < stepCount; k++) {
+            List<Structure> ofStep = structures.get(k);
+            if (ofStep != null) {
+                for (int index = 0; index < ofStep.size(); index++) {
+                    Structure structure = ofStep.get(index);
+                    if (chunk.getReferencesForStructure(structure).isEmpty()) continue; // nothing to place, and the random is seeded anew for the next one
+                    random.setFeatureSeed(decorationSeed, index, k);
+                    guarded(true, "structure " + level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(structure), () -> structureManager.startsForStructure(sectionPos, structure)
+                            .forEach(start -> {
+                                synchronized (start) { // a template piece keeps the box it is placed into: the game places one chunk at a time, far terrain does not
+                                    start.placeInChunk(level, structureManager, this, random, writableArea(chunk), chunkPos);
+                                }
+                            }));
+                }
+            }
+            if (k >= steps.size() || k == GenerationStep.Decoration.UNDERGROUND_DECORATION.ordinal()) continue; // that step only fills caves
             it.unimi.dsi.fastutil.ints.IntSet indices = new it.unimi.dsi.fastutil.ints.IntArraySet();
             net.minecraft.world.level.biome.FeatureSorter.StepFeatureData data = steps.get(k);
             for (Holder<Biome> biome : present) {
@@ -817,18 +878,39 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             java.util.Arrays.sort(sorted);
             for (int index : sorted) {
                 net.minecraft.world.level.levelgen.placement.PlacedFeature feature = data.features().get(index);
+                if (buriedFeatures.reach(feature) < lowestSeen - NovigenBuriedFeatures.MARGIN) continue; // every feature has a random of its own, so the next one does not notice
                 random.setFeatureSeed(decorationSeed, index, k);
+                long started = FEATURE_TIMES == null ? 0L : System.nanoTime();
                 try {
-                    feature.placeWithBiomeCheck(level, this, random, origin);
+                    buriedFeatures.place(feature, level, random, origin);
                 } catch (RuntimeException | StackOverflowError | LinkageError e) {
-                    String id = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature) + "";
-                    if (GUARD_LOGGED.size() < 6 && GUARD_LOGGED.add(id)) {
-                        StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
-                        LOGGER.warn("Novigen: the feature {} failed in memory ({}{}); it is left out", id, e, at == null ? "" : " at " + at);
-                    }
+                    tellFailure("feature " + level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature), e);
+                }
+                if (FEATURE_TIMES != null) {
+                    String id = k + " " + level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature);
+                    FEATURE_TIMES.computeIfAbsent(id, i -> new java.util.concurrent.atomic.LongAdder()).add(System.nanoTime() - started);
                 }
             }
         }
+    }
+
+    /** nanoseconds per surface feature and pass, only kept with -Dnovigen.featureTimes=true (diagnosis of far terrain speed) */
+    public static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.LongAdder> FEATURE_TIMES =
+            Boolean.getBoolean("novigen.featureTimes") ? new java.util.concurrent.ConcurrentHashMap<>() : null;
+
+    private Map<Integer, List<Structure>> structureSteps(WorldGenLevel level) {
+        Map<Integer, List<Structure>> known = structureSteps;
+        if (known == null) {
+            known = level.registryAccess().registryOrThrow(Registries.STRUCTURE).stream().collect(java.util.stream.Collectors.groupingBy(s -> s.step().ordinal()));
+            structureSteps = known;
+        }
+        return known;
+    }
+
+    /** the part of the world a chunk's structures may write to: the chunk itself, like vanilla's {@code getWritableArea} */
+    private static BoundingBox writableArea(ChunkAccess chunk) {
+        ChunkPos pos = chunk.getPos();
+        return new BoundingBox(pos.getMinBlockX(), chunk.getMinBuildHeight() + 1, pos.getMinBlockZ(), pos.getMaxBlockX(), chunk.getMaxBuildHeight() - 1, pos.getMaxBlockZ());
     }
 
     private static final java.util.Set<String> GUARD_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -839,17 +921,40 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             pass.run();
             return;
         }
+        long started = FEATURE_TIMES == null ? 0L : System.nanoTime();
         try {
             pass.run();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            if (GUARD_LOGGED.size() < 6 && GUARD_LOGGED.add(what)) {
-                StackTraceElement at = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
-                LOGGER.warn("Novigen: the surface decoration pass {} failed in memory ({}{}); it is left out", what, e, at == null ? "" : " at " + at);
-            }
+            tellFailure(what, e);
+        }
+        if (FEATURE_TIMES != null) FEATURE_TIMES.computeIfAbsent(what, i -> new java.util.concurrent.atomic.LongAdder()).add(System.nanoTime() - started);
+    }
+
+    /** the things that could not be placed in far terrain so far, with the reason */
+    private static final java.util.concurrent.ConcurrentHashMap<String, String> FAILURES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** What far terrain lacks because it failed in memory (name to reason); empty when everything was placed. */
+    public static Map<String, String> surfaceFailures() {
+        return Map.copyOf(FAILURES);
+    }
+
+    private static void tellFailure(String what, Throwable e) {
+        if (FAILURES.size() >= 200 || FAILURES.putIfAbsent(what, e.toString()) != null) return;
+        if (GUARD_LOGGED.size() < 12 && GUARD_LOGGED.add(what)) {
+            LOGGER.warn("Novigen: {} failed in memory; it is left out of the far terrain", what, e);
         }
     }
 
-    private void decorate(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly) {
+    private void decorate(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly, int lowestSeen) {
+        NovigenWorldgenContext before = NovigenWorldgenContext.begin(level, novigenBiomeSource);
+        try {
+            decorateNow(level, chunk, structureManager, surfaceOnly, lowestSeen);
+        } finally {
+            NovigenWorldgenContext.end(before);
+        }
+    }
+
+    private void decorateNow(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly, int lowestSeen) {
         novigenBiomeSource.initForSeed(level.getSeed());
         // the game's freeze_top_layer feature overwrites every snow layer with a one-layer snow: remember the smooth snow of the surface rules, put it back below
         int minX0 = chunk.getPos().getMinBlockX();
@@ -864,7 +969,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         NovigenIce.Surface seaIce = NovigenIce.rememberSurface(chunk, sea0);
         try {
             if (surfaceOnly) {
-                applyVanillaSurfaceFeatures(level, chunk);
+                applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);
             } else {
                 super.applyBiomeDecoration(level, chunk, structureManager);
             }
@@ -933,7 +1038,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             guarded(surfaceOnly, "NovigenMountainLife.populateChunk", () -> NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
-        if (!surfaceOnly) { // everything below is under the ground, in structures or after the plants: not needed to draw the surface
+        // a random of its own: far terrain, which leaves out the caves below, gets the same geysers
+        RandomSource geysers = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L) ^ 0x6765797365724CL);
+        if (surfaceOnly) {
+            if (NovigenConfig.enableVillageSmeltery) guarded(true, "NovigenVillageSmeltery.populateChunk", () -> NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager));
+            guarded(true, "NovigenGeysers.populateChunk", () -> NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers));
+        } else { // the caves
             // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
             NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, structureManager, rand);
 
@@ -961,7 +1071,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 
             // Geysers and hot springs on volcanic ground
-            NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+            NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers);
 
             // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
             if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {

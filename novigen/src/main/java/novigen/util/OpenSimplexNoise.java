@@ -23,6 +23,20 @@ public class OpenSimplexNoise implements NoiseGenerator {
     private int[] perm2D;
     private int[] perm3D;
 
+    private volatile Object memo;
+
+    /** Something kept for as long as this noise is, made on first use: values worked out from it. There is one of these at most. */
+    public <T> T memo(Class<T> type, java.util.function.Supplier<T> maker) {
+        Object known = this.memo;
+        if (known == null) {
+            synchronized (this) {
+                known = this.memo;
+                if (known == null) this.memo = known = maker.get();
+            }
+        }
+        return type.cast(known);
+    }
+
     public OpenSimplexNoise() {
         this(DEFAULT_SEED);
     }

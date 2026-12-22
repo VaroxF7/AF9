@@ -3,12 +3,44 @@ package me.cortex.voxy.seedgen.voxy;
 import me.cortex.voxy.common.world.WorldEngine;
 import me.cortex.voxy.common.world.WorldSection;
 import me.cortex.voxy.common.world.other.Mapper;
+import me.cortex.voxy.lodsync.client.LodOrigin;
 
 final class ExistingChunks {
    private static final int SECTIONS_ACROSS = 4;
    private static final int CHUNK_VOXELS = 16;
 
    private ExistingChunks() {
+   }
+
+   /**
+    * The chunks of {@code found} whose LODs may come from the real chunk, which are never built over. LODs that are known to be made up (an older SeedGen, the server's
+    * copy) are built again. Where the store cannot tell, the saved world of a single player game does.
+    *
+    * @param saved null when the world is somewhere else
+    */
+   static long real(WorldEngine engine, int tileX, int tileZ, int minY, int maxY, long found, SavedChunks saved) {
+      long maybe = 0L;
+      for (int sectionZ = 0; sectionZ < 4; ++sectionZ) {
+         for (int sectionX = 0; sectionX < 4; ++sectionX) {
+            long four = 0x303L << sectionZ * 16 + sectionX * 2;
+            if ((found & four) == 0L) continue;
+            for (int sectionY = minY >> 5; sectionY <= maxY - 1 >> 5; ++sectionY) {
+               long id = WorldEngine.getWorldSectionId(0, tileX * 4 + sectionX, sectionY, tileZ * 4 + sectionZ);
+               if (!LodOrigin.madeUp(engine, id) && stored(engine, id)) {
+                  maybe |= found & four;
+                  break;
+               }
+            }
+         }
+      }
+      return saved == null || maybe == 0L ? maybe : saved.finished(tileX * 8, tileZ * 8, maybe);
+   }
+
+   private static boolean stored(WorldEngine engine, long id) {
+      WorldSection section = engine.acquireIfExists(id);
+      if (section == null) return false;
+      section.release();
+      return true;
    }
 
    static long find(WorldEngine engine, int tileX, int tileZ, int minY, int maxY, long known) {

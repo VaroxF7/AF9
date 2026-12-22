@@ -10,7 +10,8 @@ import net.minecraft.client.Minecraft;
 /**
  * Starts SeedGen's fill by itself, in the mode that keeps up around the player, once a world with a known seed is open and its LOD store is up.
  * Only that fill answers Voxy's requests for finer detail and fills ground the player moves to, so without it LODs stayed coarse and left holes.
- * Entirely client side; worlds that build LODs from the integrated server's real chunks are left alone (that path is started by hand).
+ * Entirely client side; worlds whose LODs are built from the integrated server's real chunks (single player without Novigen's terrain) are left alone,
+ * that path is started by hand.
  * Stopping the fill by hand keeps it off for the rest of that world session.
  */
 public final class AutoFill {
@@ -20,9 +21,6 @@ public final class AutoFill {
     private static Object levelKey;
     private static int ticks;
     private static boolean done;
-    /** test switch (-Dnoviux.autofill.singleplayer=true): start the fill by itself in singleplayer too, so unattended runs need no typed command */
-    private static final boolean SINGLEPLAYER_TEST = Boolean.getBoolean("noviux.autofill.singleplayer");
-
     private AutoFill() {}
 
     /** the LOD instance was shut down and made again (a reload): the fill is started again */
@@ -60,7 +58,7 @@ public final class AutoFill {
                 done = true;
                 return;
             }
-            if (SeedFill.stillWorking() || (!SINGLEPLAYER_TEST && SeedSource.canRunRealChunks(level.dimension()))) {
+            if (SeedFill.stillWorking() || SeedSource.canRunRealChunks(level.dimension()) && !SeedSource.usesNovigen(level)) {
                 done = true;
                 return;
             }
@@ -69,11 +67,7 @@ public final class AutoFill {
             VoxyInstance voxy = VoxyCommon.getInstance();
             if (voxy == null || !voxy.isRunning()) return;
             if (!level.getChunkSource().hasChunk(mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4)) return;
-            if (!config.continuous) {
-                config.continuous = true;
-                config.save();
-            }
-            var result = SeedFill.start(config.fillRadius, config.threads, false);
+            var result = SeedFill.start(config.fillRadius, false);
             VoxySeedGen.LOGGER.info("Voxy SeedGen auto start: {}", result.getString());
             done = true;
         } catch (Throwable t) {

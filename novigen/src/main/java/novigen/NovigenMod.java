@@ -97,6 +97,7 @@ public class NovigenMod {
 
         MinecraftForge.EVENT_BUS.addListener(this::onLevelLoad);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(novigen.worldgen.NovigenTreeSeeding::install));
     }
 
     private void onCreativeTab(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) {

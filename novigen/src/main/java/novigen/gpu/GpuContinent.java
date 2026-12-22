@@ -106,7 +106,7 @@ public final class GpuContinent implements AutoCloseable {
             for (ByteBuffer b : host) MemoryUtil.memFree(b);
             for (long d : dev) this.gpu.release(d);
             this.gpu.release(out);
-            CL10.clReleaseKernel(gk);
+            this.gpu.releaseKernel(gk);
         }
         for (float v : result) {
             if (v != v) throw new IllegalStateException("the GPU continent grid kernel could not answer a point exactly");
@@ -135,7 +135,7 @@ public final class GpuContinent implements AutoCloseable {
             this.gpu.release(inX);
             this.gpu.release(inY);
             this.gpu.release(out);
-            CL10.clReleaseKernel(hk);
+            this.gpu.releaseKernel(hk);
         }
         return result;
     }
@@ -143,7 +143,7 @@ public final class GpuContinent implements AutoCloseable {
     @Override
     public void close() {
         for (long b : new long[] { this.px, this.gx, this.py, this.gy, this.params }) this.gpu.release(b);
-        CL10.clReleaseKernel(this.kernel);
+        this.gpu.releaseKernel(this.kernel);
         CL10.clReleaseProgram(this.program);
     }
 }

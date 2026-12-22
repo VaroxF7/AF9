@@ -25,7 +25,8 @@ public final class Services {
             for (IModInfo mod : ModList.get().getMods()) {
                 String id = mod.getModId();
                 List<Path> roots = List.of();
-                if (!"minecraft".equals(id) && !"forge".equals(id)) roots = rootsOf(mod);
+                // Forge's own data counts too: its biome tags (forge:is_desert...) decide what other mods add and remove
+                if (!"minecraft".equals(id)) roots = rootsOf(mod);
                 mods.add(new Mod(id, mod.getDisplayName(), roots));
             }
             return mods;

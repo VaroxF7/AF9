@@ -1,8 +1,10 @@
 package novigen.worldgen;
 
+import java.util.BitSet;
 import java.util.function.Predicate;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,43 +24,83 @@ public final class NovigenSections {
         ChunkAccess chunkAt(int chunkX, int chunkZ);
     }
 
-    private static final byte UNKNOWN = 0, MAY = 1, NONE = 2;
+    /** what {@link #up} answers when nothing of the kind is left above */
+    static final int NONE_ABOVE = Integer.MAX_VALUE;
+    /** what {@link #down} answers when nothing of the kind is left below */
+    static final int NONE_BELOW = Integer.MIN_VALUE;
 
     private final WorldGenLevel level;
     private final Predicate<BlockState> wanted;
     private final Long2ObjectOpenHashMap<Chunk> chunks = new Long2ObjectOpenHashMap<>();
+    private long lastKey;
+    private Chunk last;
 
-    private record Chunk(ChunkAccess access, byte[] sections) {}
+    /** @param sections the sections that may hold a wanted block, counted from the bottom of the world */
+    private record Chunk(ChunkAccess access, int minSection, int count, BitSet sections) {}
 
     NovigenSections(WorldGenLevel level, Predicate<BlockState> wanted) {
         this.level = level;
         this.wanted = wanted;
     }
 
-    /** False when no block of the section holding (x, y, z) is wanted. True when one may be, or when the section cannot be looked at. */
-    boolean mayHold(int x, int y, int z) {
-        int chunkX = x >> 4;
-        int chunkZ = z >> 4;
-        long key = ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
-        Chunk chunk = this.chunks.get(key);
+    private Chunk at(int x, int z) {
+        long key = ((long) (x >> 4) << 32) ^ (z >> 4 & 0xFFFFFFFFL);
+        Chunk chunk = this.last;
+        if (chunk != null && key == this.lastKey) return chunk;
+        chunk = this.chunks.get(key);
         if (chunk == null) {
-            ChunkAccess access = chunk(chunkX, chunkZ);
-            chunk = new Chunk(access, access == null ? null : new byte[access.getSections().length]);
+            chunk = this.look(x >> 4, z >> 4);
             this.chunks.put(key, chunk);
         }
-        if (chunk.access() == null) return true;
-        int index = (y >> 4) - (chunk.access().getMinBuildHeight() >> 4);
-        byte[] known = chunk.sections();
-        if (index < 0 || index >= known.length) return true;
-        if (known[index] == UNKNOWN) {
-            LevelChunkSection section = chunk.access().getSection(index);
-            known[index] = section.maybeHas(this.wanted) ? MAY : NONE;
-        }
-        return known[index] == MAY;
+        this.lastKey = key;
+        this.last = chunk;
+        return chunk;
     }
 
-    private ChunkAccess chunk(int chunkX, int chunkZ) {
-        return chunkAt(this.level, chunkX, chunkZ);
+    private Chunk look(int chunkX, int chunkZ) {
+        ChunkAccess access = chunkAt(this.level, chunkX, chunkZ);
+        if (access == null) return new Chunk(null, 0, 0, null);
+        LevelChunkSection[] sections = access.getSections();
+        BitSet may = new BitSet(sections.length);
+        for (int i = 0; i < sections.length; i++) {
+            if (sections[i].maybeHas(this.wanted)) may.set(i);
+        }
+        return new Chunk(access, access.getMinBuildHeight() >> 4, sections.length, may);
+    }
+
+    /** False when no block of the section holding (x, y, z) is wanted. True when one may be, or when the section cannot be looked at. */
+    boolean mayHold(int x, int y, int z) {
+        Chunk chunk = this.at(x, z);
+        if (chunk.access == null) return true;
+        int index = (y >> 4) - chunk.minSection;
+        return index < 0 || index >= chunk.count || chunk.sections.get(index);
+    }
+
+    /** The lowest height from {@code y} on upwards that lies in a section that may hold a wanted block, {@link #NONE_ABOVE} when there is none. */
+    int up(int x, int y, int z) {
+        Chunk chunk = this.at(x, z);
+        if (chunk.access == null) return y;
+        int index = (y >> 4) - chunk.minSection;
+        if (index < 0) return y;
+        int next = chunk.sections.nextSetBit(index);
+        return next < 0 ? NONE_ABOVE : next == index ? y : next + chunk.minSection << 4;
+    }
+
+    /** The highest height from {@code y} on downwards that lies in a section that may hold a wanted block, {@link #NONE_BELOW} when there is none. */
+    int down(int x, int y, int z) {
+        Chunk chunk = this.at(x, z);
+        if (chunk.access == null) return y;
+        int index = (y >> 4) - chunk.minSection;
+        if (index >= chunk.count) return y;
+        if (index < 0) return NONE_BELOW;
+        int next = chunk.sections.previousSetBit(index);
+        return next < 0 ? NONE_BELOW : next == index ? y : (next + chunk.minSection << 4) + 15;
+    }
+
+    /** The block at {@code pos}, without the level looking its chunk up again. */
+    BlockState get(BlockPos pos) {
+        Chunk chunk = this.at(pos.getX(), pos.getZ());
+        return chunk.access == null ? this.level.getBlockState(pos) : chunk.access.getBlockState(pos);
     }
 
     /** The chunk of a world generation region (or of a test level that is a {@link Source}), null when the level cannot hand it out. */

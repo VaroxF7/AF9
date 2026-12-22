@@ -65,6 +65,14 @@ repositories {
     mavenCentral()
 }
 
+// Signatures of the few Dynamic Trees classes Novigen extends or calls directly (NovigenTreeSpacing). Compile time only, never in the jar.
+sourceSets {
+    dtapi
+}
+sourceSets.dtapi.compileClasspath += configurations.compileClasspath
+sourceSets.main.compileClasspath += sourceSets.dtapi.output
+sourceSets.test.compileClasspath += sourceSets.dtapi.output
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     // OpenCL binding for the GPU kernels (novigen.gpu). Pure Java, it dlopens the platform driver through the LWJGL core that Minecraft already loads,

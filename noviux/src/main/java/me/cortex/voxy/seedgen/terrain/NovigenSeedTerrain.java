@@ -2,18 +2,23 @@ package me.cortex.voxy.seedgen.terrain;
 
 import java.util.List;
 import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.gpu.GroundAhead;
 import me.cortex.voxy.seedgen.sample.ColumnSampler;
 import me.cortex.voxy.seedgen.sample.SampleQuality;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
+import me.cortex.voxy.seedgen.core.SeedCore;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import novigen.util.NoiseGenerator;
@@ -49,64 +54,6 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     private volatile RealStructureWorld realStructures;
     /** the structure data of the tile this thread is building */
     private final ThreadLocal<TileStructures> tileStructures = new ThreadLocal<>();
-    /** the real decoration (plants, trees, snow, ...) of the tile this thread is building; null: SeedGen's own approximations are drawn */
-    private final ThreadLocal<TileDecoration> decorations = new ThreadLocal<>();
-    private static volatile Boolean exactDecorationOverride;
-
-    /** Forces the exact decoration on or off (tests, benchmarks); null goes back to the setting. */
-    public static void overrideExactDecoration(Boolean on) {
-        exactDecorationOverride = on;
-    }
-
-    private static boolean exactDecorationOn() {
-        Boolean forced = exactDecorationOverride;
-        if (forced != null) return forced;
-        try {
-            return me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().exactDecoration;
-        } catch (RuntimeException e) {
-            return false; // no config folder (unit tests)
-        }
-    }
-
-    /** the exact decoration of a tile: the real generator's surface pass over the ground this terrain builds */
-    private TileDecoration decorate(RealStructureWorld real, TileStructures tile, int originX, int originZ, int width) {
-        long started = System.nanoTime();
-        int chunks = width >> 4;
-        TileDecoration decoration = new TileDecoration(real, this.seed, this.minY, this.maxY - this.minY, this.seaLevel, originX >> 4, originZ >> 4, chunks);
-        BlockState[] states = new BlockState[this.maxY - this.minY];
-        decoration.run(new TileDecoration.Ground() {
-            @Override
-            public int column(int wx, int wz, BlockState[] out, int[] slope) {
-                int surface = NovigenColumns.buildColumn(NovigenSeedTerrain.this.biomes, null, wx, wz, NovigenSeedTerrain.this.minY, out.length, NovigenSeedTerrain.this.seaLevel, out, slope,
-                        tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
-                RealStructureWorld.Column placed = tile == null ? null : tile.blocks.at(wx, wz);
-                if (placed != null) {
-                    for (int i = 0; i < placed.size(); i++) {
-                        int at = placed.y(i) - NovigenSeedTerrain.this.minY;
-                        if (at >= 0 && at < out.length) out[at] = placed.state(i);
-                    }
-                }
-                return surface;
-            }
-
-            @Override
-            public Holder<Biome> biome(int wx, int wz) {
-                return real.generator().getBiomeSource() instanceof NovigenBiomeSource source ? source.getBiomeAtBlock(wx, wz) : NovigenSeedTerrain.this.biomes.getBiomeAtBlock(wx, wz);
-            }
-        }, originX >> 4, originZ >> 4, chunks);
-        DECORATION_NANOS.addAndGet(System.nanoTime() - started);
-        DECORATED_CHUNKS.addAndGet((long) chunks * chunks);
-        return decoration;
-    }
-
-    private static final java.util.concurrent.atomic.AtomicLong DECORATION_NANOS = new java.util.concurrent.atomic.AtomicLong();
-    private static final java.util.concurrent.atomic.AtomicLong DECORATED_CHUNKS = new java.util.concurrent.atomic.AtomicLong();
-
-    /** nanoseconds and tile chunks spent on the exact decoration so far (for logs and benchmarks) */
-    public static long[] decorationTotals() {
-        return new long[] {DECORATION_NANOS.get(), DECORATED_CHUNKS.get()};
-    }
-
     private NovigenSeedTerrain(long seed, NovigenBiomeSource biomes, int minY, int height, int seaLevel, ModStructures.World modStructures) {
         this.seed = seed;
         this.biomes = biomes;
@@ -129,14 +76,13 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     public static NovigenSeedTerrain create(long seed, boolean continental, RegistryAccess worldAccess, RegistryAccess dataAccess, Holder<NoiseGeneratorSettings> settings, int minY, int height, int seaLevel, WorldBasis basis) {
         NovigenBiomeSource source = new NovigenBiomeSource(worldAccess.lookupOrThrow(Registries.BIOME), continental);
         source.initForSeed(seed);
-        //trees: SeedGen reads every biome's own tree definitions (BiomeTrees) and places them like the other SeedGen terrains; a plain noise generator stands in for the ChunkGenerator it asks about (no level, nothing server side)
         NovigenBiomeSource dataSource = new NovigenBiomeSource(dataAccess.lookupOrThrow(Registries.BIOME), continental);
         dataSource.initForSeed(seed);
         if (!dataSource.fingerprint().equals(source.fingerprint())) {
             VoxySeedGen.LOGGER.warn("Voxy SeedGen: the client's own worldgen data and the world's biome registry give different novigen biome pools ({} against {}); the world's is used for placing biomes", dataSource.describe(), source.describe());
         }
+        // a plain noise generator stands in for the ChunkGenerator the definitions ask about (no level, nothing server side)
         ChunkGenerator standIn = new NoiseBasedChunkGenerator(dataSource, settings);
-        BiomeTrees.read(dataAccess, dataSource.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
         ModStructures.World modStructures = null;
         if (basis != null) {
             try {
@@ -147,8 +93,24 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         }
         VoxySeedGen.LOGGER.info("Voxy SeedGen: novigen terrain from seed {} (continental {}, y {}..{}, sea level {}), biome pools: {}", seed, continental, minY, minY + height, seaLevel, source.describe());
         NovigenSeedTerrain terrain = new NovigenSeedTerrain(seed, source, minY, height, seaLevel, modStructures);
+        terrain.readTrees = () -> BiomeTrees.read(dataAccess, dataSource.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
         terrain.realStructures = RealStructureWorld.create(seed, dataSource, dataAccess, ClientWorldgen.resources(), settings, minY < -64, minY, height);
         return terrain;
+    }
+
+    /**
+     * The builder of whole chunks for this world (see {@link SeedCore}).
+     *
+     * @throws IllegalStateException when this world cannot be rebuilt exactly here, with the reason
+     */
+    public SeedCore core(ResourceKey<Level> dimension, ResourceKey<DimensionType> dimensionType, boolean generateStructures, long memory) {
+        RealStructureWorld world = this.realStructures;
+        if (world == null) throw new IllegalStateException("the game's worldgen data could not be read, see the log");
+        String here = ((NovigenBiomeSource) world.generator().getBiomeSource()).fingerprint();
+        if (!here.equals(this.biomes.fingerprint())) {
+            throw new IllegalStateException("this game has other biomes than the world (" + here + " here, " + this.biomes.fingerprint() + " there): are the mods the same?");
+        }
+        return SeedCore.create(world, this.seed, dimension, dimensionType, ClientWorldgen.resources(), generateStructures, memory);
     }
 
     /** the structures come from the real structure starts and pieces (see {@link RealStructureWorld}) */
@@ -191,62 +153,23 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     public int minY() { return this.minY; }
     public int maxY() { return this.maxY; }
 
+    /** reads the biomes' tree definitions the first time a tile is built column by column; whole chunks ({@link #core}) do without */
+    private synchronized void treesRead() {
+        if (this.readTrees == null) return;
+        this.readTrees.run();
+        this.readTrees = null;
+    }
+
     public boolean buildTile(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink) {
         if (((originX | originZ | width) & 15) != 0) {
             throw new IllegalArgumentException("A tile must cover whole chunks, not " + width + " blocks from " + originX + ", " + originZ);
         }
-        boolean onGpu = stride == 1 && gpuHeights();
-        if (onGpu) {
-            try {
-                // every column of the tile (and the ring the surface rules read) gets its terrain height from the GPU, computed one 256 block tile at a time
-                NovigenBiomeSource.useGpuHeightOnThisThread(true);
-                // the biomes of the tile and a ring around it (the surface rules blend biomes over up to 12 blocks) come off the GPU first, so the flatness and
-                // heights below find them; any failure leaves the CPU to pick them
-                // with the exact decoration the ground of a two chunk ring around the tile is built too (the features spill over chunk borders), so the ring is that much wider
-                int ring = this.realStructures != null && exactDecorationOn() ? 32 : 0;
-                this.biomes.prefetchGpuBiomes(originX - 16 - ring, originZ - 16 - ring, width + 32 + 2 * ring, width + 32 + 2 * ring);
-                this.biomes.prefetchGpuHeights(originX - 1 - ring, originZ - 1 - ring, width + 2 + 2 * ring, width + 2 + 2 * ring, this.seaLevel);
-            } catch (Throwable t) {
-                onGpu = false;
-                GPU_HEIGHTS_BROKEN.set(true);
-                VoxySeedGen.LOGGER.warn("Voxy SeedGen: GPU heights are off for this session, the CPU builds the terrain ({})", t.toString());
-            }
-        }
-        if (onGpu && GPU_ANNOUNCED.compareAndSet(false, true)) {
-            VoxySeedGen.LOGGER.info("Voxy SeedGen: full-detail tiles take their terrain heights and biomes from the GPU ({})", me.cortex.voxy.seedgen.gpu.SeedGpu.status().describe());
-        } else if (!onGpu && stride == 1 && CPU_ANNOUNCED.compareAndSet(false, true)) {
-            VoxySeedGen.LOGGER.info("Voxy SeedGen: full-detail tiles are built on the CPU (gpuFill {}, GPU heights broken: {})", me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill, GPU_HEIGHTS_BROKEN.get());
-        }
+        this.treesRead();
+        boolean onGpu = stride == 1 && GroundAhead.begin(this.biomes, originX, originZ, width, width, this.seaLevel, 16, 1);
         try {
             return buildTileColumns(originX, originZ, width, stride, settings, sink);
         } finally {
-            if (onGpu) {
-                this.biomes.forgetGpuBiomes();
-                NovigenBiomeSource.useGpuHeightOnThisThread(false);
-            }
-        }
-    }
-
-    private static final java.util.concurrent.atomic.AtomicBoolean GPU_ANNOUNCED = new java.util.concurrent.atomic.AtomicBoolean();
-    private static final java.util.concurrent.atomic.AtomicBoolean CPU_ANNOUNCED = new java.util.concurrent.atomic.AtomicBoolean();
-    private static final java.util.concurrent.atomic.AtomicBoolean GPU_HEIGHTS_BROKEN = new java.util.concurrent.atomic.AtomicBoolean();
-
-    /** True when full-detail tiles may take their heights from the GPU: the setting is on, the GPU passed its bit-exact self-test, and nothing failed so far. */
-    private static volatile Boolean gpuOverride;
-
-    /** Forces the GPU heights on or off for a benchmark; null goes back to the setting. */
-    public static void overrideGpuHeights(Boolean on) {
-        gpuOverride = on;
-    }
-
-    private static boolean gpuHeights() {
-        Boolean forced = gpuOverride;
-        if (GPU_HEIGHTS_BROKEN.get() || !(forced != null ? forced : me.cortex.voxy.seedgen.config.VoxySeedGenConfig.get().gpuFill)) return false;
-        try {
-            return me.cortex.voxy.seedgen.gpu.SeedGpu.ready();
-        } catch (Throwable t) {
-            GPU_HEIGHTS_BROKEN.set(true);
-            return false;
+            if (onGpu) GroundAhead.done(this.biomes);
         }
     }
 
@@ -259,13 +182,9 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         }
         this.tileStructures.set(tile);
         try {
-            if (real != null && stride == 1 && exactDecorationOn()) {
-                this.decorations.set(this.decorate(real, tile, originX, originZ, width));
-            }
             return buildTileColumnsIn(originX, originZ, width, stride, settings, sink, real != null);
         } finally {
             this.tileStructures.remove();
-            this.decorations.remove();
         }
     }
 
@@ -337,6 +256,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
 
     /** the block states of one column bottom to top, indexed by y - minY (heights are relative like in every other SeedGen column builder) */
     private ThreadLocal<BlockState[]> scratch;
+    private Runnable readTrees;
 
     private void build(ColumnSpans column, int wx, int wz, int stride, TerrainSettings settings, StructureCover structures, int[] structureBase) {
         NoiseGenerator noise = this.biomes.getTerrainNoise();
@@ -351,24 +271,11 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int[] slope = this.slopes.get();
         TileStructures tile = this.tileStructures.get();
         // the blocks the structures place here (real pieces: foundations, paths, walls, roofs), over the ground
-        TileDecoration decoration = this.decorations.get();
-        boolean decorated = decoration != null;
-        int surfaceY;
-        if (decorated) {
-            // the decoration pass built this ground already (same call, same inputs): its surface and steepness are taken, its lower blocks put back, the rest is read below
-            surfaceY = decoration.surface(wx, wz);
-            slope[0] = decoration.slope(wx, wz);
-            decoration.readLower(wx, wz, states);
-        } else {
-            surfaceY = NovigenColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope, tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
-        }
+        int surfaceY = NovigenColumns.buildColumn(this.biomes, biome, wx, wz, minY, height, sea, states, slope, tile == null ? null : tile.regionsOf(wx >> 4, wz >> 4));
         int maxDiff = slope[0];
-        // the decorated chunk holds the structure blocks, plants and trees already (the real decoration placed them over the ground)
-        RealStructureWorld.Column placed = tile == null || decorated ? null : tile.blocks.at(wx, wz);
+        RealStructureWorld.Column placed = tile == null ? null : tile.blocks.at(wx, wz);
         int placedTop = -1;
-        if (decorated) {
-            placedTop = decoration.read(wx, wz, states) - 1;
-        } else if (placed != null) {
+        if (placed != null) {
             for (int i = 0; i < placed.size(); i++) {
                 int at = placed.y(i) - minY;
                 if (at >= 0 && at < height) states[at] = placed.state(i);
@@ -385,8 +292,8 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         int waterTopRel = sea - minY + 1;
         int groundEnd = Math.max(surfaceY, sea) - minY + 1;
         boolean frozenSea = surfaceY < sea && NovigenIce.carries(biome);
-        boolean raised = frozenSea || ((placed != null || decorated) && placedTop >= groundEnd);
-        if ((placed != null || decorated) && placedTop >= groundEnd) {
+        boolean raised = frozenSea || placed != null && placedTop >= groundEnd;
+        if (placed != null && placedTop >= groundEnd) {
             groundEnd = placedTop + 1;
         } else if (frozenSea) {
             // pack ice stands above the water: the column runs up to the highest block of them
@@ -415,7 +322,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
             BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
             // novigen plants no tree on a snowy mountain top (snow ground well above the sea)
             boolean snowTop = surfaceBlock == SNOW_BLOCK && surfaceY > sea + 40 && biomeId.equals("novigen:emerald_mountains");
-            if (placed == null && !decorated && settings.trees() && surfaceY < 156 && maxDiff < 4 && !snowTop && isTreeGround(surfaceBlock)) {
+            if (placed == null && settings.trees() && surfaceY < 156 && maxDiff < 4 && !snowTop && isTreeGround(surfaceBlock)) {
                 double baseDensity = novigenBiomeTreeDensity(biome, biomeId);
                 if (baseDensity > 0.005) {
                     float grove = noise.noise2(wx / 135.0f + 51.0f, wz / 135.0f - 87.0f);
@@ -447,7 +354,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                     }
                 }
             }
-            if (placed == null && !decorated && settings.foliage() && stride == 1 && top == groundEnd && top < height) {
+            if (placed == null && settings.foliage() && stride == 1 && top == groundEnd && top < height) {
                 BlockState[] plant = FoliageCover.at(this.seed, wx, minY + top, wz, surfaceBlock, BiomeTrees.foliageFor(biome));
                 if (plant != null) {
                     for (BlockState state : plant) {
@@ -461,7 +368,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         TreeTemplate.Column standing = structures.isEmpty() ? null : this.sampleStructure(structures, wx, wz, stride, surfaceY - minY, structureBase);
         if (standing != null) {
             top = this.addStructure(column, standing, structureBase[0], top, height, biome);
-        } else if (placed == null && !decorated && surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
+        } else if (placed == null && surfaceY >= sea && stride == 1 && top == groundEnd && top < height) {
             // the smooth snow and sand layers over the ground block (a tree, a plant or a structure stands where they were; the real chunks replace them there too)
             top = GroundLayers.add(column, states, top, biome);
         }

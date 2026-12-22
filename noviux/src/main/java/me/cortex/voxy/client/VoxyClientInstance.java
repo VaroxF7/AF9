@@ -70,11 +70,13 @@ public class VoxyClientInstance extends VoxyInstance {
     @Override
     protected void worldCreated(WorldIdentifier identifier, me.cortex.voxy.common.world.WorldEngine world) {
         me.cortex.voxy.lodsync.client.LodOrigin.attach(world, this.basePath.resolve(identifier.getWorldId()).resolve("noviux-lod-origin.bin"));
+        me.cortex.voxy.seedgen.voxy.FillProgress.attach(world, this.basePath.resolve(identifier.getWorldId()).resolve("noviux-seedgen-tiles.bin"));
     }
 
     @Override
     protected void worldClosing(me.cortex.voxy.common.world.WorldEngine world) {
         me.cortex.voxy.lodsync.client.LodOrigin.detach(world);
+        me.cortex.voxy.seedgen.voxy.FillProgress.detach(world);
     }
 
     public Path getStorageBasePath() {

@@ -21,12 +21,8 @@ final class FillStats {
    final LongAdder[] passLevels = new LongAdder[16];
    final LongAdder passNothingOwed = new LongAdder();
    final LongAdder passNothingBuilt = new LongAdder();
-   final LongAdder askedHeld = new LongAdder();
-   final LongAdder askedQueued = new LongAdder();
-   final LongAdder askedOutside = new LongAdder();
    final LongAdder passNear = new LongAdder();
    final LongAccumulator[] passFurthestAt = new LongAccumulator[16];
-   final LongAdder passFromRequest = new LongAdder();
 
    FillStats() {
       for(int level = 0; level < this.lodSections.length; ++level) {
@@ -47,11 +43,7 @@ final class FillStats {
 
       this.passNothingOwed.reset();
       this.passNothingBuilt.reset();
-      this.askedHeld.reset();
-      this.askedQueued.reset();
-      this.askedOutside.reset();
       this.passNear.reset();
-      this.passFromRequest.reset();
 
       for(LongAccumulator furthest : this.passFurthestAt) {
          furthest.reset();
@@ -75,11 +67,7 @@ final class FillStats {
 
       append(out, "owed-nothing", this.passNothingOwed.sum());
       append(out, "nothing-built", this.passNothingBuilt.sum());
-      append(out, "asked-held", this.askedHeld.sum());
-      append(out, "asked-queued", this.askedQueued.sum());
-      append(out, "asked-outside", this.askedOutside.sum());
       append(out, "near", this.passNear.sum());
-      append(out, "from-request", this.passFromRequest.sum());
       return out.toString();
    }
 

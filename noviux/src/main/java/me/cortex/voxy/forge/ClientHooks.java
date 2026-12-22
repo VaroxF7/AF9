@@ -97,12 +97,9 @@ public final class ClientHooks {
             LOADED.clear();
             RECEIVED.clear();
             resetIngest();
-            FarFeeder.reset();
             if (ClientSessionEvents.inSession) ClientSessionEvents.sessionEnd();
         } catch (Throwable t) {
             Logger.error("Voxy session end failed", t);
-        } finally {
-            me.cortex.voxy.seedgen.voxy.WorldClosing.closed();
         }
     }
 

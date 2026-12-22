@@ -67,13 +67,9 @@ final class NovigenDynamicRoots {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 // the whole column: the generation heightmaps are not updated by the features, and a tree can stand anywhere above them
-                for (int y = minY; y < maxY; y++) {
-                    if (!roots.mayHold(x, y, z)) {
-                        y |= 15; // nothing of the kind in this section
-                        continue;
-                    }
+                for (int y = roots.up(x, minY, z); y < maxY; y = roots.up(x, y + 1, z)) {
                     pos.set(x, y, z);
-                    BlockState s = level.getBlockState(pos);
+                    BlockState s = roots.get(pos);
                     if (kinds.isRooty(s)) {
                         nb.set(x, y + 1, z);
                         if (NovigenLeafSweep.isWood(level.getBlockState(nb))) continue; // a trunk stands on it

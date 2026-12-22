@@ -101,7 +101,7 @@ public final class GpuBiomeTree implements AutoCloseable {
     @Override
     public void close() {
         for (long c : this.constant) this.gpu.release(c);
-        CL10.clReleaseKernel(this.kernel);
+        this.gpu.releaseKernel(this.kernel);
         CL10.clReleaseProgram(this.program);
     }
 }

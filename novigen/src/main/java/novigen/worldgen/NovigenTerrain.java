@@ -43,7 +43,12 @@ public final class NovigenTerrain {
 
     /** 0..1, how much a column belongs to a mountain range (shared with the biome source). */
     public static float mountainMask(NoiseGenerator n, int wx, int wz) {
-        return NovigenMountains.mountainMask(n, wx, wz);
+        NovigenColumnCache.Area area = NovigenColumnCache.area(n, wx, wz);
+        if (area == null) return NovigenMountains.mountainMask(n, wx, wz);
+        int at = NovigenColumnCache.at(wx, wz);
+        float mask = area.mountainMask[at];
+        if (mask != mask) area.mountainMask[at] = mask = NovigenMountains.mountainMask(n, wx, wz);
+        return mask;
     }
 
     /**
@@ -109,11 +114,27 @@ public final class NovigenTerrain {
 
     /** Approximate true horizontal distance in blocks to the nearest river centreline (gradient-normalized). */
     static float riverBlockDistance(NoiseGenerator n, int wx, int wz) {
-        float v = riverField(n, wx, wz);
-        float vx1 = riverField(n, wx + 6.0f, wz);
-        float vx0 = riverField(n, wx - 6.0f, wz);
-        float vz1 = riverField(n, wx, wz + 6.0f);
-        float vz0 = riverField(n, wx, wz - 6.0f);
+        NovigenColumnCache.Area area = NovigenColumnCache.area(n, wx, wz);
+        if (area == null) return riverBlockDistance(n, wx, wz, riverField(n, wx, wz), riverField(n, wx + 6.0f, wz), riverField(n, wx - 6.0f, wz), riverField(n, wx, wz + 6.0f), riverField(n, wx, wz - 6.0f));
+        int at = NovigenColumnCache.at(wx, wz);
+        float distance = area.riverDistance[at];
+        if (distance != distance) {
+            area.riverDistance[at] = distance = riverBlockDistance(n, wx, wz, riverFieldAt(n, wx, wz), riverFieldAt(n, wx + 6, wz), riverFieldAt(n, wx - 6, wz), riverFieldAt(n, wx, wz + 6), riverFieldAt(n, wx, wz - 6));
+        }
+        return distance;
+    }
+
+    /** {@link #riverField} of a whole column, which the columns six blocks around ask for as well */
+    private static float riverFieldAt(NoiseGenerator n, int wx, int wz) {
+        NovigenColumnCache.Area area = NovigenColumnCache.area(n, wx, wz);
+        if (area == null) return riverField(n, wx, wz);
+        int at = NovigenColumnCache.at(wx, wz);
+        float field = area.riverField[at];
+        if (field != field) area.riverField[at] = field = riverField(n, wx, wz);
+        return field;
+    }
+
+    private static float riverBlockDistance(NoiseGenerator n, int wx, int wz, float v, float vx1, float vx0, float vz1, float vz0) {
         float gx = (vx1 - vx0) / 12.0f;
         float gz = (vz1 - vz0) / 12.0f;
         float grad = (float) Math.hypot(gx, gz);
@@ -139,6 +160,15 @@ public final class NovigenTerrain {
      * river is never a constant-width ribbon.
      */
     static float riverHalfWidth(NoiseGenerator n, int wx, int wz) {
+        NovigenColumnCache.Area area = NovigenColumnCache.area(n, wx, wz);
+        if (area == null) return riverHalfWidthOf(n, wx, wz);
+        int at = NovigenColumnCache.at(wx, wz);
+        float width = area.riverHalfWidth[at];
+        if (width != width) area.riverHalfWidth[at] = width = riverHalfWidthOf(n, wx, wz);
+        return width;
+    }
+
+    private static float riverHalfWidthOf(NoiseGenerator n, int wx, int wz) {
         float region = n.noise2(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f;
         float base = 3.0f + 6.5f * region;
         float reach = 0.45f + 1.05f * (n.noise2(wx / 150.0f - 17.0f, wz / 150.0f + 43.0f) * 0.5f + 0.5f);
@@ -272,7 +302,40 @@ public final class NovigenTerrain {
      * shared by the terrain, the biome source and SeedGen.
      */
     public static float openIslandField(NoiseGenerator n, int wx, int wz) {
-        return blobIslandField(n, wx, wz, OPEN_ISLAND_CELL, 120.0f, 280.0f, OPEN_ISLAND_EMPTY, 0.0f);
+        return openIslandField(n, islandWarpX(n, wx, wz), islandWarpZ(n, wx, wz));
+    }
+
+    private static float islandWarpX(NoiseGenerator n, int wx, int wz) {
+        return wx + n.noise2(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + n.noise2(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
+                + n.noise2(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
+    }
+
+    private static float islandWarpZ(NoiseGenerator n, int wx, int wz) {
+        return wz + n.noise2(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + n.noise2(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
+                + n.noise2(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
+    }
+
+    /** {@link #blobIslandField} for the open sea at a warped position, with the islands of a cell remembered */
+    private static float openIslandField(NoiseGenerator n, float fx, float fz) {
+        int ci = Math.round(fx / OPEN_ISLAND_CELL - 0.5f);
+        int cj = Math.round(fz / OPEN_ISLAND_CELL - 0.5f);
+        return NovigenColumnCache.openIslands(n, ci, cj, islands -> findIslands(n, ci, cj, OPEN_ISLAND_CELL, 120.0f, OPEN_ISLAND_RANGE, OPEN_ISLAND_EMPTY, 0.0f, islands)).distance(fx, fz, -9999.0f);
+    }
+
+    /** the islands of the 3 x 3 cells around one */
+    private static void findIslands(NoiseGenerator n, int ci, int cj, float cell, float minR, float rangeR, float empty, float salt, NovigenColumnCache.Islands islands) {
+        for (int dj = -1; dj <= 1; dj++) {
+            for (int di = -1; di <= 1; di++) {
+                int i = ci + di;
+                int j = cj + dj;
+                float u = n.noise2(i * 37.9f + 501.3f + salt, j * 43.7f - 311.9f) * 0.5f + 0.5f;
+                if (u < empty) continue;
+                float jx = n.noise2(i * 61.7f + 11.3f + salt, j * 47.3f - 5.9f);
+                float jz = n.noise2(i * 53.1f - 207.7f + salt, j * 71.9f + 93.1f);
+                float t = (u - empty) / (1.0f - empty);
+                islands.add((i + 0.5f + jx * 0.3f) * cell, (j + 0.5f + jz * 0.3f) * cell, minR + t * t * rangeR);
+            }
+        }
     }
 
     /**
@@ -284,37 +347,18 @@ public final class NovigenTerrain {
      * two fields never share blobs. The outline is bent by a mild warp, never stretched, so shores have lumps and coves but no long thin shapes.
      */
     static float blobIslandField(NoiseGenerator n, int wx, int wz, float cell, float minR, float rangeR, float empty, float salt) {
-        float fx = wx + n.noise2(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + n.noise2(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
-                + n.noise2(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
-        float fz = wz + n.noise2(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + n.noise2(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
-                + n.noise2(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
-        float gx = fx / cell - 0.5f;
-        float gz = fz / cell - 0.5f;
-        int ci = Math.round(gx);
-        int cj = Math.round(gz);
-        float best = -9999.0f;
-        for (int dj = -1; dj <= 1; dj++) {
-            for (int di = -1; di <= 1; di++) {
-                int i = ci + di;
-                int j = cj + dj;
-                float jx = n.noise2(i * 61.7f + 11.3f + salt, j * 47.3f - 5.9f);
-                float jz = n.noise2(i * 53.1f - 207.7f + salt, j * 71.9f + 93.1f);
-                float u = n.noise2(i * 37.9f + 501.3f + salt, j * 43.7f - 311.9f) * 0.5f + 0.5f;
-                if (u < empty) continue;
-                float t = (u - empty) / (1.0f - empty);
-                float radius = minR + t * t * rangeR;
-                float cx = (i + 0.5f + jx * 0.3f) * cell;
-                float cz = (j + 0.5f + jz * 0.3f) * cell;
-                float dx = fx - cx;
-                float dz = fz - cz;
-                float v = radius - (float) Math.sqrt(dx * dx + dz * dz);
-                if (v > best) best = v;
-            }
-        }
-        return best;
+        float fx = islandWarpX(n, wx, wz);
+        float fz = islandWarpZ(n, wx, wz);
+        int ci = Math.round(fx / cell - 0.5f);
+        int cj = Math.round(fz / cell - 0.5f);
+        NovigenColumnCache.Islands islands = new NovigenColumnCache.Islands(ci, cj);
+        findIslands(n, ci, cj, cell, minR, rangeR, empty, salt, islands);
+        return islands.distance(fx, fz, -9999.0f);
     }
 
     static final float OPEN_ISLAND_CELL = 1000.0f;
+    /** What the size of an open-sea island varies by, in blocks of radius. */
+    private static final float OPEN_ISLAND_RANGE = 280.0f;
     /** Share of grid cells (by the random value u) that hold no island. */
     static final float OPEN_ISLAND_EMPTY = 0.45f;
     /** Blocks of open water kept between an open-sea island and a continent's coast: islands shrink away toward a continent instead of touching it. */
@@ -405,6 +449,17 @@ public final class NovigenTerrain {
     }
 
     public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
+        NovigenColumnCache.Area area = NovigenColumnCache.area(n, wx, wz);
+        if (area == null) return effectiveCoastOf(n, continentCoast, wx, wz);
+        int at = NovigenColumnCache.at(wx, wz);
+        long known = area.coast[at];
+        if ((int) (known >>> 32) == Float.floatToRawIntBits(continentCoast)) return Float.intBitsToFloat((int) known);
+        float coast = effectiveCoastOf(n, continentCoast, wx, wz);
+        area.coast[at] = NovigenColumnCache.Area.coast(continentCoast, coast);
+        return coast;
+    }
+
+    private static float effectiveCoastOf(NoiseGenerator n, float continentCoast, int wx, int wz) {
         if (NovigenConfig.archipelagoContinents) return archipelagoCoast(n, continentCoast + coastRagged(n, wx, wz), wx, wz);
         float coast = continentCoast + coastRagged(n, wx, wz);
         if (coast < -24.0f) {
@@ -440,6 +495,7 @@ public final class NovigenTerrain {
      */
     static float archipelagoCoast(NoiseGenerator n, float ac, int wx, int wz) {
         float coast = NovigenArchipelago.coast(n, ac, wx, wz, NovigenConfig.sparseArchipelagoShare);
+        if (coast > NO_ISLAND_INLAND) return coast; // the biggest island cannot be nearer than this shore
         float near = ARCHIPELAGO_CLEARANCE * smooth(-1100.0f, -500.0f, ac);
         // The land is the union of the archipelago and the two island fields, so the signed distance is the largest of the three. An island field is
         // a distance too, but one that stays clear of what is already there: it is lowered by how deep the column lies inside the clearance zone of
@@ -448,13 +504,20 @@ public final class NovigenTerrain {
         // floor, which follows it, is as smooth as the distance. Past SEA_DISTANCE_CAP blocks from any land the distance is the cap, which is
         // deeper than the floor still deepens anyway.
         float clear1 = Math.max(0.0f, 24.0f + near + coast);
-        float i1 = Math.max(clusterIslandDistance(n, wx, wz), -SEA_DISTANCE_CAP) - clear1;
+        float fx = islandWarpX(n, wx, wz), fz = islandWarpZ(n, wx, wz);
+        float i1 = Math.max(clusterIslandDistance(n, fx, fz), -SEA_DISTANCE_CAP) - clear1;
         if (i1 > coast) coast = i1;
         float clear2 = Math.max(0.0f, 24.0f + OPEN_ISLAND_CLEARANCE + near + coast);
-        float i2 = Math.max(openIslandField(n, wx, wz), -SEA_DISTANCE_CAP) - clear2;
+        float i2 = Math.max(openIslandField(n, fx, fz), -SEA_DISTANCE_CAP) - clear2;
         if (i2 > coast) coast = i2;
         return coast;
     }
+
+    /**
+     * An island (at most 460 blocks in radius, see {@link #clusterIslandDistance} and {@link #openIslandField}) is lowered by 24 blocks and by the coast distance itself, so it can only
+     * matter where 460 - 24 - coast is more than the coast.
+     */
+    private static final float NO_ISLAND_INLAND = 240.0f;
 
     /** The farthest sea distance (blocks off land) that the archipelago coast keeps apart: the sea floor has reached its deepest by then. */
     static final float SEA_DISTANCE_CAP = 520.0f;
@@ -466,16 +529,13 @@ public final class NovigenTerrain {
      * where the region is weak, and smaller toward the edge of a region. Round blobs from jittered cells of 1100 blocks, the 3x3 cells around the
      * nearest centre searched, so every island that matters is found exactly.
      */
-    static float clusterIslandDistance(NoiseGenerator n, int wx, int wz) {
-        float fx = wx + n.noise2(wx / 260.0f + 83.0f, wz / 260.0f - 29.0f) * 55.0f + n.noise2(wx / 90.0f - 17.0f, wz / 90.0f + 61.0f) * 20.0f
-                + n.noise2(wx / 33.0f + 5.0f, wz / 33.0f - 71.0f) * 7.0f;
-        float fz = wz + n.noise2(wx / 260.0f - 47.0f, wz / 260.0f + 71.0f) * 55.0f + n.noise2(wx / 90.0f + 37.0f, wz / 90.0f - 13.0f) * 20.0f
-                + n.noise2(wx / 33.0f - 29.0f, wz / 33.0f + 19.0f) * 7.0f;
-        float gx = fx / 1100.0f - 0.5f;
-        float gz = fz / 1100.0f - 0.5f;
-        int ci = Math.round(gx);
-        int cj = Math.round(gz);
-        float best = -SEA_DISTANCE_CAP;
+    private static float clusterIslandDistance(NoiseGenerator n, float fx, float fz) {
+        int ci = Math.round(fx / 1100.0f - 0.5f);
+        int cj = Math.round(fz / 1100.0f - 0.5f);
+        return NovigenColumnCache.clusterIslands(n, ci, cj, islands -> findClusterIslands(n, ci, cj, islands)).distance(fx, fz, -SEA_DISTANCE_CAP);
+    }
+
+    private static void findClusterIslands(NoiseGenerator n, int ci, int cj, NovigenColumnCache.Islands islands) {
         for (int dj = -1; dj <= 1; dj++) {
             for (int di = -1; di <= 1; di++) {
                 int i = ci + di;
@@ -490,14 +550,9 @@ public final class NovigenTerrain {
                 if (cluster < 0.25f) continue;
                 float variety = n.noise2(cx / 520.0f - 63.0f, cz / 520.0f + 207.0f) * 0.5f + 0.5f;
                 float t = (u - 0.4f) / (1.0f - 0.4f);
-                float radius = (150.0f + 60.0f * variety + t * t * 230.0f) * (0.6f + 0.4f * smooth(0.25f, 0.70f, cluster));
-                float dx = fx - cx;
-                float dz = fz - cz;
-                float v = radius - (float) Math.sqrt(dx * dx + dz * dz);
-                if (v > best) best = v;
+                islands.add(cx, cz, (150.0f + 60.0f * variety + t * t * 230.0f) * (0.6f + 0.4f * smooth(0.25f, 0.70f, cluster)));
             }
         }
-        return best;
     }
 
     /**

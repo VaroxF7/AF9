@@ -42,11 +42,6 @@ final class LodLevels {
       return reachOfLevelZero(ViewDetail.focalPixels());
    }
 
-   static double restingReachOfLevelZero() {
-      double resting = ViewDetail.restingFocalPixels();
-      return reachOfLevelZero(resting > 0.0D ? resting : ViewDetail.focalPixels());
-   }
-
    private static double reachOfLevelZero(double focal) {
       double subdivision = subdivisionPixels();
       return !(focal <= 0.0D) && !(subdivision <= 0.0D) ? 32.0D * focal * 1.5D / subdivision : 0.0D;

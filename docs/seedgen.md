@@ -1,0 +1,53 @@
+# Noviux SeedGen
+
+SeedGen draws the far terrain of a world from its seed, before any of those chunks exist. The rule is **1:1**: what a LOD shows is what the real
+chunk shows when it arrives. Overworld on Novigen terrain; the Nether and the End still use the older column path.
+
+## How it works
+Code: `noviux/src/main/java/me/cortex/voxy/seedgen/core`. SeedGen builds whole chunks the way a server does, in memory, and hands them to Voxy
+through the same conversion and mipping that real chunks go through. There is no second, simplified description of any feature any more.
+
+1. **Ground** (`SeedGround`): Novigen's own columns (heights and biomes from the graphics card when it passed its self test), structure starts and
+   their ground, the carved ravines and cave mouths. Kept unchanged and shared by all neighbours.
+2. **Decoration** (`SeedCore.makeDelta`): the game's own feature steps in the game's own order and with its own random numbers, run in a
+   `WorldGenRegion` of 17 x 17 chunks (`SeedRegion`). Only the difference to the ground is kept (`SeedDelta`). Anything a mod adds to the biomes runs
+   here: Immersive Weathering, Dynamic Trees, Streams Reflowing, TFC rocks, geysers, structures.
+3. **Finished chunk** (`SeedCore.makeChunk`): the ground plus the nine decorations that reach into it, fences and panes joined, rock layers on top.
+4. **Tile** (`SeedTile`): 8 x 8 finished chunks, lit with the game's light rules (`SeedLighting`) and stored section by section.
+
+`SeedLevel` is the stand-in for the server's level. It has no server behind it: SeedGen never loads, ticks or changes anything in the real world.
+
+### Mods
+- **Dynamic Trees**: trees come from the seed and position alone, on both sides (Novigen's `NovigenDynamicTrees` hooks), so the LOD has the same
+  tree with the same branches. On somebody else's server the tree data is read from the client's own jars (`DynamicTreesData`).
+- **Immersive Weathering**: runs as is, including its ground patches (first feature step) and its icicles, moss and ivy.
+- **Streams Reflowing**: its streams are ordinary placed features and run with the others. Its code is never opened (licence, see
+  [streams-reflowing.md](streams-reflowing.md)); if one of its features cannot run without a server the log says which.
+- Biome modifiers of every mod and of Forge itself are applied in the client. Without all of them the feature numbers shift and every plant stands
+  somewhere else.
+
+### What can differ
+- What happens after a chunk was generated: random ticks (vines, grass spreading, leaves), flowing water and lava that moved later, players, animals.
+- Two neighbouring chunks that decorate the same block: a real world depends on which was generated first. A real world compared with itself
+  generated in another order differs by the same few percent, so this is the floor of every comparison below.
+- Ores, geodes and monster rooms that no open place reaches are left out on purpose: nobody can see them from outside.
+
+## Commands
+| Command | What it does |
+|---|---|
+| `/voxy seedgen start [radius]` | builds the LODs around the player, nearest first; when they move on, what is missing around them comes next |
+| `/voxy seedgen pregen <chunks> [threads]` | builds a circle of that many chunks once, as fast as the PC can |
+| `/voxy seedgen stop` | stops; what is built stays |
+| `/voxy seedgen status` | progress, speed, the PC and graphics card it is tuned for |
+| `/voxy seedgen rebuild` | forgets what was built before and builds it again |
+| `/voxy seedgen seed <seed>` / `seed clear` | the seed of a server that does not share it |
+| `/voxy seedgen verify [radius]` | compares the loaded real chunks with SeedGen; all differences go to `noviux-seedgen-verify.txt` |
+| `/voxy seedgen bench [tiles]` | measures the speed on this PC without storing anything |
+
+Everything else is on the settings page "Noviux SeedGen" (Video Settings).
+
+## Hardware
+`HardwareProfile` reads the processor (cores, threads, performance and efficiency cores, memory) and picks the number of threads. `GpuDevice` lists
+all OpenCL cards, takes the strongest one that has its own memory and can work with doubles, tries the work-group sizes that suit the maker
+(AMD, Nvidia, Intel) and keeps the fastest. `SeedGpu` then compares its numbers bit by bit with the processor's and measures both: a card that is
+wrong or slower than the processor is not used. The result never depends on the hardware, only the speed.
