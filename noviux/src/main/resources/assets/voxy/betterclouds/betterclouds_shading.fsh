@@ -37,6 +37,8 @@ uniform vec4 u_color_grading;
 uniform vec3 u_tint;
 // color noise factor
 uniform float u_noise_factor;
+// Noviux: lowest cloud colour, so clouds are never black at night (the light gradient and the sky luminance both go to ~0 at night)
+uniform vec3 u_min_color;
 
 const float pi = 3.14159265359;
 const float sqrt2 = 1.41421356237;
@@ -110,7 +112,7 @@ void main() {
     colorLumi *= u_color_grading.x;
     colorLumi = pow(colorLumi, u_color_grading.y);
 
-    out_color.rgb = colorChroma * colorLumi;
+    out_color.rgb = max(colorChroma * colorLumi, u_min_color);
     out_color.rgb *= u_tint;
     out_color.a *= u_opacity.y;
 
