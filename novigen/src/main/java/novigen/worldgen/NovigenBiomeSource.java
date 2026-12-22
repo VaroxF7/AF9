@@ -1454,7 +1454,7 @@ public class NovigenBiomeSource extends BiomeSource {
      * {@link NovigenTerrain#rockyShore}), so an islet is Rocky Ridges with its pines and granite, not a stray patch of ocean.
      */
     private boolean rockyWater(int blockX, int blockZ, float coastDist) {
-        float band = 22.0f + terrainNoise.noise2(blockX / 31.0f + 407.0f, blockZ / 31.0f - 91.0f) * 10.0f
+        float band = 44.0f + terrainNoise.noise2(blockX / 31.0f + 407.0f, blockZ / 31.0f - 91.0f) * 14.0f
                 + terrainNoise.noise2(blockX / 9.0f - 33.0f, blockZ / 9.0f + 17.0f) * 4.0f;
         if (-coastDist < band) return true;
         return NovigenTerrain.rockyShore(terrainNoise, blockX, blockZ, coastDist, 0) > -1.0f;
@@ -1616,7 +1616,7 @@ public class NovigenBiomeSource extends BiomeSource {
                 return mangroveSwamp;
             }
 
-            // Rocky Ridges: the granite skerry coast takes the place of the beach and reaches 70 to 160 blocks inland
+            // Rocky Ridges: the granite skerry coast takes the place of the beach and reaches 48 to 100 blocks inland (a shore band, not a whole biome)
             if (rocky > 0.5f && coastDist < NovigenTerrain.rockyRidgeWidth(terrainNoise, blockX, blockZ)) {
                 return rockyRidges.get();
             }

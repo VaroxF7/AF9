@@ -673,7 +673,7 @@ public final class NovigenTerrain {
     // so the chunks, the biome layer, SeedGen and gpu/terrain_parts.cl + gpu/height.cl agree. Keep the kernel in step with any change.
 
     /** How far out to sea (blocks) a rocky coast carries skerries and its rock shelf; the ordinary sea floor takes over beyond it. */
-    public static final float SKERRY_REACH = 110.0f;
+    public static final float SKERRY_REACH = 96.0f;
     /** The ice flow the whalebacks lie along: toward the south-east (bearing about 143 degrees, the NW-SE grain of the Turku archipelago). */
     private static final float FLOW_X = 0.602f;
     private static final float FLOW_Z = 0.799f;
@@ -695,9 +695,9 @@ public final class NovigenTerrain {
     /** The regional noise reaches full Rocky Ridges at this value (half of it is the biome's edge). */
     static final float ROCKY_REGION_EDGE = 0.26f;
 
-    /** How far inland (blocks) Rocky Ridges reach from the water: 70 to 160, changing along the coast. */
+    /** How far inland (blocks) Rocky Ridges reach from the water: 48 to 100, changing along the coast. */
     public static float rockyRidgeWidth(NoiseGenerator n, int wx, int wz) {
-        return 70.0f + 90.0f * (n.noise2(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
+        return 48.0f + 52.0f * (n.noise2(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
     }
 
     /** One knob field: twice as long along the ice flow ({@code a}) as across it ({@code b}). */

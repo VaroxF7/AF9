@@ -426,7 +426,7 @@ static inline float nov_beach_profile(NP, int wx, int wz, float coastDist) {
 
 // ---- Rocky Ridges (NovigenTerrain.rockyRidgeStrength / rockyRidgeWidth / rockyRidgeRelief / rockyShore), line for line
 
-#define NOV_SKERRY_REACH 110.0f
+#define NOV_SKERRY_REACH 96.0f
 
 static inline float nov_rocky_ridge_strength(NP, int wx, int wz, float t) {
     float climate = nov_smooth(-0.44f, -0.38f, t) * (1.0f - nov_smooth(0.06f, 0.14f, t));
@@ -437,7 +437,7 @@ static inline float nov_rocky_ridge_strength(NP, int wx, int wz, float t) {
 }
 
 static inline float nov_rocky_ridge_width(NP, int wx, int wz) {
-    return 70.0f + 90.0f * (NZ(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
+    return 48.0f + 52.0f * (NZ(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
 }
 
 static inline float nov_rocky_knob(NP, float a, float b) {

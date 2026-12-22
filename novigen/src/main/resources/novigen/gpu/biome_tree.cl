@@ -101,7 +101,7 @@ static inline int nov_arid_biome(BP, const int pool, const double temp, const do
 
 // NovigenBiomeSource.rockyWater
 static inline bool nov_rocky_water(NP, const int blockX, const int blockZ, const float coastDist) {
-    float band = 22.0f + NZ(blockX / 31.0f + 407.0f, blockZ / 31.0f - 91.0f) * 10.0f + NZ(blockX / 9.0f - 33.0f, blockZ / 9.0f + 17.0f) * 4.0f;
+    float band = 44.0f + NZ(blockX / 31.0f + 407.0f, blockZ / 31.0f - 91.0f) * 14.0f + NZ(blockX / 9.0f - 33.0f, blockZ / 9.0f + 17.0f) * 4.0f;
     if (-coastDist < band) return true;
     return nov_rocky_shore(NA, blockX, blockZ, coastDist, 0) > -1.0f;
 }
