@@ -76,14 +76,13 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     public static NovigenSeedTerrain create(long seed, boolean continental, RegistryAccess worldAccess, RegistryAccess dataAccess, Holder<NoiseGeneratorSettings> settings, int minY, int height, int seaLevel, WorldBasis basis) {
         NovigenBiomeSource source = new NovigenBiomeSource(worldAccess.lookupOrThrow(Registries.BIOME), continental);
         source.initForSeed(seed);
-        //trees: SeedGen reads every biome's own tree definitions (BiomeTrees) and places them like the other SeedGen terrains; a plain noise generator stands in for the ChunkGenerator it asks about (no level, nothing server side)
         NovigenBiomeSource dataSource = new NovigenBiomeSource(dataAccess.lookupOrThrow(Registries.BIOME), continental);
         dataSource.initForSeed(seed);
         if (!dataSource.fingerprint().equals(source.fingerprint())) {
             VoxySeedGen.LOGGER.warn("Voxy SeedGen: the client's own worldgen data and the world's biome registry give different novigen biome pools ({} against {}); the world's is used for placing biomes", dataSource.describe(), source.describe());
         }
+        // a plain noise generator stands in for the ChunkGenerator the definitions ask about (no level, nothing server side)
         ChunkGenerator standIn = new NoiseBasedChunkGenerator(dataSource, settings);
-        BiomeTrees.read(dataAccess, dataSource.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
         ModStructures.World modStructures = null;
         if (basis != null) {
             try {
@@ -94,6 +93,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         }
         VoxySeedGen.LOGGER.info("Voxy SeedGen: novigen terrain from seed {} (continental {}, y {}..{}, sea level {}), biome pools: {}", seed, continental, minY, minY + height, seaLevel, source.describe());
         NovigenSeedTerrain terrain = new NovigenSeedTerrain(seed, source, minY, height, seaLevel, modStructures);
+        terrain.readTrees = () -> BiomeTrees.read(dataAccess, dataSource.possibleBiomes(), minY, minY + height, seaLevel + 8, standIn, null);
         terrain.realStructures = RealStructureWorld.create(seed, dataSource, dataAccess, ClientWorldgen.resources(), settings, minY < -64, minY, height);
         return terrain;
     }
@@ -153,10 +153,18 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     public int minY() { return this.minY; }
     public int maxY() { return this.maxY; }
 
+    /** reads the biomes' tree definitions the first time a tile is built column by column; whole chunks ({@link #core}) do without */
+    private synchronized void treesRead() {
+        if (this.readTrees == null) return;
+        this.readTrees.run();
+        this.readTrees = null;
+    }
+
     public boolean buildTile(int originX, int originZ, int width, int stride, TerrainSettings settings, SeedTerrain.ColumnSink sink) {
         if (((originX | originZ | width) & 15) != 0) {
             throw new IllegalArgumentException("A tile must cover whole chunks, not " + width + " blocks from " + originX + ", " + originZ);
         }
+        this.treesRead();
         boolean onGpu = stride == 1 && GroundAhead.begin(this.biomes, originX, originZ, width, width, this.seaLevel, 16, 1);
         try {
             return buildTileColumns(originX, originZ, width, stride, settings, sink);
@@ -248,6 +256,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
 
     /** the block states of one column bottom to top, indexed by y - minY (heights are relative like in every other SeedGen column builder) */
     private ThreadLocal<BlockState[]> scratch;
+    private Runnable readTrees;
 
     private void build(ColumnSpans column, int wx, int wz, int stride, TerrainSettings settings, StructureCover structures, int[] structureBase) {
         NoiseGenerator noise = this.biomes.getTerrainNoise();

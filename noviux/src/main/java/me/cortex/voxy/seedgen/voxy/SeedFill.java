@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -36,23 +38,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 public final class SeedFill {
    static final int TILE_CHUNKS = 8;
-   private static final int TILE_BLOCKS = 128;
-   private static final int REGION_TILES = 4;
-   private static final int GROUP_TILES = 4;
-   private static final long REPORT_INTERVAL_NANOS = 2000000000L;
-   private static final long FOLLOW_INTERVAL_MILLIS = 1000L;
-   private static final long END_WAIT_MILLIS = 10000L;
-   private static final int FOLLOW_TILE_LIMIT = 256;
-   private static final int ASKED_TILE_LIMIT = 2048;
-   private static final int FRONTIER_TILE_LIMIT = 2048;
    private static final long[] NO_TILES = new long[0];
-   private static final int NEAR_CHUNKS = 64;
-   private static final int TILE_BATCH = 16;
    private static final AtomicReference<SeedFill> RUNNING = new AtomicReference();
    private static final ThreadMXBean THREAD_TIMES = ManagementFactory.getThreadMXBean();
    private final Minecraft client;
@@ -92,7 +84,20 @@ public final class SeedFill {
    private SeedCore core;
    /** the saved chunks of a single player world, null elsewhere */
    private SavedChunks saved;
-   private volatile long filledAround = Long.MIN_VALUE;
+   /** what the workers build; replaced by a new one, around the player, when they moved on */
+   private volatile Plan plan;
+   /** the tiles being built right now: a new plan names those of the old one that are not done yet again */
+   private final Set<Long> building = ConcurrentHashMap.newKeySet();
+   /** the player this many chunks away from the middle of the plan: the rest of it is planned again around them, nearest first */
+   private static final int MOVED_ON_CHUNKS = 12;
+
+   /** tiles in the order they are built, handed to the workers {@code batch} at a time */
+   private record Plan(long[] tiles, AtomicInteger next, int batch) {
+      Plan(long[] tiles, int batch) {
+         this(tiles, new AtomicInteger(), batch);
+      }
+   }
+
    private final FillStats stats = new FillStats();
    private volatile Thread coordinator;
    private volatile boolean stopRequested;
@@ -246,12 +251,6 @@ public final class SeedFill {
 
    public static boolean stop() {
       AutoFill.userStopped();
-      VoxySeedGenConfig config = VoxySeedGenConfig.get();
-      if (config.continuous) {
-         config.continuous = false;
-         config.save();
-      }
-
       return endFill();
    }
 
@@ -324,7 +323,6 @@ public final class SeedFill {
             this.written = FillProgress.tiles(engine, this.recordKey(terrain));
             this.registerBiomes(engine);
             long[] tiles = this.owed(this.tileOrder());
-            this.plannedTiles = tiles.length;
             this.startedAt = System.nanoTime();
             this.seed = sl != null ? sl.getSeed() : terrain.seed();
             String detail = this.detailByDistance && !(this.pregen && this.fullDetailPregen) ? "Voxy's levels (block detail to " + Math.round(LodLevels.reachOf(0)) + " blocks)" : "block detail everywhere";
@@ -338,7 +336,7 @@ public final class SeedFill {
             }
 
             BenchProfile.Session profile = BenchProfile.forFill();
-            this.runPass(terrain, engine, tiles, false);
+            this.runPass(terrain, engine, tiles);
             String summary = this.summaryLine();
             VoxySeedGen.LOGGER.info(summary);
             BenchProfile.reportFill(profile);
@@ -451,19 +449,11 @@ public final class SeedFill {
       }
    }
 
-   private void runPass(TileGenerator terrain, WorldEngine engine, long[] tiles, boolean refining) throws InterruptedException {
-      AtomicInteger next = new AtomicInteger();
+   /** builds the tiles, and what is owed around the player instead of the rest of them when they move on */
+   private void runPass(TileGenerator terrain, WorldEngine engine, long[] tiles) throws InterruptedException {
+      this.plan(tiles);
       List<Thread> workers = new ArrayList();
-      int batch = tiles.length >= this.threads * 16 ? 16 : Math.max(1, (tiles.length + this.threads - 1) / this.threads);
-      int wanted = Mth.clamp((tiles.length + batch - 1) / batch, 1, this.threads);
-
-      for(int i = 0; i < wanted; ++i) {
-         Thread worker = new Thread(() -> this.work(terrain, engine, tiles, next, batch, refining), "VoxySeedGen worker #" + i);
-         worker.setDaemon(true);
-         worker.setPriority(1);
-         workers.add(worker);
-         worker.start();
-      }
+      this.startWorkers(workers, terrain, engine);
 
       long reportAt = System.nanoTime() + 2000000000L;
       long logAt = 0L;
@@ -473,6 +463,10 @@ public final class SeedFill {
 
       while(workers.stream().anyMatch(Thread::isAlive)) {
          Thread.sleep(20L);
+         if (this.continuous && !this.stopRequested && this.playerMovedOn()) {
+            this.plan(this.owedAroundPlayer());
+            this.startWorkers(workers, terrain, engine);
+         }
          int fps = this.client.getFps();
          fpsTotal += (long)fps;
          ++fpsReadings;
@@ -532,7 +526,46 @@ public final class SeedFill {
       return false;
    }
 
-   private void work(TileGenerator terrain, WorldEngine engine, long[] tiles, AtomicInteger next, int batch, boolean refining) {
+   /** as many workers as the plan keeps busy, besides those that are still at work */
+   private void startWorkers(List<Thread> workers, TileGenerator terrain, WorldEngine engine) {
+      workers.removeIf((worker) -> !worker.isAlive());
+      int batches = (this.plan.tiles().length + this.plan.batch() - 1) / this.plan.batch();
+      while(workers.size() < Math.min(batches, this.threads)) {
+         Thread worker = new Thread(() -> this.work(terrain, engine), "VoxySeedGen worker #" + workers.size());
+         worker.setDaemon(true);
+         worker.setPriority(1);
+         workers.add(worker);
+         worker.start();
+      }
+   }
+
+   private void plan(long[] tiles) {
+      this.plannedTiles = (int)this.stats.tiles.sum() + tiles.length;
+      // whole chunks are shared between the workers, so a worker need not stay among its own
+      this.plan = new Plan(tiles, this.core != null ? 1 : tiles.length >= this.threads * 16 ? 16 : Math.max(1, (tiles.length + this.threads - 1) / this.threads));
+   }
+
+   /** the player if they are in the world this fill belongs to */
+   private Player playerHere() {
+      return this.client.level != null && this.client.level.dimension().equals(this.dimension) ? this.client.player : null;
+   }
+
+   private boolean playerMovedOn() {
+      Player player = this.playerHere();
+      return player != null && Math.max(Math.abs((player.getBlockX() >> 4) - this.centerChunkX), Math.abs((player.getBlockZ() >> 4) - this.centerChunkZ)) >= MOVED_ON_CHUNKS;
+   }
+
+   /** what is not there yet, or coarser than it is seen, nearest to the player first */
+   private long[] owedAroundPlayer() {
+      Player player = this.playerHere();
+      if (player != null) {
+         this.centerChunkX = player.getBlockX() >> 4;
+         this.centerChunkZ = player.getBlockZ() >> 4;
+      }
+      return this.owed(this.tileOrder());
+   }
+
+   private void work(TileGenerator terrain, WorldEngine engine) {
       RealChunkPipeline pipeline = this.realPipeline;
       ServerLevel serverLevel = this.realServerLevel;
       boolean realAvailable = pipeline != null && serverLevel != null;
@@ -546,69 +579,81 @@ public final class SeedFill {
       try {
          int from;
          try {
-            while(!this.stopRequested && (from = next.getAndAdd(batch)) < tiles.length) {
-               int to = Math.min(from + batch, tiles.length);
+            while(!this.stopRequested) {
+               Plan plan = this.plan;
+               long[] tiles = plan.tiles();
+               from = plan.next().getAndAdd(plan.batch());
+               if (from >= tiles.length) {
+                  if (plan == this.plan) break;
+                  continue;
+               }
+               int to = Math.min(from + plan.batch(), tiles.length);
 
-               for(int index = from; index < to && !this.stopRequested; ++index) {
+               for(int index = from; index < to && !this.stopRequested && plan == this.plan; ++index) {
                   this.yieldToRealChunks(serverLevel);
                   long tile = tiles[index];
-                  int tileX = (int)(tile >> 32);
-                  int tileZ = (int)tile;
-                  int chunkX = tileX * 8;
-                  int chunkZ = tileZ * 8;
-                  boolean useReal = realAvailable && this.nearSquared(chunkX, chunkZ, 8) <= realRadiusSquared;
-                  int checkMinY = useReal ? serverLevel.getMinBuildHeight() : terrain.minY();
-                  int checkMaxY = useReal ? serverLevel.getMaxBuildHeight() - 1 : terrain.maxY();
-                  int finest = useReal ? 0 : this.finestFor(chunkX, chunkZ);
-                  int coarsest = this.storedFrom(tileX, tileZ, 5) - 1;
-                  if (coarsest < finest) {
-                     this.stats.passNothingOwed.increment();
-                  } else {
-                     long tileStartedAt = System.nanoTime();
-                     long inView = this.chunksReceived(chunkX, chunkZ);
-                     long seen = ClientHooks.RECEIVED.seenMask(chunkX, chunkZ);
-                     long skipped = ExistingChunks.find(engine, tileX, tileZ, checkMinY, checkMaxY, inView);
-                     if (whole != null) {
-                        long known = inView | skipped & seen;
-                        skipped = known | ExistingChunks.real(engine, tileX, tileZ, checkMinY, checkMaxY, skipped & ~known, this.saved);
-                     }
-                     this.stats.chunksSkipped.add((long)Long.bitCount(inView));
-                     this.stats.chunksKept.add((long)Long.bitCount(skipped & ~inView));
-                     // a pregenerate circle builds exactly its chunks: the edge tiles' chunks outside it are left out
-                     long outside = this.outsideCircle(tileX, tileZ);
-                     skipped |= outside;
-                     int built = 64 - Long.bitCount(skipped);
-                     if (built > 0) {
-                        boolean wrote = useReal
-                                ? RealChunkVoxelizer.writeTile(pipeline, serverLevel, engine, this.stats, this::waitForVoxy, tileX, tileZ, skipped)
-                                : whole != null ? whole.write(tileX, tileZ, skipped, finest, coarsest)
-                                : this.writeTile(terrain, tileX, tileZ, skipped, built, finest, coarsest, writer, ladder);
-                        if (!wrote) {
-                           this.stats.voidTiles.increment();
-                        }
-                        long arrived = this.chunksReceived(chunkX, chunkZ) & ~skipped;
-                        if (arrived != 0L) {
-                           ClientHooks.recordAgain(chunkX, chunkZ, arrived);
-                        }
-                     }
-
-                     if (built > 0) {
-                        int at = Mth.clamp(finest, 0, 4);
-                        this.stats.passLevels[at].increment();
-                        long away = this.nearSquared(chunkX, chunkZ, 8);
-                        if (away <= 4096L) {
-                           this.stats.passNear.increment();
-                        }
-
-                        this.stats.passFurthestAt[at].accumulate(away);
+                  if (!this.building.add(tile)) continue; // whoever builds it writes down with what detail; what is still missing then is in the next plan
+                  try {
+                     int tileX = (int)(tile >> 32);
+                     int tileZ = (int)tile;
+                     int chunkX = tileX * 8;
+                     int chunkZ = tileZ * 8;
+                     boolean useReal = realAvailable && this.nearSquared(chunkX, chunkZ, 8) <= realRadiusSquared;
+                     int checkMinY = useReal ? serverLevel.getMinBuildHeight() : terrain.minY();
+                     int checkMaxY = useReal ? serverLevel.getMaxBuildHeight() - 1 : terrain.maxY();
+                     int finest = useReal ? 0 : this.finestFor(chunkX, chunkZ);
+                     int coarsest = this.storedFrom(tileX, tileZ, 5) - 1;
+                     if (coarsest < finest) {
+                        this.stats.passNothingOwed.increment();
                      } else {
-                        this.stats.passNothingBuilt.increment();
-                     }
+                        long tileStartedAt = System.nanoTime();
+                        long inView = this.chunksReceived(chunkX, chunkZ);
+                        long seen = ClientHooks.RECEIVED.seenMask(chunkX, chunkZ);
+                        long skipped = ExistingChunks.find(engine, tileX, tileZ, checkMinY, checkMaxY, inView);
+                        if (whole != null) {
+                           long known = inView | skipped & seen;
+                           skipped = known | ExistingChunks.real(engine, tileX, tileZ, checkMinY, checkMaxY, skipped & ~known, this.saved);
+                        }
+                        this.stats.chunksSkipped.add((long)Long.bitCount(inView));
+                        this.stats.chunksKept.add((long)Long.bitCount(skipped & ~inView));
+                        // a pregenerate circle builds exactly its chunks: the edge tiles' chunks outside it are left out
+                        long outside = this.outsideCircle(tileX, tileZ);
+                        skipped |= outside;
+                        int built = 64 - Long.bitCount(skipped);
+                        if (built > 0) {
+                           boolean wrote = useReal
+                                   ? RealChunkVoxelizer.writeTile(pipeline, serverLevel, engine, this.stats, this::waitForVoxy, tileX, tileZ, skipped)
+                                   : whole != null ? whole.write(tileX, tileZ, skipped, finest, coarsest)
+                                   : this.writeTile(terrain, tileX, tileZ, skipped, built, finest, coarsest, writer, ladder);
+                           if (!wrote) {
+                              this.stats.voidTiles.increment();
+                           }
+                           long arrived = this.chunksReceived(chunkX, chunkZ) & ~skipped;
+                           if (arrived != 0L) {
+                              ClientHooks.recordAgain(chunkX, chunkZ, arrived);
+                           }
+                        }
 
-                     // a tile the circle cuts through is only partly there: whoever comes by later builds the rest
-                     if (!this.stopRequested) (outside == 0L ? this.written : this.partly).wrote(tileX, tileZ, finest);
-                     this.stats.tileNanos.add(System.nanoTime() - tileStartedAt);
-                     this.stats.tiles.increment();
+                        if (built > 0) {
+                           int at = Mth.clamp(finest, 0, 4);
+                           this.stats.passLevels[at].increment();
+                           long away = this.nearSquared(chunkX, chunkZ, 8);
+                           if (away <= 4096L) {
+                              this.stats.passNear.increment();
+                           }
+
+                           this.stats.passFurthestAt[at].accumulate(away);
+                        } else {
+                           this.stats.passNothingBuilt.increment();
+                        }
+
+                        // a tile the circle cuts through is only partly there: whoever comes by later builds the rest
+                        if (!this.stopRequested) (outside == 0L ? this.written : this.partly).wrote(tileX, tileZ, finest);
+                        this.stats.tileNanos.add(System.nanoTime() - tileStartedAt);
+                        this.stats.tiles.increment();
+                     }
+                  } finally {
+                     this.building.remove(tile);
                   }
                }
 
@@ -716,105 +761,32 @@ public final class SeedFill {
          this.tell(Component.literal("Keeping up with you from here. /voxy seedgen stop ends it.").withStyle(ChatFormatting.GRAY));
       }
 
-      long filled = 0L;
-
+      long plannedAt = Long.MIN_VALUE;
       while(!this.stopRequested && this.failure == null && this.client.level != null && engine.isLive()) {
-         if (this.client.player != null && this.client.level.dimension().equals(this.dimension)) {
-            if (this.continuous) {
-               this.centerChunkX = this.client.player.getBlockX() >> 4;
-               this.centerChunkZ = this.client.player.getBlockZ() >> 4;
+         long[] tiles = NO_TILES;
+         Player player = this.playerHere();
+         if (player != null) {
+            long at = this.continuous ? packTile(player.getBlockX() >> 4, player.getBlockZ() >> 4) : 0L;
+            if (at != plannedAt) {
+               this.stats.beginPass();
+               tiles = this.continuous ? this.owedAroundPlayer() : this.owed(this.tileOrder());
+               if (tiles.length == 0) plannedAt = at;
             }
+         }
 
-            this.stats.beginPass();
-            long[] tiles = this.tilesUnwritten();
-            String what = "of new ground";
-            boolean refining = false;
-
-            if (tiles.length == 0 && this.detailByDistance && this.continuous) {
-               tiles = this.tilesNeedingDetail();
-               what = "coming closer";
-               refining = true;
+         if (tiles.length > 0) {
+            long startedPass = System.nanoTime();
+            this.runPass(terrain, engine, tiles);
+            if (this.debug) {
+               VoxySeedGen.LOGGER.info("Voxy SeedGen filled {} tiles in {} ms [{}]", tiles.length, (System.nanoTime() - startedPass) / 1000000L, this.stats.passReport());
             }
-
-            if (tiles.length == 0) {
-               if (!this.continuous) {
-                  return;
-               }
-
-               Thread.sleep(1000L);
-            } else {
-               long startedPass = System.nanoTime();
-               this.runPass(terrain, engine, tiles, refining);
-               filled += (long)tiles.length;
-               if (this.debug) {
-                  VoxySeedGen.LOGGER.info("Voxy SeedGen filled {} tiles {} in {} ms, {} so far [{}]", new Object[]{tiles.length, what, (System.nanoTime() - startedPass) / 1000000L, filled, this.stats.passReport()});
-               }
-            }
+         } else if (this.continuous) {
+            Thread.sleep(500L);
          } else {
-            Thread.sleep(1000L);
+            return;
          }
       }
 
-   }
-
-   private long[] tilesUnwritten() {
-      if (this.filledAround == packTile(this.centerChunkX, this.centerChunkZ)) {
-         return NO_TILES;
-      } else {
-         int groupChunks = 32;
-         int reachGroups = this.tileRadius() / groupChunks + 1;
-         int centreGroupX = Math.floorDiv(this.centerChunkX, groupChunks);
-         int centreGroupZ = Math.floorDiv(this.centerChunkZ, groupChunks);
-         long[] tiles = new long[16 * 1024];
-         int count = 0;
-         int enough = -1;
-
-         // Square rings of groups only collect the candidates, nearestTiles orders them. One more ring is collected after
-         // the cap is reached, so that the cut-off edge is round too, not the corner of a square.
-         for(int ring = 0; ring <= reachGroups; ++ring) {
-            if (enough >= 0 && ring > enough + 1) {
-               break;
-            }
-            for(int dx = -ring; dx <= ring; ++dx) {
-               for(int dz = -ring; dz <= ring; ++dz) {
-                  if (Math.max(Math.abs(dx), Math.abs(dz)) == ring) {
-                     if (count + 16 > tiles.length) {
-                        tiles = Arrays.copyOf(tiles, tiles.length * 2);
-                     }
-                     count = this.addUnwritten(centreGroupX + dx, centreGroupZ + dz, tiles, count);
-                  }
-               }
-            }
-            if (enough < 0 && count >= 2048) {
-               enough = ring;
-            }
-         }
-
-         if (count == 0) {
-            this.filledAround = packTile(this.centerChunkX, this.centerChunkZ);
-         }
-
-         return this.nearestTiles(tiles, count, 2048);
-      }
-   }
-
-   private int addUnwritten(int groupX, int groupZ, long[] tiles, int count) {
-      if (this.written.patchFull(groupX * 4, groupZ * 4)) {
-         return count;
-      } else {
-         for(int offsetX = 0; offsetX < 4; ++offsetX) {
-            for(int offsetZ = 0; offsetZ < 4; ++offsetZ) {
-               int tileX = groupX * 4 + offsetX;
-               int tileZ = groupZ * 4 + offsetZ;
-               long tile = packTile(tileX, tileZ);
-               if (!this.outsideRadius(tileX, tileZ) && this.storedFrom(tileX, tileZ, 5) == 5) {
-                  tiles[count++] = tile;
-               }
-            }
-         }
-
-         return count;
-      }
    }
 
    private int tileRadius() {
@@ -854,44 +826,12 @@ public final class SeedFill {
       return nearSquaredFrom(fromChunkX, fromChunkZ, tileX * 8, tileZ * 8, 8) > (long)this.tileRadius() * (long)this.tileRadius();
    }
 
-   private long[] tilesNeedingDetail() {
-      int reachChunks = (int)Math.ceil(LodLevels.reachOf(3) / 16.0D);
-      int groupChunks = 32;
-      int reachGroups = reachChunks / groupChunks + 1;
-      int centreGroupX = Math.floorDiv(this.centerChunkX, groupChunks);
-      int centreGroupZ = Math.floorDiv(this.centerChunkZ, groupChunks);
-      long[] tiles = new long[4096];
-      int count = 0;
-      int enough = -1;
-
-      for(int ring = 0; ring <= reachGroups; ++ring) {
-         if (enough >= 0 && ring > enough + 1) {
-            break;
-         }
-         for(int dx = -ring; dx <= ring; ++dx) {
-            for(int dz = -ring; dz <= ring; ++dz) {
-               if (Math.max(Math.abs(dx), Math.abs(dz)) == ring) {
-                  if (count + 16 > tiles.length) {
-                     tiles = Arrays.copyOf(tiles, tiles.length * 2);
-                  }
-                  count = this.addGroup(centreGroupX + dx, centreGroupZ + dz, tiles, count);
-               }
-            }
-         }
-         if (enough < 0 && count >= 256) {
-            enough = ring;
-         }
-      }
-
-      return this.nearestTiles(tiles, count, 256);
-   }
-
    /**
-    * The {@code limit} nearest of the tiles, in the order they are built. Near the player that is by distance, so the fill grows as a circle. Further out a circle
+    * The tiles in the order they are built. Near the player that is by distance, so the fill grows as a circle. Further out a circle
     * is so long that the chunks along its inner side, which the next one needs again, are forgotten before it comes round: there the tiles are built in rings four
     * tiles deep, each from where the player looks around to their back, so that neighbours follow each other.
     */
-   private long[] nearestTiles(long[] tiles, int count, int limit) {
+   private long[] nearestTiles(long[] tiles, int count) {
       long[] keys = new long[count];
 
       for(int i = 0; i < count; ++i) {
@@ -900,8 +840,6 @@ public final class SeedFill {
          keys[i] = Math.min(away, 2147483647L) << 32 | (long)i;
       }
 
-      Arrays.sort(keys);
-      if (keys.length > limit) keys = Arrays.copyOf(keys, limit);
       var player = this.client.player;
       double looking = player == null ? 0.0D : Math.toRadians((double)player.getYRot() + 90.0D);
 
@@ -931,50 +869,28 @@ public final class SeedFill {
       return sorted;
    }
 
-   private int addGroup(int groupX, int groupZ, long[] tiles, int count) {
-      for(int offsetX = 0; offsetX < 4; ++offsetX) {
-         for(int offsetZ = 0; offsetZ < 4; ++offsetZ) {
-            int tileX = groupX * 4 + offsetX;
-            int tileZ = groupZ * 4 + offsetZ;
-            int chunkX = tileX * 8;
-            int chunkZ = tileZ * 8;
-            if (!this.outsideRadius(tileX, tileZ)) {
-               long tile = packTile(tileX, tileZ);
-               if (this.finestLevelFor(chunkX, chunkZ) < this.storedFrom(tileX, tileZ, 4)) {
-                  tiles[count++] = tile;
-               }
-            }
-         }
-      }
-
-      return count;
-   }
-
    /** the tile's chunks the client holds as real chunks: they get real LODs, everything else is built (the view distance does not tell which arrive) */
    private long chunksReceived(int tileChunkX, int tileChunkZ) {
       var level = this.client.level;
       return level != null && level.dimension().equals(this.dimension) ? ClientHooks.RECEIVED.tileMask(tileChunkX, tileChunkZ) : 0L;
    }
 
+   /** every tile the fill reaches: of the circle around the player, or around the place it was started at */
    private long[] tileOrder() {
-      int centerTileX = Math.floorDiv(this.originChunkX, 8);
-      int centerTileZ = Math.floorDiv(this.originChunkZ, 8);
+      boolean follows = this.continuous && !this.pregen;
+      int middleTileX = Math.floorDiv(follows ? this.centerChunkX : this.originChunkX, 8);
+      int middleTileZ = Math.floorDiv(follows ? this.centerChunkZ : this.originChunkZ, 8);
       int reach = this.tileRadius() / 8 + 1;
-      long radiusSquared = (long)this.tileRadius() * (long)this.tileRadius();
       long[] packed = new long[(2 * reach + 1) * (2 * reach + 1)];
       int count = 0;
 
-      for(int dx = -reach; dx <= reach; ++dx) {
-         for(int dz = -reach; dz <= reach; ++dz) {
-            int tileX = centerTileX + dx;
-            int tileZ = centerTileZ + dz;
-            if (this.nearSquared(tileX * 8, tileZ * 8, 8) <= radiusSquared && !this.outsideRadius(tileX, tileZ)) {
-               packed[count++] = packTile(tileX, tileZ);
-            }
+      for(int tileX = middleTileX - reach; tileX <= middleTileX + reach; ++tileX) {
+         for(int tileZ = middleTileZ - reach; tileZ <= middleTileZ + reach; ++tileZ) {
+            if (!this.outsideRadius(tileX, tileZ)) packed[count++] = packTile(tileX, tileZ);
          }
       }
 
-      return this.nearestTiles(packed, count, count);
+      return this.nearestTiles(packed, count);
    }
 
    private static long packTile(int tileX, int tileZ) {
@@ -1007,6 +923,12 @@ public final class SeedFill {
       long chunks = this.stats.tiles.sum() * 8L * 8L;
       long written = this.stats.chunksWritten.sum();
       double seconds = Math.max(1.0E-9D, (double)(System.nanoTime() - this.startedAt) / 1.0E9D);
+      if (this.core != null) {
+         return String.format(Locale.ROOT, "Voxy SeedGen %s on seed %d: %,d chunks in %.1f s, %,.0f chunks/s with %d threads. %,d written as %,d sections, %.2f ms making and %.2f ms storing per chunk (thread time); %s. %,d chunks left to the server's, %,d already real in Voxy. The game ran at %d fps on average, %d at worst.",
+            this.stopRequested ? "stopped" : "done", this.seed, chunks, seconds, (double)chunks / seconds, this.threads, written, this.stats.sectionsWritten.sum(),
+            (double)this.stats.fillNanos.sum() / 1000000.0D / (double)Math.max(1L, written), (double)this.stats.writeNanos.sum() / 1000000.0D / (double)Math.max(1L, written),
+            this.core.report(), this.stats.chunksSkipped.sum(), this.stats.chunksKept.sum(), this.fpsAverage, this.fpsWorst);
+      }
       long waitNanos = this.stats.waitNanos.sum();
       double buildMs = (double)(this.stats.tileNanos.sum() - this.stats.writeNanos.sum() - waitNanos) / 1000000.0D / (double)Math.max(1L, chunks);
       double waitMs = (double)waitNanos / 1000000.0D / (double)Math.max(1L, chunks);

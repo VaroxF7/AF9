@@ -25,7 +25,8 @@ public final class VoxySeedGenConfig {
     public boolean waterFeatures = true;
     public boolean foliage = true;
     public boolean detailByDistance = true;
-    public boolean continuous = false;
+    /** the filled circle moves with the player */
+    public boolean continuous = true;
     /** Full-detail tiles take their terrain heights from the GPU when it passed the bit-exact self-test (the numbers are the same, only faster); false keeps everything on the CPU. */
     public boolean gpuFill = true;
     /** a pregenerate stores every chunk block for block; otherwise only with the detail it is seen with from where the player stands, and the rest when they come closer */
@@ -131,6 +132,7 @@ public final class VoxySeedGenConfig {
             loaded.fillRadius = Mth.clamp(loaded.fillRadius, MIN_RADIUS, MAX_RADIUS);
             final int from = loaded.configVersion; // save() stamps the current version, so read it once
             if (from < 4 && neverChosen(loaded.threads)) loaded.threads = 0;
+            if (from < 4) loaded.continuous = true; // starting and stopping a fill used to switch it, it was not the player's choice
             if (loaded.giveWay == null) loaded.giveWay = GiveWay.BALANCED;
             loaded.threads = Mth.clamp(loaded.threads, 0, maxThreads());
             loaded.pregenRadius = Mth.clamp(loaded.pregenRadius, MIN_RADIUS, MAX_RADIUS);

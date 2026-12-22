@@ -37,18 +37,6 @@ class WrittenTilesTest {
     }
 
     @Test
-    void knowsAFullPatch() throws IOException {
-        WrittenTiles tiles = new WrittenTiles();
-        for (int z = -32; z < 0; z++) for (int x = 0; x < 32; x++) {
-            assertFalse(tiles.patchFull(5, -5));
-            tiles.wrote(x, z, 2);
-        }
-        assertTrue(tiles.patchFull(5, -5));
-        assertTrue(saved(tiles).patchFull(31, -32));
-        assertFalse(tiles.patchFull(5, 0));
-    }
-
-    @Test
     void namesTilesThatAreStored() {
         WrittenTiles tiles = new WrittenTiles();
         for (int z = -32; z < 0; z++) for (int x = -64; x < -32; x++) tiles.wrote(x, z, 1);

@@ -67,10 +67,6 @@ public final class AutoFill {
             VoxyInstance voxy = VoxyCommon.getInstance();
             if (voxy == null || !voxy.isRunning()) return;
             if (!level.getChunkSource().hasChunk(mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4)) return;
-            if (!config.continuous) {
-                config.continuous = true;
-                config.save();
-            }
             var result = SeedFill.start(config.fillRadius, false);
             VoxySeedGen.LOGGER.info("Voxy SeedGen auto start: {}", result.getString());
             done = true;

@@ -14,7 +14,6 @@ final class WrittenTiles {
     private static final class Patch {
         /** per tile the finest level that is stored plus one, 0 for none */
         private final byte[] levels = new byte[SIDE * SIDE];
-        private volatile int held;
     }
 
     interface Tiles {
@@ -27,8 +26,7 @@ final class WrittenTiles {
         int index = within(tileX, tileZ);
         synchronized (patch) {
             byte held = patch.levels[index];
-            if (held == 0) patch.held++;
-            else if (held - 1 <= level) return;
+            if (held != 0 && held - 1 <= level) return;
             patch.levels[index] = (byte) (level + 1);
         }
     }
@@ -42,11 +40,6 @@ final class WrittenTiles {
 
     boolean holds(int tileX, int tileZ) {
         return this.levelOf(tileX, tileZ, -1) >= 0;
-    }
-
-    boolean patchFull(int tileX, int tileZ) {
-        Patch patch = this.patches.get(patchOf(tileX, tileZ));
-        return patch != null && patch.held == patch.levels.length;
     }
 
     boolean isEmpty() {
@@ -82,12 +75,9 @@ final class WrittenTiles {
             long key = in.readLong();
             Patch patch = new Patch();
             in.readFully(patch.levels);
-            int held = 0;
             for (byte level : patch.levels) {
                 if (level < 0 || level > 16) throw new IOException("level " + level);
-                if (level != 0) held++;
             }
-            patch.held = held;
             tiles.patches.put(key, patch);
         }
         return tiles;
