@@ -997,9 +997,10 @@ public final class NovigenColumns {
                 for (int j = -2; j <= 2; j++) mean += heightF(biomes, wx + i * 3, wz + j * 3, seaLevel);
             }
             mean /= 25.0f;
-            sandSurface = mean + 0.9f + duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.25f, 0.9f, grad));
+            sandSurface = mean + 0.7f + duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.5f, 1.8f, grad));
         }
-        float fade = 1.0f - smoothstep(1.3f, 1.9f, grad);
+        // sand lies on any ordinary slope (a ramp of layers there), so its fade only starts on cliffs; a fade at snow's 1.3 made hatched stripes
+        float fade = sand != null ? 1.0f - smoothstep(2.6f, 3.6f, grad) : 1.0f - smoothstep(1.3f, 1.9f, grad);
         float best = sand != null ? Math.min(1.875f, Math.max(0.0f, (sandSurface - topY) * fade * (float) (1.0 - structure)))
                 : Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
         int eighths = Math.round(best * 8.0f);
@@ -1074,7 +1075,7 @@ public final class NovigenColumns {
         float broad = noise.noise2(x / 230.0f + 71.0f, z / 110.0f - 39.0f);
         float fine = noise.noise2(x / 90.0f - 5.0f, z / 45.0f + 13.0f);
         float v = broad * 0.85f + fine * 0.15f;
-        return smoothstep(-0.1f, 0.55f, v) * 1.5f;
+        return smoothstep(-0.1f, 0.55f, v) * 1.0f;
     }
 
     /**
