@@ -987,20 +987,21 @@ public final class NovigenColumns {
         float wander = noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.05f;
         float grad = broadGradient(biomes, wx, wz, seaLevel);
         float depth = 0.5f + hollow * 0.6f + wander;
+        float sandSurface = 0.0f;
         if (sand != null) {
-            // sand: the little bumps of the ground are filled up to the local mean (flat floors between the dunes), then one large smooth dune
-            // field is laid on that, with flat crests and flat troughs, fading out on slopes: big sweeping curves, no noise
+            // sand: the surface is NOT the ground plus noise. It is one smooth field: the ground averaged over a 12 block window (so no
+            // per-block bump of the terrain shows), a margin that covers the bumps, and the large dune field. The layers are just what
+            // fills the gap up to that surface, so neighbouring columns differ by a fraction of a layer, never by a speckle.
             float mean = 0.0f;
-            for (int i = 0; i < 8; i++) {
-                double a = i * (Math.PI / 4.0);
-                mean += heightF(biomes, wx + (int) Math.round(Math.cos(a) * 6.0), wz + (int) Math.round(Math.sin(a) * 6.0), seaLevel);
+            for (int i = -2; i <= 2; i++) {
+                for (int j = -2; j <= 2; j++) mean += heightF(biomes, wx + i * 3, wz + j * 3, seaLevel);
             }
-            mean = mean * 0.125f;
-            float fill = Math.max(0.0f, Math.min(1.5f, mean - hf));
-            depth = 0.3f + fill + duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.25f, 0.9f, grad));
+            mean /= 25.0f;
+            sandSurface = mean + 0.9f + duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.25f, 0.9f, grad));
         }
         float fade = 1.0f - smoothstep(1.3f, 1.9f, grad);
-        float best = Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
+        float best = sand != null ? Math.min(1.875f, Math.max(0.0f, (sandSurface - topY) * fade * (float) (1.0 - structure)))
+                : Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
         int eighths = Math.round(best * 8.0f);
         if (eighths <= 0) return false;
         if (eighths >= 8) {
