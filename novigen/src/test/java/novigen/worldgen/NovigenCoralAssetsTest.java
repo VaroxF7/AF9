@@ -3,6 +3,8 @@ package novigen.worldgen;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import net.minecraft.SharedConstants;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import novigen.NovigenCorals;
 
@@ -11,6 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Every coral block, stem, sprout, anemone and fern has its blockstate, model, loot table, lang entry and texture. */
 class NovigenCoralAssetsTest {
     private static final Path RES = Path.of("src/main/resources");
+
+    /** NovigenCorals touches the registries: without this, every later test in the same process fails when this class happens to run first. */
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        TestBootstrap.bootStrap();
+    }
 
     @Test
     void everyBlockHasItsAssets() throws Exception {
