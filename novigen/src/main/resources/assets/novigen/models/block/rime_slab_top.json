@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "novigen:block/ice_cave/rime_0",
+    "top": "novigen:block/ice_cave/rime_0",
+    "side": "novigen:block/ice_cave/rime_0"
+  }
+}

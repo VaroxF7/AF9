@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "novigen:block/ice_cave/ash_banded_ice",
+    "end": "novigen:block/ice_cave/glacier_ice_0"
+  }
+}

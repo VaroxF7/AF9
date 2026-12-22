@@ -1,0 +1,100 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "sprout": "novigen:block/ice_cave/glow_sprout",
+    "particle": "novigen:block/ice_cave/glow_sprout"
+  },
+  "elements": [
+    {
+      "from": [
+        1.0,
+        0.0,
+        8.0
+      ],
+      "to": [
+        15.0,
+        14.0,
+        8.0
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sprout"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sprout"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 9
+      }
+    },
+    {
+      "from": [
+        8.0,
+        0.0,
+        1.0
+      ],
+      "to": [
+        8.0,
+        14.0,
+        15.0
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sprout"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#sprout"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 9
+      }
+    }
+  ]
+}

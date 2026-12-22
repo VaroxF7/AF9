@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/rime_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/rime_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/rime"
+    }
+  }
+}

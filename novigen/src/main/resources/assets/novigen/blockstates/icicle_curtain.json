@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "part=single": {
+      "model": "novigen:block/icicle_curtain_single"
+    },
+    "part=top_of_two": {
+      "model": "novigen:block/icicle_curtain_top_of_two"
+    },
+    "part=tips_of_two": {
+      "model": "novigen:block/icicle_curtain_tips_of_two"
+    },
+    "part=top": {
+      "model": "novigen:block/icicle_curtain_top"
+    },
+    "part=middle": {
+      "model": "novigen:block/icicle_curtain_middle"
+    },
+    "part=tips": {
+      "model": "novigen:block/icicle_curtain_tips"
+    }
+  }
+}

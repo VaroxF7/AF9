@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "novigen:block/ice_cave/lake_ice"
+  },
+  "render_type": "minecraft:translucent"
+}

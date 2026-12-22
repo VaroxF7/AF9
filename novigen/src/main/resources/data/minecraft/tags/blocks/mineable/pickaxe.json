@@ -322,6 +322,19 @@
     "novigen:small_glow_ice_crystal",
     "novigen:cave_packed_ice_slab",
     "novigen:cave_blue_ice_slab",
-    "novigen:cave_snow_block_slab"
+    "novigen:cave_snow_block_slab",
+    "novigen:glacier_ice",
+    "novigen:deep_ice",
+    "novigen:scalloped_ice",
+    "novigen:ash_banded_ice",
+    "novigen:lake_ice",
+    "novigen:frostrock",
+    "novigen:rimed_frostrock",
+    "novigen:glow_ice",
+    "novigen:glacier_ice_slab",
+    "novigen:deep_ice_slab",
+    "novigen:frostrock_slab",
+    "novigen:glow_ice_shards",
+    "novigen:ice_stump"
   ]
 }

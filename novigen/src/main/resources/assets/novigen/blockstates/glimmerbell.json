@@ -1,7 +1,36 @@
 {
   "variants": {
-    "": {
-      "model": "novigen:block/glimmerbell"
-    }
+    "": [
+      {
+        "model": "novigen:block/glimmerbell"
+      },
+      {
+        "model": "novigen:block/glimmerbell",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glimmerbell",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glimmerbell",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/glimmerbell_1"
+      },
+      {
+        "model": "novigen:block/glimmerbell_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glimmerbell_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glimmerbell_1",
+        "y": 270
+      }
+    ]
   }
 }

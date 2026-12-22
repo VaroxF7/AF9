@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/deep_ice"
+      },
+      {
+        "model": "novigen:block/deep_ice_1"
+      }
+    ]
+  }
+}

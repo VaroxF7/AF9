@@ -1,43 +1,60 @@
-# Novigen Ice Caverns
+# Novigen Ice Caves
 
-Janne (2026-12-20): "a very huge new feature below snowy and icy biomes ... their own temperature, plants, slabs ... like Hytale".
-Written for Novigen; no code or assets of another mod. Textures are drawn by `tools/gen_ice_cave_assets.py`.
+Janne (2026-12-22): the ice caves were "just ice, just snow"; they should look like Hytale's and follow real ice caves. This replaces the domed halls of
+2026-12-20. Written for Novigen: no code, model or texture of Hytale or of another mod. Textures are drawn by `tools/ice_cave_textures.py`.
 
-## What it is
+## What real ice caves have, and what became of it
 
-`NovigenIceCaverns`: domed halls 60 to 125 blocks wide and 24 to 46 blocks high, deep under icy land (snowy land, the cold edge of the cold band,
-mountains near the snow line). The halls sit on a jittered 128-block grid (about 70% of the cells under icy land hold one), so a snowy region
-has a hall every ~150 blocks. A hall is a pure function of position and seed (neighbouring chunks agree).
+| In nature | In Novigen |
+| --- | --- |
+| A moulin: a stream falls into the glacier and melts a shaft | `NovigenIceSystem` shaft, fluted, with a ledge that winds down (gaps need a jump); some open at the surface |
+| The stream runs on under the ice and leaves a round tunnel with a slot in its floor | the tunnel, walls of scalloped ice, a frozen stream in the slot |
+| Rock caves where water freezes in winter (Eisriesenwelt): ice pours from ledges, dark rock around it | the hall: ice flows, an ice arch, ice curtains, rime only near the ice |
+| The gap between a glacier and its bed: ice roof, gravel floor, boulders of ice | the contact room |
+| Old ice is blue, young ice pale; volcanic ash lies in it as one layer | glacier ice outside, deep ice inside, ash bands at one height |
 
-- Vaulted roof with hanging masses of ice, stepped floor that rises like a bowl towards the rim.
-- Ice pillars (packed ice with a blue-ice core, wide at both ends) from floor to roof.
-- Teal pools in the low parts of the floor (`ice_caves` water colour). A column holds water only where its floor is below the pool level and
-  every neighbour is higher or water too, so a pool is closed by rock. A tunnel of another cave that opens a side turns that water into clear ice
-  at decoration time.
-- The whole hall volume is the `novigen:ice_caves` biome (temperature -0.7, snowflakes, teal water), so the existing dressing (packed/blue ice,
-  snow floors, frozen falls, icicles) applies. Slabs: `cave_packed_ice_slab`, `cave_blue_ice_slab`, `cave_snow_block_slab` smooth the steps.
-- Roof stays `ENTRANCE_DEPTH + 8` blocks under the lowest ground over the hall: below everything SeedGen reproduces (no SeedGen/GPU change).
-  Floor never below y=-40. No halls under ground lower than sea level + 10.
+Rules for the look: dark rock is most of the picture, ice lies in big bodies of one material (no block by block mix), light is small and teal.
 
-## New blocks
+## Where they are
 
-`glow_ice_crystal` (light 10), `small_glow_ice_crystal` (light 6): clusters on floors and under the roof, in patches ("crystal fields").
-`frost_fern`, `glimmerbell` (light 5): plants on sturdy floors in patches. Creatures are left for later.
+`NovigenIceCaverns`: at most one system in each cell of a 224 block grid under icy land. The cells that find no room (sea, ground too low or uneven) stay empty: about
+one in three holds a system, so there is one every 350 to 400 blocks. A system is 80 to 200 blocks long. It is a pure function of position and seed, so neighbouring chunks agree.
+
+- About one in five has a shaft that opens at the surface. Those shafts are carved for the far terrain too (`carve(..., surfaceOnly)`, `skin(..., surfaceOnly)`), and nothing
+  grows in their upper 40 blocks, so SeedGen shows the same.
+- Every other roof keeps `ENTRANCE_DEPTH + 8` blocks of ground over it, below what the far terrain shows. No floor below y=-40.
+- The hollows are `novigen:ice_caves` biome. Where another cave crosses a system the two stay joined; ice bodies and floors are filled in.
+- The dark rock comes with the decoration (`skin`), over natural rock only: ores stay in sight.
+
+The ordinary noise caves under icy land get the same materials (`NovigenCaveBiomes`, kind `ICE`), so the two read as one place.
+
+## Blocks
+
+Ice: `glacier_ice`, `deep_ice`, `scalloped_ice` (8 parts that join to a 2x2x2 pattern), `ash_banded_ice`, `lake_ice`, `glow_ice` (light 9). Ground: `rime`, `frostrock`,
+`rimed_frostrock`, `glacial_till`; the last three draw a torn edge of the ice or rime beside them (`IceEdgedBlock`). Slabs for glacier ice, deep ice, rime and frostrock.
+
+Growths (`NovigenIceDressing`, in patches with empty floor between): `glow_ice_crystal` (light 9), `small_glow_ice_crystal` (7), `glow_ice_shards` (5), `glimmerbell` (Glow Sprout, 7),
+`frost_plume`, `rose_plume`, `frost_fern` (Frost Feather), `frozen_shrub`, `ice_stump`, `icicle_curtain` under ice, `frostbeard` under rock.
+
+The ids `glow_ice_crystal`, `small_glow_ice_crystal`, `frost_fern` and `glimmerbell` are the old ones, so old worlds keep theirs with the new look.
+
+Resources: `python3 tools/gen_ice_cave_assets.py`. The sides of the textures are powers of two (padded where needed): anything else would lower the mipmaps of the whole atlas.
+
+## Light and fog (client)
+
+`IceCaveAtmosphere`, only while the camera is in the biome, faded over two seconds:
+
+- the lightmap: levels up to 9 are teal, higher ones warm. Everything that glows here stays at 9 or below, so only torches and lamps are warm. Daylight in a shaft turns blue.
+- a teal haze from 6 to 84 blocks, weaker in daylight. Blindness and fog under water stay as they are.
+
+A shader pack replaces both. Only one mod's overworld effects count, and Noviux has its own for the clouds: `NoviuxClouds.Effects` passes the lightmap on to
+`NovigenClientApi.adjustLightmap`, and Novigen registers none when Noviux is there.
 
 ## Config
 
-`generateIceCaverns` (default true, also in the Novigen settings screen). New chunks only. Needs `generateCaveBiomes` too.
+`generateIceCaverns` (new chunks), `iceCaveLight`, `iceCaveFog`, all default true and in the Novigen settings screen. Everything needs `generateCaveBiomes`.
 
 ## Tests
 
-`NovigenIceCavernsTest`: halls found, never warm, floor and roof limits, pools closed, biome inside halls = ice caves.
-
-## 2026-12-21 changes (Janne: "insanely huge caves", floating pools, no lush caves in the cold)
-
-- Halls are now smaller: 34-62 wide, 12-24 high, ~38% of the grid cells under icy land. Pillars are thin (radius 0.9-2, hourglass), fewer.
-- Halls were built against `surfaceAt` (no mountains) and stood in open air on massifs; they use `groundAt` (the real height) now.
-- Floor lining: where a noise cave left air under a hall floor or pool, packed ice fills it, so a pool never hangs over a void.
-- Cave field (`NovigenCaveField`): the cheese caverns open only inside isolated pockets (`ROOMS` mask noise, fewer under tall ground); the wide
-  `cave_entrance` blobs are closed above y=35; tunnels get thinner under ground above y=110 (up to `MOUNTAIN_TUNNEL_PENALTY`). A mountain keeps
-  about 1.4% cave air (lowland about 9%). SeedGen reads the same field, so LODs stay equal to real chunks.
-- Lush caves never appear under snowy or cold land (`caveBiomeAt`): ice caves under icy land, dripstone caves in the rest of the cold.
+`NovigenIceCavernsTest`: limits of every system over three seeds, share of open shafts, biome inside; whole systems block by block: nothing floats, one can walk from the shaft to the
+last room. `NovigenCaveBiomesTest`: the materials of an ordinary ice cave. `ColumnParityTest`: the far terrain's columns equal the real ones.
