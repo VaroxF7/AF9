@@ -8,8 +8,8 @@ Immersive Weathering adds its features through Forge biome modifiers keyed on bi
 `has_ivy`, `has_lakebed`, `has_dune_grass`, `has_sandy_dirt`, `has_silt`, `has_permafrost`, plus the climate tags `icy`, `hot`, `wet`).
 Those tags only list vanilla biomes (and a few Forge/c tags), so Biomes O' Plenty biomes got no weathering features. Novigen now ships
 additive tag files (`replace: false`, every entry `required: false`) that add the matching BOP biomes, so Novigen terrain gets the same
-moss, loam, ivy, lakebed, silt, permafrost and icy behaviour as vanilla biomes. SeedGen LODs paint blocks only; these are decoration
-features and are not part of LODs.
+moss, loam, ivy, lakebed, silt, permafrost and icy behaviour as vanilla biomes. SeedGen LODs run the same features as the real
+chunks, so all of them are in the far terrain too (see [seedgen.md](seedgen.md)).
 Novigen already resolves Immersive Weathering blocks by registry path (`NovigenColumns.iw`), falling back to vanilla when absent.
 
 ## Tick cost

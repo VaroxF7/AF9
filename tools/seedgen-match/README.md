@@ -1,13 +1,19 @@
-# SeedGen vs real chunks: column comparison (cloud, no game)
+# SeedGen vs real chunks (no game window needed)
 
-1. Real side: `git apply tools/seedgen-match/headless-server-no-bop.patch` (temporary: Novigen without BOP, so its biome pool equals the Noviux unit-test registries; never commit it), put `level-seed`, `eula=true`, RCON (port 25575, password `probe`) in `novigen/run/server.properties`, `./gradlew runServer`, then
-   `python3 rcon.py "forceload add X1 Z1 X2 Z2"` (max 256 chunks per command), wait, `python3 rcon.py "save-all flush"`, `python3 rcon.py stop`.
-2. `python3 dumpreal.py novigen/run/world/region/r.<rx>.<rz>.mca X1 Z1 X2 Z2 real.txt` (one line per column: x z topY and the top 8 non-air blocks).
-3. SeedGen side: Noviux test `RealMatchDumpTest` (skipped unless MATCH_OUT is set):
-   `MATCH_OUT=sg.txt MATCH_SEED=<seed> MATCH_X0=.. MATCH_Z0=.. MATCH_W=128 MATCH_H=128 ./gradlew cleanTest test --tests '*RealMatchDumpTest' --no-daemon -PembeddiumJar=.. -PneovisJar=.. -PnovigenJar=..` (recipe: memory note noviux-cloud-build).
-   `MATCH_DEBUG=x,z` with `--tests '*RealMatchDumpTest.debugColumn'` prints the states NovigenColumns builds at one column.
-4. `python3 cmp.py real.txt sg.txt` prints the share of equal columns and the commonest top-block differences.
-Test-harness limits: mod blocks (novigen:sand_layer, BOP) are not registered in unit tests, so sand layers never show on the SeedGen side there.
+SeedGen checks itself: a dedicated server generates squares of real chunks, SeedGen builds the same squares from the seed, and the log says how many
+blocks, heights and top blocks are the same and what the others are.
 
-Exact decoration (config `exactDecoration`, on by default in the game, off in unit tests that have no config folder): set `MATCH_DECORATE=1` on the SeedGen side. The harness then also registers Novigen's blocks (NovigenTestBlocks), binds the block and fluid tags, initialises every block state cache and applies the data's biome modifiers, so plants, trees, rock types and the feature order are the game's. `python3 cmp.py real.txt sg.txt --margin 16` leaves the outer 16 blocks out (the real world only has the forceloaded area, its border chunks never got what neighbours outside it spill in).
-Measured 2026-12-20, interior (margin 16), top block equal: forest 55 -> 89%, coast 82 -> 98%, jungle/badlands 63 -> 96%, ocean 99.5 -> 99.4%, snow mountains 95 -> 98%. Cost about 280 ms per tile chunk on one cloud core (GPU off).
+1. A Forge 1.20.1 server folder with the pack's world generation mods (Novigen, Biomes O' Plenty, Dynamic Trees and add-ons, Immersive Weathering, ...)
+   plus the Noviux jar, `eula=true` and a `level-seed` in `server.properties`.
+2. `java -Dnoviux.seedgen.selfcheck="-7,-8,4;tiles,-10,-20,3,0" -Xmx4G @libraries/net/minecraftforge/forge/1.20.1-47.4.0/unix_args.txt nogui`
+   - `x,z,n`: compares n x n chunks starting at chunk x, z (the server stops by itself when done)
+   - `light,x,z`: compares the light of 8 x 8 chunks with the server's light engine
+   - `tiles,x,z,n,finest`: builds n x n tiles of 8 x 8 chunks without storing them and prints the time of every stage
+   - `-Dnoviux.seedgen.selfcheck.reversed=true` compares the world with itself, generated in the other order: the floor that no seed can beat
+   - `-Dnovigen.featureTimes=true` adds the time of every feature
+3. Look for `[selfcheck]` in the log.
+
+In the game the same comparison is `/voxy seedgen verify [radius]`, also on a server.
+
+The older scripts (`dumpreal.py`, `readregion.py`, `cmp.py`, `rcon.py`, `headless-server-no-bop.patch`) read columns out of saved region files. They still work on their own but
+SeedGen no longer needs them.
