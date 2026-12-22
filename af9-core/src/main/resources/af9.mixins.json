@@ -36,7 +36,10 @@
     "ae2.FalloutMixin",
     "ae2.FalloutCopyMixin",
     "ae2.MeteoriteStructureMixin",
-    "naturesaura.AuraChunkMixin"
+    "naturesaura.AuraChunkMixin",
+    "world.SugarCaneWaterloggedMixin",
+    "world.BlockStateFluidMixin",
+    "world.BlockPlacementWaterloggedMixin"
   ],
   "injectors": {
     "defaultRequire": 1
