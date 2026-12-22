@@ -13,6 +13,7 @@ final class SeedDelta {
     /** per chunk of the 3 x 3 (index {@code (dz + 1) * 3 + dx + 1}): the places, section index and position in the section packed as {@code section << 12 | y << 8 | z << 4 | x} */
     final int[][] places = new int[9][];
     final BlockState[][] states = new BlockState[9][];
+    /** the places in world coordinates that have to be fitted to their neighbours, see {@link SeedCore} */
     final long[][] marks = new long[9][];
 
     /** reads what was written into the working copy of the chunk at {@code slot} */
@@ -58,6 +59,9 @@ final class SeedDelta {
         int bytes = 250;
         for (int[] some : this.places) {
             if (some != null) bytes += some.length * 8 + 32;
+        }
+        for (long[] some : this.marks) {
+            if (some != null) bytes += some.length * 8 + 16;
         }
         return bytes;
     }

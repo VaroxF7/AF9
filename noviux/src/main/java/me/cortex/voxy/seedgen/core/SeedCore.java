@@ -15,6 +15,7 @@ import java.util.zip.CRC32;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.gpu.GroundAhead;
 import me.cortex.voxy.seedgen.terrain.RealStructureWorld;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -25,6 +26,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -370,10 +373,44 @@ public final class SeedCore {
             // the chunk at slot i of this chunk's neighbourhood sees this one at the opposite slot
             if (i != 4) this.lay(chunk, reaching[i], 8 - i, false);
         }
+        this.fitMarked(chunk, reaching);
         this.layRock(chunk, Math.max(0, lowest - 34));
         chunk.finish();
         this.mergeNanos.add(System.nanoTime() - started);
         return chunk;
+    }
+
+    /**
+     * Fences, panes, torches and ladders that a structure placed one by one join their neighbours when the game first ticks the chunk ({@code postProcessGeneration});
+     * here right away. Of the chunks next to this one their own decoration is enough: a structure only writes to the chunk being decorated.
+     */
+    private void fitMarked(SeedChunk chunk, SeedDelta[] reaching) {
+        SeedRegion region = null;
+        int chunkX = chunk.getPos().x, chunkZ = chunk.getPos().z;
+        for (int i = 0; i < 9; i++) {
+            long[] marks = reaching[i].marks[8 - i];
+            if (marks == null) continue;
+            for (long mark : marks) {
+                BlockPos pos = BlockPos.of(mark);
+                BlockState state = chunk.getBlockState(pos);
+                if (state.isAir() || state.getBlock() instanceof LiquidBlock) continue;
+                if (region == null) {
+                    region = new SeedRegion(this.level, chunkX, chunkZ, (x, z) -> {
+                        if (x == chunkX && z == chunkZ) return chunk;
+                        if (Math.abs(x - chunkX) > 1 || Math.abs(z - chunkZ) > 1) return SeedChunk.far(x, z, this.emptySections, this.height, this.biomeRegistry, Map.of(), this::biomeAt);
+                        SeedChunk next = SeedChunk.over(this.ground(x, z), this.height, this.biomeRegistry);
+                        this.lay(next, reaching[(z - chunkZ + 1) * 3 + x - chunkX + 1], 4, true);
+                        return next;
+                    }, null);
+                }
+                try {
+                    BlockState fitted = Block.updateFromNeighbourShapes(state, region, pos);
+                    if (fitted != state) chunk.put(chunk.getSectionIndex(pos.getY()), pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, fitted);
+                } catch (RuntimeException | LinkageError e) {
+                    VoxySeedGen.LOGGER.debug("Voxy SeedGen left {} at {} as it was placed", state, pos, e);
+                }
+            }
+        }
     }
 
     /** what each of the nine decorations that reach a place put there, for looking into a difference */

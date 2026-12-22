@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 import me.cortex.voxy.seedgen.VoxySeedGen;
+import me.cortex.voxy.seedgen.compat.DynamicTreesData;
 import me.cortex.voxy.seedgen.platform.Platform;
 import me.cortex.voxy.seedgen.platform.Services;
 import net.minecraft.core.Holder;
@@ -129,8 +130,30 @@ public final class ClientWorldgen {
 
    /** the modifiers in load order, applied to every biome of the registry (what a server does when it starts) */
    static void applyBiomeModifiers(RegistryAccess access, List<net.minecraftforge.common.world.BiomeModifier> modifiers) {
-      access.registryOrThrow(Registries.BIOME).holders().forEach((biome) -> biome.value().modifiableBiomeInfo().applyBiomeModifiers(biome, modifiers));
-      VoxySeedGen.LOGGER.info("Voxy SeedGen applied {} biome modifier(s) to its copy of the biomes", modifiers.size());
+      Set<String> failed = new java.util.concurrent.ConcurrentSkipListSet<>();
+      List<net.minecraftforge.common.world.BiomeModifier> careful = modifiers.stream().map((modifier) -> careful(access, modifier, failed)).toList();
+      access.registryOrThrow(Registries.BIOME).holders().forEach((biome) -> biome.value().modifiableBiomeInfo().applyBiomeModifiers(biome, careful));
+      VoxySeedGen.LOGGER.info("Voxy SeedGen applied {} biome modifier(s) to its copy of the biomes{}", modifiers.size(), failed.isEmpty() ? "" : ", what these change is missing from the far terrain: " + failed);
+   }
+
+   /** a modifier that needs a running server must not take the others with it */
+   private static net.minecraftforge.common.world.BiomeModifier careful(RegistryAccess access, net.minecraftforge.common.world.BiomeModifier modifier, Set<String> failed) {
+      return new net.minecraftforge.common.world.BiomeModifier() {
+         @Override
+         public void modify(Holder<net.minecraft.world.level.biome.Biome> biome, Phase phase, net.minecraftforge.common.world.ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+            try {
+               if (DynamicTreesData.addsTrees(modifier)) DynamicTreesData.addTrees(access, phase, builder);
+               else modifier.modify(biome, phase, builder);
+            } catch (LinkageError | RuntimeException e) {
+               if (failed.add(modifier.getClass().getName())) VoxySeedGen.LOGGER.warn("Voxy SeedGen could not apply a biome modifier", e);
+            }
+         }
+
+         @Override
+         public com.mojang.serialization.Codec<? extends net.minecraftforge.common.world.BiomeModifier> codec() {
+            return modifier.codec();
+         }
+      };
    }
 
    private static List<RegistryDataLoader.RegistryData<?>> landShaping(List<RegistryDataLoader.RegistryData<?>> all) {
@@ -169,6 +192,7 @@ public final class ClientWorldgen {
             RegistryAccess.Frozen builtIn = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
             RegistryAccess.Frozen worldgen = RegistryDataLoader.load(resources, builtIn, wholeSet ? dynamicRegistries(withMods) : landShaping(dynamicRegistries(withMods)));
             worldgen.registries().forEach((entry) -> bindTags(entry, resources));
+            DynamicTreesData.read(worldgen);
             applyBiomeModifiers(worldgen);
             int defined = 0;
 

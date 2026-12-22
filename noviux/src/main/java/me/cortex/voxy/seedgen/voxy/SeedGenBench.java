@@ -93,7 +93,7 @@ public final class SeedGenBench {
         for (int i = 0; i < size * size; i++) {
             SeedChunk chunk = core.chunk(chunkX + i % size, chunkZ + i / size);
             for (int column = 0; column < 256; column++) {
-                int top = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, column & 15, column >> 4);
+                int top = chunk.getHighestBlock(column & 15, column >> 4);
                 long hash = i * 256L + column;
                 for (int y = top; y > top - 24 && y >= chunk.getMinBuildHeight(); y--) {
                     hash = hash * 1_000_003L + y * 31L + Block.BLOCK_STATE_REGISTRY.getId(chunk.getBlockState(pos.set(column & 15, y, column >> 4)));

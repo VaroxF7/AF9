@@ -120,8 +120,8 @@ public final class SeedGenVerify {
             for (int i = 0; i < 256; i++) {
                 int realTop = height - 1;
                 while (realTop > 0 && real.states[i * height + realTop].isAir()) realTop--;
-                int top = built.getHeight(Heightmap.Types.WORLD_SURFACE, i & 15, i >> 4) - real.from;
-                int ground = Math.min(realTop, built.getHeight(Heightmap.Types.OCEAN_FLOOR, i & 15, i >> 4) - real.from);
+                int top = built.getHighestBlock(i & 15, i >> 4) - real.from;
+                int ground = Math.min(realTop, built.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, i & 15, i >> 4) - real.from);
                 columns++;
                 if (top == realTop) sameHeight++;
                 boolean same = true;

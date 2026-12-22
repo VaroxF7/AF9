@@ -855,7 +855,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     if (chunk.getReferencesForStructure(structure).isEmpty()) continue; // nothing to place, and the random is seeded anew for the next one
                     random.setFeatureSeed(decorationSeed, index, k);
                     guarded(true, "structure " + level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(structure), () -> structureManager.startsForStructure(sectionPos, structure)
-                            .forEach(start -> start.placeInChunk(level, structureManager, this, random, writableArea(chunk), chunkPos)));
+                            .forEach(start -> {
+                                synchronized (start) { // a template piece keeps the box it is placed into: the game places one chunk at a time, far terrain does not
+                                    start.placeInChunk(level, structureManager, this, random, writableArea(chunk), chunkPos);
+                                }
+                            }));
                 }
             }
             if (k >= steps.size() || k == GenerationStep.Decoration.UNDERGROUND_DECORATION.ordinal()) continue; // that step only fills caves
@@ -1030,7 +1034,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             guarded(surfaceOnly, "NovigenMountainLife.populateChunk", () -> NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
-        if (!surfaceOnly) { // everything below is under the ground, in structures or after the plants: not needed to draw the surface
+        // a random of its own: far terrain, which leaves out the caves below, gets the same geysers
+        RandomSource geysers = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L) ^ 0x6765797365724CL);
+        if (surfaceOnly) {
+            if (NovigenConfig.enableVillageSmeltery) guarded(true, "NovigenVillageSmeltery.populateChunk", () -> NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager));
+            guarded(true, "NovigenGeysers.populateChunk", () -> NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers));
+        } else { // the caves
             // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
             NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, structureManager, rand);
 
@@ -1058,7 +1067,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 
             // Geysers and hot springs on volcanic ground
-            NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+            NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers);
 
             // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
             if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {

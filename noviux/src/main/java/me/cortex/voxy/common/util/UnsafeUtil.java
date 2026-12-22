@@ -19,6 +19,12 @@ public class UnsafeUtil {
     private static final long INT_ARRAY_BASE_OFFSET = UNSAFE.arrayBaseOffset(int[].class);
     private static final long LONG_ARRAY_BASE_OFFSET = UNSAFE.arrayBaseOffset(long[].class);
 
+    /** sets a static field, also a final one */
+    @SuppressWarnings("deprecation")
+    public static void putStatic(Field field, Object value) {
+        UNSAFE.putObjectVolatile(UNSAFE.staticFieldBase(field), UNSAFE.staticFieldOffset(field), value);
+    }
+
     public static void memcpy(long src, long dst, long length) {
         UNSAFE.copyMemory(src, dst, length);
     }
