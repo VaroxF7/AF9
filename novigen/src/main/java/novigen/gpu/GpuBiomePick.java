@@ -82,7 +82,7 @@ public final class GpuBiomePick implements AutoCloseable {
         this.gpu.release(this.climateParams);
         this.gpu.release(this.ring);
         this.gpu.release(this.cellParams);
-        CL10.clReleaseKernel(this.kernel);
+        this.gpu.releaseKernel(this.kernel);
         CL10.clReleaseProgram(this.program);
     }
 }

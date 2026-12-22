@@ -87,7 +87,7 @@ public final class GpuSimplex2 implements AutoCloseable {
             this.gpu.read(out, readBack);
             readBack.asFloatBuffer().get(result);
         } finally {
-            CL10.clReleaseKernel(kernel2);
+            this.gpu.releaseKernel(kernel2);
             MemoryUtil.memFree(readBack);
             MemoryUtil.memFree(bs);
             MemoryUtil.memFree(bx);
@@ -114,7 +114,7 @@ public final class GpuSimplex2 implements AutoCloseable {
         this.gpu.release(this.perm);
         this.gpu.release(this.perm2d);
         this.gpu.release(this.gradients);
-        CL10.clReleaseKernel(this.kernel);
+        this.gpu.releaseKernel(this.kernel);
         CL10.clReleaseProgram(this.program);
     }
 }

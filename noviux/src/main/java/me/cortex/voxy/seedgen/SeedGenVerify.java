@@ -18,6 +18,7 @@ import me.cortex.voxy.seedgen.terrain.NovigenSeedTerrain;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -128,6 +129,7 @@ public final class SeedGenVerify {
                 for (int y = Math.max(top, realTop); y >= Math.max(0, ground - BELOW_GROUND); y--) {
                     BlockState was = y < height ? real.states[i * height + y] : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
                     BlockState is = built.getBlockState(pos.set(i & 15, real.from + y, i >> 4));
+                    if (y <= ground && !visible(built, pos)) continue;
                     blocks++;
                     if (was == is || was.isAir() && is.isAir()) {
                         sameBlocks++;
@@ -143,12 +145,22 @@ public final class SeedGenVerify {
             }
         }
         List<String> lines = new ArrayList<>();
-        lines.add(String.format(Locale.ROOT, "SeedGen compared %,d chunks: %.2f%% of the blocks are the same.", chunks.size(), percent(sameBlocks, blocks)));
+        lines.add(String.format(Locale.ROOT, "SeedGen compared %,d chunks: %.2f%% of the visible blocks are the same.", chunks.size(), percent(sameBlocks, blocks)));
         lines.add(String.format(Locale.ROOT, "Same height in %.2f%% of the columns, same block on top in %.2f%%, the whole column in %.2f%%.", percent(sameHeight, columns), percent(sameTop, columns), percent(sameColumn, columns)));
         if (!pairs.isEmpty()) lines.add("Most common differences (all of them are in noviux-seedgen-verify.txt in the game folder):");
         pairs.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(200L)
                 .forEach(entry -> lines.add("  " + entry.getValue() + "x " + entry.getKey() + ", for example at " + places.get(entry.getKey())));
         return lines;
+    }
+
+    /** whether far terrain shows this block at all: rock and ore behind other blocks are left as they come, on purpose */
+    private static boolean visible(SeedChunk built, BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            BlockPos next = pos.relative(side);
+            if (next.getX() >> 4 != 0 || next.getZ() >> 4 != 0) continue; // the neighbouring chunk, its own comparison sees that edge
+            if (!built.getBlockState(next).canOcclude()) return true;
+        }
+        return false;
     }
 
     private static double percent(long part, long all) {

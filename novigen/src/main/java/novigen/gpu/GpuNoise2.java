@@ -61,7 +61,7 @@ public final class GpuNoise2 implements AutoCloseable {
     public void close() {
         this.gpu.release(this.permutation);
         this.gpu.release(this.gradients);
-        CL10.clReleaseKernel(this.kernel);
+        this.gpu.releaseKernel(this.kernel);
         CL10.clReleaseProgram(this.program);
     }
 }
