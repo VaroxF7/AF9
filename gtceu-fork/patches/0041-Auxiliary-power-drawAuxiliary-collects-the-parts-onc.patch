@@ -1,0 +1,33 @@
+From f41675c70ef59c29b21bac6b9d3284b1ae8f3c5b Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Tue, 22 Dec 2026 21:56:37 +0000
+Subject: [PATCH] Auxiliary power: drawAuxiliary collects the parts once
+
+It ran getAuxiliaryStored (one list) and getAuxiliaryParts (another) on every draw, every tick of a running machine. Same result, one pass.
+---
+ .../api/machine/multiblock/WorkableMultiblockMachine.java | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/machine/multiblock/WorkableMultiblockMachine.java b/src/main/java/com/gregtechceu/gtceu/api/machine/multiblock/WorkableMultiblockMachine.java
+index b0fffd9..5704e57 100644
+--- a/src/main/java/com/gregtechceu/gtceu/api/machine/multiblock/WorkableMultiblockMachine.java
++++ b/src/main/java/com/gregtechceu/gtceu/api/machine/multiblock/WorkableMultiblockMachine.java
+@@ -327,9 +327,13 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
+     /** Takes EU from the auxiliary parts; false (and nothing taken) when they hold less. */
+     public boolean drawAuxiliary(long eut) {
+         if (eut <= 0) return true;
+-        if (getAuxiliaryStored() < eut) return false;
++        // the parts are collected once (this runs every tick of a running machine)
++        var parts = getAuxiliaryParts();
++        long stored = 0;
++        for (var part : parts) stored += part.getAuxiliaryContainer().getEnergyStored();
++        if (stored < eut) return false;
+         long left = eut;
+-        for (var part : getAuxiliaryParts()) {
++        for (var part : parts) {
+             var container = part.getAuxiliaryContainer();
+             long take = Math.min(left, container.getEnergyStored());
+             if (take > 0) {
+-- 
+2.43.0
+
