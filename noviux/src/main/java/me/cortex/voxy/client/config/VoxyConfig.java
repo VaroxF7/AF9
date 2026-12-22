@@ -77,6 +77,8 @@ public class VoxyConfig {
     public boolean cullLeaves = true;
     /** HUD line with the SeedGen progress while it generates chunks (like Distant Horizons' generation indicator) */
     public boolean seedgenIndicator = true;
+    /** Noviux: give the LOD terrain to the installed map mods (FTB Chunks, JourneyMap) so the maps show it too (see MapSync) */
+    public boolean mapSync = true;
     /** Noviux: draw the beams of lit beacons out to the LOD distance (see NoviuxBeacons) */
     public boolean beaconBeams = true;
     /** Noviux clouds: draw clouds out to the LOD distance, sorted against LOD terrain (no shader pack) */

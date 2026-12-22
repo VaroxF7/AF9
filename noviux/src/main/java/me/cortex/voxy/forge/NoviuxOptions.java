@@ -139,6 +139,8 @@ public final class NoviuxOptions {
                         (c, v) -> c.lodAntiAliasing = v, c -> c.lodAntiAliasing))
                 .add(tick("Beacon beams in LODs", "Draws the beams of lit beacons out to the LOD distance, widened with distance so they stay visible. A beacon is remembered once it has been loaded and lit, and forgotten when it goes dark or is broken. With a shader pack the beams end at the normal view limit.",
                         (c, v) -> c.beaconBeams = v, c -> c.beaconBeams))
+                .add(tick("LODs on map mods", "Gives the LOD terrain to FTB Chunks and JourneyMap in the background, so their maps show the distant terrain you see without having to walk there. Chunks you explored yourself are never replaced. Needs no server.",
+                        (c, v) -> c.mapSync = v, c -> c.mapSync))
                 .build();
 
         var clouds = new OptionGroup.Builder()
