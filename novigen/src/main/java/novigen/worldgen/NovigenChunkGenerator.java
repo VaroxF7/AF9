@@ -497,30 +497,22 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int minZ = chunkPos.getMinBlockZ();
         int minY = getMinY();
         int seaLevel = getSeaLevel();
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int lx = 0; lx < 16; lx++) {
-            for (int lz = 0; lz < 16; lz++) {
-                int wx = minX + lx;
-                int wz = minZ + lz;
-                int surfaceY = groundAt(ground, lx, lz, wx, wz, seaLevel);
-                int maxY = getMinY() + getGenDepth() - 1;
+        int maxY = minY + getGenDepth() - 1;
+        int[] tops = new int[256];
+        java.util.Arrays.fill(tops, Integer.MIN_VALUE);
+        mask.stream(chunkPos).forEach(pos -> { // only what was carved: most chunks have little or nothing of it
+            int lx = pos.getX() & 15;
+            int lz = pos.getZ() & 15;
+            int top = tops[lx * 16 + lz];
+            if (top == Integer.MIN_VALUE) {
+                int surfaceY = groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel);
                 // Preserve shallow seabed/riverbed water near the surface, but drain deep aquifer water underneath (e.g. y=-51).
-                int top = Math.min(surfaceY <= seaLevel + 1 ? surfaceY - 3 : surfaceY, maxY);
-                if (top < minY) {
-                    continue;
-                }
-                for (int y = minY; y <= top; y++) {
-                    if (!mask.get(lx, y, lz)) {
-                        continue;
-                    }
-                    pos.set(lx, y, lz);
-                    if (!chunk.getBlockState(pos).is(Blocks.WATER)) {
-                        continue;
-                    }
-                    chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
-                }
+                tops[lx * 16 + lz] = top = Math.min(surfaceY <= seaLevel + 1 ? surfaceY - 3 : surfaceY, maxY);
             }
-        }
+            if (pos.getY() <= top && chunk.getBlockState(pos).is(Blocks.WATER)) {
+                chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
+            }
+        });
     }
 
     /** Caves and Cliffs style caves (entrancesOnly: just the zone SeedGen reproduces, for the parity test) (cheese, spaghetti, noodle, surface entrances, aquifers); the rules are in {@link NovigenCaveField}. */

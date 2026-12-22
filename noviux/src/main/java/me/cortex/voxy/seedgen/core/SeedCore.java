@@ -361,22 +361,22 @@ public final class SeedCore {
 
     private SeedChunk makeChunk(int chunkX, int chunkZ) {
         SeedDelta[] reaching = new SeedDelta[9];
-        int lowest = Integer.MAX_VALUE;
+        SeedGround[] around = new SeedGround[9];
         for (int i = 0; i < 9; i++) {
             int x = chunkX + i % 3 - 1;
             int z = chunkZ + i / 3 - 1;
             reaching[i] = this.deltas.get(ChunkPos.asLong(x, z));
-            lowest = Math.min(lowest, this.ground(x, z).lowestOpen);
+            around[i] = this.ground(x, z);
         }
         long started = System.nanoTime();
-        SeedChunk chunk = SeedChunk.over(this.ground(chunkX, chunkZ), this.height, this.biomeRegistry);
+        SeedChunk chunk = SeedChunk.over(around[4], this.height, this.biomeRegistry);
         this.lay(chunk, reaching[4], 4, true);
         for (int i = 0; i < 9; i++) {
             // the chunk at slot i of this chunk's neighbourhood sees this one at the opposite slot
             if (i != 4) this.lay(chunk, reaching[i], 8 - i, false);
         }
         this.fitMarked(chunk, reaching);
-        this.layRock(chunk, Math.max(0, lowest - 34));
+        this.layRock(chunk, around);
         chunk.finish();
         this.mergeNanos.add(System.nanoTime() - started);
         return chunk;
@@ -448,29 +448,68 @@ public final class SeedCore {
         }
     }
 
-    /** the rock layers, from {@code from} up: what is deeper is not seen from outside */
-    private void layRock(SeedChunk chunk, int from) {
+    /** how deep under the lowest ground within {@link #ROCK_AROUND} blocks the rock layers are laid: what is deeper is not seen, not even in the coarsest level of detail, whose voxels are 16 blocks */
+    private static final int ROCK_DEPTH = 18;
+    private static final int ROCK_AROUND = 16;
+
+    /** the rock layers of a chunk; {@code around} are the grounds of it and its neighbours, row by row */
+    private void layRock(SeedChunk chunk, SeedGround[] around) {
         int blockX = chunk.getPos().getMinBlockX();
         int blockZ = chunk.getPos().getMinBlockZ();
-        int bottom = this.height.getMinBuildHeight();
+        int[] lowest = lowestAround(around);
+        RockColumn column = new RockColumn(chunk);
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int cx = x, cz = z;
+                column.x = x;
+                column.z = z;
                 int top = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) + 1;
-                NovigenRockLayers.applyColumn(new NovigenColumns.Column() {
-                    @Override
-                    public BlockState get(int y) {
-                        int at = y - bottom;
-                        return chunk.look(at >> 4).getBlockState(cx, at & 15, cz);
-                    }
-
-                    @Override
-                    public void set(int y, BlockState state) {
-                        int at = y - bottom;
-                        chunk.put(at >> 4, cx, at & 15, cz, state);
-                    }
-                }, this.biomes, blockX + x, blockZ + z, from, top);
+                NovigenRockLayers.applyColumn(column, this.biomes, blockX + x, blockZ + z, Math.max(0, lowest[z * 16 + x] - ROCK_DEPTH), top);
             }
+        }
+    }
+
+    /** per column (index {@code z * 16 + x}) the lowest ground of the square of columns around it */
+    private static int[] lowestAround(SeedGround[] around) {
+        int side = 16 + 2 * ROCK_AROUND; // three chunks
+        int[] heights = new int[side];
+        int[] rows = new int[side * 16]; // the lowest of each row's stretch around x
+        for (int z = 0; z < side; z++) {
+            for (int x = 0; x < side; x++) heights[x] = around[(z >> 4) * 3 + (x >> 4)].open[(z & 15) << 4 | x & 15];
+            lowestOfStretches(heights, 0, 1, rows, z * 16, 1);
+        }
+        int[] lowest = new int[256];
+        for (int x = 0; x < 16; x++) lowestOfStretches(rows, x, 16, lowest, x, 16);
+        return lowest;
+    }
+
+    /** of 16 + 2 * around numbers the lowest of each 1 + 2 * around in a row */
+    private static void lowestOfStretches(int[] from, int start, int step, int[] to, int toStart, int toStep) {
+        for (int i = 0; i < 16; i++) {
+            int lowest = Integer.MAX_VALUE;
+            for (int k = i; k <= i + 2 * ROCK_AROUND; k++) lowest = Math.min(lowest, from[start + k * step]);
+            to[toStart + i * toStep] = lowest;
+        }
+    }
+
+    private final class RockColumn implements NovigenColumns.Column {
+        private final SeedChunk chunk;
+        private final int bottom = SeedCore.this.height.getMinBuildHeight();
+        private int x, z;
+
+        RockColumn(SeedChunk chunk) {
+            this.chunk = chunk;
+        }
+
+        @Override
+        public BlockState get(int y) {
+            int at = y - this.bottom;
+            return this.chunk.look(at >> 4).getBlockState(this.x, at & 15, this.z);
+        }
+
+        @Override
+        public void set(int y, BlockState state) {
+            int at = y - this.bottom;
+            this.chunk.put(at >> 4, this.x, at & 15, this.z, state);
         }
     }
 

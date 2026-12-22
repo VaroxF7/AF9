@@ -37,12 +37,14 @@ final class SeedGround {
     final long[][] heights;
     /** the lowest ground seen from straight above (the bottom of a ravine, a river bed, the surface) */
     final int lowestOpen;
+    /** the same of every column (index {@code z * 16 + x}) */
+    final short[] open;
     /** the index of the highest section with blocks */
     final int highestSection;
     final Map<Structure, StructureStart> starts;
     final Map<Structure, LongSet> references;
 
-    private SeedGround(int chunkX, int chunkZ, SeedSection[] sections, Holder<Biome>[] biomes, long[][] heights, int lowestOpen, Map<Structure, StructureStart> starts,
+    private SeedGround(int chunkX, int chunkZ, SeedSection[] sections, Holder<Biome>[] biomes, long[][] heights, int lowestOpen, short[] open, Map<Structure, StructureStart> starts,
             Map<Structure, LongSet> references) {
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
@@ -50,6 +52,7 @@ final class SeedGround {
         this.biomes = biomes;
         this.heights = heights;
         this.lowestOpen = lowestOpen;
+        this.open = open;
         int highest = sections.length - 1;
         while (highest > 0 && sections[highest].hasOnlyAir()) highest--;
         this.highestSection = highest;
@@ -123,10 +126,15 @@ final class SeedGround {
         int bits = Mth.ceillog2(height + 1);
         for (int t = 0; t < TYPES; t++) heights[t] = new SimpleBitStorage(bits, 256);
         int lowestOpen = height;
-        for (int i = 0; i < 256; i++) lowestOpen = Math.min(lowestOpen, measure(heights, i, sections));
+        short[] open = new short[256];
+        for (int i = 0; i < 256; i++) {
+            int highest = measure(heights, i, sections);
+            open[i] = (short) (minY + highest);
+            lowestOpen = Math.min(lowestOpen, highest);
+        }
         long[][] raw = new long[TYPES][];
         for (int t = 0; t < TYPES; t++) raw[t] = heights[t].getRaw();
-        return new SeedGround(chunkX, chunkZ, sections, biomes, raw, minY + lowestOpen, starts, references);
+        return new SeedGround(chunkX, chunkZ, sections, biomes, raw, minY + lowestOpen, open, starts, references);
     }
 
     private static SeedSection section(BlockState[][] columns, int bottom, PalettedContainerRO<Holder<Biome>> biomes) {
@@ -205,6 +213,6 @@ final class SeedGround {
             PalettedContainer<BlockState> states = section.getStates();
             own += states == STONE || states == DEEPSLATE || states == AIR ? 48 : 2600;
         }
-        return own + 3000;
+        return own + 3600;
     }
 }
