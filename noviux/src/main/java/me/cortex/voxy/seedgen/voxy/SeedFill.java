@@ -541,8 +541,8 @@ public final class SeedFill {
 
    private void plan(long[] tiles) {
       this.plannedTiles = (int)this.stats.tiles.sum() + tiles.length;
-      // whole chunks are shared between the workers, so a worker need not stay among its own
-      this.plan = new Plan(tiles, this.core != null ? 1 : tiles.length >= this.threads * 16 ? 16 : Math.max(1, (tiles.length + this.threads - 1) / this.threads));
+      // whole chunks are shared between the workers, so a worker need not stay among its own; a few tiles in a row share their coarse levels
+      this.plan = new Plan(tiles, this.core != null ? 4 : tiles.length >= this.threads * 16 ? 16 : Math.max(1, (tiles.length + this.threads - 1) / this.threads));
    }
 
    /** the player if they are in the world this fill belongs to */
