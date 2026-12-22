@@ -887,7 +887,7 @@ public final class NovigenTerrain {
         float hills = noise.noise2(fx / 250.0f, fz / 250.0f) * 12.0f
                 + noise.noise2(fx / 88.0f, fz / 88.0f) * 5.5f
                 + noise.noise2(fx / 30.0f, fz / 30.0f) * 2.2f
-                + noise.noise2(fx / 14.0f, fz / 14.0f) * 0.7f;
+                + noise.noise2(fx / 14.0f, fz / 14.0f) * 0.25f;
         float baseline = (noise.noise2(wx / 1500.0f, wz / 1500.0f) + 1.0f) * 0.5f * 14.0f; // 0..14 broad swell
         float landHeight = seaLevel + 4.0f + baseline * lerp(1.0f, 0.35f, flat)
                 + hills * lerp(0.45f, 1.45f, roughness) * lerp(1.0f, 0.4f, flat);
@@ -902,7 +902,7 @@ public final class NovigenTerrain {
         // Many small ponds in low open ground
         float pondNoise = noise.noise2(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
                 + noise.noise2(wx / 19.0f - 53.0f, wz / 19.0f + 29.0f) * 0.12f;
-        float pond = smooth(0.50f, 0.68f, pondNoise) * (1.0f - smooth(seaLevel + 6.0f, seaLevel + 13.0f, landHeight));
+        float pond = smooth(0.50f, 0.68f, pondNoise) * (1.0f - smooth(seaLevel + 3.0f, seaLevel + 6.0f, landHeight)); // only on ground about at the water table: higher up a half-strength pull made dry pits
         if (pond > 0.0f) {
             float basin = seaLevel - 2.0f - pond * 1.5f;
             landHeight = lerp(landHeight, Math.min(landHeight, basin), pond);
@@ -1073,8 +1073,8 @@ public final class NovigenTerrain {
             // into chunky saw teeth, is 80% weaker still: only the broad 16 block waviness is left there).
             float w = smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
             if (w > 0.0f) {
-                float fine = 1.0f - 0.8f * smooth(0.10f, 0.50f, mountains);
-                float jit = noise.noise2(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
+                float fine = 0.12f * (1.0f - 0.8f * smooth(0.10f, 0.50f, mountains)); // fine 7/3 block waves nearly off: they made lone 1-block bumps on plains
+                float jit = noise.noise2(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.30f
                         + (noise.noise2(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
                         + noise.noise2(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
                 landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains)) * (1.0f - 0.85f * terraced); // the Sand Swept shelves stay flat
