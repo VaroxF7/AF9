@@ -1822,7 +1822,9 @@ public class NovigenBiomeSource extends BiomeSource {
                     || p.contains("lowlands") || p.contains("basin") || p.contains("oasis") || p.contains("flat")
                     || p.contains("wetland") || p.contains("floodplain") || p.contains("bog") || p.contains("muskeg")
                     || p.contains("pasture") || p.contains("grassland") || p.contains("field") || p.contains("tundra")
-                    || p.contains("fen") || p.contains("mire") || p.contains("mangrove");
+                    || p.contains("fen") || p.contains("mire") || p.contains("mangrove")
+                    // deserts are smooth dune country: no small hills or terraces under the sand (the dunes themselves are the sand layers)
+                    || ((p.contains("desert") || p.contains("dunes")) && !p.contains("canyon") && !p.contains("spires"));
         }).orElse(false);
     }
 

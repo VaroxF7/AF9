@@ -25,7 +25,7 @@ class DuneDumpTest {
                 int c = 0;
                 for (int dx = -300; dx <= 300; dx += 100) for (int dz = -300; dz <= 300; dz += 100) {
                     String id = src.getBiomeAtBlock(x + dx, z + dz).unwrapKey().map(k -> k.location().getPath()).orElse("");
-                    if (id.contains("desert")) c++;
+                    if (id.equals("desert")) c++;
                 }
                 if (c > best) { best = c; bx = x; bz = z; }
             }
@@ -41,7 +41,7 @@ class DuneDumpTest {
                 Holder<Biome> b = src.getBiomeAtBlock(wx, wz);
                 int s = NovigenColumns.buildColumn(src, b, wx, wz, minY, h, 63, st, new int[1]);
                 int y = s, eighths = 0;
-                for (int k = Math.min(h - 1, s - minY + 3); k >= 0; k--) {
+                for (int k = Math.min(h - 1, s - minY + 6); k >= 0; k--) {
                     BlockState bs = st[k];
                     if (bs.isAir()) continue;
                     y = k + minY;
