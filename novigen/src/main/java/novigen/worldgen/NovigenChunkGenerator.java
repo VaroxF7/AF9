@@ -800,7 +800,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
-        decorate(level, chunk, structureManager, false);
+        decorate(level, chunk, structureManager, false, 0);
     }
 
     /**
@@ -808,14 +808,25 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      * their real order with their real random sequence, so what stands on the ground comes out block for block as in a real chunk. Noviux SeedGen runs it on an
      * in-memory copy of the ground to draw the far terrain exactly. The ground must still be plain stone where the rock layers go: the caller lays them afterwards
      * ({@link NovigenRockLayers#applyColumn}), as they come after the plants in a real chunk too.
+     *
+     * @param lowestSeen the lowest ground of the 3 x 3 chunks around: what only changes rock further down is left out ({@link NovigenBuriedFeatures})
      */
-    public void decorateSurface(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
-        decorate(level, chunk, structureManager, true);
+    public void decorateSurface(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, int lowestSeen) {
+        ChunkPos pos = chunk.getPos();
+        int fromX = pos.getMinBlockX() - 17, toX = pos.getMaxBlockX() + 17, fromZ = pos.getMinBlockZ() - 17, toZ = pos.getMaxBlockZ() + 17;
+        int sea = getSeaLevel();
+        // a cliff at the very edge of those chunks is seen from the ones behind it
+        for (int i = 0; i <= toX - fromX; i++) {
+            lowestSeen = Math.min(lowestSeen, Math.min(computeHeight(fromX + i, fromZ, sea), computeHeight(fromX + i, toZ, sea)));
+            lowestSeen = Math.min(lowestSeen, Math.min(computeHeight(fromX, fromZ + i, sea), computeHeight(toX, fromZ + i, sea)));
+        }
+        decorate(level, chunk, structureManager, true, lowestSeen);
     }
 
     private final java.util.function.Supplier<List<net.minecraft.world.level.biome.FeatureSorter.StepFeatureData>> featureSteps = com.google.common.base.Suppliers.memoize(
             () -> net.minecraft.world.level.biome.FeatureSorter.buildFeaturesPerStep(List.copyOf(getBiomeSource().possibleBiomes()),
                     b -> getBiomeGenerationSettings(b).features(), true));
+    private final NovigenBuriedFeatures buriedFeatures = new NovigenBuriedFeatures(this);
     /** the structures by decoration step, in registry order (the index in the step seeds the random), as vanilla groups them for every chunk */
     private volatile Map<Integer, List<Structure>> structureSteps;
 
@@ -824,7 +835,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      * structure and feature with the seed the real chunk gives it. The one difference is that a feature which fails is left out and named in the log, instead of
      * taking the chunk with it.
      */
-    private void applyVanillaSurfaceFeatures(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+    private void applyVanillaSurfaceFeatures(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, int lowestSeen) {
         ChunkPos chunkPos = chunk.getPos();
         net.minecraft.core.SectionPos sectionPos = net.minecraft.core.SectionPos.of(chunkPos, level.getMinSection());
         BlockPos origin = sectionPos.origin();
@@ -875,10 +886,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             java.util.Arrays.sort(sorted);
             for (int index : sorted) {
                 net.minecraft.world.level.levelgen.placement.PlacedFeature feature = data.features().get(index);
+                if (buriedFeatures.reach(feature) < lowestSeen - NovigenBuriedFeatures.MARGIN) continue; // every feature has a random of its own, so the next one does not notice
                 random.setFeatureSeed(decorationSeed, index, k);
                 long started = FEATURE_TIMES == null ? 0L : System.nanoTime();
                 try {
-                    feature.placeWithBiomeCheck(level, this, random, origin);
+                    buriedFeatures.place(feature, level, random, origin);
                 } catch (RuntimeException | StackOverflowError | LinkageError e) {
                     tellFailure("feature " + level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature), e);
                 }
@@ -941,16 +953,16 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
     }
 
-    private void decorate(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly) {
+    private void decorate(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly, int lowestSeen) {
         NovigenWorldgenContext before = NovigenWorldgenContext.begin(level, novigenBiomeSource);
         try {
-            decorateNow(level, chunk, structureManager, surfaceOnly);
+            decorateNow(level, chunk, structureManager, surfaceOnly, lowestSeen);
         } finally {
             NovigenWorldgenContext.end(before);
         }
     }
 
-    private void decorateNow(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly) {
+    private void decorateNow(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, boolean surfaceOnly, int lowestSeen) {
         novigenBiomeSource.initForSeed(level.getSeed());
         // the game's freeze_top_layer feature overwrites every snow layer with a one-layer snow: remember the smooth snow of the surface rules, put it back below
         int minX0 = chunk.getPos().getMinBlockX();
@@ -965,7 +977,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         NovigenIce.Surface seaIce = NovigenIce.rememberSurface(chunk, sea0);
         try {
             if (surfaceOnly) {
-                applyVanillaSurfaceFeatures(level, chunk, structureManager);
+                applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);
             } else {
                 super.applyBiomeDecoration(level, chunk, structureManager);
             }

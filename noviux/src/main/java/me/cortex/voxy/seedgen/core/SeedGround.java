@@ -1,6 +1,8 @@
 package me.cortex.voxy.seedgen.core;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
@@ -128,16 +130,31 @@ final class SeedGround {
     }
 
     private static SeedSection section(BlockState[][] columns, int bottom, PalettedContainerRO<Holder<Biome>> biomes) {
-        PalettedContainer<BlockState> states = uniform(columns[0][bottom]);
-        BlockState first = columns[0][bottom];
+        int[] cells = new int[4096];
+        List<BlockState> kinds = new ArrayList<>();
         boolean filled = false;
-        for (int y = 0; y < 16; y++) {
-            for (int i = 0; i < 256; i++) {
-                BlockState state = columns[i][bottom + y];
-                if (state != first) states.getAndSetUnchecked(i & 15, y, i >> 4, state);
-                filled |= !state.isAir();
+        BlockState last = null;
+        int lastKind = 0;
+        for (int i = 0; i < 256; i++) {
+            BlockState[] column = columns[i];
+            for (int y = 0; y < 16; y++) {
+                BlockState state = column[bottom + y];
+                if (state != last) {
+                    last = state;
+                    lastKind = 0;
+                    while (lastKind < kinds.size() && kinds.get(lastKind) != state) lastKind++;
+                    if (lastKind == kinds.size()) {
+                        kinds.add(state);
+                        filled |= !state.isAir();
+                    }
+                }
+                cells[y << 8 | i] = lastKind;
             }
         }
+        if (kinds.size() == 1) return new SeedSection(uniform(last), biomes, filled);
+        if (kinds.size() <= 256) return new SeedSection(SeedSection.of(kinds, new SimpleBitStorage(Math.max(SeedSection.SMALLEST_BITS, Mth.ceillog2(kinds.size())), 4096, cells)), biomes, filled);
+        PalettedContainer<BlockState> states = uniform(kinds.get(0)); // more than a palette holds
+        for (int at = 0; at < 4096; at++) states.getAndSetUnchecked(at & 15, at >> 8, at >> 4 & 15, kinds.get(cells[at]));
         return new SeedSection(states, biomes, filled);
     }
 

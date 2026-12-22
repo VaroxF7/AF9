@@ -84,6 +84,7 @@ public class CellNoise {
     public void setSeed(long seed) {
         this.seed = seed;
         this.seedOffset = new Random(seed).nextLong();
+        this.known = new Points[64];
     }
 
     /** how far (in cells) a cell's feature point may sit from its cell centre: 1 is the classic fully random placement, smaller keeps the points apart */
@@ -91,6 +92,7 @@ public class CellNoise {
 
     public void setJitter(double jitter) {
         this.jitter = jitter;
+        this.known = new Points[64];
     }
 
     /** for the GPU kernels: the second hash seed (the first is {@link #getSeed()}) and the jitter */
@@ -102,6 +104,34 @@ public class CellNoise {
         return jitter;
     }
 
+    /** The feature points of the 5 x 5 cells around one cell. A biome cell is hundreds of blocks wide and asked for many times in a row, so its points are only worked out once. */
+    private static final class Points {
+        final int x, z;
+        final double[] xs = new double[25], zs = new double[25];
+
+        Points(int x, int z, long seed, long seedOffset, double jitter) {
+            this.x = x;
+            this.z = z;
+            for (int i = 0; i < 25; i++) {
+                int cellX = x - 2 + i % 5;
+                int cellZ = z - 2 + i / 5;
+                this.xs[i] = cellX + valueNoise2D(cellX, cellZ, seed) * jitter;
+                this.zs[i] = cellZ + valueNoise2D(cellX, cellZ, seedOffset) * jitter;
+            }
+        }
+    }
+
+    /** the last points of each slot; they never change once made, so threads may share them without a lock */
+    private Points[] known = new Points[64];
+
+    private Points points(int x, int z) {
+        Points[] slots = this.known;
+        int slot = (x & 7) << 3 | z & 7;
+        Points points = slots[slot];
+        if (points == null || points.x != x || points.z != z) slots[slot] = points = new Points(x, z, this.seed, this.seedOffset, this.jitter);
+        return points;
+    }
+
     public float noise(double x, double z, double frequency) {
         x *= frequency;
         z *= frequency;
@@ -109,31 +139,24 @@ public class CellNoise {
         int xInt = (x > .0 ? (int) x : (int) x - 1);
         int zInt = (z > .0 ? (int) z : (int) z - 1);
 
+        Points points = this.points(xInt, zInt);
+        double[] xs = points.xs;
+        double[] zs = points.zs;
         double minDist = 32000000.0;
-
-        double xCandidate = 0;
-        double zCandidate = 0;
-        int cellX = 0;
-        int cellZ = 0;
-
-        for (int zCur = zInt - 2; zCur <= zInt + 2; zCur++) {
-            for (int xCur = xInt - 2; xCur <= xInt + 2; xCur++) {
-
-                double xPos = xCur + valueNoise2D(xCur, zCur, seed) * jitter;
-                double zPos = zCur + valueNoise2D(xCur, zCur, seedOffset) * jitter;
-                double xDist = xPos - x;
-                double zDist = zPos - z;
-                double dist = xDist * xDist + zDist * zDist;
-
-                if (dist < minDist) {
-                    minDist = dist;
-                    xCandidate = xPos;
-                    zCandidate = zPos;
-                    cellX = xCur;
-                    cellZ = zCur;
-                }
+        int nearest = 0;
+        for (int i = 0; i < 25; i++) {
+            double xDist = xs[i] - x;
+            double zDist = zs[i] - z;
+            double dist = xDist * xDist + zDist * zDist;
+            if (dist < minDist) {
+                minDist = dist;
+                nearest = i;
             }
         }
+        double xCandidate = xs[nearest];
+        double zCandidate = zs[nearest];
+        int cellX = xInt - 2 + nearest % 5;
+        int cellZ = zInt - 2 + nearest / 5;
 
         if (jitter != 1.0 && !useDistance) {
             return (float) CellNoise.valueNoise2D(cellX, cellZ, seed);

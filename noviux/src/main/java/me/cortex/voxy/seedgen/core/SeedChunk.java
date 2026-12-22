@@ -50,6 +50,9 @@ public final class SeedChunk extends ProtoChunk {
     private it.unimi.dsi.fastutil.longs.LongArrayList marks;
     private int lowestOpen;
     private int highestSection;
+    /** asked for with every block, and three calls away in the game's class */
+    private final int minY;
+    private final int maxY;
 
     private SeedChunk(SeedGround ground, ChunkPos pos, SeedSection[] sections, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts, FarBiomes farBiomes, Heightmap.Types[] live) {
         super(pos, UpgradeData.EMPTY, sections, new ProtoChunkTicks<>(), new ProtoChunkTicks<>(), height, biomes, null);
@@ -58,6 +61,8 @@ public final class SeedChunk extends ProtoChunk {
         this.farBiomes = farBiomes;
         this.live = live;
         this.biomes = biomes;
+        this.minY = height.getMinBuildHeight();
+        this.maxY = height.getMaxBuildHeight();
         this.setStatus(ChunkStatus.CARVERS);
         if (ground != null) {
             for (Heightmap.Types type : TYPES) {
@@ -109,8 +114,8 @@ public final class SeedChunk extends ProtoChunk {
     @Override
     public BlockState getBlockState(BlockPos pos) {
         int y = pos.getY();
-        if (this.isOutsideBuildHeight(y)) return Blocks.VOID_AIR.defaultBlockState();
-        LevelChunkSection section = this.sections[this.getSectionIndex(y)];
+        if (y < this.minY || y >= this.maxY) return Blocks.VOID_AIR.defaultBlockState();
+        LevelChunkSection section = this.sections[y - this.minY >> 4];
         return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(pos.getX() & 15, y & 15, pos.getZ() & 15);
     }
 
@@ -127,8 +132,8 @@ public final class SeedChunk extends ProtoChunk {
     @Override
     public BlockState setBlockState(BlockPos pos, BlockState state, boolean isMoving) {
         int y = pos.getY();
-        if (this.isOutsideBuildHeight(y)) return Blocks.VOID_AIR.defaultBlockState();
-        int index = this.getSectionIndex(y);
+        if (y < this.minY || y >= this.maxY) return Blocks.VOID_AIR.defaultBlockState();
+        int index = y - this.minY >> 4;
         if (state.is(Blocks.AIR) && this.sections[index].hasOnlyAir()) return state;
         int x = pos.getX() & 15;
         int z = pos.getZ() & 15;

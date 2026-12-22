@@ -8,6 +8,7 @@ blocks, heights and top blocks are the same and what the others are.
 2. `java -Dnoviux.seedgen.selfcheck="-7,-8,4;tiles,-10,-20,3,0" -Xmx4G @libraries/net/minecraftforge/forge/1.20.1-47.4.0/unix_args.txt nogui`
    - `x,z,n`: compares n x n chunks starting at chunk x, z (the server stops by itself when done)
    - `light,x,z`: compares the light of 8 x 8 chunks with the server's light engine
+   - `again,x,z,n,times`: builds n x n chunks again and again with all threads, every time has to give the same blocks
    - `tiles,x,z,n,finest`: builds n x n tiles of 8 x 8 chunks without storing them and prints the time of every stage
    - `-Dnoviux.seedgen.selfcheck.reversed=true` compares the world with itself, generated in the other order: the floor that no seed can beat
    - `-Dnovigen.featureTimes=true` adds the time of every feature

@@ -334,7 +334,9 @@ public final class SeedCore {
         }, this.level.lightUpTo((x, z) -> this.lightTop(work, chunkX, chunkZ, x, z)));
         this.level.setCurrent(region);
         try {
-            this.generator.decorateSurface(region, work[4], this.level.structureManager().forWorldGenRegion(region));
+            int lowest = Integer.MAX_VALUE;
+            for (SeedChunk near : work) lowest = Math.min(lowest, near.ground.lowestOpen);
+            this.generator.decorateSurface(region, work[4], this.level.structureManager().forWorldGenRegion(region), lowest);
         } finally {
             this.level.setCurrent(null);
         }

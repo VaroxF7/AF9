@@ -10,7 +10,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
 
 /**
  * The window a chunk is decorated through: the game's own {@link WorldGenRegion}, 17 x 17 chunks as in a real world, of which the middle 3 x 3 hold the ground and the
@@ -22,6 +24,10 @@ final class SeedRegion extends WorldGenRegion {
     private static final int SIDE = 2 * RANGE + 1;
     private final SeedLevel seedLevel;
     private final SeedLight light;
+    /** the 3 x 3 chunks in the middle, which nearly every question is about: found without the checks of the game's list */
+    private final ChunkAccess[] near = new ChunkAccess[9];
+    private final int nearX;
+    private final int nearZ;
 
     interface Chunks {
         ChunkAccess at(int chunkX, int chunkZ);
@@ -32,6 +38,40 @@ final class SeedRegion extends WorldGenRegion {
         super(level, window(centerX, centerZ, chunks), ChunkStatus.FEATURES, 1);
         this.seedLevel = level;
         this.light = light;
+        this.nearX = centerX - 1;
+        this.nearZ = centerZ - 1;
+    }
+
+    @Override
+    public ChunkAccess getChunk(int chunkX, int chunkZ) {
+        int dx = chunkX - this.nearX;
+        int dz = chunkZ - this.nearZ;
+        if (dx < 0 || dx > 2 || dz < 0 || dz > 2) return super.getChunk(chunkX, chunkZ);
+        ChunkAccess chunk = this.near[dz * 3 + dx];
+        if (chunk == null) this.near[dz * 3 + dx] = chunk = super.getChunk(chunkX, chunkZ);
+        return chunk;
+    }
+
+    @Override
+    public BlockState getBlockState(BlockPos pos) {
+        return this.getChunk(pos.getX() >> 4, pos.getZ() >> 4).getBlockState(pos);
+    }
+
+    @Override
+    public FluidState getFluidState(BlockPos pos) {
+        return this.getChunk(pos.getX() >> 4, pos.getZ() >> 4).getFluidState(pos);
+    }
+
+    @Override
+    public int getHeight(Heightmap.Types type, int x, int z) {
+        return this.getChunk(x >> 4, z >> 4).getHeight(type, x & 15, z & 15) + 1;
+    }
+
+    @Override
+    public boolean ensureCanWrite(BlockPos pos) {
+        int dx = (pos.getX() >> 4) - this.nearX;
+        int dz = (pos.getZ() >> 4) - this.nearZ;
+        return dx >= 0 && dx < 3 && dz >= 0 && dz < 3 || super.ensureCanWrite(pos);
     }
 
     /** the region's list of chunks, row by row (x first); a far chunk is only made when something asks for it */

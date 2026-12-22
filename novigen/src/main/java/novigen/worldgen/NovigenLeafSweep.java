@@ -70,13 +70,9 @@ final class NovigenLeafSweep {
         // Sections without leaves are skipped from their palette, so this costs no more than the height range did.
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                for (int y = minY; y < maxY; y++) {
-                    if (!leaves.mayHold(x, y, z)) {
-                        y |= 15; // no leaves in this section
-                        continue;
-                    }
+                for (int y = leaves.up(x, minY, z); y < maxY; y = leaves.up(x, y + 1, z)) {
                     pos.set(x, y, z);
-                    BlockState s = level.getBlockState(pos);
+                    BlockState s = leaves.get(pos);
                     if (!s.is(BlockTags.LEAVES) || seen.contains(pos.asLong())) continue;
                     LongArrayList group = new LongArrayList();
                     if (isSupported(level, chunkPos, pos, s.getBlock(), seen, held, group, nb, minY, maxY)) {
@@ -282,13 +278,9 @@ final class NovigenLeafSweep {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 // the whole column (empty sections are skipped): the surface heightmap of a neighbour chunk does not follow what is written now
-                for (int y = maxY - 1; y >= minY; y--) {
-                    if (!vines.mayHold(x, y, z)) {
-                        y &= ~15; // no vines in this section
-                        continue;
-                    }
+                for (int y = vines.down(x, maxY - 1, z); y >= minY; y = vines.down(x, y - 1, z)) {
                     pos.set(x, y, z);
-                    BlockState s = level.getBlockState(pos);
+                    BlockState s = vines.get(pos);
                     if (!(s.getBlock() instanceof VineBlock)) continue;
                     BlockState cleaned = pruneUnsupportedVineFaces(level, pos, s, nb, maxY);
                     if (cleaned == null) {
@@ -359,13 +351,9 @@ final class NovigenLeafSweep {
 
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                for (int y = maxY - 1; y >= minY; y--) {
-                    if (!foliage.mayHold(x, y, z)) {
-                        y &= ~15; // none in this section
-                        continue;
-                    }
+                for (int y = foliage.down(x, maxY - 1, z); y >= minY; y = foliage.down(x, y - 1, z)) {
                     pos.set(x, y, z);
-                    BlockState s = level.getBlockState(pos);
+                    BlockState s = foliage.get(pos);
                     int kind = kindOf.applyAsInt(s.getBlock());
                     if (kind == NOT_FOLIAGE) continue;
                     boolean held;

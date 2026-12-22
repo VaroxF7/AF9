@@ -48,13 +48,9 @@ final class NovigenTreeGuard {
         for (int x = chunkPos.getMinBlockX() - MARGIN; x <= chunkPos.getMaxBlockX() + MARGIN; x++) {
             for (int z = chunkPos.getMinBlockZ() - MARGIN; z <= chunkPos.getMaxBlockZ() + MARGIN; z++) {
                 // the whole column: the generation heightmaps are not updated by the features, so they know nothing about the trees
-                for (int y = maxY - 1; y >= bottom; y--) {
-                    if (!wood.mayHold(x, y, z)) {
-                        y &= ~15; // no trunk or branch in this section
-                        continue;
-                    }
+                for (int y = wood.down(x, maxY - 1, z); y >= bottom; y = wood.down(x, y - 1, z)) {
                     pos.set(x, y, z);
-                    if (seen.contains(pos.asLong()) || !NovigenLeafSweep.isWood(level.getBlockState(pos))) continue;
+                    if (seen.contains(pos.asLong()) || !NovigenLeafSweep.isWood(wood.get(pos))) continue;
                     judge(level, chunkPos, pos.asLong(), seaLevel, roots, seen);
                 }
             }

@@ -80,6 +80,10 @@ public final class SeedSelfCheck {
                     light(level, core, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
                     continue;
                 }
+                if (parts[0].equals("again")) {
+                    again(level, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]));
+                    continue;
+                }
                 check(level, core, Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()), Integer.parseInt(parts[2].trim()));
             }
             Map<String, String> failures = NovigenChunkGenerator.surfaceFailures();
@@ -96,12 +100,29 @@ public final class SeedSelfCheck {
         server.halt(false);
     }
 
-    private static void check(ServerLevel level, SeedCore core, int chunkX, int chunkZ, int size) throws InterruptedException, IOException {
-        long started = System.nanoTime();
+    /** One number for everything that can be seen from above or from the side in the chunks SeedGen built, to tell whether a change in the code changed the picture. */
+    private static String seen(SeedChunk[] built) {
+        long hash = 0L;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (SeedChunk chunk : built) {
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    int open = chunk.getHighestBlock(x, z); // what stands in the open, and the ground under it as deep as the ground around
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) open = Math.min(open, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, Math.floorMod(x + dx, 16), Math.floorMod(z + dz, 16)));
+                    for (int y = chunk.getHighestBlock(x, z); y >= open - 2; y--) {
+                        hash = hash * 6364136223846793005L + chunk.getBlockState(pos.set(x, y, z)).toString().hashCode() * 31L + y;
+                    }
+                }
+            }
+        }
+        return Long.toHexString(hash);
+    }
+
+    private static SeedChunk[] build(SeedCore core, int chunkX, int chunkZ, int size, int threads) throws InterruptedException {
         List<Thread> workers = new ArrayList<>();
         AtomicInteger next = new AtomicInteger();
         SeedChunk[] built = new SeedChunk[size * size];
-        for (int t = 0; t < THREADS; t++) {
+        for (int t = 0; t < threads; t++) {
             Thread worker = new Thread(() -> {
                 for (int i; (i = next.getAndIncrement()) < built.length; ) {
                     try {
@@ -115,6 +136,21 @@ public final class SeedSelfCheck {
             workers.add(worker);
         }
         for (Thread worker : workers) worker.join();
+        return built;
+    }
+
+    /** builds the same square again and again, first with all threads, then with one, then with all: nothing may depend on which thread was first or what was built before */
+    private static void again(ServerLevel level, int chunkX, int chunkZ, int size, int times) throws InterruptedException {
+        SeedChunk[] first = build(coreFor(level, 512L << 20), chunkX, chunkZ, size, THREADS);
+        for (int i = 0; i < times; i++) {
+            SeedChunk[] now = build(coreFor(level, 512L << 20), chunkX, chunkZ, size, i == 0 ? 1 : THREADS);
+            compare("AGAIN " + chunkX + "," + chunkZ + " " + seen(first) + " " + seen(now) + " first -> time " + (i + 2), first, at -> now[at], now);
+        }
+    }
+
+    private static void check(ServerLevel level, SeedCore core, int chunkX, int chunkZ, int size) throws InterruptedException, IOException {
+        long started = System.nanoTime();
+        SeedChunk[] built = build(core, chunkX, chunkZ, size, THREADS);
         long seedMillis = (System.nanoTime() - started) / 1000000L;
 
         started = System.nanoTime();
@@ -138,9 +174,19 @@ public final class SeedSelfCheck {
                 level.getBiome(new BlockPos((chunkX << 4) + size * 8, 100, (chunkZ << 4) + size * 8)).unwrapKey().map(k -> k.location().toString()).orElse("?"), seedMillis, THREADS,
                 size * size * 1000.0 / Math.max(1, seedMillis), realMillis));
         VoxySeedGen.LOGGER.info("[selfcheck]   {}", core.report());
+        VoxySeedGen.LOGGER.info("[selfcheck]   what can be seen has the number {}", seen(built));
         compare("real -> seed", real, i -> built[i], built);
         for (String place : SHOW.split(";")) {
             if (!place.isBlank()) show(core, place, chunkX, chunkZ, size, real, built);
+        }
+        if (!BEFORE.isBlank()) {
+            Path before = Path.of(BEFORE + "." + chunkX + "." + chunkZ + "." + size);
+            if (Files.exists(before)) {
+                ChunkAccess[] then = read(before, built);
+                compare("SeedGen of an earlier run -> SeedGen now", then, i -> built[i], built);
+            } else {
+                write(before, built);
+            }
         }
         if (OTHER.isBlank()) return;
         Path file = Path.of(OTHER + "." + chunkX + "." + chunkZ + "." + size);
@@ -196,6 +242,8 @@ public final class SeedSelfCheck {
     }
 
     private static final String OTHER = System.getProperty("noviux.seedgen.selfcheck.other", "");
+    /** where SeedGen's own chunks are kept, for a later run to compare with */
+    private static final String BEFORE = System.getProperty("noviux.seedgen.selfcheck.before", "");
     /** a part of a difference's name: how far from the chunk's edge it occurs is listed */
     private static final String EDGE = System.getProperty("noviux.seedgen.selfcheck.edge", "");
     private static final int SHOWN = Integer.getInteger("noviux.seedgen.selfcheck.shown", 30);

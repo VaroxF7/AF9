@@ -1,8 +1,13 @@
 package me.cortex.voxy.seedgen.core;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
+import net.minecraft.util.SimpleBitStorage;
+import net.minecraft.util.ZeroBitStorage;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
@@ -36,12 +41,22 @@ final class SeedSection extends LevelChunkSection {
     /** An independent copy. The container's own {@code copy()} is only good for reading: the palette of the copy still grows the container it came from. */
     private static PalettedContainer<BlockState> writable(PalettedContainer<BlockState> blocks) {
         var palette = blocks.data.palette();
-        java.util.List<BlockState> values = new java.util.ArrayList<>(palette.getSize());
+        if (blocks.data.storage() instanceof ZeroBitStorage) return of(List.of(palette.valueFor(0)), new SimpleBitStorage(SMALLEST_BITS, 4096)); // about to hold a second kind
+        List<BlockState> values = new ArrayList<>(palette.getSize());
         if (!(palette instanceof net.minecraft.world.level.chunk.GlobalPalette)) {
             for (int i = 0; i < palette.getSize(); i++) values.add(palette.valueFor(i));
         }
-        return new PalettedContainer<>(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY, PalettedContainer.Strategy.SECTION_STATES, blocks.data.configuration(),
+        return new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, PalettedContainer.Strategy.SECTION_STATES, blocks.data.configuration(),
                 blocks.data.storage().copy(), values);
+    }
+
+    /** the smallest container the game makes for more than one kind of block */
+    static final int SMALLEST_BITS = 4;
+
+    /** @param storage per block its place in {@code values} */
+    static PalettedContainer<BlockState> of(List<BlockState> values, SimpleBitStorage storage) {
+        return new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, PalettedContainer.Strategy.SECTION_STATES,
+                PalettedContainer.Strategy.SECTION_STATES.getConfiguration(Block.BLOCK_STATE_REGISTRY, storage.getBits()), storage, values);
     }
 
     long[] touched() {
