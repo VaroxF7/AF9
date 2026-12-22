@@ -522,6 +522,12 @@ public final class NovigenColumns {
             return;
         }
 
+        // Basalt Coast: hexagonal basalt columns over a black shingle beach
+        if (!isVolcano && biomeId.equals(NovigenBasaltCoast.ID) && topY >= seaLevel) {
+            NovigenBasaltCoast.paint(col, biomes, noise, wx, wz, topY, seaLevel, minY);
+            return;
+        }
+
         // Sand Swept Savanna: sand drifts, dry soil pockets and banded strata on every slope
         if (!isVolcano && biomeId.equals(NovigenSandSwept.ID) && topY >= seaLevel) {
             NovigenSandSwept.paint(col, biomes, noise, wx, wz, topY, seaLevel, minY);
@@ -927,7 +933,10 @@ public final class NovigenColumns {
         Holder<Biome> bedBiome = biomes.getBiomeAtBlock(wx, wz);
         boolean mangroveBed = bedBiome.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
         BlockState rockyBed = NovigenRockyRidges.is(bedBiome) ? NovigenRockyRidges.seabed(noise, wx, wz, depth, n1, n2) : null;
-        if (mangroveBed && depth <= 6) {
+        boolean basaltBed = NovigenBasaltCoast.is(bedBiome);
+        if (basaltBed) {
+            top = NovigenBasaltCoast.seabed(depth, n1);
+        } else if (mangroveBed && depth <= 6) {
             top = MUD;
         } else if (rockyBed != null) {
             // a rocky coast: the granite runs on under the water, gravel in the hollows
@@ -948,7 +957,7 @@ public final class NovigenColumns {
         for (int y = ground; y >= Math.max(minY + 1, ground - 3); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, idx <= 2 ? top : (rockyBed != null ? NovigenRockyRidges.palette().granite : DIRT));
+                col.set(y, idx <= 2 ? top : (rockyBed != null ? NovigenRockyRidges.palette().granite : (basaltBed ? NovigenBasaltCoast.palette().basalt : DIRT)));
                 idx++;
             }
         }

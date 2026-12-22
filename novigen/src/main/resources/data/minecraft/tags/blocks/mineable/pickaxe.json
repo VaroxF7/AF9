@@ -322,6 +322,7 @@
     "novigen:small_glow_ice_crystal",
     "novigen:cave_packed_ice_slab",
     "novigen:cave_blue_ice_slab",
-    "novigen:cave_snow_block_slab"
+    "novigen:cave_snow_block_slab",
+    "novigen:basalt_column"
   ]
 }

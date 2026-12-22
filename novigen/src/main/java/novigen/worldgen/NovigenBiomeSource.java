@@ -95,6 +95,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> emeraldMountains;
     /** novigen:rocky_ridges, the granite skerry coast of cool and cold seas (empty only if the data file is missing, then the ordinary coast stays). */
     private final Optional<Holder<Biome>> rockyRidges;
+    /** novigen:basalt_coast, the hexagonal basalt column cliffs on stony coasts (empty only if the data file is missing, then the stony shore stays). */
+    private final Optional<Holder<Biome>> basaltCoast;
     private final Optional<Holder<Biome>> sandSwept;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
     private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves;
@@ -203,6 +205,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
         this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
+        this.basaltCoast = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "basalt_coast"))).map(ref -> (Holder<Biome>) ref);
         this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
         this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
@@ -325,6 +328,7 @@ public class NovigenBiomeSource extends BiomeSource {
         unique.addAll(terraCaves);
         emeraldMountains.ifPresent(unique::add);
         sandSwept.ifPresent(unique::add);
+        basaltCoast.ifPresent(unique::add); // placed by the coast rule only
         rockyRidges.ifPresent(unique::add); // placed by the coast rule only, never by the climate pools (the discovery below skips it)
         iceCaves.ifPresent(unique::add);
         sandCaves.ifPresent(unique::add);
@@ -652,6 +656,14 @@ public class NovigenBiomeSource extends BiomeSource {
             long seed = server != null ? server.getWorldData().worldGenOptions().seed() : 0L;
             initForSeed(seed);
         }
+    }
+
+    /** Blocks from the water at a column (negative at sea), or NaN when the world has no continents. */
+    public float coastDistanceAt(int blockX, int blockZ) {
+        ensureInitialized();
+        ContinentalNoise c = this.continents;
+        if (c == null) return Float.NaN;
+        return NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(c, blockX + NovigenConfig.landmassOffsetX, blockZ + NovigenConfig.landmassOffsetZ), blockX, blockZ);
     }
 
     public ContinentalNoise getContinents() {
@@ -1252,6 +1264,7 @@ public class NovigenBiomeSource extends BiomeSource {
         named.put("STONY_PEAKS", stonyPeaks); named.put("WINDSWEPT_HILLS", windsweptHills);
         emeraldMountains.ifPresent(h -> named.put("EMERALD_MOUNTAINS", h));
         rockyRidges.ifPresent(h -> named.put("ROCKY_RIDGES", h));
+        basaltCoast.ifPresent(h -> named.put("BASALT_COAST", h));
         bopGravelBeach.ifPresent(h -> named.put("BOP_GRAVEL_BEACH", h));
         bopDuneBeach.ifPresent(h -> named.put("BOP_DUNE_BEACH", h));
         bopMuskeg.ifPresent(h -> named.put("BOP_MUSKEG", h));
@@ -1619,6 +1632,11 @@ public class NovigenBiomeSource extends BiomeSource {
             float beachBand = Math.max(28.0f, Math.min(150.0f, NovigenTerrain.beachWidth(terrainNoise, blockX, blockZ) * 0.8f));
             if (aridClimate(temp, rain)) {
                 beachBand = Math.min(beachBand, 17.0f + terrainNoise.noise2(blockX / 23.0f - 61.0f, blockZ / 23.0f + 47.0f) * 5.0f);
+            }
+            // Basalt Coast: columns of basalt on the stony basalt stretches of coast, in place of the plain stony shore
+            if (basaltCoast.isPresent() && temp >= -0.35 && NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
+                    && NovigenTerrain.basaltShore(terrainNoise, blockX, blockZ) && coastDist < NovigenBasaltCoast.band(terrainNoise, blockX, blockZ)) {
+                return basaltCoast.get();
             }
             if (coastDist < beachBand) {
                 if (temp < -0.35) return snowyBeach;
