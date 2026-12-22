@@ -35,7 +35,7 @@ through the same conversion and mipping that real chunks go through. There is no
 ## Commands
 | Command | What it does |
 |---|---|
-| `/voxy seedgen start [radius]` | builds the LODs around the player, nearest first |
+| `/voxy seedgen start [radius]` | builds the LODs around the player, nearest first; when they move on, what is missing around them comes next |
 | `/voxy seedgen pregen <chunks> [threads]` | builds a circle of that many chunks once, as fast as the PC can |
 | `/voxy seedgen stop` | stops; what is built stays |
 | `/voxy seedgen status` | progress, speed, the PC and graphics card it is tuned for |
