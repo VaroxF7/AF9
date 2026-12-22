@@ -135,6 +135,22 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             float floor_ = nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)) + undulation
                     + NZ(wx / 150.0f, wz / 150.0f) * 1.5f
                     + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(60.0f, 160.0f, d));
+            float cliff = nov_cliff_strength(NA, wx, wz) * (1.0f - rocky);
+            float barZone = nov_smooth(18.0f, 34.0f, d) * (1.0f - nov_smooth(40.0f, 64.0f, d));
+            float barGap = nov_smooth(-0.2f, 0.3f, NZ(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
+            floor_ += 1.4f * barZone * barGap * (1.0f - cliff);
+            if (cliff > 0.0f) {
+                float dd = d * 2.6f;
+                float dnS = fmax(0.0f, dd + ragged);
+                float shallowS = seaLevel - 0.6f - fmin(3.0f, dd * 0.12f);
+                float deepS = seaLevel - 4.0f - fmin(56.0f, dd * 0.2f);
+                float steep = floor_ + (nov_tlerp(shallowS, deepS, nov_smoother(20.0f, 480.0f, dnS)) - nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)));
+                float plat = seaLevel - 1.3f - 0.06f * d + NZ(wx / 6.0f + 23.0f, wz / 6.0f - 3.0f) * 0.4f;
+                float platW = 1.0f - nov_smooth(8.0f, 22.0f, d);
+                floor_ = floor_ + (nov_tlerp(steep, fmax(steep, plat), platW) - floor_) * cliff;
+                float stack = nov_cliff_stack(NA, wx, wz, d, cliff);
+                if (stack > 0.0f) floor_ = fmax(floor_, seaLevel - 1.5f + stack);
+            }
             if (rocky > 0.0f && d < NOV_SKERRY_REACH) {
                 floor_ = nov_tlerp(floor_, nov_rocky_shore(NA, wx, wz, coastDist, seaLevel), rocky * (1.0f - nov_smooth(60.0f, NOV_SKERRY_REACH, d)));
             }
@@ -150,11 +166,15 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
                 shoreHeight = seaLevel + shelf + NZ(wx / 9.0f, wz / 9.0f) * 0.5f;
                 t = nov_smooth(0.35f, 1.0f, coastDist / beachWidth);
             } else {
-                shoreHeight = seaLevel + 0.6f + NZ(wx / 12.0f, wz / 12.0f) * 0.9f
-                        + NZ(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
+                shoreHeight = seaLevel + nov_beach_profile(NA, wx, wz, coastDist);
+                t = nov_smooth(0.35f, 1.0f, coastDist / beachWidth);
             }
             float inland = nov_tlerp(fmax(landHeight, shoreHeight), landHeight, flooded);
             landHeight = shoreHeight * (1.0f - t) + inland * t;
+        }
+        float cliffS = nov_cliff_strength(NA, wx, wz) * (1.0f - rocky);
+        if (cliffS > 0.0f && coastDist < nov_cliff_width(NA, wx, wz) * 3.5f) {
+            landHeight = nov_cliff_land(NA, wx, wz, coastDist, landHeight, seaLevel, cliffS);
         }
         if (rocky > 0.0f) {
             float width = nov_rocky_ridge_width(NA, wx, wz);

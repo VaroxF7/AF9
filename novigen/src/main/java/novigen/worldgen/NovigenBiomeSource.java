@@ -1583,6 +1583,11 @@ public class NovigenBiomeSource extends BiomeSource {
                 if (rocky > 0.5f && coastDist > -NovigenTerrain.SKERRY_REACH && rockyWater(blockX, blockZ, coastDist)) {
                     return rockyRidges.get();
                 }
+                // Sea stacks off a cliff coast stand in the stony shore biome (stone, with grass on the tall ones)
+                if (coastDist > -70.0f && coastDist < -8.0f) {
+                    float cliffSea = NovigenTerrain.cliffStrength(terrainNoise, blockX, blockZ) * (1.0f - rocky);
+                    if (cliffSea > 0.3f && NovigenTerrain.cliffStack(terrainNoise, blockX, blockZ, -coastDist, cliffSea) > 1.6f) return stonyShore;
+                }
                 // The edge between ocean and deep ocean is a feathered band, not a line: fine noise moves the comparison by up to ~40 blocks, so the
                 // two biomes (and their seagrass, kelp and colours) mix over some tens of blocks instead of a straight cut
                 float feather = terrainNoise.noise2(blockX / 13.0f + 17.0f, blockZ / 13.0f - 53.0f) * 26.0f
@@ -1604,8 +1609,9 @@ public class NovigenBiomeSource extends BiomeSource {
             // 300 blocks wide on every warm coast (noise > -0.4 = ~80% of coasts, rain ignored), so nearly every coast got a mangrove swamp.
             float mangroveStretch = climateNoise.noise2((float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
             float mangroveBelt = 60.0f + 90.0f * (float) clamp01((climateNoise.noise2((float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
+            float cliffLand = NovigenTerrain.cliffStrength(terrainNoise, blockX, blockZ) * (1.0f - rocky);
             if (temp >= 0.3 && rain > 0.15 && coastDist < mangroveBelt && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
-                    && mangroveStretch > 0.15f) {
+                    && mangroveStretch > 0.15f && cliffLand < 0.3f) {
                 if (coastDist < 20.0f) return beach;
                 return mangroveSwamp;
             }
@@ -1615,12 +1621,17 @@ public class NovigenBiomeSource extends BiomeSource {
                 return rockyRidges.get();
             }
 
+            // Sea cliffs: the cliff face and the rim above it are stony shore (no beach), the tableland behind is the ordinary land biome
+            if (cliffLand > 0.5f && coastDist < NovigenTerrain.cliffWidth(terrainNoise, blockX, blockZ) * 0.6f) {
+                return stonyShore;
+            }
+
             // in a desert climate the desert's own sand runs down to a thin beach strip (12 to 22 blocks): the desert meets the sea
             float beachBand = Math.max(28.0f, Math.min(150.0f, NovigenTerrain.beachWidth(terrainNoise, blockX, blockZ) * 0.8f));
             if (aridClimate(temp, rain)) {
                 beachBand = Math.min(beachBand, 17.0f + terrainNoise.noise2(blockX / 23.0f - 61.0f, blockZ / 23.0f + 47.0f) * 5.0f);
             }
-            if (coastDist < beachBand) {
+            if (coastDist < beachBand && cliffLand <= 0.5f) {
                 if (temp < -0.35) return snowyBeach;
                 if (NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)) {
                     return useBop && bopGravelBeach.isPresent() && subDetail > 0.40 ? bopGravelBeach.get() : stonyShore;

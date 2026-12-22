@@ -121,6 +121,10 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
             if (rocky > 0.5f && coastDist > -NOV_SKERRY_REACH && nov_rocky_water(NA, blockX, blockZ, coastDist)) {
                 return slots[NOV_SLOT_ROCKY_RIDGES];
             }
+            if (coastDist > -70.0f && coastDist < -8.0f) {
+                float cliffSea = nov_cliff_strength(NA, blockX, blockZ) * (1.0f - rocky);
+                if (cliffSea > 0.3f && nov_cliff_stack(NA, blockX, blockZ, -coastDist, cliffSea) > 1.6f) return slots[NOV_SLOT_STONY_SHORE];
+            }
             float feather = NZ(blockX / 13.0f + 17.0f, blockZ / 13.0f - 53.0f) * 26.0f
                     + NZ(blockX / 5.0f - 9.0f, blockZ / 5.0f + 31.0f) * 10.0f
                     + NZ(blockX / 37.0f + 3.0f, blockZ / 37.0f - 11.0f) * 14.0f;
@@ -138,7 +142,8 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
 
         float mangroveStretch = nov_noise2(pp, pg2, (float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
         float mangroveBelt = 60.0f + 90.0f * (float) nov_clamp01d((nov_noise2(pp, pg2, (float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
-        if (temp >= 0.3 && rain > 0.15 && coastDist < mangroveBelt && !nov_stony_shore(NA, blockX, blockZ) && mangroveStretch > 0.15f) {
+        float cliffLand = nov_cliff_strength(NA, blockX, blockZ) * (1.0f - rocky);
+        if (temp >= 0.3 && rain > 0.15 && coastDist < mangroveBelt && !nov_stony_shore(NA, blockX, blockZ) && mangroveStretch > 0.15f && cliffLand < 0.3f) {
             if (coastDist < 20.0f) return slots[NOV_SLOT_BEACH];
             return slots[NOV_SLOT_MANGROVE_SWAMP];
         }
@@ -147,11 +152,15 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
             return slots[NOV_SLOT_ROCKY_RIDGES];
         }
 
+        if (cliffLand > 0.5f && coastDist < nov_cliff_width(NA, blockX, blockZ) * 0.6f) {
+            return slots[NOV_SLOT_STONY_SHORE];
+        }
+
         float beachBand = fmax(28.0f, fmin(150.0f, nov_beach_width(NA, blockX, blockZ) * 0.8f));
         if (nov_arid_climate(temp, rain)) {
             beachBand = fmin(beachBand, 17.0f + NZ(blockX / 23.0f - 61.0f, blockZ / 23.0f + 47.0f) * 5.0f);
         }
-        if (coastDist < beachBand) {
+        if (coastDist < beachBand && cliffLand <= 0.5f) {
             if (temp < -0.35) return slots[NOV_SLOT_SNOWY_BEACH];
             if (nov_stony_shore(NA, blockX, blockZ)) {
                 return slots[NOV_SLOT_BOP_GRAVEL_BEACH] >= 0 && subDetail > 0.40 ? slots[NOV_SLOT_BOP_GRAVEL_BEACH] : slots[NOV_SLOT_STONY_SHORE];
