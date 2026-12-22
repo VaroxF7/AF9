@@ -3,6 +3,7 @@ package me.cortex.voxy.seedgen.voxy;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import me.cortex.voxy.common.voxelization.VoxelizedSection;
+import me.cortex.voxy.common.world.LodPyramid;
 import me.cortex.voxy.common.world.WorldEngine;
 import me.cortex.voxy.common.world.WorldSection;
 import me.cortex.voxy.common.world.WorldUpdater;
@@ -41,6 +42,8 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
    private final int[] heldZ = new int[64];
    private final int[] heldFaces = new int[64];
    private final boolean[] heldSolid = new boolean[64];
+   /** the coarser section learned of this one when it was taken: it is told that it changed when the blocks are there */
+   private final boolean[] heldFresh = new boolean[64];
    private int heldCount;
    private int lastHeld;
    private final Reference2IntOpenHashMap<BlockState> blockIds = new Reference2IntOpenHashMap();
@@ -226,6 +229,7 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
             this.crowdOut();
          }
 
+         boolean fresh = this.declareUp && LodPyramid.open(this.engine, level, sx, sy, sz);
          WorldSection section = this.engine.acquire(level, sx, sy, sz);
          int slot = this.heldCount++;
          this.heldSections[slot] = section;
@@ -235,6 +239,7 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
          this.heldZ[slot] = sz;
          this.heldFaces[slot] = 0;
          this.heldSolid[slot] = false;
+         this.heldFresh[slot] = fresh;
          this.lastHeld = slot;
          return slot;
       }
@@ -260,7 +265,7 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
             this.markDirty(section, 1, this.heldFaces[slot]);
             this.stats.lodSections[this.heldLevels[slot]].increment();
             if (this.declareUp) {
-               this.declareToParent(this.heldLevels[slot], this.heldX[slot], this.heldY[slot], this.heldZ[slot]);
+               this.declareToParent(this.heldFresh[slot], this.heldLevels[slot], this.heldX[slot], this.heldY[slot], this.heldZ[slot]);
             }
          }
       } finally {
@@ -275,6 +280,7 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
       this.heldZ[slot] = this.heldZ[last];
       this.heldFaces[slot] = this.heldFaces[last];
       this.heldSolid[slot] = this.heldSolid[last];
+      this.heldFresh[slot] = this.heldFresh[last];
       this.heldSections[last] = null;
    }
 
@@ -287,12 +293,12 @@ final class LadderWriter implements SeedTerrain.ColumnSink {
       this.engine.saveSection(section, false, false);
    }
 
-   private void declareToParent(int level, int sx, int sy, int sz) {
+   private void declareToParent(boolean fresh, int level, int sx, int sy, int sz) {
       if (level < 4) {
          WorldSection parent = this.engine.acquire(level + 1, sx >> 1, sy >> 1, sz >> 1);
 
          try {
-            if (SectionChildren.include(parent, WorldSection.getChildIndex(sx, sy, sz))) {
+            if (SectionChildren.include(parent, WorldSection.getChildIndex(sx, sy, sz)) || fresh) {
                this.markDirty(parent, 2, 0);
             }
          } finally {

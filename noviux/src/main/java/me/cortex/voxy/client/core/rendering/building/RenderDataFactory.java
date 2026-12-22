@@ -388,6 +388,38 @@ public class RenderDataFactory {
             }
             sec.release();
         }
+
+        for (int side = 0; side < 6; side++) {
+            if ((msk >> side & 1) != 0) this.fluidsOfCoarserNeighbor(section, side);
+        }
+    }
+
+    /**
+     * Local port: SeedGen stores far terrain only from the level it is seen with, so beside a section made from real chunks there may be none of the same level. The coarser
+     * section that is drawn there then says where its fluids are. Without that the fluid here ends at air and gets walls, seen through the surface as brighter stripes.
+     * Only fluids: what is solid keeps its side faces, they close the steps between the two levels.
+     */
+    private void fluidsOfCoarserNeighbor(WorldSection section, int side) {
+        int from = side * 32 * 32;
+        for (int i = 0; i < 32 * 32; i++) {
+            if (!Mapper.isAir(this.neighboringFaces[from + i])) return;//there is one
+        }
+        long air = this.neighboringFaces[from];//with the light of a section that is not there
+        if (!me.cortex.voxy.common.world.LodPyramid.borderFromCoarser(this.world, section.lvl, section.x, section.y, section.z, side, this.neighboringFaces, from)) return;
+        int lastBlock = 0;
+        boolean fluid = false;
+        for (int i = from; i < from + 32 * 32; i++) {
+            int block = Mapper.getBlockId(this.neighboringFaces[i]);
+            if (block != lastBlock) {
+                lastBlock = block;
+                fluid = false;
+                if (block != 0) {
+                    long meta = this.modelMan.getModelMetadataFromClientId(this.modelMan.getModelId(block));
+                    fluid = ModelQueries.isFluid(meta) || ModelQueries.containsFluid(meta);
+                }
+            }
+            if (!fluid) this.neighboringFaces[i] = air;
+        }
     }
 
     private static final long LM = (0xFFL<<55);

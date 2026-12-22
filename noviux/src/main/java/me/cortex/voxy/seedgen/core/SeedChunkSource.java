@@ -12,6 +12,7 @@ import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 
 /** The chunk source of {@link SeedLevel}: it knows the generator and hands out the chunks the current thread is decorating. It loads and saves nothing. */
 final class SeedChunkSource extends ServerChunkCache {
@@ -33,6 +34,7 @@ final class SeedChunkSource extends ServerChunkCache {
         return source;
     }
 
+    @Override public DimensionDataStorage getDataStorage() { return this.seedLevel.getDataStorage(); }
     @Override public ChunkGenerator getGenerator() { return this.generator; }
     @Override public RandomState randomState() { return this.randomState; }
     @Override public ChunkGeneratorStructureState getGeneratorState() { return this.structureState; }

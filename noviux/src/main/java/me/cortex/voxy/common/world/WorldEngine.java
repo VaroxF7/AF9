@@ -17,6 +17,8 @@ public final class WorldEngine {
     public static final int UPDATE_TYPE_BLOCK_BIT = 1;
     public static final int UPDATE_TYPE_CHILD_EXISTENCE_BIT = 2;
     public static final int UPDATE_TYPE_DONT_SAVE = 4;
+    /** the section was made from a coarser one to stand in for data that is not there yet (see LodPyramid) */
+    public static final int UPDATE_TYPE_STAND_IN = 8;
     public static final int DEFAULT_UPDATE_FLAGS = UPDATE_TYPE_BLOCK_BIT | UPDATE_TYPE_CHILD_EXISTENCE_BIT;
 
     public interface ISectionChangeCallback {void accept(WorldSection section, int updateFlags, int neighborMsk);}
