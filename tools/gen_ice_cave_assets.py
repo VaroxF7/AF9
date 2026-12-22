@@ -38,43 +38,26 @@ def states(name, obj):
     write(os.path.join(ASSETS, 'blockstates', name + '.json'), obj)
 
 
-def cube(name, texture, render_type=None):
-    out = {"parent": "minecraft:block/cube_all", "textures": {"all": TEXTURES + texture}}
-    if render_type:
-        out['render_type'] = render_type
+# blocks across the pictures that are laid over the walls (SpreadModel)
+SPREADS = {'frostrock': 8, 'rimed_frostrock': 8, 'glacial_till': 4, 'glacier_ice': 4, 'deep_ice': 4, 'scalloped_ice': 4, 'ash_banded_ice': 4, 'lake_ice': 4, 'rime': 4,
+           'glow_ice': 2}
+
+
+def spread(name, texture, low=0, high=16):
+    """a block (or slab, from low to high) that shows its part of a picture several blocks wide and high"""
+    out = {"parent": "minecraft:block/block", "loader": "novigen:spread", "blocks": SPREADS[texture], "from": [0, low, 0], "to": [16, high, 16],
+           "textures": {"all": TEXTURES + texture, "particle": TEXTURES + texture + '_particle'}}
+    if texture == 'lake_ice':
+        out['render_type'] = 'minecraft:translucent'
     return model(name, out)
 
 
 # ---------------------------------------------------------------- full blocks
 
 def cubes():
-    """glacier ice, deep ice, rime (random pictures), ash bands, lake ice, glow ice"""
-    for name, count in (('glacier_ice', 3), ('deep_ice', 2), ('rime', 2)):
-        models = [cube(name if i == 0 else '%s_%d' % (name, i), '%s_%d' % (name, i)) for i in range(count)]
-        states(name, {"variants": {"": [{"model": m} for m in models]}})
-    model('ash_banded_ice', {"parent": "minecraft:block/cube_column",
-                             "textures": {"side": TEXTURES + 'ash_banded_ice', "end": TEXTURES + 'glacier_ice_0'}})
-    cube('lake_ice', 'lake_ice', 'minecraft:translucent')
-    cube('glow_ice', 'glow_ice')
-    for name in ('ash_banded_ice', 'lake_ice', 'glow_ice'):
-        states(name, {"variants": {"": {"model": 'novigen:block/' + name}}})
-    for name in ('glacier_ice', 'deep_ice', 'rime', 'ash_banded_ice', 'lake_ice', 'glow_ice'):
+    for name in SPREADS:
+        states(name, {"variants": {"": {"model": spread(name, name)}}})
         item(name, {"parent": 'novigen:block/' + name})
-
-
-def scalloped_ice():
-    """the picture is two blocks wide and high; every face takes its quarter, so the cups run on over the block edges (ScallopedIceBlock.PART)"""
-    variants = {}
-    for part in range(8):
-        x, y, z = part & 1, part >> 1 & 1, part >> 2 & 1
-        # column and row of the quarter, in the directions a face shows its texture (rows count from the top)
-        quarter = {'south': (x, 1 - y), 'north': (1 - x, 1 - y), 'west': (z, 1 - y), 'east': (1 - z, 1 - y), 'up': (x, z), 'down': (x, 1 - z)}
-        faces = {side: {"uv": [c * 8, r * 8, c * 8 + 8, r * 8 + 8], "texture": "#all", "cullface": side} for side, (c, r) in quarter.items()}
-        m = model('scalloped_ice_%d' % part, {"parent": "minecraft:block/block", "textures": {"all": TEXTURES + 'scalloped_ice', "particle": TEXTURES + 'scalloped_ice'},
-                                             "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces}]})
-        variants['part=%d' % part] = {"model": m}
-    states('scalloped_ice', {"variants": variants})
-    item('scalloped_ice', {"parent": "novigen:block/scalloped_ice_0"})
 
 
 def edged_ground():
@@ -86,9 +69,8 @@ def edged_ground():
                 "render_type": "minecraft:cutout", "ambientocclusion": False,
                 "textures": {"edge": TEXTURES + 'edge_' + kind, "particle": TEXTURES + 'edge_' + kind},
                 "elements": [{"from": [0, height, 0], "to": [16, height, 16], "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#edge"}}}]})
-    for name, textures in (('frostrock', ('frostrock_0', 'frostrock_1', 'frostrock_2')), ('rimed_frostrock', ('rimed_frostrock',)), ('glacial_till', ('glacial_till',))):
-        models = [cube(name if i == 0 else '%s_%d' % (name, i), t) for i, t in enumerate(textures)]
-        parts = [{"apply": [{"model": m} for m in models] if len(models) > 1 else {"model": models[0]}}]
+    for name in ('frostrock', 'rimed_frostrock', 'glacial_till'):
+        parts = [{"apply": {"model": 'novigen:block/' + name}}]
         for turn, side in zip(TURNS, SIDES):
             for kind in ('glacier', 'rime'):
                 apply = {"model": 'novigen:block/ice_edge_%s%s' % (kind, '_side' if turn % 180 else '')}
@@ -96,15 +78,23 @@ def edged_ground():
                     apply['y'] = turn
                 parts.append({"when": {side: kind}, "apply": apply})
         states(name, {"multipart": parts})
-        item(name, {"parent": 'novigen:block/' + name})
+
+
+def slab_states(name, bottom, top, full_model):
+    states(name, {"variants": {"type=bottom": {"model": bottom}, "type=top": {"model": top}, "type=double": {"model": full_model}}})
+    item(name, {"parent": bottom})
+
+
+def spread_slab(material):
+    name = material + '_slab'
+    slab_states(name, spread(name, material, 0, 8), spread(name + '_top', material, 8, 16), 'novigen:block/' + material)
 
 
 def slab(name, texture, full_model):
     faces = {"bottom": texture, "top": texture, "side": texture}
     bottom = model(name, {"parent": "minecraft:block/slab", "textures": faces})
     top = model(name + '_top', {"parent": "minecraft:block/slab_top", "textures": faces})
-    states(name, {"variants": {"type=bottom": {"model": bottom}, "type=top": {"model": top}, "type=double": {"model": full_model}}})
-    item(name, {"parent": bottom})
+    slab_states(name, bottom, top, full_model)
 
 
 # ---------------------------------------------------------------- growths
@@ -128,13 +118,13 @@ def plane(texture, width, height, angle, uv=(0, 0, 16, 16), along='x', base=0.0,
     return out
 
 
-def fan(texture, width, height, uv=(0, 0, 16, 16)):
-    """three pictures about 60 degrees apart (the format only knows steps of 22.5)"""
-    return [plane(texture, width, height, 0, uv), plane(texture, width, height, 22.5, uv, 'z'), plane(texture, width, height, -22.5, uv, 'z')]
+def cross(texture, height=16, angle=45, light=None):
+    """two upright pictures that cross, like the game's flowers; a pixel of the picture is a pixel of the block"""
+    return [plane(texture, 16, height, angle, along=a, light=light) for a in ('x', 'z')]
 
 
 def box(texture, size, height, base=0.0, shift=(0.0, 0.0), rotation=None, skin=0.0, shade=True):
-    """an upright box; its sides show the top of the 32 x 64 skin (two blocks high), so every box has a bright top"""
+    """an upright box; its sides show the top of the 16 x 32 skin (two blocks high), so every box has a bright top"""
     cx, cz = 8 + shift[0], 8 + shift[1]
     side = {"uv": round1([skin, 0, min(16, skin + size), min(16, height / 2)]), "texture": texture}
     out = {"from": round1([cx - size / 2, base, cz - size / 2]), "to": round1([cx + size / 2, base + height, cz + size / 2]), "shade": shade,
@@ -158,12 +148,12 @@ def crystals():
     """tilted boxes around a tall one, three sizes; the growing direction is the facing of an amethyst cluster"""
     # per shape: the middle box (size, height), then the shards (side, size, height)
     shapes = {
-        'glow_ice_crystal': [((7, 24), [('east', 5.5, 15), ('west', 4.5, 11.5), ('south', 5, 13), ('north', 4, 9)]),
-                             ((6.5, 28), [('east', 4.5, 11), ('west', 5.5, 17), ('south', 4, 8.5), ('north', 5, 14)]),
-                             ((7.5, 20), [('east', 5, 17), ('west', 5, 13), ('south', 4.5, 9)])],
-        'small_glow_ice_crystal': [((4.5, 13), [('east', 3.5, 8.5), ('south', 3, 7), ('north', 3.5, 6)]),
-                                   ((4, 11), [('west', 3.5, 9.5), ('north', 3, 7.5), ('east', 2.5, 5)])],
-        'glow_ice_shards': [((2.5, 5.5), [('east', 2, 4), ('north', 2, 3)]), ((2, 4), [('west', 2.5, 5), ('south', 1.5, 3)])],
+        'glow_ice_crystal': [((7, 24), [('east', 5, 15), ('west', 4, 11), ('south', 5, 13), ('north', 4, 9)]),
+                             ((6, 28), [('east', 4, 11), ('west', 5, 17), ('south', 4, 8), ('north', 5, 14)]),
+                             ((8, 20), [('east', 5, 17), ('west', 5, 13), ('south', 4, 9)])],
+        'small_glow_ice_crystal': [((5, 13), [('east', 4, 9), ('south', 3, 7), ('north', 3, 6)]),
+                                   ((4, 11), [('west', 4, 9), ('north', 3, 7), ('east', 2, 5)])],
+        'glow_ice_shards': [((3, 6), [('east', 2, 4), ('north', 2, 3)]), ((2, 4), [('west', 3, 5), ('south', 2, 3)])],
     }
     upright = {"facing=up": {}, "facing=down": {"x": 180}}
     walls = {"facing=north": {"x": 90}, "facing=east": {"x": 90, "y": 90}, "facing=south": {"x": 90, "y": 180}, "facing=west": {"x": 90, "y": 270}}
@@ -202,47 +192,28 @@ def turned(models):
 
 
 def plumes():
-    spire = (3, 1, 13, 16)  # the plume on its 32 x 64 canvas
-    # (shift x, shift z, height, angle) of each spire, for a tall and a low plume
-    looks = {'tall': [[(0, 0, 31, 45), (5, 2, 21, 22.5), (-4, 4, 25, 0), (-2, -5, 17, 22.5)], [(1, -1, 29, 22.5), (-5, -2, 23, 45), (4, 4, 16, 0)]],
-             'low': [[(0, 0, 16, 45), (5, 3, 11, 22.5), (-4, -4, 13, 0)], [(-1, 2, 15, 22.5), (4, -4, 12, 45), (-5, -3, 9, 0)]]}
     for name in ('frost_plume', 'rose_plume'):
         variants = {}
-        for size, shapes in looks.items():
-            models = []
-            for i, spires in enumerate(shapes):
-                planes = []
-                for x, z, height, angle in spires:
-                    planes += [plane('#plume', height * .36, height, angle, spire, along, 0, (x, z)) for along in ('x', 'z')]
-                planes += fan('#feather', 20 if size == 'tall' else 16, 8.5 if size == 'tall' else 6)
-                models.append(growth('%s_%s_%d' % (name, size, i), {"plume": TEXTURES + name, "feather": TEXTURES + 'frost_feather'}, planes))
+        for size, texture, height in (('tall', name + '_tall', 32), ('low', name, 16)):
+            textures = {"plume": TEXTURES + texture, "feather": TEXTURES + 'frost_feather'}
+            models = [growth('%s_%s_%d' % (name, size, i), textures, cross('#plume', height, angle) + (cross('#feather', 16, turned_by) if size == 'tall' else []))
+                      for i, (angle, turned_by) in enumerate(((45, 0), (22.5, -22.5)))]
             variants['tall=' + ('true' if size == 'tall' else 'false')] = turned(models)
         states(name, {"variants": variants})
-        flat_item(name, name + '_icon')
+        flat_item(name, name)
 
 
 def small_growths():
-    m = growth('glimmerbell', {"sprout": TEXTURES + 'glow_sprout'}, [plane('#sprout', 16, 16, 45, along=a, light=9) for a in ('x', 'z')])
-    m1 = growth('glimmerbell_1', {"sprout": TEXTURES + 'glow_sprout'}, [plane('#sprout', 14, 14, 22.5, along=a, light=9) for a in ('x', 'z')])
-    states('glimmerbell', {"variants": {"": turned([m, m1])}})
-    flat_item('glimmerbell', 'glow_sprout')
-
-    m = growth('frost_fern', {"feather": TEXTURES + 'frost_feather'}, fan('#feather', 21, 9))
-    m1 = growth('frost_fern_1', {"feather": TEXTURES + 'frost_feather'}, fan('#feather', 16, 7))
-    states('frost_fern', {"variants": {"": turned([m, m1])}})
-    flat_item('frost_fern', 'frost_feather')
-
-    twigs = (2, 4, 14, 16)  # 48 x 48 on a 64 x 64 canvas
-    m = growth('frozen_shrub', {"twigs": TEXTURES + 'frozen_shrub'}, fan('#twigs', 32, 28, twigs))
-    m1 = growth('frozen_shrub_1', {"twigs": TEXTURES + 'frozen_shrub'}, fan('#twigs', 24, 21, twigs))
-    states('frozen_shrub', {"variants": {"": turned([m, m1])}})
-    flat_item('frozen_shrub', 'frozen_shrub_icon')
+    for name, texture, light in (('glimmerbell', 'glow_sprout', 9), ('frost_fern', 'frost_feather', None), ('frozen_shrub', 'frozen_shrub', None)):
+        models = [growth(name + end, {"plant": TEXTURES + texture}, cross('#plant', 16, angle, light)) for end, angle in (('', 45), ('_1', 22.5))]
+        states(name, {"variants": {"": turned(models)}})
+        flat_item(name, texture)
 
     models = []
-    for i, layers in enumerate((((13.5, 4, None), (11, 8.5, 22.5), (9.4, 8, -22.5), (6.5, 5, 45)), ((12, 5, 22.5), (9.5, 7, -22.5), (6, 6, 0)))):
+    for i, layers in enumerate((((14, 4, None), (11, 8, 22.5), (9, 8, -22.5), (6, 5, 45)), ((12, 5, 22.5), (9, 7, -22.5), (6, 6, 0)))):
         base, boxes = 0, []
         for size, height, angle in layers:
-            boxes.append(box('#skin', size, height, base, rotation=('y', angle) if angle else None, skin=min(2.5, 16 - size)))
+            boxes.append(box('#skin', size, height, base, rotation=('y', angle) if angle else None, skin=min(2, 16 - size)))
             base += height
         models.append(growth('ice_stump' if i == 0 else 'ice_stump_%d' % i, {"skin": TEXTURES + 'ice_stump'}, boxes))
     states('ice_stump', {"variants": {"": turned(models)}})
@@ -255,9 +226,9 @@ def hanging():
         variants = {}
         for part, (length, index) in parts.items():
             texture = '%s_%d_%d' % (name, length, index)
-            planes = [plane('#ice', 16, 16, 45, along=a) for a in ('x', 'z')]
+            planes = cross('#ice')
             if name == 'icicle_curtain':
-                planes += [plane('#ice', 14, 16, 0, along='x', shift=(0, 3)), plane('#ice', 14, 16, 0, (16, 0, 0, 16), 'x', shift=(0, -3))]
+                planes += [plane('#ice', 16, 16, 0, shift=(0, 3)), plane('#ice', 16, 16, 0, (16, 0, 0, 16), shift=(0, -3))]
             variants['part=' + part] = {"model": growth('%s_%s' % (name, part), {"ice": TEXTURES + texture}, planes)}
         states(name, {"variants": variants})
         flat_item(name, name + '_1_0')
@@ -301,11 +272,9 @@ def main():
     for name, picture in ice_cave_textures.draw_all().items():
         picture.save(os.path.join(folder, name + '.png'))
     cubes()
-    scalloped_ice()
     edged_ground()
-    for name, texture, full in (('glacier_ice_slab', 'glacier_ice_0', 'glacier_ice'), ('deep_ice_slab', 'deep_ice_0', 'deep_ice'), ('rime_slab', 'rime_0', 'rime'),
-                                ('frostrock_slab', 'frostrock_0', 'frostrock')):
-        slab(name, TEXTURES + texture, 'novigen:block/' + full)
+    for material in ('glacier_ice', 'deep_ice', 'rime', 'frostrock'):
+        spread_slab(material)
     crystals()
     plumes()
     small_growths()

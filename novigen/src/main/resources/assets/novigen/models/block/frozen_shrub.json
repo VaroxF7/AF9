@@ -2,73 +2,40 @@
   "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
-    "twigs": "novigen:block/ice_cave/frozen_shrub",
+    "plant": "novigen:block/ice_cave/frozen_shrub",
     "particle": "novigen:block/ice_cave/frozen_shrub"
   },
   "elements": [
     {
       "from": [
-        -8.0,
+        0.0,
         0.0,
         8.0
       ],
       "to": [
-        24.0,
-        28.0,
+        16.0,
+        16.0,
         8.0
       ],
       "shade": false,
       "faces": {
         "north": {
           "uv": [
-            2,
-            4,
-            14,
+            0,
+            0,
+            16,
             16
           ],
-          "texture": "#twigs"
+          "texture": "#plant"
         },
         "south": {
           "uv": [
-            2,
-            4,
-            14,
+            0,
+            0,
+            16,
             16
           ],
-          "texture": "#twigs"
-        }
-      }
-    },
-    {
-      "from": [
-        8.0,
-        0.0,
-        -8.0
-      ],
-      "to": [
-        8.0,
-        28.0,
-        24.0
-      ],
-      "shade": false,
-      "faces": {
-        "west": {
-          "uv": [
-            2,
-            4,
-            14,
-            16
-          ],
-          "texture": "#twigs"
-        },
-        "east": {
-          "uv": [
-            2,
-            4,
-            14,
-            16
-          ],
-          "texture": "#twigs"
+          "texture": "#plant"
         }
       },
       "rotation": {
@@ -78,39 +45,39 @@
           8.0
         ],
         "axis": "y",
-        "angle": 22.5
+        "angle": 45
       }
     },
     {
       "from": [
         8.0,
         0.0,
-        -8.0
+        0.0
       ],
       "to": [
         8.0,
-        28.0,
-        24.0
+        16.0,
+        16.0
       ],
       "shade": false,
       "faces": {
         "west": {
           "uv": [
-            2,
-            4,
-            14,
+            0,
+            0,
+            16,
             16
           ],
-          "texture": "#twigs"
+          "texture": "#plant"
         },
         "east": {
           "uv": [
-            2,
-            4,
-            14,
+            0,
+            0,
+            16,
             16
           ],
-          "texture": "#twigs"
+          "texture": "#plant"
         }
       },
       "rotation": {
@@ -120,7 +87,7 @@
           8.0
         ],
         "axis": "y",
-        "angle": -22.5
+        "angle": 45
       }
     }
   ]

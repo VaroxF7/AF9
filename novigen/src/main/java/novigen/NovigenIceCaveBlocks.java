@@ -21,7 +21,6 @@ import novigen.block.HangingIceBlock;
 import novigen.block.IceEdge;
 import novigen.block.IceEdgedBlock;
 import novigen.block.IcePlantBlock;
-import novigen.block.ScallopedIceBlock;
 
 /**
  * Blocks of the ice caves ({@link novigen.worldgen.NovigenIceCaverns}), modelled on real glacier caves: old blue ice under pale ice, walls scalloped by
@@ -43,7 +42,7 @@ public final class NovigenIceCaveBlocks {
 
     public static final RegistryObject<Block> GLACIER_ICE = block("glacier_ice", () -> new Block(ice(MapColor.ICE)));
     public static final RegistryObject<Block> DEEP_ICE = block("deep_ice", () -> new Block(ice(MapColor.COLOR_CYAN)));
-    public static final RegistryObject<Block> SCALLOPED_ICE = block("scalloped_ice", () -> new ScallopedIceBlock(ice(MapColor.COLOR_CYAN)));
+    public static final RegistryObject<Block> SCALLOPED_ICE = block("scalloped_ice", () -> new Block(ice(MapColor.COLOR_CYAN)));
     public static final RegistryObject<Block> ASH_BANDED_ICE = block("ash_banded_ice", () -> new Block(ice(MapColor.ICE)));
     /** Frozen water: clear and slippery. */
     public static final RegistryObject<Block> LAKE_ICE = block("lake_ice", () -> new HalfTransparentBlock(ice(MapColor.COLOR_BLUE).friction(0.98F).noOcclusion()

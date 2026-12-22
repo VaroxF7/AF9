@@ -30,13 +30,19 @@ The ordinary noise caves under icy land get the same materials (`NovigenCaveBiom
 
 ## Blocks
 
-Ice: `glacier_ice`, `deep_ice`, `scalloped_ice` (8 parts that join to a 2x2x2 pattern), `ash_banded_ice`, `lake_ice`, `glow_ice` (light 9). Ground: `rime`, `frostrock`,
+Ice: `glacier_ice`, `deep_ice`, `scalloped_ice`, `ash_banded_ice`, `lake_ice`, `glow_ice` (light 9). Ground: `rime`, `frostrock`,
 `rimed_frostrock`, `glacial_till`; the last three draw a torn edge of the ice or rime beside them (`IceEdgedBlock`). Slabs for glacier ice, deep ice, rime and frostrock.
 
 Growths (`NovigenIceDressing`, in patches with empty floor between): `glow_ice_crystal` (light 9), `small_glow_ice_crystal` (7), `glow_ice_shards` (5), `glimmerbell` (Glow Sprout, 7),
 `frost_plume`, `rose_plume`, `frost_fern` (Frost Feather), `frozen_shrub`, `ice_stump`, `icicle_curtain` under ice, `frostbeard` under rock.
 
 The ids `glow_ice_crystal`, `small_glow_ice_crystal`, `frost_fern` and `glimmerbell` are the old ones, so old worlds keep theirs with the new look.
+
+Look: standard Minecraft pixel art. One pixel of a texture is a sixteenth of a block, five or six plain colours per picture; growths are two crossed pictures. No finer textures.
+
+Connected textures: the ten full blocks and the four slabs use the model loader `novigen:spread` (`SpreadModel`, client). One picture, 2, 4 or 8 blocks wide and high, lies over the
+world and every block shows its part of it, so cracks run on from block to block. `frostrock` and `rimed_frostrock` have the same stones and meet without a seam. The part comes from the
+position, not from a block state; where the position is not known (items, far terrain) the block shows the top left part, which the generator makes the most ordinary one.
 
 Resources: `python3 tools/gen_ice_cave_assets.py`. The sides of the textures are powers of two (padded where needed): anything else would lower the mipmaps of the whole atlas.
 

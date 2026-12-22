@@ -1,15 +1,7 @@
 {
   "variants": {
-    "": [
-      {
-        "model": "novigen:block/glacier_ice"
-      },
-      {
-        "model": "novigen:block/glacier_ice_1"
-      },
-      {
-        "model": "novigen:block/glacier_ice_2"
-      }
-    ]
+    "": {
+      "model": "novigen:block/glacier_ice"
+    }
   }
 }

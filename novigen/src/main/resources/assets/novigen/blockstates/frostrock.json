@@ -1,17 +1,9 @@
 {
   "multipart": [
     {
-      "apply": [
-        {
-          "model": "novigen:block/frostrock"
-        },
-        {
-          "model": "novigen:block/frostrock_1"
-        },
-        {
-          "model": "novigen:block/frostrock_2"
-        }
-      ]
+      "apply": {
+        "model": "novigen:block/frostrock"
+      }
     },
     {
       "when": {

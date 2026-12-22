@@ -2,7 +2,7 @@
   "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
-    "sprout": "novigen:block/ice_cave/glow_sprout",
+    "plant": "novigen:block/ice_cave/glow_sprout",
     "particle": "novigen:block/ice_cave/glow_sprout"
   },
   "elements": [
@@ -26,7 +26,7 @@
             16,
             16
           ],
-          "texture": "#sprout"
+          "texture": "#plant"
         },
         "south": {
           "uv": [
@@ -35,7 +35,7 @@
             16,
             16
           ],
-          "texture": "#sprout"
+          "texture": "#plant"
         }
       },
       "rotation": {
@@ -71,7 +71,7 @@
             16,
             16
           ],
-          "texture": "#sprout"
+          "texture": "#plant"
         },
         "east": {
           "uv": [
@@ -80,7 +80,7 @@
             16,
             16
           ],
-          "texture": "#sprout"
+          "texture": "#plant"
         }
       },
       "rotation": {

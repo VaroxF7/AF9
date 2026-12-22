@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.RegistryObject;
 import novigen.NovigenIceCaveBlocks;
-import novigen.block.ScallopedIceBlock;
 import novigen.config.NovigenConfig;
 
 /**
@@ -144,7 +143,7 @@ public final class NovigenIceCaverns {
                     if (!hollow) continue;
                     col.set(y, y < 0 ? NovigenColumns.DEEPSLATE : NovigenColumns.STONE);
                 } else {
-                    col.set(y, block(cell, wx, y, wz));
+                    col.set(y, block(cell));
                 }
             }
             changed++;
@@ -152,12 +151,11 @@ public final class NovigenIceCaverns {
         return changed;
     }
 
-    static BlockState block(byte cell, int x, int y, int z) {
+    static BlockState block(byte cell) {
         return switch (cell) { // the second block stands in where Novigen's are not registered (unit tests)
             case NovigenIceSystem.GLACIER -> state(NovigenIceCaveBlocks.GLACIER_ICE, Blocks.PACKED_ICE);
             case NovigenIceSystem.DEEP -> state(NovigenIceCaveBlocks.DEEP_ICE, Blocks.BLUE_ICE);
-            case NovigenIceSystem.SCALLOPED -> NovigenIceCaveBlocks.SCALLOPED_ICE.isPresent()
-                    ? ((ScallopedIceBlock) NovigenIceCaveBlocks.SCALLOPED_ICE.get()).at(x, y, z) : Blocks.BLUE_ICE.defaultBlockState();
+            case NovigenIceSystem.SCALLOPED -> state(NovigenIceCaveBlocks.SCALLOPED_ICE, Blocks.BLUE_ICE);
             case NovigenIceSystem.ASH -> state(NovigenIceCaveBlocks.ASH_BANDED_ICE, Blocks.PACKED_ICE);
             case NovigenIceSystem.LAKE -> state(NovigenIceCaveBlocks.LAKE_ICE, Blocks.ICE);
             case NovigenIceSystem.RIME -> state(NovigenIceCaveBlocks.RIME, Blocks.SNOW_BLOCK);
@@ -201,7 +199,7 @@ public final class NovigenIceCaverns {
                 for (int y = Math.max(c.minY, level.getMinBuildHeight() + NovigenCaveField.FLOOR_MARGIN); y <= c.maxY(); y++) {
                     byte cell = c.at(y);
                     if (cell != NovigenIceSystem.ROCK && cell != NovigenIceSystem.RIMED) continue;
-                    if (NovigenCaveBiomes.isRock(level.getBlockState(pos.set(x, y, z)))) level.setBlock(pos, block(cell, x, y, z), 2);
+                    if (NovigenCaveBiomes.isRock(level.getBlockState(pos.set(x, y, z)))) level.setBlock(pos, block(cell), 2);
                 }
             }
         }

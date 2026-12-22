@@ -343,7 +343,7 @@ public final class NovigenCaveBiomes {
             } else {
                 cell = cover > 0.02f ? NovigenIceSystem.RIMED : NovigenIceSystem.ROCK;
             }
-            return NovigenIceCaverns.block(cell, x, y, z);
+            return NovigenIceCaverns.block(cell);
         }
 
         // ---- sand caves: cross-bedded sandstone, sand drifts

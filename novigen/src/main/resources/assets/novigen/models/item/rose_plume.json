@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "novigen:block/ice_cave/rose_plume_icon"
+    "layer0": "novigen:block/ice_cave/rose_plume"
   }
 }

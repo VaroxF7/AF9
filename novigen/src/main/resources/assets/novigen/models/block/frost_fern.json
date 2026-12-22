@@ -2,19 +2,19 @@
   "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
-    "feather": "novigen:block/ice_cave/frost_feather",
+    "plant": "novigen:block/ice_cave/frost_feather",
     "particle": "novigen:block/ice_cave/frost_feather"
   },
   "elements": [
     {
       "from": [
-        -2.5,
+        0.0,
         0.0,
         8.0
       ],
       "to": [
-        18.5,
-        9.0,
+        16.0,
+        16.0,
         8.0
       ],
       "shade": false,
@@ -26,7 +26,7 @@
             16,
             16
           ],
-          "texture": "#feather"
+          "texture": "#plant"
         },
         "south": {
           "uv": [
@@ -35,20 +35,29 @@
             16,
             16
           ],
-          "texture": "#feather"
+          "texture": "#plant"
         }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ],
+        "axis": "y",
+        "angle": 45
       }
     },
     {
       "from": [
         8.0,
         0.0,
-        -2.5
+        0.0
       ],
       "to": [
         8.0,
-        9.0,
-        18.5
+        16.0,
+        16.0
       ],
       "shade": false,
       "faces": {
@@ -59,7 +68,7 @@
             16,
             16
           ],
-          "texture": "#feather"
+          "texture": "#plant"
         },
         "east": {
           "uv": [
@@ -68,7 +77,7 @@
             16,
             16
           ],
-          "texture": "#feather"
+          "texture": "#plant"
         }
       },
       "rotation": {
@@ -78,49 +87,7 @@
           8.0
         ],
         "axis": "y",
-        "angle": 22.5
-      }
-    },
-    {
-      "from": [
-        8.0,
-        0.0,
-        -2.5
-      ],
-      "to": [
-        8.0,
-        9.0,
-        18.5
-      ],
-      "shade": false,
-      "faces": {
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#feather"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#feather"
-        }
-      },
-      "rotation": {
-        "origin": [
-          8.0,
-          0.0,
-          8.0
-        ],
-        "axis": "y",
-        "angle": -22.5
+        "angle": 45
       }
     }
   ]

@@ -1,12 +1,7 @@
 {
   "variants": {
-    "": [
-      {
-        "model": "novigen:block/rime"
-      },
-      {
-        "model": "novigen:block/rime_1"
-      }
-    ]
+    "": {
+      "model": "novigen:block/rime"
+    }
   }
 }
