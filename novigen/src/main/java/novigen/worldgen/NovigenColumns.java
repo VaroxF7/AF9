@@ -924,6 +924,7 @@ public final class NovigenColumns {
         float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);
         float temp = (float) biomes.climateAt(wx, wz)[0];
         BlockState top;
+        BlockState subBed = null;
         Holder<Biome> bedBiome = biomes.getBiomeAtBlock(wx, wz);
         boolean mangroveBed = bedBiome.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
         BlockState rockyBed = NovigenRockyRidges.is(bedBiome) ? NovigenRockyRidges.seabed(noise, wx, wz, depth, n1, n2) : null;
@@ -932,23 +933,22 @@ public final class NovigenColumns {
         } else if (rockyBed != null) {
             // a rocky coast: the granite runs on under the water, gravel in the hollows
             top = rockyBed;
-        } else if (NovigenTerrain.riverChannel(noise, wx, wz) > 0.5f) {
-            // a river bed: smooth, sand with only broad gravel patches
-            top = temp < -0.40f || n2 < -0.5f ? GRAVEL : SAND;
-        } else if (temp < -0.40f) {
-            top = GRAVEL;
-        } else if (depth <= 2) {
-            top = n2 < -0.35f ? GRAVEL : SAND;
-        } else if (depth <= 8) {
-            top = n2 > 0.25f ? CLAY : (n2 < -0.3f ? GRAVEL : SAND);
         } else {
-            top = n1 > 0.45f ? CLAY : GRAVEL;
+            // Biome-dependent bed like vanilla: warm water = sand on top, cold water = gravel on top. The other materials (clay, gravel / sand)
+            // lie in the layers below and only show as small spots where the noise pokes them through to the surface, so they can be mined.
+            boolean cold = temp < -0.40f || coldWater(bedBiome);
+            float below = noise.noise2(wx * 0.06f - 21.0f, wz * 0.06f + 14.0f);
+            subBed = cold ? (below > 0.0f ? CLAY : SAND) : (below > 0.0f ? CLAY : GRAVEL);
+            top = cold ? GRAVEL : SAND;
+            // small spots (a few blocks wide, about one column in eight) where the layer below reaches the floor
+            float poke = noise.noise2(wx * 0.30f + 57.0f, wz * 0.30f - 33.0f);
+            if (poke > 0.62f) top = subBed;
         }
         int idx = 0;
         for (int y = ground; y >= Math.max(minY + 1, ground - 3); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, idx <= 2 ? top : (rockyBed != null ? NovigenRockyRidges.palette().granite : DIRT));
+                col.set(y, idx == 0 ? top : (idx <= 2 ? (subBed != null ? subBed : top) : (rockyBed != null ? NovigenRockyRidges.palette().granite : DIRT)));
                 idx++;
             }
         }
