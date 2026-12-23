@@ -1,6 +1,7 @@
 package me.cortex.voxy.client.core.rendering.util;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.gl.GlFence;
 import me.cortex.voxy.client.core.gl.GlPersistentMappedBuffer;
@@ -21,6 +22,21 @@ import static org.lwjgl.opengl.GL44.GL_MAP_COHERENT_BIT;
 import static org.lwjgl.opengl.GL45C.glFlushMappedNamedBufferRange;
 
 public class UploadStream {
+    /**
+     * Every allocation starts at a multiple of this: glBindBufferRange needs the driver's storage buffer offset alignment (4 to 256 bytes, it depends on
+     * the card), and the upload code wants at least 16.
+     */
+    public static final int BASE_ALLOCATION_ALIGNMENT = Math.max(Capabilities.INSTANCE.ssboBindingAlignment, 16);
+
+    /** Rounds a size or an offset up to {@link #BASE_ALLOCATION_ALIGNMENT}. */
+    public static int alignUp(int size) {
+        return alignUp(size, BASE_ALLOCATION_ALIGNMENT);
+    }
+
+    static int alignUp(int size, int alignment) {
+        return (size+alignment-1)&-alignment;
+    }
+
     private final AllocationArena allocationArena = new AllocationArena();
     private final GlPersistentMappedBuffer uploadBuffer;
 
@@ -67,7 +83,7 @@ public class UploadStream {
         }
         //Force natural size alignment, this should ensure that _all_ allocations are aligned to this size, note, this only effects the allocation block
         // not how much data is moved or copied
-        size = (size+15)&~15;//Alignment to 16 bytes
+        size = alignUp(size);
 
         long addr;
         if (this.caddr == -1 || !this.allocationArena.expand(this.caddr, (int) size)) {

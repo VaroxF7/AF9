@@ -1131,7 +1131,11 @@ public class NodeManager {
 
             //Check if the node is already in-flight, if it is, dont do any processing
             if (this.nodeData.isNodeRequestInFlight(nodeId)) {
-                Logger.warn("Tried processing a node that already has a request in flight: " + nodeId + " pos: " + WorldEngine.pprintPos(pos) + " ignoring");
+                if (this.inFlightWarnings < 100) {
+                    this.inFlightWarnings++;
+                    Logger.warn("Tried processing a node that already has a request in flight: " + nodeId + " pos: " + WorldEngine.pprintPos(pos) + " ignoring");
+                    if (this.inFlightWarnings == 100) Logger.warn("No more warnings about requests in flight");
+                }
                 return;
             }
 
@@ -1146,6 +1150,7 @@ public class NodeManager {
         }
     }
 
+    private int inFlightWarnings = 0;
     private static int EMPTY_MASK_WARNINGS = 0;
 
     private void makeLeafChildRequest(int nodeId) {

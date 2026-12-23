@@ -1727,6 +1727,7 @@ public class RenderDataFactory {
         if (neighborMsk>>31!=0) {//We failed to get everything so throw exception
             throw new IdNotYetComputedException(neighborMsk&(~(1<<31)), true);
         }
+        this.hideSealedCavities();
         if (CHECK_NEIGHBOR_FACE_OCCLUSION) {
             this.acquireNeighborData(section, neighborMsk);
         }
@@ -1766,15 +1767,25 @@ public class RenderDataFactory {
             coff += size;
         }
 
-        int aabb = 0;
-        aabb |= this.minX;
-        aabb |= this.minY<<5;
-        aabb |= this.minZ<<10;
-        aabb |= (this.maxX-this.minX-1)<<15;
-        aabb |= (this.maxY-this.minY-1)<<20;
-        aabb |= (this.maxZ-this.minZ-1)<<25;
+        int aabb = packAabb(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
 
         return new BuiltSection(section.key, section.getNonEmptyChildren(), aabb, buff, offsets);
+    }
+
+    /**
+     * The section's box for the GPU: the corner and (size - 1), 5 bits each. A flat section (all faces in one plane) has the size 0 in that axis; it must
+     * not become -1, which sets every bit above its own field and turns the box into the largest one. Its plane can also be the far side of the section (32),
+     * which does not fit into 5 bits: the box then starts at 31, and the one block of margin raster.vert adds on every side still covers the plane.
+     */
+    static int packAabb(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        int aabb = 0;
+        aabb |= Math.min(31, minX);
+        aabb |= Math.min(31, minY)<<5;
+        aabb |= Math.min(31, minZ)<<10;
+        aabb |= Math.max(0, maxX-minX-1)<<15;
+        aabb |= Math.max(0, maxY-minY-1)<<20;
+        aabb |= Math.max(0, maxZ-minZ-1)<<25;
+        return aabb;
     }
 
     public void free() {
