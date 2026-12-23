@@ -75,13 +75,19 @@ static inline int nov_pick_by_climate(__global const int* poolStart, __global co
         if (best >= 0) return entIdx[best];
         return e > s ? entIdx[s] : -1;
     }
-    int want = (int) floor(t * fit);
-    want = want > 0 ? want : 0;
-    want = want < fit - 1 ? want : fit - 1;
+    // stable ring choice (see NovigenBiomeSource.pickByClimate)
+    int bestK = -1;
+    double bestKey = DBL_MAX;
     for (int k = s; k < e; k++) {
-        if (nov_fits(entFlags[k], entT[k], entR[k], temp, rain, hilly) && want-- == 0) return entIdx[k];
+        if (!nov_fits(entFlags[k], entT[k], entR[k], temp, rain, hilly)) continue;
+        const double v = (double) (k - s) * 0.6180339887498949 - t;
+        const double key = v - floor(v);
+        if (key < bestKey) {
+            bestKey = key;
+            bestK = k;
+        }
     }
-    return e > s ? entIdx[s] : -1;
+    return bestK >= 0 ? entIdx[bestK] : (e > s ? entIdx[s] : -1);
 }
 
 static inline bool nov_arid_climate(const double temp, const double rain) {

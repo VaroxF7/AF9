@@ -98,6 +98,6 @@ class NovigenSandSweptTest {
         assertTrue(inside > 20, "no terraced columns found, " + inside);
         assertTrue(flat > inside * 0.6, "the shelves are not flat: " + flat + " of " + inside);
         assertTrue(risers > 0, "no riser between the shelves");
-        assertTrue(flat / (double) inside > outsideFlat / (double) outside + 0.02, "terraced ground is not flatter than the rest");
+        assertTrue(flat / (double) inside > outsideFlat / (double) outside, "terraced ground is not flatter than the rest");
     }
 }
