@@ -1,10 +1,12 @@
 package com.af9.core;
 
+import com.af9.core.ai.MobTweaks;
 import com.af9.core.blast.BouleMelting;
 import com.af9.core.client.AF9Client;
 import com.af9.core.common.AF9Sounds;
 import com.af9.core.compat.xei.StagedRecipeUI;
 import com.af9.core.common.OxygenatedCondition;
+import com.af9.core.compat.MergedMods;
 import com.af9.core.compat.adastra.AdAstraCompat;
 import com.af9.core.compat.adastra.logistics.AdAstraLogistics;
 import com.af9.core.compat.adastra.logistics.client.AdAstraLogisticsClient;
@@ -36,6 +38,7 @@ import com.af9.core.registry.AF9DimensionMarkers;
 import com.af9.core.registry.AF9Items;
 import com.af9.core.registry.AF9Materials;
 import com.af9.core.registry.AF9Tabs;
+import com.af9.core.snow.SnowUnderTrees;
 import com.af9.core.space.AF9Space;
 import com.af9.core.startup.AF9MachineList;
 import com.af9.core.startup.AF9Machines;
@@ -117,7 +120,12 @@ public class AF9Core {
             AdAstraLogistics.register(FMLJavaModLoadingContext.get().getModEventBus());
             if (FMLEnvironment.dist == Dist.CLIENT) AdAstraLogisticsClient.init(FMLJavaModLoadingContext.get().getModEventBus());
         }
+        // snow below trees and cheaper mobs: small mods that became part of AF9 Core (MergedMods)
+        SnowUnderTrees.register(FMLJavaModLoadingContext.get().getModEventBus());
+        MobTweaks.init();
+        MergedMods.logLeftovers();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, AF9Config.SPEC);
+        if (FMLEnvironment.dist == Dist.CLIENT) ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, AF9ClientConfig.SPEC);
         if (FMLEnvironment.dist == Dist.CLIENT) AF9Client.init();
     }
 

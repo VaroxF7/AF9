@@ -1,6 +1,10 @@
 package com.af9.core;
 
+import com.af9.core.ai.MobTweaks;
+
 import net.minecraftforge.common.ForgeConfigSpec;
+
+import java.util.List;
 
 /**
  * AF9 Core settings, {@code config/af9-common.toml}.
@@ -32,6 +36,18 @@ public final class AF9Config {
     public static final ForgeConfigSpec.IntValue CARGO_LOADER_TANK;
     public static final ForgeConfigSpec.IntValue CARGO_LOADER_ITEMS;
     public static final ForgeConfigSpec.BooleanValue CARGO_LAUNCH_ON_SELECT;
+
+    /** Snow below trees: in chunks as they are generated, and while it snows. */
+    public static final ForgeConfigSpec.BooleanValue SNOW_IN_NEW_CHUNKS;
+    public static final ForgeConfigSpec.BooleanValue SNOW_WHILE_SNOWING;
+    /** Biomes (their ids) without snow below trees. */
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> SNOW_EXCLUDED_BIOMES;
+
+    /** Mobs turn their heads with a table instead of the exact angle, except these (their ids). */
+    public static final ForgeConfigSpec.BooleanValue MOB_FAST_LOOK;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> MOB_FAST_LOOK_EXCLUDED;
+    /** Behaviours taken away from mobs, as mob=goal. */
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> MOB_REMOVED_GOALS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -94,6 +110,21 @@ public final class AF9Config {
                 .defineInRange("loaderItemsPerPass", 256, 1, 4096);
         CARGO_LAUNCH_ON_SELECT = builder.comment("Picking a destination in the Cargo Loader launches the rocket at once when the flight is possible. "
                 + "When false, the Launch button has to be pressed as well.").define("launchOnSelect", true);
+        builder.pop();
+        builder.comment("Snow on the ground below trees in cold biomes (was the mod Snow Under Trees).").push("snowUnderTrees");
+        SNOW_IN_NEW_CHUNKS = builder.comment("Lay it when a chunk is generated. Changes apply after a restart.").define("inNewChunks", true);
+        SNOW_WHILE_SNOWING = builder.comment("Lay it while it snows.").define("whileSnowing", true);
+        SNOW_EXCLUDED_BIOMES = builder.comment("Biomes without it, for example \"minecraft:snowy_taiga\" (the F3 screen shows the biome you are in).")
+                .defineListAllowEmpty("excludedBiomes", List.of(), o -> o instanceof String);
+        builder.pop();
+        builder.comment("Mobs that cost the server less (was the mod AI Improvements).").push("mobs");
+        MOB_FAST_LOOK = builder.comment("Mobs look up the angle they turn their head to in a table. Mobs with a head control of their own keep it.")
+                .define("fastHeadTurning", true);
+        MOB_FAST_LOOK_EXCLUDED = builder.comment("Mobs that keep vanilla's way, for example \"minecraft:cow\".")
+                .defineListAllowEmpty("fastHeadTurningExcluded", List.of(), o -> o instanceof String);
+        MOB_REMOVED_GOALS = builder.comment("Behaviours to take away from mobs, as \"mob=goal\", for example \"minecraft:squid=SquidFleeGoal\", or \"*=RandomLookAroundGoal\" for every mob.",
+                        "Empty: mobs behave as always.")
+                .defineListAllowEmpty("removedGoals", List.of(), MobTweaks::isGoalEntry);
         builder.pop();
         SPEC = builder.build();
     }
