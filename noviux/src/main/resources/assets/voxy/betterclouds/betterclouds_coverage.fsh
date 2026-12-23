@@ -23,7 +23,7 @@ layout (location=1) out float out_one;
 uniform sampler2D u_depth_texture;
 // own near, own far, vanilla near, vanilla far (the clouds use a projection with a much larger far plane than vanilla)
 uniform vec4 u_proj;
-uniform vec4 u_lod;// x: LOD depth available, y: zero to one depth, z: reverse z
+uniform vec4 u_lod;// x: LOD depth available, y: zero to one depth, z: reverse z, w: LOD depth size / screen size
 
 float linearDepth(float d, float n, float f) {
     float z = d * 2.0 - 1.0;
@@ -54,7 +54,7 @@ void main() {
     // pass_dh_depth is always 0 if the depth texture cloud not be set.
     // This is a "safety" check to prevent reading from an unbound texture
     if(u_lod.x > 0.5) {
-        depth = texelFetch(u_dh_depth_texture, ivec2(gl_FragCoord.xy), 0).r;
+        depth = texelFetch(u_dh_depth_texture, ivec2(gl_FragCoord.xy * u_lod.w), 0).r;
         // behind the LOD terrain: discard (reverse z: larger depth is nearer)
         if(u_lod.z > 0.5) { if(pass_dh_depth < depth) discard; }
         else { if(pass_dh_depth > depth) discard; }

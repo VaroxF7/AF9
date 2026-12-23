@@ -179,7 +179,7 @@ final class GpuHeightService {
         ContinentalNoise continents = source.getContinents();
         final int offX = NovigenConfig.landmassOffsetX, offZ = NovigenConfig.landmassOffsetZ;
         final int count = TILE * TILE;
-        final float[] flats = new float[count], lows = new float[count], floods = new float[count], terr = new float[count], temps = new float[count], rains = new float[count], raws = new float[count];
+        final float[] flats = new float[count], lows = new float[count], floods = new float[count], terr = new float[count], dunes = new float[count], temps = new float[count], rains = new float[count], raws = new float[count];
         // flatness, lowland, flooded and terraced are cheap (bilinear over a coarse grid of biome picks) and need the biome registry: CPU
         IntStream.range(0, count).parallel().forEach(i -> {
             int wx = x0 + (i % TILE), wz = z0 + (i / TILE);
@@ -187,6 +187,7 @@ final class GpuHeightService {
             lows[i] = source.lowland(wx, wz);
             floods[i] = source.flooded(wx, wz);
             terr[i] = source.terraced(wx, wz);
+            dunes[i] = source.dunes(wx, wz);
         });
         int gx0 = Math.floorDiv(x0 + offX - MARGIN, 16), gz0 = Math.floorDiv(z0 + offZ - MARGIN, 16);
         int gx1 = Math.floorDiv(x0 + TILE + offX + MARGIN, 16) + 1, gz1 = Math.floorDiv(z0 + TILE + offZ + MARGIN, 16) + 1;
@@ -195,7 +196,7 @@ final class GpuHeightService {
         Backend b = backendFor(noise, source, continents);
         for (int attempt = 0; ; attempt++) {
             try {
-                return computeTileOn(b, source, noise, continents, x0, z0, seaLevel, offX, offZ, count, flats, lows, floods, terr, temps, rains, raws, gx0, gz0, gridW, gridH, gridOut);
+                return computeTileOn(b, source, noise, continents, x0, z0, seaLevel, offX, offZ, count, flats, lows, floods, terr, dunes, temps, rains, raws, gx0, gz0, gridW, gridH, gridOut);
             } catch (BackendClosed closed) {
                 if (attempt >= 3) throw new IllegalStateException("GPU height kernels kept being closed", closed);
                 b = backendFor(noise, source, continents);
@@ -204,7 +205,7 @@ final class GpuHeightService {
     }
 
     private static int[] computeTileOn(Backend b, NovigenBiomeSource source, OpenSimplexNoise noise, ContinentalNoise continents, int x0, int z0, int seaLevel, int offX, int offZ, int count,
-            float[] flats, float[] lows, float[] floods, float[] terr, float[] temps, float[] rains, float[] raws, int gx0, int gz0, int gridW, int gridH, float[] gridOut) {
+            float[] flats, float[] lows, float[] floods, float[] terr, float[] dunes, float[] temps, float[] rains, float[] raws, int gx0, int gz0, int gridW, int gridH, float[] gridOut) {
         // temperature, rain, the raw continent value and the blurred continent grid: on the GPU too (bit-equal to the CPU, see the parity tests),
         // and when that fails for a tile the CPU computes the very same numbers
         if (!b.prepOnGpu(x0, z0, TILE, offX, offZ, gx0, gz0, gridW, gridH, temps, rains, raws, gridOut)) {
@@ -221,7 +222,7 @@ final class GpuHeightService {
         }
         final float[] grid = gridOut;
         long t0 = System.nanoTime();
-        int[] heights = b.heights(x0, z0, TILE, seaLevel, flats, lows, floods, terr, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+        int[] heights = b.heights(x0, z0, TILE, seaLevel, flats, lows, floods, terr, dunes, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
         TILES_COMPUTED.incrementAndGet();
         if (!announced) {
             announced = true;
@@ -311,11 +312,11 @@ final class GpuHeightService {
             return this.device.name();
         }
 
-        synchronized int[] heights(int x0, int z0, int width, int sea, float[] flats, float[] lows, float[] floods, float[] terr, float[] temps, float[] rains, float[] raws,
+        synchronized int[] heights(int x0, int z0, int width, int sea, float[] flats, float[] lows, float[] floods, float[] terr, float[] dunes, float[] temps, float[] rains, float[] raws,
                 float[] grid, int gx0, int gz0, int gridW, int offX, int offZ) {
             if (this.closed) throw new BackendClosed();
             synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
-                return this.kernel.heights(x0, z0, width, sea, flats, lows, floods, terr, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+                return this.kernel.heights(x0, z0, width, sea, flats, lows, floods, terr, dunes, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
             }
         }
 

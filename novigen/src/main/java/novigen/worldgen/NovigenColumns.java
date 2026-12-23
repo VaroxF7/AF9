@@ -501,7 +501,11 @@ public final class NovigenColumns {
         float canyonVal = NovigenTerrain.canyonMask(noise, wx, wz, biomes.climateAt(wx, wz)[0]);
         if (!isVolcano && topY >= seaLevel - 1
                 && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
-            paintCanyon(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal);
+            if (isBadlandsBiome(biome) && canyonVal < NovigenBadlandsLeadIn.CORE_START) {
+                NovigenBadlandsLeadIn.paint(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal, detailNoise);
+            } else {
+                paintCanyon(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal);
+            }
             return;
         }
 
@@ -930,6 +934,7 @@ public final class NovigenColumns {
         float n2 = noise.noise2(wx * 0.045f + 9.0f, wz * 0.045f - 4.0f);
         float temp = (float) biomes.climateAt(wx, wz)[0];
         BlockState top;
+        BlockState subBed = null;
         Holder<Biome> bedBiome = biomes.getBiomeAtBlock(wx, wz);
         boolean mangroveBed = bedBiome.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
         BlockState rockyBed = NovigenRockyRidges.is(bedBiome) ? NovigenRockyRidges.seabed(noise, wx, wz, depth, n1, n2) : null;
@@ -941,23 +946,22 @@ public final class NovigenColumns {
         } else if (rockyBed != null) {
             // a rocky coast: the granite runs on under the water, gravel in the hollows
             top = rockyBed;
-        } else if (NovigenTerrain.riverChannel(noise, wx, wz) > 0.5f) {
-            // a river bed: smooth, sand with only broad gravel patches
-            top = temp < -0.40f || n2 < -0.5f ? GRAVEL : SAND;
-        } else if (temp < -0.40f) {
-            top = GRAVEL;
-        } else if (depth <= 2) {
-            top = n2 < -0.35f ? GRAVEL : SAND;
-        } else if (depth <= 8) {
-            top = n2 > 0.25f ? CLAY : (n2 < -0.3f ? GRAVEL : SAND);
         } else {
-            top = n1 > 0.45f ? CLAY : GRAVEL;
+            // Biome-dependent bed like vanilla: warm water = sand on top, cold water = gravel on top. The other materials (clay, gravel / sand)
+            // lie in the layers below and only show as small spots where the noise pokes them through to the surface, so they can be mined.
+            boolean cold = temp < -0.40f || coldWater(bedBiome);
+            float below = noise.noise2(wx * 0.06f - 21.0f, wz * 0.06f + 14.0f);
+            subBed = cold ? (below > 0.0f ? CLAY : SAND) : (below > 0.0f ? CLAY : GRAVEL);
+            top = cold ? GRAVEL : SAND;
+            // small spots (a few blocks wide, about one column in eight) where the layer below reaches the floor
+            float poke = noise.noise2(wx * 0.30f + 57.0f, wz * 0.30f - 33.0f);
+            if (poke > 0.62f) top = subBed;
         }
         int idx = 0;
         for (int y = ground; y >= Math.max(minY + 1, ground - 3); y--) {
             BlockState cur = col.get(y);
             if (cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE)) {
-                col.set(y, idx <= 2 ? top : (rockyBed != null ? NovigenRockyRidges.palette().granite : (basaltBed ? NovigenBasaltCoast.palette().basalt : DIRT)));
+                col.set(y, idx == 0 ? top : (idx <= 2 ? (subBed != null ? subBed : top) : (rockyBed != null ? NovigenRockyRidges.palette().granite : (basaltBed ? NovigenBasaltCoast.palette().basalt : DIRT))));
                 idx++;
             }
         }
@@ -996,15 +1000,29 @@ public final class NovigenColumns {
         float wander = noise.noise2(wx * 0.09f + 55.0f, wz * 0.09f - 21.0f) * 0.12f + noise.noise2(wx * 0.23f - 3.0f, wz * 0.23f + 9.0f) * 0.05f;
         float grad = broadGradient(biomes, wx, wz, seaLevel);
         float depth = 0.5f + hollow * 0.6f + wander;
-        // sand: one smooth, large dune field (not a noise threshold), fading out on slopes, so the layer edges are long sweeping contours
-        if (sand != null) depth += duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.25f, 0.9f, grad));
-        float fade = 1.0f - smoothstep(1.3f, 1.9f, grad);
-        float best = Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
+        float sandSurface = 0.0f;
+        if (sand != null) {
+            // sand: the surface is NOT the ground plus noise. It is one smooth field: the ground averaged over a 12 block window (so no
+            // per-block bump of the terrain shows), a margin that covers the bumps, and the large dune field. The layers are just what
+            // fills the gap up to that surface, so neighbouring columns differ by a fraction of a layer, never by a speckle.
+            float mean = 0.0f;
+            for (int i = -2; i <= 2; i++) {
+                for (int j = -2; j <= 2; j++) mean += heightF(biomes, wx + i * 3, wz + j * 3, seaLevel);
+            }
+            mean /= 25.0f;
+            sandSurface = mean + 1.3f + duneDepth(noise, wx, wz) * (1.0f - smoothstep(0.5f, 1.8f, grad));
+        }
+        // sand lies on any ordinary slope (a ramp of layers there), so its fade only starts on cliffs; a fade at snow's 1.3 made hatched stripes
+        float fade = sand != null ? 1.0f - smoothstep(2.6f, 3.6f, grad) : 1.0f - smoothstep(1.3f, 1.9f, grad);
+        float best = sand != null ? Math.min(3.875f, Math.max(0.0f, (sandSurface - topY) * fade * (float) (1.0 - structure)))
+                : Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
         int eighths = Math.round(best * 8.0f);
         if (eighths <= 0) return false;
         if (eighths >= 8) {
-            col.set(topY + 1, full.defaultBlockState());
-            if (eighths > 8 && col.get(topY + 2).isAir()) col.set(topY + 2, layerOf(sand, eighths - 8));
+            // whole blocks first (sand can be up to three blocks and seven layers deep over a hollow), then the layers on top
+            int blocks = eighths / 8, rest = eighths % 8, y = topY + 1;
+            for (int i = 0; i < blocks && col.get(y).isAir(); i++) col.set(y++, full.defaultBlockState());
+            if (rest > 0 && col.get(y).isAir()) col.set(y, layerOf(sand, rest));
         } else {
             col.set(topY + 1, layerOf(sand, eighths));
         }
@@ -1069,10 +1087,10 @@ public final class NovigenColumns {
         float warpZ = noise.noise2(wx / 170.0f - 19.0f, wz / 170.0f + 43.0f) * 55.0f;
         float x = wx + warpX, z = wz + warpZ;
         // dunes run along the wind: long in x, shorter across
-        float broad = noise.noise2(x / 150.0f + 71.0f, z / 75.0f - 39.0f);
-        float fine = noise.noise2(x / 60.0f - 5.0f, z / 28.0f + 13.0f);
-        float v = broad * 0.8f + fine * 0.2f;
-        return smoothstep(-0.15f, 0.75f, v) * 1.1f;
+        float broad = noise.noise2(x / 230.0f + 71.0f, z / 110.0f - 39.0f);
+        float fine = noise.noise2(x / 90.0f - 5.0f, z / 45.0f + 13.0f);
+        float v = broad * 0.85f + fine * 0.15f;
+        return smoothstep(-0.45f, 0.35f, v) * 2.0f;
     }
 
     /**
