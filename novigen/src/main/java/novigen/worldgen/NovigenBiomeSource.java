@@ -334,81 +334,9 @@ public class NovigenBiomeSource extends BiomeSource {
         sandCaves.ifPresent(unique::add);
         volcanicCaves.ifPresent(unique::add);
 
-        // Auto-discover any other overworld surface biomes from installed terrain/biome mods
-        // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks).
-        // NOTE: Do NOT use BiomeTags here because NovigenBiomeSource is constructed during LevelStem
-        // Codec decoding on the server before datapack tags are bound, whereas ClientWorldgen binds
-        // tags beforehand. Using only path + climate properties guarantees 100% server/client parity.
-        if (biomeRegistry instanceof HolderLookup.RegistryLookup<Biome> lookup) {
-            lookup.listElements()
-                    .sorted(java.util.Comparator.comparing(h -> h.key().location().toString()))
-                    .forEach(holder -> {
-                if (!holder.isBound() || unique.contains(holder)) {
-                    return;
-                }
-                ResourceLocation loc = holder.key().location();
-                if (EXCLUDED_BIOMES.contains(loc.toString())) {
-                    return;
-                }
-                String ns = loc.getNamespace();
-                if ("minecraft".equals(ns) || "biomesoplenty".equals(ns) || "terralith".equals(ns) || "environmental".equals(ns)) {
-                    return;
-                }
-                if (OTHER_DIMENSION_NAMESPACES.contains(ns)) {
-                    return;
-                }
-                String path = loc.getPath();
-                if (path.contains("placeholder") || path.contains("marker") || path.contains("spatial")) {
-                    return;
-                }
-                if (path.contains("ocean") || path.contains("river") || path.contains("beach") || path.contains("shore")
-                        || path.contains("cave") || path.contains("caverns") || path.contains("deep_dark")
-                        || path.contains("dripstone") || path.contains("void") || path.contains("abyss")
-                        || path.contains("underdark") || path.contains("subterranean")
-                        || path.contains("nether") || path.contains("_end") || path.contains("end_")
-                        || path.contains("basalt_deltas") || path.contains("crimson") || path.contains("warped")
-                        || path.contains("soul_sand")) {
-                    return;
-                }
-                unique.add(holder);
-                float temp = holder.value().getBaseTemperature();
-                float rain = holder.value().getModifiedClimateSettings().downfall();
-                if (path.contains("volcan") || path.contains("caldera") || path.contains("magma")) {
-                    volcanicList.add(holder);
-                } else if (path.contains("peak") || path.contains("crag") || path.contains("cliff")
-                        || path.contains("spire") || path.contains("mountain") || path.contains("ridge")) {
-                    if (temp < 0.15f) {
-                        snowList.add(holder);
-                    } else {
-                        mountainList.add(holder);
-                    }
-                } else if (path.contains("desert") || path.contains("dune") || path.contains("badlands")
-                        || path.contains("mesa") || path.contains("canyon") || path.contains("wasteland")
-                        || path.contains("oasis") || path.contains("arid") || (temp >= 1.5f && rain < 0.25f)) {
-                    aridList.add(holder);
-                } else if (path.contains("jungle") || path.contains("rainforest") || path.contains("tropic")
-                        || path.contains("bamboo") || (temp >= 0.95f && rain >= 0.7f)) {
-                    hotWetList.add(holder);
-                } else if (path.contains("savanna") || path.contains("outback") || path.contains("baobab")
-                        || path.contains("steppe") || path.contains("chaparral") || (temp >= 1.0f && rain < 0.5f)) {
-                    savannaList.add(holder);
-                } else if (path.contains("swamp") || path.contains("marsh") || path.contains("bog")
-                        || path.contains("bayou") || path.contains("fen") || path.contains("mire")
-                        || path.contains("wetland") || path.contains("mangrove") || path.contains("floodplain")) {
-                    swampList.add(holder);
-                } else if (temp < 0.15f || path.contains("snow") || path.contains("frozen") || path.contains("ice")
-                        || path.contains("glacial") || path.contains("tundra") || path.contains("wintry")
-                        || path.contains("arctic") || path.contains("frost")) {
-                    snowList.add(holder);
-                } else if (temp < 0.45f || path.contains("taiga") || path.contains("pine") || path.contains("spruce")
-                        || path.contains("alpine") || path.contains("boreal") || path.contains("redwood")
-                        || path.contains("fir") || path.contains("conifer") || path.contains("cold")) {
-                    coldList.add(holder);
-                } else {
-                    temperateList.add(holder);
-                }
-            });
-        }
+        // Only the biomes named in this class are placed. Do not search the registry for others: a new world hands this constructor a registry that cannot be listed,
+        // a reopened one and Noviux SeedGen a registry that can, so what a search finds is in one and not in the other. It used to put the underground biomes of
+        // Darker Depths and Quark on the surface of every world that was opened a second time.
 
         this.snowBoth = List.copyOf(snowList);
         this.coldBoth = List.copyOf(coldList);
@@ -503,22 +431,10 @@ public class NovigenBiomeSource extends BiomeSource {
         return getMod("biomesoplenty", id);
     }
 
-    /** Biomes the pack does not want Novigen to place (Janne's removal list); add ids as "namespace:path". */
-    /**
-     * Mods whose biomes belong to their own dimensions (planets, Twilight Forest, Aether, Undergarden, Alfheim, stargate worlds, AF9's
-     * space dimensions, ...) or are internal placeholders. They must never join the overworld pool: besides generating Venus or Twilight
-     * Forest terrain on the overworld, the feature order of this generator is computed over every possible biome, and some of these lists
-     * order the same features differently (ad_astra:infernal_venus_barrens vs ad_astra:mercury_deltas), which crashes world generation
-     * with "Feature order cycle found".
-     */
-    private static final Set<String> OTHER_DIMENSION_NAMESPACES = Set.of(
-            "ad_astra", "ae2", "aether", "deep_aether", "af9", "allthemodium", "blue_skies", "blueprint", "bloodmagic",
-            "deeperdarker", "lionfishapi", "mythicbotany", "nullscape", "sgjourney", "terrablender", "twilightforest",
-            "undergarden", "voidscape", "evilcraft", "mahoutsukai", "the_bumblezone", "rftoolsdim", "javd", "beyond_earth");
-
     /** Novigen's granite skerry coast biome (data/novigen/worldgen/biome/rocky_ridges.json). */
     public static final ResourceLocation ROCKY_RIDGES_ID = new ResourceLocation("novigen", "rocky_ridges");
 
+    /** Biomes the pack does not want Novigen to place (Janne's removal list); add ids as "namespace:path". */
     private static final Set<String> EXCLUDED_BIOMES = Set.of(
             "biomesoplenty:origin_valley",
             "biomesoplenty:bayou",

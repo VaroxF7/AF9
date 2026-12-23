@@ -19,6 +19,24 @@ public class WorldUpdater {
         }
 
         if (!into.isLive) throw new IllegalStateException("World is not live");
+        if (section.lvl0NonAirCount != 0) LodPyramid.prepare(into, 0, section.x >> 1, section.y >> 1, section.z >> 1);
+        int newChildren;
+        var lock = LodPyramid.lockFor(0, section.x >> 1, section.z >> 1).readLock();
+        lock.lock();
+        try {
+            newChildren = insertIntoLevels(into, section);
+        } finally {
+            lock.unlock();
+        }
+        // what a coarser level got from someone else in the meantime
+        for (int lvl = 1; newChildren >> lvl != 0; lvl++) {
+            if ((newChildren >> lvl & 1) != 0) LodPyramid.complete(into, lvl, section.x >> (lvl + 1), section.y >> (lvl + 1), section.z >> (lvl + 1));
+        }
+    }
+
+    /** @return the levels (a bit each) whose section got to know a finer one it did not have before */
+    private static int insertIntoLevels(WorldEngine into, VoxelizedSection section) {
+        int newChildren = 0;
         boolean shouldCheckEmptiness = false;
         WorldSection previousSection = null;
         for (int lvl = 0; lvl <= MAX_LOD_LAYER; lvl++) {
@@ -28,6 +46,7 @@ public class WorldUpdater {
             //Propagate the child existence state of the previous iteration to this section
             if (lvl != 0 && shouldCheckEmptiness) {
                 emptinessStateChange = worldSection.updateEmptyChildState(previousSection);
+                if (emptinessStateChange != 0 && previousSection.getNonEmptyChildren() != 0) newChildren |= 1 << lvl;
                 //We kept the previous section acquired, so we need to release it
                 previousSection.release();
                 previousSection = null;
@@ -46,6 +65,8 @@ public class WorldUpdater {
                 }
             }
 
+            //NOTE: a level that did not change says nothing about the coarser ones: SeedGen stores far terrain without its fine levels, so a real chunk whose blocks up there are
+            // air finds nothing to change in the finest level (there was never anything) while the coarser ones still show what SeedGen put there
             if (didStateChange||(emptinessStateChange!=0)) {
                 //TODO: somehow foward the neighbors that are facing the updated area, this allows forwarding to the dirty consumer
                 // which can decide wether to dispatch mesh rebuilds to the surounding sections
@@ -65,28 +86,23 @@ public class WorldUpdater {
             }
 
             //Need to release the section after using it
-            if (didStateChange||(emptinessStateChange==2)) {
-                if (emptinessStateChange==2) {
-                    //Major state emptiness change, bubble up
-                    shouldCheckEmptiness = true;
-                    //Dont release the section, it will be released on the next loop
-                    previousSection = worldSection;
-                } else {
-                    //Propagate up without state change
-                    shouldCheckEmptiness = false;
-                    previousSection = null;
-                    worldSection.release();
-                }
+            if (emptinessStateChange==2) {
+                //Major state emptiness change, bubble up
+                shouldCheckEmptiness = true;
+                //Dont release the section, it will be released on the next loop
+                previousSection = worldSection;
             } else {
-                //If nothing changed just need to release, dont need to update parent mips
+                //Propagate up without state change
+                shouldCheckEmptiness = false;
+                previousSection = null;
                 worldSection.release();
-                break;
             }
         }
 
         if (previousSection != null) {
             previousSection.release();
         }
+        return newChildren;
     }
 
 

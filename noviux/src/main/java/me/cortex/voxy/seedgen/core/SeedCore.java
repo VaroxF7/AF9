@@ -36,6 +36,7 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import novigen.config.NovigenConfig;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import novigen.worldgen.NovigenBiomeSource;
 import novigen.worldgen.NovigenChunkGenerator;
 import novigen.worldgen.NovigenColumns;
@@ -56,7 +57,7 @@ import novigen.worldgen.StructureTerrainBlender;
  */
 public final class SeedCore {
     /** counted up when this code builds something else than before */
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private final RealStructureWorld structures;
     private final NovigenChunkGenerator generator;
     private final NovigenBiomeSource biomes;
@@ -77,7 +78,7 @@ public final class SeedCore {
     private SeedCore(RealStructureWorld structures, SeedLevel level, long memory) {
         this.structures = structures;
         this.generator = structures.generator();
-        this.biomes = (NovigenBiomeSource) this.generator.getBiomeSource();
+        this.biomes = this.generator.getNovigenBiomeSource();
         this.biomeRegistry = structures.biomeRegistry();
         this.level = level;
         this.minY = this.generator.getMinY();
@@ -103,11 +104,11 @@ public final class SeedCore {
             throw new IllegalStateException("the dimension type " + dimensionType.location() + " (y " + type.value().minY() + ", height " + type.value().height() + ") does not fit the generator (y "
                     + generator.getMinY() + ", height " + generator.getGenDepth() + ")");
         }
-        ((NovigenBiomeSource) generator.getBiomeSource()).initForSeed(seed);
+        generator.getNovigenBiomeSource().initForSeed(seed);
         structures.state().ensureStructuresGenerated();
         NovigenTreeSeeding.install();
-        NovigenTreeSeeding.warmUp((NovigenBiomeSource) generator.getBiomeSource(), dimension.location());
-        SeedLevel level = SeedLevel.create(seed, structures.registryAccess(), dimension, type, generator, structures.randomState(), structures.state(), structures.templates(), resources, generateStructures);
+        NovigenTreeSeeding.warmUp(generator.getNovigenBiomeSource(), dimension.location());
+        SeedLevel level = SeedLevel.create(seed, structures.registryAccess(), dimension, type, generator, structures.randomState(), structures.state(), structures.templates(), resources, structures.storage(), generateStructures);
         SeedCore core = new SeedCore(structures, level, memory);
         VoxySeedGen.LOGGER.info("Voxy SeedGen builds far chunks with the generator of the world itself ({} from seed {}, {} MB for neighbouring chunks)", dimension.location(), seed, memory >> 20);
         return core;
@@ -123,8 +124,8 @@ public final class SeedCore {
     }
 
     /**
-     * A digest of everything that decides what this core builds: the seed, Novigen and its settings, and which features every biome has (which mods add and remove). LODs
-     * stored under another digest were built from something else and have to be built again.
+     * A digest of everything that decides what this core builds: the seed, Novigen and its settings, which features every biome has (which mods add and remove), and
+     * which structures stand in which biomes with how many pieces to choose from (which data packs and mods change). LODs stored under another digest were built from something else and have to be built again.
      */
     public String fingerprint() {
         CRC32 crc = new CRC32();
@@ -146,6 +147,15 @@ public final class SeedCore {
                 for (Holder<PlacedFeature> feature : step) text.append(name(feature)).append(',');
             }
         });
+        for (Holder<StructureSet> set : this.structures.state().possibleStructureSets()) {
+            text.append('|').append(name(set));
+            for (StructureSet.StructureSelectionEntry entry : set.value().structures()) {
+                text.append('/').append(name(entry.structure())).append('*').append(entry.weight());
+                entry.structure().value().biomes().stream().map(SeedCore::name).sorted().forEach(biome -> text.append(',').append(biome));
+            }
+        }
+        this.structures.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).holders().sorted(Comparator.comparing(SeedCore::name))
+                .forEach(pool -> text.append('|').append(name(pool)).append('*').append(pool.value().size()));
         crc.update(text.toString().getBytes(StandardCharsets.UTF_8));
         return String.format("%08x", crc.getValue());
     }
@@ -179,12 +189,13 @@ public final class SeedCore {
                 toZ = Math.max(toZ, z);
             }
             // the banks of rivers are carved by the water up to eight blocks away, and the surface blends biomes over up to twelve
-            boolean ahead = GroundAhead.begin(this.biomes, fromX << 4, fromZ << 4, toX - fromX + 1 << 4, toZ - fromZ + 1 << 4, this.seaLevel, 24, 9);
+            boolean ahead = GroundAhead.beginMeasured(this.biomes, fromX << 4, fromZ << 4, toX - fromX + 1 << 4, toZ - fromZ + 1 << 4, this.seaLevel, 24, 9);
             try {
                 prepare(this.grounds, ground);
             } finally {
                 if (ahead) GroundAhead.done(this.biomes);
             }
+            GroundAhead.took(ground.size());
         }
         prepare(this.deltas, around(missing, 1));
         prepare(this.chunks, missing);
