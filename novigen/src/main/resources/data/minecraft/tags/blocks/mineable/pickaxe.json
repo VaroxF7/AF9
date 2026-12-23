@@ -335,6 +335,7 @@
     "novigen:deep_ice_slab",
     "novigen:frostrock_slab",
     "novigen:glow_ice_shards",
-    "novigen:ice_stump"
+    "novigen:ice_stump",
+    "novigen:basalt_column"
   ]
 }

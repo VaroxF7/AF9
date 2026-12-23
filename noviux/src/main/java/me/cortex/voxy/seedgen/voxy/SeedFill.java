@@ -254,6 +254,30 @@ public final class SeedFill {
       return endFill();
    }
 
+   /** whether the running fill is one that was asked to pregenerate a number of chunks and is still at it */
+   public static boolean pregenerating() {
+      SeedFill fill = (SeedFill)RUNNING.get();
+      return fill != null && fill.pregen && !fill.continuous && stillWorking();
+   }
+
+   /** Ends the fill for something that is over soon; null when none is running. */
+   static Paused pause() {
+      SeedFill fill = (SeedFill)RUNNING.get();
+      return fill != null && stillWorking() && endFill() ? new Paused(fill, fill.dimension) : null;
+   }
+
+   record Paused(SeedFill fill, ResourceKey<Level> dimension) {
+      void awaitEnd() {
+         this.fill.awaitEnd();
+      }
+
+      /** client thread: goes on where the fill was, when the player is still there */
+      void resume() {
+         Minecraft client = Minecraft.getInstance();
+         if (client.level != null && client.level.dimension().equals(this.dimension) && !stillWorking()) start(VoxySeedGenConfig.get().fillRadius, false);
+      }
+   }
+
    public static boolean stopForWorldClosing() {
       return endFill();
    }
@@ -601,7 +625,7 @@ public final class SeedFill {
                      boolean useReal = realAvailable && this.nearSquared(chunkX, chunkZ, 8) <= realRadiusSquared;
                      int checkMinY = useReal ? serverLevel.getMinBuildHeight() : terrain.minY();
                      int checkMaxY = useReal ? serverLevel.getMaxBuildHeight() - 1 : terrain.maxY();
-                     int finest = useReal ? 0 : this.finestFor(chunkX, chunkZ);
+                     int finest = useReal ? 0 : ExistingChunks.finestAllowed(engine, tileX, tileZ, checkMinY, checkMaxY, this.finestFor(chunkX, chunkZ));
                      int coarsest = this.storedFrom(tileX, tileZ, 5) - 1;
                      if (coarsest < finest) {
                         this.stats.passNothingOwed.increment();
@@ -614,6 +638,8 @@ public final class SeedFill {
                            long known = inView | skipped & seen;
                            skipped = known | ExistingChunks.real(engine, tileX, tileZ, checkMinY, checkMaxY, skipped & ~known, this.saved);
                         }
+                        // the first time a tile is built in this world: the real chunks in it may still carry something of an earlier fill in their coarse levels
+                        if (whole != null && coarsest == 4 && (skipped & ~inView) != 0L) ExistingChunks.refreshCoarseLevels(engine, tileX, tileZ, checkMinY, checkMaxY, skipped & ~inView);
                         this.stats.chunksSkipped.add((long)Long.bitCount(inView));
                         this.stats.chunksKept.add((long)Long.bitCount(skipped & ~inView));
                         // a pregenerate circle builds exactly its chunks: the edge tiles' chunks outside it are left out
@@ -627,6 +653,15 @@ public final class SeedFill {
                                    : this.writeTile(terrain, tileX, tileZ, skipped, built, finest, coarsest, writer, ladder);
                            if (!wrote) {
                               this.stats.voidTiles.increment();
+                           }
+                           if (finest > 0) {
+                              int allowed = ExistingChunks.finestAllowed(engine, tileX, tileZ, checkMinY, checkMaxY, finest);
+                              if (allowed < finest) {
+                                 // a chunk was visited here in the meantime
+                                 if (whole != null) whole.write(tileX, tileZ, skipped, allowed, finest - 1);
+                                 else this.writeTile(terrain, tileX, tileZ, skipped, built, allowed, finest - 1, writer, ladder);
+                                 finest = allowed;
+                              }
                            }
                            long arrived = this.chunksReceived(chunkX, chunkZ) & ~skipped;
                            if (arrived != 0L) {

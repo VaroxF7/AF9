@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import me.cortex.voxy.seedgen.VoxySeedGen;
 import me.cortex.voxy.seedgen.compat.DynamicTreesData;
+import me.cortex.voxy.seedgen.core.SeedServerStart;
 import me.cortex.voxy.seedgen.platform.Platform;
 import me.cortex.voxy.seedgen.platform.Services;
 import net.minecraft.core.Holder;
@@ -29,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.server.packs.repository.ServerPacksSource;
@@ -38,7 +40,11 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.tags.TagManager;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.ModLoader;
 
 public final class ClientWorldgen {
    private static final String PACK_FOLDER = "voxyseedgen-datapacks";
@@ -177,13 +183,16 @@ public final class ClientWorldgen {
       long startedAt = System.nanoTime();
 
       try {
+         // in the order a server puts them, where the last one wins: the game, the mods, what mods make up while the game runs, data packs, KubeJS
          PackRepository packs = new PackRepository(new RepositorySource[]{new ServerPacksSource()});
+         if (withMods) addPackFinders(packs);
          packs.reload();
-         packs.setSelected(packs.getAvailableIds());
+         packs.setSelected(List.of("vanilla"));
          List<PackResources> opened = new ArrayList(packs.openAllSelected());
          int modPacks = withMods ? addModData(opened) : 0;
+         List<String> generated = withMods ? addGeneratedData(packs, opened) : List.of();
          List<String> names = new ArrayList();
-         int dataPacks = addLooseData(opened, names);
+         int dataPacks = addLooseData(opened, names) + (withMods ? addKubeJsData(opened, names) : 0);
          packNames = List.copyOf(names);
          CloseableResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA, opened);
 
@@ -194,6 +203,7 @@ public final class ClientWorldgen {
             worldgen.registries().forEach((entry) -> bindTags(entry, resources));
             DynamicTreesData.read(worldgen);
             applyBiomeModifiers(worldgen);
+            SeedServerStart.apply(worldgen, resources);
             int defined = 0;
 
             try {
@@ -207,7 +217,7 @@ public final class ClientWorldgen {
                VoxySeedGen.LOGGER.warn("Voxy SeedGen could not read this game's dimension definitions, so biomes are placed the way the world type places them: {}", var16.toString());
             }
 
-            VoxySeedGen.LOGGER.info("Voxy SeedGen read this game's worldgen data in {} ms: {} biomes, {} world types, {} dimension(s) defined, tags bound, {} mod pack(s), {} data pack(s)", new Object[]{(System.nanoTime() - startedAt) / 1000000L, worldgen.registryOrThrow(Registries.BIOME).size(), worldgen.registryOrThrow(Registries.NOISE_SETTINGS).size(), defined, modPacks, dataPacks});
+            VoxySeedGen.LOGGER.info("Voxy SeedGen read this game's worldgen data in {} ms: {} biomes, {} world types, {} dimension(s) defined, tags bound, {} mod pack(s), made by mods while the game runs: {}, {} data pack(s): {}", new Object[]{(System.nanoTime() - startedAt) / 1000000L, worldgen.registryOrThrow(Registries.BIOME).size(), worldgen.registryOrThrow(Registries.NOISE_SETTINGS).size(), defined, modPacks, generated, dataPacks, names});
             var19 = worldgen;
          } catch (Throwable var17) {
             try {
@@ -245,6 +255,60 @@ public final class ClientWorldgen {
             } catch (LinkageError | RuntimeException var7) {
             }
          }
+      }
+
+      return added;
+   }
+
+   /** the packs mods register in code, as {@link ServerPacksSource#createPackRepository} asks for them (Supplementaries, Immersive Weathering, Create, GregTech... make theirs up while the game runs) */
+   private static void addPackFinders(PackRepository packs) {
+      try {
+         ModLoader.get().postEvent(new AddPackFindersEvent(PackType.SERVER_DATA, packs::addPackFinder));
+      } catch (LinkageError | RuntimeException e) {
+         VoxySeedGen.LOGGER.warn("Voxy SeedGen could not ask the mods for the data packs they make while the game runs", e);
+      }
+   }
+
+   /** opens the packs a new world switches on by itself */
+   private static List<String> addGeneratedData(PackRepository packs, List<PackResources> opened) {
+      List<String> names = new ArrayList();
+
+      for(Pack pack : packs.getAvailablePacks()) {
+         if (!pack.getId().equals("vanilla") && pack.getPackSource().shouldAddAutomatically() && pack.getRequestedFeatures().isSubsetOf(FeatureFlags.DEFAULT_FLAGS)) {
+            try {
+               opened.add(pack.open());
+               names.add(pack.getId());
+            } catch (LinkageError | RuntimeException e) {
+               VoxySeedGen.LOGGER.warn("Voxy SeedGen could not open the data pack {}: {}", pack.getId(), e.toString());
+            }
+         }
+      }
+
+      return names;
+   }
+
+   /** KubeJS puts its own data folder and the zip files in it over every other data pack */
+   private static int addKubeJsData(List<PackResources> opened, List<String> names) {
+      Path data = Services.platform().gameDir().resolve("kubejs").resolve("data");
+      if (!ModList.get().isLoaded("kubejs") || !Files.isDirectory(data)) {
+         return 0;
+      }
+
+      opened.add(new PathPackResources("kubejs/data", data.getParent(), false));
+      names.add("kubejs/data");
+      int added = 1;
+
+      try (Stream<Path> entries = Files.list(data)) {
+         for(Path zip : entries.filter((entry) -> entry.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")).sorted().toList()) {
+            PackResources pack = openPack(zip);
+            if (pack != null) {
+               opened.add(pack);
+               names.add("kubejs/data/" + zip.getFileName());
+               ++added;
+            }
+         }
+      } catch (IOException e) {
+         VoxySeedGen.LOGGER.warn("Voxy SeedGen could not read {}: {}", data, e.toString());
       }
 
       return added;

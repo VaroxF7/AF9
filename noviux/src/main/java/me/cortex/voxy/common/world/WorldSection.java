@@ -252,6 +252,12 @@ public final class WorldSection {
         return ((prev!=0)^(next!=0))?2:(prev!=next?1:0);
     }
 
+    /** @return whether the child was not known yet */
+    boolean addNonEmptyChild(int childIdx) {
+        byte msk = (byte) (1 << childIdx);
+        return ((byte) NON_EMPTY_CHILD_HANDLE.getAndBitwiseOr(this, msk) & msk) == 0;
+    }
+
     public int getNonEmptyBlockCount() {
         return (int) NON_EMPTY_BLOCK_HANDLE.get(this);
     }

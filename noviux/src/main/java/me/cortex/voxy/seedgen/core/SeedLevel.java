@@ -1,12 +1,15 @@
 package me.cortex.voxy.seedgen.core;
 
+import java.io.File;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
@@ -14,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.Difficulty;
@@ -46,7 +50,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.LazyOptional;
 
@@ -74,6 +81,7 @@ public final class SeedLevel extends ServerLevel {
     private RandomSource sharedRandom;
     private WorldBorder border;
     private int seaLevel;
+    private DimensionDataStorage saved;
     /** the region the current thread decorates: what the level's own block and chunk getters answer from */
     private ThreadLocal<SeedRegion> current;
 
@@ -82,7 +90,7 @@ public final class SeedLevel extends ServerLevel {
     }
 
     static SeedLevel create(long seed, RegistryAccess.Frozen access, ResourceKey<Level> key, Holder<DimensionType> type, ChunkGenerator generator, RandomState randomState,
-            ChunkGeneratorStructureState structureState, StructureTemplateManager templates, ResourceManager resources, boolean generateStructures) {
+            ChunkGeneratorStructureState structureState, StructureTemplateManager templates, ResourceManager resources, LevelStorageSource.LevelStorageAccess storage, boolean generateStructures) {
         SeedLevel level = Phantom.allocate(SeedLevel.class);
         level.worldSeed = seed;
         level.access = access;
@@ -95,7 +103,8 @@ public final class SeedLevel extends ServerLevel {
         level.border = new WorldBorder();
         level.data = new Data();
         level.source = SeedChunkSource.create(level, generator, randomState, structureState);
-        level.server = SeedServer.create(level, access, templates, resources);
+        level.server = SeedServer.create(level, access, templates, resources, storage);
+        level.saved = new Saved(storage.getDimensionPath(key).resolve("data").toFile());
         level.structures = new StructureManager(level, new WorldOptions(seed, generateStructures, false), null);
         level.biomeLookup = new BiomeManager((x, y, z) -> level.getUncachedNoiseBiome(x, y, z), BiomeManager.obfuscateSeed(seed));
         level.unlit = new LightChunkGetter() {
@@ -108,6 +117,7 @@ public final class SeedLevel extends ServerLevel {
         Phantom.setFields(level, Level.class, BiomeManager.class, level.biomeLookup);
         Phantom.setFields(level, Level.class, WorldBorder.class, level.border);
         Phantom.setFields(level, Level.class, Thread.class, Thread.currentThread());
+        BlueprintLevelData.fill(level);
         return level;
     }
 
@@ -154,6 +164,7 @@ public final class SeedLevel extends ServerLevel {
     @Override public float getThunderLevel(float delta) { return 0.0f; }
     @Override public List<ServerPlayer> players() { return List.of(); }
     @Override public <T> LazyOptional<T> getCapability(Capability<T> capability, net.minecraft.core.Direction side) { return LazyOptional.empty(); }
+    @Override public DimensionDataStorage getDataStorage() { return this.saved; }
     @Override public String toString() { return "SeedGen's world"; }
 
     @Override
@@ -222,10 +233,20 @@ public final class SeedLevel extends ServerLevel {
     @Override public void blockUpdated(BlockPos pos, Block block) {}
     @Override public void levelEvent(Player player, int type, BlockPos pos, int data) {}
     @Override public void gameEvent(net.minecraft.world.level.gameevent.GameEvent event, net.minecraft.world.phys.Vec3 position, net.minecraft.world.level.gameevent.GameEvent.Context context) {}
+    @Override public void broadcastEntityEvent(Entity entity, byte event) {}
     @Override public boolean shouldTickBlocksAt(long chunkPos) { return false; }
     @Override public boolean isPositionEntityTicking(BlockPos pos) { return false; }
     @Override public boolean isNaturalSpawningAllowed(ChunkPos pos) { return false; }
     @Override public void close() {}
+
+    /** data mods keep per world: in memory only, and asked for by many threads */
+    private static final class Saved extends DimensionDataStorage {
+        Saved(File folder) { super(folder, DataFixers.getDataFixer()); }
+        @Override public synchronized <T extends SavedData> T computeIfAbsent(Function<CompoundTag, T> load, Supplier<T> create, String name) { return super.computeIfAbsent(load, create, name); }
+        @Override public synchronized <T extends SavedData> T get(Function<CompoundTag, T> load, String name) { return super.get(load, name); }
+        @Override public synchronized void set(String name, SavedData data) { super.set(name, data); }
+        @Override public void save() {}
+    }
 
     /** the level data world generation may look at: noon, clear sky, normal difficulty */
     private static final class Data implements LevelData {

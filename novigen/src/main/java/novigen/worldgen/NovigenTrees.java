@@ -62,6 +62,11 @@ public final class NovigenTrees {
         int centerZ = minZ + 8;
         Holder<Biome> centerBiome = biomeSource.getBiomeAtBlock(centerX, centerZ);
         float baseDensity = biomeTreeDensity(centerBiome);
+        if (centerBiome.is(BiomeTags.IS_BADLANDS)) {
+            // Badlands lead-in: acacia groves on the dry soil of the outer canyon region, only scattered trees on the canyon mesas
+            float lead = NovigenBadlandsLeadIn.leadInFactor(NovigenTerrain.canyonMask(noise, centerX, centerZ, biomeSource.climateAt(centerX, centerZ)[0]));
+            baseDensity = 0.10f + 0.50f * lead + (centerBiome.is(Biomes.WOODED_BADLANDS) ? 0.10f : 0.0f);
+        }
 
         // Modest riparian boost along river banks in biomes that can support trees
         if (baseDensity >= 0.04f) {
@@ -295,7 +300,7 @@ public final class NovigenTrees {
             if (biome.is(Biomes.WOODED_BADLANDS)) {
                 return r < 0.45f ? TreeKind.GRAND_OAK : (r < 0.80f ? TreeKind.ACACIA : TreeKind.DARK_OAK);
             }
-            return r < 0.65f ? TreeKind.ACACIA : TreeKind.GRAND_OAK;
+            return r < 0.72f ? TreeKind.ACACIA : (r < 0.86f ? TreeKind.DARK_OAK : TreeKind.GRAND_OAK);
         }
         if (id.contains("mangrove")) {
             return TreeKind.MANGROVE;

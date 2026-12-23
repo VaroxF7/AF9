@@ -114,7 +114,7 @@ public final class NovigenWaterLife {
     private static boolean freshOk(Holder<Biome> biome, double temp) {
         String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
         // rocky_ridges: its water is the sea along a skerry coast, not a pond (no mud beds, lily pads or softened banks on its granite)
-        return temp > -0.1 && !has(path, "ocean", "beach", "rocky_ridges", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
+        return temp > -0.1 && !has(path, "ocean", "beach", "rocky_ridges", "basalt_coast", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
     }
 
     // ------------------------------------------------------------------ shared rules (real chunks and SeedGen)
@@ -410,8 +410,6 @@ public final class NovigenWaterLife {
         if (r == 1) {
             if (k < 0.3f && g.is(Blocks.MUD) | g.is(Blocks.GRASS_BLOCK) | g.is(Blocks.DIRT) | g.is(Blocks.COARSE_DIRT)) {
                 tall(level, above, NovigenBlocks.CATTAIL.get());
-            } else if (k < 0.45f) {
-                cane(level, above, rand);
             } else if (k < 0.7f) {
                 tall(level, above, Blocks.TALL_GRASS);
             } else if (k < 0.85f) {
@@ -445,16 +443,6 @@ public final class NovigenWaterLife {
         if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir() || !s.canSurvive(level, pos)) return;
         level.setBlock(pos, s.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER), 2);
         level.setBlock(pos.above(), s.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
-    }
-
-    private static void cane(WorldGenLevel level, BlockPos pos, RandomSource rand) {
-        int h = 1 + rand.nextInt(3);
-        for (int k = 0; k < h; k++) {
-            BlockPos q = pos.above(k);
-            if (!level.getBlockState(q).isAir()) break;
-            if (k == 0 && !Blocks.SUGAR_CANE.defaultBlockState().canSurvive(level, q)) break;
-            level.setBlock(q, Blocks.SUGAR_CANE.defaultBlockState(), 2);
-        }
     }
 
     /**

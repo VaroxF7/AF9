@@ -1,7 +1,10 @@
 package me.cortex.voxy.seedgen.voxy;
 
+import me.cortex.voxy.common.voxelization.VoxelizedSection;
+import me.cortex.voxy.common.voxelization.WorldVoxilizedSectionMipper;
 import me.cortex.voxy.common.world.WorldEngine;
 import me.cortex.voxy.common.world.WorldSection;
+import me.cortex.voxy.common.world.WorldUpdater;
 import me.cortex.voxy.common.world.other.Mapper;
 import me.cortex.voxy.lodsync.client.LodOrigin;
 
@@ -43,6 +46,68 @@ final class ExistingChunks {
       return true;
    }
 
+   /**
+    * The finest level the tile has to be stored with when it is wanted from {@code finest} up. The renderer goes down to the finest data there is in a section and takes
+    * the rest of it for empty, so where a visited chunk has put finer data the whole tile needs it.
+    */
+   static int finestAllowed(WorldEngine engine, int tileX, int tileZ, int minY, int maxY, int finest) {
+      while (finest > 0 && hasFiner(engine, tileX, tileZ, minY, maxY, finest)) --finest;
+      return finest;
+   }
+
+   private static boolean hasFiner(WorldEngine engine, int tileX, int tileZ, int minY, int maxY, int level) {
+      int across = level == 1 ? 2 : 1; // a tile is as wide as a section of level 2
+      for (int y = minY >> 5 + level; y <= maxY - 1 >> 5 + level; ++y) {
+         for (int z = 0; z < across; ++z) {
+            for (int x = 0; x < across; ++x) {
+               WorldSection section = engine.acquireIfExists(level, level == 1 ? tileX * 2 + x : tileX >> level - 2, y, level == 1 ? tileZ * 2 + z : tileZ >> level - 2);
+               if (section == null) continue;
+               boolean finer = section.getNonEmptyChildren() != 0;
+               section.release();
+               if (finer) return true;
+            }
+         }
+      }
+      return false;
+   }
+
+   /**
+    * Works the coarser levels of real chunks out again from their blocks. Something SeedGen put there before the chunk was visited could stay in them: a chunk without
+    * anything at some height did not clear it.
+    *
+    * @param chunks the chunks of the tile, bit {@code z * 8 + x}
+    */
+   static void refreshCoarseLevels(WorldEngine engine, int tileX, int tileZ, int minY, int maxY, long chunks) {
+      VoxelizedSection voxels = VoxelizedSection.createEmpty();
+      for (long left = chunks; left != 0L; left &= left - 1L) {
+         int bit = Long.numberOfTrailingZeros(left);
+         int chunkX = tileX * 8 + (bit & 7);
+         int chunkZ = tileZ * 8 + (bit >> 3);
+         for (int y = minY >> 4; y <= maxY - 1 >> 4; ++y) {
+            voxels.zero().setPosition(chunkX, y, chunkZ);
+            WorldSection section = engine.acquireIfExists(0, chunkX >> 1, y >> 1, chunkZ >> 1);
+            if (section != null) {
+               try {
+                  long[] stored = section._unsafeGetRawDataArray();
+                  int corner = (y & 1) << 14 | (chunkZ & 1) << 9 | (chunkX & 1) << 4;
+                  int solid = 0;
+                  for (int row = 0; row < 256; ++row) {
+                     int from = corner | (row >> 4) << 10 | (row & 15) << 5;
+                     System.arraycopy(stored, from, voxels.section, row << 4, 16);
+                     for (int x = 0; x < 16; ++x) solid += Mapper.isNotAirInt(stored[from + x]);
+                  }
+                  voxels.lvl0NonAirCount = solid;
+               } finally {
+                  section.release();
+               }
+               WorldVoxilizedSectionMipper.mipSection(voxels, engine.getMapper());
+            }
+            WorldUpdater.insertUpdate(engine, voxels);
+         }
+      }
+   }
+
+   /** the chunks of the tile that are stored block for block, {@code known} among them */
    static long find(WorldEngine engine, int tileX, int tileZ, int minY, int maxY, long known) {
       long found = known;
       int lowestSectionY = minY >> 5;
@@ -87,7 +152,7 @@ final class ExistingChunks {
                for(int chunkZ = 0; chunkZ < 2; ++chunkZ) {
                   for(int chunkX = 0; chunkX < 2; ++chunkX) {
                      long bit = 1L << firstBit + chunkZ * 8 + chunkX;
-                     if ((found & bit) == 0L && hasBlock(voxels, chunkX * 16, chunkZ * 16)) {
+                     if ((found & bit) == 0L && hasDetail(voxels, chunkX * 16, chunkZ * 16)) {
                         found |= bit;
                      }
                   }
@@ -101,19 +166,19 @@ final class ExistingChunks {
       }
    }
 
-   private static boolean hasBlock(long[] voxels, int fromX, int fromZ) {
-      for(int y = 0; y < 32; ++y) {
-         for(int z = fromZ; z < fromZ + 16; ++z) {
+   /** whether anything here is finer than two blocks: what was only made from a coarser level to stand in for the chunk (LodPyramid) is not */
+   private static boolean hasDetail(long[] voxels, int fromX, int fromZ) {
+      for (int y = 0; y < 32; y += 2) {
+         for (int z = fromZ; z < fromZ + 16; z += 2) {
             int row = y << 10 | z << 5;
-
-            for(int x = fromX; x < fromX + 16; ++x) {
-               if (!Mapper.isAir(voxels[row | x])) {
-                  return true;
-               }
+            for (int x = fromX; x < fromX + 16; x += 2) {
+               int at = row | x;
+               long voxel = voxels[at];
+               if (voxels[at + 1] != voxel || voxels[at + 32] != voxel || voxels[at + 33] != voxel || voxels[at + 1024] != voxel || voxels[at + 1025] != voxel
+                       || voxels[at + 1056] != voxel || voxels[at + 1057] != voxel) return true;
             }
          }
       }
-
       return false;
    }
 }

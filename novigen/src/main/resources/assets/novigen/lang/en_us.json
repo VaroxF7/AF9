@@ -396,5 +396,8 @@
   "block.novigen.frozen_shrub": "Frozen Shrub",
   "block.novigen.ice_stump": "Ice Stump",
   "block.novigen.icicle_curtain": "Icicle Curtain",
-  "block.novigen.frostbeard": "Frostbeard"
+  "block.novigen.frostbeard": "Frostbeard",
+  "block.novigen.basalt_column": "Basalt Column",
+  "block.novigen.basalt_shingle": "Basalt Shingle",
+  "biome.novigen.basalt_coast": "Basalt Coast"
 }

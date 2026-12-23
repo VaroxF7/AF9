@@ -6,6 +6,7 @@ import java.util.function.Function;
 import java.util.function.IntFunction;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.common.util.HardwareProfile;
+import me.cortex.voxy.seedgen.gpu.GroundAhead;
 import me.cortex.voxy.seedgen.config.VoxySeedGenConfig;
 import me.cortex.voxy.seedgen.config.VoxySeedGenConfig.GiveWay;
 import me.cortex.voxy.seedgen.gpu.SeedGpu;
@@ -139,7 +140,7 @@ final class SeedGenOptions {
                                 + "Wait: real chunks always come first.", GiveWay.class, new Component[]{t("Keep going"), t("Share"), t("Wait")},
                         (config, value) -> config.giveWay = value, config -> config.giveWay))
                 .add(tick("Use the graphics card", "The graphics card works out the height and biomes of the terrain. The result is the same in every bit, which is tested each time the game starts; if it is not, the processor does it. "
-                                + "Works with AMD, Nvidia and Intel cards. Now: " + gpu, OptionImpact.VARIES, (config, on) -> config.gpuFill = on, config -> config.gpuFill))
+                                + "Works with AMD, Nvidia and Intel cards. SeedGen measures while it works whether that is faster than the processor alone and uses the faster one (" + GroundAhead.choice() + "). Now: " + gpu, OptionImpact.VARIES, (config, on) -> config.gpuFill = on, config -> config.gpuFill))
                 .add(slider("Memory for neighbouring chunks", "Finished chunks are kept for the ones next to them, which need them for trees and light. More saves work, too much leaves too little for the game. Far left: a twelfth of the game's memory.",
                         0, 4096, 128, value -> value == 0 ? "Auto" : value + " MB", (config, value) -> config.memoryMb = value, config -> config.memoryMb))
                 .build();

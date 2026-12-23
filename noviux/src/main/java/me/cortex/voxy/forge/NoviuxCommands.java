@@ -90,7 +90,7 @@ public final class NoviuxCommands {
                                 .executes(c -> tell(c, SeedFill.pregen(LongArgumentType.getLong(c, "chunks"))))
                                 .then(Commands.argument("threads", IntegerArgumentType.integer(1, VoxySeedGenConfig.maxThreads()))
                                         .executes(c -> tell(c, SeedFill.pregen(LongArgumentType.getLong(c, "chunks"), IntegerArgumentType.getInteger(c, "threads")))))))
-                .then(Commands.literal("stop").executes(c -> say(c, SeedFill.stop() ? "SeedGen stopped. What it built stays." : "SeedGen is not running.")))
+                .then(Commands.literal("stop").executes(c -> say(c, SeedFill.stop() ? "SeedGen stopped. What it built stays, but it gets no finer when you come closer. /voxy seedgen start goes on." : "SeedGen is not running.")))
                 .then(Commands.literal("status").executes(c -> {
                     tell(c, SeedFill.status());
                     say(c, HardwareProfile.get().describe());
@@ -120,6 +120,9 @@ public final class NoviuxCommands {
         d.register(Commands.literal("voxy")
                 .then(Commands.literal("reload").executes(NoviuxCommands::reload))
                 .then(seedgen)
+                .then(Commands.literal("mapsync")
+                        .then(Commands.literal("status").executes(c -> say(c, "Map sync: " + me.cortex.voxy.forge.mapsync.MapSync.status())))
+                        .then(Commands.literal("reset").executes(c -> say(c, me.cortex.voxy.forge.mapsync.MapSync.reset()))))
                 .then(Commands.literal("status").executes(NoviuxCommands::status))
                 .then(imports));
     }
