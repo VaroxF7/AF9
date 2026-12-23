@@ -120,6 +120,9 @@ public final class NoviuxCommands {
         d.register(Commands.literal("voxy")
                 .then(Commands.literal("reload").executes(NoviuxCommands::reload))
                 .then(seedgen)
+                .then(Commands.literal("mapsync")
+                        .then(Commands.literal("status").executes(c -> say(c, "Map sync: " + me.cortex.voxy.forge.mapsync.MapSync.status())))
+                        .then(Commands.literal("reset").executes(c -> say(c, me.cortex.voxy.forge.mapsync.MapSync.reset()))))
                 .then(Commands.literal("status").executes(NoviuxCommands::status))
                 .then(imports));
     }
