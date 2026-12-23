@@ -90,7 +90,11 @@ public final class NoviuxCommands {
                                 .executes(c -> tell(c, SeedFill.pregen(LongArgumentType.getLong(c, "chunks"))))
                                 .then(Commands.argument("threads", IntegerArgumentType.integer(1, VoxySeedGenConfig.maxThreads()))
                                         .executes(c -> tell(c, SeedFill.pregen(LongArgumentType.getLong(c, "chunks"), IntegerArgumentType.getInteger(c, "threads")))))))
-                .then(Commands.literal("stop").executes(c -> say(c, SeedFill.stop() ? "SeedGen stopped. What it built stays, but it gets no finer when you come closer. /voxy seedgen start goes on." : "SeedGen is not running.")))
+                .then(Commands.literal("stop").executes(c -> say(c, switch (SeedFill.stop()) {
+                    case NOTHING_RAN -> "SeedGen is not running.";
+                    case STILL_REFINES -> "SeedGen stopped: it builds no new land. What it built still gets finer as you come closer; /voxy seedgen stop once more ends that too. /voxy seedgen start goes on.";
+                    case ENDED -> "SeedGen stopped completely. What it built stays, but it gets no finer when you come closer. /voxy seedgen start goes on.";
+                })))
                 .then(Commands.literal("status").executes(c -> {
                     tell(c, SeedFill.status());
                     say(c, HardwareProfile.get().describe());
