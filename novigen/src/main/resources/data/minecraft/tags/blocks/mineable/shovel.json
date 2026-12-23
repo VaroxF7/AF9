@@ -5,6 +5,9 @@
     "novigen:red_sand_layer",
     "novigen:cave_dirt_slab",
     "novigen:cave_moss_block_slab",
+    "novigen:rime",
+    "novigen:rime_slab",
+    "novigen:glacial_till",
     "novigen:basalt_shingle"
   ]
 }

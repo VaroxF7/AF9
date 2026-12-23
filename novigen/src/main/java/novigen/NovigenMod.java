@@ -108,10 +108,7 @@ public class NovigenMod {
             NovigenCaveSlabs.ITEMS.values().forEach(event::accept);
             NovigenFormations.ITEMS.values().forEach(event::accept);
             event.accept(NovigenFormations.ICE_ITEM);
-            event.accept(NovigenIceCaveBlocks.GLOW_CRYSTAL_ITEM);
-            event.accept(NovigenIceCaveBlocks.SMALL_CRYSTAL_ITEM);
-            event.accept(NovigenIceCaveBlocks.FROST_FERN_ITEM);
-            event.accept(NovigenIceCaveBlocks.GLIMMERBELL_ITEM);
+            NovigenIceCaveBlocks.ITEMS.forEach(event::accept);
             NovigenCorals.ITEMS.forEach(event::accept);
             for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> item : java.util.List.of(
                     NovigenBlocks.SEA_LETTUCE_ITEM, NovigenBlocks.EELGRASS_ITEM, NovigenBlocks.BULL_KELP_ITEM,

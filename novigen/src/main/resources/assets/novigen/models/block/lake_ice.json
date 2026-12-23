@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "novigen:spread",
+  "blocks": 4,
+  "from": [
+    0,
+    0,
+    0
+  ],
+  "to": [
+    16,
+    16,
+    16
+  ],
+  "textures": {
+    "all": "novigen:block/ice_cave/lake_ice",
+    "particle": "novigen:block/ice_cave/lake_ice_particle"
+  },
+  "render_type": "minecraft:translucent"
+}

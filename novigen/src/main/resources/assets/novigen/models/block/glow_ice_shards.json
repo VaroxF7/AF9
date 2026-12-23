@@ -1,0 +1,217 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "skin": "novigen:block/ice_cave/glow_crystal",
+    "particle": "novigen:block/ice_cave/glow_crystal"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        -1,
+        6.5
+      ],
+      "to": [
+        9.5,
+        5,
+        9.5
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            3.0
+          ],
+          "texture": "#skin"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            3.0
+          ],
+          "texture": "#skin"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            3.0
+          ],
+          "texture": "#skin"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            3.0
+          ],
+          "texture": "#skin"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#skin"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          -1,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        8.5,
+        -1.5,
+        7.0
+      ],
+      "to": [
+        10.5,
+        2.5,
+        9.0
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            0,
+            4,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            4,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "south": {
+          "uv": [
+            2,
+            0,
+            4,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            4,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "up": {
+          "uv": [
+            2,
+            0,
+            4,
+            1
+          ],
+          "texture": "#skin"
+        }
+      },
+      "rotation": {
+        "origin": [
+          9.5,
+          -1.5,
+          8.0
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        7.0,
+        -1.5,
+        5.5
+      ],
+      "to": [
+        9.0,
+        1.5,
+        7.5
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#skin"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#skin"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#skin"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#skin"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            7,
+            1
+          ],
+          "texture": "#skin"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8.0,
+          -1.5,
+          6.5
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
+}

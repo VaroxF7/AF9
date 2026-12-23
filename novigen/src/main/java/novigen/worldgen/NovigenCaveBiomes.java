@@ -23,6 +23,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import novigen.NovigenBlocks;
+import novigen.NovigenIceCaveBlocks;
 import novigen.NovigenRocks;
 import novigen.block.SandLayerBlock;
 import novigen.config.NovigenConfig;
@@ -32,9 +33,9 @@ import novigen.util.NoiseGenerator;
  * The look of Novigen's own cave biomes (placed by {@link NovigenBiomeSource#caveBiomeAt}): every rock face of a cave inside one of them is
  * dressed a few blocks deep, by the face's direction (floor, wall, ceiling), and each biome gets its own decorations. Modelled on real caves:
  * <ul>
- * <li><b>Ice Caves</b> (ice caves in rock such as the Eisriesenwelt, and glacier caves): packed ice and blue ice drapes on the walls with bare rock
- * showing through, snow floors smoothed with snow layers, clear frozen pools, frozen waterfalls down the walls. Icicles come from the formation
- * pass (ice walls grow {@code novigen:formation_ice}).</li>
+ * <li><b>Ice Caves</b> (ice caves in rock such as the Eisriesenwelt, and glacier caves): dark frost-shattered rock with big bodies of pale and
+ * blue ice in it, ash layers in the ice, floors of rime, gravel and clear frozen pools. What grows there is set by {@link NovigenIceDressing}; the big
+ * glacier caves are {@link NovigenIceCaverns}.</li>
  * <li><b>Sand Caves</b> (sandstone caves and slot canyons like Antelope Canyon): wavy, cross-bedded bands of sandstone (red sandstone and
  * terracotta under badlands), sand drifts on the floors smoothed with Novigen's sand layers, honeycomb weathering pockets (tafoni), fossil bones
  * in the walls and now and then suspicious sand to brush. No stalactites: sandstone caves have none.</li>
@@ -68,10 +69,6 @@ public final class NovigenCaveBiomes {
     }
 
     private static final BlockState CAVE_AIR = Blocks.CAVE_AIR.defaultBlockState();
-    private static final BlockState ICE_BLOCK = Blocks.ICE.defaultBlockState();
-    private static final BlockState PACKED_ICE = Blocks.PACKED_ICE.defaultBlockState();
-    private static final BlockState BLUE_ICE = Blocks.BLUE_ICE.defaultBlockState();
-    private static final BlockState SNOW_BLOCK = Blocks.SNOW_BLOCK.defaultBlockState();
     private static final BlockState SAND_BLOCK = Blocks.SAND.defaultBlockState();
     private static final BlockState RED_SAND_BLOCK = Blocks.RED_SAND.defaultBlockState();
     private static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
@@ -328,21 +325,25 @@ public final class NovigenCaveBiomes {
             }
         }
 
-        // ---- ice caves: ice drapes on rock, snow floors, frozen pools
+        // ---- ice caves: dark rock with big bodies of ice, rime and gravel floors, frozen pools (the materials of NovigenIceSystem)
 
         private BlockState ice(int face, int k, int x, int y, int z) {
+            byte cell;
+            float cover = n3(x / 13.0f, y / 13.0f, z / 13.0f, 23); // where the ice lies; the rock around it is rimed
             if (face == FLOOR) {
-                if (k > 1) return PACKED_ICE;
-                float f = n3(x / 7.0f, y / 5.0f, z / 7.0f, 11);
-                if (f > 0.28f) return ICE_BLOCK; // a clear frozen pool
-                if (f < -0.34f) return PACKED_ICE;
-                return SNOW_BLOCK;
+                float f = n3(x / 9.0f, y / 6.0f, z / 9.0f, 11);
+                if (f > 0.30f) cell = k == 1 ? NovigenIceSystem.LAKE : NovigenIceSystem.DEEP; // a clear frozen pool
+                else if (k > 1) return null;
+                else if (cover > 0.02f) cell = NovigenIceSystem.RIME;
+                else cell = f < -0.12f ? NovigenIceSystem.TILL : NovigenIceSystem.ROCK;
+            } else if (cover > 0.14f) {
+                float bed = (y + n2(x / 40.0f, z / 40.0f, 29) * 4.0f) / 13.0f; // an ash fall is one layer in all the ice of a place
+                if (bed - Mth.floor(bed) < 0.09f) cell = NovigenIceSystem.ASH;
+                else cell = cover > 0.42f ? NovigenIceSystem.DEEP : NovigenIceSystem.GLACIER;
+            } else {
+                cell = cover > 0.02f ? NovigenIceSystem.RIMED : NovigenIceSystem.ROCK;
             }
-            // walls and ceilings: big patches of ice with the rock showing between them (an icy floor and rocky walls, as in the Eisriesenwelt)
-            float cover = n3(x / 11.0f, y / 11.0f, z / 11.0f, 23);
-            if (cover < (face == CEILING ? -0.40f : -0.20f)) return null;
-            if (k == 1 && n3(x / 4.0f, y / 13.0f, z / 4.0f, 37) > 0.22f) return BLUE_ICE; // vertical drapes of old blue ice
-            return PACKED_ICE;
+            return NovigenIceCaverns.block(cell);
         }
 
         // ---- sand caves: cross-bedded sandstone, sand drifts
@@ -393,13 +394,11 @@ public final class NovigenCaveBiomes {
         // ------------------------------------------------------------------ decorations
 
         void decorate() {
-            List<Face> iceFloors = new ArrayList<>(), iceCeilings = new ArrayList<>(), sandFloors = new ArrayList<>(), sandWalls = new ArrayList<>(),
+            List<Face> sandFloors = new ArrayList<>(), sandWalls = new ArrayList<>(),
                     volcanicFloors = new ArrayList<>();
             for (Face f : this.faces) {
-                if (f.kind() == ICE) {
-                    if (f.face() == FLOOR) iceFloors.add(f);
-                    else if (f.face() == CEILING) iceCeilings.add(f);
-                } else if (f.kind() == VOLCANIC) {
+                if (f.kind() == ICE) continue; // dressed by NovigenIceDressing, once the whole chunk has its materials
+                if (f.kind() == VOLCANIC) {
                     if (f.face() == FLOOR) volcanicFloors.add(f);
                 } else if (f.face() == FLOOR) {
                     sandFloors.add(f);
@@ -407,12 +406,10 @@ public final class NovigenCaveBiomes {
                     sandWalls.add(f);
                 }
             }
-            frozenFalls(iceCeilings);
-            layers(iceFloors, true);
             pockets(sandWalls);
             fossils(sandWalls);
             suspiciousSand(sandFloors);
-            layers(sandFloors, false);
+            layers(sandFloors);
             columns(volcanicFloors);
             if (NovigenConfig.volcanicCaveLava) lavaPools(volcanicFloors);
         }
@@ -422,25 +419,19 @@ public final class NovigenCaveBiomes {
         }
 
         /**
-         * Snow layers on snow floors and sand layers on sand floors: deeper against a step up (a full block beside the air cell), a thin drift on the
+         * Sand layers on sand floors: deeper against a step up (a full block beside the air cell), a thin drift on the
          * open floor, so the floors are smooth to walk like Novigen's snow and sand on the surface.
          */
-        private void layers(List<Face> floors, boolean snow) {
+        private void layers(List<Face> floors) {
             for (Face f : floors) {
                 int x = f.ax(), y = f.ay(), z = f.az();
                 if (!inChunk(x, z) || !get(x, y, z).is(Blocks.CAVE_AIR)) continue;
                 BlockState ground = get(f.x(), f.y(), f.z());
-                BlockState layer;
-                if (snow) {
-                    if (!ground.is(Blocks.SNOW_BLOCK)) continue;
-                    layer = Blocks.SNOW.defaultBlockState();
-                } else {
-                    boolean red = ground.is(Blocks.RED_SAND);
-                    if (!red && !ground.is(Blocks.SAND)) continue;
-                    var block = red ? NovigenBlocks.RED_SAND_LAYER : NovigenBlocks.SAND_LAYER;
-                    if (!block.isPresent()) continue;
-                    layer = block.get().defaultBlockState();
-                }
+                boolean red = ground.is(Blocks.RED_SAND);
+                if (!red && !ground.is(Blocks.SAND)) continue;
+                var block = red ? NovigenBlocks.RED_SAND_LAYER : NovigenBlocks.SAND_LAYER;
+                if (!block.isPresent()) continue;
+                BlockState layer = block.get().defaultBlockState();
                 int steps = 0;
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     BlockState side = get(x + d.getStepX(), y, z + d.getStepZ());
@@ -450,41 +441,7 @@ public final class NovigenCaveBiomes {
                 int layers = steps == 0 ? ((h & 3) == 0 ? 0 : 1 + (h >>> 2 & 1)) : Math.min(7, 1 + steps * 2 + (h >>> 2 & 1));
                 if (layers <= 0) continue;
                 if (!get(x, y + 1, z).isAir() && layers > 4) layers = 4; // keep a gap under a low ceiling
-                set(x, y, z, snow ? layer.setValue(SnowLayerBlock.LAYERS, layers) : layer.setValue(SandLayerBlock.LAYERS, layers));
-            }
-        }
-
-        /** Frozen waterfalls: from a ceiling next to a wall down to the floor, a curtain of clear ice that bulges out at its foot. */
-        private void frozenFalls(List<Face> ceilings) {
-            int made = 0;
-            for (int attempt = 0; attempt < 6 && made < 2 && !ceilings.isEmpty(); attempt++) {
-                Face f = ceilings.get(this.rand.nextInt(ceilings.size()));
-                int x = f.ax(), y = f.ay(), z = f.az();
-                Direction wall = null;
-                for (Direction d : Direction.Plane.HORIZONTAL) {
-                    BlockState s = get(x + d.getStepX(), y, z + d.getStepZ());
-                    if (!s.isAir() && s.getFluidState().isEmpty()) {
-                        wall = d;
-                        break;
-                    }
-                }
-                // away from the chunk border, like the pockets: the ice fills cave air a neighbour's dressing pass looks at up to MARGIN blocks in
-                if (wall == null || x < this.minX + MARGIN || x >= this.minX + 16 - MARGIN || z < this.minZ + MARGIN || z >= this.minZ + 16 - MARGIN
-                        || structureAt(x, y, z)) {
-                    continue;
-                }
-                int length = 0;
-                while (length < 16 && get(x, y - length, z).is(Blocks.CAVE_AIR)) length++;
-                if (length < 4 || length >= 16) continue; // no floor within reach: no fall
-                BlockState foot = get(x, y - length, z);
-                if (foot.isAir() || !foot.getFluidState().isEmpty() || foot.canBeReplaced()) continue; // the fall stands on rock, not on water
-                for (int i = 0; i < length; i++) set(x, y - i, z, ICE_BLOCK);
-                Direction out = wall.getOpposite();
-                for (int i = length - 2; i < length; i++) {
-                    int bx = x + out.getStepX(), by = y - i, bz = z + out.getStepZ();
-                    if (inChunk(bx, bz) && get(bx, by, bz).is(Blocks.CAVE_AIR)) set(bx, by, bz, ICE_BLOCK);
-                }
-                made++;
+                set(x, y, z, layer.setValue(SandLayerBlock.LAYERS, layers));
             }
         }
 
@@ -633,7 +590,7 @@ public final class NovigenCaveBiomes {
      * cave air: snow and sand layers, formations, cave slabs. Lava too (the tubes' rivers and the pools), so their beds are dressed.
      */
     static boolean isCaveSpace(BlockState s) {
-        if (s.isAir() || s.is(Blocks.LAVA)) return true;
+        if (s.isAir() || s.is(Blocks.LAVA) || NovigenIceCaveBlocks.isGrowth(s) || NovigenIceDressing.Weathering.isGrowth(s)) return true;
         Block b = s.getBlock();
         return b instanceof SnowLayerBlock || b instanceof SandLayerBlock || b instanceof novigen.block.CaveFormationBlock
                 || b instanceof net.minecraft.world.level.block.SlabBlock;
@@ -642,7 +599,8 @@ public final class NovigenCaveBiomes {
     /** The blocks the dressing puts on faces (so a neighbour chunk's dressed block still counts as part of the rock). */
     static boolean isDressing(BlockState s) {
         return s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE) || s.is(Blocks.ICE) || s.is(Blocks.SNOW_BLOCK) || isSandstone(s) || s.is(Blocks.SAND)
-                || s.is(Blocks.RED_SAND) || isVolcanicDressing(s) || s.is(Blocks.BONE_BLOCK);
+                || s.is(Blocks.RED_SAND) || NovigenIceCaveBlocks.isMaterial(s) || isVolcanicDressing(s) || s.is(Blocks.BONE_BLOCK)
+                || !s.isAir() && s == NovigenIceDressing.Weathering.PERMAFROST;
     }
 
     static boolean isSandstone(BlockState s) {

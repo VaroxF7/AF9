@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/frostrock_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/frostrock_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/frostrock"
+    }
+  }
+}

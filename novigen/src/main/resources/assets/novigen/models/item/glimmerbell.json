@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "novigen:block/glimmerbell"
+    "layer0": "novigen:block/ice_cave/glow_sprout"
   }
 }

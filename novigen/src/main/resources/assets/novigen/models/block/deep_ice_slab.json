@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "novigen:spread",
+  "blocks": 4,
+  "from": [
+    0,
+    0,
+    0
+  ],
+  "to": [
+    16,
+    8,
+    16
+  ],
+  "textures": {
+    "all": "novigen:block/ice_cave/deep_ice",
+    "particle": "novigen:block/ice_cave/deep_ice_particle"
+  }
+}

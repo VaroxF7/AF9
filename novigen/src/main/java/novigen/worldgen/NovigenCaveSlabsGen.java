@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import novigen.NovigenCaveSlabs;
+import novigen.NovigenIceCaveBlocks;
 
 /**
  * Cave slabs: in carved caves (air well below the surface) a half slab of the local rock is set on a floor cell, or hung under a ceiling cell,
@@ -44,14 +45,14 @@ public final class NovigenCaveSlabsGen {
                     if (!level.getBlockState(pos).isAir()) continue;
                     // floor step: solid cave rock below, headroom above
                     Block below = level.getBlockState(pos.below()).getBlock();
-                    if (level.getBlockState(pos.above()).isAir() && NovigenCaveSlabs.slabOf(below) != null
+                    if (level.getBlockState(pos.above()).isAir() && NovigenCaveSlabs.slabOf(below) != null && lowStep(level, pos, nb, below)
                             && stepBeside(level, pos, nb, below) && rand.nextFloat() < CHANCE) {
                         place(level, pos, NovigenCaveSlabs.slabOf(below), SlabType.BOTTOM);
                         continue;
                     }
                     // ceiling step: solid cave rock above, room below
                     Block above = level.getBlockState(pos.above()).getBlock();
-                    if (level.getBlockState(pos.below()).isAir() && NovigenCaveSlabs.slabOf(above) != null
+                    if (level.getBlockState(pos.below()).isAir() && NovigenCaveSlabs.slabOf(above) != null && NovigenIceCaveBlocks.slabOf(above) == null
                             && stepBeside(level, pos, nb, above) && rand.nextFloat() < CHANCE) {
                         place(level, pos, NovigenCaveSlabs.slabOf(above), SlabType.TOP);
                     }
@@ -72,6 +73,18 @@ public final class NovigenCaveSlabsGen {
             else if (s.isAir()) open = true;
         }
         return solid && open && level.getBlockState(pos).getFluidState().isEmpty();
+    }
+
+    /** In the ice caves slabs only help over a step one block high; the feet of walls and the roofs stay whole blocks. */
+    private static boolean lowStep(WorldGenLevel level, BlockPos pos, BlockPos.MutableBlockPos nb, Block material) {
+        if (NovigenIceCaveBlocks.slabOf(material) == null) return true;
+        boolean step = false;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (level.getBlockState(nb.setWithOffset(pos, d)).getBlock() != material) continue;
+            if (!level.getBlockState(nb.move(Direction.UP)).isAir()) return false;
+            step = true;
+        }
+        return step;
     }
 
     private static void place(WorldGenLevel level, BlockPos pos, Block slab, SlabType type) {

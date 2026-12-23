@@ -62,7 +62,7 @@ class NovigenCaveBiomesTest {
         novigen.config.NovigenConfig.generateCaves = true;
         novigen.config.NovigenConfig.generateCaveBiomes = true;
         novigen.config.NovigenConfig.volcanicCaveLava = true;
-        novigen.config.NovigenConfig.generateIceCaverns = false; // the halls have their own test (NovigenIceCavernsTest)
+        novigen.config.NovigenConfig.generateIceCaverns = false; // the glacier caves have their own test (NovigenIceCavernsTest)
     }
 
     private static String id(Holder<Biome> h) {
@@ -358,35 +358,33 @@ class NovigenCaveBiomesTest {
         return new NovigenCaveBiomes.Pass(world.level, chunkX << 4, 0, (x, y, z) -> kind, new OpenSimplexNoise(99L), 99L, null, RandomSource.create(5L));
     }
 
+    /** Dark rock with bodies of ice in it: here seen by the stand-ins the unregistered Novigen blocks have in {@link NovigenIceCaverns#block}. */
     @Test
-    void iceCavesGetSnowFloorsAndIceWalls() {
-        MapWorld world = new MapWorld();
-        world.carveCave();
-        pass(world, 0, NovigenCaveBiomes.ICE).run();
-        int snowOrIceFloors = 0, floors = 0, iceWalls = 0, bareWalls = 0;
-        for (int x = 2; x <= 13; x++) {
-            for (int z = 2; z <= 13; z++) {
-                int floor = x < 6 ? 0 : (x < 10 ? 1 : 2);
-                BlockState f = world.get(x, floor - 1, z);
-                floors++;
-                if (f.is(Blocks.SNOW_BLOCK) || f.is(Blocks.ICE) || f.is(Blocks.PACKED_ICE)) snowOrIceFloors++;
+    void iceCavesGetRockIceAndRime() {
+        Map<String, Integer> floors = new java.util.TreeMap<>(), walls = new java.util.TreeMap<>();
+        for (long seed = 0; seed < 12; seed++) {
+            MapWorld world = new MapWorld();
+            world.carveCave();
+            new NovigenCaveBiomes.Pass(world.level, 0, 0, (x, y, z) -> NovigenCaveBiomes.ICE, new OpenSimplexNoise(seed), seed, null, RandomSource.create(seed)).run();
+            for (int x = 2; x <= 13; x++) {
+                for (int z = 2; z <= 13; z++) {
+                    int floor = x < 6 ? 0 : (x < 10 ? 1 : 2);
+                    floors.merge(world.get(x, floor - 1, z).getBlock().getDescriptionId(), 1, Integer::sum);
+                }
             }
-        }
-        for (int y = 2; y <= 6; y++) {
-            for (int z = 2; z <= 13; z++) {
-                BlockState w = world.get(1, y, z);
-                if (w.is(Blocks.PACKED_ICE) || w.is(Blocks.BLUE_ICE)) iceWalls++;
-                if (w.is(Blocks.STONE)) bareWalls++;
+            for (int y = 2; y <= 6; y++) {
+                for (int z = 2; z <= 13; z++) walls.merge(world.get(1, y, z).getBlock().getDescriptionId(), 1, Integer::sum);
             }
+            assertTrue(world.get(20, 1, 7).is(Blocks.STONE), "the next chunk's blocks are left to that chunk");
         }
-        assertEquals(floors, snowOrIceFloors, "every floor of an ice cave is snow or ice");
-        assertTrue(iceWalls > 10, "ice on the walls: " + iceWalls);
-        assertTrue(world.get(20, 1, 7).is(Blocks.STONE), "the next chunk's blocks are left to that chunk");
-        // snow layers stand on snow only
-        world.blocks.forEach((key, s) -> {
-            if (s.is(Blocks.SNOW)) assertTrue(world.get(BlockPos.of(key).below()).is(Blocks.SNOW_BLOCK), "snow layer on " + world.get(BlockPos.of(key).below()));
-        });
-        System.out.printf("ice cave: %d of %d floors snow or ice, %d ice and %d bare wall faces%n", snowOrIceFloors, floors, iceWalls, bareWalls);
+        System.out.println("ice cave floors " + floors + ", walls " + walls);
+        assertTrue(!floors.containsKey("block.minecraft.stone") && !walls.containsKey("block.minecraft.stone"), "every face is dressed");
+        for (String floor : new String[] {"snow_block", "ice", "gravel", "deepslate"}) {
+            assertTrue(floors.getOrDefault("block.minecraft." + floor, 0) > 30, "floors of " + floor + ": " + floors);
+        }
+        int rock = walls.getOrDefault("block.minecraft.deepslate", 0) + walls.getOrDefault("block.minecraft.tuff", 0);
+        int ice = walls.getOrDefault("block.minecraft.packed_ice", 0) + walls.getOrDefault("block.minecraft.blue_ice", 0);
+        assertTrue(rock > ice && ice * 6 > rock, "more dark rock than ice, but both: " + walls);
     }
 
     @Test
@@ -443,7 +441,7 @@ class NovigenCaveBiomesTest {
             pass(ba, 1, kind).dress();
             pass(ba, 0, kind).dress();
             assertEquals(ab.blocks, ba.blocks, "the dressing of kind " + kind + " depends on the chunk order");
-            assertTrue(!ab.get(16, 3, 5).is(Blocks.STONE) || kind == NovigenCaveBiomes.ICE, "the tunnel wall in the second chunk is dressed");
+            assertTrue(!ab.get(16, 3, 5).is(Blocks.STONE), "the tunnel wall in the second chunk is dressed");
         }
     }
 }

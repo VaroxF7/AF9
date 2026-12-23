@@ -60,6 +60,10 @@
     "novigen:gneiss_bricks_slab",
     "novigen:marble_cobble_slab",
     "novigen:marble_smooth_slab",
-    "novigen:marble_bricks_slab"
+    "novigen:marble_bricks_slab",
+    "novigen:glacier_ice_slab",
+    "novigen:deep_ice_slab",
+    "novigen:rime_slab",
+    "novigen:frostrock_slab"
   ]
 }

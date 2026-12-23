@@ -121,6 +121,7 @@ public final class NovigenColumns {
         if (NovigenConfig.generateCaves) {
             int groundY = clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY);
             carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+            if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateIceCaverns) NovigenIceCaverns.carve(col, biomes, wx, wz, minY, true);
             dropFloatingLayers(col, groundY, maxY);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
@@ -188,6 +189,7 @@ public final class NovigenColumns {
             BlockState[] kept = roof > 0 ? new BlockState[roof] : null;
             for (int k = 0; kept != null && k < roof && groundY - k >= minY + 5; k++) kept[k] = col.get(groundY - k);
             carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
+            if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateIceCaverns) NovigenIceCaverns.carve(col, biomes, wx, wz, minY, true);
             for (int k = 0; kept != null && k < roof; k++) {
                 BlockState was = kept[k];
                 if (was == null || was.isAir() || was.is(Blocks.WATER) || was.is(Blocks.LAVA)) continue;
@@ -1145,7 +1147,7 @@ public final class NovigenColumns {
      * An Immersive Weathering block by path, or {@code fallback} when the mod is absent (the real world and SeedGen
      * resolve it from the same registry, so they agree either way).
      */
-    private static BlockState iw(String path, BlockState fallback) {
+    static BlockState iw(String path, BlockState fallback) {
         BlockState cached = IW_BLOCKS.get(path);
         if (cached != null) return cached;
         BlockState resolved = fallback;

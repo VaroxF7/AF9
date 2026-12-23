@@ -102,8 +102,20 @@ public final class NoviuxClouds {
                 return false;
             }
         }
+
+        /** Only one mod's effects count for a dimension: Novigen's light of the ice caves goes through these */
+        @Override
+        public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int pixelX, int pixelY, org.joml.Vector3f colors) {
+            if (!novigenLight) return;
+            try {
+                novigen.client.NovigenClientApi.adjustLightmap(partialTicks, pixelX, pixelY, colors);
+            } catch (LinkageError e) {//an older Novigen without this call
+                novigenLight = false;
+            }
+        }
     }
 
+    private static boolean novigenLight = net.minecraftforge.fml.ModList.get().isLoaded("novigen");
     private static boolean failedOnce, broken;
     private static int program, vao;
     private static boolean loggedFirst;
