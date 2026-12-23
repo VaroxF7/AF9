@@ -23,13 +23,7 @@ public final class CoreTileBench {
     public static WorldEngine engineInMemory() {
         WorldEngine engine = new WorldEngine(new SectionSerializationStorage(new MemoryStorageBackend()));
         // there is no saving service here: a section is stored as soon as it is let go
-        engine.setSaveCallback((owner, section, nonBlocking, alreadyAcquired) -> {
-            if (!alreadyAcquired) section.acquire();
-            section.setNotDirty();
-            owner.storage.saveSection(section);
-            section.release();
-            return true;
-        });
+        engine.setSaveCallback(WorldEngine::saveAtOnce);
         return engine;
     }
 
@@ -104,6 +98,7 @@ public final class CoreTileBench {
         }
         for (Thread worker : workers) worker.join();
         double seconds = (System.nanoTime() - started) / 1.0E9;
+        if (engine.getActiveSectionCount() == 0) engine.free(); // its store is memory outside of Java's; a worker that failed may still hold a section
         int chunks = size * size * 64;
         VoxySeedGen.LOGGER.info(String.format(Locale.ROOT, "[selfcheck] TILES %d,%d (%d chunks, level %d up, %d threads): %.1f chunks/s, per chunk %.2f ms making, %.2f ms storing (thread time)", tileX, tileZ, chunks,
                 finest, threads, chunks / seconds, stats.fillNanos.sum() / 1.0E6 / chunks, stats.writeNanos.sum() / 1.0E6 / chunks));

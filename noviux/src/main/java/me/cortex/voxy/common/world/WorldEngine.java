@@ -48,6 +48,23 @@ public final class WorldEngine {
         this.changeListeners.remove(listener);
     }
 
+    /**
+     * A save callback for engines without a saving service (a benchmark, a test): stores the section on the thread that lets it go.
+     *
+     * <p>With {@code nonBlocking} the caller holds a lock of the section tracker. Releasing the section here would unload it, which takes that lock again, and the thread would
+     * wait for itself forever. So the section stays acquired and false says so: the caller releases it, finds it saved and unloads it.
+     */
+    public static boolean saveAtOnce(WorldEngine engine, WorldSection section, boolean nonBlocking, boolean sectionAlreadyAcquired) {
+        if (!sectionAlreadyAcquired) section.acquire();
+        synchronized (section) {//two threads can save it at the same time: the older blocks must not be stored last
+            section.setNotDirty();
+            engine.storage.saveSection(section);
+        }
+        if (nonBlocking && sectionAlreadyAcquired) return false;
+        section.release();
+        return true;
+    }
+
     public void setSaveCallback(ISectionSaveCallback callback) {
         this.saveCallback = callback;
     }

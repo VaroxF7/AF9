@@ -17,6 +17,7 @@ import me.cortex.voxy.common.world.other.Mapper;
 import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /** Far terrain that SeedGen stored without its fine levels, and a player who visits some chunks of it: nothing may disappear around them and nothing of SeedGen's may stay in them. */
 class PartlyVisitedTileTest {
@@ -181,6 +182,7 @@ class PartlyVisitedTileTest {
 
     /** chunks arrive on several threads while SeedGen stores tiles around them */
     @Test
+    @Timeout(120)
     void manyThreadsLeaveNoHoles() throws InterruptedException {
         for (int round = 0; round < 6; round++) {
             WorldEngine engine = ExactMipWriteTest.engine();
@@ -212,10 +214,14 @@ class PartlyVisitedTileTest {
                     }
                 });
             }
-            for (Thread thread : threads) thread.start();
+            for (Thread thread : threads) {
+                thread.setDaemon(true); // one that hangs must not keep the test run from ending
+                thread.start();
+            }
             for (Thread thread : threads) thread.join();
             assertEquals(0, failed.get());
             checkGround(engine);
+            engine.free(); // throws when a section was not let go
         }
     }
 

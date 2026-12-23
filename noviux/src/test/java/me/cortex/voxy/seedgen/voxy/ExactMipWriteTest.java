@@ -63,13 +63,7 @@ class ExactMipWriteTest {
         WorldEngine engine = new WorldEngine(new SectionSerializationStorage(new MemoryStorageBackend()));
         // no saving service in a unit test: save inline, so a released dirty section is stored instead of
         // bouncing between WorldEngine.saveSection and ActiveSectionTracker.tryUnload forever
-        engine.setSaveCallback((eng, section, nonBlocking, alreadyAcquired) -> {
-            if (!alreadyAcquired) section.acquire();
-            section.setNotDirty();
-            eng.storage.saveSection(section);
-            section.release();
-            return true;
-        });
+        engine.setSaveCallback(WorldEngine::saveAtOnce);
         return engine;
     }
 
