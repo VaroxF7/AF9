@@ -146,8 +146,7 @@ public class NodeCleaner {
     public void updateIds(IntOpenHashSet collection) {
         if (!collection.isEmpty()) {
             int count = collection.size();
-            long addr = UploadStream.INSTANCE.rawUploadAddress(count * 4 + 16);//TODO ensure alignment, create method todo alignment things
-            addr = (addr+15)&~15L;//Align to 16 bytes
+            long addr = UploadStream.INSTANCE.rawUploadAddress(count * 4);//aligned for the binding below
 
             long ptr = UploadStream.INSTANCE.getBaseAddress() + addr;
             var iter = collection.iterator();

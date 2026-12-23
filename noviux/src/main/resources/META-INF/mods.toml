@@ -12,5 +12,13 @@ license = "${mod_license}"
 Local-only Forge 1.20.1 port of Voxy. Personal use, do not redistribute.
 '''
 
+# the renderer is built into Embeddium: without it the game crashed on a missing class, now Forge names the missing mod
+[[dependencies.${mod_id}]]
+    modId = "embeddium"
+    mandatory = true
+    versionRange = "[0.3,)"
+    ordering = "NONE"
+    side = "CLIENT"
+
 [[mixins]]
 config = "voxy.mixins.json"

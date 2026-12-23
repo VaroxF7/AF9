@@ -3,6 +3,7 @@ package me.cortex.voxy.client.core;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.model.ModelFactory;
+import me.cortex.voxy.client.core.model.ModelStore;
 import me.cortex.voxy.common.Logger;
 
 /**
@@ -21,10 +22,13 @@ public final class VramBudget {
 
     /** the LOD renderer's fixed allocations besides the geometry buffer: model texture atlas (RGBA8 with mips) + node, command and upload buffers */
     public static long fixedLodBytes() {
-        long w = ModelFactory.MODEL_TEXTURE_SIZE * 3L * 256L, h = ModelFactory.MODEL_TEXTURE_SIZE * 2L * 256L;
+        long w = ModelFactory.MODEL_TEXTURE_SIZE * 3L * ModelStore.ATLAS_COLUMNS, h = (long) RenderResourceReuse.ATLAS_ROW_HEIGHT * ModelStore.INITIAL_ATLAS_ROWS;
         long atlas = w * h * 4L * 4L / 3L;//full mip chain is about 4/3 of level 0
         return atlas + 192L * MB;
     }
+
+    /** what the atlas took before it could grow (256 rows at once): the auto budget no longer spends it */
+    private static final long SAVED_ATLAS_MB = 448;
 
     public static int fixedLodMb() {
         return (int) (fixedLodBytes() / MB);
@@ -94,13 +98,18 @@ public final class VramBudget {
         return (int) Math.max(2048, d / 4);
     }
 
-    /** Auto LOD budget: a quarter of the VRAM, at least the old fixed size (1536 MB geometry + fixed part), at most a 4 GB geometry buffer */
+    /**
+     * Auto LOD budget: a quarter of the VRAM less what the growing texture atlas saves, with a geometry buffer of at least 1536 MB and at most 4 GB.
+     * An unknown card (no memory query: Intel, some Mesa drivers) is often one that shares the system's memory, it gets a 1 GB geometry buffer
+     * (sections no longer take up to 8 KB more than they need, so it holds more terrain than 1 GB did before).
+     */
     public static int autoLodBudgetMb() {
-        long d = detectedMb();
-        int min = 1536 + fixedLodMb();
-        int max = 4096 + fixedLodMb();
-        if (d <= 0) return min;
-        return (int) Math.max(min, Math.min(max, d / 4));
+        return autoLodBudgetMb(detectedMb(), fixedLodMb());
+    }
+
+    static int autoLodBudgetMb(long detectedMb, int fixedMb) {
+        if (detectedMb <= 0) return 1024 + fixedMb;
+        return (int) Math.max(1536 + fixedMb, Math.min(4096 + fixedMb, detectedMb / 4 - SAVED_ATLAS_MB));
     }
 
     public static int lodBudgetMb() {

@@ -27,6 +27,7 @@ layout(triangles, max_vertices = 256, max_primitives = 128) out;
 #import <voxy:lod/block_model.glsl>
 #import <voxy:lod/gl46/bindings.glsl>
 #import <voxy:lod/quad_util.glsl>
+#import <voxy:lod/small_quad_cull.glsl>
 
 layout(binding = 0, std430) readonly restrict buffer MeshWork {
     uint workCount;
@@ -80,6 +81,11 @@ void main() {
             float side = cameraSubPos[n] - quad.basePoint[n];
             visible = (face&1u) != 0u ? side > -1.0e-3 : side < 1.0e-3;
         }
+        #ifdef CULL_NO_PIXEL
+        if (visible && coversNoPixelCentre(xs, ys, ws)) {
+            visible = false;
+        }
+        #endif
         if (visible) {
             slot = atomicAdd(visibleCount, 1u);
         }

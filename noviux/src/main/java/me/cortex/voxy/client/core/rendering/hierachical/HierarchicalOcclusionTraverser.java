@@ -310,7 +310,9 @@ public class HierarchicalOcclusionTraverser {
 
         //Dont need to use indirect to dispatch the first iteration
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT|GL_COMMAND_BARRIER_BIT|GL_BUFFER_UPDATE_BARRIER_BIT);
-        glDispatchCompute(firstDispatchSize, 1,1);
+        if (firstDispatchSize != 0) {//nothing to traverse yet: a dispatch of 0 groups does nothing, but AMD's driver reports an error for it
+            glDispatchCompute(firstDispatchSize, 1,1);
+        }
         //(the barrier at the top of the loop orders this dispatch before the next one)
 
         //Dispatch max iterations

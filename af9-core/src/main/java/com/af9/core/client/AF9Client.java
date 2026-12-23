@@ -1,6 +1,7 @@
 package com.af9.core.client;
 
 import com.af9.core.AF9Core;
+import com.af9.core.client.blur.MenuBlur;
 import com.af9.core.client.render.AgriSimRender;
 import com.af9.core.client.render.BioVatRender;
 import com.af9.core.client.render.HearthTurntableRender;
@@ -14,6 +15,7 @@ import com.af9.core.client.render.SpaceElevatorRender;
 import com.af9.core.client.render.WireDrawRender;
 import com.af9.core.client.skin.StructureSkinRender;
 import com.af9.core.client.skin.StructureSkins;
+import com.af9.core.compat.MergedMods;
 import com.af9.core.compat.emi.EmiAcceleratorCompat;
 import com.af9.core.wafer.WaferContamination;
 import com.af9.core.wireless.WirelessLink;
@@ -59,6 +61,8 @@ public final class AF9Client {
         ForceFieldRender.register();
         ServerRackRender.register();
         StructureSkinRender.register();
+        // the blurred world behind open screens
+        if (MergedMods.replaces(MergedMods.BLUR)) MenuBlur.init(FMLJavaModLoadingContext.get().getModEventBus());
         // the map of Ad Astra's planet screen gets AF9's bodies
         AdAstraMap.register();
         // every item is registered by client setup, and EMI has not loaded its list yet

@@ -24,6 +24,7 @@
     6. Runs tools/sync-instance.ps1 (kubejs + config; your FTB quest edits are kept, see that script), then installs the jars
        (Novigen, Noviux, AF9-Core, AF9-Flavoured-Gtceu) into <instance>\mods. Replaced jars and files are moved/copied into the backup folder
        <instance>\af9_sync_backup_<tag>. Jar versions are checked (no "local" versions; af9-core and the fork match main).
+       Mods that became part of AF9's own jars leave the mods folder the same way (move-merged-mods.ps1 holds the list).
     7. Prints a report (also saved as REPORT.txt in the backup folder): merged PRs, test counts, jar versions, quest status, and which
        config files of yours were overwritten (edited in game vs. just an older repo version).
 
@@ -422,6 +423,7 @@ function Invoke-Sync([string] $target, [string] $bak) {
     if (Test-Path $syncBackup) {
         foreach ($rel in Get-RelFiles $syncBackup) {
             if ($rel -like 'removed-from-repo*') { $result.Moved += $rel; continue }
+            if ($rel -like 'mods[\\/]*') { continue }   # reported on its own, see move-merged-mods.ps1
             $h = (Get-FileHash (Join-Path $syncBackup $rel)).Hash
             if (-not $old.ContainsKey($rel)) { $result.Unknown += $rel }
             elseif ($old[$rel] -ne $h) { $result.Edited += $rel }
@@ -450,6 +452,9 @@ if ($DryRun) {
     foreach ($f in 'af9_sync_state.json', 'af9_merge_sync_state.json') { if (Test-Path (Join-Path $Instance $f)) { Copy-Item (Join-Path $Instance $f) $scratch } }
     $sync = Invoke-Sync $scratch $null
     $sync.Output | ForEach-Object { Say "  $_" }
+    $mergedMods = @()
+    if ($jarPlan) { $mergedMods = @(& (Join-Path $wt 'tools\move-merged-mods.ps1') -Instance $Instance -Backup $backup -Jars @($jarPlan | ForEach-Object { $_.New.FullName }) -DryRun) }
+    $mergedMods | ForEach-Object { Say "  $_" }
 } else {
     Assert-GameClosed 'right before the sync'
     Step "Sync into $Instance"
@@ -463,6 +468,8 @@ if ($DryRun) {
         if ((Get-FileHash (Join-Path $mods $p.New.Name)).Hash -ne (Get-FileHash $p.New.FullName).Hash) { Fail "copy of $($p.New.Name) into mods is not identical to the build." }
         Say "  installed $($p.New.Name) (old jars moved to $backup\mods)"
     }
+    $mergedMods = @(& (Join-Path $wt 'tools\move-merged-mods.ps1') -Instance $Instance -Backup $backup)
+    $mergedMods | ForEach-Object { Say "  $_" }
 }
 
 # ---------- report ----------
@@ -479,6 +486,7 @@ foreach ($b in $testSummary) {
 }
 Say ("Total time: {0:N0}s" -f ((Get-Date) - $runStart).TotalSeconds)
 foreach ($p in $jarPlan) { Say ("Jar {0}: {1} (version {2}){3}" -f $p.Key, $p.New.Name, $p.Version, $(if ($p.Same) { ', identical to the installed one' } else { '' })) }
+foreach ($m in $mergedMods) { Say "Mod now part of AF9: $m" }
 Say 'Your FTB quest edits: not overwritten (sync-instance.ps1 keeps them); see its lines above for kept/adopted/conflicting quest files.'
 $conf = $sync.Edited
 Say ("Config/kubejs files you EDITED IN GAME that {0} overwritten: {1}" -f $(if ($DryRun) { 'WOULD BE' } else { 'were' }), $(if ($conf) { $conf.Count } else { 'none' }))

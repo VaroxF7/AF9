@@ -13,6 +13,7 @@ import me.cortex.voxy.client.core.rendering.section.geometry.BasicSectionGeometr
 import net.minecraft.client.Minecraft;
 
 import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL20C.glUniform2f;
 import static org.lwjgl.opengl.GL30C.glUniform1ui;
 import static org.lwjgl.opengl.GL30.glBindBufferBase;
 import static org.lwjgl.opengl.GL30.glBindVertexArray;
@@ -29,7 +30,7 @@ import static org.lwjgl.opengl.GL45C.nglClearNamedBufferSubData;
  * <ol>
  *     <li>{@code meshamd/worklist.comp} turns cmdgen's per-bucket draw commands into work items of a few consecutive quads;</li>
  *     <li>a one-invocation pass of the maker's backend writes the mesh dispatch for that count;</li>
- *     <li>the maker's mesh shader (one workgroup per item) decodes each quad once, culls it (frustum sides, backface for single-sided buckets), packs the survivors
+ *     <li>the maker's mesh shader (one workgroup per item) decodes each quad once, culls it (frustum sides, backface for single-sided buckets), drops the ones no pixel can see if asked to, packs the survivors
  *     and emits 4 vertices / 2 triangles each with per-primitive flat attributes; the fragment stage is quads.frag.</li>
  * </ol>
  * One draw per pass replaces tens of thousands. Translucent geometry keeps the legacy sorted MDIC path.
@@ -40,6 +41,12 @@ public abstract class MeshBackend extends MDICSectionRenderer {
     private static final int TEMPORAL_MAX_WORK = 1 << 19;
     private static final int OPAQUE_MAX_DRAWS = 400_000;
     private static final int TEMPORAL_MAX_DRAWS = 100_000;
+
+    /**
+     * {@code -Dnoviux.mesh.smallQuadCull=true}: also drop quads that touch no pixel centre (shaders/lod/small_quad_cull.glsl). The picture is the same with
+     * and without it; off until a measurement on a real card shows that it is faster.
+     */
+    private static final boolean SMALL_QUAD_CULL = Boolean.getBoolean("noviux.mesh.smallQuadCull");
 
     private final Shader worklistShader;
     private final Shader dispatchShader;
@@ -64,6 +71,7 @@ public abstract class MeshBackend extends MDICSectionRenderer {
         //GL_EXT_mesh_shader reuses the NV token values for the stage enums (GL_MESH_SHADER_EXT == GL_MESH_SHADER_NV == 0x9559)
         return Shader.make()
                 .define(define)
+                .defineIf("CULL_NO_PIXEL", SMALL_QUAD_CULL)
                 .defineIf("USE_REVERSE_Z", pipeline.isReverseZ())
                 .defineIf("DARKENED_TINTING", Minecraft.getInstance().level.effects().constantAmbientLight())
                 .addSource(ShaderType.MESH, ShaderLoader.parse(path))
@@ -107,6 +115,7 @@ public abstract class MeshBackend extends MDICSectionRenderer {
         this.pipeline.setupAndBindOpaque(viewport);
         this.bindRenderingBuffers(viewport);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, work.id);
+        if (SMALL_QUAD_CULL) glUniform2f(0, viewport.width, viewport.height);
         glMemoryBarrier(GL_COMMAND_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
         this.draw(work);
 

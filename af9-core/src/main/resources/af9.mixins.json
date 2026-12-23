@@ -2,9 +2,12 @@
   "required": false,
   "minVersion": "0.8",
   "package": "com.af9.core.mixin",
+  "plugin": "com.af9.core.mixin.AF9MixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "af9.refmap.json",
   "client": [
+    "client.MenuBlurMixin",
+    "client.MenuBackgroundMixin",
     "client.LevelRendererCloudsMixin",
     "client.EmbeddiumOcclusionMixin",
     "client.EmbeddiumFluidMixin",
@@ -17,6 +20,10 @@
   ],
   "mixins": [
     "RecipeManagerRemovalMixin",
+    "world.MobLookAccessor",
+    "world.SnowUnderTreesTickMixin",
+    "tconstruct.CraftingStationMenuMixin",
+    "kubejs.ModifyRecipeGridMixin",
     "powah.OrbRecipeMixin",
     "powah.OrbRecipeSerializerMixin",
     "powah.OrbTileMixin",

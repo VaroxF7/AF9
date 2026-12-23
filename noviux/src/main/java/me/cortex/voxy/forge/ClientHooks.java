@@ -527,15 +527,9 @@ public final class ClientHooks {
         return new FogParameters(fc[0], fc[1], fc[2], fc[3], fogStart, fogEnd);
     }
 
-    /** water columns + the exact LOD mask (sections Embeddium really has built and visible this frame): must run after Embeddium collected this frame's sections */
+    /** the exact LOD mask (sections Embeddium really has built and visible this frame): must run after Embeddium collected this frame's sections */
     static void fillMasks(me.cortex.voxy.client.core.VoxyRenderSystem vrs, net.minecraft.world.phys.Vec3 cam, Minecraft mc) {
-        long tWater = System.nanoTime();
         VisibleSections.publish();
-        if (VisibleSections.active) {
-            WaterColumns.update((int) Math.floor(cam.x) >> 4, (int) Math.floor(cam.z) >> 4, VisibleSections.currentTranslucent());
-        }
-        addSplit("pre.waterColumns", System.nanoTime() - tWater);
-        SeamFade.update(mc, cam.x, cam.z);
         long tMask = System.nanoTime();
         //Tell voxy which sections vanilla (embeddium) really has built and visible, so LOD is hidden exactly there and nowhere else
         if (vrs.visbleSectionStream != null) {

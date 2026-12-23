@@ -75,7 +75,6 @@ public final class VanillaCull {
         double r = Math.sqrt((double) rSq);
         //keep two blocks of margin (block grid rounding) and never less than one LOD section
         r -= 2.0;
-        if (SeamFade.active) r = Math.min(r, SeamFade.start - 16.0);//the seam fade band needs the LOD under the vanilla terrain
         return r >= 32.0 ? (float) r : 0f;
     }
 }

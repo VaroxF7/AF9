@@ -48,8 +48,9 @@ public final class IrisTerrainPass {
     private static boolean fbFallbackLogged;
     private static int fbStageLogs;
     private static void fbStage(String stage) {
-        int fb = org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
-        if (fbStageLogs < 12) { fbStageLogs++; Logger.warn("voxy: fb stage " + stage + " drawFb=" + fb); }
+        if (fbStageLogs >= 12) return;//the query makes the driver's thread wait, so it stops with the log lines
+        fbStageLogs++;
+        Logger.info("voxy: fb stage " + stage + " drawFb=" + org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING));
     }
 
     /** HEAD of IrisRenderingPipeline.beginLevelRendering */

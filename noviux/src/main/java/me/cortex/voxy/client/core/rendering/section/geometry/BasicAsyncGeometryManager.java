@@ -105,11 +105,15 @@ public class BasicAsyncGeometryManager implements IGeometryManager {
         this.invalidatedIds.add(id);
     }
 
+    static int roundUpSize(int quads) {
+        return (quads+127)&~127;
+    }
+
     private SectionMeta createMeta(BuiltSection section) {
         if ((section.geometryBuffer.size%GEOMETRY_ELEMENT_SIZE)!=0) throw new IllegalStateException();
         int size = (int) (section.geometryBuffer.size/GEOMETRY_ELEMENT_SIZE);
-        //clamp size upwards
-        int upsized = (size+1023)&~1023;
+        //round up to blocks of 128 quads (1 KiB): enough to keep the heap from fragmenting, and a section wastes half a KiB on average instead of 4
+        int upsized = roundUpSize(size);
         //Address
         int addr = (int)this.allocationHeap.alloc(upsized);
         if (addr == -1) {

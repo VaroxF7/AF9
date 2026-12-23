@@ -8,7 +8,6 @@ import me.cortex.voxy.client.TimingStatistics;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.gl.shader.Shader;
 import me.cortex.voxy.client.core.gl.shader.ShaderType;
-import me.cortex.voxy.client.core.rendering.GeometryCache;
 import me.cortex.voxy.client.core.rendering.SectionUpdateRouter;
 import me.cortex.voxy.client.core.rendering.building.BuiltSection;
 import me.cortex.voxy.client.core.rendering.building.RenderGenerationService;
@@ -68,8 +67,6 @@ public class AsyncNodeManager {
     private final IGeometryData geometryData;
     private final SectionUpdateRouter router;
 
-    private final GeometryCache geometryCache = new GeometryCache(1L<<32);
-
     private final AtomicInteger workCounter = new AtomicInteger();
 
     @SuppressWarnings("FieldMayBeFinal")
@@ -107,14 +104,7 @@ public class AsyncNodeManager {
         this.geometryManager = new BasicAsyncGeometryManager(((BasicSectionGeometryData)geometryData).getMaxSectionCount(), this.geometryCapacity);
 
         this.router = new SectionUpdateRouter();
-        this.router.setCallbacks(pos->{//On initial render gen, try get from geometry cache
-            var cachedGeometry = this.geometryCache.remove(pos);
-            if (cachedGeometry != null) {//Use the cached geometry
-                this.submitGeometryResult(cachedGeometry);
-            } else {//Else we need to request it
-                renderService.enqueueTask(pos);
-            }
-        }, renderService::enqueueTask, this::submitChildChange);
+        this.router.setCallbacks(renderService::enqueueTask, renderService::enqueueTask, this::submitChildChange);
         renderService.setResultConsumer(this::submitGeometryResult);
 
         this.manager = new NodeManager(maxNodeCount, this.geometryManager, this.router);
@@ -522,14 +512,16 @@ public class AsyncNodeManager {
 
                 int copies = upload.dataUploadPoints.size();
                 int scratchSize = (int) upload.arena.getSize() * 8;
-                long ptr = UploadStream.INSTANCE.rawUploadAddress(scratchSize + copies * 16);
+                //the data starts at its own aligned offset: both parts are bound as a buffer range
+                int headerSize = UploadStream.alignUp(copies * 16);
+                long ptr = UploadStream.INSTANCE.rawUploadAddress(headerSize + scratchSize);
                 UnsafeUtil.memcpy(upload.scratchHeaderBuffer.address, UploadStream.INSTANCE.getBaseAddress() + ptr, copies * 16L);
-                UnsafeUtil.memcpy(upload.scratchDataBuffer.address, UploadStream.INSTANCE.getBaseAddress() + ptr + copies * 16L, scratchSize);
+                UnsafeUtil.memcpy(upload.scratchDataBuffer.address, UploadStream.INSTANCE.getBaseAddress() + ptr + headerSize, scratchSize);
                 UploadStream.INSTANCE.commit();//Commit the buffer
 
                 this.multiMemcpy.bind();
                 glBindBufferRange(GL_SHADER_STORAGE_BUFFER, 0, UploadStream.INSTANCE.getRawBufferId(), ptr, copies*16L);
-                glBindBufferRange(GL_SHADER_STORAGE_BUFFER, 1, UploadStream.INSTANCE.getRawBufferId(), ptr+copies*16L, scratchSize);
+                glBindBufferRange(GL_SHADER_STORAGE_BUFFER, 1, UploadStream.INSTANCE.getRawBufferId(), ptr+headerSize, scratchSize);
                 glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, ((BasicSectionGeometryData) this.geometryData).getGeometryBuffer().id);
 
                 if (copies > 500) {
@@ -549,8 +541,7 @@ public class AsyncNodeManager {
             int count = results.scatterWriteLocationMap.size();//Number of writes, not chunks or uvec4 count
             int chunks = (count+3)/4;
             int streamSize = chunks*80;//80 bytes per chunk, it is guaranteed the buffer is big enough
-            long ptr = UploadStream.INSTANCE.rawUploadAddress(streamSize + 16);//Ensure it is 16 byte aligned
-            ptr = (ptr+15L)&~0xFL;//Align up to 16 bytes
+            long ptr = UploadStream.INSTANCE.rawUploadAddress(streamSize);//aligned for the binding below
             MemoryUtil.memCopy(results.scatterWriteBuffer.address, UploadStream.INSTANCE.getBaseAddress() + ptr, streamSize);
             UploadStream.INSTANCE.commit();//Commit the buffer
 
@@ -752,7 +743,6 @@ public class AsyncNodeManager {
 
         this.scatterWrite.free();
         this.multiMemcpy.free();
-        this.geometryCache.free();
     }
 
     public void addDebug(List<String> debug) {
@@ -765,9 +755,6 @@ public class AsyncNodeManager {
     }
 
     public void worldEvent(WorldSection section, int flags, int neighborMask) {
-        //If there is any change, we need to clear the geometry cache before emitting update
-        this.geometryCache.clear(section.key);
-
         this.router.forwardEvent(section, flags);
 
         if (neighborMask != 0) {//trigger rebuilds for neighbors
