@@ -33,11 +33,7 @@ layout(location = 7) in flat uint quadDebug;
 #endif
 
 
-#ifdef VISBUFFER
-//Track B DirectVisBufferBackend: only visibility (and the depth) is written here, FusedResolvePass (visbuf/resolve.comp) shades
-layout(location = 2) in flat uvec2 visId;
-layout(location = 0) out uvec2 outVis;
-#elif !defined(PATCHED_SHADER)
+#ifndef PATCHED_SHADER
 layout(location = 0) out vec4 outColour;
 #else
 
@@ -49,13 +45,9 @@ layout(location = 0) out vec4 outColour;
 
 #import <voxy:lod/gl46/bindings.glsl>
 
-//Model atlas grid (models per row / column); the atlas layout may change, so new code reads these instead of 256
-#ifndef ATLAS_COLS
+//Model atlas grid (models per row / column): 256 columns, the rows grow with the number of models (ModelStore.atlasFor), a row is 32 texels high
 #define ATLAS_COLS 256.0
-#endif
-#ifndef ATLAS_ROWS
-#define ATLAS_ROWS 256.0
-#endif
+#define ATLAS_ROWS (float(textureSize(blockModelAtlas, 0).y)*(1.0/32.0))
 
 vec4 uint2vec4RGBA(uint colour) {
     return vec4((uvec4(colour)>>uvec4(24,16,8,0))&uvec4(0xFF))/255.0;
@@ -171,15 +163,6 @@ void main() {
         return;
     }
 
-    #ifdef VISBUFFER
-    //the cut-out test must stay here so the depth buffer is exact; the colour is the resolve pass's job
-    if (useCutout() && (textureLod(blockModelAtlas, texPos, 0).a <= 0.1f)) {
-        discard;
-        return;
-    }
-    outVis = visId;
-    #else
-
     vec4 colour;
     if (useMipmaps()) {
         colour = textureGrad(blockModelAtlas, texPos, dx, dy);
@@ -239,7 +222,6 @@ void main() {
     voxy_emitFragment(VoxyFragmentParameters(colour, tile, texPos, face, modelId, getLightmap(), tint, model.customId));
 
     #endif
-    #endif //VISBUFFER
 }
 
 

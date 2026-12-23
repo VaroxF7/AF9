@@ -4,6 +4,7 @@ import me.cortex.voxy.client.core.gl.Capabilities;
 import me.cortex.voxy.client.core.gl.GlBuffer;
 import me.cortex.voxy.client.core.gl.GlTexture;
 import me.cortex.voxy.client.core.model.ModelFactory;
+import me.cortex.voxy.client.core.model.ModelStore;
 import me.cortex.voxy.common.Logger;
 import me.cortex.voxy.common.util.ThreadUtils;
 import me.cortex.voxy.common.util.TrackedObject;
@@ -29,18 +30,23 @@ public class RenderResourceReuse {
     }
 
 
+    /** height of one row of models in the atlas: 3x2 faces per model */
+    public static final int ATLAS_ROW_HEIGHT = ModelFactory.MODEL_TEXTURE_SIZE*2;
+
+    /** a cached atlas keeps the size it had grown to */
     public static GlTexture getOrCreateModelStoreTextureAtlas() {
-        GlTexture atlas = null;
         if (!MODEL_TEXTURE_CACHE.isEmpty()) {
-            atlas = MODEL_TEXTURE_CACHE.remove(0).zero();
-        } else {
-            atlas = new GlTexture().store(GL_RGBA8,
-                        Integer.numberOfTrailingZeros(ModelFactory.MODEL_TEXTURE_SIZE),
-                        ModelFactory.MODEL_TEXTURE_SIZE*3*256,
-                        ModelFactory.MODEL_TEXTURE_SIZE*2*256)
-                    .name("ModelTextures");
+            return MODEL_TEXTURE_CACHE.remove(0).zero();
         }
-        return atlas;
+        return createModelStoreTextureAtlas(ModelStore.INITIAL_ATLAS_ROWS);
+    }
+
+    public static GlTexture createModelStoreTextureAtlas(int rows) {
+        return new GlTexture().store(GL_RGBA8,
+                    Integer.numberOfTrailingZeros(ModelFactory.MODEL_TEXTURE_SIZE),
+                    ModelFactory.MODEL_TEXTURE_SIZE*3*ModelStore.ATLAS_COLUMNS,
+                    ATLAS_ROW_HEIGHT*rows)
+                .name("ModelTextures");
     }
     public static void giveBackModelStoreTextureAtlas(GlTexture texture) {
         MODEL_TEXTURE_CACHE.add(texture);

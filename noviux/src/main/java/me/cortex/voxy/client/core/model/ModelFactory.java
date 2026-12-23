@@ -447,7 +447,7 @@ public class ModelFactory {
         }
 
         public void upload(ModelStore store) {//Uploads and resets for reuse
-            this.upload(store.modelBuffer, store.modelColourBuffer, store.textures);
+            this.upload(store.modelBuffer, store.modelColourBuffer, store.atlasFor(this.modelId));
         }
 
         public void upload(GlBuffer modelBuffer, GlBuffer colourBuffer, GlTexture atlas) {//Uploads and resets for reuse
@@ -916,7 +916,6 @@ public class ModelFactory {
             this.biomes.add(null);
         }
         var oldBiome = this.biomes.set(id, biome);
-        try { me.cortex.voxy.forge.WaterTintMap.setBiome(id, biome.getWaterColor()); } catch (Throwable ignored) {}
 
         if (oldBiome != null && oldBiome != biome) {
             throw new IllegalStateException("Biome was put in an id that was not null");
