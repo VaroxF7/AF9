@@ -627,6 +627,12 @@ public final class NovigenColumns {
                 // basalt formations: dark flat shelves of basalt with blackstone patches
                 topBlock = detailNoise > 0.35f ? Blocks.BLACKSTONE.defaultBlockState() : (detailNoise < -0.5f ? SMOOTH_BASALT : BASALT);
                 fillerBlock = BASALT;
+            } else if (stonyBeach && NovigenTerrain.cliffStrength(noise, wx, wz) > 0.45f && !NovigenTerrain.stonyShore(noise, wx, wz)) {
+                // sea cliff coast: bare rock at the water and on the faces, grass on the tableland top and on the tall stacks
+                boolean cap = above > 5.0f && maxDiff < 3;
+                topBlock = cap ? GRASS : (detailNoise > 0.45f ? ANDESITE : (detailNoise < -0.5f ? COBBLE : STONE));
+                fillerBlock = cap ? DIRT : STONE;
+                rock = !cap;
             } else if (above > (stonyBeach ? 6.0f : 3.4f) && topY > seaLevel) {
                 topBlock = GRASS;
                 fillerBlock = DIRT;
@@ -883,7 +889,8 @@ public final class NovigenColumns {
      */
     static float beachGravelShare(NovigenBiomeSource biomes, int wx, int wz) {
         float temp = (float) biomes.climateAt(wx, wz)[0];
-        return -0.2f + Math.max(-0.5f, Math.min(0.8f, 0.25f - temp));
+        // sand almost everywhere but the cold (gravel patches 3% in the warm, ~12% at temperate climate, most of the beach in the cold)
+        return Math.max(-1.0f, Math.min(0.55f, -0.6f - 2.0f * temp));
     }
 
     /** The noise-free snow line of a column (what the cave biomes use to put ice caves under the high mountains). */

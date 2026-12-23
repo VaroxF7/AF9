@@ -123,11 +123,20 @@ static inline float nov_coast_notch(NP, int wx, int wz) {
     return 20.0f * nov_smooth(0.86f, 0.96f, line) * where;
 }
 
+// Regional hard-rock / soft coast noise (NovigenTerrain.cliffNoise)
+static inline float nov_cliff_noise(NP, int wx, int wz) {
+    return NZ(wx / 980.0f + 503.0f, wz / 980.0f - 261.0f) * 0.8f + NZ(wx / 300.0f - 29.0f, wz / 300.0f + 77.0f) * 0.25f;
+}
+
 static inline float nov_coast_ragged(NP, int wx, int wz) {
+    float rug = nov_smooth(0.02f, 0.32f, nov_cliff_noise(NA, wx, wz));
+    float fine = 0.55f + 1.9f * rug;
+    float spike = 1.0f - fabs(NZ(wx / 29.0f + 61.0f, wz / 29.0f - 83.0f));
     return NZ(wx / 420.0f - 53.0f, wz / 420.0f + 91.0f) * 42.0f
             + NZ(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 24.0f
-            + NZ(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 12.0f
-            + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f
+            + NZ(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 12.0f * fine
+            + NZ(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f * fine
+            + (spike * spike - 0.5f) * 18.0f * rug
             - nov_coast_notch(NA, wx, wz);
 }
 
@@ -374,12 +383,59 @@ static inline float nov_beach_width(NP, int wx, int wz) {
     float u = NZ(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
     float wide = nov_smooth(0.10f, 0.38f, nov_shore_noise(NA, wx, wz));
     float stony = nov_stony_shore(NA, wx, wz) ? 1.0f : 0.0f;
-    return nov_tlerp(nov_tlerp(25.0f + 30.0f * u, 55.0f + 45.0f * u, wide), 45.0f + 30.0f * u, stony);
+    return nov_tlerp(nov_tlerp(48.0f + 32.0f * u, 80.0f + 70.0f * u, wide), 45.0f + 30.0f * u, stony);
+}
+
+// ---- Sea cliffs and sand beaches (NovigenTerrain.cliffStrength / cliffHeight / cliffWidth / cliffLand / cliffStack / beachProfile), line for line
+static inline float nov_cliff_strength(NP, int wx, int wz) {
+    float notStony = nov_smooth(-0.30f, -0.15f, nov_shore_noise(NA, wx, wz));
+    return nov_smooth(0.10f, 0.34f, nov_cliff_noise(NA, wx, wz)) * notStony;
+}
+
+static inline float nov_cliff_height(NP, int wx, int wz) {
+    float u = NZ(wx / 340.0f + 17.0f, wz / 340.0f - 91.0f) * 0.5f + 0.5f;
+    return 5.0f + 22.0f * u * u;
+}
+
+static inline float nov_cliff_width(NP, int wx, int wz) {
+    return 40.0f + 45.0f * (NZ(wx / 210.0f - 71.0f, wz / 210.0f + 5.0f) * 0.5f + 0.5f);
+}
+
+static inline float nov_cliff_land(NP, int wx, int wz, float coastDist, float landHeight, int seaLevel, float strength) {
+    float ch = nov_cliff_height(NA, wx, wz);
+    float cw = nov_cliff_width(NA, wx, wz);
+    float jit = NZ(wx / 11.0f + 7.0f, wz / 11.0f - 29.0f) * 2.6f + NZ(wx / 4.3f - 13.0f, wz / 4.3f + 41.0f) * 1.0f;
+    float cc = coastDist + jit;
+    float wallW = 6.0f + 6.0f * (NZ(wx / 90.0f + 43.0f, wz / 90.0f - 7.0f) * 0.5f + 0.5f);
+    float lift = ch * 0.85f * (1.0f - nov_smooth(cw * 0.8f, cw * 3.5f, coastDist));
+    float raised = landHeight + lift
+            + NZ(wx / 17.0f - 3.0f, wz / 17.0f + 19.0f) * 0.9f * nov_smooth(0.0f, wallW, cc);
+    float prof = ((float) seaLevel + 0.4f) + (raised - ((float) seaLevel + 0.4f)) * nov_smoother(0.0f, wallW, cc);
+    return landHeight + (prof - landHeight) * strength;
+}
+
+static inline float nov_cliff_stack(NP, int wx, int wz, float seaDist, float strength) {
+    if (strength <= 0.0f || seaDist < 8.0f || seaDist > 70.0f) return 0.0f;
+    float b = NZ(wx / 23.0f + 131.0f, wz / 23.0f - 47.0f) + NZ(wx / 9.0f - 5.0f, wz / 9.0f + 77.0f) * 0.25f;
+    float where = nov_smooth(-0.15f, 0.25f, NZ(wx / 160.0f - 301.0f, wz / 160.0f + 17.0f));
+    float core = nov_smooth(0.55f, 0.85f, b) * where * strength * nov_smooth(8.0f, 16.0f, seaDist) * (1.0f - nov_smooth(48.0f, 70.0f, seaDist));
+    if (core <= 0.0f) return 0.0f;
+    return core * (4.0f + 0.55f * nov_cliff_height(NA, wx, wz));
+}
+
+static inline float nov_beach_profile(NP, int wx, int wz, float coastDist) {
+    float berm = 1.6f + 1.8f * (NZ(wx / 260.0f + 91.0f, wz / 260.0f - 43.0f) * 0.5f + 0.5f);
+    float slope = 0.07f + 0.07f * (NZ(wx / 330.0f - 17.0f, wz / 330.0f + 211.0f) * 0.5f + 0.5f);
+    float bermDist = berm / slope;
+    float face = berm * nov_smoother(0.0f, bermDist, coastDist);
+    float duneAmp = 0.8f + 2.7f * nov_smooth(0.05f, 0.45f, NZ(wx / 400.0f + 23.0f, wz / 400.0f - 157.0f));
+    float dunes = (NZ(wx / 17.0f + 5.0f, wz / 13.0f - 9.0f) * 0.5f + 0.5f) * duneAmp * nov_smooth(bermDist, bermDist + 20.0f, coastDist);
+    return 0.3f + face + dunes + NZ(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.35f;
 }
 
 // ---- Rocky Ridges (NovigenTerrain.rockyRidgeStrength / rockyRidgeWidth / rockyRidgeRelief / rockyShore), line for line
 
-#define NOV_SKERRY_REACH 110.0f
+#define NOV_SKERRY_REACH 96.0f
 
 static inline float nov_rocky_ridge_strength(NP, int wx, int wz, float t) {
     float climate = nov_smooth(-0.44f, -0.38f, t) * (1.0f - nov_smooth(0.06f, 0.14f, t));
@@ -390,7 +446,7 @@ static inline float nov_rocky_ridge_strength(NP, int wx, int wz, float t) {
 }
 
 static inline float nov_rocky_ridge_width(NP, int wx, int wz) {
-    return 70.0f + 90.0f * (NZ(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
+    return 48.0f + 52.0f * (NZ(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
 }
 
 static inline float nov_rocky_knob(NP, float a, float b) {
@@ -471,7 +527,7 @@ static inline float nov_apply_river(float landHeight, float valley, float bank, 
 }
 
 // Test kernel: every part above for one column, 20 floats per column, for the parity test.
-#define PARTS 20
+#define PARTS 21
 __kernel void terrain_parts(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
                             __global const int* wxs, __global const int* wzs, __global const float* coasts, __global const float* lands,
                             const int seaLevel, __global float* out, const int count) {
@@ -506,4 +562,5 @@ __kernel void terrain_parts(__global const int* perm, __global const int* perm2d
     o[17] = nov_rocky_ridge_width(NA, wx, wz);
     o[18] = nov_rocky_ridge_relief(NA, wx, wz);
     o[19] = nov_rocky_shore(NA, wx, wz, coasts[gid] * 0.25f, seaLevel); // about -145..155: the skerry belt and the land band
+    o[20] = nov_cliff_land(NA, wx, wz, fabs(coasts[gid] * 0.25f), land, seaLevel, nov_cliff_strength(NA, wx, wz)) + nov_cliff_stack(NA, wx, wz, fabs(coasts[gid] * 0.25f), 1.0f) + nov_beach_profile(NA, wx, wz, fabs(coasts[gid] * 0.25f));
 }
