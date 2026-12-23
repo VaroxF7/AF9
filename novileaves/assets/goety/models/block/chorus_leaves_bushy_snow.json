@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "goety:block/chorus_leaves",
+  "bushy": "goety:block/chorus_leaves_bushy",
+  "snow": "goety:block/chorus_leaves_bushy_snow"
+ }
+}
