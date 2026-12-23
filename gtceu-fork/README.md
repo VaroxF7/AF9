@@ -61,3 +61,4 @@ Export the patches of an existing fork checkout with `git format-patch v.7.2.0-1
 * `0034` Auxiliary fluid hatches: fluid input hatches have the Primary / Auxiliary modes of the energy hatches (`IAuxiliaryFluidPart`, screwdriver); an Auxiliary hatch feeds no recipe, the machine draws on its fluid (AF9's Air Conditioning Hatches take their refrigerant from it, [docs/refrigerants.md](../docs/refrigerants.md)).
 * `0040` Layered recipes: the leftover-input check removed entries from a map while streaming its keys (skipped entries wrongly failed a layer with "layered inputs"), now `removeIf`; the layer index is guarded where a step is read.
 * `0041` Auxiliary power: `drawAuxiliary` collects the auxiliary parts once per draw instead of twice (it runs every tick of a running machine).
+* `0042` Fluid buckets: the vaporize check no longer fails with a null pointer for a material without a fluid property.

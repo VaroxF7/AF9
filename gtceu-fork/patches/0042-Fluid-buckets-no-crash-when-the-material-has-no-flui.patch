@@ -1,0 +1,29 @@
+From 525fd57c3e615e007484a6558aaff63d6abcc4fc Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Wed, 23 Dec 2026 08:08:42 +0000
+Subject: [PATCH] Fluid buckets: no crash when the material has no fluid
+ property
+
+doesFluidVaporize read the FLUID property without a null check.
+---
+ .../java/com/gregtechceu/gtceu/api/item/GTBucketItem.java     | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java b/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java
+index f4f7d97..910499c 100644
+--- a/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java
++++ b/src/main/java/com/gregtechceu/gtceu/api/item/GTBucketItem.java
+@@ -160,7 +160,9 @@ public class GTBucketItem extends BucketItem {
+         if (level.dimensionType().ultraWarm() && this.getFluid().defaultFluidState().is(FluidTags.WATER)) {
+             return true;
+         }
+-        var fluidStorage = mat.getProperty(PropertyKey.FLUID).getStorage();
++        var fluidProperty = mat.getProperty(PropertyKey.FLUID);
++        if (fluidProperty == null) return false;
++        var fluidStorage = fluidProperty.getStorage();
+         var plasmaEntry = fluidStorage.getEntry(FluidStorageKeys.PLASMA);
+         var gasEntry = fluidStorage.getEntry(FluidStorageKeys.GAS);
+         if (plasmaEntry != null) {
+-- 
+2.43.0
+
