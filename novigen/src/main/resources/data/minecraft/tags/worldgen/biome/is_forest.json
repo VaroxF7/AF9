@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:wisconsin_dells",
+      "required": false
+    }
+  ]
+}

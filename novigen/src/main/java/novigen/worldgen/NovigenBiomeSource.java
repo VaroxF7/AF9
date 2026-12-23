@@ -98,6 +98,7 @@ public class NovigenBiomeSource extends BiomeSource {
     /** novigen:basalt_coast, the hexagonal basalt column cliffs on stony coasts (empty only if the data file is missing, then the stony shore stays). */
     private final Optional<Holder<Biome>> basaltCoast;
     private final Optional<Holder<Biome>> sandSwept;
+    private final Optional<Holder<Biome>> dells;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
     private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves;
     private final Holder<Biome> stonyPeaks;
@@ -138,6 +139,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final List<Holder<Biome>> coldBoth;
     private final List<Holder<Biome>> mountainBoth;
     private final List<Holder<Biome>> temperateBoth;
+    private final List<Holder<Biome>> temperateBop, temperateTerra;
     private final List<Holder<Biome>> swampBoth;
     private final List<Holder<Biome>> hotWetBoth;
     private final List<Holder<Biome>> savannaBoth;
@@ -209,6 +211,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
         this.basaltCoast = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "basalt_coast"))).map(ref -> (Holder<Biome>) ref);
         this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
+        this.dells = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "wisconsin_dells"))).map(ref -> (Holder<Biome>) ref);
         this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
         this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
@@ -283,6 +286,9 @@ public class NovigenBiomeSource extends BiomeSource {
         List<Holder<Biome>> coldList = new ArrayList<>(concat(bopColdBiomes, terraCold));
         List<Holder<Biome>> mountainList = new ArrayList<>(concat(bopMountainBiomes, terraMountain));
         List<Holder<Biome>> temperateList = new ArrayList<>(concat(bopTemperateBiomes, terraTemperate));
+        dells.ifPresent(h -> {
+            for (int i = 0; i < DELLS_WEIGHT; i++) temperateList.add(h);
+        });
         List<Holder<Biome>> swampList = new ArrayList<>(concat(bopSwampBiomes, terraSwamp));
         List<Holder<Biome>> hotWetList = new ArrayList<>(concat(bopHotWetBiomes, terraHotWet));
         List<Holder<Biome>> savannaList = new ArrayList<>(concat(bopSavannaBiomes, terraSavanna));
@@ -330,6 +336,7 @@ public class NovigenBiomeSource extends BiomeSource {
         unique.addAll(terraCaves);
         emeraldMountains.ifPresent(unique::add);
         sandSwept.ifPresent(unique::add);
+        dells.ifPresent(unique::add);
         basaltCoast.ifPresent(unique::add); // placed by the coast rule only
         rockyRidges.ifPresent(unique::add); // placed by the coast rule only, never by the climate pools (the discovery below skips it)
         iceCaves.ifPresent(unique::add);
@@ -344,6 +351,8 @@ public class NovigenBiomeSource extends BiomeSource {
         this.coldBoth = List.copyOf(coldList);
         this.mountainBoth = List.copyOf(mountainList);
         this.temperateBoth = List.copyOf(temperateList);
+        this.temperateBop = withDells(bopTemperateBiomes);
+        this.temperateTerra = withDells(terraTemperate);
         this.swampBoth = List.copyOf(swampList);
         this.hotWetBoth = List.copyOf(hotWetList);
         this.aridBopSand = withSandSwept(bopAridBiomes, SAND_SWEPT_ARID_WEIGHT);
@@ -522,6 +531,15 @@ public class NovigenBiomeSource extends BiomeSource {
         if (bop) return bopList;
         if (terra) return terraList;
         return List.of();
+    }
+
+    private List<Holder<Biome>> withDells(List<Holder<Biome>> base) {
+        if (base.isEmpty()) return base;
+        List<Holder<Biome>> list = new ArrayList<>(base);
+        dells.ifPresent(h -> {
+            for (int i = 0; i < DELLS_WEIGHT; i++) list.add(h);
+        });
+        return List.copyOf(list);
     }
 
     private List<Holder<Biome>> withSandSwept(List<Holder<Biome>> base, int weight) {
@@ -1198,7 +1216,7 @@ public class NovigenBiomeSource extends BiomeSource {
         // the pools in the kernel's NOV_POOL_ order: arid, savanna, hot wet, swamp, temperate, cold, snow, mountain, rare
         List<List<Holder<Biome>>> pools = List.of(pool(useBop, useTerra, aridBopSand, aridTerraSand, aridBoth, aridNoMod), pool(useBop, useTerra, savannaBopSand, savannaTerraSand, savannaBoth, savannaNoMod),
                 pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth), pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth),
-                pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth), pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth),
+                pool(useBop, useTerra, temperateBop, temperateTerra, temperateBoth), pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth),
                 pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth), pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth), rareLandBiomes);
         int total = 0;
         for (List<Holder<Biome>> p : pools) total += p.size();
@@ -1484,7 +1502,7 @@ public class NovigenBiomeSource extends BiomeSource {
         List<Holder<Biome>> savannaPool = pool(useBop, useTerra, savannaBopSand, savannaTerraSand, savannaBoth, savannaNoMod);
         List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
         List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
-        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
+        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, temperateBop, temperateTerra, temperateBoth);
         List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
         List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
         List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
@@ -1944,10 +1962,12 @@ public class NovigenBiomeSource extends BiomeSource {
         clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
         clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
         clim("scrubland", 0.35f, -0.15f); clim("rocky_shrubland", 0.38f, -0.15f);
+        BIOME_CLIMATE.put("novigen:wisconsin_dells", new float[] {0.05f, 0.25f});
         BIOME_CLIMATE.put("novigen:sand_swept_savanna", new float[] {0.52f, -0.30f});
         clim("lush_desert", 0.55f, -0.30f); clim("wasteland", 0.65f, -0.50f); clim("wasteland_steppe", 0.55f, -0.40f);
     }
 
+    static final int DELLS_WEIGHT = 5;
     static final int SAND_SWEPT_ARID_WEIGHT = 8, SAND_SWEPT_SAVANNA_WEIGHT = 8;
 
     private static final float PICK_TEMP_WINDOW = 0.22f;

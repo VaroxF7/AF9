@@ -993,6 +993,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
         NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+        // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
+        NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
 
         // Custom Novigen procedural trees & rocky forest outcrops
         guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));

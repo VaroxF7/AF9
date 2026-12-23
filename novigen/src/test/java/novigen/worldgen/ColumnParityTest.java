@@ -102,6 +102,7 @@ class ColumnParityTest {
         add(registry, "novigen", "rocky_ridges", 0.3f, 0.6f);
         add(registry, "novigen", "basalt_coast", 0.5f, 0.5f);
         add(registry, "novigen", "sand_swept_savanna", 1.4f, 0.1f);
+        add(registry, "novigen", "wisconsin_dells", 0.55f, 0.7f);
         // Novigen's own cave biomes (data files in the mod)
         add(registry, "novigen", "ice_caves", -0.7f, 0.4f);
         add(registry, "novigen", "sand_caves", 2.0f, 0.0f);
