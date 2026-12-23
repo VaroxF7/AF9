@@ -371,10 +371,12 @@ public final class BetterClouds {
             }
 
             //matrices: same construction as Better Clouds, with an own projection (larger far plane)
-            float near = 0.05f;
+            float near = 0.05f;//vanilla near plane
+            //own near plane: the clouds fade in from 26 blocks, so nothing nearer is drawn; a far larger near plane keeps the 24 bit depth precise out to the LOD edge
+            float ownNear = 4f;
             float vanillaFar = mc.gameRenderer.getDepthFar();
             float ownFar = Math.max(vanillaFar, cfg.blockDistance * 1.6f + 512f);
-            buildOwnProjection(projection, near, vanillaFar, ownFar);
+            buildOwnProjection(projection, near, ownNear, vanillaFar, ownFar);
 
             Matrix4f viewMat = new Matrix4f(poseStack.last().pose());
             TEMP.set(viewMat);
@@ -423,8 +425,8 @@ public final class BetterClouds {
             GL20C.glUniformMatrix4fv(loc(coverageProgram, "u_mc_p_matrix"), false, M16);
             dhP.get(M16);
             GL20C.glUniformMatrix4fv(loc(coverageProgram, "u_dh_p_matrix"), false, M16);
-            GL20C.glUniform4f(loc(coverageProgram, "u_lod"), haveLod ? 1f : 0f, NoviuxClouds.lodZeroOne() ? 1f : 0f, NoviuxClouds.lodReverse() ? 1f : 0f, 0f);
-            GL20C.glUniform4f(loc(coverageProgram, "u_proj"), near, ownFar, near, vanillaFar);
+            GL20C.glUniform4f(loc(coverageProgram, "u_lod"), haveLod ? 1f : 0f, NoviuxClouds.lodZeroOne() ? 1f : 0f, NoviuxClouds.lodReverse() ? 1f : 0f, haveLod ? (float) NoviuxClouds.lodWidth() / target.width : 1f);
+            GL20C.glUniform4f(loc(coverageProgram, "u_proj"), ownNear, ownFar, near, vanillaFar);
             GL20C.glUniform4f(loc(coverageProgram, "u_bounding_box"), (float) camX, (float) camZ, cfg.blockDistance - cfg.chunkSize / 2f, cfg.yRange + SIZE_Y);
             GL20C.glUniform1f(loc(coverageProgram, "u_time"), (ticks + partialTick) / 20f);
             GL20C.glUniform3f(loc(coverageProgram, "u_miscellaneous"), SCALE_FALLOFF_MIN, WIND_EFFECT, WIND_SPEED);
@@ -512,12 +514,17 @@ public final class BetterClouds {
             GL20C.glUseProgram(shadingProgram);
             ROT_PROJ.get(M16);
             GL20C.glUniformMatrix4fv(loc(shadingProgram, "u_vp_matrix"), false, M16);
-            GL20C.glUniform4f(loc(shadingProgram, "u_proj"), near, ownFar, near, vanillaFar);
+            GL20C.glUniform4f(loc(shadingProgram, "u_proj"), ownNear, ownFar, near, vanillaFar);
             GL20C.glUniform4f(loc(shadingProgram, "u_sun_direction"), sunDir.x, sunDir.y, sunDir.z, (level.getDayTime() % 24000) / 24000f);
             GL20C.glUniform3f(loc(shadingProgram, "u_sun_axis"), 0, sunAxisY, sunAxisZ);
             GL20C.glUniform3f(loc(shadingProgram, "u_opacity"), 0.2f * VoxyConfig.CONFIG.betterCloudsOpacityPercent / 100f, OPACITY_FACTOR, OPACITY_EXPONENT);
             GL20C.glUniform4f(loc(shadingProgram, "u_color_grading"), brightness, 1f / GAMMA, effectLuma, SATURATION);
             GL20C.glUniform3f(loc(shadingProgram, "u_tint"), 1f, 1f, 1f);
+            {//night floor: the vanilla cloud colour (already dimmed by night and rain) but never darker than a dim blue grey, scaled by the brightness setting
+                Vec3 cc = level.getCloudColor(partialTick);
+                float k = VoxyConfig.CONFIG.betterCloudsBrightnessPercent / 100f;
+                GL20C.glUniform3f(loc(shadingProgram, "u_min_color"), (float) Math.max(cc.x, 0.20) * k, (float) Math.max(cc.y, 0.21) * k, (float) Math.max(cc.z, 0.28) * k);
+            }
             GL20C.glUniform1f(loc(shadingProgram, "u_noise_factor"), COLOR_VARIATION);
             GL30C.glBindVertexArray(cubeVao);
             GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, BcGenerator.CUBE_MESH_VERTEX_COUNT);
@@ -533,7 +540,7 @@ public final class BetterClouds {
      * Overwriting m22/m32 of P directly (the old code) mixed the depth row with B's rotation, so the cloud depth no longer matched the terrain depth while walking (clouds
      * shimmered and clipped against terrain / LODs with every step). If the game keeps the bobbing in the view matrix instead, B is the identity and this is the same as before.
      */
-    private static void buildOwnProjection(Matrix4f proj, float near, float vanillaFar, float ownFar) {
+    private static void buildOwnProjection(Matrix4f proj, float near, float ownNear, float vanillaFar, float ownFar) {
         float sx = (float) Math.sqrt(proj.m00() * proj.m00() + proj.m10() * proj.m10() + proj.m20() * proj.m20());
         float sy = (float) Math.sqrt(proj.m01() * proj.m01() + proj.m11() * proj.m11() + proj.m21() * proj.m21());
         boolean ok = sx > 1.0e-4f && sy > 1.0e-4f && Float.isFinite(sx) && Float.isFinite(sy);
@@ -543,7 +550,7 @@ public final class BetterClouds {
             //B must be a rigid transform (last row 0 0 0 1); anything else means the projection is not what was assumed
             ok = Math.abs(bob.m03()) < 1.0e-3f && Math.abs(bob.m13()) < 1.0e-3f && Math.abs(bob.m23()) < 1.0e-3f && Math.abs(bob.m33() - 1f) < 1.0e-3f;
             if (ok) {
-                P.set(perspective(sx, sy, near, ownFar)).mul(bob);
+                P.set(perspective(sx, sy, ownNear, ownFar)).mul(bob);
                 if (!loggedBob) {
                     loggedBob = true;
                     Logger.info("noviux better clouds: projection split, f/aspect=" + sx + " f=" + sy + ", bob translation " + bob.m30() + "," + bob.m31() + "," + bob.m32() + " (first frame)");
@@ -556,8 +563,8 @@ public final class BetterClouds {
             Logger.warn("noviux better clouds: projection did not split into perspective * bobbing, using the plain depth override");
         }
         P.set(proj);
-        P.m22((ownFar + near) / (near - ownFar));
-        P.m32(2f * ownFar * near / (near - ownFar));
+        P.m22((ownFar + ownNear) / (ownNear - ownFar));
+        P.m32(2f * ownFar * ownNear / (ownNear - ownFar));
     }
 
     private static Matrix4f perspective(float sx, float sy, float near, float far) {

@@ -64,7 +64,7 @@ class GpuHeightTileParityTest {
                 try (GpuHeightTile kernel = new GpuHeightTile(gpu, n, NovigenGpuConfig.kernelDefines(true))) {
                     for (int[] tile : tiles) {
                         int count = TILE * TILE;
-                        float[] flats = new float[count], lows = new float[count], floods = new float[count], terr = new float[count], temps = new float[count], rains = new float[count], raws = new float[count];
+                        float[] flats = new float[count], lows = new float[count], floods = new float[count], terr = new float[count], dunes = new float[count], temps = new float[count], rains = new float[count], raws = new float[count];
                         Random r = new Random(seed ^ tile[0] * 31L ^ tile[1]);
                         for (int i = 0; i < count; i++) {
                             int wx = tile[0] + (i % TILE), wz = tile[1] + (i / TILE);
@@ -72,6 +72,7 @@ class GpuHeightTileParityTest {
                             lows[i] = r.nextFloat() < 0.8f ? 0.0f : r.nextFloat();
                             floods[i] = r.nextFloat() < 0.9f ? 0.0f : r.nextFloat();
                             terr[i] = r.nextFloat() < 0.5f ? 0.0f : (r.nextFloat() < 0.5f ? 1.0f : r.nextFloat());
+                            dunes[i] = r.nextFloat() < 0.5f ? 0.0f : (r.nextFloat() < 0.5f ? 1.0f : r.nextFloat());
                             temps[i] = (float) (r.nextDouble() * 1.6 - 0.7);
                             rains[i] = (float) (r.nextDouble() * 1.6 - 0.8);
                             raws[i] = continents.getValue(wx + offX, wz + offZ);
@@ -81,10 +82,10 @@ class GpuHeightTileParityTest {
                         int gridW = gx1 - gx0 + 1, gridH = gz1 - gz0 + 1;
                         float[] grid = new float[gridW * gridH];
                         for (int gz = 0; gz < gridH; gz++) for (int gx = 0; gx < gridW; gx++) grid[gz * gridW + gx] = NovigenTerrain.gridContinent(continents, gx0 + gx, gz0 + gz);
-                        int[] g = kernel.heights(tile[0], tile[1], TILE, sea, flats, lows, floods, terr, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+                        int[] g = kernel.heights(tile[0], tile[1], TILE, sea, flats, lows, floods, terr, dunes, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
                         for (int i = 0; i < count; i++) {
                             int wx = tile[0] + (i % TILE), wz = tile[1] + (i / TILE);
-                            int cpu = NovigenTerrain.computeHeight(n, continents, wx, wz, sea, flats[i], lows[i], floods[i], terr[i], (double) temps[i], (double) rains[i]);
+                            int cpu = NovigenTerrain.computeHeight(n, continents, wx, wz, sea, flats[i], lows[i], floods[i], terr[i], dunes[i], (double) temps[i], (double) rains[i]);
                             float coast = NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, wx + offX, wz + offZ), wx, wz);
                             if (NovigenMountains.mountainMask(n, wx, wz) * NovigenTerrain.coastFade(n, wx, wz, coast) > 0.0f) mountainCols++;
                             if (coast < 0.0f) oceanCols++;

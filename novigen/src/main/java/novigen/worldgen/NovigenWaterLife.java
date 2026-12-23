@@ -114,7 +114,7 @@ public final class NovigenWaterLife {
     private static boolean freshOk(Holder<Biome> biome, double temp) {
         String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
         // rocky_ridges: its water is the sea along a skerry coast, not a pond (no mud beds, lily pads or softened banks on its granite)
-        return temp > -0.1 && !has(path, "ocean", "beach", "rocky_ridges", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
+        return temp > -0.1 && !has(path, "ocean", "beach", "rocky_ridges", "basalt_coast", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
     }
 
     // ------------------------------------------------------------------ shared rules (real chunks and SeedGen)
