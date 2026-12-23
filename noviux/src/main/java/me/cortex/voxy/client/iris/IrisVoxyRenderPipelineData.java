@@ -501,9 +501,8 @@ public class IrisVoxyRenderPipelineData {
                 int unit = j+base;
                 var ts = samplers[j];
                 glBindTextureUnit(unit, ts.texture.getAsInt());
-                if (ts.sampler != -1) {
-                    glBindSampler(unit, ts.sampler);
-                }//TODO: might need to bind sampler 0
+                //0 = the texture's own filtering: without it the sampler the unit was last used with (the block atlas one) would still apply
+                glBindSampler(unit, ts.sampler != -1 ? ts.sampler : 0);
             }
         };
         return new ImageSet(builder.toString(), bindingFunction);
