@@ -17,7 +17,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
     float hills = NZ(fx / 250.0f, fz / 250.0f) * 12.0f
             + NZ(fx / 88.0f, fz / 88.0f) * 5.5f
             + NZ(fx / 30.0f, fz / 30.0f) * 2.2f
-            + NZ(fx / 14.0f, fz / 14.0f) * 0.7f;
+            + NZ(fx / 14.0f, fz / 14.0f) * 0.25f;
     float baseline = (NZ(wx / 1500.0f, wz / 1500.0f) + 1.0f) * 0.5f * 14.0f;
     float landHeight = seaLevel + 4.0f + baseline * nov_tlerp(1.0f, 0.35f, flat)
             + hills * nov_tlerp(0.45f, 1.45f, roughness) * nov_tlerp(1.0f, 0.4f, flat);
@@ -35,7 +35,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
 
     float pondNoise = NZ(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
             + NZ(wx / 19.0f - 53.0f, wz / 19.0f + 29.0f) * 0.12f;
-    float pond = nov_smooth(0.50f, 0.68f, pondNoise) * (1.0f - nov_smooth(seaLevel + 6.0f, seaLevel + 13.0f, landHeight));
+    float pond = nov_smooth(0.50f, 0.68f, pondNoise) * (1.0f - nov_smooth(seaLevel + 3.0f, seaLevel + 6.0f, landHeight));
     if (pond > 0.0f) {
         float basin = seaLevel - 2.0f - pond * 1.5f;
         landHeight = nov_tlerp(landHeight, fmin(landHeight, basin), pond);
@@ -202,8 +202,8 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
     {
         float w = nov_smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
         if (w > 0.0f) {
-            float fine = 1.0f - 0.8f * nov_smooth(0.10f, 0.50f, mountains);
-            float jit = NZ(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
+            float fine = 0.12f * (1.0f - 0.8f * nov_smooth(0.10f, 0.50f, mountains));
+            float jit = NZ(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.30f
                     + (NZ(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
                     + NZ(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
             landHeight += w * jit * (1.0f - 0.6f * nov_smooth(0.10f, 0.50f, mountains)) * (1.0f - 0.85f * terraced);
