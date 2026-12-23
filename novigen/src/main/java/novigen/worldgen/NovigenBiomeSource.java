@@ -1240,7 +1240,7 @@ public class NovigenBiomeSource extends BiomeSource {
             "DEEP_COLD_OCEAN", "DEEP_FROZEN_OCEAN", "BEACH", "SNOWY_BEACH", "STONY_SHORE", "RIVER", "FROZEN_RIVER", "SNOWY_PLAINS", "ICE_SPIKES", "SNOWY_TAIGA",
             "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
             "DESERT", "BADLANDS", "ERODED_BADLANDS", "WOODED_BADLANDS", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
-            "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST"};
+            "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST", "BASALT_COAST"};
 
     /** The biome palette and the tables of the GPU biome pick ({@code biome_tree.cl}); the kernel returns indices into {@link #palette()}. */
     public record GpuBiomeData(List<Holder<Biome>> palette, novigen.gpu.GpuBiomeTables tables) {}
