@@ -59,7 +59,7 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
 }
-tasks.test { useJUnitPlatform(); systemProperty 'noviux.noLwjglMemory', 'true' }
+tasks.test { useJUnitPlatform(); systemProperty 'noviux.noLwjglMemory', 'true'; maxHeapSize = '3g'; timeout = java.time.Duration.ofMinutes(20) }
 
 processResources {
     var props = [mod_id: mod_id, mod_name: mod_name, mod_author: mod_author, mod_license: mod_license,
