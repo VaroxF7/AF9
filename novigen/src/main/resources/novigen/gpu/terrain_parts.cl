@@ -370,6 +370,15 @@ static inline bool nov_stony_shore(NP, int wx, int wz) {
     return nov_shore_noise(NA, wx, wz) < -0.32f;
 }
 
+// Basalt Coast (NovigenTerrain.basaltShore, NovigenBasaltCoast.band)
+static inline bool nov_basalt_shore(NP, int wx, int wz) {
+    return NZ(wx / 420.0f - 301.0f, wz / 420.0f + 163.0f) > 0.05f;
+}
+
+static inline float nov_basalt_band(NP, int wx, int wz) {
+    return 70.0f + 50.0f * (NZ(wx / 150.0f + 91.0f, wz / 150.0f - 33.0f) * 0.5f + 0.5f);
+}
+
 static inline float nov_beach_width(NP, int wx, int wz) {
     float u = NZ(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
     float wide = nov_smooth(0.10f, 0.38f, nov_shore_noise(NA, wx, wz));

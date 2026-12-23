@@ -160,6 +160,11 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         if (nov_arid_climate(temp, rain)) {
             beachBand = fmin(beachBand, 17.0f + NZ(blockX / 23.0f - 61.0f, blockZ / 23.0f + 47.0f) * 5.0f);
         }
+        // Basalt Coast: columns of basalt on the stony basalt stretches of coast, in place of the plain stony shore (NovigenBiomeSource)
+        if (slots[NOV_SLOT_BASALT_COAST] >= 0 && temp >= -0.35 && nov_stony_shore(NA, blockX, blockZ)
+                && nov_basalt_shore(NA, blockX, blockZ) && coastDist < nov_basalt_band(NA, blockX, blockZ)) {
+            return slots[NOV_SLOT_BASALT_COAST];
+        }
         if (coastDist < beachBand && cliffLand <= 0.5f) {
             if (temp < -0.35) return slots[NOV_SLOT_SNOWY_BEACH];
             if (nov_stony_shore(NA, blockX, blockZ)) {

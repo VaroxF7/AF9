@@ -95,6 +95,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> emeraldMountains;
     /** novigen:rocky_ridges, the granite skerry coast of cool and cold seas (empty only if the data file is missing, then the ordinary coast stays). */
     private final Optional<Holder<Biome>> rockyRidges;
+    /** novigen:basalt_coast, the hexagonal basalt column cliffs on stony coasts (empty only if the data file is missing, then the stony shore stays). */
+    private final Optional<Holder<Biome>> basaltCoast;
     private final Optional<Holder<Biome>> sandSwept;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
     private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves;
@@ -203,6 +205,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
         this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
+        this.basaltCoast = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "basalt_coast"))).map(ref -> (Holder<Biome>) ref);
         this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
         this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
@@ -325,6 +328,7 @@ public class NovigenBiomeSource extends BiomeSource {
         unique.addAll(terraCaves);
         emeraldMountains.ifPresent(unique::add);
         sandSwept.ifPresent(unique::add);
+        basaltCoast.ifPresent(unique::add); // placed by the coast rule only
         rockyRidges.ifPresent(unique::add); // placed by the coast rule only, never by the climate pools (the discovery below skips it)
         iceCaves.ifPresent(unique::add);
         sandCaves.ifPresent(unique::add);
@@ -652,6 +656,14 @@ public class NovigenBiomeSource extends BiomeSource {
             long seed = server != null ? server.getWorldData().worldGenOptions().seed() : 0L;
             initForSeed(seed);
         }
+    }
+
+    /** Blocks from the water at a column (negative at sea), or NaN when the world has no continents. */
+    public float coastDistanceAt(int blockX, int blockZ) {
+        ensureInitialized();
+        ContinentalNoise c = this.continents;
+        if (c == null) return Float.NaN;
+        return NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(c, blockX + NovigenConfig.landmassOffsetX, blockZ + NovigenConfig.landmassOffsetZ), blockX, blockZ);
     }
 
     public ContinentalNoise getContinents() {
@@ -1164,7 +1176,7 @@ public class NovigenBiomeSource extends BiomeSource {
         float h = area.heights[at];
         if (h == h) return h;
         double[] climate = climateAt(wx, wz);
-        h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), climate[0], climate[1]);
+        h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), dunes(wx, wz), climate[0], climate[1]);
         area.heights[at] = h;
         return h;
     }
@@ -1228,7 +1240,7 @@ public class NovigenBiomeSource extends BiomeSource {
             "DEEP_COLD_OCEAN", "DEEP_FROZEN_OCEAN", "BEACH", "SNOWY_BEACH", "STONY_SHORE", "RIVER", "FROZEN_RIVER", "SNOWY_PLAINS", "ICE_SPIKES", "SNOWY_TAIGA",
             "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
             "DESERT", "BADLANDS", "ERODED_BADLANDS", "WOODED_BADLANDS", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
-            "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST"};
+            "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST", "BASALT_COAST"};
 
     /** The biome palette and the tables of the GPU biome pick ({@code biome_tree.cl}); the kernel returns indices into {@link #palette()}. */
     public record GpuBiomeData(List<Holder<Biome>> palette, novigen.gpu.GpuBiomeTables tables) {}
@@ -1252,6 +1264,7 @@ public class NovigenBiomeSource extends BiomeSource {
         named.put("STONY_PEAKS", stonyPeaks); named.put("WINDSWEPT_HILLS", windsweptHills);
         emeraldMountains.ifPresent(h -> named.put("EMERALD_MOUNTAINS", h));
         rockyRidges.ifPresent(h -> named.put("ROCKY_RIDGES", h));
+        basaltCoast.ifPresent(h -> named.put("BASALT_COAST", h));
         bopGravelBeach.ifPresent(h -> named.put("BOP_GRAVEL_BEACH", h));
         bopDuneBeach.ifPresent(h -> named.put("BOP_DUNE_BEACH", h));
         bopMuskeg.ifPresent(h -> named.put("BOP_MUSKEG", h));
@@ -1631,6 +1644,11 @@ public class NovigenBiomeSource extends BiomeSource {
             if (aridClimate(temp, rain)) {
                 beachBand = Math.min(beachBand, 17.0f + terrainNoise.noise2(blockX / 23.0f - 61.0f, blockZ / 23.0f + 47.0f) * 5.0f);
             }
+            // Basalt Coast: columns of basalt on the stony basalt stretches of coast, in place of the plain stony shore
+            if (basaltCoast.isPresent() && temp >= -0.35 && NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
+                    && NovigenTerrain.basaltShore(terrainNoise, blockX, blockZ) && coastDist < NovigenBasaltCoast.band(terrainNoise, blockX, blockZ)) {
+                return basaltCoast.get();
+            }
             if (coastDist < beachBand && cliffLand <= 0.5f) {
                 if (temp < -0.35) return snowyBeach;
                 if (NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)) {
@@ -1819,6 +1837,15 @@ public class NovigenBiomeSource extends BiomeSource {
     private final java.util.concurrent.ConcurrentHashMap<Long, Byte> flatCache = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.concurrent.ConcurrentHashMap<Long, Byte> wideFlatCache = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Deserts are smooth dune country: dune terrain ({@link NovigenTerrain#duneHeight}) and no small hills. */
+    private static boolean isDuneBiomePath(String p) {
+        return (p.contains("desert") || p.contains("dunes")) && !p.contains("canyon") && !p.contains("spires") && !p.contains("oasis");
+    }
+
+    private static boolean isDuneBiome(Holder<Biome> b) {
+        return b.unwrapKey().map(k -> isDuneBiomePath(k.location().getPath())).orElse(false);
+    }
+
     private static boolean isFlatBiome(Holder<Biome> b) {
         return b.unwrapKey().map(k -> {
             String full = k.location().toString();
@@ -1833,7 +1860,8 @@ public class NovigenBiomeSource extends BiomeSource {
                     || p.contains("lowlands") || p.contains("basin") || p.contains("oasis") || p.contains("flat")
                     || p.contains("wetland") || p.contains("floodplain") || p.contains("bog") || p.contains("muskeg")
                     || p.contains("pasture") || p.contains("grassland") || p.contains("field") || p.contains("tundra")
-                    || p.contains("fen") || p.contains("mire") || p.contains("mangrove");
+                    || p.contains("fen") || p.contains("mire") || p.contains("mangrove")
+                    || isDuneBiomePath(p);
         }).orElse(false);
     }
 
@@ -1855,7 +1883,7 @@ public class NovigenBiomeSource extends BiomeSource {
         Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
         boolean low = isLowBiome(b);
         boolean mangrove = b.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
-        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0) | (NovigenSandSwept.is(b) ? 8 : 0));
+        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0) | (NovigenSandSwept.is(b) ? 8 : 0) | (isDuneBiome(b) ? 16 : 0));
         if (flatCache.size() > 400_000) flatCache.clear();
         flatCache.put(key, f);
         return f;
@@ -1940,6 +1968,11 @@ public class NovigenBiomeSource extends BiomeSource {
     /** 0..1 how much the biome layer wants the ground flooded (mangrove swamps: shallow water over mud, with mud banks), blended like {@link #flatness}. */
     public float flooded(int wx, int wz) {
         return bilinearClass(wx, wz, 4);
+    }
+
+    /** 0..1 how much the biome layer wants desert dune terrain, blended like {@link #flatness}. */
+    public float dunes(int wx, int wz) {
+        return bilinearClass(wx, wz, 16);
     }
 
     /** 0..1 how much the biome layer wants terraced sandy ground (Sand Swept Savanna), blended like {@link #flatness}. */
