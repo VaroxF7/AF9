@@ -501,7 +501,11 @@ public final class NovigenColumns {
         float canyonVal = NovigenTerrain.canyonMask(noise, wx, wz, biomes.climateAt(wx, wz)[0]);
         if (!isVolcano && topY >= seaLevel - 1
                 && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
-            paintCanyon(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal);
+            if (isBadlandsBiome(biome) && canyonVal < NovigenBadlandsLeadIn.CORE_START) {
+                NovigenBadlandsLeadIn.paint(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal, detailNoise);
+            } else {
+                paintCanyon(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal);
+            }
             return;
         }
 
