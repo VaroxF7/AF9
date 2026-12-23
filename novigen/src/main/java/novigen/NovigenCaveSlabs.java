@@ -84,7 +84,8 @@ public final class NovigenCaveSlabs {
             }
             slabFor = m;
         }
-        return m.get(full);
+        Block slab = m.get(full);
+        return slab != null ? slab : NovigenIceCaveBlocks.slabOf(full);
     }
 
     /** Whether a block is one of Novigen's cave slabs. */
@@ -92,6 +93,6 @@ public final class NovigenCaveSlabs {
         for (RegistryObject<Block> o : SLABS.values()) {
             if (o.isPresent() && o.get() == b) return true;
         }
-        return false;
+        return NovigenIceCaveBlocks.isSlab(b);
     }
 }

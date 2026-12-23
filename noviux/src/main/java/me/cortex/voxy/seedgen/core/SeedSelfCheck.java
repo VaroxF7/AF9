@@ -57,7 +57,7 @@ public final class SeedSelfCheck {
     static SeedCore coreFor(ServerLevel level, long memory) {
         NovigenChunkGenerator real = (NovigenChunkGenerator) level.getChunkSource().getGenerator();
         RegistryAccess.Frozen access = ClientWorldgen.get();
-        NovigenBiomeSource source = new NovigenBiomeSource(access.lookupOrThrow(Registries.BIOME), ((NovigenBiomeSource) real.getBiomeSource()).isContinental());
+        NovigenBiomeSource source = new NovigenBiomeSource(access.lookupOrThrow(Registries.BIOME), real.getNovigenBiomeSource().isContinental());
         source.initForSeed(level.getSeed());
         var noise = access.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         RealStructureWorld structures = RealStructureWorld.create(level.getSeed(), source, access, ClientWorldgen.resources(), noise, level.getMinBuildHeight() < -64, level.getMinBuildHeight(), level.getHeight());
@@ -74,6 +74,12 @@ public final class SeedSelfCheck {
                 String[] parts = area.trim().split(",");
                 if (parts[0].equals("tiles")) {
                     CoreTileBench.run(core, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), THREADS);
+                    continue;
+                }
+                if (parts[0].equals("gpu")) {
+                    List<String> lines = new ArrayList<>();
+                    CoreTileBench.compareGpu(core, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), THREADS, lines);
+                    lines.forEach(line -> VoxySeedGen.LOGGER.info("[selfcheck] {}", line));
                     continue;
                 }
                 if (parts[0].equals("light")) {

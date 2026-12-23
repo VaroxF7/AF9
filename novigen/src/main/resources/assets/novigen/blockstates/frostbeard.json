@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "part=single": {
+      "model": "novigen:block/frostbeard_single"
+    },
+    "part=top_of_two": {
+      "model": "novigen:block/frostbeard_top_of_two"
+    },
+    "part=tips_of_two": {
+      "model": "novigen:block/frostbeard_tips_of_two"
+    },
+    "part=top": {
+      "model": "novigen:block/frostbeard_top"
+    },
+    "part=middle": {
+      "model": "novigen:block/frostbeard_middle"
+    },
+    "part=tips": {
+      "model": "novigen:block/frostbeard_tips"
+    }
+  }
+}

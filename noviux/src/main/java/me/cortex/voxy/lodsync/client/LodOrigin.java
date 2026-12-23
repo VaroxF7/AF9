@@ -56,6 +56,7 @@ public final class LodOrigin {
             this.dirty = true;
         }
         this.listener = (section, flags, neighbours) -> {
+            if ((flags & WorldEngine.UPDATE_TYPE_STAND_IN) != 0) return;
             String thread = Thread.currentThread().getName();
             // SeedGen and the sync write what is not from a real chunk; anything else (client ingest, its mip updates) is real
             if (thread.startsWith("VoxySeedGen") || thread.equals(SYNC_THREAD)) return;

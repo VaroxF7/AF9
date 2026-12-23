@@ -1,8 +1,6 @@
 package me.cortex.voxy.seedgen.terrain;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -66,6 +64,7 @@ public final class RealStructureWorld {
     private final RegistryAccess.Frozen access;
     private final ChunkGeneratorStructureState state;
     private final RandomState randomState;
+    private final LevelStorageSource.LevelStorageAccess storage;
     private final StructureTemplateManager templates;
     private final StructureManager manager;
     private final Registry<Structure> structureRegistry;
@@ -81,13 +80,14 @@ public final class RealStructureWorld {
     /** chunks the layout scan of a site range has been done for */
     private final ConcurrentHashMap<Long, long[]> siteRanges = new ConcurrentHashMap<>();
 
-    private RealStructureWorld(long seed, NovigenChunkGenerator generator, RegistryAccess.Frozen access, RandomState randomState, ChunkGeneratorStructureState state, StructureTemplateManager templates,
-            Registry<Biome> biomeRegistry, int minY, int height) {
+    private RealStructureWorld(long seed, NovigenChunkGenerator generator, RegistryAccess.Frozen access, RandomState randomState, ChunkGeneratorStructureState state,
+            LevelStorageSource.LevelStorageAccess storage, StructureTemplateManager templates, Registry<Biome> biomeRegistry, int minY, int height) {
         this.seed = seed;
         this.generator = generator;
         this.access = access;
         this.state = state;
         this.randomState = randomState;
+        this.storage = storage;
         this.templates = templates;
         this.biomeRegistry = biomeRegistry;
         this.structureRegistry = access.registryOrThrow(Registries.STRUCTURE);
@@ -144,11 +144,9 @@ public final class RealStructureWorld {
             // the game only gives its own noise generator the noise settings of the world; every other generator, Novigen's too, gets these (ChunkMap)
             RandomState random = RandomState.create(NoiseGeneratorSettings.dummy(), access.lookupOrThrow(Registries.NOISE), seed);
             ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForNormal(random, seed, source, access.lookupOrThrow(Registries.STRUCTURE_SET));
-            Path folder = Files.createTempDirectory("noviux-structures");
-            folder.toFile().deleteOnExit();
-            LevelStorageSource.LevelStorageAccess storage = LevelStorageSource.createDefault(folder).createAccess("structures");
+            LevelStorageSource.LevelStorageAccess storage = ScratchFolder.open(seed);
             StructureTemplateManager templates = new StructureTemplateManager(resources, storage, net.minecraft.util.datafix.DataFixers.getDataFixer(), BuiltInRegistries.BLOCK.asLookup());
-            RealStructureWorld world = new RealStructureWorld(seed, generator, access, random, state, templates, access.registryOrThrow(Registries.BIOME), generator.getMinY(), generator.getGenDepth());
+            RealStructureWorld world = new RealStructureWorld(seed, generator, access, random, state, storage, templates, access.registryOrThrow(Registries.BIOME), generator.getMinY(), generator.getGenDepth());
             VoxySeedGen.LOGGER.info("Voxy SeedGen builds structures like the real chunks: {} structure sets, {} structures", world.sets.size(), world.structureRegistry.size());
             return world;
         } catch (Throwable t) {
@@ -175,6 +173,11 @@ public final class RealStructureWorld {
 
     public StructureTemplateManager templates() {
         return this.templates;
+    }
+
+    /** an empty save folder for this world, see {@link ScratchFolder} */
+    public LevelStorageSource.LevelStorageAccess storage() {
+        return this.storage;
     }
 
     /** a manager that knows no structure starts (they are placed by this class, not by the decoration pass) */

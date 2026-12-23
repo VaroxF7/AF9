@@ -42,6 +42,13 @@ final class NovigenBuriedFeatures {
     /** placement steps that leave the height alone */
     private static final Set<PlacementModifierType<?>> FLAT = Set.of(PlacementModifierType.COUNT, PlacementModifierType.RARITY_FILTER, PlacementModifierType.IN_SQUARE, PlacementModifierType.BIOME_FILTER);
 
+    /**
+     * Features that place no block at all. Immersive Engineering's notes down where an excavator will find minerals, in a list that belongs to the running game: far terrain
+     * must not write to it.
+     */
+    private static final Set<String> BLOCKLESS = Set.of("blusunrize.immersiveengineering.common.world.FeatureMineralVein");
+    private static final int NOWHERE = Integer.MIN_VALUE;
+
     /** how far around a single blob the ground is looked at: a cliff or the wall of a ravine that close may show it */
     private static final int AROUND = 8;
 
@@ -131,6 +138,7 @@ final class NovigenBuriedFeatures {
     }
 
     private int work(PlacedFeature feature) {
+        if (BLOCKLESS.contains(feature.feature().value().feature().getClass().getName())) return NOWHERE;
         int highest = ANYWHERE;
         for (PlacementModifier step : feature.placement()) {
             if (step instanceof HeightRangePlacement range) highest = this.highest(range);

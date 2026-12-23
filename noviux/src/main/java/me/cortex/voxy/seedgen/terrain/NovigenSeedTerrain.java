@@ -106,7 +106,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
     public SeedCore core(ResourceKey<Level> dimension, ResourceKey<DimensionType> dimensionType, boolean generateStructures, long memory) {
         RealStructureWorld world = this.realStructures;
         if (world == null) throw new IllegalStateException("the game's worldgen data could not be read, see the log");
-        String here = ((NovigenBiomeSource) world.generator().getBiomeSource()).fingerprint();
+        String here = world.generator().getNovigenBiomeSource().fingerprint();
         if (!here.equals(this.biomes.fingerprint())) {
             throw new IllegalStateException("this game has other biomes than the world (" + here + " here, " + this.biomes.fingerprint() + " there): are the mods the same?");
         }

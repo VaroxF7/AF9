@@ -19,9 +19,8 @@ because tags are not bound yet when the biome source is built.
 
 ## What they look like
 
-- **Ice Caves** (Eisriesenwelt, glacier caves): packed ice and blue-ice drapes on the walls with bare rock between the patches. Snow floors are
-  smoothed with snow layers, with clear frozen pools and frozen waterfalls. Icicles (`novigen:formation_ice`) grow from icy walls in the
-  formation pass.
+- **Ice Caves** (Eisriesenwelt, glacier caves): dark frostrock with big bodies of glacier and deep ice in it, rimed rock around them, one ash layer through the ice of a place;
+  floors of rime, gravel and clear frozen pools. Growths and the big glacier caves: `docs/novigen-ice-caverns.md`.
 - **Sand Caves** (sandstone caves, slot canyons): wavy, cross-bedded bands of sandstone (red sandstone and terracotta under badlands). Floors
   have sand drifts smoothed with Novigen's sand layers. Walls get honeycomb weathering (tafoni) and fossil bone spines, and rarely there is
   suspicious sand with desert-pyramid archaeology loot. There are no stalactites, because real sandstone caves have none.

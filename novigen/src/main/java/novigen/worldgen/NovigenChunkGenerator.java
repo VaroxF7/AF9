@@ -554,11 +554,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     NovigenLavaTubes.carve(column.at(chunk, lx, lz), chunk, novigenBiomeSource, field, tubes, minX + lx, minZ + lz, minY, maxY, seaLevel);
                 }
             }
-            if (NovigenConfig.generateIceCaverns) {
-                for (int lx = 0; lx < 16; lx++) {
-                    for (int lz = 0; lz < 16; lz++) {
-                        NovigenIceCaverns.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, minY);
-                    }
+        }
+        // The glacier caves; of the far terrain only the shafts that open at the surface
+        if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateIceCaverns) {
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    NovigenIceCaverns.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, minY, entrancesOnly);
                 }
             }
         }
@@ -1002,6 +1003,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Reeds, seagrass and lily pads along rivers
         guarded(surfaceOnly, "NovigenRiverLife.populateChunk", () -> NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
+        // Sugar cane patches standing in warm and temperate shallows
+        guarded(surfaceOnly, "NovigenReeds.populateChunk", () -> NovigenReeds.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+
         // Living ponds, lakes and rivers: lily pad meadows, shallows plants, softened muddy mossy banks with foliage
         guarded(surfaceOnly, "NovigenWaterLife.populateChunk", () -> NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
@@ -1044,6 +1048,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         RandomSource geysers = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L) ^ 0x6765797365724CL);
         if (surfaceOnly) {
             if (NovigenConfig.enableVillageSmeltery) guarded(true, "NovigenVillageSmeltery.populateChunk", () -> NovigenVillageSmeltery.populateChunk(level, chunkPos, structureManager));
+            if (NovigenConfig.generateCaveBiomes) {
+                guarded(true, "NovigenIceCaverns.skin", () -> NovigenIceCaverns.skin(level, chunkPos, novigenBiomeSource, true));
+                guarded(true, "NovigenIceDressing.populateChunk", () -> NovigenIceDressing.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, true));
+            }
             guarded(true, "NovigenGeysers.populateChunk", () -> NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers));
         } else { // the caves
             // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
@@ -1055,8 +1063,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             // Ice, sand and volcanic caves: walls, floors and decorations of Novigen's own cave biomes (before the formations and slabs, which use them)
             if (NovigenConfig.generateCaveBiomes) {
                 NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
+                NovigenIceCaverns.skin(level, chunkPos, novigenBiomeSource, false);
                 NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
-                NovigenIceCaverns.populateChunk(level, chunkPos, novigenBiomeSource, rand);
+                NovigenIceDressing.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, false);
             }
 
             // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)

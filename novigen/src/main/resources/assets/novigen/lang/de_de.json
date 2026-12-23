@@ -5,5 +5,8 @@
   "biome.novigen.wisconsin_dells": "Wisconsin Dells",
   "biome.novigen.ice_caves": "Eishöhlen",
   "biome.novigen.sand_caves": "Sandhöhlen",
-  "biome.novigen.volcanic_caves": "Vulkanhöhlen"
+  "biome.novigen.volcanic_caves": "Vulkanhöhlen",
+  "block.novigen.basalt_column": "Basaltsäule",
+  "block.novigen.basalt_shingle": "Basaltschotter",
+  "biome.novigen.basalt_coast": "Basaltküste"
 }

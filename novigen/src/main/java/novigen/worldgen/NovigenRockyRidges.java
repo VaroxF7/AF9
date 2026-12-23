@@ -291,7 +291,7 @@ public final class NovigenRockyRidges {
     }
 
     /** 1 when a neighbouring column (the eight around) is under water, 2 when one two blocks out (straight) is, 3 otherwise. */
-    static int waterNear(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+    public static int waterNear(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if ((dx != 0 || dz != 0) && NovigenColumns.rawHeight(biomes, wx + dx, wz + dz, seaLevel) < seaLevel) return 1;

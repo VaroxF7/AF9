@@ -49,12 +49,7 @@ class LodSyncCodecTest {
     private static WorldEngine engine() {
         WorldEngine engine = new WorldEngine(new SectionSerializationStorage(new MemoryStorageBackend()));
         // what the instance's saving service does, synchronously: store the section, then let it go
-        engine.setSaveCallback((e, section, nonBlocking, acquired) -> {
-            e.storage.saveSection(section);
-            section.setNotDirty();
-            if (acquired) section.release();
-            return true;
-        });
+        engine.setSaveCallback(WorldEngine::saveAtOnce);
         return engine;
     }
 

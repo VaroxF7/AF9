@@ -76,7 +76,7 @@ public final class SeedGenVerify {
                 try {
                     List<String> lines = compare(core, chunks);
                     record(lines);
-                    client.execute(() -> lines.stream().limit(5L).forEach(say));
+                    client.execute(() -> lines.stream().limit(6L).forEach(say));
                 } catch (Throwable e) {
                     VoxySeedGen.LOGGER.error("Voxy SeedGen could not compare the loaded chunks", e);
                     client.execute(() -> say.accept("The comparison failed: " + e + ". Details are in the log."));
@@ -147,6 +147,7 @@ public final class SeedGenVerify {
         List<String> lines = new ArrayList<>();
         lines.add(String.format(Locale.ROOT, "SeedGen compared %,d chunks: %.2f%% of the visible blocks are the same.", chunks.size(), percent(sameBlocks, blocks)));
         lines.add(String.format(Locale.ROOT, "Same height in %.2f%% of the columns, same block on top in %.2f%%, the whole column in %.2f%%.", percent(sameHeight, columns), percent(sameTop, columns), percent(sameColumn, columns)));
+        if (!pairs.isEmpty()) lines.add("Lakes and trees at the edge of two chunks depend on which chunk was made first, so marshes and mountain forests never reach 100%.");
         if (!pairs.isEmpty()) lines.add("Most common differences (all of them are in noviux-seedgen-verify.txt in the game folder):");
         pairs.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(200L)
                 .forEach(entry -> lines.add("  " + entry.getValue() + "x " + entry.getKey() + ", for example at " + places.get(entry.getKey())));

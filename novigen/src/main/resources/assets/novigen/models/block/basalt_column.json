@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "novigen:block/basalt_column_top",
+    "side": "novigen:block/basalt_column"
+  }
+}

@@ -8,7 +8,7 @@
 // NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`). NOV_ARCHIPELAGO / NOV_SPARSE_*: see terrain_parts.cl.
 
 static inline int nov_compute_height(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
-                                    int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float terraced, float temp, float rain, float raw) {
+                                    int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float terraced, float dunes, float temp, float rain, float raw) {
     float fx = nov_warp_x(NA, wx, wz, 0.0011f, 120.0f);
     float fz = nov_warp_z(NA, wx, wz, 0.0011f, 120.0f);
 
@@ -17,7 +17,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
     float hills = NZ(fx / 250.0f, fz / 250.0f) * 12.0f
             + NZ(fx / 88.0f, fz / 88.0f) * 5.5f
             + NZ(fx / 30.0f, fz / 30.0f) * 2.2f
-            + NZ(fx / 14.0f, fz / 14.0f) * 0.7f;
+            + NZ(fx / 14.0f, fz / 14.0f) * 0.25f;
     float baseline = (NZ(wx / 1500.0f, wz / 1500.0f) + 1.0f) * 0.5f * 14.0f;
     float landHeight = seaLevel + 4.0f + baseline * nov_tlerp(1.0f, 0.35f, flat)
             + hills * nov_tlerp(0.45f, 1.45f, roughness) * nov_tlerp(1.0f, 0.4f, flat);
@@ -35,7 +35,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
 
     float pondNoise = NZ(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
             + NZ(wx / 19.0f - 53.0f, wz / 19.0f + 29.0f) * 0.12f;
-    float pond = nov_smooth(0.50f, 0.68f, pondNoise) * (1.0f - nov_smooth(seaLevel + 6.0f, seaLevel + 13.0f, landHeight));
+    float pond = nov_smooth(0.50f, 0.68f, pondNoise) * (1.0f - nov_smooth(seaLevel + 3.0f, seaLevel + 6.0f, landHeight));
     if (pond > 0.0f) {
         float basin = seaLevel - 2.0f - pond * 1.5f;
         landHeight = nov_tlerp(landHeight, fmin(landHeight, basin), pond);
@@ -65,6 +65,19 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         float shelf = (fl + nov_smooth(0.70f, 0.94f, q - fl)) * stepH - warp;
         float k = terraced * nov_smooth(2.0f, 7.0f, rel);
         landHeight = nov_tlerp(landHeight, seaLevel + shelf, 0.9f * k);
+    }
+
+    if (dunes > 0.0f) {
+        float rel = landHeight - seaLevel;
+        float k = dunes * nov_smooth(2.0f, 6.0f, rel);
+        float x = wx + NZ(wx / 210.0f + 3.0f, wz / 210.0f - 8.0f) * 70.0f;
+        float z = wz + NZ(wx / 210.0f - 41.0f, wz / 210.0f + 17.0f) * 70.0f;
+        float big = NZ(x / 300.0f + 7.0f, z / 140.0f - 13.0f);
+        float mid = NZ(x / 120.0f - 29.0f, z / 60.0f + 5.0f);
+        float body = nov_smooth(-0.45f, 0.5f, big * 0.8f + mid * 0.2f);
+        float crest = 1.0f - fabs(NZ(x / 95.0f + 11.0f, z / 48.0f - 3.0f));
+        float h = seaLevel + 5.0f + body * 14.0f + crest * crest * 3.0f * body;
+        landHeight = nov_tlerp(landHeight, h, 0.95f * k);
     }
 
     float coastEff = FLT_MAX;
@@ -135,6 +148,22 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             float floor_ = nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)) + undulation
                     + NZ(wx / 150.0f, wz / 150.0f) * 1.5f
                     + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(60.0f, 160.0f, d));
+            float cliff = nov_cliff_strength(NA, wx, wz) * (1.0f - rocky);
+            float barZone = nov_smooth(18.0f, 34.0f, d) * (1.0f - nov_smooth(40.0f, 64.0f, d));
+            float barGap = nov_smooth(-0.2f, 0.3f, NZ(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
+            floor_ += 1.4f * barZone * barGap * (1.0f - cliff);
+            if (cliff > 0.0f) {
+                float dd = d * 2.6f;
+                float dnS = fmax(0.0f, dd + ragged);
+                float shallowS = seaLevel - 0.6f - fmin(3.0f, dd * 0.12f);
+                float deepS = seaLevel - 4.0f - fmin(56.0f, dd * 0.2f);
+                float steep = floor_ + (nov_tlerp(shallowS, deepS, nov_smoother(20.0f, 480.0f, dnS)) - nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)));
+                float plat = seaLevel - 1.3f - 0.06f * d + NZ(wx / 6.0f + 23.0f, wz / 6.0f - 3.0f) * 0.4f;
+                float platW = 1.0f - nov_smooth(8.0f, 22.0f, d);
+                floor_ = floor_ + (nov_tlerp(steep, fmax(steep, plat), platW) - floor_) * cliff;
+                float stack = nov_cliff_stack(NA, wx, wz, d, cliff);
+                if (stack > 0.0f) floor_ = fmax(floor_, seaLevel - 1.5f + stack);
+            }
             if (rocky > 0.0f && d < NOV_SKERRY_REACH) {
                 floor_ = nov_tlerp(floor_, nov_rocky_shore(NA, wx, wz, coastDist, seaLevel), rocky * (1.0f - nov_smooth(60.0f, NOV_SKERRY_REACH, d)));
             }
@@ -150,11 +179,15 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
                 shoreHeight = seaLevel + shelf + NZ(wx / 9.0f, wz / 9.0f) * 0.5f;
                 t = nov_smooth(0.35f, 1.0f, coastDist / beachWidth);
             } else {
-                shoreHeight = seaLevel + 0.6f + NZ(wx / 12.0f, wz / 12.0f) * 0.9f
-                        + NZ(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.5f;
+                shoreHeight = seaLevel + nov_beach_profile(NA, wx, wz, coastDist);
+                t = nov_smooth(0.35f, 1.0f, coastDist / beachWidth);
             }
             float inland = nov_tlerp(fmax(landHeight, shoreHeight), landHeight, flooded);
             landHeight = shoreHeight * (1.0f - t) + inland * t;
+        }
+        float cliffS = nov_cliff_strength(NA, wx, wz) * (1.0f - rocky);
+        if (cliffS > 0.0f && coastDist < nov_cliff_width(NA, wx, wz) * 3.5f) {
+            landHeight = nov_cliff_land(NA, wx, wz, coastDist, landHeight, seaLevel, cliffS);
         }
         if (rocky > 0.0f) {
             float width = nov_rocky_ridge_width(NA, wx, wz);
@@ -189,8 +222,8 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
     {
         float w = nov_smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
         if (w > 0.0f) {
-            float fine = 1.0f - 0.8f * nov_smooth(0.10f, 0.50f, mountains);
-            float jit = NZ(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.55f
+            float fine = 0.12f * (1.0f - 0.8f * nov_smooth(0.10f, 0.50f, mountains));
+            float jit = NZ(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.30f
                     + (NZ(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
                     + NZ(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
             landHeight += w * jit * (1.0f - 0.6f * nov_smooth(0.10f, 0.50f, mountains)) * (1.0f - 0.85f * terraced);
@@ -206,11 +239,11 @@ __kernel void height_tile(__global const int* perm, __global const int* perm2d, 
                           __global const float* temps, __global const float* rains, __global const float* raws,
                           __global const float* grid, const int gridX0, const int gridZ0, const int gridW, const int offX, const int offZ,
                           const int tileX0, const int tileZ0, const int width, const int seaLevel,
-                          __global int* out, const int count, __global const float* terraceds) {
+                          __global int* out, const int count, __global const float* terraceds, __global const float* dunes) {
     int gid = get_global_id(0);
     if (gid >= count) return;
     int wx = tileX0 + (gid % width);
     int wz = tileZ0 + (gid / width);
     out[gid] = nov_compute_height(NA, grid, gridX0, gridZ0, gridW, offX, offZ, wx, wz, seaLevel,
-                                  flats[gid], lowlands[gid], floods[gid], terraceds[gid], temps[gid], rains[gid], raws[gid]);
+                                  flats[gid], lowlands[gid], floods[gid], terraceds[gid], dunes[gid], temps[gid], rains[gid], raws[gid]);
 }
