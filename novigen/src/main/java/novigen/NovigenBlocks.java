@@ -41,6 +41,14 @@ public final class NovigenBlocks {
     public static final RegistryObject<Block> SAND_LAYER = BLOCKS.register("sand_layer", () -> new SandLayerBlock(layerProps(MapColor.SAND)));
     public static final RegistryObject<Block> RED_SAND_LAYER = BLOCKS.register("red_sand_layer", () -> new SandLayerBlock(layerProps(MapColor.COLOR_ORANGE)));
 
+    /** Grey weathered basalt of the Basalt Coast's columns, and the black shingle (non-falling) of its beaches. */
+    public static final RegistryObject<Block> BASALT_COLUMN = BLOCKS.register("basalt_column", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_GRAY).requiresCorrectToolForDrops().strength(1.8F, 6.0F).sound(SoundType.STONE)));
+    public static final RegistryObject<Block> BASALT_SHINGLE = BLOCKS.register("basalt_shingle", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).strength(0.7F).sound(SoundType.GRAVEL)));
+    public static final RegistryObject<Item> BASALT_COLUMN_ITEM = ITEMS.register("basalt_column", () -> new BlockItem(BASALT_COLUMN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BASALT_SHINGLE_ITEM = ITEMS.register("basalt_shingle", () -> new BlockItem(BASALT_SHINGLE.get(), new Item.Properties()));
+
     public static final RegistryObject<Item> SAND_LAYER_ITEM = ITEMS.register("sand_layer", () -> new BlockItem(SAND_LAYER.get(), new Item.Properties()));
     public static final RegistryObject<Item> RED_SAND_LAYER_ITEM = ITEMS.register("red_sand_layer", () -> new BlockItem(RED_SAND_LAYER.get(), new Item.Properties()));
 
