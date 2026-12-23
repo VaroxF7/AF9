@@ -1,0 +1,56 @@
+From 7bcd7b5f41bde20f8e75da939213e10779ebd005 Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Tue, 22 Dec 2026 21:54:52 +0000
+Subject: [PATCH] Layered recipes: input check no longer skips entries, step
+ index guarded
+
+The leftover-input check removed map entries while streaming the same map's keys; on an open hash map that can skip entries and wrongly report leftover inputs. Uses removeIf. Also guards the layer index in onRecipeFinish/searchRecipe against an out-of-range value.
+---
+ .../gtceu/common/machine/trait/LayeredRecipeLogic.java | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/src/main/java/com/gregtechceu/gtceu/common/machine/trait/LayeredRecipeLogic.java b/src/main/java/com/gregtechceu/gtceu/common/machine/trait/LayeredRecipeLogic.java
+index 4ee86cc..426c3c5 100644
+--- a/src/main/java/com/gregtechceu/gtceu/common/machine/trait/LayeredRecipeLogic.java
++++ b/src/main/java/com/gregtechceu/gtceu/common/machine/trait/LayeredRecipeLogic.java
+@@ -168,7 +168,7 @@ public class LayeredRecipeLogic extends RecipeLogic {
+                 setupRecipe(retryRecipe);
+                 return;
+             }
+-        } else {
++        } else if (layeredRecipeLayerIndex >= 0 && layeredRecipeLayerIndex < layeredRecipe.size()) {
+             // try the subsequent step, which is already transformed
+             var nextStepRecipe = layeredRecipe.get(layeredRecipeLayerIndex);
+             var recipeMatch = checkRecipe(nextStepRecipe);
+@@ -188,7 +188,8 @@ public class LayeredRecipeLogic extends RecipeLogic {
+ 
+     @Override
+     public @NotNull Iterator<GTRecipe> searchRecipe() {
+-        if (!layeredRecipe.isEmpty()) {
++        if (!layeredRecipe.isEmpty() && layeredRecipeLayerIndex >= 0 &&
++                layeredRecipeLayerIndex < layeredRecipe.size()) {
+             return Collections.singleton(layeredRecipe.get(layeredRecipeLayerIndex)).iterator();
+         }
+         return machine.getRecipeType().searchRecipe(machine, r -> {
+@@ -257,7 +258,8 @@ public class LayeredRecipeLogic extends RecipeLogic {
+ 
+         for (var rawContent : recipe.getInputContents(ItemRecipeCapability.CAP)) {
+             var content = ItemRecipeCapability.CAP.of(rawContent.getContent());
+-            inputItems.keySet().stream().filter(content).forEach(inputItems::removeLong);
++            // removeIf: removing from the map while streaming its keys skips entries of an open hash map
++            inputItems.keySet().removeIf(content);
+         }
+ 
+         if (!inputItems.isEmpty()) {
+@@ -274,7 +276,7 @@ public class LayeredRecipeLogic extends RecipeLogic {
+ 
+         for (var rawContent : recipe.getInputContents(FluidRecipeCapability.CAP)) {
+             var content = FluidRecipeCapability.CAP.of(rawContent.getContent());
+-            inputFluids.keySet().stream().filter(content).forEach(inputFluids::removeLong);
++            inputFluids.keySet().removeIf(content);
+         }
+ 
+         if (!inputFluids.isEmpty()) {
+-- 
+2.43.0
+
