@@ -2,9 +2,6 @@
 
 layout(binding = 0) uniform sampler2D depthTex;
 layout(location = 1) uniform vec2 scaleFactor;
-//Noviux seam fade: inverse(vanilla projection * view) and (band start, band end, enabled): vanilla pixels in the band do not hide the LOD
-layout(location = 2) uniform mat4 invVanillaVP;
-layout(location = 3) uniform vec4 seamBand;
 
 #import <voxy:util/depthutils.glsl>
 
@@ -28,13 +25,6 @@ void main() {
                     discard;
                 }
             }
-        }
-    }
-    if (seamBand.z > 0.5) {
-        vec4 p = invVanillaVP * vec4(UV*2.0-1.0, vanillaDepth*2.0-1.0, 1.0);
-        float len = length(p.xz / p.w);
-        if (len >= seamBand.x && len < seamBand.y) {
-            discard;
         }
     }
 }

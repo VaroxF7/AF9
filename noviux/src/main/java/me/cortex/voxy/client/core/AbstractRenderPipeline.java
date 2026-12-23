@@ -188,7 +188,6 @@ public abstract class AbstractRenderPipeline extends TrackedObject {
         }
         setupBlit.bind();
         glUniform2f(1, ((float) width) / srcWidth, ((float) height) / srcHeight);
-        glUniform4f(3, 0, 0, 0, 0);//seam band off (SeamFade is disabled)
 
         glColorMask(false,false,false,false);
         glEnable(GL_STENCIL_TEST);

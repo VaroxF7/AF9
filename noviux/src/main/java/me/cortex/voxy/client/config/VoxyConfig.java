@@ -79,50 +79,25 @@ public class VoxyConfig {
     public boolean seedgenIndicator = true;
     /** Noviux: draw the beams of lit beacons out to the LOD distance (see NoviuxBeacons) */
     public boolean beaconBeams = true;
-    /** Noviux clouds: draw clouds out to the LOD distance, sorted against LOD terrain (no shader pack) */
-    public boolean cloudsOverLods = true;
     /** Noviux cloud mode: 0 vanilla clouds (out to the LOD distance), 1 Better Clouds, 2 off. Replaces Embeddium's clouds option. */
     public int cloudMode = 0;
     /** Noviux clouds: cloud layer height (absolute Y), 0 = the dimension's own height (192 in the overworld). Both cloud renderers, no shader pack. */
     public int cloudHeight = 0;
     public int betterCloudsOpacityPercent = 100;
     public int betterCloudsBrightnessPercent = 100;
-    /** Noviux: cross-fade vanilla terrain into LOD at the edge of the vanilla render distance (no shader pack) */
-    public boolean seamFade = true;
-    public int seamFadeChunks = 4;
     /** Noviux saturation of the normal game (no shader pack), 100 = unchanged */
     public int saturationPercent = 110;
-    /** experimental: draw LODs (flat, unlit) into the shader pack gbuffer albedo while a pack is active */
-    public boolean shaderLodExperimental = true;
-    /** experimental: write LODs into the shader pack G-buffer (pack lights them, but its fog currently washes them out). Off = LODs composited after the pack with plain colour */
-    public boolean shaderLodGbuffer = true;
-    /** use the port of Voxy's own Iris integration when the shader pack provides a voxy patch (falls back to the composite mode otherwise) */
-    public boolean shaderLodIris = true;
     /** local port: anti-aliasing of the LOD image when no shader pack is active (blit post pass) */
     public boolean lodAntiAliasing = true;
     /** local port: video memory for LODs in MB (geometry buffer + texture atlas + LOD buffers), 0 = Auto from the detected VRAM (see VramBudget) */
     public int vramLodBudgetMb = 0;
     /** local port: video memory always kept free for the shader pack and the game in MB, 0 = Auto (see VramBudget) */
     public int vramShaderReserveMb = 0;
-    /** -Dnoviux.forcegen=iris|gbuffer|composite (debug/autotest): choose the shader pack path without touching the saved config */
-    private static final String FORCE_GEN = System.getProperty("noviux.forcegen", "");
-
-    public boolean useShaderIris() {
-        return FORCE_GEN.isEmpty() ? this.shaderLodIris : FORCE_GEN.equals("iris");
-    }
-
-    public boolean useShaderGbuffer() {
-        return FORCE_GEN.isEmpty() ? this.shaderLodGbuffer : FORCE_GEN.equals("gbuffer");
-    }
-
     /** how the LODs are drawn without a shader pack */
     public TrackBBackends.Choice lodRenderer = TrackBBackends.Choice.AUTO;
     public boolean dynamicQuality = false;
     public int dynamicQualityMinFps = 60;
     public int dynamicQualityMaxFps = 90;
-    /** LOD water tuning to match vanilla water at the border (1.0 = unchanged) */
-    public float lodWaterBrightness = 1.0f;
-    public float lodWaterOpacity = 1.0f;
     public boolean dontUseSodiumBuilderThreads = false;
     private static VoxyConfig loadOrCreate() {
         if (VoxyCommon.isAvailable()) {
@@ -133,9 +108,6 @@ public class VoxyConfig {
                     if (conf != null) {
                         //the master switch is not exposed in the Noviux page, a saved false (written while voxy was briefly unavailable at startup) must never leave the LODs off
                         conf.enabled = true;
-                        if (conf.configVersion < 3) {//3: the shader pack fallback for packs without a voxy.json is the G-buffer path (LOD drawn into the pack's own terrain targets)
-                            conf.shaderLodGbuffer = true;
-                        }
                         if (conf.configVersion < 4) {//4: cheaper defaults (AUTO ssao = basic, distance coarsening on, quality 63)
                             conf.qualityPercent = Math.min(conf.qualityPercent, 63);
                             Logger.info("voxy config migrated: SSAO auto, distance coarsening on, LOD quality capped at 63");

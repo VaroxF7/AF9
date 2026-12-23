@@ -13,7 +13,7 @@ import me.cortex.voxy.client.core.rendering.section.geometry.IGeometryData;
 import me.cortex.voxy.common.Logger;
 
 /**
- * Section backends, chosen by the "LOD renderer" setting or {@code -Dnoviux.backend=auto|legacy|meshamd|meshnv|supermdic|visbuf}, which wins over the setting.
+ * Section backends, chosen by the "LOD renderer" setting or {@code -Dnoviux.backend=auto|legacy|meshamd|meshnv|supermdic}, which wins over the setting.
  * Null means that VoxyRenderSystem keeps the {@code MDICSectionRenderer} every card can run.
  * <p>
  * All of them are no-shader only (they draw with their own programs, which the Iris patching does not know); with a shader pack they log
@@ -47,7 +47,7 @@ public final class TrackBBackends {
         if (backend.equals("auto")) {
             return createForVendor(pipeline, modelStore, geometryData);
         }
-        if (!backend.equals("supermdic") && !backend.equals("visbuf") && !backend.equals("meshamd") && !backend.equals("meshnv")) {
+        if (!backend.equals("supermdic") && !backend.equals("meshamd") && !backend.equals("meshnv")) {
             Logger.info("noviux: standard LOD renderer (" + backend + ")");
             return null;
         }
@@ -70,25 +70,19 @@ public final class TrackBBackends {
                 }
                 return new MeshNvBackend(pipeline, modelStore, geo);
             }
-            if (backend.equals("supermdic")) {
-                return new SuperBatchMDICBackend(pipeline, modelStore, geo);
-            }
-            return createVisBuffer(pipeline, modelStore, geo);
+            return new SuperBatchMDICBackend(pipeline, modelStore, geo);
         } catch (RuntimeException e) {
             Logger.error("noviux: the LOD renderer " + backend + " failed to start, using the standard one", e);
             return null;
         }
     }
 
-    private static AbstractSectionRenderer<?, ?> createVisBuffer(AbstractRenderPipeline pipeline, ModelStore modelStore, BasicSectionGeometryData geo) {
-        return new me.cortex.voxy.client.core.rendering.section.backend.visbuf.DirectVisBufferBackend(pipeline, modelStore, geo);
-    }
-
     /**
      * Default ({@code auto}): picks the renderer for the GPU vendor. Shader packs always keep the legacy renderer (the vendor paths draw
      * with their own programs, which Iris patching does not know), and so does any path that fails to start.
      * <ul>
-     *     <li><b>AMD</b> with GL_EXT_mesh_shader: {@code MeshAmdBackend} (Wave-tuned EXT mesh shaders, perlane layout);</li>
+     *     <li><b>AMD</b> with GL_EXT_mesh_shader: {@code MeshAmdBackend} (Wave-tuned EXT mesh shaders, perlane layout), only with AMD's own driver: it has
+     *     never drawn a picture on Mesa (Linux), where it has to be chosen in the settings;</li>
      *     <li><b>NVIDIA</b>: {@code MeshNvBackend} (GL_NV_mesh_shader) exists but has not drawn a picture on such a card yet, so it has to be chosen in the settings;</li>
      *     <li>anything else (Intel, Mesa without the extension, older drivers): legacy renderer.</li>
      * </ul>
@@ -101,7 +95,7 @@ public final class TrackBBackends {
             return null;
         }
         try {
-            if (caps.isAmd && caps.extMeshShaders && MeshAmdBackend.drawFunction() != 0) {
+            if (caps.isAmd && !caps.isMesa && caps.extMeshShaders && MeshAmdBackend.drawFunction() != 0) {
                 Logger.info("noviux: GPU AMD: AMD mesh shader renderer");
                 return new MeshAmdBackend(pipeline, modelStore, geo);
             }
@@ -113,7 +107,7 @@ public final class TrackBBackends {
             Logger.error("noviux: the " + vendor + " renderer failed to start, using the default renderer", e);
             return null;
         }
-        Logger.info("noviux: GPU " + vendor + (caps.isAmd ? " without GL_EXT_mesh_shader" : "") + ": default renderer");
+        Logger.info("noviux: GPU " + vendor + (caps.isAmd ? (caps.isMesa ? " on Mesa" : " without GL_EXT_mesh_shader") : "") + ": default renderer");
         return null;
     }
 }

@@ -91,7 +91,7 @@ public final class VisibleSections {
     public static long[] maskedSections(long nowNanos) {
         var r = ready;
         var t = readyTranslucent;
-        if (r == cacheReady && t == cacheTranslucent && !SeamFade.active) return cacheMasked;
+        if (r == cacheReady && t == cacheTranslucent) return cacheMasked;
         long[] out = new long[r.size()];
         int n = 0;
         var columns = new LongOpenHashSet(Math.max(64, r.size() / 2));
@@ -119,7 +119,6 @@ public final class VisibleSections {
     }
 
     public static boolean shouldMask(long sectionPos, long nowNanos) {
-        if (SeamFade.active && SeamFade.inBand(net.minecraft.core.SectionPos.x(sectionPos), net.minecraft.core.SectionPos.z(sectionPos))) return false;//seam fade band: LOD stays under the dissolving vanilla terrain
         return !readyTranslucent.contains(sectionPos);
     }
 }
