@@ -17,6 +17,7 @@ import net.minecraftforge.registries.RegistryObject;
 import novigen.block.HangingSeaBlock;
 import novigen.block.SeaPlantBlock;
 import novigen.block.SeaShellBlock;
+import novigen.block.TubeSpongeBlock;
 import novigen.block.VariantKelpBlock;
 import novigen.block.VariantKelpPlantBlock;
 import novigen.block.WildPlantBlock;
@@ -40,7 +41,7 @@ public final class NovigenSeaBlocks {
             .strength(0.6F).sound(SoundType.GRAVEL)));
 
     // ---- warm and lukewarm
-    public static final RegistryObject<Block> TUBE_SPONGE = plant("tube_sponge", 14.0D, SoundType.SLIME_BLOCK);
+    public static final RegistryObject<Block> TUBE_SPONGE = block("tube_sponge", () -> new TubeSpongeBlock(soft(SoundType.SLIME_BLOCK).instabreak().noCollission(), 14.0D));
     public static final RegistryObject<Block> BARREL_SPONGE = block("barrel_sponge", () -> new SeaShellBlock(soft(SoundType.SLIME_BLOCK).strength(0.4F), 2.0D, 15.0D));
     public static final RegistryObject<Block> GIANT_CLAM = block("giant_clam", () -> new SeaShellBlock(soft(SoundType.CORAL_BLOCK).strength(0.8F), 1.0D, 8.0D));
     public static final RegistryObject<Block> STARFISH = plant("starfish", 2.0D, SoundType.CORAL_BLOCK);

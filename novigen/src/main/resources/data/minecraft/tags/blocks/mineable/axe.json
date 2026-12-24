@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:staghorn_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:pillar_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:plate_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:rose_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:gold_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:azure_coral_branch",
+      "required": false
+    }
+  ]
+}

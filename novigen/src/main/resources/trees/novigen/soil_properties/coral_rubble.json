@@ -1,0 +1,6 @@
+{
+  "primitive_soil": "novigen:coral_rubble",
+  "acceptable_soils": [
+    "novigen_reef_like"
+  ]
+}

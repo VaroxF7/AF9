@@ -1023,13 +1023,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             guarded(surfaceOnly, "NovigenWaterLife.populateChunk", () -> NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
-        // Life on the sea floor: kelp forests, meadows, sponges, anemones, soft corals, vents, and what hangs under the pack ice
+        // Life on the sea floor: coral reefs, kelp forests, meadows, anemones, soft corals, vents, and what hangs under the pack ice
         guarded(surfaceOnly, "NovigenSeaLife.populateChunk", () -> NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel));
-
-        // Coral reefs: coral trees, plates, domes, fans, sea pickles
-        if (NovigenConfig.enableReefLife) {
-            guarded(surfaceOnly, "NovigenReef.populateChunk", () -> NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel));
-        }
 
         if (!arctic) {
             // Fallen logs on forest floors (after RTG's DecoFallenTree)

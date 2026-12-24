@@ -1,0 +1,11 @@
+{
+  "type": "novigen:coral",
+  "family": "novigen:rose_coral",
+  "leaves_properties": "dynamictrees:bare",
+  "acceptable_soils": [
+    "novigen_reef_like"
+  ],
+  "generate_seed": false,
+  "generate_sapling": false,
+  "does_rot": false
+}

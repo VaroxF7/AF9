@@ -1,6 +1,6 @@
 {
   "variants": {
-    "": [
+    "colour=violet": [
       {
         "model": "novigen:block/tube_sponge_violet"
       },
@@ -15,7 +15,9 @@
       {
         "model": "novigen:block/tube_sponge_violet",
         "y": 270
-      },
+      }
+    ],
+    "colour=yellow": [
       {
         "model": "novigen:block/tube_sponge_yellow"
       },
@@ -30,7 +32,9 @@
       {
         "model": "novigen:block/tube_sponge_yellow",
         "y": 270
-      },
+      }
+    ],
+    "colour=rose": [
       {
         "model": "novigen:block/tube_sponge_rose"
       },

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "novigen:block/azure_coral_branch"
+    }
+  }
+}

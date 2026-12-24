@@ -11,11 +11,11 @@ Terralith or Upgrade Aquatic was copied; the animals and plants are real species
 
 | Ocean | Climate | Deep floor | Terrain | On the floor | Animals (Novigen's own) |
 |---|---|---|---|---|---|
-| Warm | over 0.30 | 62 | coral platforms with spurs and channels, lagoons, atolls, flat-topped pinnacles, blue holes | reefs, barrel and tube sponges, giant clams, starfish, sea whips on white sand | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
-| Lukewarm | 0.10 to 0.30 | 72 | plateaus in steps of 9 to 13 blocks, sandy channels between them | red and green sea grass meadows, sponges, sea whips | sardines, fusiliers, rays, moon jellyfish, ocean sunfish, reef sharks |
-| Ocean | -0.10 to 0.10 | 86 | kelp banks, rolling hills, craggy reefs, ravines | giant kelp forests to the surface, urchins, anemones | sardine shoals, humpback whales, blue sharks, sunfish, jellyfish, spider crabs |
-| Cold | -0.36 to -0.10 | 110 | sharp ridges, groves of rock spires up to 55 blocks tall, trenches down to 140 | soft corals and sponges on rock, sea pens on mud, tube worms round vents | lion's mane jellyfish, spider crabs, Greenland and blue sharks, humpbacks |
-| Breakaway | -0.48 to -0.36 | 96 | moraines, till banks, furrows ploughed by icebergs | sugar kelp, algae and brinicles under the floes | polar cod, belugas, narwhals, walruses on the floes, humpbacks, crabs |
+| Warm | over 0.30 | 62 | coral platforms with spurs and channels, lagoons, atolls, flat-topped pinnacles, blue holes | coral colonies, sponges in groups of one colour, sea grass meadows and white sand between them, giant clams, starfish | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
+| Lukewarm | 0.10 to 0.30 | 72 | plateaus in steps of 9 to 13 blocks, sandy channels between them | sea grass meadows, red on the deeper slopes, kelp groves, a few small reefs, sea whips | sardines, fusiliers, rays, moon jellyfish, ocean sunfish, reef sharks |
+| Ocean | -0.10 to 0.10 | 86 | kelp banks, rolling hills, craggy reefs, ravines | kelp forests to the surface with giant kelp in their heart, sea grass, urchins, anemones | sardine shoals, humpback whales, blue sharks, sunfish, jellyfish, spider crabs |
+| Cold | -0.36 to -0.10 | 110 | sharp ridges, groves of rock spires up to 55 blocks tall, trenches down to 140 | tall kelp forests down to 58 blocks, heaps of boulders, gardens of soft coral on rock, sea pens on mud, tube worms round vents | lion's mane jellyfish, spider crabs, Greenland and blue sharks, humpbacks |
+| Breakaway | -0.48 to -0.36 | 96 | moraines, till banks, furrows ploughed by icebergs | kelp and sugar kelp, algae and brinicles under the floes | polar cod, belugas, narwhals, walruses on the floes, humpbacks, crabs |
 | Arctic Serene | under -0.48 | 104 | wide glacial troughs with flat silt floors, smooth banks, whaleback rocks | feather stars, soft corals, glass sponges, sparse | narwhals, belugas, Greenland sharks, walruses, polar cod |
 
 Depths are blocks under the sea level (63). Before, every ocean ended at 60 on one smooth slope. The shore itself stays gentle everywhere (`NovigenOceanTest`).
@@ -29,18 +29,28 @@ octopus in the cold deep; `novigen:add_optional_spawns` leaves out what is not i
 |---|---|
 | sea floors, a pure function of place, coast distance and climate | `NovigenOcean`, on the graphics card `ocean.cl`, line for line |
 | rock, sand, mud, rubble, vents, flooded caves | `NovigenSeabed` |
-| plants | `NovigenSeaLife`, reefs `NovigenReef` |
+| plants | `NovigenSeaLife`, reefs `NovigenReef`, the shapes of the big corals `CoralShape` |
+| corals as trees of Dynamic Trees | `novigen.compat.dt`, data in `resources/trees/novigen` |
 | floes, icebergs | `NovigenIce`, `NovigenBergs` |
 | the Arctic: where it lies, its ground, its cover, its plants | `NovigenArctic`, `NovigenArcticMap`, `NovigenArcticGround`, `NovigenArcticLife` |
 | animals (swimming, gliding, drifting, crawling; whales come up to breathe and breach) | `novigen.entity`, models `client/sea`, drawn from `assets/novigen/sea_models/*.json` |
 | light and colour under water | `OceanAtmosphere` (setting `oceanLight`) |
 
 Where two oceans meet, both floors are computed and mixed over a few hundred blocks, so there is no line. The generators for textures, animals and biome files are
-`tools/gen_sea_assets.py`, `tools/gen_sea_animals.py` and `tools/gen_sea_biomes.py`; change those, not the generated files.
+`tools/gen_sea_assets.py`, `tools/gen_reef_assets.py`, `tools/gen_sea_animals.py` and `tools/gen_sea_biomes.py`; change those, not the generated files.
 
-**Same in the far terrain.** SeedGen decorates chunks in another order than the game. So every spot of the sea floor draws random numbers of its own
-(`NovigenSeaLife.reseed`) and nothing is planted outside the chunk that is being decorated: a plant or coral reaching over from the neighbour then changes nothing
-else. Checked with the SeedGen self check in seven areas: 99.6 to 100 % of all columns are the same as in real chunks.
+**The plants of the game are the main plants.** Kelp, sea grass, corals, fans and sea pickles of Minecraft grow in all oceans but Arctic Serene; Novigen's own plants are
+accents between them. The biome files leave the game's own kelp and grass features out because `NovigenSeaLife` places the same blocks itself, so that they follow the
+terrain. Nothing is strewn evenly: grass stands in meadows, kelp in groves with lanes between them, everything else in small clumps of one kind (`Spot.clump`).
+
+**Reefs are colonies.** `NovigenReef.Plan` lays out mounds, thickets, table corals, sea plumes, sponge rocks and anemone beds, each of one colour, with sand between them.
+The big corals are trees of Dynamic Trees (its API only, the mod is MIT; no add-on for the sea existed): branches that taper, a root block of coral rubble, felled as a
+whole with an axe or pickaxe. They grow from a young coral, by themselves or with bone meal, block by block into the shape that `CoralShape` gives their place. Without
+Dynamic Trees the same shapes are built from plain coral branches at once. All of it keeps 3 blocks of water above, in 7 to 42 blocks of water.
+
+**Same in the far terrain.** SeedGen decorates chunks in another order than the game. So every column of the sea floor draws random numbers of its own
+(`NovigenSeaLife.reseed`), nothing small is planted outside the chunk that is being decorated, and what crosses chunk borders (colonies, boulders, groves) follows from
+the seed and the ground alone. Checked with the SeedGen self check in five areas of the four milder oceans: the top block is the same in every column, 99.3 to 100 % of the whole columns are.
 
 **Animal numbers.** Two mob categories of their own (`novigen_sea_life`, cap 16, and `novigen_shoals`, cap 34) keep the seas full without taking the place of the game's
 squid, dolphins and fish.

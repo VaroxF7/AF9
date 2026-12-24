@@ -201,7 +201,7 @@ public final class NovigenConfig {
         b.comment("Feature toggles read while chunks generate.").push("settings");
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) on and around mountain ranges.")
                 .define("enableMountainLife", true);
-        CFG_REEF_LIFE = b.comment("Coral reefs in warm oceans: branching coral trees, plates, domes, fans, sea pickles and sea grass beds.")
+        CFG_REEF_LIFE = b.comment("Coral reefs in warm oceans: colonies of corals on rock and sand, with big branching corals (trees of Dynamic Trees where it is installed), table corals, sea plumes, sponges and anemones.")
                 .define("enableReefLife", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
@@ -331,7 +331,7 @@ public final class NovigenConfig {
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
         addBool("enableReefLife", "Enable Coral Reefs",
-                "Coral reefs in warm oceans: branching coral trees, table corals, brain domes, fans, sea pickles and sea grass beds.",
+                "Coral reefs in warm oceans: colonies of corals on rock and sand, with big branching corals, table corals, sea plumes, sponges and anemones.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableReefLife, v -> enableReefLife = v);
         addBool("tectonicTerrain", "Tectonic Terrain",

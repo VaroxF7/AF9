@@ -4,26 +4,20 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import novigen.config.NovigenConfig;
 
-import java.lang.reflect.Proxy;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Reef patches cover a sensible share of the sea and every coral colour is dominant somewhere. */
+/** Reefs cover a sensible share of the sea in every colour, their colonies keep to the depth rules, and the corals in them are whole. */
 class NovigenReefTest {
     private static NovigenBiomeSource source;
 
@@ -40,20 +34,18 @@ class NovigenReefTest {
     void reefShareAndColourVariety() {
         var noise = source.getTerrainNoise();
         int reef = 0, total = 0;
-        boolean[] seen = new boolean[5];
+        Set<NovigenReef.Theme> seen = java.util.EnumSet.noneOf(NovigenReef.Theme.class);
         for (int x = -6000; x <= 6000; x += 24) {
             for (int z = -6000; z <= 6000; z += 24) {
                 total++;
                 if (NovigenReef.reefStrength(noise, x, z) > 0.0f) reef++;
-                int d = NovigenReef.dominant(noise, x, z, 1);
-                assertTrue(d >= 0 && d < 5);
-                seen[d] = true;
+                seen.add(NovigenReef.dominant(noise, x, z));
             }
         }
         float share = reef / (float) total;
         System.out.println("reef share " + share);
         assertTrue(share > 0.25f && share < 0.8f, "reef share " + share);
-        for (boolean s : seen) assertTrue(s, "a coral colour is never dominant");
+        assertEquals(NovigenReef.Theme.values().length, seen.size(), "a coral colour is never dominant: " + seen);
     }
 
     @Test
@@ -68,76 +60,92 @@ class NovigenReefTest {
 
     private static final int SEA = 63;
 
-    /** A flat sea: sand up to {@code floor - 1}, water from {@code floor} up to sea level (as Novigen fills it), air above. */
-    private static WorldGenLevel sea(int floor, Map<BlockPos, BlockState> placed) {
-        return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[]{WorldGenLevel.class}, (proxy, m, args) -> {
-            Class<?>[] t = m.getParameterTypes();
-            Class<?> r = m.getReturnType();
-            if (t.length == 1 && t[0] == BlockPos.class && r == BlockState.class) return state(floor, placed, (BlockPos) args[0]);
-            if (t.length == 1 && t[0] == BlockPos.class && r.getSimpleName().equals("FluidState")) return state(floor, placed, (BlockPos) args[0]).getFluidState();
-            if (t.length == 1 && t[0] == BlockPos.class && r == boolean.class) return true; // ensureCanWrite / hasChunkAt
-            if (t.length >= 3 && t[0] == BlockPos.class && t[1] == BlockState.class && r == boolean.class) {
-                placed.put(((BlockPos) args[0]).immutable(), (BlockState) args[1]);
-                return true;
-            }
-            if (t.length == 3 && t[0] == Heightmap.Types.class) return floor;
-            throw new UnsupportedOperationException(m.getName());
-        });
+    private static NovigenReef.Plan plan(int chunkX, int chunkZ, int depth) {
+        return new NovigenReef.Plan(source.getTerrainNoise(), 42L, new ChunkPos(chunkX, chunkZ), (x, z) -> depth, (x, z) -> SEA - depth + 1, SEA);
     }
 
-    private static BlockState state(int floor, Map<BlockPos, BlockState> placed, BlockPos p) {
-        BlockState s = placed.get(p);
-        if (s != null) return s;
-        if (p.getY() < floor) return Blocks.SAND.defaultBlockState();
-        return p.getY() <= SEA ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
-    }
-
-    /** Every reef structure, at every depth, keeps 3 blocks of water above all its blocks; coral tree trunks stay joined face to face. */
+    /** Colonies stand apart with open sand between them, and nothing in them, rock or coral, has less than 3 blocks of water above. */
     @Test
-    void reefStructuresNeverReachTheSurface() {
-        var coral = NovigenReef.corals()[0];
-        for (int depth = NovigenReef.MIN_REEF_DEPTH; depth <= 30; depth++) {
-            int floor = SEA - depth + 1;
-            for (int seed = 0; seed < 40; seed++) {
-                for (int kind = 0; kind < 3; kind++) {
-                    Map<BlockPos, BlockState> placed = new HashMap<>();
-                    WorldGenLevel level = sea(floor, placed);
-                    RandomSource rand = RandomSource.create(seed * 31L + depth * 7L + kind);
-                    BlockPos base = new BlockPos(0, floor, 0);
-                    int room = depth - NovigenReef.MIN_WATER_ABOVE - rand.nextInt(5);
-                    switch (kind) {
-                        case 0 -> { if (room >= 7) NovigenReef.coralTree(level, base, coral, coral, Math.min(room - 3, 10), rand); }
-                        case 1 -> { if (room >= 4) NovigenReef.tableCoral(level, base, coral, room, rand); }
-                        default -> { if (room >= 3) NovigenReef.brainDome(level, base, coral, room, rand); }
+    void coloniesKeepWaterAboveAndSandBetween() {
+        for (int depth : new int[]{7, 8, 9, 10, 12, 16, 24, 34, 41}) {
+            int covered = 0, corals = 0, columns = 0;
+            for (int cx = -14; cx < 14; cx++) {
+                for (int cz = -14; cz < 14; cz++) {
+                    NovigenReef.Plan plan = plan(cx, cz, depth);
+                    for (NovigenReef.Big big : plan.corals) {
+                        corals++;
+                        assertTrue(big.shape().nodes.size() >= 3, big.coral() + " is a stump");
                     }
-                    for (var e : placed.entrySet()) {
-                        int top = e.getKey().getY();
-                        assertTrue(top + NovigenReef.MIN_WATER_ABOVE <= SEA,
-                                "kind " + kind + " depth " + depth + ": block at y " + top + " has only " + (SEA - top) + " water above");
+                    for (long p : plan.taken) assertTrue(BlockPos.getY(p) + NovigenReef.MIN_WATER_ABOVE <= SEA, "depth " + depth + ": coral at y " + BlockPos.getY(p));
+                    for (int i = 0; i < 256; i++) {
+                        int x = cx * 16 + (i & 15), z = cz * 16 + (i >> 4);
+                        columns++;
+                        if (plan.colonyAt(x, z) == null) continue;
+                        covered++;
+                        // the top of the rock with a coral on it
+                        assertTrue(plan.top(x, z) + NovigenReef.MIN_WATER_ABOVE <= SEA, "depth " + depth + ": rock up to y " + plan.top(x, z));
                     }
-                    if (kind == 0) assertTrunkJoined(placed, coral.block(), base);
+                }
+            }
+            float share = covered / (float) columns;
+            System.out.printf("depth %d: %.1f%% of the floor in colonies, %d big corals%n", depth, share * 100.0f, corals);
+            assertTrue(share < 0.35f, "no sand left at depth " + depth);
+            if (depth >= 12 && depth <= 32) assertTrue(share > 0.05f && corals > 100, "no reef at depth " + depth);
+        }
+    }
+
+    /** Two chunks that see the same colony agree about everything in it, so the order in which they are decorated does not matter. */
+    @Test
+    void neighbouringChunksAgree() {
+        for (int cx = -10; cx < 10; cx++) {
+            NovigenReef.Plan a = plan(cx, 3, 16), b = plan(cx + 1, 3, 16);
+            int border = cx * 16 + 16;
+            for (int z = 48; z < 64; z++) {
+                for (int x = border - 1; x <= border; x++) {
+                    assertEquals(a.colonyAt(x, z), b.colonyAt(x, z));
+                    assertEquals(a.covers(x, z), b.covers(x, z), "column " + x + " " + z);
+                    assertEquals(a.top(x, z), b.top(x, z));
+                    for (int y = 40; y < SEA; y++) assertEquals(a.taken.contains(BlockPos.asLong(x, y, z)), b.taken.contains(BlockPos.asLong(x, y, z)));
                 }
             }
         }
     }
 
-    /** All coral blocks of a tree are reachable from its foot through shared faces. */
-    private static void assertTrunkJoined(Map<BlockPos, BlockState> placed, net.minecraft.world.level.block.Block block, BlockPos base) {
-        Set<BlockPos> blocks = new HashSet<>();
-        placed.forEach((p, s) -> { if (s.is(block)) blocks.add(p); });
-        if (blocks.isEmpty()) return;
-        assertTrue(blocks.contains(base), "tree has no foot");
-        Set<BlockPos> seen = new HashSet<>();
-        java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
-        todo.add(base);
-        seen.add(base);
-        while (!todo.isEmpty()) {
-            BlockPos p = todo.poll();
-            for (Direction d : Direction.values()) {
-                BlockPos n = p.relative(d);
-                if (blocks.contains(n) && seen.add(n)) todo.add(n);
+    /** Every coral is one piece, joined face to face, whose branches only touch the branch they grow from, and fits the water it is given. */
+    @Test
+    void coralShapesAreWhole() {
+        for (CoralShape.Kind kind : CoralShape.Kind.values()) {
+            int most = 0;
+            for (int i = 0; i < 1500; i++) {
+                int room = 3 + i % 10;
+                CoralShape shape = CoralShape.at(kind, 7L, new BlockPos(i * 13, 40, i * 7 - 300), room);
+                Map<BlockPos, Integer> at = new HashMap<>();
+                for (int n = 0; n < shape.nodes.size(); n++) {
+                    CoralShape.Node node = shape.nodes.get(n);
+                    assertEquals(null, at.put(node.at(), n), "two branches in one block");
+                    if (n > 0) {
+                        assertTrue(node.parent() < n);
+                        assertEquals(node.at(), shape.nodes.get(node.parent()).at().relative(node.from()));
+                    }
+                }
+                int[] thick = shape.thickness(shape.whole());
+                for (int n = 0; n < shape.nodes.size(); n++) {
+                    CoralShape.Node node = shape.nodes.get(n);
+                    assertTrue(node.at().getY() >= 0 && node.at().getY() < room, kind + " outgrows its water");
+                    assertTrue(thick[n] >= 1 && thick[n] <= 7);
+                    if (n > 0) assertTrue(thick[node.parent()] >= thick[n], kind + " is thicker at the end");
+                    for (Direction d : Direction.values()) {
+                        Integer other = at.get(node.at().relative(d));
+                        assertTrue(other == null || other == node.parent() || shape.nodes.get(other).parent() == n, kind + ": branches side by side");
+                    }
+                }
+                for (BlockPos p : shape.blocks()) assertTrue(p.getY() >= 0 && p.getY() <= room, kind + " outgrows its water");
+                shape.plates.forEach((p, held) -> assertTrue(at.containsKey(p.relative(held)) || shape.plates.containsKey(p.relative(held)), "a plate hangs free"));
+                most = Math.max(most, shape.nodes.size());
+                // the same place always grows the same coral
+                assertEquals(shape.nodes, CoralShape.at(kind, 7L, new BlockPos(i * 13, 40, i * 7 - 300), room).nodes);
             }
+            assertTrue(most >= 6, kind + " never branches");
         }
-        assertEquals(blocks.size(), seen.size(), "coral tree has blocks only joined by an edge");
     }
 }

@@ -52,22 +52,24 @@
           ]
         },
         "up": {
-          "texture": "#stem",
+          "texture": "#end",
           "uv": [
             3,
             3,
             13,
             13
-          ]
+          ],
+          "cullface": "up"
         },
         "down": {
-          "texture": "#stem",
+          "texture": "#end",
           "uv": [
             3,
             3,
             13,
             13
-          ]
+          ],
+          "cullface": "down"
         }
       }
     }

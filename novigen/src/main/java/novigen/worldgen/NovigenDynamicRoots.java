@@ -11,6 +11,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import novigen.block.CoralHolder;
 
 /**
  * Last pass that deals with Dynamic Trees roots: a tree can be removed (bad ground, a crown without support, a cave or a fallen log cutting
@@ -77,7 +78,8 @@ final class NovigenDynamicRoots {
                     BlockState s = roots.get(pos);
                     if (kinds.isRooty(s)) {
                         nb.set(x, y + 1, z);
-                        if (NovigenLeafSweep.isWood(level.getBlockState(nb))) continue; // a trunk stands on it
+                        BlockState above = level.getBlockState(nb);
+                        if (NovigenLeafSweep.isWood(above) || above.getBlock() instanceof CoralHolder) continue; // a trunk or a coral stands on it
                         BlockState back = kinds.decay(level, pos.immutable(), s);
                         if (back == null || kinds.isRooty(back)) back = Blocks.DIRT.defaultBlockState();
                         level.setBlock(pos, back, 2);

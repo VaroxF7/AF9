@@ -1,10 +1,10 @@
 {
-  "ambientocclusion": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "novigen:block/azure_coral_sprout",
-    "particle": "novigen:block/azure_coral_sprout"
+    "cross": "novigen:block/sea/azure_coral_sprout",
+    "particle": "novigen:block/sea/azure_coral_sprout"
   },
+  "ambientocclusion": false,
   "elements": [
     {
       "from": [
@@ -17,6 +17,26 @@
         9,
         8
       ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            9
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            9
+          ],
+          "texture": "#cross"
+        }
+      },
       "rotation": {
         "origin": [
           8,
@@ -27,27 +47,7 @@
         "angle": 45,
         "rescale": true
       },
-      "shade": false,
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            7,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0,
-            7,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        }
-      }
+      "shade": false
     },
     {
       "from": [
@@ -60,6 +60,26 @@
         9,
         8
       ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            9
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            9
+          ],
+          "texture": "#cross"
+        }
+      },
       "rotation": {
         "origin": [
           8,
@@ -70,27 +90,7 @@
         "angle": -45,
         "rescale": true
       },
-      "shade": false,
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            7,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0,
-            7,
-            16,
-            16
-          ],
-          "texture": "#cross"
-        }
-      }
+      "shade": false
     }
   ]
 }

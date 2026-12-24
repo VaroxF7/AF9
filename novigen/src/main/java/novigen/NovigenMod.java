@@ -88,6 +88,7 @@ public class NovigenMod {
         NovigenIceCaveBlocks.init();
         NovigenCorals.init();
         NovigenSeaBlocks.init();
+        if (net.minecraftforge.fml.ModList.get().isLoaded("dynamictrees")) novigen.compat.dt.CoralTrees.register(modBus);
         NovigenBlocks.BLOCKS.register(modBus);
         NovigenBlocks.ITEMS.register(modBus);
         NovigenSeaAnimals.register(modBus);
