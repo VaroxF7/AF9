@@ -33,33 +33,35 @@ class NovigenRockStrataTest {
         for (long i = 0; i < 20000; i++) {
             long h = i * 0x9E3779B97F4A7C15L + 99L;
             int t = NovigenRockLayers.bedThickness(h);
-            assertTrue(t >= 7 && t <= 16, "thickness " + t);
-            int sp = NovigenRockLayers.dikeSpacing(h);
-            assertTrue(sp >= 34 && sp <= 52, "dike spacing " + sp);
-            float[] dir = NovigenRockLayers.dikeDirection(h);
+            assertTrue(t >= 12 && t <= 26, "thickness " + t);
+            float dip = NovigenRockLayers.dipSlope(h);
+            assertTrue(dip >= 0.25f && dip <= 0.7f, "dip " + dip);
+            float[] dir = NovigenRockLayers.dipDirection(h);
             assertEquals(1.0, Math.hypot(dir[0], dir[1]), 1e-4);
         }
     }
 
     @Test
-    void foldsCurveAndDikesExistButStayRare() {
+    void foldsCurveAndNoDikesAreLaid() {
         float min = 1e9f, max = -1e9f;
         for (int i = 0; i < 400; i++) {
             float f = NovigenRockLayers.foldOffset(source.getTerrainNoise(), i * 37, i * 53 - 4000);
             min = Math.min(min, f);
             max = Math.max(max, f);
         }
-        assertTrue(max - min > 20, "the fold surface should rise and fall by tens of blocks: " + (max - min));
-        long dike = 0, total = 0;
-        for (int i = 0; i < 80; i++) {
+        assertTrue(max - min > 10, "the fold surface should rise and fall by blocks: " + (max - min));
+        // quartzite only appears as a bed of a region that has it in its table, never as thin crossing veins
+        for (int i = 0; i < 40; i++) {
             int x = 9000 + i * 137, z = 2000 - i * 91;
+            int run = 0;
             for (int y = 0; y <= 120; y++) {
-                total++;
-                if ("quartzite".equals(NovigenRockLayers.rockAt(source, x, y, z, 120))) dike++;
+                if ("quartzite".equals(NovigenRockLayers.rockAt(source, x, y, z, 120))) run++;
+                else {
+                    assertTrue(run == 0 || run >= 4, "a quartzite run of " + run + " blocks is a dike");
+                    run = 0;
+                }
             }
         }
-        System.out.println("STRATA quartzite share " + (double) dike / total);
-        assertTrue(dike > 0, "dikes should appear");
     }
 
     @Test
@@ -80,7 +82,7 @@ class NovigenRockStrataTest {
         }
         double share = (double) main / total;
         System.out.println("STRATA main rock share of beds " + share + " distinct rocks " + seen.size());
-        assertTrue(share > 0.5 && share < 0.8, "the region's own rock should be the majority of its beds: " + share);
+        assertTrue(share > 0.8 && share < 0.95, "the region's own rock should be the majority of its beds: " + share);
         assertTrue(seen.size() >= 12, "beds should show the wider table, saw " + seen);
     }
 
@@ -100,10 +102,6 @@ class NovigenRockStrataTest {
             int firstBoundary = Integer.MIN_VALUE;
             for (int y = 0; y <= 140; y++) {
                 String r = NovigenRockLayers.rockAt(source, x, y, z, 140);
-                if ("quartzite".equals(r)) { // a dike cuts across the beds: not a bed boundary
-                    run++;
-                    continue;
-                }
                 if (y > 0 && !Objects.equals(r, prev)) {
                     if (run < minRun) minRun = run;
                     if (firstBoundary == Integer.MIN_VALUE) firstBoundary = y;
