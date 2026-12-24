@@ -332,6 +332,16 @@ public class TransformPatcher {
 			.getOrDefault(PatchShaderType.COMPUTE, null);
 	}
 
+	/**
+	 * The transformer keeps up to 400 parse trees and 400 syntax trees of what it parsed, each with all its tokens: hundreds of thousands of objects that stay
+	 * on the heap for the whole game although the patched sources are cached as strings above. Called once a pipeline is built; anything patched later is
+	 * simply parsed again.
+	 */
+	public static void releaseParseCaches() {
+		transformer.setParseCacheSizeAndClear(400);
+		transformer.setBuildCacheSizeAndClear(400);
+	}
+
 	private static class CacheKey {
 		final Parameters parameters;
 		final String vertex;
