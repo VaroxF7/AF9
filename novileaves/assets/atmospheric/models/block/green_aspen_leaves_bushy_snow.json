@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "atmospheric:block/green_aspen_leaves",
+  "bushy": "atmospheric:block/green_aspen_leaves_bushy",
+  "snow": "atmospheric:block/green_aspen_leaves_bushy_snow"
+ }
+}

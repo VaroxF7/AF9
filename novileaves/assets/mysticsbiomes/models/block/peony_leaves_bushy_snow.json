@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "mysticsbiomes:block/peony_leaves",
+  "bushy": "mysticsbiomes:block/peony_leaves_bushy",
+  "snow": "mysticsbiomes:block/peony_leaves_bushy_snow"
+ }
+}

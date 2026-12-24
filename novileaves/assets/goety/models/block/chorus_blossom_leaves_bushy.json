@@ -1,7 +1,24 @@
 {
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "goety:block/chorus_blossom_leaves",
-    "bushy": "goety:block/chorus_blossom_leaves_bushy"
-  }
+ "loader": "fusion:model",
+ "type": "composite",
+ "models": [
+  [
+   {
+    "model": "goety:block/chorus_blossom_leaves_bushy_snow",
+    "condition": {
+     "type": "match_block",
+     "offset": [
+      0,
+      1,
+      0
+     ],
+     "blocks": [
+      "minecraft:snow",
+      "minecraft:snow_block"
+     ]
+    }
+   },
+   "goety:block/chorus_blossom_leaves_bushy_base"
+  ]
+ ]
 }
