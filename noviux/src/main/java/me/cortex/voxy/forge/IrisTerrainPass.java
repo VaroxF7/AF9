@@ -140,9 +140,9 @@ public final class IrisTerrainPass {
                 //the terrain pass ran with the default framebuffer bound (no pack): the LOD belongs into the main render target the terrain is in
                 var main = mc.getMainRenderTarget();
                 if (!fbFallbackLogged) {
-                    Logger.warn("voxy: fb diag read=" + org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER_BINDING) + " mainFb=" + main.frameBufferId + " size=" + main.width + "x" + main.height + " viewport=" + java.util.Arrays.toString(new int[]{org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL11C.GL_VIEWPORT)}) + " guardDraw=" + (guard == null ? -1 : guard.drawFramebuffer()));
+                    Logger.info("voxy: fb diag read=" + org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL30C.GL_READ_FRAMEBUFFER_BINDING) + " mainFb=" + main.frameBufferId + " size=" + main.width + "x" + main.height + " viewport=" + java.util.Arrays.toString(new int[]{org.lwjgl.opengl.GL11C.glGetInteger(org.lwjgl.opengl.GL11C.GL_VIEWPORT)}) + " guardDraw=" + (guard == null ? -1 : guard.drawFramebuffer()));
                     fbFallbackLogged = true;
-                    Logger.warn("voxy: terrain pass has the default framebuffer bound (pack=" + pack + "), drawing the LOD into the main render target " + main.frameBufferId);
+                    Logger.info("voxy: terrain pass has the default framebuffer bound (pack=" + pack + "), drawing the LOD into the main render target " + main.frameBufferId);
                 }
                 org.lwjgl.opengl.GL30C.glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER, main.frameBufferId);
             }

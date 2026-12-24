@@ -38,3 +38,16 @@ Regenerate with `python3 novileaves/generate.py`.
 
 Needs a look in game (rubber leaves from GTCEu: tinted with the foliage colour, GT's own texture is grey; `tconstruct:blood_slime_leaves` and `ad_astra:glacian_leaves` also have grey textures and may need a tint too).
 LOD leaf fuzz is handled in Noviux, not here.
+
+## TFC and AFC leaves removed (2026-12-24)
+
+The original pack also has bushy models for TerraFirmaCraft (`assets/tfc`) and its Arborfirmacraft add-on (`assets/afc`): 93 models that use the
+`tfc:leaves` model loader. Neither mod is in the AF9 pack, so the loader never exists and every one of those models logged
+`Model loader 'tfc:leaves' not found` / `Failed to load model` at each resource reload. Both folders are removed; take them again from the
+original pack if TFC or AFC ever joins.
+
+## `biomesoplenty:block/null_leaves` texture (2026-12-24)
+
+BOP's `null_leaves` use the texture `null_overlay`, but Immersive Weathering's BOP leaf piles open `biomesoplenty:block/null_leaves`, which
+BOP does not have: IW logged "Could not generate heavy leaf pile texture for type biomesoplenty:null" and ten missing-texture warnings per
+reload. `assets/biomesoplenty/textures/block/null_leaves.png` is a plain grey leaf texture drawn for AF9 (tinted by the foliage colour).

@@ -241,6 +241,11 @@ public final class Patches {
     private static final int UHV = 9;
 
     private static void greenhouseTrees(Map<ResourceLocation, JsonElement> map) {
+        // the Greenhouse is a machine of the base pack: without its recipe type there is nothing to add the tree recipes to
+        if (com.gregtechceu.gtceu.common.data.GTRecipeTypes.get("greenhouse") == null) {
+            LOGGER.info("no Greenhouse recipe type in this pack: the Botany Pots tree recipes are not copied to it");
+            return;
+        }
         int treeRecipes = 0;
         int skipped = 0;
         List<ResourceLocation> ids = Removals.idsOfType(map, "botanypots:crop");

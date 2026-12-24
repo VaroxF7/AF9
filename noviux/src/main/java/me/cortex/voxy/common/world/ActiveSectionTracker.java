@@ -219,7 +219,7 @@ public final class ActiveSectionTracker {
                         return;//We just return
                     }
                 } else {
-                    Logger.warn("section raced to save queue, we lost");
+                    Logger.info("section raced to save queue, we lost");//harmless: the section is released and the unload retried
                     section.release(true, hints);//Unload cause we need to retry the whole thing again
                 }
             } else {
