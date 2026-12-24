@@ -240,6 +240,19 @@ Copied unchanged from `src/main/resources/assets/tfc/textures/block/` into `novi
 | `pulsatilla.png` | `plant/pulsatilla/pulsatilla_2.png` |
 | `water_lily_bud_0/1.png`, `water_lily_flower_white/purple/yellow.png` | `plant/water_lily/water_lily_0/1.png`, `water_lily_2_white/purple/yellow.png` |
 
+Copied unchanged from the release 3.2.30 for 1.20.1 (Forge) by `tools/gen_rock_cave_assets.py`, into `novigen/src/main/resources/assets/novigen/`:
+
+| Novigen file | TFC source (`assets/tfc/`) |
+|---|---|
+| `textures/block/rock_cave/<rock>_gravel.png`, `<rock>_mossy_cobble.png` for the 20 rocks above | `textures/block/rock/gravel/`, `rock/mossy_cobble/` `<rock>.png` |
+| `textures/block/rock_cave/shelf_fungus_top.png`, `shelf_fungus_bottom.png` | `textures/block/plant/artists_conk/artists_conk_top.png`, `artists_conk_bottom.png` |
+| `models/block/shelf_fungus_0..4.json` (own texture names, hidden faces left out) | `models/block/plant/artists_conk_0..4.json` |
+| `models/block/loose_template/<group>_1..3.json` (texture left open) | `models/block/rock/loose_<group>_1..3.json` |
+
+Modified from the same release (recoloured from grey to a fixed green, EUPL): `textures/block/rock_cave/cave_fern.png` (`plant/sword_fern/sword_fern.png`),
+`beard_moss_body.png` and `beard_moss_tip.png` (`plant/spanish_moss/body.png`, `tip.png`); `models/block/cave_fern.json` and `cave_fern_1.json` are TFC's
+`models/block/plant/sword_fern.json`, made smaller.
+
 Modified (recoloured from TFC's grey tint-textures to a fixed green, EUPL): `water_lily.png` (`plant/water_lily/water_lily.png`) and
 `duckweed.png` (`plant/duckweed/duckweed.png`); the floating-pad model follows TFC's `template_floating_tinted(_flower)`. The animated
 cattail (`cattail_top/bottom.png`) is our own pixel art, drawn by `tools/textures/cattail.py`.

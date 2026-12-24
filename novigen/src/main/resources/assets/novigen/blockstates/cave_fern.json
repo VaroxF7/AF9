@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/cave_fern"
+      },
+      {
+        "model": "novigen:block/cave_fern",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/cave_fern",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/cave_fern",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/cave_fern_1"
+      },
+      {
+        "model": "novigen:block/cave_fern_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/cave_fern_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/cave_fern_1",
+        "y": 270
+      }
+    ]
+  }
+}

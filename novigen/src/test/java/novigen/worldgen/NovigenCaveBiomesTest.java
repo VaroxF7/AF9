@@ -62,7 +62,9 @@ class NovigenCaveBiomesTest {
         novigen.config.NovigenConfig.generateCaves = true;
         novigen.config.NovigenConfig.generateCaveBiomes = true;
         novigen.config.NovigenConfig.volcanicCaveLava = true;
-        novigen.config.NovigenConfig.generateIceCaverns = false; // the glacier caves have their own test (NovigenIceCavernsTest)
+        novigen.config.NovigenConfig.generateIceCaverns = false; // the glacier caves and grottoes have their own test (NovigenIceCavernsTest)
+        novigen.config.NovigenConfig.generateGrottoes = false;
+        novigen.config.NovigenConfig.rockCavePools = true;
     }
 
     private static String id(Holder<Biome> h) {
@@ -163,7 +165,7 @@ class NovigenCaveBiomesTest {
                         + steps.get(i).stream().map(f -> f.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList());
             }
         }
-        for (String name : new String[] {"ice_caves", "sand_caves", "volcanic_caves"}) {
+        for (String name : new String[] {"ice_caves", "sand_caves", "volcanic_caves", "grotto_caves"}) {
             String path = "/data/novigen/worldgen/biome/" + name + ".json";
             try (Reader reader = new InputStreamReader(NovigenCaveBiomesTest.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
                 JsonElement json = JsonParser.parseReader(reader);
@@ -355,6 +357,7 @@ class NovigenCaveBiomesTest {
     }
 
     private static NovigenCaveBiomes.Pass pass(MapWorld world, int chunkX, int kind) {
+        if (kind == NovigenCaveBiomes.ROCK || kind == NovigenCaveBiomes.GROTTO) return rockPass(world, chunkX, kind, 99L);
         return new NovigenCaveBiomes.Pass(world.level, chunkX << 4, 0, (x, y, z) -> kind, new OpenSimplexNoise(99L), 99L, null, RandomSource.create(5L));
     }
 
@@ -410,6 +413,68 @@ class NovigenCaveBiomesTest {
         }
     }
 
+    /** The pass over the ordinary caves under rainy land whose ground lies at y=70. */
+    private static NovigenCaveBiomes.Pass rockPass(MapWorld world, int chunkX, int kind, long seed) {
+        OpenSimplexNoise noise = new OpenSimplexNoise(seed);
+        return new NovigenCaveBiomes.Pass(world.level, chunkX << 4, 0, (x, y, z) -> kind, noise, seed, null, RandomSource.create(seed),
+                new NovigenRockCaves(noise, chunkX << 4, 0, (x, z) -> 70f, (x, z) -> 1f));
+    }
+
+    /** Rock is most of the picture, with moss, gravel, rubble and flowstone (its stand-in, sandstone) in it; gravel lies on something and water is held. */
+    @Test
+    void ordinaryCavesKeepTheirRock() {
+        Map<String, Integer> floors = new java.util.TreeMap<>(), walls = new java.util.TreeMap<>();
+        int water = 0;
+        for (long seed = 0; seed < 40; seed++) {
+            MapWorld world = new MapWorld();
+            world.carveCave();
+            for (int x = 2; x <= 5; x++) { // a second cave under a thin floor
+                for (int z = 2; z <= 13; z++) world.blocks.put(BlockPos.asLong(x, -2, z), Blocks.CAVE_AIR.defaultBlockState());
+            }
+            rockPass(world, 0, NovigenCaveBiomes.ROCK, seed).run();
+            for (int x = 2; x <= 13; x++) {
+                for (int z = 2; z <= 13; z++) floors.merge(world.get(x, (x < 6 ? 0 : x < 10 ? 1 : 2) - 1, z).getBlock().getDescriptionId(), 1, Integer::sum);
+            }
+            for (int y = 2; y <= 6; y++) {
+                for (int z = 2; z <= 13; z++) walls.merge(world.get(1, y, z).getBlock().getDescriptionId(), 1, Integer::sum);
+            }
+            for (Map.Entry<Long, BlockState> e : world.blocks.entrySet()) {
+                BlockPos p = BlockPos.of(e.getKey());
+                if (NovigenRockCaves.falls(e.getValue())) assertTrue(NovigenRockCaves.carries(world.get(p.below())), "gravel over " + world.get(p.below()) + " at " + p);
+                if (!e.getValue().is(Blocks.WATER)) continue;
+                water++;
+                for (Direction d : Direction.values()) {
+                    BlockState s = world.get(p.relative(d));
+                    if (d != Direction.UP) assertTrue(s.is(Blocks.WATER) || !s.isAir() && s.getFluidState().isEmpty(), "water beside " + s + " at " + p);
+                }
+            }
+            assertTrue(world.get(20, 1, 7).is(Blocks.STONE), "the next chunk's blocks are left to that chunk");
+        }
+        System.out.println("ordinary cave floors " + floors + ", walls " + walls + ", water " + water);
+        int wall = walls.values().stream().mapToInt(Integer::intValue).sum(), floor = floors.values().stream().mapToInt(Integer::intValue).sum();
+        // stone and the deepslate that comes up into it in places are both natural rock
+        int bareWall = walls.getOrDefault("block.minecraft.stone", 0) + walls.getOrDefault("block.minecraft.deepslate", 0);
+        int bareFloor = floors.getOrDefault("block.minecraft.stone", 0) + floors.getOrDefault("block.minecraft.deepslate", 0);
+        assertTrue(bareWall * 100 > wall * 45, "walls are mostly natural rock: " + walls);
+        assertTrue(bareFloor * 100 > floor * 12, "bare rock between the patches of the floor: " + floors);
+        for (String s : new String[] {"moss_block", "gravel"}) assertTrue(floors.getOrDefault("block.minecraft." + s, 0) * 100 > floor * 8, "floors of " + s + ": " + floors);
+        assertTrue(walls.getOrDefault("block.minecraft.sandstone", 0) * 100 > wall * 8, "flowstone in limestone: " + walls);
+        assertTrue(water > 20, "pools: " + water);
+    }
+
+    /** Near the ground, which the far terrain shows through cave mouths, the rock stays bare. */
+    @Test
+    void cavesNearTheGroundStayBare() {
+        OpenSimplexNoise noise = new OpenSimplexNoise(3L);
+        NovigenRockCaves rock = new NovigenRockCaves(noise, 0, 0, (x, z) -> 40f + x, (x, z) -> 1f);
+        for (int x = -10; x < 26; x++) {
+            for (int z = -10; z < 26; z++) {
+                assertTrue(rock.limit(x, z) <= 40 + x - 16 && rock.limit(x, z) >= 40 + x - 28, "limit " + rock.limit(x, z) + " under ground at " + (40 + x));
+                assertTrue(rock.limit(x, z) <= rock.highest());
+            }
+        }
+    }
+
     @Test
     void volcanicLavaPoolsAreHeld() {
         int lava = 0;
@@ -431,7 +496,7 @@ class NovigenCaveBiomesTest {
 
     @Test
     void dressingDoesNotDependOnWhichChunkComesFirst() {
-        for (int kind : new int[] {NovigenCaveBiomes.ICE, NovigenCaveBiomes.SAND, NovigenCaveBiomes.VOLCANIC}) {
+        for (int kind : new int[] {NovigenCaveBiomes.ICE, NovigenCaveBiomes.SAND, NovigenCaveBiomes.VOLCANIC, NovigenCaveBiomes.ROCK, NovigenCaveBiomes.GROTTO}) {
             MapWorld ab = new MapWorld();
             ab.carveCave();
             pass(ab, 0, kind).dress();

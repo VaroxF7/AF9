@@ -4,6 +4,7 @@ import java.util.BitSet;
 import java.util.function.Predicate;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.WorldGenLevel;
@@ -66,6 +67,30 @@ public final class NovigenSections {
             if (sections[i].maybeHas(this.wanted)) may.set(i);
         }
         return new Chunk(access, access.getMinBuildHeight() >> 4, sections.length, may);
+    }
+
+    /** A test of block states that remembers its last answer: most blocks a pass reads are the same as the one before. One instance is for one thread. */
+    static Predicate<BlockState> remembering(Predicate<BlockState> test) {
+        return new Predicate<>() {
+            private final Reference2BooleanOpenHashMap<BlockState> known = new Reference2BooleanOpenHashMap<>();
+            private BlockState last;
+            private boolean answer;
+
+            @Override
+            public boolean test(BlockState state) {
+                if (state == this.last) return this.answer;
+                this.last = state;
+                return this.answer = this.known.computeIfAbsent(state, (BlockState s) -> test.test(s));
+            }
+        };
+    }
+
+    /** The section that holds a block, null when it cannot be handed out; reading its blocks one after the other spares the way through the level. */
+    LevelChunkSection section(int x, int y, int z) {
+        Chunk chunk = this.at(x, z);
+        if (chunk.access == null) return null;
+        int index = (y >> 4) - chunk.minSection;
+        return index < 0 || index >= chunk.count ? null : chunk.access.getSection(index);
     }
 
     /** False when no block of the section holding (x, y, z) is wanted. True when one may be, or when the section cannot be looked at. */

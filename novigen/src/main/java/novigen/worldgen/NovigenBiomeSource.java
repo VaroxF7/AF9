@@ -100,7 +100,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> sandSwept;
     private final Optional<Holder<Biome>> dells;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
-    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves;
+    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves, grottoCaves;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
 
@@ -215,6 +215,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
         this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
+        this.grottoCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "grotto_caves"))).map(ref -> (Holder<Biome>) ref);
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
@@ -342,6 +343,7 @@ public class NovigenBiomeSource extends BiomeSource {
         iceCaves.ifPresent(unique::add);
         sandCaves.ifPresent(unique::add);
         volcanicCaves.ifPresent(unique::add);
+        grottoCaves.ifPresent(unique::add);
 
         // Only the biomes named in this class are placed. Do not search the registry for others: a new world hands this constructor a registry that cannot be listed,
         // a reopened one and Noviux SeedGen a registry that can, so what a search finds is in one and not in the other. It used to put the underground biomes of
@@ -722,18 +724,22 @@ public class NovigenBiomeSource extends BiomeSource {
      * Weathering's lush-cave moss and loam, Novigen's cave dressing) generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave
      * biome there, as in vanilla 1.18+. Returns null when the position is not in a cave biome.
      *
-     * <p>Order: deep dark first (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
+     * <p>Order: the grottoes, then deep dark (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
      */
     public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
         ensureInitialized();
         if (blockY > 50) {
-            // the ice caverns under high mountains lie above the other cave biomes' height limit
-            return NovigenConfig.generateCaveBiomes && NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, blockX, blockY, blockZ)
-                    ? iceCaves.get() : null;
+            // the ice caverns and grottoes under high land lie above the other cave biomes' height limit
+            if (!NovigenConfig.generateCaveBiomes) return null;
+            if (NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, blockX, blockY, blockZ)) return iceCaves.get();
+            return NovigenConfig.generateGrottoes && grottoCaves.isPresent() && NovigenGrottoes.contains(this, blockX, blockY, blockZ) ? grottoCaves.get() : null;
         }
         int surf = surfaceAt(blockX, blockZ);
         //under oceans, rivers, lakes and low land too (they were skipped before: about 40% of all columns had no cave biomes at all)
         if (blockY > surf - CAVE_SURFACE_MARGIN) return null;
+        if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateGrottoes && grottoCaves.isPresent() && NovigenGrottoes.contains(this, blockX, blockY, blockZ)) {
+            return grottoCaves.get(); // before the deep dark: no sculk in a green hall
+        }
         float n = climateNoise.noise3(blockX / 140.0f + 71.0f, blockY / 64.0f, blockZ / 140.0f - 33.0f);
         if (blockY < CAVE_DEEP_DARK_MAX_Y) {
             float d = climateNoise.noise3(blockX / 110.0f - 400.0f, blockY / 36.0f, blockZ / 110.0f + 150.0f);
@@ -872,6 +878,20 @@ public class NovigenBiomeSource extends BiomeSource {
         return coldness(landKind(getBiomeAtBlock(x, z)), (float) climateAt(x, z)[0], x, z, surfaceAt(x, z));
     }
 
+    /** How well the land above a column suits a grotto, 0 or 1: neither icy nor sandy nor volcanic, and not dry. */
+    float grottoLand(int x, int z) {
+        ensureInitialized();
+        double[] climate = climateAt(x, z);
+        boolean dry = climate[0] > 0.30 && climate[1] < -0.06;
+        return !dry && landKind(getBiomeAtBlock(x, z)) == LAND_PLAIN && iceColdness(x, z) < 0.05f ? 1f : 0f;
+    }
+
+    /** True for the caves whose look is not Novigen's ordinary one: every cave biome but the grottoes. */
+    boolean hasOwnCaveLook(Holder<Biome> h) {
+        return h == lushCaves || h == dripstoneCaves || h == deepDark || terraCaves.contains(h) || iceCaves.orElse(null) == h || sandCaves.orElse(null) == h
+                || volcanicCaves.orElse(null) == h;
+    }
+
     /**
      * How far inside the volcanic caves a position is, in mask noise units: above 0 inside. Deep down everywhere, more of it under hot climates,
      * most under volcanic land (where it also reaches up to y=24). Pure function of position and seed, so the lava tubes
@@ -906,6 +926,10 @@ public class NovigenBiomeSource extends BiomeSource {
 
     public Optional<Holder<Biome>> volcanicCaves() {
         return volcanicCaves;
+    }
+
+    public Optional<Holder<Biome>> grottoCaves() {
+        return grottoCaves;
     }
 
     /**

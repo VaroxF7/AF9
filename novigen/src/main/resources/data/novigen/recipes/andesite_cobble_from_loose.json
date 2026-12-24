@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:andesite_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:andesite_cobble"
+  }
+}

@@ -3,7 +3,7 @@
 Three cave biomes of Novigen's own (`novigen:ice_caves`, `novigen:sand_caves`, `novigen:volcanic_caves`), placed by
 `NovigenBiomeSource.caveBiomeAt` and dressed by `NovigenCaveBiomes` during decoration. Lava tubes are carved by `NovigenLavaTubes`.
 All code is written for Novigen. Nothing is copied from Terralith (its licence forbids copying) or from any other mod. The look is modelled on
-real caves.
+real caves. Every other cave and the grottoes (`novigen:grotto_caves`): `docs/novigen-rock-caves.md`.
 
 ## Where they appear
 
@@ -13,7 +13,7 @@ real caves.
 | Sand Caves | deserts, dunes, badlands, mesas (red sandstone and terracotta under badlands and red deserts) | full above y=16, none below y=-8 | about 60% of the caves under deserts and badlands |
 | Volcanic Caves | everywhere deep down, more under hot climates, most under volcanic land | below y=-8 (below y=24 under volcanic land), full 16 blocks deeper | about 13% of the underground below y=-24 |
 
-Rules kept from the other cave biomes: never in the top 16 blocks under the ground and never above y=50. Deep dark keeps priority, because
+Rules kept from the other cave biomes: never in the top 16 blocks under the ground and never above y=50. Deep dark keeps priority (only the grottoes go before it), because
 ancient cities need it. Lush, dripstone and Terralith caves fill the rest. Land kinds come from biome ids and climate, never from tags,
 because tags are not bound yet when the biome source is built.
 

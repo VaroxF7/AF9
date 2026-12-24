@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:schist_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:schist_cobble"
+  }
+}

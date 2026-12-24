@@ -8,6 +8,26 @@
     "novigen:rime",
     "novigen:rime_slab",
     "novigen:glacial_till",
-    "novigen:basalt_shingle"
+    "novigen:basalt_shingle",
+    "novigen:granite_gravel",
+    "novigen:diorite_gravel",
+    "novigen:gabbro_gravel",
+    "novigen:rhyolite_gravel",
+    "novigen:basalt_gravel",
+    "novigen:andesite_gravel",
+    "novigen:dacite_gravel",
+    "novigen:shale_gravel",
+    "novigen:claystone_gravel",
+    "novigen:limestone_gravel",
+    "novigen:conglomerate_gravel",
+    "novigen:dolomite_gravel",
+    "novigen:chert_gravel",
+    "novigen:chalk_gravel",
+    "novigen:quartzite_gravel",
+    "novigen:slate_gravel",
+    "novigen:phyllite_gravel",
+    "novigen:schist_gravel",
+    "novigen:gneiss_gravel",
+    "novigen:marble_gravel"
   ]
 }

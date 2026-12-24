@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/loose_template/metamorphic_2",
+  "textures": {
+    "texture": "novigen:block/slate"
+  }
+}

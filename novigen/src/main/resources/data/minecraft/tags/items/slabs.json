@@ -64,6 +64,7 @@
     "novigen:glacier_ice_slab",
     "novigen:deep_ice_slab",
     "novigen:rime_slab",
-    "novigen:frostrock_slab"
+    "novigen:frostrock_slab",
+    "novigen:flowstone_slab"
   ]
 }

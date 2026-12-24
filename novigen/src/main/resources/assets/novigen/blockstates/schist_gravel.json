@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/schist_gravel"
+      },
+      {
+        "model": "novigen:block/schist_gravel",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/schist_gravel",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/schist_gravel",
+        "y": 270
+      }
+    ]
+  }
+}

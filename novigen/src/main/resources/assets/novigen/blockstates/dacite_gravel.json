@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/dacite_gravel"
+      },
+      {
+        "model": "novigen:block/dacite_gravel",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/dacite_gravel",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/dacite_gravel",
+        "y": 270
+      }
+    ]
+  }
+}
