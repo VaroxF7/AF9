@@ -1,7 +1,6 @@
 package me.cortex.voxy.common;
 
 import me.cortex.voxy.common.config.Serialization;
-import me.cortex.voxy.common.config.compressors.ZSTDCompressor;
 import me.cortex.voxy.common.config.section.SectionSerializationStorage;
 import me.cortex.voxy.common.config.storage.other.CompressionStorageAdaptor;
 import me.cortex.voxy.common.config.storage.rocksdb.RocksDBStorageBackend;
@@ -55,8 +54,7 @@ public class StorageConfigUtil {
         //Create the default config
         var baseDB = new RocksDBStorageBackend.Config();
 
-        var compressor = new ZSTDCompressor.Config();
-        compressor.compressionLevel = 1;
+        var compressor = new me.cortex.voxy.common.config.compressors.PackedZSTDCompressor.Config();
 
         var compression = new CompressionStorageAdaptor.Config();
         compression.delegate = baseDB;
