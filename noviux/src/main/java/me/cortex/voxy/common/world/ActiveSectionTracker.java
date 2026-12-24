@@ -122,6 +122,7 @@ public final class ActiveSectionTracker {
 
             this.lruLock.unlockWrite(stamp);
             if (section != null) {
+                section.expand();
                 section.primeForReuse();
                 section.acquire(1);
             }
@@ -300,6 +301,7 @@ public final class ActiveSectionTracker {
 
         WorldSection aa = null;
         if (sec != null) {
+            sec.compact();//still under the slice lock: nobody can reach it before it is in the secondary cache
             long stamp2 = this.lruLock.writeLock();
             lock.unlockWrite(stamp);
             WorldSection a = this.lruSecondaryCache.put(section.key, section);
