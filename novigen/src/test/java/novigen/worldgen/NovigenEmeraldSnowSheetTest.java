@@ -42,6 +42,8 @@ class NovigenEmeraldSnowSheetTest {
                 int x = x0 + i * step, z = z0 + j * step;
                 int ground = source.heightAt(x, z, SEA);
                 if (ground < SEA + 3 || ground > NovigenColumns.emeraldSnowLine(source, x, z, SEA) - 1) continue; // under the line
+                // only the Emerald Mountains' own snow rule is under test: other biomes that now lie on the site have their own (the generic snow edge)
+                if (!NovigenColumns.biomeId(source.getNoiseBiome(x >> 2, ground >> 2, z >> 2, null)).equals("novigen:emerald_mountains")) continue;
                 NovigenColumns.buildColumn(source, null, x, z, MIN_Y, HEIGHT, SEA, built, null);
                 snow[j * w + i] = built[ground - MIN_Y].is(Blocks.SNOW_BLOCK);
             }
