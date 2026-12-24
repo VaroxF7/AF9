@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "mysticsbiomes:block/hydrangea_leaves_variant2",
+  "bushy": "mysticsbiomes:block/hydrangea_leaves_variant2_bushy",
+  "snow": "mysticsbiomes:block/hydrangea_leaves_variant2_bushy_snow"
+ }
+}
