@@ -1,1 +1,24 @@
-{"parent": "block/template_leaves", "textures": {"all": "biomemakeover:block/blighted_balsa_leaves", "bushy": "biomemakeover:block/blighted_balsa_leaves_bushy"}}
+{
+ "loader": "fusion:model",
+ "type": "composite",
+ "models": [
+  [
+   {
+    "model": "biomemakeover:block/blighted_balsa_leaves_bushy_snow",
+    "condition": {
+     "type": "match_block",
+     "offset": [
+      0,
+      1,
+      0
+     ],
+     "blocks": [
+      "minecraft:snow",
+      "minecraft:snow_block"
+     ]
+    }
+   },
+   "biomemakeover:block/blighted_balsa_leaves_bushy_base"
+  ]
+ ]
+}

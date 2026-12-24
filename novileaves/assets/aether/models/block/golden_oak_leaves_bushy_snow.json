@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "aether:block/natural/golden_oak_leaves",
+  "bushy": "aether:block/natural/golden_oak_leaves_bushy",
+  "snow": "aether:block/natural/golden_oak_leaves_bushy_snow"
+ }
+}

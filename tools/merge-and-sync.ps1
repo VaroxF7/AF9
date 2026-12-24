@@ -470,6 +470,20 @@ if ($DryRun) {
     }
     $mergedMods = @(& (Join-Path $wt 'tools\move-merged-mods.ps1') -Instance $Instance -Backup $backup)
     $mergedMods | ForEach-Object { Say "  $_" }
+    # third-party mods the repo's assets need (Novileaves' snowy leaves use Fusion's composite models): install when missing
+    $needed = @(@{ Name = 'Fusion'; Pattern = 'fusion*.jar'; Project = 'p19vrgc2'; Version = '1.3.18.1-forge-mc1.20.1' })
+    foreach ($n in $needed) {
+        if (Get-ChildItem $mods -Filter $n.Pattern -ErrorAction SilentlyContinue) { continue }
+        try {
+            $ver = Invoke-RestMethod "https://api.modrinth.com/v2/project/$($n.Project)/version?game_versions=%5B%221.20.1%22%5D&loaders=%5B%22forge%22%5D" |
+                Where-Object { $_.version_number -eq $n.Version } | Select-Object -First 1
+            $f = $ver.files | Where-Object { $_.primary } | Select-Object -First 1
+            $dst = Join-Path $mods $f.filename
+            Invoke-WebRequest $f.url -OutFile $dst
+            if ((Get-FileHash $dst -Algorithm SHA512).Hash -ne $f.hashes.sha512.ToUpper()) { Remove-Item $dst -Force; throw 'hash mismatch' }
+            Say "  installed $($n.Name): $($f.filename)"
+        } catch { Say "  WARNING: could not install $($n.Name) ($($_.Exception.Message)); snowy leaves need it, add it by hand." }
+    }
 }
 
 # ---------- report ----------

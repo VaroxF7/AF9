@@ -1,1 +1,24 @@
-{"parent": "block/template_leaves", "render_type": "minecraft:cutout_mipped", "textures": {"all": "mysticsbiomes:block/tropical_leaves", "bushy": "mysticsbiomes:block/tropical_leaves_bushy"}}
+{
+ "loader": "fusion:model",
+ "type": "composite",
+ "models": [
+  [
+   {
+    "model": "mysticsbiomes:block/tropical_leaves_bushy_snow",
+    "condition": {
+     "type": "match_block",
+     "offset": [
+      0,
+      1,
+      0
+     ],
+     "blocks": [
+      "minecraft:snow",
+      "minecraft:snow_block"
+     ]
+    }
+   },
+   "mysticsbiomes:block/tropical_leaves_bushy_base"
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "cluttered:block/flowering_crabapple_leaves_2",
+  "bushy": "cluttered:block/flowering_crabapple_leaves_2_bushy",
+  "snow": "cluttered:block/flowering_crabapple_leaves_2_bushy_snow"
+ }
+}

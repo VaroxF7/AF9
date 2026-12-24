@@ -1,1 +1,24 @@
-{"parent": "block/template_leaves", "render_type": "minecraft:cutout_mipped", "textures": {"all": "mysticsbiomes:block/lavender_blossoms", "bushy": "mysticsbiomes:block/lavender_blossoms_bushy"}}
+{
+ "loader": "fusion:model",
+ "type": "composite",
+ "models": [
+  [
+   {
+    "model": "mysticsbiomes:block/lavender_blossoms_bushy_snow",
+    "condition": {
+     "type": "match_block",
+     "offset": [
+      0,
+      1,
+      0
+     ],
+     "blocks": [
+      "minecraft:snow",
+      "minecraft:snow_block"
+     ]
+    }
+   },
+   "mysticsbiomes:block/lavender_blossoms_bushy_base"
+  ]
+ ]
+}

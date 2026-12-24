@@ -1,7 +1,24 @@
 {
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "biomeswevegone:block/white_sakura_leaves",
-    "bushy": "biomeswevegone:block/white_sakura_leaves_bushy"
-  }
+ "loader": "fusion:model",
+ "type": "composite",
+ "models": [
+  [
+   {
+    "model": "biomeswevegone:block/white_sakura_leaves_bushy_snow",
+    "condition": {
+     "type": "match_block",
+     "offset": [
+      0,
+      1,
+      0
+     ],
+     "blocks": [
+      "minecraft:snow",
+      "minecraft:snow_block"
+     ]
+    }
+   },
+   "biomeswevegone:block/white_sakura_leaves_bushy_base"
+  ]
+ ]
 }

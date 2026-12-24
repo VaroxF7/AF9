@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "biomeswevegone:block/jacaranda/leaves",
+  "bushy": "biomeswevegone:block/jacaranda/leaves_bushy",
+  "snow": "biomeswevegone:block/jacaranda/leaves_bushy_snow"
+ }
+}

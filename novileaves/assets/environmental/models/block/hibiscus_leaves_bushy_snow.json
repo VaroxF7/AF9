@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "environmental:block/hibiscus_leaves",
+  "bushy": "environmental:block/hibiscus_leaves_bushy",
+  "snow": "environmental:block/hibiscus_leaves_bushy_snow"
+ }
+}

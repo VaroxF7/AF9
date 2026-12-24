@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "mysticsbiomes:block/pink_cherry_blossoms",
+  "bushy": "mysticsbiomes:block/pink_cherry_blossoms_bushy",
+  "snow": "mysticsbiomes:block/pink_cherry_blossoms_bushy_snow"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "parent": "novileaves:block/template_leaves_snowy",
+ "textures": {
+  "all": "aether_redux:block/natural/fieldsproot_leaves_4",
+  "bushy": "aether_redux:block/natural/fieldsproot_leaves_4_bushy",
+  "snow": "aether_redux:block/natural/fieldsproot_leaves_4_bushy_snow"
+ }
+}

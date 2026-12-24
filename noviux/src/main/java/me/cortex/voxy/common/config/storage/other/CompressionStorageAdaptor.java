@@ -43,7 +43,21 @@ public class CompressionStorageAdaptor extends DelegatingStorageAdaptor {
 
         @Override
         public StorageBackend build(ConfigBuildCtx ctx) {
-            return new CompressionStorageAdaptor(this.compressor.build(ctx), this.delegate.build(ctx));
+            return new CompressionStorageAdaptor(this.upgraded().build(ctx), this.delegate.build(ctx));
+        }
+
+        /**
+         * Noviux: a store configured with plain zstd is written in the packed form from now on (the packed compressor reads the plain frames already in the database too);
+         * config.json is not touched. -Dnoviux.packedSections=false keeps the plain form, for a database that an older Noviux must read again.
+         */
+        private CompressorConfig upgraded() {
+            if (this.compressor instanceof me.cortex.voxy.common.config.compressors.ZSTDCompressor.Config plain
+                    && !"false".equalsIgnoreCase(System.getProperty("noviux.packedSections"))) {
+                var packed = new me.cortex.voxy.common.config.compressors.PackedZSTDCompressor.Config();
+                packed.compressionLevel = Math.max(plain.compressionLevel, packed.compressionLevel);
+                return packed;
+            }
+            return this.compressor;
         }
 
         public static String getConfigTypeName() {
