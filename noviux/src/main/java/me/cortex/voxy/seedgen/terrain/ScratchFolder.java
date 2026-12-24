@@ -36,11 +36,33 @@ final class ScratchFolder {
         Path root = Files.createTempDirectory("noviux-seedgen");
         ScratchFolder folder = new ScratchFolder(root, LevelStorageSource.createDefault(root).createAccess("world"));
         synchronized (OPEN) {
-            if (OPEN.isEmpty()) Runtime.getRuntime().addShutdownHook(new Thread(ScratchFolder::deleteAll, "SeedGen scratch folders"));
+            if (OPEN.isEmpty()) {
+                Runtime.getRuntime().addShutdownHook(new Thread(ScratchFolder::deleteAll, "SeedGen scratch folders"));
+                removeLeftovers(root);
+            }
             OPEN.add(folder);
         }
         copyPins(seed, folder.access.getLevelPath(LevelResource.ROOT));
         return folder.access;
+    }
+
+    /** folders of runs that crashed (the shutdown hook did not run) stay in the temporary folder; those untouched for a day are removed */
+    private static void removeLeftovers(Path current) {
+        try (Stream<Path> dirs = Files.list(current.getParent())) {
+            long limit = System.currentTimeMillis() - 24L * 3600 * 1000;
+            for (Path dir : dirs.filter(d -> d.getFileName().toString().startsWith("noviux-seedgen") && !d.equals(current) && Files.isDirectory(d)).toList()) {
+                try {
+                    if (Files.getLastModifiedTime(dir).toMillis() > limit) continue;
+                    try (Stream<Path> files = Files.walk(dir)) {
+                        for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(file);
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // in use or not ours to delete: left alone
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // the temporary folder cannot be listed: nothing to clean
+        }
     }
 
     /** in singleplayer the world's own notes are at hand: with them the rivers are the ones of this world even when a setting was changed since it was made */
