@@ -131,7 +131,7 @@ class NovigenArcticTest {
     void theWorldGoesOnWithoutASeam() {
         int[] at = site();
         Random r = new Random(3);
-        int columns = 0, jumps = 0;
+        int columns = 0, jumps = 0, cliffs = 0;
         String worst = "";
         float most = 0.0f;
         for (int k = 0; k < 24; k++) {
@@ -142,7 +142,10 @@ class NovigenArcticTest {
                 float h = source.heightFAt(x, z, SEA);
                 assertTrue(h > -90.0f && h < 460.0f, "height " + h + " at " + x + "," + z);
                 float step = Math.abs(h - last);
-                if (step > 9.0f) jumps++; // sea stacks and the flanks of small islands in the sea around
+                if (step > 9.0f) {
+                    if (Math.max(h, last) < SEA - 8) cliffs++; // the cliffs of the sea floors around (NovigenOcean)
+                    else jumps++; // sea stacks and the flanks of small islands
+                }
                 if (d <= NovigenArctic.LAND_RADIUS && step > most) {
                     most = step;
                     worst = x + "," + z + " at distance " + d;
@@ -151,8 +154,9 @@ class NovigenArcticTest {
                 columns++;
             }
         }
-        System.out.println("ARCTIC border columns " + columns + ", steps over 9 blocks " + jumps + ", largest on the landmass " + most + " (" + worst + ")");
+        System.out.println("ARCTIC border columns " + columns + ", steps over 9 blocks " + jumps + ", cliffs under water " + cliffs + ", largest on the landmass " + most + " (" + worst + ")");
         assertTrue(jumps <= columns / 1500, jumps + " jumps in " + columns + " columns");
+        assertTrue(cliffs <= columns / 1000, cliffs + " cliffs under water in " + columns + " columns");
         assertTrue(most < 16.0f, "a wall of " + most + " blocks at " + worst);
     }
 

@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The ice of the polar seas. Breakaway Ocean: plenty of floes (they rise at most two blocks above the water, and they do rise: hummocks, domes, ridges),
+ * The ice of the polar seas. Breakaway Ocean: open water with many floes (they rise at most two blocks above the water, and they do rise: hummocks, domes, ridges),
  * no floe top under the water line and no snow in the water, raised parts are patches and never a lone block standing up; the ice runs on into the cold
  * ocean and thins out with the ice field. Arctic Serene: open water with a few floes, and icebergs that reach further down than up. Warm seas have none.
  */
@@ -120,7 +120,7 @@ class NovigenIceFieldTest {
         for (int i = 0; i < 5; i++) System.out.println("  cold ocean, field bucket " + i + " n=" + coverN[i] + " cover=" + (coverN[i] == 0 ? -1 : coverSum[i] / coverN[i]));
         assertEquals(0, warmIce, "no ice in warm seas");
         assertEquals(0, coldNoFieldIce, "no ice where the ice field is zero");
-        assertTrue(packCols > 100_000 && packCover > 0.35, "the Breakaway Ocean must carry plenty of ice: " + packCover);
+        assertTrue(packCols > 100_000 && packCover > 0.08 && packCover < 0.33, "floes drift in the Breakaway Ocean, two thirds of it and more are open water: " + packCover);
         assertTrue(sereneCols > 100_000 && sereneCover > 0.002 && sereneCover < 0.15, "Arctic Serene is open water with a few floes: " + sereneCover);
         assertTrue(bergCols > sereneCols * 0.01 && bergCols < sereneCols * 0.12, "icebergs of Arctic Serene: " + bergCols + " of " + sereneCols);
         assertTrue(highestBerg >= 8 && highestBerg <= NovigenBergs.MAX_HEIGHT && deepestKeel > highestBerg, "berg height " + highestBerg + ", keel " + deepestKeel);

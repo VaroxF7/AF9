@@ -23,12 +23,10 @@ final class NovigenSeabed {
     private static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
     private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
     private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
+    private static final BlockState TUFF = Blocks.TUFF.defaultBlockState();
     private static final BlockState MUD = Blocks.MUD.defaultBlockState();
     private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
-    private static final BlockState COBBLE = Blocks.COBBLESTONE.defaultBlockState();
-    private static final BlockState MOSSY_COBBLE = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
-    private static final BlockState TUFF = Blocks.TUFF.defaultBlockState();
     private static final BlockState CALCITE = Blocks.CALCITE.defaultBlockState();
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
 
@@ -50,29 +48,24 @@ final class NovigenSeabed {
         return kind(t);
     }
 
-    /** The rocks of each ocean's walls, in beds from the bottom up. */
+    /** The rocks of each ocean's walls, in beds from the bottom up: light and dark by turns, so a cliff reads as a stack of bands. */
     private static final String[][] ROCKS = {
-            {"limestone", "limestone", "chalk", "limestone", "dolomite"},     // reef limestone
-            {"limestone", "claystone", "limestone", "dolomite", "claystone"}, // pale terraces with warm bands
-            {"slate", "shale", null, "shale", "andesite"},                    // dark slate and grey stone under the kelp
-            {"basalt", "gabbro", "basalt", "slate", "gabbro"},                // black spires
-            {"gneiss", "diorite", "gneiss", "schist", "andesite"},            // what the glaciers brought and scraped bare
-            {"slate", "gneiss", "schist", "slate", "gabbro"},
+            {"limestone", "dacite", "limestone", "rhyolite"}, // pale reef limestone
+            {"slate", "rhyolite", "limestone", "dacite"},
+            {"andesite", "shale", "slate", "phyllite"},        // grey stone, dark and light
+            {"gabbro", "slate", "basalt", "andesite"},         // the darkest cliffs, with one pale band
+            {"gneiss", "gabbro", "diorite", "phyllite"},
+            {"slate", "gabbro", "gneiss", "shale"},
     };
+    /** How thick the beds are, from the bottom up, and all of them together. */
+    private static final int[] BEDS = {6, 3, 5, 4};
+    private static final int ALL_BEDS = 18;
 
-    /** One block of a wall: thick beds that dip and wave, with big soft patches of weathered stone. Never plain stone, which the rock layers would replace. */
+    /** One block of a wall: level bands 3 to 6 blocks thick that hardly dip and run on from cliff to pillar to cliff. Never plain stone, which the rock layers would replace. */
     static BlockState rock(NoiseGenerator n, int kind, int wx, int y, int wz) {
-        float bend = n.noise2(wx / 130.0f + 41.0f, wz / 130.0f - 9.0f) * 13.0f + n.noise2(wx / 29.0f - 7.0f, wz / 29.0f + 3.0f) * 3.0f;
-        int bed = Math.floorMod((int) Math.floor((y + 200 + bend) / 8.0f), 5);
-        if (n.noise3(wx / 15.0f + 3.0f, y / 9.0f, wz / 15.0f - 21.0f) > 0.42f) {
-            switch (kind) {
-                case WARM: return CALCITE;
-                case LUKEWARM: return SANDSTONE;
-                case OCEAN: return y > 20 ? MOSSY_COBBLE : COBBLE;
-                case COLD: return TUFF;
-                default: return COBBLE;
-            }
-        }
+        float bend = n.noise2(wx / 240.0f + 41.0f, wz / 240.0f - 9.0f) * 7.0f + n.noise2(wx / 31.0f - 7.0f, wz / 31.0f + 3.0f) * 0.9f;
+        int in = Math.floorMod((int) Math.floor(y + 200 + bend), ALL_BEDS), bed = 0;
+        while (in >= BEDS[bed]) in -= BEDS[bed++];
         BlockState rock = NovigenRockLayers.stateOf(ROCKS[kind][bed]);
         return rock != null ? rock : kind == WARM ? CALCITE : kind == COLD ? Blocks.SMOOTH_BASALT.defaultBlockState() : Blocks.ANDESITE.defaultBlockState();
     }
@@ -104,16 +97,17 @@ final class NovigenSeabed {
         // the neighbours' floors: how steep the ground is here, and how far down the wall of this column is open to the water
         int l = biomes.heightAt(wx - 1, wz, seaLevel), r = biomes.heightAt(wx + 1, wz, seaLevel);
         int d = biomes.heightAt(wx, wz - 1, seaLevel), u = biomes.heightAt(wx, wz + 1, seaLevel);
-        int low = Math.min(Math.min(l, r), Math.min(d, u));
+        int low = Math.min(Math.min(l, r), Math.min(d, u)), drop = ground - low;
         float slope = depth < 9 ? 0.0f : NovigenColumns.broadGradient(biomes, wx, wz, seaLevel);
-        float bare = 0.92f + n2 * 0.18f + n1 * 0.08f; // soft ground slides off anything steeper than about 45 degrees
-        if (slope > bare || depth >= 9 && ground - low >= 3) {
-            int down = Math.min(64, Math.max(3, ground - low + 2));
+        // Rock shows on the cliffs and on the mounds of the reefs, all the rest is loose ground: it lies on every ledge and flat top of the walls too
+        boolean bare = depth >= 9 && (drop >= 3 || drop >= 1 && slope > 0.95f + n2 * 0.15f);
+        if (bare || kind <= LUKEWARM && depth >= 7 && NovigenOcean.reefRock(noise, kind, wx, wz) > 0.30f + n2 * 0.12f + n1 * 0.05f) {
+            int down = Math.min(64, Math.max(3, drop + 2));
             for (int y = ground; y > ground - down && y > minY + 5; y--) {
                 if (isRock(col.get(y))) col.set(y, rock(noise, kind, wx, y, wz));
             }
         } else {
-            loose(col, noise, kind, wx, wz, ground, depth, slope, n1, n2, minY);
+            loose(col, noise, kind, wx, wz, ground, depth, n1, n2, minY);
         }
         if (NovigenConfig.generateSeaCaves && depth > 20) caves(col, noise, kind, wx, wz, ground, seaLevel, minY, (float) biomes.coastDistanceAt(wx, wz));
     }
@@ -122,52 +116,30 @@ final class NovigenSeabed {
         return s.is(Blocks.STONE) || s.is(Blocks.DEEPSLATE);
     }
 
-    /** Sand, rubble, gravel and mud, by ocean and depth. */
-    private static void loose(Column col, NoiseGenerator noise, int kind, int wx, int wz, int ground, int depth, float slope, float n1, float n2, int minY) {
-        // Like vanilla's floors warm water has sand on top and cold water gravel. The other materials lie in the layers below and only show as small spots where
-        // the noise pokes them through to the surface, so they can be mined.
+    /** One material for the whole floor of an ocean (sand in warm water, gravel in cold), with a few broad patches of a second one. */
+    private static void loose(Column col, NoiseGenerator noise, int kind, int wx, int wz, int ground, int depth, float n1, float n2, int minY) {
+        // The clay and the other materials lie in the layers below; here and there a round patch of them comes up to the surface, so they can be found and mined.
         float below = noise.noise2(wx * 0.06f - 21.0f, wz * 0.06f + 14.0f);
-        float poke = noise.noise2(wx * 0.30f + 57.0f, wz * 0.30f - 33.0f);
-        float broad = noise.noise2(wx / 74.0f - 43.0f, wz / 74.0f + 121.0f) + n1 * 0.22f;
-        BlockState top, sub, base = STONE;
+        float poke = noise.noise2(wx / 9.0f + 57.0f, wz / 9.0f - 33.0f) * 0.8f + n1 * 0.06f;
+        float broad = noise.noise2(wx / 58.0f - 43.0f, wz / 58.0f + 121.0f) + n1 * 0.10f;
+        BlockState top, sub = below > 0.0f ? CLAY : kind <= LUKEWARM ? SAND : GRAVEL, base = STONE;
         switch (kind) {
             case WARM -> {
                 top = SAND;
-                sub = below > 0.0f ? CLAY : SAND;
                 base = SANDSTONE;
-                // coral rubble collects at the foot of the reefs and in the grooves between them
-                if (depth > 6 && (slope > 0.42f + n1 * 0.15f || broad > 0.62f)) top = rubble();
+                // coral rubble lies round the foot of the reefs
+                if (depth > 6 && NovigenOcean.reefRock(noise, kind, wx, wz) > 0.17f + n1 * 0.05f) top = rubble();
             }
             case LUKEWARM -> {
-                top = broad > 0.66f && depth > 8 ? CLAY : SAND;
-                sub = below > 0.0f ? CLAY : GRAVEL;
+                top = SAND;
                 base = SANDSTONE;
-                if (slope > 0.6f + n1 * 0.15f) top = GRAVEL;
             }
-            case OCEAN -> {
-                top = broad > 0.30f || slope > 0.55f + n1 * 0.2f ? GRAVEL : SAND;
-                sub = below > 0.0f ? CLAY : GRAVEL;
-                if (depth > 10 && broad > 0.62f) top = n1 > 0.25f ? MOSSY_COBBLE : COBBLE; // stony ground, where the kelp holds on
-            }
-            case COLD -> {
-                top = GRAVEL;
-                sub = below > 0.0f ? CLAY : GRAVEL;
-                if (depth > 92) top = broad > 0.1f ? MUD : silt(); // the ooze of the trenches
-                else if (broad > 0.48f) top = n1 > 0.1f ? COBBLE : TUFF;
-            }
-            case BREAKAWAY -> {
-                top = broad > 0.22f ? NovigenArcticGround.till() : GRAVEL;
-                sub = below > 0.0f ? CLAY : GRAVEL;
-                if (broad < -0.55f) top = CLAY;
-                else if (n1 > 0.72f) top = COBBLE;
-            }
-            default -> {
-                top = depth > 70 ? (broad > 0.0f ? silt() : CLAY) : broad > 0.35f ? silt() : GRAVEL;
-                sub = CLAY;
-                if (depth < 26 && broad < -0.4f) top = COBBLE;
-            }
+            case OCEAN -> top = broad > 0.58f ? SAND : GRAVEL;
+            case COLD -> top = broad > 0.62f ? TUFF : GRAVEL;
+            case BREAKAWAY -> top = broad > 0.55f ? NovigenArcticGround.till() : GRAVEL;
+            default -> top = broad > 0.60f ? silt() : GRAVEL;
         }
-        if (poke > 0.62f && depth < 60) top = sub;
+        if (poke > 0.60f && depth < 60) top = sub == top ? CLAY : sub;
         layers(col, ground, minY, top, sub, base);
     }
 
@@ -214,7 +186,7 @@ final class NovigenSeabed {
      */
     private static float caveField(NoiseGenerator n, int wx, int wz, int depth, float coast) {
         if (depth <= 20 || coast > -60.0f) return 0.0f;
-        float f = NovigenTerrain.smooth(0.02f, 0.30f, n.noise2(wx / 330.0f + 611.0f, wz / 330.0f - 409.0f));
+        float f = NovigenTerrain.smooth(0.16f, 0.42f, n.noise2(wx / 330.0f + 611.0f, wz / 330.0f - 409.0f));
         return f * NovigenTerrain.smooth(20.0f, 32.0f, depth) * NovigenTerrain.smooth(60.0f, 110.0f, -coast);
     }
 

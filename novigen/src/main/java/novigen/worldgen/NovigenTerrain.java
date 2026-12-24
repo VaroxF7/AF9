@@ -996,7 +996,7 @@ public final class NovigenTerrain {
         float shallow = 0.6f + Math.min(3.0f, reach * 0.12f);
         float depth = lerp(shallow, NovigenOcean.depth(noise, wx, wz, dn, (float) temp), smoother(6.0f, 78.0f, dn));
         float floor = seaLevel - depth
-                + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - smooth(60.0f, 160.0f, d));
+                + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - smooth(16.0f, 48.0f, d));
         // Soft coasts: long sand bars parallel to the beach 28 to 52 blocks out, cut by gaps (rip channels) so they are no wall
         float barZone = smooth(18.0f, 34.0f, d) * (1.0f - smooth(40.0f, 64.0f, d));
         float barGap = smooth(-0.2f, 0.3f, noise.noise2(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));

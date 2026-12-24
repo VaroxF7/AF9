@@ -33,8 +33,8 @@ import org.joml.Vector3f;
 
 /**
  * The light under the sea, only while the camera is in the water of an ocean. The game takes one level of daylight away per block of water, so everything
- * deeper than fifteen blocks would be black; here daylight fades slowly with the depth of the camera, as it does in a clear sea, and every ocean has its own water: turquoise
- * and wide in the warm seas, green and close in the cold one, very clear and dark blue in the Arctic. Down in the trenches and in sea caves it gets dark enough for a lamp. Fog
+ * deeper than fifteen blocks would be black; here daylight fades slowly with the depth of the camera, as it does in a clear sea. The water is a strong, clean blue
+ * everywhere, the haze that far cliffs stand in: azure in the warm seas, darker and closer toward the cold ones. Down in the canyons and in sea caves it gets dark enough for a lamp. Fog
  * and lightmap only, so it costs nothing; shader packs bring their own water and see none of it.
  */
 public final class OceanAtmosphere {
@@ -45,12 +45,12 @@ public final class OceanAtmosphere {
     private static final Map<ResourceLocation, Sea> SEAS = new HashMap<>();
 
     static {
-        Sea warm = new Sea(new float[] {0.17f, 0.74f, 0.76f}, new float[] {0.04f, 0.40f, 0.56f}, 112f, 115f);
-        Sea lukewarm = new Sea(new float[] {0.10f, 0.60f, 0.74f}, new float[] {0.03f, 0.31f, 0.52f}, 100f, 100f);
-        Sea ocean = new Sea(new float[] {0.08f, 0.45f, 0.66f}, new float[] {0.02f, 0.20f, 0.42f}, 90f, 84f);
-        Sea cold = new Sea(new float[] {0.11f, 0.45f, 0.48f}, new float[] {0.03f, 0.22f, 0.29f}, 80f, 80f);
-        Sea breakaway = new Sea(new float[] {0.20f, 0.52f, 0.63f}, new float[] {0.04f, 0.22f, 0.36f}, 90f, 78f);
-        Sea arctic = new Sea(new float[] {0.12f, 0.46f, 0.70f}, new float[] {0.015f, 0.17f, 0.38f}, 130f, 90f);
+        Sea warm = new Sea(new float[] {0.05f, 0.62f, 0.98f}, new float[] {0.02f, 0.42f, 0.86f}, 118f, 130f);
+        Sea lukewarm = new Sea(new float[] {0.04f, 0.56f, 0.98f}, new float[] {0.015f, 0.36f, 0.80f}, 112f, 130f);
+        Sea ocean = new Sea(new float[] {0.03f, 0.48f, 0.94f}, new float[] {0.01f, 0.28f, 0.70f}, 104f, 130f);
+        Sea cold = new Sea(new float[] {0.01f, 0.36f, 0.82f}, new float[] {0.005f, 0.24f, 0.64f}, 98f, 130f);
+        Sea breakaway = new Sea(new float[] {0.03f, 0.40f, 0.84f}, new float[] {0.01f, 0.25f, 0.65f}, 100f, 130f);
+        Sea arctic = new Sea(new float[] {0.04f, 0.38f, 0.80f}, new float[] {0.01f, 0.22f, 0.60f}, 130f, 140f);
         put(warm, "minecraft:warm_ocean");
         put(lukewarm, "minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean");
         put(ocean, "minecraft:ocean", "minecraft:deep_ocean", "novigen:rocky_ridges", "novigen:basalt_coast");
@@ -130,10 +130,10 @@ public final class OceanAtmosphere {
             reach = Mth.lerp(drift, reach, sea.reach);
             cover = Mth.approach(cover, roofed(level, eye) ? 1f : 0f, first ? 1f : 0.05f);
         }
-        float light = 0.10f + 0.04f * daylight(level) + 0.76f * (float) Math.exp(-depth(level, eye.getY()) / reach) * daylight(level);
+        float light = 0.12f + 0.10f * daylight(level) + 0.78f * (float) Math.exp(-depth(level, eye.getY()) / reach) * daylight(level);
         light *= 1f - 0.62f * cover;
         float most = Math.max(SHALLOW[0], Math.max(SHALLOW[1], SHALLOW[2]));
-        for (int c = 0; c < 3; c++) LIFT[c] = most <= 0f ? 0f : IceCaveAtmosphere.beforeCurve(light * Mth.lerp(0.5f, 1f, SHALLOW[c] / most));
+        for (int c = 0; c < 3; c++) LIFT[c] = most <= 0f ? 0f : IceCaveAtmosphere.beforeCurve(light * Mth.lerp(0.26f, 1f, SHALLOW[c] / most));
     }
 
     /** Rock right above, as in a sea cave; ice lets the light through. */
@@ -176,7 +176,7 @@ public final class OceanAtmosphere {
         if (strength <= 0f) return;
         ClientLevel level = Minecraft.getInstance().level;
         float depth = depth(level, event.getCamera().getPosition().y), down = 1f - (float) Math.exp(-depth / 42f);
-        float bright = (0.12f + 0.88f * daylight(level)) * (0.16f + 0.84f * (float) Math.exp(-depth / (1.45f * reach))) * (1f - 0.55f * cover);
+        float bright = (0.12f + 0.88f * daylight(level)) * (0.16f + 0.84f * (float) Math.exp(-depth / (2.2f * reach))) * (1f - 0.55f * cover);
         event.setRed(Mth.lerp(strength, event.getRed(), Mth.lerp(down, SHALLOW[0], DEEP[0]) * bright));
         event.setGreen(Mth.lerp(strength, event.getGreen(), Mth.lerp(down, SHALLOW[1], DEEP[1]) * bright));
         event.setBlue(Mth.lerp(strength, event.getBlue(), Mth.lerp(down, SHALLOW[2], DEEP[2]) * bright));
@@ -202,7 +202,7 @@ public final class OceanAtmosphere {
         // the first seconds under water stay hazy, as in the plain game: its far plane grows to 96 while the eyes adapt
         float adapted = Mth.clamp(event.getFarPlaneDistance() / Math.min(96f, limit), 0.25f, 1f);
         float far = Math.min(view * adapted, limit);
-        event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(), -0.10f * far));
+        event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(), 0.10f * far));
         event.setFarPlaneDistance(Mth.lerp(strength, event.getFarPlaneDistance(), far));
         event.setCanceled(true);
     }

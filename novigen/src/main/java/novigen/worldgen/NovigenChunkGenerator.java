@@ -1272,7 +1272,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     logRejected(id, chunkPos, "mansion site (water, coast or steep ground)");
                 }
             } else if (id != null && id.getPath().contains("monument")) {
-                // Monuments stand on the sea floor, which lies anywhere between 40 and 130 blocks down: only where the water covers their roof.
+                // Monuments stand on the sea floor, which lies anywhere between 12 and 90 blocks down: only where the water covers their roof.
                 int roof = start.getPieces().stream().mapToInt(piece -> piece.getBoundingBox().maxY()).max().orElse(seaLevel);
                 if (roof > seaLevel - 2) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);

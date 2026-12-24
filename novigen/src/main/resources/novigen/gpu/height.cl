@@ -19,7 +19,7 @@ static inline float nov_sea_floor(NP, int wx, int wz, int seaLevel, float coastD
     float shallow = 0.6f + fmin(3.0f, reach * 0.12f);
     float depth = nov_tlerp(shallow, nov_ocean_depth(NA, wx, wz, dn, temp), nov_smoother(6.0f, 78.0f, dn));
     float floor_ = seaLevel - depth
-            + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(60.0f, 160.0f, d));
+            + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(16.0f, 48.0f, d));
     float barZone = nov_smooth(18.0f, 34.0f, d) * (1.0f - nov_smooth(40.0f, 64.0f, d));
     float barGap = nov_smooth(-0.2f, 0.3f, NZ(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
     floor_ += 1.4f * barZone * barGap * (1.0f - cliff);

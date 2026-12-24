@@ -77,12 +77,12 @@ public final class CoralShape {
         this.salt = rand.nextLong();
         add(BlockPos.ZERO, -1, Direction.UP);
         switch (kind) {
-            case STAGHORN -> bush(3 + rand.nextInt(2), Math.min(room, 4 + rand.nextInt(3)), 3, 0.62f, 0.42f, 7);
+            case STAGHORN -> bush(4, Math.min(room, 5 + rand.nextInt(4)), 4, 0.62f, 0.55f, 9);
             case AZURE -> bush(4, Math.min(room, 3 + rand.nextInt(2)), 3, 0.5f, 0.5f, 5);
-            case PILLAR -> fingers(Math.min(room, 3 + rand.nextInt(4)));
+            case PILLAR -> fingers(Math.min(room, 4 + rand.nextInt(5)));
             case PLATE -> table(Math.min(room - 1, 2 + rand.nextInt(4)));
-            case ROSE -> tree(Math.min(room, 4 + rand.nextInt(4)));
-            case GOLD -> plume(Math.min(room, 4 + rand.nextInt(4)));
+            case ROSE -> tree(Math.min(room, 5 + rand.nextInt(6)));
+            case GOLD -> plume(Math.min(room, 5 + rand.nextInt(5)));
         }
     }
 
@@ -235,7 +235,7 @@ public final class CoralShape {
 
     /** A bare stem for the lower third, then a round head of branches. */
     private void tree(int high) {
-        int stem = 0, bare = Math.max(1, high / 3);
+        int stem = 0, bare = Math.max(1, high / 4);
         for (int y = 1; y <= bare; y++) {
             int n = grow(stem, Direction.UP);
             if (n >= 0) stem = n;
@@ -245,11 +245,11 @@ public final class CoralShape {
         for (int i = 0; i < arms; i++) {
             Direction out = Direction.from2DDataValue(turn + i);
             int n = grow(stem, out);
-            if (n >= 0) tips.add(new Tip(n, out, 4));
+            if (n >= 0) tips.add(new Tip(n, out, high > 7 ? 7 : 5));
         }
         int up = grow(stem, Direction.UP);
-        if (up >= 0) tips.add(new Tip(up, side(), 5));
-        spread(tips, high, 2 + (high > 5 ? 1 : 0), 0.55f, 0.5f);
+        if (up >= 0) tips.add(new Tip(up, side(), high > 7 ? 9 : 6));
+        spread(tips, high, high > 7 ? 4 : high > 5 ? 3 : 2, 0.62f, 0.62f);
     }
 
     /** A tall feather, often with one or two smaller ones beside it from the same foot, all in one plane. */
@@ -322,7 +322,7 @@ public final class CoralShape {
     private float share(Node node, Direction d, boolean tip) {
         boolean ahead = d == Direction.UP || d == node.from;
         return switch (this.kind) {
-            case ROSE -> tip ? 1.0f : node.at.getY() > this.height / 3 ? 0.6f : 0.0f;
+            case ROSE -> tip ? 1.0f : node.at.getY() > this.height / 4 ? 0.75f : 0.0f;
             case PILLAR -> tip && ahead ? 1.0f : node.at.getY() > 0 ? 0.25f : 0.0f;
             case GOLD -> d.getAxis() != Direction.Axis.Y && d.getAxis() != this.plane ? 0.0f : 1.0f;
             default -> tip ? ahead ? 1.0f : 0.45f : node.at.getY() > 0 ? 0.22f : 0.0f;

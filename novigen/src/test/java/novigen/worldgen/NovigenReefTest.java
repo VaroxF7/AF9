@@ -44,7 +44,7 @@ class NovigenReefTest {
         }
         float share = reef / (float) total;
         System.out.println("reef share " + share);
-        assertTrue(share > 0.25f && share < 0.8f, "reef share " + share);
+        assertTrue(share > 0.15f && share < 0.4f, "reef share " + share);
         assertEquals(NovigenReef.Theme.values().length, seen.size(), "a coral colour is never dominant: " + seen);
     }
 
@@ -89,8 +89,8 @@ class NovigenReefTest {
             }
             float share = covered / (float) columns;
             System.out.printf("depth %d: %.1f%% of the floor in colonies, %d big corals%n", depth, share * 100.0f, corals);
-            assertTrue(share < 0.35f, "no sand left at depth " + depth);
-            if (depth >= 12 && depth <= 32) assertTrue(share > 0.05f && corals > 100, "no reef at depth " + depth);
+            assertTrue(share < 0.20f, "no sand left at depth " + depth);
+            if (depth >= 12 && depth <= 32) assertTrue(share > 0.03f && corals > 100, "no reef at depth " + depth);
         }
     }
 

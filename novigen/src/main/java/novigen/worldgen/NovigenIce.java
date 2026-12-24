@@ -13,8 +13,8 @@ import novigen.util.NoiseGenerator;
 import novigen.worldgen.NovigenColumns.Column;
 
 /**
- * The ice of the polar seas (own code): the broken pack ice of the Breakaway Ocean, of many kinds and sizes. Big ragged plates with open leads and pressure
- * ridges, medium floes (rounded, lumpy, a few tall blocky ones with sheer walls) and small brash chunks, each floe with its own
+ * The ice of the polar seas (own code): open water with ice drifting on it, never a closed cover. Ragged plates 10 to 20 blocks wide near Arctic Serene,
+ * medium floes (rounded, lumpy, a few tall blocky ones with sheer walls) and small brash chunks, each floe with its own
  * look (snow covered, bare pale ice, thin clear ice, blue ice). The floes are not flat: their rims lie at the water line and the
  * surface rises inward in broad hummocks, domes and ridges, one or two blocks above the water (never more, never under it).
  * The ice does not stop at the biome border: a smooth "ice field" value follows the climate temperature and runs on into the cold ocean on one side and
@@ -43,14 +43,14 @@ public final class NovigenIce {
     /** the most a floe's surface rises above the water (Janne: 1-2 blocks, no bergs) */
     static final int MAX_RISE = 2;
 
-    private static final int FLOE_CELL = 26;
+    private static final int FLOE_CELL = 21;
     private static final int MID_CELL = 13;
     private static final int CHUNK_CELL = 6;
 
     /** Temperatures at which the first chunks drift, at which the ice field is full strength, and between which it opens again toward the ice-cold sea. */
-    private static final double FIELD_NONE = -0.285, FIELD_FULL = -0.395, FIELD_OPENS = -0.462, FIELD_OPEN = -0.540;
+    private static final double FIELD_NONE = -0.325, FIELD_FULL = -0.462, FIELD_OPENS = -0.470, FIELD_OPEN = -0.545;
     /** What is left of the ice field in Arctic Serene: lone chunks and a few thin floes. */
-    private static final double SERENE = 0.10;
+    private static final double SERENE = 0.14;
 
     /** Columns that may hold ice: the Breakaway Ocean, Arctic Serene, the cold ocean they fade out into, and vanilla's frozen oceans. */
     public static boolean carries(Holder<Biome> biome) {
@@ -64,7 +64,7 @@ public final class NovigenIce {
         return id.equals("novigen:breakaway_ocean") || id.equals("novigen:arctic_serene");
     }
 
-    /** 0..1 how much pack ice the sea here wants (1 in the Breakaway Ocean, fading to 0 in the cold ocean and to next to nothing in Arctic Serene). */
+    /** 0..1 how much pack ice the sea here wants (1 where the Breakaway Ocean meets Arctic Serene, fading to 0 in the cold ocean and to next to nothing in Arctic Serene). */
     static double field(NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz) {
         double t = biomes.climateAt(wx, wz)[0];
         double f = (FIELD_NONE - t) / (FIELD_NONE - FIELD_FULL);
@@ -153,8 +153,8 @@ public final class NovigenIce {
     /** @return true when ice covers the column (big plates first, then medium floes, then small chunks, which drift in the leads) */
     private static boolean floe(NoiseGenerator noise, long seed, boolean deep, double f, int wx, int wz, Floe out) {
         if (plates(noise, seed, deep, f, wx, wz, out)) return true;
-        if (blobs(noise, seed, f, wx, wz, MID_CELL, 30, 0.7 * smooth(f / 0.85), 0.26, 0.2, true, out)) return true;
-        return blobs(noise, seed, f, wx, wz, CHUNK_CELL, 40, 0.62 * Math.sqrt(f) * Math.min(1.0, f * 4.0 + 0.15), 0.2, 0.2, false, out);
+        if (blobs(noise, seed, f, wx, wz, MID_CELL, 30, 0.30 * smooth(f / 0.85), 0.26, 0.2, true, out)) return true;
+        return blobs(noise, seed, f, wx, wz, CHUNK_CELL, 40, 0.34 * Math.sqrt(f) * Math.min(1.0, f * 4.0 + 0.15), 0.2, 0.2, false, out);
     }
 
     /** the height a column's ice would rise to above the water before the lone-block rule (0 for open water, shallows and land) */
@@ -323,7 +323,7 @@ public final class NovigenIce {
         }
         // how much of the sea is pack ice here: broad regions of dense floes and regions of open leads
         double region = 0.5 + 0.5 * noise.noise2(wx / 190.0f + 31.0f, wz / 190.0f - 17.0f);
-        double coverage = (0.5 + 0.42 * region + (deep ? 0.08 : 0.0)) * presence;
+        double coverage = (0.10 + 0.52 * region * region + (deep ? 0.04 : 0.0)) * presence;
         long cell = mix(seed, bx, bz, 3);
         if (unit(cell) >= coverage) return false; // an open water cell
 

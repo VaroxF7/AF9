@@ -40,16 +40,17 @@ def colour(h):
 
 
 # ---------------------------------------------------------------------- the seas: water from above, water from inside, sky
+# The water from above has the colours the game itself gives its oceans
 SEAS = {
-    "warm_ocean": ("35cdc4", "0f8f9e", "74baff"),
-    "lukewarm_ocean": ("2fa9d0", "0b6f96", "76b4ff"),
-    "deep_lukewarm_ocean": ("2a96c4", "0b6f96", "76b4ff"),
-    "ocean": ("2f74bd", "0d4f80", "7ba9ff"),
-    "deep_ocean": ("2a66ad", "0d4f80", "7ba9ff"),
-    "cold_ocean": ("2d6784", "11475a", "84a8e0"),
-    "deep_cold_ocean": ("295c78", "11475a", "84a8e0"),
-    "frozen_ocean": ("2e5276", "123f66", "8bb0e8"),
-    "deep_frozen_ocean": ("2a4a6d", "123f66", "8bb0e8"),
+    "warm_ocean": ("43d5ee", "0a8fe0", "74baff"),
+    "lukewarm_ocean": ("45adf2", "0a7fe0", "76b4ff"),
+    "deep_lukewarm_ocean": ("45adf2", "0a7fe0", "76b4ff"),
+    "ocean": ("3f76e4", "0868d0", "7ba9ff"),
+    "deep_ocean": ("3f76e4", "0868d0", "7ba9ff"),
+    "cold_ocean": ("3d57d6", "0550b0", "84a8e0"),
+    "deep_cold_ocean": ("3d57d6", "0550b0", "84a8e0"),
+    "frozen_ocean": ("3650b4", "0a3f8f", "8bb0e8"),
+    "deep_frozen_ocean": ("3650b4", "0a3f8f", "8bb0e8"),
 }
 FISHY = {  # the game's own animals, on top of the ones in the spawn lists below
     "warm": {"water_creature": [("squid", 6, 2, 4), ("dolphin", 4, 2, 4)], "water_ambient": [("tropical_fish", 30, 8, 8), ("pufferfish", 8, 1, 3)]},
@@ -89,13 +90,13 @@ for monster in sea["spawners"]["monster"]:
         monster["weight"] = 2  # there is far more dark water here than in the game's own oceans
 sea["features"] = features(sea, NOT_IN_THE_ICE)
 
-# Breakaway Ocean: steel water between the floes. Temperature 0.0: its snow lies on the ice, but the water stays open (tag novigen:open_sea)
+# Breakaway Ocean: the deep blue water of the game's cold seas between the floes. Temperature 0.0: its snow lies on the ice, but the water stays open (tag novigen:open_sea)
 write("novigen/worldgen/biome/breakaway_ocean.json", sea | {
-    "temperature": 0.0, "downfall": 0.6, "effects": effects(sea, "336680", "134a63", "88ace4", fog_color=colour("c3d3e6")),
+    "temperature": 0.0, "downfall": 0.6, "effects": effects(sea, "3a55c4", "0a3f8f", "88ace4", fog_color=colour("c3d3e6")),
     "spawners": spawners(sea, "frozen", {"creature": [("polar_bear", 2, 1, 2)]})})
 # Arctic Serene: the clear, dark water of a still polar sea
 write("novigen/worldgen/biome/arctic_serene.json", sea | {
-    "temperature": -0.5, "downfall": 0.4, "effects": effects(sea, "2c4f78", "0f3a63", "8db4ee", fog_color=colour("c8d8ee")),
+    "temperature": -0.5, "downfall": 0.4, "effects": effects(sea, "2f509c", "0a3580", "8db4ee", fog_color=colour("c8d8ee")),
     "spawners": spawners(sea, "frozen", {"creature": [("polar_bear", 2, 1, 2)]})})
 
 land = game("snowy_plains")

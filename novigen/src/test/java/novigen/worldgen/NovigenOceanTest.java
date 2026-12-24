@@ -46,9 +46,36 @@ class NovigenOceanTest {
             System.out.printf("OCEAN %-9s depth: shallowest %.0f, tenth %.0f, middle %.0f, nine tenths %.0f, deepest %.0f%n", NAMES[o], d[0], d[600], d[3000], d[5400], d[5999]);
             assertTrue(d[0] >= 4.0f, NAMES[o] + ": the open sea floor comes up to " + d[0] + " blocks under the water");
             assertTrue(SEA - d[5999] > WORLD_BOTTOM + 12, NAMES[o] + ": the floor goes down to the bottom of the world: " + (SEA - d[5999]));
-            assertTrue(d[3000] >= 30.0f && d[5400] >= NovigenOcean.DEEP[o] - 12.0f, NAMES[o] + " is too shallow: middle " + d[3000] + ", nine tenths " + d[5400]);
+            assertTrue(Math.abs(d[3000] - NovigenOcean.DEEP[o]) < 6.0f, NAMES[o] + ": the plain is not where most of the floor lies: " + d[3000]);
+            assertTrue(d[5400] >= NovigenOcean.BASIN[o] - 12.0f && d[300] <= NovigenOcean.SHELF[o] + 8.0f, NAMES[o] + " lacks basins or banks: " + d[5400] + ", " + d[300]);
         }
-        assertTrue(depths[3][5999] > 130.0f, "the cold ocean has no trenches: deepest " + depths[3][5999]);
+        assertTrue(depths[3][5999] > 86.0f, "the cold ocean has no canyons: deepest " + depths[3][5999]);
+    }
+
+    /** The floor of a block game's sea: most neighbours are level, open ground goes up and down one block at a time, and the drops between the levels are cliffs. */
+    @Test
+    void theFloorIsCalmWithSuddenCliffs() {
+        for (int o = 0; o < TEMPS.length; o++) {
+            Random r = new Random(23);
+            int level = 0, one = 0, cliff = 0, columns = 0;
+            for (int k = 0; k < 3000; k++) {
+                int x0 = r.nextInt(100_000) - 50_000, z0 = r.nextInt(100_000) - 50_000;
+                if (coast(x0, z0) > -160.0f) continue;
+                int a = Math.round(floor(x0, z0, TEMPS[o]));
+                for (int s = 1; s < 96; s++) {
+                    int b = Math.round(floor(x0 + s, z0, TEMPS[o])), step = Math.abs(b - a);
+                    columns++;
+                    if (step == 0) level++;
+                    else if (step == 1) one++;
+                    else if (step >= 3) cliff++;
+                    a = b;
+                }
+            }
+            System.out.printf("OCEAN %-9s steps: level %.1f%%, one block %.1f%%, three or more %.2f%%%n", NAMES[o], 100.0f * level / columns, 100.0f * one / columns, 100.0f * cliff / columns);
+            assertTrue(level > columns * 0.76f, NAMES[o] + " is too rough: " + level + " of " + columns + " steps are level");
+            assertTrue(level + one > columns * 0.96f, NAMES[o] + ": too many high steps");
+            assertTrue(cliff > columns / 1000, NAMES[o] + " has no cliffs");
+        }
     }
 
     /** Along the climate the floor changes little by little: a jump would draw a line through the sea where two oceans meet. */

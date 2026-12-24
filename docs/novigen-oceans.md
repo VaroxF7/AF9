@@ -1,24 +1,40 @@
 # Novigen's oceans and the Arctic
 
-Janne (2026-12-24): a complete redesign of the oceans, deeper, with far more plants and animals, each ocean with its own terrain, life, colours and mood; Subnautica
-is the reference, but realistic, no science fiction. The Frozen Ocean became **Arctic Serene**, the **Breakaway Ocean** lies between it and the Cold Ocean, and
+Janne (2026-12-24): a complete redesign of the oceans, deeper, with more plants and animals, each ocean with its own terrain, life, colours and mood, realistic, no science
+fiction. The first version (after Subnautica) was turned down the same day: "the ocean biome redesign isn't like Minecraft or Hytale at all". The seas are now built by the
+rules of those two games, below. The Frozen Ocean became **Arctic Serene**, the **Breakaway Ocean** lies between it and the Cold Ocean, and
 **The Arctic** is the rarest and biggest frozen land of the world.
 
 Everything is our own code, models and textures, except the landmasses of the Arctic ([credits](novigen-arctic-credits.md)). Nothing of Subnautica, Hytale,
 Terralith or Upgrade Aquatic was copied; the animals and plants are real species.
 
+## How the seas are built
+
+What the oceans of Minecraft (since 1.13) and Hytale have in common, measured in the game data of the one and in pictures of the other:
+
+1. **Most of the floor is empty and calm.** Four of five neighbouring columns are level, all steps on open ground are one block high and lie 4 to 10 blocks apart, like the
+   contour lines of a map. No bumpy noise anywhere.
+2. **Few levels, sudden drops.** A shelf 12 to 20 blocks deep, a plain 34 to 52 deep, basins of 56 to 84. The way down is a cliff in one place and a long ramp in the next.
+3. **One block for the whole floor**, sand in warm water and gravel in cold, a second one in patches 10 to 30 blocks wide. Rock shows on cliffs, pillars and reef mounds only, in
+   level bands 3 to 6 blocks thick; every ledge has loose ground on it.
+4. **One thing at a time.** Two or three kinds of plants per ocean, in patches with a clear border: kelp on a fifth of the columns of a grove, stalks of every height, lanes
+   between them; grass on less than half of the columns of a meadow; three quarters or more of all ground free.
+5. **Corals are solid bodies of one colour** on mounds of rock, two or three colours in sight at a time, wide open sand between the mounds.
+6. **Strong blue water**: from above the colours the game gives its oceans, inside a clean azure haze that turns far cliffs into silhouettes.
+7. **Mostly open water in the cold.** Ice drifts on it and never closes it.
+
 ## The six seas
 
-| Ocean | Climate | Deep floor | Terrain | On the floor | Animals (Novigen's own) |
+| Ocean | Climate | Shelf, plain, basin | Terrain | On the floor | Animals (Novigen's own) |
 |---|---|---|---|---|---|
-| Warm | over 0.30 | 62 | coral platforms with spurs and channels, lagoons, atolls, flat-topped pinnacles, blue holes | coral colonies, sponges in groups of one colour, sea grass meadows and white sand between them, giant clams, starfish | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
-| Lukewarm | 0.10 to 0.30 | 72 | plateaus in steps of 9 to 13 blocks, sandy channels between them | sea grass meadows, red on the deeper slopes, kelp groves, a few small reefs, sea whips | sardines, fusiliers, rays, moon jellyfish, ocean sunfish, reef sharks |
-| Ocean | -0.10 to 0.10 | 86 | kelp banks, rolling hills, craggy reefs, ravines | kelp forests to the surface with giant kelp in their heart, sea grass, urchins, anemones | sardine shoals, humpback whales, blue sharks, sunfish, jellyfish, spider crabs |
-| Cold | -0.36 to -0.10 | 110 | sharp ridges, groves of rock spires up to 55 blocks tall, trenches down to 140 | tall kelp forests down to 58 blocks, heaps of boulders, gardens of soft coral on rock, sea pens on mud, tube worms round vents | lion's mane jellyfish, spider crabs, Greenland and blue sharks, humpbacks |
-| Breakaway | -0.48 to -0.36 | 96 | moraines, till banks, furrows ploughed by icebergs | kelp and sugar kelp, algae and brinicles under the floes | polar cod, belugas, narwhals, walruses on the floes, humpbacks, crabs |
-| Arctic Serene | under -0.48 | 104 | wide glacial troughs with flat silt floors, smooth banks, whaleback rocks | feather stars, soft corals, glass sponges, sparse | narwhals, belugas, Greenland sharks, walruses, polar cod |
+| Warm | over 0.30 | 12, 34, 56 | white sand, groups of reef mounds, flat-topped pillars, blue holes in the shelf | corals on the mounds and as shelves on the cliffs, sea grass round them, a giant clam now and then | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
+| Lukewarm | 0.10 to 0.30 | 13, 38, 72 | wide sand terraces, low sand bars, rare outcrops | large sea grass meadows, some of red grass or eelgrass, thin kelp groves | sardines, fusiliers, rays, moon jellyfish, ocean sunfish, reef sharks |
+| Ocean | -0.10 to 0.10 | 15, 44, 77 | gravel plains, rounded mounds, flat-floored ravines | kelp groves, some with giant kelp, scattered sea grass | sardine shoals, humpback whales, blue sharks, sunfish, jellyfish, spider crabs |
+| Cold | -0.36 to -0.10 | 18, 52, 84 | cliffs in two storeys, groups of rock pillars, canyons down to 90 | the tallest kelp at the foot of the cliffs, a little grass, boulders with anemones, vents in the canyons | lion's mane jellyfish, spider crabs, Greenland and blue sharks, humpbacks |
+| Breakaway | -0.48 to -0.36 | 18, 48, 76 | low moraines, single cliffs | little kelp and sugar kelp; floes on the water, more toward Arctic Serene | polar cod, belugas, narwhals, walruses on the floes, humpbacks, crabs |
+| Arctic Serene | under -0.48 | 20, 50, 78 | wide bare ground, long rounded rock backs | bare gravel, gardens of feather stars on a few rocks; icebergs | narwhals, belugas, Greenland sharks, walruses, polar cod |
 
-Depths are blocks under the sea level (63). Before, every ocean ended at 60 on one smooth slope. The shore itself stays gentle everywhere (`NovigenOceanTest`).
+Depths are blocks under the sea level (63). The shore itself stays gentle everywhere (`NovigenOceanTest`).
 
 Squid, dolphins, cod, salmon and tropical fish of the game stay. With Alex's Mobs its orcas and seals live in the polar seas, with Critters and Companions its dumbo
 octopus in the cold deep; `novigen:add_optional_spawns` leaves out what is not installed.
@@ -27,7 +43,7 @@ octopus in the cold deep; `novigen:add_optional_spawns` leaves out what is not i
 
 | What | Where |
 |---|---|
-| sea floors, a pure function of place, coast distance and climate | `NovigenOcean`, on the graphics card `ocean.cl`, line for line |
+| sea floors, a pure function of place, coast distance and climate | `NovigenOcean`, on the graphics card `ocean.cl`, which `tools/ocean_cl.py` writes from it |
 | rock, sand, mud, rubble, vents, flooded caves | `NovigenSeabed` |
 | plants | `NovigenSeaLife`, reefs `NovigenReef`, the shapes of the big corals `CoralShape` |
 | corals as trees of Dynamic Trees | `novigen.compat.dt`, data in `resources/trees/novigen` |
@@ -39,24 +55,26 @@ octopus in the cold deep; `novigen:add_optional_spawns` leaves out what is not i
 Where two oceans meet, both floors are computed and mixed over a few hundred blocks, so there is no line. The generators for textures, animals and biome files are
 `tools/gen_sea_assets.py`, `tools/gen_reef_assets.py`, `tools/gen_sea_animals.py` and `tools/gen_sea_biomes.py`; change those, not the generated files.
 
-**The plants of the game are the main plants.** Kelp, sea grass, corals, fans and sea pickles of Minecraft grow in all oceans but Arctic Serene; Novigen's own plants are
-accents between them. The biome files leave the game's own kelp and grass features out because `NovigenSeaLife` places the same blocks itself, so that they follow the
-terrain. Nothing is strewn evenly: grass stands in meadows, kelp in groves with lanes between them, everything else in small clumps of one kind (`Spot.clump`).
+**The plants of the game are the main plants.** Kelp, sea grass, corals and fans of Minecraft grow in all oceans but Arctic Serene; Novigen's own plants are
+rare accents. The biome files leave the game's own kelp and grass features out because `NovigenSeaLife` places the same blocks itself, so that they follow the
+terrain.
 
-**Reefs are colonies.** `NovigenReef.Plan` lays out mounds, thickets, table corals, sea plumes, sponge rocks and anemone beds, each of one colour, with sand between them.
+**Reefs are colonies on mounds.** `NovigenOcean.reefRock` raises the mounds, `NovigenReef.Plan` lays out the colonies on them: domes, bundles of tubes, thickets, table corals, sea
+plumes, sponge rocks and anemone beds, each of one colour. `NovigenReef.shelves` lets flat shelves of coral grow out of cliffs and pillars.
 The big corals are trees of Dynamic Trees (its API only, the mod is MIT; no add-on for the sea existed): branches that taper, a root block of coral rubble, felled as a
 whole with an axe or pickaxe. They grow from a young coral, by themselves or with bone meal, block by block into the shape that `CoralShape` gives their place. Without
 Dynamic Trees the same shapes are built from plain coral branches at once. All of it keeps 3 blocks of water above, in 7 to 42 blocks of water.
 
 **Same in the far terrain.** SeedGen decorates chunks in another order than the game. So every column of the sea floor draws random numbers of its own
 (`NovigenSeaLife.reseed`), nothing small is planted outside the chunk that is being decorated, and what crosses chunk borders (colonies, boulders, groves) follows from
-the seed and the ground alone. Checked with the SeedGen self check in five areas of the four milder oceans: the top block is the same in every column, 99.3 to 100 % of the whole columns are.
+the seed and the ground alone. Checked with the SeedGen self check in eight places of all six oceans: height and top block are the same in every column, 99.5 to 100 % of the whole
+columns are; in one place of the Warm Ocean 92.5 %, because the game's own blobs of granite, diorite and ore lie differently inside its rock walls.
 
 **Animal numbers.** Two mob categories of their own (`novigen_sea_life`, cap 16, and `novigen_shoals`, cap 34) keep the seas full without taking the place of the game's
 squid, dolphins and fish.
 
 **Light under water.** The game takes one level of daylight per block of water, so all below 15 blocks was black. Under water, daylight now fades with the depth of the
-camera over 78 to 115 blocks instead, further in the clear warm seas than in the cold ones, each ocean has its colour and its range of sight (80 to 130 blocks), and trenches and sea caves need a lamp. Only fog and light map
+camera over some 130 blocks instead, each ocean has its blue and its range of sight (98 to 130 blocks), and sea caves need a lamp. Only fog and light map
 change; shader packs draw their own water and do not use this.
 
 **Open water.** The game freezes water beside any block in a snowy biome, one block at a time, which would close the polar seas around a player. The biome tag
