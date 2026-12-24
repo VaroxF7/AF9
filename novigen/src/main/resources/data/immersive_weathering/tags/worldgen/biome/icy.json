@@ -28,6 +28,22 @@
     {
       "id": "novigen:ice_caves",
       "required": false
+    },
+    {
+      "id": "novigen:breakaway_ocean",
+      "required": false
+    },
+    {
+      "id": "novigen:arctic_serene",
+      "required": false
+    },
+    {
+      "id": "novigen:the_arctic",
+      "required": false
+    },
+    {
+      "id": "novigen:arctic_tundra",
+      "required": false
     }
   ]
 }

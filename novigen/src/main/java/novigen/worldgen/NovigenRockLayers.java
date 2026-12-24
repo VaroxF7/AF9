@@ -30,7 +30,9 @@ public final class NovigenRockLayers {
 
     private static final java.util.concurrent.ConcurrentHashMap<String, BlockState> STATES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private static BlockState stateOf(String rock) {
+    /** The raw block of a rock, or null for null and where the registry is not available (unit tests). */
+    static BlockState stateOf(String rock) {
+        if (rock == null) return null;
         BlockState st = STATES.get(rock);
         if (st == null) {
             st = NovigenRocks.raw(rock);
@@ -45,7 +47,7 @@ public final class NovigenRockLayers {
     private static final float JITTER = 0.34f; // region centres move this far (in regions) from the grid, so the blobs are not squares
 
     /** Climate groups: index into {@link #TABLES}. */
-    static final int TEMPERATE = 0, COLD = 1, DESERT = 2, COAST = 3;
+    static final int TEMPERATE = 0, COLD = 1, DESERT = 2, COAST = 3, ARCTIC = 4;
 
     /** Rock and weight pairs per climate group; a null rock is vanilla stone. See docs/novigen-stone-regions.md. */
     private static final String[][] TABLE_ROCKS = {
@@ -53,12 +55,14 @@ public final class NovigenRockLayers {
         {"marble", null, "shale", "dolomite", "granite", "rhyolite", "diorite", "gneiss", "slate", "quartzite", "basalt"},
         {"claystone", "conglomerate", "limestone", "chert", "chalk", "dolomite", "basalt", "rhyolite", "quartzite"},
         {"limestone", "chalk", "basalt", null, "claystone", "dacite", "conglomerate"},
+        {"slate", "gabbro", "gneiss", "schist", "diorite", "basalt", "andesite", null}, // the old, dark shield under the ice of the Arctic
     };
     private static final int[][] TABLE_WEIGHTS = {
         {3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1},
         {3, 3, 3, 3, 3, 2, 2, 2, 1, 1, 1},
         {3, 3, 3, 2, 2, 2, 1, 1, 1},
         {3, 3, 3, 2, 2, 1, 1},
+        {4, 3, 3, 3, 2, 2, 2, 1},
     };
 
     /** The climate group of a place: cold below -0.2, desert when hot and dry, temperate otherwise. */
@@ -75,7 +79,7 @@ public final class NovigenRockLayers {
 
     /** The climate table a region uses: its own, or (one region in five) a neighbouring climate's. */
     static int tableOf(long hash, int group) {
-        if (group == COAST) return COAST;
+        if (group == COAST || group == ARCTIC) return group;
         if (((hash >>> 40) & 0xFF) < 51) { // one in five: a stone from another climate, so a far-away rock sometimes turns up (travel)
             return (group + 1 + (int) ((hash >>> 48) % 2)) % 3;
         }
@@ -177,7 +181,7 @@ public final class NovigenRockLayers {
         private final NovigenBiomeSource biomes;
         private final NoiseGenerator noise;
         private final int x, z;
-        private final boolean coast;
+        private final boolean coast, arctic;
         private final double wobbleX, wobbleZ;
         private int bucket = Integer.MIN_VALUE;
         private long regionHash;
@@ -195,6 +199,7 @@ public final class NovigenRockLayers {
             this.noise = biomes.getTerrainNoise();
             this.x = x;
             this.z = z;
+            this.arctic = biomes.inArctic(x, z);
             this.coast = topY < 58; // sea floors and the shore: limestone, chalk, basalt
             this.wobbleX = 3.0 * noise.noise2(x / 11.0f + 5.0f, z / 11.0f - 9.0f);
             this.wobbleZ = 3.0 * noise.noise2(x / 11.0f - 41.0f, z / 11.0f + 17.0f);
@@ -213,7 +218,7 @@ public final class NovigenRockLayers {
                     haveRegion = true;
                     regionHash = r.hash;
                     double[] c = biomes.climateAt((int) Math.round(r.cx), (int) Math.round(r.cz));
-                    int group = coast ? COAST : groupOf(c[0], c[1]);
+                    int group = arctic ? ARCTIC : coast ? COAST : groupOf(c[0], c[1]);
                     table = tableOf(r.hash, group);
                     mainRock = pick(r.hash, table);
                     thickness = bedThickness(r.hash);

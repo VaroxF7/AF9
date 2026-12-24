@@ -13,6 +13,10 @@ chunks, so all of them are in the far terrain too (see [seedgen.md](seedgen.md))
 Novigen already resolves Immersive Weathering blocks by registry path (`NovigenColumns.iw`), falling back to vanilla when absent.
 The ice caves use its icicles, frost, permafrost and frosty plants ([novigen-ice-caverns.md](novigen-ice-caverns.md)).
 
+The polar seas and the Arctic (`novigen:breakaway_ocean`, `arctic_serene`, `the_arctic`, `arctic_tundra`) are in the `icy` tag. Permafrost, frost, silt and frosty plants
+are laid there by Novigen itself, in the patches where they belong ([novigen-oceans.md](novigen-oceans.md)), so these biomes are not in `has_permafrost` or `has_silt`.
+The mod's thin ice only grows at night next to `minecraft:ice` and only turns into full ice beside packed ice, so it stays a rim round some floes and does not close the leads.
+
 ## Tick cost
 Weathering is data driven (`data/immersive_weathering/block_growths/*.json`, 78 files, plus `fluid_generators`). Each growth runs on random,
 rain, clear-sky or lightning ticks of its owner blocks. The common config lists `block_growth_blacklist` to disable single growths by file

@@ -1,0 +1,31 @@
+diff --git a/crates/terrain-core/src/area.rs b/crates/terrain-core/src/area.rs
+index 5b22d35..3a16ed3 100644
+--- a/crates/terrain-core/src/area.rs
++++ b/crates/terrain-core/src/area.rs
+@@ -333,6 +333,8 @@ pub struct Area {
+     pub held: Vec<u8>,
+     /// Figures about the whole area: timing, heights, water and slopes.
+     pub stats: AreaStats,
++    pub ice: Vec<f32>,
++    pub raw_h: Vec<f32>,
+ }
+ 
+ struct Ctx<'a> {
+@@ -1265,7 +1267,16 @@ pub fn generate_area_strided(c: &Continent, s: &Settings, x0: i32, z0: i32, w: u
+         held_fraction: held as f32 / (n - wet).max(1) as f32,
+         lifted_fraction: lifted as f32 / n.max(1) as f32,
+     };
+-    Area { x0, z0, w, h, stride, top, water, mat, soil, climate, above_snowline, held: held_mask, stats }
++    let mut ice = vec![0.0f32; n];
++    let mut raw_h = vec![0.0f32; n];
++    for j in 0..h {
++        for i in 0..w {
++            let r = &raw[(j + 1) * mw + i + 1];
++            ice[j * w + i] = r.ice;
++            raw_h[j * w + i] = r.h;
++        }
++    }
++    Area { x0, z0, w, h, stride, top, water, mat, soil, climate, above_snowline, held: held_mask, stats, ice, raw_h }
+ }
+ 
+ /// One finished column, as an [`Area`] keeps it.

@@ -445,10 +445,15 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      */
     private void refillUnderWater(ChunkAccess chunk, int lx, int lz, int surfaceY, BlockPos.MutableBlockPos pos) {
         int top = Math.min(surfaceY, getMinY() + getGenDepth() - 1);
+        int wx = chunk.getPos().getMinBlockX() + lx, wz = chunk.getPos().getMinBlockZ() + lz;
         for (int y = Math.max(getMinY() + 5, surfaceY - WATER_ROOF_DEPTH); y <= top; y++) {
             pos.set(lx, y, lz);
             BlockState state = chunk.getBlockState(pos);
             if (state.isAir() || !state.getFluidState().isEmpty()) {
+                if (NovigenSeabed.isCave(novigenBiomeSource, wx, y, wz, surfaceY, getSeaLevel(), getMinY())) {
+                    chunk.setBlockState(pos, WATER, false); // a flooded cave of the sea floor, not a carver's hole
+                    continue;
+                }
                 chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
             }
         }
@@ -602,6 +607,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
+        if (novigenBiomeSource.inArctic(minX + 8, minZ + 8)) return; // glaciers instead of rivers
         int seaLevel = getSeaLevel();
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
@@ -968,6 +974,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 i -> ground0 != null ? ground0.surface()[i] : NovigenColumns.clampSurface(computeHeight(minX0 + (i >> 4), minZ0 + (i & 15), sea0), minY0, maxY0));
         // the freeze feature of a neighbouring cold biome would freeze the leads between the pack ice and snow on the floes: undone below
         NovigenIce.Surface seaIce = NovigenIce.rememberSurface(chunk, sea0);
+        // The Arctic has rules of its own: none of the land passes below know its ground, and its snow lies where the surface rules put it
+        boolean arctic = novigenBiomeSource.inArctic(minX0 + 8, minZ0 + 8);
+        int[] arcticTops = arctic ? NovigenSnowCleanup.tops(chunk) : null;
         try {
             if (surfaceOnly) {
                 applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);
@@ -983,6 +992,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         }
         NovigenSnowCleanup.restore(chunk, snowLayers);
         NovigenIce.restoreSurface(chunk, seaIce);
+        if (arctic) NovigenSnowCleanup.dropNewSnow(chunk, arcticTops);
 
         ChunkPos chunkPos = chunk.getPos();
         NovigenTreeDiagnostics.check(level, chunkPos, "biome features");
@@ -991,57 +1001,63 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
 
-        // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
-        NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
-        // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
-        NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+        if (arctic) {
+            guarded(surfaceOnly, "NovigenArcticLife.populateChunk", () -> NovigenArcticLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+        } else {
+            // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
+            NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+            // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
+            NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
 
-        // Custom Novigen procedural trees & rocky forest outcrops
-        guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
-        NovigenTreeDiagnostics.check(level, chunkPos, "Novigen trees");
+            // Custom Novigen procedural trees & rocky forest outcrops
+            guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            NovigenTreeDiagnostics.check(level, chunkPos, "Novigen trees");
 
-        // Reeds, seagrass and lily pads along rivers
-        guarded(surfaceOnly, "NovigenRiverLife.populateChunk", () -> NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            // Reeds, seagrass and lily pads along rivers
+            guarded(surfaceOnly, "NovigenRiverLife.populateChunk", () -> NovigenRiverLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
-        // Sugar cane patches standing in warm and temperate shallows
-        guarded(surfaceOnly, "NovigenReeds.populateChunk", () -> NovigenReeds.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            // Sugar cane patches standing in warm and temperate shallows
+            guarded(surfaceOnly, "NovigenReeds.populateChunk", () -> NovigenReeds.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
-        // Living ponds, lakes and rivers: lily pad meadows, shallows plants, softened muddy mossy banks with foliage
-        guarded(surfaceOnly, "NovigenWaterLife.populateChunk", () -> NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
-
-        // Underwater plants: sea lettuce, eelgrass, bull and golden kelp
-        guarded(surfaceOnly, "NovigenSeaLife.populateChunk", () -> NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
-
-        // Warm ocean coral reefs: coral trees, plates, domes, fans, sea pickles
-        if (NovigenConfig.enableReefLife) {
-            guarded(surfaceOnly, "NovigenReef.populateChunk", () -> NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            // Living ponds, lakes and rivers: lily pad meadows, shallows plants, softened muddy mossy banks with foliage
+            guarded(surfaceOnly, "NovigenWaterLife.populateChunk", () -> NovigenWaterLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         }
 
-        // Fallen logs on forest floors (after RTG's DecoFallenTree)
-        guarded(surfaceOnly, "NovigenFallenTrees.populateChunk", () -> NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+        // Life on the sea floor: kelp forests, meadows, sponges, anemones, soft corals, vents, and what hangs under the pack ice
+        guarded(surfaceOnly, "NovigenSeaLife.populateChunk", () -> NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel));
 
-        // Noise-patch flower fields (after RTG's DecoFlowersRTG)
-        guarded(surfaceOnly, "NovigenFlowerFields.populateChunk", () -> NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+        // Coral reefs: coral trees, plates, domes, fans, sea pickles
+        if (NovigenConfig.enableReefLife) {
+            guarded(surfaceOnly, "NovigenReef.populateChunk", () -> NovigenReef.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel));
+        }
 
-        // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
-        guarded(surfaceOnly, "NovigenWildPlants.populateChunk", () -> NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
-        guarded(surfaceOnly, "NovigenWildPlants.populateShallows", () -> NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+        if (!arctic) {
+            // Fallen logs on forest floors (after RTG's DecoFallenTree)
+            guarded(surfaceOnly, "NovigenFallenTrees.populateChunk", () -> NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
-        // Grass, flowers, shrubs and Dynamic Trees bushes on archipelago islands and islets (their biome features leave them bare)
-        guarded(surfaceOnly, "NovigenIslandLife.populateChunk", () -> NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            // Noise-patch flower fields (after RTG's DecoFlowersRTG)
+            guarded(surfaceOnly, "NovigenFlowerFields.populateChunk", () -> NovigenFlowerFields.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
-        // Shrubs, bushes and low green on the soil of the Rocky Ridges skerry coast
-        guarded(surfaceOnly, "NovigenRockyRidgesLife.populateChunk", () -> NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            // Wild land plants (buttercup, yarrow, heather, lavender, sedge, foxglove, fireweed, cattail)
+            guarded(surfaceOnly, "NovigenWildPlants.populateChunk", () -> NovigenWildPlants.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            guarded(surfaceOnly, "NovigenWildPlants.populateShallows", () -> NovigenWildPlants.populateShallows(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
-        // Dead bushes, cacti, acacia undergrowth and fallen rock of the Sand Swept Savanna
-        NovigenSandSwept.populateLife(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+            // Grass, flowers, shrubs and Dynamic Trees bushes on archipelago islands and islets (their biome features leave them bare)
+            guarded(surfaceOnly, "NovigenIslandLife.populateChunk", () -> NovigenIslandLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
-        // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
-        guarded(surfaceOnly, "NovigenForestFloor.populateChunk", () -> NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            // Shrubs, bushes and low green on the soil of the Rocky Ridges skerry coast
+            guarded(surfaceOnly, "NovigenRockyRidgesLife.populateChunk", () -> NovigenRockyRidgesLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
-        // Alpine plants, shrubs and moss on and around mountain ranges
-        if (NovigenConfig.enableMountainLife) {
-            guarded(surfaceOnly, "NovigenMountainLife.populateChunk", () -> NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            // Dead bushes, cacti, acacia undergrowth and fallen rock of the Sand Swept Savanna
+            NovigenSandSwept.populateLife(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
+            // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
+            guarded(surfaceOnly, "NovigenForestFloor.populateChunk", () -> NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+
+            // Alpine plants, shrubs and moss on and around mountain ranges
+            if (NovigenConfig.enableMountainLife) {
+                guarded(surfaceOnly, "NovigenMountainLife.populateChunk", () -> NovigenMountainLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+            }
         }
 
         // a random of its own: far terrain, which leaves out the caves below, gets the same geysers
@@ -1052,7 +1068,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 guarded(true, "NovigenIceCaverns.skin", () -> NovigenIceCaverns.skin(level, chunkPos, novigenBiomeSource, true));
                 guarded(true, "NovigenIceDressing.populateChunk", () -> NovigenIceDressing.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, true));
             }
-            guarded(true, "NovigenGeysers.populateChunk", () -> NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers));
+            if (!arctic) guarded(true, "NovigenGeysers.populateChunk", () -> NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers));
         } else { // the caves
             // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
             NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, structureManager, rand);
@@ -1082,7 +1098,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
 
             // Geysers and hot springs on volcanic ground
-            NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers);
+            if (!arctic) NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers);
 
             // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
             if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {
@@ -1259,6 +1275,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 if (!isSuitableGroundForMansion(start, seaLevel)) {
                     chunk.setStartForStructure(structure, StructureStart.INVALID_START);
                     logRejected(id, chunkPos, "mansion site (water, coast or steep ground)");
+                }
+            } else if (id != null && id.getPath().contains("monument")) {
+                // Monuments stand on the sea floor, which lies anywhere between 40 and 130 blocks down: only where the water covers their roof.
+                int roof = start.getPieces().stream().mapToInt(piece -> piece.getBoundingBox().maxY()).max().orElse(seaLevel);
+                if (roof > seaLevel - 2) {
+                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    logRejected(id, chunkPos, "monument site (sea too shallow for its height)");
                 }
             }
         }

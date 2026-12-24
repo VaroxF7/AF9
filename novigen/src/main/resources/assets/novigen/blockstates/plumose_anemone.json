@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/plumose_anemone_0"
+      },
+      {
+        "model": "novigen:block/plumose_anemone_1"
+      }
+    ]
+  }
+}

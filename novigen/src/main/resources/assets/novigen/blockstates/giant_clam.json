@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/giant_clam"
+      },
+      {
+        "model": "novigen:block/giant_clam",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/giant_clam",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/giant_clam",
+        "y": 270
+      }
+    ]
+  }
+}

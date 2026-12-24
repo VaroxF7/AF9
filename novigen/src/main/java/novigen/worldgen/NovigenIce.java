@@ -13,14 +13,13 @@ import novigen.util.NoiseGenerator;
 import novigen.worldgen.NovigenColumns.Column;
 
 /**
- * The ice of the frozen oceans (own code): broken pack ice of many kinds and sizes. Big ragged plates with open leads and pressure
+ * The ice of the polar seas (own code): the broken pack ice of the Breakaway Ocean, of many kinds and sizes. Big ragged plates with open leads and pressure
  * ridges, medium floes (rounded, lumpy, a few tall blocky ones with sheer walls) and small brash chunks, each floe with its own
  * look (snow covered, bare pale ice, thin clear ice, blue ice). The floes are not flat: their rims lie at the water line and the
- * surface rises inward in broad hummocks, domes and ridges, one or two blocks above the water (never more, never under it). There
- * are no icebergs. The ice does not stop at the biome border:
- * a smooth "ice field" value follows the climate temperature and runs on into the cold ocean next door, where first the big plates
- * round off and break up (the leads widen), then only medium floes and finally single small chunks are left and the last of them fade
- * out into the open water. Replaces the vanilla iceberg features and the flat vanilla ice sheet, which the
+ * surface rises inward in broad hummocks, domes and ridges, one or two blocks above the water (never more, never under it).
+ * The ice does not stop at the biome border: a smooth "ice field" value follows the climate temperature and runs on into the cold ocean on one side and
+ * into Arctic Serene on the other, where first the big plates round off and break up (the leads widen), then only medium floes and finally single small
+ * chunks are left, and the last of them fade out into open water. Arctic Serene keeps a few of those and has the icebergs ({@link NovigenBergs}). Replaces the vanilla iceberg features and the flat vanilla ice sheet, which the
  * {@code novigen:no_vanilla_ice} biome modifier removes.
  *
  * <p>Everything is a pure function of the seed and the block position, written into a {@link Column} from the surface pass, so the
@@ -48,22 +47,31 @@ public final class NovigenIce {
     private static final int MID_CELL = 13;
     private static final int CHUNK_CELL = 6;
 
-    /** Temperature at which the ice field is full strength, and the one at which the last chunk is gone (the frozen ocean starts at -0.40). */
-    private static final double FIELD_FULL = -0.46;
-    private static final double FIELD_NONE = -0.24;
+    /** Temperatures at which the first chunks drift, at which the ice field is full strength, and between which it opens again toward the ice-cold sea. */
+    private static final double FIELD_NONE = -0.285, FIELD_FULL = -0.395, FIELD_OPENS = -0.462, FIELD_OPEN = -0.540;
+    /** What is left of the ice field in Arctic Serene: lone chunks and a few thin floes. */
+    private static final double SERENE = 0.10;
 
-    /** Columns that may hold ice: the frozen oceans and the cold oceans next to them (the ice field thins out there). */
+    /** Columns that may hold ice: the Breakaway Ocean, Arctic Serene, the cold ocean they fade out into, and vanilla's frozen oceans. */
     public static boolean carries(Holder<Biome> biome) {
-        return biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN)
-                || biome.is(Biomes.COLD_OCEAN) || biome.is(Biomes.DEEP_COLD_OCEAN);
+        return biome.is(Biomes.COLD_OCEAN) || biome.is(Biomes.DEEP_COLD_OCEAN) || icy(biome);
     }
 
-    /** 0..1 how much ice the sea here wants (1 deep in the frozen ocean, fading to 0 in the cold ocean). */
+    /** The seas whose surface is this ice and nothing the game freezes over it. */
+    static boolean icy(Holder<Biome> biome) {
+        if (biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN)) return true;
+        String id = NovigenColumns.biomeId(biome);
+        return id.equals("novigen:breakaway_ocean") || id.equals("novigen:arctic_serene");
+    }
+
+    /** 0..1 how much pack ice the sea here wants (1 in the Breakaway Ocean, fading to 0 in the cold ocean and to next to nothing in Arctic Serene). */
     static double field(NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz) {
-        double t = biomes.getClimateTemp(wx, wz);
+        double t = biomes.climateAt(wx, wz)[0];
         double f = (FIELD_NONE - t) / (FIELD_NONE - FIELD_FULL);
+        if (t < FIELD_OPENS) f = Math.min(f, 1.0 - (1.0 - SERENE) * smooth((FIELD_OPENS - t) / (FIELD_OPENS - FIELD_OPEN)));
         // ragged: lobes and tongues of ice run out into the open water, never a clean contour
-        f += 0.13 * noise.noise2(wx / 46.0f + 9.0f, wz / 46.0f - 23.0f) + 0.06 * noise.noise2(wx / 17.0f - 4.0f, wz / 17.0f + 12.0f);
+        double lobes = 0.13 * noise.noise2(wx / 46.0f + 9.0f, wz / 46.0f - 23.0f) + 0.06 * noise.noise2(wx / 17.0f - 4.0f, wz / 17.0f + 12.0f);
+        f += lobes * (f > 0.3 ? 1.0 : 0.25 + f * 2.5);
         return Math.max(0.0, Math.min(1.0, f));
     }
 
@@ -103,10 +111,11 @@ public final class NovigenIce {
         long seed = biomes.seed();
         // the floor, searched no deeper than any ice can reach (the deepest keel)
         int floor = seaLevel;
-        int limit = Math.max(minY + 1, seaLevel - 12);
+        int limit = Math.max(minY + 1, seaLevel - NovigenBergs.DEEPEST_KEEL - 1);
         while (floor > limit && col.get(floor).is(Blocks.WATER)) floor--;
         if (floor < seaLevel && col.get(floor).is(Blocks.WATER)) floor = limit; // deeper than any keel: the floor is out of reach
         if (floor >= seaLevel - 1) return; // too shallow for ice to float in
+        if (NovigenBergs.apply(col, biomes, noise, wx, wz, seaLevel, floor)) return;
 
         Floe floe = new Floe();
         if (!floe(noise, seed, deep, f, wx, wz, floe)) return;
@@ -145,7 +154,7 @@ public final class NovigenIce {
     private static boolean floe(NoiseGenerator noise, long seed, boolean deep, double f, int wx, int wz, Floe out) {
         if (plates(noise, seed, deep, f, wx, wz, out)) return true;
         if (blobs(noise, seed, f, wx, wz, MID_CELL, 30, 0.7 * smooth(f / 0.85), 0.26, 0.2, true, out)) return true;
-        return blobs(noise, seed, f, wx, wz, CHUNK_CELL, 40, 0.62 * Math.sqrt(f), 0.2, 0.2, false, out);
+        return blobs(noise, seed, f, wx, wz, CHUNK_CELL, 40, 0.62 * Math.sqrt(f) * Math.min(1.0, f * 4.0 + 0.15), 0.2, 0.2, false, out);
     }
 
     /** the height a column's ice would rise to above the water before the lone-block rule (0 for open water, shallows and land) */
@@ -161,7 +170,7 @@ public final class NovigenIce {
     // ------------------------------------------------------------------ keeping the game's freeze off the pack ice
 
     /** blocks from the water line up that {@link #rememberSurface} keeps: the water line, the ice above it and the snow on top */
-    private static final int KEPT = MAX_RISE + 3;
+    private static final int KEPT = NovigenBergs.MAX_HEIGHT + 3;
 
     /**
      * The water line and the ice and snow above it in the frozen-ocean columns of one chunk, taken before the biome features run.
@@ -173,7 +182,7 @@ public final class NovigenIce {
      */
     static final class Surface {
         private final int minX, minZ, sea;
-        private final BlockState[] states; // 256 columns x KEPT, null where the column is no frozen ocean
+        private final BlockState[] states; // 256 columns x KEPT, null where the column is no icy sea
 
         private Surface(int minX, int minZ, int sea, BlockState[] states) {
             this.minX = minX;
@@ -193,7 +202,7 @@ public final class NovigenIce {
         for (int qx = 0; qx < 4; qx++) {
             for (int qz = 0; qz < 4; qz++) {
                 Holder<Biome> b = chunk.getNoiseBiome(QuartPos.fromBlock(minX) + qx, QuartPos.fromBlock(sea), QuartPos.fromBlock(minZ) + qz);
-                if (!b.is(Biomes.FROZEN_OCEAN) && !b.is(Biomes.DEEP_FROZEN_OCEAN)) continue;
+                if (!icy(b)) continue;
                 if (states == null) states = new BlockState[256 * KEPT];
                 for (int lx = qx * 4; lx < qx * 4 + 4; lx++) {
                     for (int lz = qz * 4; lz < qz * 4 + 4; lz++) {
@@ -278,8 +287,8 @@ public final class NovigenIce {
         int above = top + 1;
         if (style == 0 && edge > 1.5 && thick > 1) {
             double snow = noise.noise2(wx / 14.0f + 5.0f, wz / 14.0f - 3.0f);
-            if (snow > -0.3) col.set(above, SNOW[snow > 0.4 ? 2 : 1]);
-        } else if (style == 1 && edge > 2.5 && noise.noise2(wx / 9.0f - 6.0f, wz / 9.0f + 1.0f) > 0.45f) {
+            if (snow > -0.55) col.set(above, SNOW[snow > 0.35 ? 2 : 1]);
+        } else if (style == 1 && edge > 2.5 && noise.noise2(wx / 9.0f - 6.0f, wz / 9.0f + 1.0f) > 0.2f) {
             col.set(above, SNOW[1]);
         }
     }
@@ -330,7 +339,7 @@ public final class NovigenIce {
         double rimT = smooth((edge + crack) / 4.0);
         int thick = Math.max(1, (int) Math.round(base * (0.4 + 0.6 * rimT)));
         double sv = unit(mix(seed, bx, bz, 9));
-        int style = sv < 0.5 ? 0 : sv < 0.78 ? 1 : sv < 0.9 ? 2 : 3;
+        int style = sv < 0.68 ? 0 : sv < 0.87 ? 1 : sv < 0.96 ? 2 : 3; // most floes carry snow
         if (style == 2) {
             // thin new ice lies flat on the water
             out.set(style, 1, 0, edge + 1.0);
@@ -398,7 +407,7 @@ public final class NovigenIce {
         double edge = best * brad * 0.8;
         double sv = unit(mix(seed, bcx, bcz, salt + 6));
         boolean tall = mayBeTall && sv < 0.14 && f > 0.5;
-        int style = tall ? 1 : sv < 0.4 ? 0 : sv < 0.65 ? 1 : sv < 0.85 ? 2 : 3;
+        int style = tall ? 1 : sv < 0.55 ? 0 : sv < 0.76 ? 1 : sv < 0.92 ? 2 : 3;
         int thick = 1 + (int) (unit(mix(seed, bcx, bcz, salt + 7)) * 2.99 * smooth(edge / 3.0 + 0.3));
         double lift = unit(mix(seed, bcx, bcz, salt + 8));
         int rise = 0;

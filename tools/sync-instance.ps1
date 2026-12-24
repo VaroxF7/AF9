@@ -95,3 +95,5 @@ if ($kept) { "quest files the game only reformatted, kept: $($kept.Count)" }
 if ($removed) { "removed from the repo, moved out of the instance (into $backup\removed-from-repo):"; $removed | ForEach-Object { "  $_" } }
 # mods that became part of AF9's own jars leave the mods folder once the instance has those jars
 & (Join-Path $PSScriptRoot 'move-merged-mods.ps1') -Instance $Instance -Backup $backup
+# single settings of other mods that Novigen's world depends on
+& (Join-Path $PSScriptRoot 'set-mod-settings.ps1') -Instance $Instance -Backup $backup

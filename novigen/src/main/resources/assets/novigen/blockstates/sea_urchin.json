@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/sea_urchin"
+      },
+      {
+        "model": "novigen:block/sea_urchin",
+        "y": 90
+      }
+    ]
+  }
+}

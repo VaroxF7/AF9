@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import novigen.NovigenCorals;
 import novigen.block.CoralSproutBlock;
@@ -99,14 +100,16 @@ public final class NovigenReef {
         return Math.max(0, Math.min(4, i));
     }
 
-    public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, int seaLevel, RandomSource rand) {
+    public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, int seaLevel) {
         NoiseGenerator noise = biomes.getTerrainNoise();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         Coral[] palette = corals();
 
+        RandomSource rand = new XoroshiroRandomSource(0L);
         for (int i = 0; i < 120; i++) {
+            NovigenSeaLife.reseed(rand, level, chunkPos, 4, i); // a coral reaching over from the next chunk must not change the rest of this one
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
@@ -126,9 +129,7 @@ public final class NovigenReef {
             if (!waterAbove(level, pos, depth - 1)) continue; // open water all the way up (no overhang, no ice)
             if (!level.getBlockState(pos).is(Blocks.WATER)) continue;
             BlockState bed = level.getBlockState(pos.below());
-            if (!(bed.is(Blocks.SAND) || bed.is(Blocks.GRAVEL) || bed.is(Blocks.CLAY) || bed.is(Blocks.RED_SAND)
-                    || bed.getBlock() instanceof net.minecraft.world.level.block.BaseCoralPlantTypeBlock
-                    || bed.is(Blocks.SANDSTONE) || bed.is(Blocks.DIRT))) continue;
+            if (!bed.isFaceSturdy(level, pos.below(), Direction.UP) || bed.is(Blocks.MAGMA_BLOCK)) continue;
 
             // two main corals per garden plus one accent picked per spot
             Coral main = palette[dominant(noise, x, z, 1)];

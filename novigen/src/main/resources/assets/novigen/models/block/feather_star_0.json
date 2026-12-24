@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cross",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cross": "novigen:block/sea/feather_star_gold",
+    "particle": "novigen:block/sea/feather_star_gold"
+  }
+}

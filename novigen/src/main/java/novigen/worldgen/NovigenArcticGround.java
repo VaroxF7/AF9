@@ -1,0 +1,149 @@
+package novigen.worldgen;
+
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import novigen.NovigenIceCaveBlocks;
+import novigen.util.NoiseGenerator;
+import novigen.worldgen.NovigenColumns.Column;
+
+/**
+ * The surface of the Arctic's land ({@link NovigenArctic}): the ice cap and its glaciers with firn on top, bare blue ice below the snow line and ice cliffs
+ * where they end; dark rock walls and scree on everything steep; and on the ice-free coasts a tundra of coarse dirt, moss and sparse grass over permafrost,
+ * with shingle at the water and old snow in the hollows. The rules (which ground lies where by ice thickness, height and slope) follow the surface of
+ * "The Arctic" in Sprez's Realistic Terrain Generator, LGPL-3.0-only, see docs/novigen-arctic-credits.md; the code is a new one for blocks and columns.
+ *
+ * <p>Pure functions of the biome source and the position, called from {@link NovigenColumns#paintSurface}, so real chunks and SeedGen agree. Rock is left
+ * as plain stone here: {@link NovigenRockLayers} turns it into the Arctic's dark rocks after the ores are in place.
+ */
+final class NovigenArcticGround {
+
+    private NovigenArcticGround() {}
+
+    private static final BlockState PACKED = Blocks.PACKED_ICE.defaultBlockState();
+    private static final BlockState BLUE = Blocks.BLUE_ICE.defaultBlockState();
+    private static final BlockState SNOW = Blocks.SNOW_BLOCK.defaultBlockState();
+    private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
+    private static final BlockState COBBLE = Blocks.COBBLESTONE.defaultBlockState();
+    private static final BlockState ANDESITE = Blocks.ANDESITE.defaultBlockState();
+    private static final BlockState COARSE = Blocks.COARSE_DIRT.defaultBlockState();
+    private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
+    private static final BlockState MOSS = Blocks.MOSS_BLOCK.defaultBlockState();
+    private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
+
+    /** Height over the sea from which a glacier keeps its snow through the year; below it the ice lies bare. */
+    static final float FIRN_LINE = 66.0f;
+
+    /** The ground-up rock flour and stones under and in front of a glacier. */
+    static BlockState till() {
+        BlockState b = novigen.NovigenBlocks.state(NovigenIceCaveBlocks.GLACIAL_TILL);
+        return b != null ? b : GRAVEL;
+    }
+
+    /** Smooth noise for ragged borders, about -1..1: tongues of 70 blocks with an edge that frays over a dozen, and no single-block specks. */
+    static float ragged(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 70.0f + 13.0f, wz / 70.0f - 37.0f) * 0.72f + n.noise2(wx / 17.0f - 5.0f, wz / 17.0f + 83.0f) * 0.28f;
+    }
+
+    /**
+     * Paints a column of the Arctic's land.
+     *
+     * @param topY the ground's height, at or over the sea level
+     * @param g    what the map holds here
+     */
+    static void paint(Column col, NovigenBiomeSource biomes, NoiseGenerator n, NovigenArctic.Ground g, int wx, int wz, int topY, int maxDiff, int seaLevel, int minY) {
+        int t = topY - seaLevel;
+        float slope = NovigenColumns.broadGradient(biomes, wx, wz, seaLevel);
+        float ragged = ragged(n, wx, wz);
+        if (g.ice > 0.3f) {
+            paintIce(col, biomes, n, g, wx, wz, topY, t, slope, ragged, seaLevel, minY);
+        } else {
+            paintLand(col, biomes, n, wx, wz, topY, t, slope, ragged, maxDiff, seaLevel, minY);
+        }
+    }
+
+    private static boolean rock(BlockState s) {
+        return s.is(Blocks.STONE) || s.is(Blocks.DEEPSLATE);
+    }
+
+    /** Replaces the rock of a column from {@code from} down over {@code count} blocks. */
+    private static void lay(Column col, int from, int count, int minY, BlockState s) {
+        for (int y = from; y > from - count && y > minY + 5; y--) {
+            if (rock(col.get(y))) col.set(y, s);
+        }
+    }
+
+    // ------------------------------------------------------------------ glaciers
+
+    private static void paintIce(Column col, NovigenBiomeSource biomes, NoiseGenerator n, NovigenArctic.Ground g, int wx, int wz, int topY, int t, float slope, float ragged,
+            int seaLevel, int minY) {
+        int thick = Math.max(1, Math.round(g.ice));
+        if (g.ice < 1.6f && t >= 1) {
+            // the moraine: the last ice ends under a bank of till and boulders
+            float stones = n.noise2(wx / 5.0f + 31.0f, wz / 5.0f - 57.0f);
+            lay(col, topY, 1, minY, stones > 0.45f ? COBBLE : stones < -0.5f ? ANDESITE : GRAVEL);
+            lay(col, topY - 1, 3, minY, till());
+            return;
+        }
+        // snow lies above the firn line, and below it in tongues on gentle ice; steep fronts and falls are always bare
+        float firn = t + ragged * 26.0f;
+        boolean snow = slope < 1.15f && (firn > FIRN_LINE || slope < 0.34f && firn > FIRN_LINE - 34.0f && n.noise2(wx / 31.0f + 113.0f, wz / 31.0f + 7.0f) > 0.05f);
+        int bottom = Math.max(minY + 6, topY - thick + 1);
+        // the ice: pale near the surface, denser and bluer below, in broad bands that show on every cliff and in the crevasses
+        float bend = n.noise2(wx / 46.0f + 19.0f, wz / 46.0f - 71.0f) * 7.0f;
+        float vein = n.noise2(wx / 11.0f - 45.0f, wz / 11.0f + 9.0f);
+        for (int y = topY; y >= bottom; y--) {
+            if (!rock(col.get(y))) continue;
+            int under = topY - y;
+            float band = n.noise1((y + bend) / 6.5f);
+            boolean blue = under <= 1 ? vein > (slope > 0.6f ? 0.15f : 0.42f) : band > 0.28f - Math.min(0.55f, under * 0.022f);
+            col.set(y, blue ? BLUE : PACKED);
+        }
+        lay(col, bottom - 1, 2, minY, till());
+        if (!snow) return;
+        col.set(topY, SNOW);
+        if (thick > 3) col.set(topY - 1, SNOW);
+        NovigenColumns.snowLayers(col, biomes, n, wx, wz, topY, seaLevel);
+    }
+
+    // ------------------------------------------------------------------ ice-free ground
+
+    private static void paintLand(Column col, NovigenBiomeSource biomes, NoiseGenerator n, int wx, int wz, int topY, int t, float slope, float ragged, int maxDiff,
+            int seaLevel, int minY) {
+        float fine = n.noise2(wx / 6.0f + 3.0f, wz / 6.0f - 8.0f);
+        float patch = n.noise2(wx / 19.0f + 53.0f, wz / 19.0f + 17.0f) * 0.75f + n.noise2(wx / 7.0f - 23.0f, wz / 7.0f + 39.0f) * 0.25f;
+        // walls and crags stay bare rock
+        if (slope > 0.98f + patch * 0.22f || maxDiff >= 4) return;
+        // the high ground is white: snow, thinning out downward in tongues that follow the hollows
+        float hollow = Math.max(-1.0f, Math.min(1.5f, NovigenColumns.hollow(biomes, wx, wz, seaLevel)));
+        float white = (t + ragged * 34.0f - (NovigenArctic.SNOW_LINE - 14.0f)) / 34.0f - Math.max(0.0f, slope - 0.55f) * 1.6f + hollow * 0.55f;
+        boolean oldSnow = t > 7 && slope < 0.8f && patch * 0.5f + ragged * 0.55f + hollow * 0.42f + t / 260.0f > 0.62f; // drifts that outlast the summer
+        if (white > 0.0f || oldSnow) {
+            lay(col, topY, 1, minY, SNOW);
+            NovigenColumns.snowLayers(col, biomes, n, wx, wz, topY, seaLevel);
+            return;
+        }
+        if (slope > 0.70f + patch * 0.2f) { // scree under the walls
+            lay(col, topY, 3, minY, fine > 0.42f ? COBBLE : fine < -0.48f ? ANDESITE : GRAVEL);
+            return;
+        }
+        if (t <= 1 || t <= 3 && patch < 0.1f) { // shingle beach, raised a step or two by old storms
+            lay(col, topY, 3, minY, fine > 0.5f ? COBBLE : fine < -0.62f ? ANDESITE : GRAVEL);
+            return;
+        }
+        float outcrop = n.noise2(wx / 27.0f - 119.0f, wz / 27.0f + 67.0f) + fine * 0.18f;
+        if (outcrop > 0.62f) return; // bare rock ground smooth by the ice that once covered it
+        if (outcrop > 0.54f) {
+            lay(col, topY, 2, minY, GRAVEL);
+            return;
+        }
+        BlockState top;
+        float green = patch + n.noise2(wx / 90.0f + 7.0f, wz / 90.0f - 3.0f) * 0.45f - t / 420.0f;
+        if (green > 0.66f) top = MOSS;
+        else if (green > 0.14f) top = GRASS;
+        else if (green > -0.42f) top = COARSE;
+        else top = fine > 0.1f ? GRAVEL : COARSE;
+        lay(col, topY, 1, minY, top);
+        lay(col, topY - 1, 1, minY, top == GRAVEL ? GRAVEL : DIRT);
+        lay(col, topY - 2, 4, minY, NovigenColumns.iw("permafrost", COARSE));
+    }
+}

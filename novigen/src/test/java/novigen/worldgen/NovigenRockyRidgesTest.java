@@ -206,8 +206,7 @@ class NovigenRockyRidgesTest {
     }
 
     private static float coastDist(int x, int z) {
-        return NovigenTerrain.effectiveCoast(source.getTerrainNoise(),
-                NovigenTerrain.continentValue(source.getContinents(), x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z);
+        return source.coastDistanceAt(x, z); // around the Arctic the shores lie further out than the continents say
     }
 
     @Test

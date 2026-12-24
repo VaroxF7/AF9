@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/starfish_orange"
+      },
+      {
+        "model": "novigen:block/starfish_orange",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/starfish_orange",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/starfish_orange",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/starfish_red"
+      },
+      {
+        "model": "novigen:block/starfish_red",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/starfish_red",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/starfish_red",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/starfish_ochre"
+      },
+      {
+        "model": "novigen:block/starfish_ochre",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/starfish_ochre",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/starfish_ochre",
+        "y": 270
+      }
+    ]
+  }
+}

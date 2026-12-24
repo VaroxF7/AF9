@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/rockweed_0"
+      },
+      {
+        "model": "novigen:block/rockweed_1"
+      }
+    ]
+  }
+}

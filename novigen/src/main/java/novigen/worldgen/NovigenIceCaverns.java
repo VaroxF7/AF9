@@ -126,7 +126,7 @@ public final class NovigenIceCaverns {
         NovigenIceSystem.Column c = columnAt(biomes, wx, wz, surfaceOnly);
         if (c == null || surfaceOnly && !c.openShaft) return 0;
         int changed = 0;
-        int ground = c.openShaft ? biomes.groundAt(wx, wz) : Integer.MAX_VALUE;
+        int ground = Integer.MIN_VALUE; // looked up when the first block is set
         for (int y = Math.max(c.minY, minY + NovigenCaveField.FLOOR_MARGIN); y <= c.maxY(); y++) {
             byte cell = c.at(y);
             if (cell == NovigenIceSystem.NONE) continue;
@@ -138,7 +138,8 @@ public final class NovigenIceCaverns {
             } else {
                 boolean hollow = cur.isAir() || !cur.getFluidState().isEmpty();
                 if (hollow && !c.fixedAt(y)) continue; // another cave opens here: a way in
-                if (y > ground - 3) continue; // the ground around an open shaft stays as it is
+                if (ground == Integer.MIN_VALUE) ground = biomes.groundAt(wx, wz);
+                if (y > ground - 3) continue; // the ground around an open shaft stays as it is, also where only the ice round the shaft reaches it
                 if (cell == NovigenIceSystem.ROCK || cell == NovigenIceSystem.RIMED) {
                     if (!hollow) continue;
                     col.set(y, y < 0 ? NovigenColumns.DEEPSLATE : NovigenColumns.STONE);

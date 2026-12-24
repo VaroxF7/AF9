@@ -21,6 +21,7 @@
   "mixins": [
     "RecipeManagerRemovalMixin",
     "world.MobLookAccessor",
+    "world.OpenSeaMixin",
     "world.SnowUnderTreesTickMixin",
     "tconstruct.CraftingStationMenuMixin",
     "kubejs.ModifyRecipeGridMixin",

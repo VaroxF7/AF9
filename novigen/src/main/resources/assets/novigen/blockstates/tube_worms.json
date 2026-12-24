@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/tube_worms_0"
+      },
+      {
+        "model": "novigen:block/tube_worms_1"
+      }
+    ]
+  }
+}

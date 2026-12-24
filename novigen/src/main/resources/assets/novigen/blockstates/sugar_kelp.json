@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/sugar_kelp_0"
+      },
+      {
+        "model": "novigen:block/sugar_kelp_1"
+      }
+    ]
+  }
+}

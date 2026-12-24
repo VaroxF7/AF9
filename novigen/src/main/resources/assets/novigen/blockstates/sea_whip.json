@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/sea_whip_0"
+      },
+      {
+        "model": "novigen:block/sea_whip_1"
+      }
+    ]
+  }
+}

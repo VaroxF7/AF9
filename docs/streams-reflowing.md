@@ -24,3 +24,15 @@ holds the exact keys, written on first start):
 
 Measure with spark (`/spark tps`, `/spark profiler start --timeout 120`) before and after each change and record it here.
 Nothing has been measured yet.
+
+## Oceans and the Arctic
+Everything here works through the mod's own settings and biome tags.
+
+- **River mouths.** Streams may end in `#minecraft:is_river` and `#minecraft:is_ocean`. Breakaway Ocean and Arctic Serene are in `#minecraft:is_ocean`, so streams and the currents
+  of rivers run into them like into every other sea. The first 60 blocks of every sea floor are as shallow as before, so the mouths and their deltas do not change.
+- **Plants on the sea floor.** `underwaterFlora=3` puts seagrass on the floor of all water, also in the oceans. They have plants of their own now, so
+  `underwaterFloraBiomeBlacklist=#minecraft:is_ocean`. Rivers, lakes and streams keep theirs.
+- **The ice cap.** `novigen:the_arctic` is in `streamBiomeBlacklist`: no stream starts on the ice. Meltwater streams start on the tundra around it and freeze over, like the rivers there.
+- `allWaterBanks` stays at 1 (not 2), so the mod does not lay its bank materials over Novigen's beaches.
+
+`tools/set-mod-settings.ps1` sets the two lines, each only while it still has the mod's default; `tools/sync-instance.ps1` runs it. The stream settings apply to new worlds.

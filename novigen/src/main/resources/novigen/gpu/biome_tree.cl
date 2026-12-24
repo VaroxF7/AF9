@@ -1,6 +1,6 @@
 // Novigen GPU biome pick, part 2: NovigenBiomeSource.computeBiome (rare patches, ice spikes and muskeg masks included) and computeBiomeUnshrunk (coast, rivers,
 // canyons, mountains, climate pools), ported line for line. The kernel returns an index into the host's biome palette, never a biome.
-// Concatenated after the generated defines, simplex2.cl, terrain_parts.cl, mountains.cl, noise2.cl, climate.cl, the generated slot defines and biome_pick.cl.
+// Concatenated after the generated defines, simplex2.cl, terrain_parts.cl, ocean.cl, mountains.cl, noise2.cl, climate.cl, the generated slot defines and biome_pick.cl.
 //
 // MIRROR RULE: any change to computeBiome / computeBiomeUnshrunk / pickByClimate / rarePatch in NovigenBiomeSource.java must be made here too; the
 // parity test GpuBiomeTreeParityTest fails when the two disagree.
@@ -135,15 +135,15 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
                     + NZ(blockX / 5.0f - 9.0f, blockZ / 5.0f + 31.0f) * 10.0f
                     + NZ(blockX / 37.0f + 3.0f, blockZ / 37.0f - 11.0f) * 14.0f;
             float shallow = 300.0f + NZ(blockX / 420.0f + 131.0f, blockZ / 420.0f - 77.0f) * 90.0f + NZ(blockX / 130.0f - 9.0f, blockZ / 130.0f + 45.0f) * 30.0f;
-            if (coastDist + feather < -shallow) {
-                if (temp < -0.40) return slots[NOV_SLOT_DEEP_FROZEN_OCEAN];
-                if (temp < -0.1) return slots[NOV_SLOT_DEEP_COLD_OCEAN];
-                return temp > 0.1 ? slots[NOV_SLOT_DEEP_LUKEWARM_OCEAN] : slots[NOV_SLOT_DEEP_OCEAN];
-            }
-            if (temp < -0.40) return slots[NOV_SLOT_FROZEN_OCEAN];
-            if (temp < -0.1) return slots[NOV_SLOT_COLD_OCEAN];
-            if (temp > 0.3) return slots[NOV_SLOT_WARM_OCEAN];
-            return temp > 0.1 ? slots[NOV_SLOT_LUKEWARM_OCEAN] : slots[NOV_SLOT_OCEAN];
+            const float sea = (float) temp + feather * 0.0002f;
+            const bool far_ = coastDist + feather < -shallow;
+            if (sea > NOV_WARM_FROM) return slots[NOV_SLOT_WARM_OCEAN];
+            if (sea > NOV_LUKEWARM_FROM) return far_ ? slots[NOV_SLOT_DEEP_LUKEWARM_OCEAN] : slots[NOV_SLOT_LUKEWARM_OCEAN];
+            if (sea >= NOV_OCEAN_FROM) return far_ ? slots[NOV_SLOT_DEEP_OCEAN] : slots[NOV_SLOT_OCEAN];
+            if (sea >= NOV_COLD_FROM) return far_ ? slots[NOV_SLOT_DEEP_COLD_OCEAN] : slots[NOV_SLOT_COLD_OCEAN];
+            const int icy = sea >= NOV_BREAKAWAY_FROM ? slots[NOV_SLOT_BREAKAWAY_OCEAN] : slots[NOV_SLOT_ARCTIC_SERENE];
+            if (icy >= 0) return icy;
+            return far_ ? slots[NOV_SLOT_DEEP_FROZEN_OCEAN] : slots[NOV_SLOT_FROZEN_OCEAN];
         }
 
         float mangroveStretch = nov_noise2(pp, pg2, (float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));

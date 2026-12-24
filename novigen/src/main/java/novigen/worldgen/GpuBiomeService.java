@@ -43,6 +43,7 @@ final class GpuBiomeService {
         try {
             NoiseGenerator noise = source.getTerrainNoise();
             if (!(noise instanceof OpenSimplexNoise)) return null;
+            if (source.arcticReaches(x0, z0, w, h)) return null; // the kernel does not know the Arctic
             ContinentalNoise continents = source.getContinents();
             NovigenBiomeSource.GpuBiomeData data = source.gpuBiomeData();
             int offX = NovigenConfig.landmassOffsetX, offZ = NovigenConfig.landmassOffsetZ;

@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/giant_kelp_plant_0"
+      },
+      {
+        "model": "novigen:block/giant_kelp_plant_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/giant_kelp_plant_1"
+      },
+      {
+        "model": "novigen:block/giant_kelp_plant_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/giant_kelp_plant_2"
+      },
+      {
+        "model": "novigen:block/giant_kelp_plant_2",
+        "y": 90
+      }
+    ]
+  }
+}

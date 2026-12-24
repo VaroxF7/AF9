@@ -1,0 +1,20 @@
+{
+  "type": "novigen:add_optional_spawns",
+  "biomes": [
+    "novigen:arctic_tundra"
+  ],
+  "spawns": [
+    {
+      "type": "novigen:walrus",
+      "weight": 5,
+      "min": 2,
+      "max": 4
+    },
+    {
+      "type": "alexsmobs:seal",
+      "weight": 4,
+      "min": 2,
+      "max": 4
+    }
+  ]
+}
