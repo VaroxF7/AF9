@@ -34,6 +34,8 @@ public final class TrackBBackends {
         MESH_SHADERS
     }
 
+    private static boolean SHADER_NOTICE;
+
     private static String wanted() {
         if (!FORCED.isEmpty()) return FORCED;
         var choice = me.cortex.voxy.client.config.VoxyConfig.CONFIG.lodRenderer;
@@ -52,7 +54,10 @@ public final class TrackBBackends {
             return null;
         }
         if (pipeline instanceof IrisVoxyRenderPipeline || !(geometryData instanceof BasicSectionGeometryData geo)) {
-            Logger.warn("noviux: the LOD renderer " + backend + " only works without a shader pack, using the standard one");
+            if (!SHADER_NOTICE) {
+                SHADER_NOTICE = true;
+                Logger.info("noviux: the LOD renderer " + backend + " only works without a shader pack, using the standard one");
+            }
             return null;
         }
         try {

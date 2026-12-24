@@ -36,16 +36,18 @@ public final class Dsl {
     private static String error;
 
     private static final String MISSING = "unknown item ";
+    private static final String MISSING_FLUID = "unknown fluid ";
+    private static final String MISSING_TYPE = "unknown recipe type ";
     /** Recipes left out because an item is missing (a removed mod's), by that item. */
     private static final java.util.Map<String, java.util.List<String>> SKIPPED = new java.util.TreeMap<>();
 
     private Dsl() {}
 
-    /** One summary of the recipes left out for missing items (instead of an error each); the recipe ids at debug level. */
+    /** One summary of the recipes left out for missing items, fluids or recipe types (instead of an error each); the recipe ids at debug level. */
     public static void logSkipped() {
         if (SKIPPED.isEmpty()) return;
         int recipes = SKIPPED.values().stream().mapToInt(java.util.List::size).sum();
-        LOGGER.info("{} recipes left out, their items are not in this pack (a removed mod?): {}", recipes,
+        LOGGER.info("{} recipes left out, their items, fluids or recipe types are not in this pack (the base pack's or a removed mod's): {}", recipes,
                 SKIPPED.entrySet().stream().map(e -> e.getKey() + " (" + e.getValue().size() + ")").collect(java.util.stream.Collectors.joining(", ")));
         SKIPPED.forEach((item, ids) -> LOGGER.debug("missing {}: {}", item, ids));
         SKIPPED.clear();
@@ -55,7 +57,12 @@ public final class Dsl {
     public static B gt(Consumer<FinishedRecipe> out, String type, String id) {
         ResourceLocation rl = new ResourceLocation(id.contains(":") ? id : "af9:" + id);
         com.gregtechceu.gtceu.api.recipe.GTRecipeType t = GTRecipeTypes.get(type);
-        if (t == null) throw new IllegalArgumentException("unknown recipe type " + type);
+        if (t == null) {
+            // a type of the base pack's machines (docs: tools/lint/data/pack.txt) that this pack does not have: the recipe is left out,
+            // reported once in the summary, and the builder calls that follow go to a throw-away builder
+            if (error == null) error = MISSING_TYPE + type;
+            return new B(out, GTRecipeTypes.DUMMY_RECIPES.recipeBuilder(rl), rl.toString());
+        }
         // GregTech files the recipe under <type>/<path>; that is the id a removal filter would see
         Removals.protect(rl.withPath(t.registryName.getPath() + "/" + rl.getPath()));
         return new B(out, t.recipeBuilder(rl), rl.toString());
@@ -68,7 +75,19 @@ public final class Dsl {
         ResourceLocation type = new ResourceLocation(body.get("type").getAsString());
         net.minecraft.world.item.crafting.RecipeSerializer<?> serializer = ForgeRegistries.RECIPE_SERIALIZERS.getValue(type);
         if (serializer == null) {
-            LOGGER.error("recipe {} skipped: unknown recipe type {}", id, type);
+            SKIPPED.computeIfAbsent("recipe type " + type, k -> new java.util.ArrayList<>()).add(id);
+            return;
+        }
+        // a crafting/processing recipe whose result is an item this pack does not have (a base pack machine): left out, in the summary
+        String resultItem = null;
+        com.google.gson.JsonElement result = body.get("result");
+        if (result != null && result.isJsonObject() && result.getAsJsonObject().has("item") && result.getAsJsonObject().get("item").isJsonPrimitive()) {
+            resultItem = result.getAsJsonObject().get("item").getAsString();
+        } else if (result != null && result.isJsonPrimitive()) {
+            resultItem = result.getAsString();
+        }
+        if (resultItem != null && resultItem.indexOf(':') > 0 && !ForgeRegistries.ITEMS.containsKey(new ResourceLocation(resultItem))) {
+            SKIPPED.computeIfAbsent(resultItem, k -> new java.util.ArrayList<>()).add(id);
             return;
         }
         Removals.protect(rl);
@@ -110,7 +129,7 @@ public final class Dsl {
     public static FluidStack fluid(String id, int amount) {
         Fluid fluid = ForgeRegistries.FLUIDS.getValue(new ResourceLocation(id));
         if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) {
-            if (error == null) error = "unknown fluid " + id;
+            if (error == null) error = MISSING_FLUID + id;
             return FluidStack.EMPTY;
         }
         return new FluidStack(fluid, amount);
@@ -413,9 +432,10 @@ public final class Dsl {
 
         public void save() {
             if (error != null) {
-                if (error.startsWith(MISSING)) {
-                    // an item of a mod that is not installed (or not in this pack): the recipe is left out, reported once in the summary
-                    SKIPPED.computeIfAbsent(error.substring(MISSING.length()), k -> new java.util.ArrayList<>()).add(id);
+                if (error.startsWith(MISSING) || error.startsWith(MISSING_FLUID) || error.startsWith(MISSING_TYPE)) {
+                    // an item, fluid or recipe type of a mod that is not installed (or not in this pack): the recipe is left out, reported once in the summary
+                    SKIPPED.computeIfAbsent(error.startsWith(MISSING) ? error.substring(MISSING.length()) : error.substring("unknown ".length()),
+                            k -> new java.util.ArrayList<>()).add(id);
                 } else {
                     LOGGER.error("recipe {} skipped: {}", id, error);
                 }

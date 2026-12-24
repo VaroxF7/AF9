@@ -154,8 +154,16 @@ public final class AF9Machines {
         Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id));
         if (block == null || block == Blocks.AIR) {
             if (REPORTED_MISSING.add(id)) {
-                AF9Core.LOGGER.error("AF9 machine pattern: unknown block {} (mod not installed or wrong id); "
-                        + "{} stands in for it", id, ForgeRegistries.BLOCKS.getKey(MISSING_BLOCK));
+                // a mod of the base pack that this pack does not have is expected (a test pack): not an error; a wrong id of an installed mod is
+                String ns = new ResourceLocation(id).getNamespace();
+                boolean modMissing = !net.minecraftforge.fml.ModList.get().isLoaded(ns);
+                if (modMissing) {
+                    AF9Core.LOGGER.info("AF9 machine pattern: block {} is not in this pack (mod {} not installed); {} stands in for it",
+                            id, ns, ForgeRegistries.BLOCKS.getKey(MISSING_BLOCK));
+                } else {
+                    AF9Core.LOGGER.error("AF9 machine pattern: unknown block {} (wrong id); {} stands in for it",
+                            id, ForgeRegistries.BLOCKS.getKey(MISSING_BLOCK));
+                }
             }
             return null;
         }
