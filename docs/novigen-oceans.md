@@ -17,8 +17,8 @@ What the oceans of Minecraft (since 1.13) and Hytale have in common, measured in
 2. **Few levels, sudden drops.** A shelf 12 to 20 blocks deep, a plain 34 to 52 deep, basins of 56 to 84. The way down is a cliff in one place and a long ramp in the next.
 3. **One block for the whole floor**, sand in warm water and gravel in cold, a second one in patches 10 to 30 blocks wide. Rock shows on cliffs, pillars and reef mounds only, in
    level bands 3 to 6 blocks thick; every ledge has loose ground on it.
-4. **One thing at a time.** Two or three kinds of plants per ocean, in patches with a clear border: kelp on a fifth of the columns of a grove, stalks of every height, lanes
-   between them; grass on less than half of the columns of a meadow; three quarters or more of all ground free.
+4. **One thing at a time.** Two or three kinds of plants per ocean, in patches with a clear border: kelp on a quarter of the columns of a forest, stalks of every height, lanes
+   between them; grass on less than half of the columns of a meadow; open ground between the patches.
 5. **Corals are solid bodies of one colour** on mounds of rock, two or three colours in sight at a time, wide open sand between the mounds.
 6. **Strong blue water**: from above the colours the game gives its oceans, inside a clean azure haze that turns far cliffs into silhouettes.
 7. **Mostly open water in the cold.** Ice drifts on it and never closes it.
@@ -27,11 +27,11 @@ What the oceans of Minecraft (since 1.13) and Hytale have in common, measured in
 
 | Ocean | Climate | Shelf, plain, basin | Terrain | On the floor | Animals (Novigen's own) |
 |---|---|---|---|---|---|
-| Warm | over 0.30 | 12, 34, 56 | white sand, groups of reef mounds, flat-topped pillars, blue holes in the shelf | corals on the mounds and as shelves on the cliffs, sea grass round them, a giant clam now and then | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
-| Lukewarm | 0.10 to 0.30 | 13, 38, 72 | wide sand terraces, low sand bars, rare outcrops | large sea grass meadows, some of red grass or eelgrass, thin kelp groves | sardines, fusiliers, rays, moon jellyfish, ocean sunfish, reef sharks |
-| Ocean | -0.10 to 0.10 | 15, 44, 77 | gravel plains, rounded mounds, flat-floored ravines | kelp groves, some with giant kelp, scattered sea grass | sardine shoals, humpback whales, blue sharks, sunfish, jellyfish, spider crabs |
-| Cold | -0.36 to -0.10 | 18, 52, 84 | cliffs in two storeys, groups of rock pillars, canyons down to 90 | the tallest kelp at the foot of the cliffs, a little grass, boulders with anemones, vents in the canyons | lion's mane jellyfish, spider crabs, Greenland and blue sharks, humpbacks |
-| Breakaway | -0.48 to -0.36 | 18, 48, 76 | low moraines, single cliffs | little kelp and sugar kelp; floes on the water, more toward Arctic Serene | polar cod, belugas, narwhals, walruses on the floes, humpbacks, crabs |
+| Warm | over 0.30 | 12, 34, 56 | white sand, groups of reef mounds, flat-topped pillars, blue holes in the shelf | corals on the mounds and as shelves on the cliffs, sea grass round them, a few kelp forests away from them, a giant clam now and then | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
+| Lukewarm | 0.10 to 0.30 | 13, 38, 72 | wide sand terraces, low sand bars, rare outcrops | large sea grass meadows, some of red grass or eelgrass, kelp forests between them | sardines, fusiliers, rays, moon jellyfish, ocean sunfish, reef sharks |
+| Ocean | -0.10 to 0.10 | 15, 44, 77 | gravel plains, rounded mounds, flat-floored ravines | kelp forests on close to half of the floor, some with giant kelp, scattered sea grass | sardine shoals, humpback whales, blue sharks, sunfish, jellyfish, spider crabs |
+| Cold | -0.36 to -0.10 | 18, 52, 84 | cliffs in two storeys, groups of rock pillars, canyons down to 90 | the tallest kelp, wide forests that crowd at the foot of the cliffs, a little grass, boulders with anemones, vents in the canyons | lion's mane jellyfish, spider crabs, Greenland and blue sharks, humpbacks |
+| Breakaway | -0.48 to -0.36 | 18, 48, 76 | low moraines, single cliffs | smaller kelp forests, sugar kelp; floes on the water, more toward Arctic Serene | polar cod, belugas, narwhals, walruses on the floes, humpbacks, crabs |
 | Arctic Serene | under -0.48 | 20, 50, 78 | wide bare ground, long rounded rock backs | bare gravel, gardens of feather stars on a few rocks; icebergs | narwhals, belugas, Greenland sharks, walruses, polar cod |
 
 Depths are blocks under the sea level (63). The shore itself stays gentle everywhere (`NovigenOceanTest`).
@@ -58,6 +58,11 @@ Where two oceans meet, both floors are computed and mixed over a few hundred blo
 **The plants of the game are the main plants.** Kelp, sea grass, corals and fans of Minecraft grow in all oceans but Arctic Serene; Novigen's own plants are
 rare accents. The biome files leave the game's own kelp and grass features out because `NovigenSeaLife` places the same blocks itself, so that they follow the
 terrain.
+
+**How much kelp.** The first version of these seas had stalks on 1.5 to 5 % of the floor, less than the game itself (5.5 to 8 %), and they ended far under the surface: "why is there
+basically no more kelp in the entire oceans" (Janne, 2026-12-24). Now it is about 6 % in the Lukewarm and Breakaway Ocean and 11 to 13 % in the Ocean and the Cold Ocean, one stalk in
+three reaches up to 36 or 44 blocks or close under the surface, and some kelp is within 48 blocks of more than nine in ten places there. The Warm Ocean has a few forests on open sand,
+away from the reefs, and only Arctic Serene has none. `NovigenSeaLife.grove` says where a forest stands, `NovigenKelpTest` holds the numbers.
 
 **Reefs are colonies on mounds.** `NovigenOcean.reefRock` raises the mounds, `NovigenReef.Plan` lays out the colonies on them: domes, bundles of tubes, thickets, table corals, sea
 plumes, sponge rocks and anemone beds, each of one colour. `NovigenReef.shelves` lets flat shelves of coral grow out of cliffs and pillars.
