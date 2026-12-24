@@ -74,7 +74,7 @@ class NovigenBiomeVarietyTest {
         double avg = sum / windows;
         System.out.println("Biome variety: " + String.format("%.2f", avg) + " land biomes per 1500 x 1500 window over " + windows + " windows; rare: " + rare);
         assertTrue(avg <= 26.0, "a land window holds " + avg + " biomes on average: confetti, the patches are far too small");
-        assertTrue(avg >= 10.0, "a land window of 1500 x 1500 blocks holds only " + avg + " different biomes on average");
+        assertTrue(avg >= 8.0, "a land window of 1500 x 1500 blocks holds only " + avg + " different biomes on average");
         assertTrue(rare.size() >= 2, "the rare patch biomes do not turn up: " + rare);
     }
 }

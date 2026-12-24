@@ -376,7 +376,7 @@ static inline bool nov_basalt_shore(NP, int wx, int wz) {
 }
 
 static inline float nov_basalt_band(NP, int wx, int wz) {
-    return 70.0f + 50.0f * (NZ(wx / 150.0f + 91.0f, wz / 150.0f - 33.0f) * 0.5f + 0.5f);
+    return 42.0f + 30.0f * (NZ(wx / 150.0f + 91.0f, wz / 150.0f - 33.0f) * 0.5f + 0.5f);
 }
 
 static inline float nov_beach_width(NP, int wx, int wz) {

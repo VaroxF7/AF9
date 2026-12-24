@@ -33,9 +33,9 @@ public final class NovigenBasaltCoast {
         return ID.equals(NovigenColumns.biomeId(biome));
     }
 
-    /** How far inland (blocks from the water) the basalt coast reaches: 70 to 120. Shared with the biome source. */
+    /** How far inland (blocks from the water) the basalt coast reaches: 42 to 72, a strip along the water only. Shared with the biome source. */
     public static float band(NoiseGenerator n, int wx, int wz) {
-        return 70.0f + 50.0f * (n.noise2(wx / 150.0f + 91.0f, wz / 150.0f - 33.0f) * 0.5f + 0.5f);
+        return 42.0f + 30.0f * (n.noise2(wx / 150.0f + 91.0f, wz / 150.0f - 33.0f) * 0.5f + 0.5f);
     }
 
     private static final float R = 2.3f; // hexagon radius in blocks (about 4 blocks across the flats)
@@ -133,10 +133,11 @@ public final class NovigenBasaltCoast {
         if (Float.isNaN(coast)) coast = (centreGround - seaLevel) * 8.0f;
         float band = band(noise, cell.cx, cell.cz);
         float region = noise.noise2(cell.cx / 130.0f + 17.0f, cell.cz / 130.0f - 61.0f) * 0.5f + 0.5f; // 0..1, how tall this stretch stands
-        float t = smooth(10.0f, band * 0.85f, coast);
+        // the cliff stands at the water and sinks back into the land behind it (it used to rise inland, so the tallest columns stood far from the sea)
+        float t = smooth(3.0f, 14.0f, coast) * (1.0f - smooth(band * 0.35f, band * 0.95f, coast));
         float maxH = 6.0f + 8.0f * region;
         int h = Math.round(t * maxH * (0.45f + 0.55f * cell.h0));
-        if (h <= 0 && coast > 3.0f && coast < 34.0f && cell.h1 < 0.30f) h = 1 + (cell.h2 < 0.35f ? 1 : 0); // broken stubs at the foot
+        if (h <= 0 && coast > 1.0f && coast < band && cell.h1 < 0.30f) h = 1 + (cell.h2 < 0.35f ? 1 : 0); // broken stubs at the foot
         if (t > 0.3f && cell.h3 < 0.06f) h = 0; // a gap where a column fell
         if (h > 0 && cell.distToCentre > 0.82f && cell.h2 > 0.5f) h--; // ragged rims
         int cellTop = centreGround + h;
@@ -151,7 +152,7 @@ public final class NovigenBasaltCoast {
         if (inColumn) {
             top = columnBlock;
             under = columnBlock;
-            boolean cap = h >= 5 && t > 0.55f && cell.h3 > 0.5f && cellTop > seaLevel + 6;
+            boolean cap = h >= 7 && t > 0.55f && cell.h3 > 0.5f && cellTop > seaLevel + 6;
             for (int y = topY; y >= Math.max(minY + 1, topY - 2); y--) {
                 BlockState cur = col.get(y);
                 if (cur.is(Blocks.WATER) || cur.isAir()) continue;
@@ -166,7 +167,7 @@ public final class NovigenBasaltCoast {
         }
 
         int waterNear = NovigenRockyRidges.waterNear(biomes, wx, wz, seaLevel);
-        float soil = smooth(band * 0.7f, band, coast) + noise.noise2(wx / 14.0f + 5.0f, wz / 14.0f + 9.0f) * 0.25f;
+        float soil = smooth(band * 0.6f, band, coast) + noise.noise2(wx / 14.0f + 5.0f, wz / 14.0f + 9.0f) * 0.25f;
         if (soil > 0.62f && above >= 2) {
             // the landward edge of the belt: the basalt gives way to turf
             top = GRASS;
