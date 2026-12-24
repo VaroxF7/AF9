@@ -62,8 +62,8 @@ class NovigenCaveBiomesTest {
         novigen.config.NovigenConfig.generateCaves = true;
         novigen.config.NovigenConfig.generateCaveBiomes = true;
         novigen.config.NovigenConfig.volcanicCaveLava = true;
-        novigen.config.NovigenConfig.generateIceCaverns = false; // the glacier caves and grottoes have their own test (NovigenIceCavernsTest)
-        novigen.config.NovigenConfig.generateGrottoes = false;
+        novigen.config.NovigenConfig.generateIceCaverns = false; // the glacier caves and vibrant caverns have their own test (NovigenIceCavernsTest)
+        novigen.config.NovigenConfig.generateVibrantCaverns = false;
         novigen.config.NovigenConfig.rockCavePools = true;
     }
 
@@ -165,7 +165,7 @@ class NovigenCaveBiomesTest {
                         + steps.get(i).stream().map(f -> f.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList());
             }
         }
-        for (String name : new String[] {"ice_caves", "sand_caves", "volcanic_caves", "grotto_caves"}) {
+        for (String name : new String[] {"ice_caves", "sand_caves", "volcanic_caves", "vibrant_caverns"}) {
             String path = "/data/novigen/worldgen/biome/" + name + ".json";
             try (Reader reader = new InputStreamReader(NovigenCaveBiomesTest.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
                 JsonElement json = JsonParser.parseReader(reader);
@@ -357,7 +357,7 @@ class NovigenCaveBiomesTest {
     }
 
     private static NovigenCaveBiomes.Pass pass(MapWorld world, int chunkX, int kind) {
-        if (kind == NovigenCaveBiomes.ROCK || kind == NovigenCaveBiomes.GROTTO) return rockPass(world, chunkX, kind, 99L);
+        if (kind == NovigenCaveBiomes.ROCK || kind == NovigenCaveBiomes.VIBRANT) return rockPass(world, chunkX, kind, 99L);
         return new NovigenCaveBiomes.Pass(world.level, chunkX << 4, 0, (x, y, z) -> kind, new OpenSimplexNoise(99L), 99L, null, RandomSource.create(5L));
     }
 
@@ -457,9 +457,38 @@ class NovigenCaveBiomesTest {
         int bareFloor = floors.getOrDefault("block.minecraft.stone", 0) + floors.getOrDefault("block.minecraft.deepslate", 0);
         assertTrue(bareWall * 100 > wall * 45, "walls are mostly natural rock: " + walls);
         assertTrue(bareFloor * 100 > floor * 12, "bare rock between the patches of the floor: " + floors);
-        for (String s : new String[] {"moss_block", "gravel"}) assertTrue(floors.getOrDefault("block.minecraft." + s, 0) * 100 > floor * 8, "floors of " + s + ": " + floors);
+        assertTrue(floors.getOrDefault("block.minecraft.gravel", 0) * 100 > floor * 8, "gravel floors: " + floors);
+        int moss = floors.getOrDefault("block.minecraft.moss_block", 0);
+        assertTrue(moss > 0 && moss * 100 < floor * 12, "moss is the exception: " + floors);
         assertTrue(walls.getOrDefault("block.minecraft.sandstone", 0) * 100 > wall * 8, "flowstone in limestone: " + walls);
         assertTrue(water > 20, "pools: " + water);
+    }
+
+    /** Under the wettest land only a few ordinary caves are green, but every vibrant cavern is (Janne 2026-12-24: "not all caves should be covered in moss"). */
+    @Test
+    void mostOrdinaryCavesHaveNoMoss() {
+        int places = 0, green = 0, vibrantCaverns = 0;
+        for (long seed = 1; seed <= 6; seed++) {
+            OpenSimplexNoise noise = new OpenSimplexNoise(seed);
+            for (int x = 0; x < 3200; x += 64) {
+                for (int z = 0; z < 3200; z += 64) {
+                    NovigenRockCaves rock = new NovigenRockCaves(noise, x, z, (a, b) -> 100f, (a, b) -> 1f);
+                    int wet = 0, wetVibrant = 0;
+                    for (int dx = 0; dx < 16; dx += 4) {
+                        for (int dz = 0; dz < 16; dz += 4) {
+                            if (rock.life(x + dx, 30, z + dz, false) > NovigenRockCaves.WET) wet++;
+                            if (rock.life(x + dx, 30, z + dz, true) > NovigenRockCaves.WET) wetVibrant++;
+                        }
+                    }
+                    places++;
+                    if (wet > 2) green++;
+                    if (wetVibrant > 2) vibrantCaverns++;
+                }
+            }
+        }
+        System.out.printf("mossy places under wet land: ordinary caves %.1f %%, vibrant caverns %.1f %%%n", 100.0 * green / places, 100.0 * vibrantCaverns / places);
+        assertTrue(green * 100 > places * 10 && green * 100 < places * 25, "green ordinary caves: " + green + " of " + places);
+        assertTrue(vibrantCaverns * 100 > places * 60, "green vibrant caverns: " + vibrantCaverns + " of " + places);
     }
 
     /** Near the ground, which the far terrain shows through cave mouths, the rock stays bare. */
@@ -496,7 +525,7 @@ class NovigenCaveBiomesTest {
 
     @Test
     void dressingDoesNotDependOnWhichChunkComesFirst() {
-        for (int kind : new int[] {NovigenCaveBiomes.ICE, NovigenCaveBiomes.SAND, NovigenCaveBiomes.VOLCANIC, NovigenCaveBiomes.ROCK, NovigenCaveBiomes.GROTTO}) {
+        for (int kind : new int[] {NovigenCaveBiomes.ICE, NovigenCaveBiomes.SAND, NovigenCaveBiomes.VOLCANIC, NovigenCaveBiomes.ROCK, NovigenCaveBiomes.VIBRANT}) {
             MapWorld ab = new MapWorld();
             ab.carveCave();
             pass(ab, 0, kind).dress();

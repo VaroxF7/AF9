@@ -1,7 +1,7 @@
-# Novigen ordinary caves and grottoes
+# Novigen ordinary caves and vibrant caverns
 
 Janne (2026-12-24): the normal caves should look like Hytale's too, with Immersive Weathering, Novigen and TerraFirmaCraft, a little like the ice caves. The shapes of the
-ordinary caves (`NovigenCaveField`) are unchanged; what is new is what their floors, walls and roofs are made of, what grows there, and big grottoes among them. No code, model
+ordinary caves (`NovigenCaveField`) are unchanged; what is new is what their floors, walls and roofs are made of, what grows there, and big vibrant caverns among them. No code, model
 or texture of Hytale. TerraFirmaCraft's files (EUPL-1.2) are listed in `CREDITS-textures.md`.
 
 Rules for the look, as in the ice caves: natural rock is most of the picture, everything else lies in big patches of one material, lights are small (level 9 or less) and
@@ -13,13 +13,15 @@ Every cave that is in no cave biome of its own (`NovigenBiomeSource.hasOwnCaveLo
 Terralith's caves. At all heights, but not within about 22 blocks (17 to 27) of the ground: the far terrain draws cave mouths without the cave passes, so what can be seen
 from outside stays bare rock. Measured on 262,144 columns of a generated world: 31 (0.01 %) have a new cave material as their highest block, at big cave mouths.
 
-## Materials (`NovigenRockCaves`, walked by `NovigenCaveBiomes`, kinds `ROCK` and `GROTTO`)
+## Materials (`NovigenRockCaves`, walked by `NovigenCaveBiomes`, kinds `ROCK` and `VIBRANT`)
 
-How green a cave is (`life`) comes from the rain and warmth of the land above it, a wide noise, and the height: nothing green below y=-28, all of it above y=12.
+Moss is the exception (Janne 2026-12-24: "not all caves should be covered in moss"). Ordinary caves are green only in places a cave or two wide (`green`, a wide noise): about
+one in six under rainy land, none under dry land, less going down from y=12 and none below y=-28. The other caves are bare rock with gravel, rubble, flowstone, pools
+(`wetness`) and glowworms. Only the vibrant caverns, a biome of their own, are always green.
 
 | Face | What it gets |
 |---|---|
-| Floor | moss where it is wet, gravel of the rock around it (TFC), rubble, flowstone under flowstone walls, else bare rock |
+| Floor | moss in the green places, gravel of the rock around it (TFC), rubble, flowstone under flowstone walls, else bare rock |
 | Wall, roof | flowstone in limestone, dolomite, chalk, marble and stone, with darker layers that run through a whole cave and an amber heart; mossy cobble (TFC) in damp broken zones, plain cobble in dry ones; else bare rock |
 | Deepslate | rubble, and pockets of calcite with citrine crystals |
 
@@ -35,12 +37,12 @@ Wet moss: `cave_fern`, `glowcap` (light 8), `glowcap_buttons` (5), moss carpet. 
 gravel. Calcite in the deep: `citrine_crystal` (9), `small_citrine_crystal` (7), `citrine_shards` (5). `moss_fringe` draws the torn edge of a moss floor on the rock beside it;
 it has no item. Formations (`NovigenCaveFormations`) also grow in flowstone, and flowstone has a slab for the steps.
 
-## Grottoes (`NovigenGrottoes`, biome `novigen:grotto_caves`)
+## Vibrant Caverns (`NovigenVibrantCaverns`, biome `novigen:vibrant_caverns`)
 
 The shaft, passage, terraced hall and low room of the glacier caves (`NovigenIceSystem`) in natural rock, under land that is neither icy, sandy, volcanic nor dry. Where the
-glacier caves have ice bodies there are flowstone flows, an arch and curtains (in carbonate rock always, else in about a third of the grottoes), where they have a frozen stream
+glacier caves have ice bodies there are flowstone flows, an arch and curtains (in carbonate rock always, else in about a third of the vibrant caverns), where they have a frozen stream
 there is a held one. All are closed: at least 42 blocks of rock lie over them, so the far terrain does not change; where a structure lowered the ground, the hollow ends 35 blocks under the new ground. At most one in each cell of a 224 block grid
-(`NovigenCaveGrid`, shared with the glacier caves, whose places are unchanged). The grotto biome goes before the deep dark.
+(`NovigenCaveGrid`, shared with the glacier caves, whose places are unchanged). The vibrant cavern biome goes before the deep dark.
 
 ## Blocks
 
@@ -50,9 +52,9 @@ there is a held one. All are closed: at least 42 blocks of rock lie over them, s
 
 ## Light and fog (client)
 
-`CaveAtmosphere` (was `IceCaveAtmosphere`) has a second profile for the grottoes: weak light is a soft green, torches stay warm, and a thin haze closes at 132 blocks (84 in the
+`CaveAtmosphere` (was `IceCaveAtmosphere`) has a second profile for the vibrant caverns: weak light is a soft green, torches stay warm, and a thin haze closes at 132 blocks (84 in the
 ice). Ordinary caves keep the game's light and have no haze. Shader packs replace both.
 
 ## Config
 
-`dressRockCaves`, `generateGrottoes`, `rockCavePools` (new chunks), `grottoLight`, `grottoFog`; all on, all in the Novigen settings screen. All need `generateCaveBiomes`.
+`dressRockCaves`, `generateVibrantCaverns`, `rockCavePools` (new chunks), `vibrantCavernLight`, `vibrantCavernFog`; all on, all in the Novigen settings screen. All need `generateCaveBiomes`.

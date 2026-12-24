@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /**
- * Where the big cave systems of one kind lie ({@link NovigenIceSystem}: the glacier caves of {@link NovigenIceCaverns} and the grottoes of {@link NovigenGrottoes}): at most
+ * Where the big cave systems of one kind lie ({@link NovigenIceSystem}: the glacier caves of {@link NovigenIceCaverns} and the vibrant caverns of {@link NovigenVibrantCaverns}): at most
  * one in each cell of a grid. Every system is a pure function of the seed and its cell, and is kept per world seed.
  */
 final class NovigenCaveGrid {

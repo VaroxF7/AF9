@@ -10,17 +10,17 @@ import novigen.config.NovigenConfig;
 import novigen.util.NoiseGenerator;
 
 /**
- * Big grottoes under mild land: the shaft, the winding passage, the terraced hall and the low room of the glacier caves ({@link NovigenIceSystem}) in natural rock, with
+ * Big vibrant caverns under mild land: the shaft, the winding passage, the terraced hall and the low room of the glacier caves ({@link NovigenIceSystem}) in natural rock, with
  * bodies of flowstone where the glacier caves have ice and a held stream where they have a frozen one. They are closed: all of it lies under
  * {@link NovigenIceSystem#ROOF_MARGIN} blocks of rock, so the far terrain knows nothing of them. The way in is any cave that crosses them.
  *
  * <p>The hollows are carved with the other caves; the materials come with the decoration ({@link #skin}), when the rock layers and the ores are in place. What the skin leaves
- * bare is dressed like every other cave ({@link NovigenRockCaves}), only wetter. Biome {@code novigen:grotto_caves}. Written for Novigen, no code of another mod.
+ * bare is dressed like every other cave ({@link NovigenRockCaves}), only wetter. Biome {@code novigen:vibrant_caverns}. Written for Novigen, no code of another mod.
  */
-public final class NovigenGrottoes {
-    /** share of the cells (in percent) that try to hold a grotto: one about every 350 blocks where the land suits them */
+public final class NovigenVibrantCaverns {
+    /** share of the cells (in percent) that try to hold a vibrant cavern: one about every 350 blocks where the land suits them */
     private static final int SHARE = 50;
-    /** share of the grottoes in other rock than limestone, marble and the like that have flowstone all the same */
+    /** share of the vibrant caverns in other rock than limestone, marble and the like that have flowstone all the same */
     private static final float FLOWSTONE_IN_OTHER_ROCK = 0.35f;
 
     private static final BlockState CAVE_AIR = Blocks.CAVE_AIR.defaultBlockState();
@@ -34,11 +34,11 @@ public final class NovigenGrottoes {
 
         @Override
         public float coldness(int x, int z) {
-            return biomes.grottoLand(x, z);
+            return biomes.vibrantLand(x, z);
         }
     });
 
-    private NovigenGrottoes() {}
+    private NovigenVibrantCaverns() {}
 
     static NovigenIceSystem systemOf(NovigenBiomeSource biomes, int gx, int gz) {
         return GRID.systemOf(biomes, gx, gz);
@@ -48,12 +48,12 @@ public final class NovigenGrottoes {
         return GRID.around(biomes, x, z, s -> s.covers(x, z) ? s : null);
     }
 
-    /** True in and close around the hollows of a grotto, for the biome. */
+    /** True in and close around the hollows of a vibrant cavern, for the biome. */
     public static boolean contains(NovigenBiomeSource biomes, int x, int y, int z) {
         return GRID.around(biomes, x, z, s -> s.contains(x, y, z) ? s : null) != null;
     }
 
-    /** Carves the grotto through one column up to {@code highest}, after the noise caves. Its bodies and floors are plain stone until the decoration. */
+    /** Carves the vibrant cavern through one column up to {@code highest}, after the noise caves. Its bodies and floors are plain stone until the decoration. */
     public static void carve(NovigenColumns.Column col, NovigenBiomeSource biomes, int wx, int wz, int minY, int highest) {
         NovigenIceSystem.Column c = GRID.around(biomes, wx, wz, s -> s.covers(wx, wz) ? s.column(biomes.getTerrainNoise(), wx, wz) : null);
         if (c == null) return;

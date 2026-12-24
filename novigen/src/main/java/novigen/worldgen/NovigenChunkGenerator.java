@@ -563,12 +563,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        // The grottoes; all of them lie below what the far terrain shows, also where a structure lowered the ground
-        if (!entrancesOnly && NovigenConfig.generateCaveBiomes && NovigenConfig.generateGrottoes) {
+        // The vibrant caverns; all of them lie below what the far terrain shows, also where a structure lowered the ground
+        if (!entrancesOnly && NovigenConfig.generateCaveBiomes && NovigenConfig.generateVibrantCaverns) {
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
                     int highest = ground != null ? ground.surfaceAt(lx, lz) - NovigenCaveField.ENTRANCE_DEPTH - 1 : maxY;
-                    NovigenGrottoes.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, minY, highest);
+                    NovigenVibrantCaverns.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, minY, highest);
                 }
             }
         }
@@ -1073,7 +1073,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             if (NovigenConfig.generateCaveBiomes) {
                 NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
                 NovigenIceCaverns.skin(level, chunkPos, novigenBiomeSource, false);
-                if (NovigenConfig.generateGrottoes) NovigenGrottoes.skin(level, chunkPos, novigenBiomeSource);
+                if (NovigenConfig.generateVibrantCaverns) NovigenVibrantCaverns.skin(level, chunkPos, novigenBiomeSource);
                 NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
                 if (NovigenConfig.dressRockCaves) NovigenCaveLife.populateChunk(level, chunkPos, novigenBiomeSource, structureManager);
                 NovigenIceDressing.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, false);

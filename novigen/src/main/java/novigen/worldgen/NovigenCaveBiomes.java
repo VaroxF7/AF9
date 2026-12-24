@@ -45,7 +45,7 @@ import novigen.util.NoiseGenerator;
  * ash beds, glowing magma spots, Fingal's Cave basalt column clusters on the floors and lava pools sunk into the floor where rock holds them on
  * every side and below. Basalt walls grow lavacicles in the formation pass; the lava tubes are carved by {@link NovigenLavaTubes}.</li>
  * </ul>
- * Every other cave is dressed by {@link NovigenRockCaves}, and so are the grottoes, wetter ({@link NovigenGrottoes}); the lush, dripstone and deep dark caves of the game keep
+ * Every other cave is dressed by {@link NovigenRockCaves}, and so are the vibrant caverns, wetter ({@link NovigenVibrantCaverns}); the lush, dripstone and deep dark caves of the game keep
  * their own looks.
  * Runs after the rock layers and before the formations and the cave slabs, which then work on the new materials. The materials are pure functions
  * of the position, and a chunk only changes its own blocks: it looks at the cave air up to {@link #MARGIN} blocks into its neighbours, so a face
@@ -56,7 +56,7 @@ public final class NovigenCaveBiomes {
     private NovigenCaveBiomes() {}
 
     /** the kinds of cave a cave air block belongs to */
-    static final int NONE = 0, ICE = 1, SAND = 2, RED_SAND = 3, VOLCANIC = 4, ROCK = 5, GROTTO = 6;
+    static final int NONE = 0, ICE = 1, SAND = 2, RED_SAND = 3, VOLCANIC = 4, ROCK = 5, VIBRANT = 6;
     /** the deepest dressing behind a face, so the neighbours' cave air this far out can reach into a chunk */
     static final int MARGIN = 3;
     /** How far (blocks) the kind lookup is pushed around at the edge of a cave biome, see {@code Pass.blendedKind}; must stay under a chunk minus {@link #MARGIN}. */
@@ -128,7 +128,7 @@ public final class NovigenCaveBiomes {
         private final ChunkAccess[] chunks = new ChunkAccess[9];
         private final int centerX, centerZ;
         private final NovigenBiomeSource source;
-        private final Holder<Biome> ice, sand, volcanic, grotto;
+        private final Holder<Biome> ice, sand, volcanic, vibrant;
         private final NovigenRockCaves rock;
         private Holder<Biome> last;
         private boolean lastOrdinary;
@@ -146,7 +146,7 @@ public final class NovigenCaveBiomes {
             this.ice = ice;
             this.sand = sand;
             this.volcanic = volcanic;
-            this.grotto = source.grottoCaves().orElse(null);
+            this.vibrant = source.vibrantCaverns().orElse(null);
             this.rock = rock;
             ChunkAccess c = region.getChunk(center.x, center.z);
             this.minSection = c.getMinSection();
@@ -197,7 +197,7 @@ public final class NovigenCaveBiomes {
             if (h == this.volcanic) return VOLCANIC;
             if (h == this.sand) return redAt(x, z) ? RED_SAND : SAND;
             if (this.rock == null || !ordinary(h)) return NONE;
-            return h == this.grotto ? GROTTO : y <= this.rock.limit(x, z) ? ROCK : NONE;
+            return h == this.vibrant ? VIBRANT : y <= this.rock.limit(x, z) ? ROCK : NONE;
         }
 
         private boolean ordinary(Holder<Biome> h) {
@@ -277,7 +277,7 @@ public final class NovigenCaveBiomes {
         /** The dressing of every face (no decorations): what the chunk-order test compares. */
         void dress() {
             int bottom = this.level.getMinBuildHeight() + NovigenCaveField.FLOOR_MARGIN - 1;
-            int highest = 50 + MARGIN; // the ice, sand and volcanic caves end at y=50 (the ice caverns bring their own skin); grottoes and ordinary caves do not
+            int highest = 50 + MARGIN; // the ice, sand and volcanic caves end at y=50 (the ice caverns bring their own skin); vibrant caverns and ordinary caves do not
             int top = Math.min(this.rock == null ? highest : Math.max(highest, this.rock.highest()), this.level.getMaxBuildHeight() - 1);
             for (int y = top; y >= bottom; y--) {
                 if (!this.kinds.sectionMayHold(y >> 4) && !this.kinds.sectionMayHold((y - 8) >> 4) && !this.kinds.sectionMayHold((y + 8) >> 4)) {
@@ -297,7 +297,7 @@ public final class NovigenCaveBiomes {
                         if (!this.caveSpace.test(section == null ? get(x, y, z) : section.getBlockState(x & 15, y & 15, z & 15))) continue;
                         if (y > highest && y > this.rock.limit(x, z) || !besideRock(x, y, z)) continue;
                         int kind = mixed ? blendedKind(x, y, z) : this.kinds.at(x, y, z);
-                        if (kind != NONE && (y <= highest || kind == ROCK || kind == GROTTO)) dressAround(x, y, z, kind);
+                        if (kind != NONE && (y <= highest || kind == ROCK || kind == VIBRANT)) dressAround(x, y, z, kind);
                     }
                 }
             }
@@ -344,9 +344,9 @@ public final class NovigenCaveBiomes {
                     // a neighbour's block that its own pass dressed already counts as rock, so the result does not depend on which chunk came first
                     if (!(this.natural.test(t) || (!mine && this.dressing.test(t)))) break;
                     if (!mine) continue;
-                    boolean plain = kind == ROCK || kind == GROTTO;
+                    boolean plain = kind == ROCK || kind == VIBRANT;
                     if (plain && k == 1 && face == FLOOR) this.faces.add(new Face(tx, ty, tz, x, y, z, kind, face));
-                    BlockState m = plain ? this.rock.material(kind == GROTTO, face == FLOOR, face == WALL, k, tx, ty, tz, t) : material(kind, face, k, tx, ty, tz);
+                    BlockState m = plain ? this.rock.material(kind == VIBRANT, face == FLOOR, face == WALL, k, tx, ty, tz, t) : material(kind, face, k, tx, ty, tz);
                     if (m == null) break; // this face stays bare rock
                     if (plain) {
                         if (NovigenRockCaves.falls(m) && !holdsSand(tx, ty - 1, tz)) break;
@@ -372,7 +372,7 @@ public final class NovigenCaveBiomes {
                     return face == FLOOR ? 2 : 1 + (h & 1);
                 case VOLCANIC:
                     return face == WALL ? 2 + (h & 1) : 2;
-                case ROCK, GROTTO:
+                case ROCK, VIBRANT:
                     return 2;
                 default: // sand: drifts up to three deep on the floors, the sandstone bands two or three blocks into the walls
                     return face == FLOOR ? 3 : face == WALL ? 2 + (h & 1) : 2;
@@ -482,8 +482,8 @@ public final class NovigenCaveBiomes {
             boolean pools = NovigenConfig.rockCavePools;
             for (Face f : this.faces) {
                 if (f.kind() == ICE) continue; // dressed by NovigenIceDressing, once the whole chunk has its materials
-                if (f.kind() == ROCK || f.kind() == GROTTO) {
-                    if (pools && this.rock.pool(f.x(), f.y(), f.z(), f.kind() == GROTTO)) pool(f);
+                if (f.kind() == ROCK || f.kind() == VIBRANT) {
+                    if (pools && this.rock.pool(f.x(), f.y(), f.z(), f.kind() == VIBRANT)) pool(f);
                     continue; // the rest is NovigenCaveLife's
                 }
                 if (f.kind() == VOLCANIC) {
@@ -513,7 +513,7 @@ public final class NovigenCaveBiomes {
             int more = 0; // no lone tiles of water on the steps of a slope
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 int sx = x + d.getStepX(), sz = z + d.getStepZ();
-                if (this.rock.pool(sx, y, sz, f.kind() == GROTTO) && isCaveSpace(get(sx, y + 1, sz)) && !isCaveSpace(get(sx, y, sz))) more++;
+                if (this.rock.pool(sx, y, sz, f.kind() == VIBRANT) && isCaveSpace(get(sx, y + 1, sz)) && !isCaveSpace(get(sx, y, sz))) more++;
             }
             if (more < 2) return;
             set(x, y, z, Blocks.WATER.defaultBlockState());

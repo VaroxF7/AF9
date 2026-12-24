@@ -7,7 +7,7 @@ import novigen.util.NoiseGenerator;
  * under the glacier, and one or two rooms on its way: a rock hall with ice pouring from its ledges, and a contact room, the low gap between the ice and
  * the gravel it lies on. Shapes and materials follow real glacier caves (Mendenhall, Vatnajökull, Eisriesenwelt), see docs/novigen-ice-caverns.md.
  *
- * <p>The grottoes under other land ({@link NovigenGrottoes}) are the same shapes in stone, without the open shaft; there "coldness" is how well the land suits them.
+ * <p>The vibrant caverns under other land ({@link NovigenVibrantCaverns}) are the same shapes in stone, without the open shaft; there "coldness" is how well the land suits them.
  *
  * <p>The system is laid out once ({@link #layOut}) and then answers for every column what each of its blocks is ({@link #column}). Everything is a pure
  * function of the seed and the position, so neighbouring chunks and the far terrain agree. The hollow of each shape is a distance to a tube, an ellipsoid or a shaft
@@ -45,7 +45,7 @@ final class NovigenIceSystem {
     interface Land {
         int ground(int x, int z);
 
-        /** 0..1: how well the land suits the system, see {@link NovigenBiomeSource#iceColdness} and {@link NovigenBiomeSource#grottoLand} */
+        /** 0..1: how well the land suits the system, see {@link NovigenBiomeSource#iceColdness} and {@link NovigenBiomeSource#vibrantLand} */
         float coldness(int x, int z);
     }
 

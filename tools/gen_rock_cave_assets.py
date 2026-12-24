@@ -212,11 +212,11 @@ def main():
             english[rock + '_mossy_cobble'], german[rock + '_mossy_cobble'] = 'Mossy %s Cobble' % title, 'Bemooster Bruchstein (%s)' % de
             drop_self(rock + '_gravel')
             drop_self(rock + '_mossy_cobble')
-    english['biome'], german['biome'] = 'Grotto Caves', 'Grotten'
+    english['biome'], german['biome'] = 'Vibrant Caverns', 'Vibrant Caverns'
     for code, names in (('en_us', english), ('de_de', german)):
         p = os.path.join(ASSETS, 'lang', code + '.json')
         lang = json.load(open(p))
-        lang.update({'biome.novigen.grotto_caves' if k == 'biome' else 'block.novigen.' + k: v for k, v in names.items()})
+        lang.update({'biome.novigen.vibrant_caverns' if k == 'biome' else 'block.novigen.' + k: v for k, v in names.items()})
         with open(p, 'w') as f:
             json.dump(lang, f, indent=2, ensure_ascii=False)
             f.write('\n')

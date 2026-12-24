@@ -7,7 +7,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import novigen.client.gui.NovigenSettingsScreen;
 import novigen.client.gui.NovigenTitleBranding;
 
-/** Client-only start-up work of Novigen (settings screen, title branding, light and fog of the ice caves and grottoes, connected textures), run through DistExecutor so a dedicated server never loads it. */
+/** Client-only start-up work of Novigen (settings screen, title branding, light and fog of the ice caves and vibrant caverns, connected textures), run through DistExecutor so a dedicated server never loads it. */
 public final class NovigenClientInit {
 
     private NovigenClientInit() {}

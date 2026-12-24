@@ -24,7 +24,7 @@ import novigen.block.MossFringeBlock;
 import novigen.util.NoiseGenerator;
 
 /**
- * What grows and lies in the ordinary caves and the grottoes, on the materials of {@link NovigenRockCaves}: ferns and glowing mushrooms on wet floors, moss on wet walls
+ * What grows and lies in the ordinary caves and the vibrant caverns, on the materials of {@link NovigenRockCaves}: ferns and glowing mushrooms on wet floors, moss on wet walls
  * (Immersive Weathering's), shelf fungus, glowworm threads under flowstone and carbonate rock, roots and beard moss near the ground, loose stones on gravel and at the
  * feet of walls, yellow crystals on the calcite of the deep. All of it in patches with empty rock between them, and at most one light for every few blocks.
  *
@@ -77,7 +77,7 @@ final class NovigenCaveLife {
                 for (int y = air.down(x, limit, z); y >= bottom; y = air.down(x, y - 1, z)) {
                     if (!air.get(life.pos.set(x, y, z)).is(Blocks.CAVE_AIR)) continue;
                     int kind = kinds.at(x, y, z);
-                    if (kind == NovigenCaveBiomes.ROCK || kind == NovigenCaveBiomes.GROTTO) life.grow(x, y, z, kind == NovigenCaveBiomes.GROTTO);
+                    if (kind == NovigenCaveBiomes.ROCK || kind == NovigenCaveBiomes.VIBRANT) life.grow(x, y, z, kind == NovigenCaveBiomes.VIBRANT);
                 }
             }
         }
@@ -102,13 +102,13 @@ final class NovigenCaveLife {
     }
 
     /** One cell of cave air: the first of floor, roof and wall that wants it takes it. */
-    private void grow(int x, int y, int z, boolean grotto) {
+    private void grow(int x, int y, int z, boolean vibrant) {
         BlockState below = get(x, y - 1, z), above = get(x, y + 1, z);
         boolean floor = isWall(below), roof = isWall(above);
         if (!floor && !roof && !besideWall(x, y, z)) return;
         this.hash = NovigenIceSystem.hash(this.seed ^ 0x6C1FE0CA7E5L, x, y, z);
-        float life = this.rock.life(x, y, z, grotto);
-        if (floor && onFloor(x, y, z, below, life) || roof && underRoof(x, y, z, above, life, grotto)) return;
+        float life = this.rock.life(x, y, z, vibrant);
+        if (floor && onFloor(x, y, z, below, life) || roof && underRoof(x, y, z, above, life, vibrant)) return;
         onWall(x, y, z, life);
     }
 
@@ -162,12 +162,12 @@ final class NovigenCaveLife {
         return "";
     }
 
-    private boolean underRoof(int x, int y, int z, BlockState above, float life, boolean grotto) {
+    private boolean underRoof(int x, int y, int z, BlockState above, float life, boolean vibrant) {
         float r = roll(4);
         if (above.is(Blocks.CALCITE)) return y < 0 && r < 0.12f && crystal(x, y, z, Direction.DOWN);
         Rock rock = NovigenRockCaveBlocks.rockOf(above);
         if (NovigenRockCaveBlocks.isFlowstone(above) || rock != null && rock.carbonate()) {
-            if (life > NovigenRockCaves.WET - 0.10f && glowPatch(x, y, z) > (grotto ? GLOW_PATCH - 0.12f : GLOW_PATCH) && r < 0.20f) {
+            if (r < 0.20f && this.rock.wetness(x, y, z, vibrant) > NovigenRockCaves.WET - 0.10f && glowPatch(x, y, z) > (vibrant ? GLOW_PATCH - 0.12f : GLOW_PATCH)) {
                 return hang(x, y, z, NovigenRockCaveBlocks.GLOWWORM_THREADS, 1 + (int) (3 * roll(5)));
             }
         }

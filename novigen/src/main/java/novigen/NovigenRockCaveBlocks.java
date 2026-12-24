@@ -36,7 +36,7 @@ public final class NovigenRockCaveBlocks {
 
     private NovigenRockCaveBlocks() {}
 
-    /** Light of what glows in the rock caves: 9 and less, so the grottoes' light can tell it from torches ({@code CaveAtmosphere}). */
+    /** Light of what glows in the rock caves: 9 and less, so the vibrant caverns' light can tell it from torches ({@code CaveAtmosphere}). */
     public static final int GLOWCAP_LIGHT = 8, BUTTONS_LIGHT = 5, THREADS_LIGHT = 5;
 
     /** every item of this class, in the order of the creative tab */
