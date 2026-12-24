@@ -1628,6 +1628,25 @@ public class NovigenBiomeSource extends BiomeSource {
         return NovigenArctic.isIceCountry(terrainNoise, g, blockX, blockZ) ? theArctic.orElse(snowyPlains) : arcticTundra.orElse(snowyPlains);
     }
 
+    /** Reach in blocks of the edge fade between inland biomes: a column's biome is picked at a place up to this far away (see {@link #computeBiomeUnshrunk}). */
+    static final double BORDER_FADE = 44.0;
+
+    /** The shift of a column's x for the biome pick: three scales of noise (40, 17 and 7 blocks) so the mixed zone is patchy and ragged. Mirrored in biome_tree.cl. */
+    int borderFadeX(int x, int z) {
+        double n = climateNoise.noise2((float) (x / 40.0 + 233.0), (float) (z / 40.0 - 61.0)) * 0.5
+                + climateNoise.noise2((float) (x / 17.0 - 71.0), (float) (z / 17.0 + 137.0)) * 0.3
+                + climateNoise.noise2((float) (x / 7.0 + 19.0), (float) (z / 7.0 - 307.0)) * 0.2;
+        return (int) Math.floor(n * BORDER_FADE + 0.5);
+    }
+
+    /** The shift of a column's z for the biome pick (see {@link #borderFadeX}). */
+    int borderFadeZ(int x, int z) {
+        double n = climateNoise.noise2((float) (x / 40.0 - 149.0), (float) (z / 40.0 + 83.0)) * 0.5
+                + climateNoise.noise2((float) (x / 17.0 + 211.0), (float) (z / 17.0 - 29.0)) * 0.3
+                + climateNoise.noise2((float) (x / 7.0 - 113.0), (float) (z / 7.0 + 53.0)) * 0.2;
+        return (int) Math.floor(n * BORDER_FADE + 0.5);
+    }
+
     private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
         boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
         boolean useTerra = NovigenConfig.enableTerralithIntegration;
@@ -1639,7 +1658,10 @@ public class NovigenBiomeSource extends BiomeSource {
         List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
         List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
         List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
-        double[] climate = climateAt(blockX, blockZ);
+        // Edge fade: the climate (so the climate bands, the cell borders and the pool picks) is read at a column moved by a fractal noise of up to
+        // BORDER_FADE blocks, so near every inland border the two biomes mix in patches over about twice that width instead of meeting on a line.
+        // Coast, rivers, mountains and the terrain still read the true column; the GPU kernel (biome_tree.cl nov_biome_at) does the same shift.
+        double[] climate = climateAt(blockX + borderFadeX(blockX, blockZ), blockZ + borderFadeZ(blockX, blockZ));
         double scale = Math.max(0.25, NovigenConfig.biomeSizeMultiplier);
         double wbx = climate[2];
         double wbz = climate[3];
