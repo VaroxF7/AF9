@@ -89,8 +89,41 @@ class NovigenArcticTest {
         System.out.printf("ARCTIC land %.1f million blocks, ice country %d, tundra %d, sea %d, highest %d%n", land * 1600 / 1e6, ice, tundra, serene, highest);
         assertEquals(0, other, "a biome that does not belong here: " + strange);
         assertTrue(land * 1600L > 6_000_000L, "the landmass is small: " + land * 1600L);
-        assertTrue(ice > tundra && tundra * 12 > ice, "ice " + ice + " and tundra " + tundra);
-        assertTrue(highest > 120 && highest < 330, "highest ground " + highest);
+        assertTrue(ice > tundra && tundra * 15 > ice, "ice " + ice + " and tundra " + tundra);
+        assertTrue(highest > 70 && highest < 130, "highest ground " + highest);
+    }
+
+    /** As in the reference picture: low round domes under snow, bare ice only here and there, rock on the flanks, no cliffs of ice. */
+    @Test
+    void itLooksLikeTheReference() {
+        int[] at = site();
+        int land = 0, snow = 0, ice = 0, steepIce = 0;
+        int[] heights = new int[400];
+        net.minecraft.world.level.block.state.BlockState[] states = new net.minecraft.world.level.block.state.BlockState[608];
+        for (int dx = -3000; dx <= 3000; dx += 47) {
+            for (int dz = -3000; dz <= 3000; dz += 47) {
+                int x = at[0] + dx, z = at[1] + dz;
+                if (!source.isArcticLand(x, z)) continue;
+                int top = NovigenColumns.buildColumn(source, null, x, z, -96, 608, SEA, states, null);
+                net.minecraft.world.level.block.state.BlockState ground = states[top + 96];
+                land++;
+                heights[Math.max(0, top - SEA)]++;
+                boolean white = ground.is(net.minecraft.world.level.block.Blocks.SNOW_BLOCK);
+                if (white) snow++;
+                if (ground.is(net.minecraft.tags.BlockTags.ICE) || ground.is(net.minecraft.world.level.block.Blocks.PACKED_ICE) || ground.is(net.minecraft.world.level.block.Blocks.BLUE_ICE)) {
+                    ice++;
+                    if (NovigenColumns.broadGradient(source, x, z, SEA) > 1.0f) steepIce++;
+                }
+            }
+        }
+        int middle = 0;
+        for (int sum = 0; sum < land / 2; middle++) sum += heights[middle];
+        System.out.printf("ARCTIC cover: snow %.0f %%, bare ice %.0f %%, ice on steep ground %.1f %%, half of the land under %d blocks%n", 100.0 * snow / land, 100.0 * ice / land,
+                100.0 * steepIce / land, middle);
+        assertTrue(snow > land * 0.5, "too little snow: " + snow + " of " + land);
+        assertTrue(ice > land * 0.03 && ice < land * 0.20, "bare ice: " + ice + " of " + land);
+        assertTrue(steepIce < land * 0.03, "walls of ice: " + steepIce + " of " + land);
+        assertTrue(middle > 30 && middle < 70, "half of the land lies under " + middle);
     }
 
     /** Lines from its middle out into the ordinary world: the ground never jumps, wherever one rule hands over to the next. */

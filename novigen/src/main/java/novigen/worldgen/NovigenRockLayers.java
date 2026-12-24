@@ -55,14 +55,14 @@ public final class NovigenRockLayers {
         {"marble", null, "shale", "dolomite", "granite", "rhyolite", "diorite", "gneiss", "slate", "quartzite", "basalt"},
         {"claystone", "conglomerate", "limestone", "chert", "chalk", "dolomite", "basalt", "rhyolite", "quartzite"},
         {"limestone", "chalk", "basalt", null, "claystone", "dacite", "conglomerate"},
-        {"slate", "gabbro", "gneiss", "schist", "diorite", "basalt", "andesite", null}, // the old, dark shield under the ice of the Arctic
+        {"gabbro", "basalt", "shale", "andesite", "phyllite", "slate"}, // the old shield under the ice of the Arctic: dark grey, so the snow stands out
     };
     private static final int[][] TABLE_WEIGHTS = {
         {3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1},
         {3, 3, 3, 3, 3, 2, 2, 2, 1, 1, 1},
         {3, 3, 3, 2, 2, 2, 1, 1, 1},
         {3, 3, 3, 2, 2, 1, 1},
-        {4, 3, 3, 3, 2, 2, 2, 1},
+        {5, 4, 4, 3, 1, 1},
     };
 
     /** The climate group of a place: cold below -0.2, desert when hot and dry, temperate otherwise. */

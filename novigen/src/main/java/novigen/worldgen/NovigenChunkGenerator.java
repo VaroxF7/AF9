@@ -220,7 +220,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /**
      * The ground height of every column of a chunk with the structure foundations applied (above all the village plateau, which cuts hills
-     * down and fills hollows by up to ~20 blocks), and how much rock must stay solid under it ({@link StructureTerrainBlender#caveRoofDepth}).
+     * down and fills hollows by up to ~20 blocks), and how much rock must stay solid under it ({@link NovigenBiomeSource#caveRoof}).
      */
     record StructureGround(int[] surface, int[] roof) {
         int surfaceAt(int lx, int lz) {
@@ -243,11 +243,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** As above, from already collected structure regions (the same blend {@link #fillFromNoise} applies, so the heights match the filled terrain). */
     StructureGround structureGround(ChunkPos chunkPos, List<StructureTerrainBlender.FootprintRegion> regions) {
-        if (regions.isEmpty()) {
-            return null;
-        }
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
+        if (regions.isEmpty() && !novigenBiomeSource.arcticReaches(minX, minZ, 16, 16)) {
+            return null;
+        }
         int seaLevel = getSeaLevel();
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
@@ -261,7 +261,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 int base = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
                 int y = StructureTerrainBlender.blendColumn(wx, wz, base, minY, maxY, regions).surfaceY();
                 surface[lx * 16 + lz] = y;
-                roof[lx * 16 + lz] = StructureTerrainBlender.caveRoofDepth(wx, wz, y, regions);
+                roof[lx * 16 + lz] = novigenBiomeSource.caveRoof(wx, wz, y, regions);
                 any |= y != base || roof[lx * 16 + lz] > 0;
             }
         }

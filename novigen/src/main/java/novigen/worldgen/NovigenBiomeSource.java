@@ -1359,6 +1359,18 @@ public class NovigenBiomeSource extends BiomeSource {
         return arctic != null && arctic.reaches(x0, z0, width, height);
     }
 
+    /**
+     * How many blocks under the ground of a column no cave may open: under village pieces ({@link StructureTerrainBlender#caveRoofDepth}), and under the
+     * snow fields and coasts of the Arctic, which roll on unbroken but for a few places.
+     *
+     * @param groundY the ground after the structure blend
+     * @param regions the structure foundations around, null or empty when there are none
+     */
+    int caveRoof(int blockX, int blockZ, int groundY, List<StructureTerrainBlender.FootprintRegion> regions) {
+        if (isArcticLand(blockX, blockZ) && terrainNoise.noise2(blockX / 170.0f + 307.0f, blockZ / 170.0f - 129.0f) < 0.48f) return StructureTerrainBlender.STRUCTURE_CAVE_ROOF;
+        return StructureTerrainBlender.caveRoofDepth(blockX, blockZ, groundY, regions);
+    }
+
     /** The centre of the landmass of the Arctic nearest to a place, or null when there is none within {@code cells} cells of {@link NovigenArctic#CELL} blocks. */
     public int[] nearestArctic(int blockX, int blockZ, int cells) {
         ensureInitialized();

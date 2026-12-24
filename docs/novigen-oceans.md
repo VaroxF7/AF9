@@ -68,8 +68,13 @@ At most one landmass in a cell of 20480 blocks, in its coldest place, at least 8
 20000 blocks from spawn. `/locate biome novigen:the_arctic` finds it. It is up to 7 kilometres across. The climate falls around it (so the seas run through Breakaway Ocean into
 Arctic Serene), and all ordinary land sinks away before it.
 
-- `novigen:the_arctic`: ice cap, glaciers with crevasses, blue ice below the snow line, bare dark peaks.
-- `novigen:arctic_tundra`: the ice-free coasts, moss, reindeer lichen, cotton grass, Arctic poppies, shingle; the reindeer of Environmental live here.
+It has to look like the [reference picture](pr-images/arctic-reference.jpg): low, round snow domes over open bays with snow-capped islands. Half of the land lies under about 50
+blocks over the sea and nothing over about 110 (`NovigenArctic.low`; the map itself goes up to 420). About 70 % of the land is snow; bare ice shows in frayed patches low down
+toward the sea (`NovigenArcticGround.worn`), about 12 %, and in the walls of four or more blocks a glacier ends in. Steep ground is dark rock, never ice. No cave breaks open in the
+snow fields but in a few places. `NovigenArcticTest.itLooksLikeTheReference` holds these numbers.
+
+- `novigen:the_arctic`: the snow domes, glaciers with a few crevasses, dark rock flanks.
+- `novigen:arctic_tundra`: the low, ice-free coasts of gravel and brown soil, moss, reindeer lichen, cotton grass, Arctic poppies, shingle; the reindeer of Environmental live here.
 
 The graphics card does not know the Arctic; the areas it reaches are computed by the processor (`arcticReaches`), with the same result everywhere else.
 

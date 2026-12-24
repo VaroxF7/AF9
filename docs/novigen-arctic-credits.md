@@ -14,4 +14,5 @@ Novigen, so its material may be used here under that licence. The licence text i
 
 Everything else (where the Arctic lies, how the world around it gives way, fine relief, crevasses, the seas, plants, animals, textures) is Novigen's own work.
 
-At 0.8 of its size a landmass is about 6 to 7 kilometres across. The fjords are cut 1.55 times deeper than in the original.
+At 0.8 of its size a landmass is about 6 to 7 kilometres across. The heights are pressed down to about a third, so the land looks like SRTG's picture of its coast; the islands in the
+bays are Novigen's own. The fjords are cut 1.55 times deeper than in the original.

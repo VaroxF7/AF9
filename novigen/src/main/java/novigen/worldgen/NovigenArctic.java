@@ -20,6 +20,13 @@ public final class NovigenArctic {
 
     /** Size of the map in the world: blocks per grid point (8 blocks in the original, at four fifths of its size). */
     static final float SCALE = 0.8f;
+    /**
+     * The land is low: round snow domes of 40 to 90 blocks over open bays, as in the reference picture (docs/pr-images/arctic-reference.jpg), not the
+     * mountains of up to 420 blocks the map holds. Heights rise at {@link #RISE} of the map's at the shore and level off toward {@link #CEILING}.
+     */
+    private static final float RISE = 0.46f, CEILING = 128.0f;
+    /** Glaciers end in a wall of about this many blocks, never in a thin skin of ice. */
+    private static final float ICE_EDGE = 3.6f;
     static final float STEP = 8.0f * SCALE;
     /** The fjords and the sea around the coast are cut deeper than in the original: blocks of depth per block. */
     static final float DEPTH_SCALE = 1.55f;
@@ -238,6 +245,8 @@ public final class NovigenArctic {
         float ice;
         /** Rise over run of the broad ground (without the fine relief). */
         float slope;
+        /** Ground in front of a glacier that its ice has only just left. */
+        boolean bare;
 
         boolean land() {
             return this.height >= -0.5f;
@@ -279,12 +288,101 @@ public final class NovigenArctic {
         if (h < -26.0f) h -= 2.6f * (-26.0f - h);
         float rim = Math.max(Math.abs(a), Math.abs(b)) / STEP - NovigenArcticMap.SIZE * 0.46f;
         if (h < 0.0f && rim > 0.0f) h -= rim * 2.0f * Math.min(1.0f, h * -0.02f); // and off the rim of the map, but not as a wall at the shore
-        out.slope = (float) Math.sqrt(hu * hu + hv * hv) / 8.0f;
         float bed = h - ice;
-        out.height = h * (h > 0.0f ? SCALE : DEPTH_SCALE);
-        out.ice = ice < 0.3f ? 0.0f : out.height - bed * (bed > 0.0f ? SCALE : DEPTH_SCALE);
+        out.height = low(h);
+        out.slope = (float) Math.sqrt(hu * hu + hv * hv) / STEP * (h > 0.0f ? RISE * (1.0f - out.height / CEILING) : DEPTH_SCALE);
+        out.ice = ice < 0.3f ? 0.0f : out.height - low(bed);
+        out.bare = false;
+        if (out.ice > 0.0f && h > 0.0f) {
+            if (out.ice < ICE_EDGE) { // the glacier has ended: bare ground at the foot of its wall
+                out.height = Math.max(out.height - out.ice, Math.min(out.height, 1.0f));
+                out.ice = 0.0f;
+                out.bare = true;
+            } else if (out.slope > 0.85f) { // too steep to hold ice: rock stands there
+                out.ice = 0.0f;
+            }
+        }
         relief(wx, wz, out);
+        islands(s, wx, wz, out);
         return out;
+    }
+
+    /** The height of a place of the map over the sea level in the world. */
+    private static float low(float h) {
+        return h > 0.0f ? CEILING * (1.0f - (float) Math.exp(-h * RISE / CEILING)) : h * DEPTH_SCALE;
+    }
+
+    // ------------------------------------------------------------------ islands in the bays
+
+    /** One island: a round, snow-capped dome of rock with steep flanks. */
+    private record Island(float x, float z, float radius, float height, float turn, float stretch) {}
+
+    private static final int ISLAND_CELL = 640, ISLAND_CELLS = 12;
+    private static final Island[] NO_ISLANDS = new Island[0];
+    private final ConcurrentHashMap<Site, Island[]> islands = new ConcurrentHashMap<>();
+
+    private static float unit(long h, int part) {
+        return (mix(h + part * 0x9E3779B97F4A7C15L) >>> 40) / (float) (1 << 24);
+    }
+
+    /** The islands around a landmass: only where the map has open, deep water around them, so they close no fjord. */
+    private Island[] islandsOf(Site s) {
+        Island[] known = this.islands.get(s);
+        if (known != null) return known;
+        Island[] found = new Island[ISLAND_CELLS * ISLAND_CELLS];
+        int count = 0;
+        for (int i = 0; i < ISLAND_CELLS; i++) {
+            for (int j = 0; j < ISLAND_CELLS; j++) {
+                long h = mix(this.seed ^ key(s.x, s.z) * 31L ^ (i * 73L + j) * 0xC2B2AE3D27D4EB4FL);
+                if (unit(h, 1) > 0.80f) continue;
+                float x = (i - ISLAND_CELLS / 2 + 0.25f + 0.5f * unit(h, 2)) * ISLAND_CELL, z = (j - ISLAND_CELLS / 2 + 0.25f + 0.5f * unit(h, 3)) * ISLAND_CELL;
+                float u = unit(h, 4);
+                float radius = 60.0f + 155.0f * u;
+                if (Math.hypot(x, z) + radius * 1.6f > LAND_RADIUS - 500.0f) continue;
+                boolean open = true;
+                for (int k = 0; k < 12 && open; k++) {
+                    double a = k * Math.PI / 6.0;
+                    open = mapHeight(s, x + (float) Math.cos(a) * radius * 1.45f, z + (float) Math.sin(a) * radius * 1.45f) < -4.0f;
+                }
+                if (!open || mapHeight(s, x, z) >= -4.0f) continue;
+                found[count++] = new Island(x, z, radius, (0.27f + 0.12f * unit(h, 5)) * radius + 16.0f, unit(h, 6) * (float) Math.PI, 1.0f + 0.5f * unit(h, 7));
+            }
+        }
+        known = count == 0 ? NO_ISLANDS : java.util.Arrays.copyOf(found, count);
+        this.islands.put(s, known);
+        return known;
+    }
+
+    /** The nearest grid point of the map to a place given from the centre of the landmass. */
+    private static float mapHeight(Site s, float px, float pz) {
+        float a = (s.turn & 1) != 0 ? pz : px, b = (s.turn & 1) != 0 ? px : pz;
+        if ((s.turn & 2) != 0) a = -a;
+        if ((s.turn & 4) != 0) b = -b;
+        return NovigenArcticMap.get(s.map).height(Math.round(a / STEP + (NovigenArcticMap.SIZE - 1) * 0.5f), Math.round(b / STEP + (NovigenArcticMap.SIZE - 1) * 0.5f));
+    }
+
+    private void islands(Site s, int wx, int wz, Ground g) {
+        if (g.height >= 0.0f) return;
+        float px = wx - s.x, pz = wz - s.z;
+        for (Island o : islandsOf(s)) {
+            float dx = px - o.x, dz = pz - o.z;
+            float reach = o.radius * o.stretch * 1.6f + 190.0f; // from here on its flank lies deeper than any sea floor
+            if (dx * dx + dz * dz > reach * reach) continue;
+            float cos = (float) Math.cos(o.turn), sin = (float) Math.sin(o.turn);
+            float along = (dx * cos + dz * sin) / (o.radius * o.stretch), across = (-dx * sin + dz * cos) / o.radius * (0.85f + 0.15f * o.stretch);
+            float q = (float) Math.sqrt(along * along + across * across)
+                    * (1.0f + 0.20f * this.noise.noise2(wx / 95.0f + 17.0f, wz / 95.0f - 71.0f) + 0.08f * this.noise.noise2(wx / 23.0f - 3.0f, wz / 23.0f + 31.0f));
+            // a dome with one flank steeper than the other, and the slope going on under water
+            float power = 2.3f + 0.9f * this.noise.noise2(o.x / 50.0f, o.z / 50.0f);
+            float height = o.height * (1.0f + 0.26f * this.noise.noise2(wx / 105.0f - 211.0f, wz / 105.0f + 87.0f)); // two or three humps
+            float top = q < 1.0f ? height * (1.0f - (float) Math.pow(q, power)) : (1.0f - q) * o.radius * 1.35f;
+            if (top <= g.height) continue;
+            g.height = top;
+            g.ice = 0.0f;
+            g.bare = false;
+            g.slope = q < 1.0f ? o.height / o.radius * power * (float) Math.pow(q, power - 1.0f) : 1.1f;
+            relief(wx, wz, g);
+        }
     }
 
     /** Catmull-Rom weights at {@code at}, their derivatives behind them. */
@@ -313,35 +411,38 @@ public final class NovigenArctic {
         }
         if (shore <= 0.0f) return;
         if (g.ice <= 0.0f) {
-            float wall = NovigenTerrain.smooth(0.45f, 1.1f, g.slope);
+            float wall = NovigenTerrain.smooth(0.55f, 1.2f, g.slope);
             float rib = 1.0f - Math.abs(this.noise.noise2(wx / 24.0f + 71.0f, wz / 24.0f + 9.0f));
             float fine = this.noise.noise2(wx / 8.5f - 13.0f, wz / 8.5f + 27.0f);
-            float hummock = this.noise.noise2(wx / 13.0f + 3.0f, wz / 13.0f - 51.0f) * 0.9f + this.noise.noise2(wx / 41.0f - 17.0f, wz / 41.0f + 5.0f) * 1.8f;
-            g.height += shore * (wall * ((rib * rib - 0.45f) * 6.5f + fine * 1.7f) + (1.0f - wall) * hummock);
+            float hummock = this.noise.noise2(wx / 13.0f + 3.0f, wz / 13.0f - 51.0f) * 0.5f + this.noise.noise2(wx / 41.0f - 17.0f, wz / 41.0f + 5.0f) * 1.4f;
+            g.height += shore * (wall * ((rib * rib - 0.45f) * 4.0f + fine * 1.2f) + (1.0f - wall) * hummock);
         } else {
-            float drift = this.noise.noise2(wx / 64.0f - 9.0f, wz / 64.0f + 77.0f) * 1.1f + this.noise.noise2(wx / 21.0f + 15.0f, wz / 21.0f - 3.0f) * 0.4f;
+            float drift = this.noise.noise2(wx / 64.0f - 9.0f, wz / 64.0f + 77.0f) * 1.1f + this.noise.noise2(wx / 21.0f + 15.0f, wz / 21.0f - 3.0f) * 0.25f;
             g.height += shore * drift;
-            // crevasses: thin, winding, in swarms across the steep tongues below the snow
-            float steep = NovigenTerrain.smooth(0.16f, 0.34f, g.slope) * NovigenTerrain.smooth(9.0f, 16.0f, g.ice) * (1.0f - NovigenTerrain.smooth(75.0f, 110.0f, g.height));
+            // crevasses: a few thin, winding ones where a glacier runs down to the sea
+            float steep = NovigenTerrain.smooth(0.22f, 0.42f, g.slope) * NovigenTerrain.smooth(6.0f, 10.0f, g.ice) * (1.0f - NovigenTerrain.smooth(45.0f, 65.0f, g.height));
             if (steep > 0.0f) {
-                float swarm = NovigenTerrain.smooth(0.0f, 0.3f, this.noise.noise2(wx / 95.0f + 203.0f, wz / 95.0f - 19.0f));
+                float swarm = NovigenTerrain.smooth(0.25f, 0.45f, this.noise.noise2(wx / 95.0f + 203.0f, wz / 95.0f - 19.0f));
                 float line = Math.abs(this.noise.noise2(wx / 26.0f + 401.0f, wz / 26.0f + 88.0f));
                 float cut = (1.0f - NovigenTerrain.smooth(0.03f, 0.10f, line)) * swarm * steep;
-                float deep = Math.min(5.5f, g.ice * 0.45f) * cut;
+                float deep = Math.min(4.0f, g.ice * 0.4f) * cut;
                 g.height -= deep;
                 g.ice -= deep;
             }
         }
+        // broad round swells, so the snow fields roll instead of lying flat
+        float swell = this.noise.noise2(wx / 230.0f + 151.0f, wz / 230.0f - 63.0f) * 8.0f + this.noise.noise2(wx / 118.0f - 27.0f, wz / 118.0f + 44.0f) * 3.0f;
+        g.height += swell * NovigenTerrain.smooth(8.0f, 34.0f, g.height);
         g.height = Math.max(g.height, 0.0f);
     }
 
-    /** Blocks over the sea level from where on the ground of the Arctic is under snow all year (the original's snow line of 150 blocks at four fifths). */
-    static final float SNOW_LINE = 120.0f;
+    /** Blocks over the sea level from where on the ground of the Arctic is under snow all year: only the low coasts are not. */
+    static final float SNOW_LINE = 22.0f;
 
     /** Whether a column of land belongs to the ice cap and the snowy heights rather than the tundra; the border between the two wanders. */
     static boolean isIceCountry(NoiseGenerator n, Ground g, int wx, int wz) {
-        float wander = n.noise2(wx / 58.0f + 7.0f, wz / 58.0f + 91.0f) * 26.0f + n.noise2(wx / 14.0f - 3.0f, wz / 14.0f + 5.0f) * 6.0f;
-        return g.ice > 1.0f || g.height + wander > SNOW_LINE - 30.0f;
+        float wander = n.noise2(wx / 58.0f + 7.0f, wz / 58.0f + 91.0f) * 9.0f + n.noise2(wx / 14.0f - 3.0f, wz / 14.0f + 5.0f) * 2.0f;
+        return g.ice > 1.0f || g.height + wander > SNOW_LINE;
     }
 
     /**

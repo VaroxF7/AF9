@@ -45,8 +45,8 @@ final class NovigenArcticLife {
             float wet = n.noise2(x / 26.0f + 401.0f, z / 26.0f - 77.0f) + n.noise2(x / 8.0f - 13.0f, z / 8.0f + 5.0f) * 0.3f;
             BlockState plant = null;
             if (green) {
-                if (wet > 0.30f && y < seaLevel + 60) plant = r < 0.55f ? cotton : r < 0.70f ? sedge : null;
-                else if (y > seaLevel + 70) plant = r < 0.30f ? (frosty.isAir() ? null : frosty) : r < 0.36f ? lichen : null;
+                if (wet > 0.30f && y < seaLevel + 24) plant = r < 0.55f ? cotton : r < 0.70f ? sedge : null;
+                else if (y > seaLevel + 26) plant = r < 0.30f ? (frosty.isAir() ? null : frosty) : r < 0.36f ? lichen : null;
                 else plant = r < 0.20f ? Blocks.GRASS.defaultBlockState() : r < 0.32f ? heather : r < 0.40f ? lichen : r < 0.46f ? poppy : r < 0.52f ? sedge : null;
             } else if (wet < 0.0f) {
                 plant = r < 0.24f ? lichen : r < 0.28f ? poppy : r < 0.31f ? heather : null;
@@ -61,10 +61,10 @@ final class NovigenArcticLife {
     private static void frost(WorldGenLevel level, NoiseGenerator n, int minX, int minZ, int seaLevel, RandomSource rand, BlockPos.MutableBlockPos p) {
         BlockState frost = NovigenIceDressing.Weathering.FROST;
         if (frost.isAir()) return;
-        for (int i = 0; i < 90; i++) {
+        for (int i = 0; i < 40; i++) {
             int x = minX + rand.nextInt(16), z = minZ + rand.nextInt(16);
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (y <= seaLevel + 4 || n.noise2(x / 13.0f + 211.0f, z / 13.0f + 37.0f) < 0.10f) continue;
+            if (y <= seaLevel + 4 || n.noise2(x / 13.0f + 211.0f, z / 13.0f + 37.0f) < 0.34f) continue;
             if (!rock(level.getBlockState(p.set(x, y - 1, z))) || !level.getBlockState(p.set(x, y, z)).isAir()) continue;
             BlockState s = frost.setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
             for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -83,7 +83,7 @@ final class NovigenArcticLife {
     private static void icicles(WorldGenLevel level, NovigenBiomeSource biomes, NoiseGenerator n, int minX, int minZ, int seaLevel, RandomSource rand, BlockPos.MutableBlockPos p) {
         BlockState icicle = NovigenIceDressing.Weathering.ICICLE;
         if (icicle.isAir()) return;
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 24; i++) {
             int x = minX + rand.nextInt(16), z = minZ + rand.nextInt(16), length = 1 + rand.nextInt(3);
             int own = biomes.heightAt(x, z, seaLevel);
             // a wall of ice beside this column: icicles hang on its face, from a lip one block out

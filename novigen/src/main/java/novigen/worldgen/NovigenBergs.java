@@ -30,7 +30,7 @@ final class NovigenBergs {
     /**
      * One size of berg: at most one in a cell this wide.
      *
-     * @param share    how many cells hold one in the open sea, and how many more do near the coast where the glaciers calve
+     * @param share    how many cells hold one in the open sea, and how many more (or fewer) do near the coast where the glaciers calve
      * @param radius   the smallest radius and what the biggest has more
      * @param deepest  the deepest keel in blocks
      */
@@ -40,10 +40,11 @@ final class NovigenBergs {
         }
     }
 
-    /** The lumps of the reference, and now and then a mountain of ice among them. */
+    /** The many small lumps of the reference, bigger ones between them, and out at sea now and then a mountain of ice. */
     private static final Size[] SIZES = {
-            new Size(56, 71, 0.17, 0.23, 3.6, 12.0, 0.9, 26.0),
-            new Size(260, 171, 0.42, 0.12, 19.0, 17.0, 0.82, 58.0)
+            new Size(40, 271, 0.14, 0.05, 1.5, 3.2, 0.7, 9.0),
+            new Size(72, 71, 0.16, 0.10, 3.6, 9.0, 0.7, 22.0),
+            new Size(260, 171, 0.20, -0.20, 19.0, 17.0, 0.82, 58.0)
     };
 
     private static double unit(long h) {
@@ -101,7 +102,7 @@ final class NovigenBergs {
         for (Size size : SIZES) {
             int cell = size.cell, salt = size.salt;
             int ci = Math.floorDiv(wx, cell), cj = Math.floorDiv(wz, cell);
-            double most = size.share + size.shareNear, reach = size.reach();
+            double most = Math.max(size.share, size.share + size.shareNear), reach = size.reach();
             for (int i = ci - 1; i <= ci + 1; i++) {
                 for (int j = cj - 1; j <= cj + 1; j++) {
                     long h = mix(seed, i, j, salt);

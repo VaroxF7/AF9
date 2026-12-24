@@ -148,7 +148,7 @@ class ColumnParityTest {
         generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
         generator.buildSurface(seed, chunk);
         // the cave entrances and mountain river tunnels/portals are part of what SeedGen shows
-        if (novigen.config.NovigenConfig.generateCaves) generator.carveNoiseCaves(chunk, seed, true);
+        if (novigen.config.NovigenConfig.generateCaves) carve(chunk, seed, true);
         generator.carveMountainRivers(chunk);
         return chunk;
     }
@@ -209,6 +209,14 @@ class ColumnParityTest {
         assertTrue(topBlocks.size() > 6, "the sample should cover many surfaces, saw " + topBlocks);
     }
 
+    /** The cave step of a real chunk without structures: the rock that must stay closed (the snow fields of the Arctic) is put back after the carver. */
+    private static void carve(ProtoChunk chunk, long seed, boolean entrancesOnly) {
+        NovigenChunkGenerator.StructureGround ground = generator.structureGround(chunk.getPos(), java.util.List.of());
+        BlockState[][] roof = generator.snapshotStructureRoof(chunk, ground);
+        generator.carveNoiseCaves(chunk, seed, entrancesOnly, ground);
+        generator.restoreStructureRoof(chunk, ground, roof);
+    }
+
     /** With caves on: the zone under the surface that SeedGen shows must hold the same caves as a real chunk carved over its whole height. */
     @Test
     void cavesOfRealChunksEqualTheCavesSeedGenBuilds() {
@@ -227,7 +235,7 @@ class ColumnParityTest {
                     ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
                     generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
                     generator.buildSurface(seed, chunk);
-                    generator.carveNoiseCaves(chunk, seed, false);
+                    carve(chunk, seed, false);
                     generator.carveMountainRivers(chunk);
                     generator.clearFloatingLayers(chunk);
                     for (int lx = 0; lx < 16; lx++) {
