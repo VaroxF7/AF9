@@ -321,7 +321,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         if (surfaceY >= sea) {
             BlockState surfaceBlock = states[Math.max(0, surfaceY - minY)];
             // novigen plants no tree on a snowy mountain top (snow ground well above the sea)
-            boolean snowTop = surfaceBlock == SNOW_BLOCK && surfaceY > sea + 40 && biomeId.equals("novigen:emerald_mountains");
+            boolean snowTop = surfaceBlock == SNOW_BLOCK && surfaceY > sea + 40 && (biomeId.equals("novigen:emerald_mountains") || biomeId.equals("novigen:ruby_ranges"));
             if (placed == null && settings.trees() && surfaceY < 156 && maxDiff < 4 && !snowTop && isTreeGround(surfaceBlock)) {
                 double baseDensity = novigenBiomeTreeDensity(biome, biomeId);
                 if (baseDensity > 0.005) {
@@ -330,7 +330,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                     float clearingT = Mth.clamp(((grove * 0.65f + cluster * 0.35f) + 0.05f) / 0.65f, 0.0f, 1.0f);
                     float clearing = clearingT * clearingT * (3.0f - 2.0f * clearingT);
                     // the Emerald Mountains have their own, lower tree line (novigen's, thinning over the last 30 blocks)
-                    double treelineT = biomeId.equals("novigen:emerald_mountains")
+                    double treelineT = (biomeId.equals("novigen:emerald_mountains") || biomeId.equals("novigen:ruby_ranges"))
                             ? Mth.clamp((surfaceY - (NovigenColumns.treeLine(this.biomes, wx, wz, sea) - 30.0)) / 30.0, 0.0, 1.0)
                             : Mth.clamp((surfaceY - 122.0) / (156.0 - 122.0), 0.0, 1.0);
                     double treeline = 1.0 - treelineT * treelineT * (3.0 - 2.0 * treelineT);
@@ -474,6 +474,9 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
                 || id.contains("desert") || id.contains("glacier") || id.contains("wasteland")) {
             return 0.0;
         }
+        if (id.equals("novigen:ruby_ranges")) {
+            return 0.40;
+        }
         if (id.equals("novigen:emerald_mountains")) {
             return 0.55;
         }
@@ -532,7 +535,7 @@ public final class NovigenSeedTerrain implements TileGenerator, ColumnSampler {
         if (biome.is(Biomes.BIRCH_FOREST) || biome.is(Biomes.OLD_GROWTH_BIRCH_FOREST) || id.contains("birch")) {
             return FALLBACK_BIRCH;
         }
-        if (biome.is(BiomeTags.IS_TAIGA) || biome.is(Biomes.SNOWY_TAIGA) || id.equals("novigen:emerald_mountains")
+        if (biome.is(BiomeTags.IS_TAIGA) || biome.is(Biomes.SNOWY_TAIGA) || id.equals("novigen:emerald_mountains") || id.equals("novigen:ruby_ranges")
                 || id.contains("taiga") || id.contains("pine") || id.contains("spruce") || id.contains("redwood")) {
             return FALLBACK_SPRUCE;
         }

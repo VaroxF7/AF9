@@ -27,6 +27,12 @@ final class NovigenAlpine {
     static final float LEDGE_ALT0 = 0.14f, LEDGE_ALT1 = 0.30f, RUBBLE_ALT0 = 0.25f, RUBBLE_ALT1 = 0.50f;
     static final float WEATHER = 0.4f;
 
+    // Ruby Ranges (variant 1, Janne 2026-12-24: the pre-emerald range type, spiky ridged peaks on many spines, lower than the Emerald massifs):
+    // smaller massifs set closer together, a sharper cone, more spines, deeper gullies, rougher weathering
+    static final float R_CELL = 440.0f, R_REACH = 270.0f, R_PEAK_POWER = 1.15f, R_SPINE_K = 6.0f, R_PRESENT = 0.95f;
+    static final float R_CELL2 = 180.0f, R_REACH2 = 120.0f, R_POWER2 = 1.1f, R_PRESENT2 = 0.8f, R_SPINE_K2 = 6.0f;
+    static final float R_GULLY_DEPTH = 58.0f / 285.0f, R_WEATHER = 0.55f;
+
     private static float smooth(float e0, float e1, float x) {
         float t = Math.max(0.0f, Math.min(1.0f, (x - e0) / (e1 - e0)));
         return t * t * (3.0f - 2.0f * t);
@@ -48,7 +54,7 @@ final class NovigenAlpine {
      * (0..1, the gullies already cut in), out[1] = the crest weight of the gullies (1 on a flat ridge top, 0 in a gully).
      */
     private static void massifs(NoiseGenerator n, float px0, float pz0, float cell, float reach, float power, float present, float spineK,
-            boolean gullies, int seed, float[] out) {
+            boolean gullies, float gullyDepth, int seed, float[] out) {
         float x = px0 + n.noise2(px0 / 190.0f + 7.0f, pz0 / 190.0f - 3.0f) * 70.0f;
         float z = pz0 + n.noise2(px0 / 190.0f - 51.0f, pz0 / 190.0f + 19.0f) * 70.0f;
         int ci = (int) Math.floor(x / cell);
@@ -97,7 +103,7 @@ final class NovigenAlpine {
                     }
                     float g = gsum / (wsum + 1.0e-3f);
                     float amask = smooth(CALM0, CALM1, prof) * (1.0f - 0.75f * smooth(0.78f, 1.0f, prof));
-                    float depth = GULLY_DEPTH * amask * Math.min(1.0f, wsum) * (float) Math.sqrt((double) base);
+                    float depth = gullyDepth * amask * Math.min(1.0f, wsum) * (float) Math.sqrt((double) base);
                     val = base - depth * (1.0f - g);
                     crest = g;
                 }
@@ -111,12 +117,17 @@ final class NovigenAlpine {
         out[1] = bestCrest;
     }
 
-    /** The shape before weathering, 0..1 (out[1] = crest weight). */
-    private static float core(NoiseGenerator n, float x, float z, float[] out) {
+    /** The shape before weathering, 0..1 (out[1] = crest weight); variant 0 = Emerald massifs, 1 = Ruby Ranges. */
+    private static float core(NoiseGenerator n, float x, float z, int variant, float[] out) {
         float[] a = new float[2];
         float[] b = new float[2];
-        massifs(n, x, z, CELL, REACH, PEAK_POWER, PRESENT, SPINE_K, true, 1021, a);
-        massifs(n, x, z, CELL2, REACH2, POWER2, PRESENT2, SPINE_K2, false, 2077, b);
+        if (variant == 0) {
+            massifs(n, x, z, CELL, REACH, PEAK_POWER, PRESENT, SPINE_K, true, GULLY_DEPTH, 1021, a);
+            massifs(n, x, z, CELL2, REACH2, POWER2, PRESENT2, SPINE_K2, false, GULLY_DEPTH, 2077, b);
+        } else {
+            massifs(n, x, z, R_CELL, R_REACH, R_PEAK_POWER, R_PRESENT, R_SPINE_K, true, R_GULLY_DEPTH, 3041, a);
+            massifs(n, x, z, R_CELL2, R_REACH2, R_POWER2, R_PRESENT2, R_SPINE_K2, false, R_GULLY_DEPTH, 4093, b);
+        }
         float rel = a[0] + 0.20f * b[0] * smooth(0.12f, 0.45f, a[0]) * (1.0f - 0.5f * smooth(0.7f, 1.0f, a[0]));
         out[0] = rel;
         out[1] = a[1];
@@ -125,13 +136,19 @@ final class NovigenAlpine {
 
     /** The Alpine massif shape (0..1) at the warped position (x, z); replaces the old Emerald ridge shape. */
     static float shape(NoiseGenerator n, float x, float z) {
+        return shape(n, x, z, 0);
+    }
+
+    /** The massif shape of a variant: 0 = Emerald Mountains, 1 = Ruby Ranges. */
+    static float shape(NoiseGenerator n, float x, float z, int variant) {
+        final float weather = variant == 0 ? WEATHER : R_WEATHER;
         float[] c = new float[2];
-        float rel = core(n, x, z, c);
+        float rel = core(n, x, z, variant, c);
         if (rel <= 0.0f) return 0.0f;
         // steepness of the unweathered shape (blocks per block), from two neighbours 3 warped units (4.8 blocks) away
         float[] t = new float[2];
-        float ex = core(n, x + 3.0f, z, t);
-        float ez = core(n, x, z + 3.0f, t);
+        float ex = core(n, x + 3.0f, z, variant, t);
+        float ez = core(n, x, z + 3.0f, variant, t);
         float gx = (ex - rel) * NOMINAL / 4.8f;
         float gz = (ez - rel) * NOMINAL / 4.8f;
         float slope = (float) Math.sqrt((double) (gx * gx + gz * gz));
@@ -147,14 +164,28 @@ final class NovigenAlpine {
             float fl = (float) Math.floor((double) u);
             float fr = u - fl;
             float f = (fl + 0.15f * fr + 0.85f * smooth(0.62f, 0.95f, fr)) * ledge;
-            hb += (f - tt - hb) * ledgeMask * Math.min(1.0f, 0.95f * WEATHER * 2.5f);
+            hb += (f - tt - hb) * ledgeMask * Math.min(1.0f, 0.95f * weather * 2.5f);
         }
         // loose rubble on the flat ridge tops and steep ground
         float rubbleMask = Math.max(steep, c[1]) * smooth(RUBBLE_ALT0, RUBBLE_ALT1, rel);
         if (rubbleMask > 0.0f) {
             float r = n.noise2(x / 4.4f + 3.0f, z / 4.4f - 9.0f) * 2.2f + 0.7f * n.noise2(x / 1.9f - 6.0f, z / 1.9f + 14.0f) * 2.2f;
-            hb += rubbleMask * WEATHER * (float) Math.floor((double) (r * 0.9f + 0.5f)) * 1.0f;
+            hb += rubbleMask * weather * (float) Math.floor((double) (r * 0.9f + 0.5f)) * 1.0f;
+        }
+        // Ruby Ranges: sharp spires and crest teeth on the high ground (ridged noise, a sharp crest line every ~100 blocks and a finer one on it)
+        if (variant == 1) {
+            float spireMask = smooth(0.22f, 0.65f, rel);
+            if (spireMask > 0.0f) {
+                float s1 = ridged(n, x / 62.0f + 31.0f, z / 62.0f - 17.0f);
+                float s2 = ridged(n, x / 26.0f - 9.0f, z / 26.0f + 44.0f);
+                hb = hb * (1.0f - 0.12f * spireMask) + spireMask * (s1 * s1 * s1 * 95.0f + s2 * s2 * 30.0f);
+            }
         }
         return Math.max(0.0f, hb / NOMINAL);
+    }
+
+    private static float ridged(NoiseGenerator n, float x, float z) {
+        float v = n.noise2(x, z);
+        return 1.0f - (float) Math.sqrt(v * v + 0.0144f) + 0.04f;
     }
 }

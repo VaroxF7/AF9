@@ -85,6 +85,7 @@ class GpuMountainPartsParityTest {
                             cpu[5] = NovigenMountains.mountainElevation(n, wx, wz, cpu[4], flat, temp, rain);
                             cpu[6] = cpu[4] > 0.0f ? NovigenTerrain.limitedMountainElevation(n, continents, wx, wz, cpu[4], flat, temp, rain) : 0.0f;
                             cpu[7] = NovigenMountains.emeraldWeight(n, wx, wz, temp);
+                            cpu[8] = NovigenMountains.rubyWeight(n, wx, wz, temp);
                             if (cpu[4] > 0.0f) mountainColumns++;
                             for (int p = 0; p < GpuMountainParts.PARTS; p++) {
                                 float gv = g[i * GpuMountainParts.PARTS + p];
