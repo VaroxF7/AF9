@@ -1019,7 +1019,10 @@ public final class NovigenColumns {
         float grad = broadGradient(biomes, wx, wz, seaLevel);
         float depth = 0.5f + hollow * 0.6f + wander;
         float sandSurface = 0.0f;
-        if (sand != null) {
+        // the thick smooth dune cover only belongs to desert (dune) biomes. Anywhere else sand is a shore, a river bank or a patch in other
+        // ground, and a thick cover there stands up as walls and pillars beside the bare stone, so it keeps the thin layers (blended at the desert edge)
+        float desertW = sand != null ? biomes.dunes(wx, wz) : 0.0f;
+        if (sand != null && desertW > 0.0f) {
             // sand: the surface is NOT the ground plus noise. It is one smooth field: the ground averaged over a 12 block window (so no
             // per-block bump of the terrain shows), a margin that covers the bumps, and the large dune field. The layers are just what
             // fills the gap up to that surface, so neighbouring columns differ by a fraction of a layer, never by a speckle.
@@ -1032,8 +1035,13 @@ public final class NovigenColumns {
         }
         // sand lies on any ordinary slope (a ramp of layers there), so its fade only starts on cliffs; a fade at snow's 1.3 made hatched stripes
         float fade = sand != null ? 1.0f - smoothstep(2.6f, 3.6f, grad) : 1.0f - smoothstep(1.3f, 1.9f, grad);
-        float best = sand != null ? Math.min(3.875f, Math.max(0.0f, (sandSurface - topY) * fade * (float) (1.0 - structure)))
-                : Math.min(1.875f, Math.max(0.0f, (off + depth) * fade * (float) (1.0 - structure)));
+        float thinFade = 1.0f - smoothstep(1.3f, 1.9f, grad);
+        float thin = Math.min(1.875f, Math.max(0.0f, (off + depth) * thinFade * (float) (1.0 - structure)));
+        float best = thin;
+        if (desertW > 0.0f) {
+            float thick = Math.min(3.875f, Math.max(0.0f, (sandSurface - topY) * fade * (float) (1.0 - structure)));
+            best = thin + (thick - thin) * desertW;
+        }
         int eighths = Math.round(best * 8.0f);
         if (eighths <= 0) return false;
         if (eighths >= 8) {
