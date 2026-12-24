@@ -66,9 +66,10 @@ bool childListIsEmpty(in UnpackedNode node) {
     return node.childPtr == EMPTY_QUEUE_ID;
 }
 
-//bool isEmpty(in UnpackedNode node) {
-//    return (node.flags&2u) != 0;
-//}
+//There are no finer sections below this leaf (set by NodeStore.writeNode), so there is nothing to request
+bool hasNothingFiner(in UnpackedNode node) {
+    return (node.flags&2u) != 0u;
+}
 
 bool hasRequested(in UnpackedNode node) {
     return (node.flags&1u) != 0u;

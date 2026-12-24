@@ -15,6 +15,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * biome features, fallen logs): a tree must stand on soil. Each tree (its trunk, branches, roots and root block) is judged as a whole:
  * <ul>
  * <li>a tree that nothing holds (its ground carved away, a trunk cut off above, a root block over air or water) is removed;</li>
+ * <li>a Dynamic Trees tree without a single leaf (a bare stem) is removed;</li>
  * <li>a tree whose every contact with the ground is bare stone, ore, gravel, snow or ice high on a mountain, or any other non-soil block,
  * is removed together with its crown. One good contact keeps it: a branch resting on a rock says nothing about the trunk.</li>
  * </ul>
@@ -88,7 +89,7 @@ final class NovigenTreeGuard {
             p.set(cx, cy, cz);
             BlockState state = level.getBlockState(p);
             boolean rooty = roots.isRooty(state);
-            boolean branch = !rooty && NovigenLeafSweep.isBranch(state);
+            boolean branch = !rooty && roots.isBranch(state);
             rooted |= rooty;
             branches |= branch;
 
@@ -160,9 +161,31 @@ final class NovigenTreeGuard {
         if (unknown) return;
         boolean floating = !held && (leafy || rooted || branches);
         boolean onBadGround = badGround && !goodGround && leafy;
+        // A Dynamic Trees tree that stands but has no leaf anywhere on it: its crown was removed later (a neighbouring chunk's Dynamic Trees
+        // decoration clears leaves without telling us) or its growth failed halfway. That is a bare stem, never a wanted look. Only real Dynamic
+        // Trees branches count (plain logs without leaves are village pillars and the like) and only trees that need no leaves.
+        boolean bareStem = held && branches && !leafy && !floating && !onBadGround && !leaflessSpecies(level, members);
+        if (bareStem) {
+            removeTree(level, chunkPos, members, roots, false);
+            return;
+        }
         if (floating || onBadGround) {
             removeTree(level, chunkPos, members, roots, floating);
         }
+    }
+
+    /** Cacti and mushrooms of Dynamic Trees Plus are made of branches and never carry leaves. */
+    private static boolean leaflessSpecies(WorldGenLevel level, LongArrayList members) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < members.size(); i++) {
+            p.set(members.getLong(i));
+            net.minecraft.resources.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(level.getBlockState(p).getBlock());
+            if (id == null) continue;
+            String path = id.getPath();
+            if (path.contains("cactus") || path.contains("mushroom") || path.contains("fungus") || path.contains("crimson") || path.contains("warped")
+                    || path.contains("dead") || path.contains("bare")) return true;
+        }
+        return false;
     }
 
     /** A block a tree can rest on: solid, and neither part of a tree nor hanging from one. */

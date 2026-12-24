@@ -57,7 +57,7 @@ writes a finer level for a part of an area has to complete it:
 |---|---|
 | `/voxy seedgen start [radius]` | builds the LODs around the player, nearest first; when they move on, what is missing around them comes next |
 | `/voxy seedgen pregen <chunks> [threads]` | builds a circle of that many chunks once, as fast as the PC can |
-| `/voxy seedgen stop` | stops; what is built stays, but gets no finer when you come closer, until `start` or the next time you join |
+| `/voxy seedgen stop` | builds no new land any more; what is built still gets finer when you come closer, on half the threads. A second `stop` ends that too, until `start` or the next time you join |
 | `/voxy seedgen status` | progress, speed, the PC and graphics card it is tuned for |
 | `/voxy seedgen rebuild` | forgets what was built before and builds it again |
 | `/voxy seedgen seed <seed>` / `seed clear` | the seed of a server that does not share it |

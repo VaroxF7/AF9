@@ -44,6 +44,10 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
 public final class SeedFill {
    static final int TILE_CHUNKS = 8;
+   /** {@link #storedFrom} of a tile that is not stored at all: coarser than every level */
+   private static final int UNWRITTEN = 5;
+   /** this many rounds of {@link #keepUp} (half a second each) without anything to build: the chunks kept for their neighbours are let go */
+   private static final int IDLE_ROUNDS = 20;
    private static final long[] NO_TILES = new long[0];
    private static final AtomicReference<SeedFill> RUNNING = new AtomicReference();
    private static final ThreadMXBean THREAD_TIMES = ManagementFactory.getThreadMXBean();
@@ -67,6 +71,11 @@ public final class SeedFill {
    private final long targetChunks;
    /** squared radius, in chunks, of the pregenerate circle (chunks with dx*dx+dz*dz up to this are inside); the circle's area is {@link #targetChunks} */
    private final double circleRadiusSquared;
+   /**
+    * what is left of a fill the player stopped: nothing is built where nothing is stored yet, but what is stored gets finer as they come closer. Without it the far
+    * tiles, which are stored only as fine as they were seen from where the fill was, stayed that coarse right in front of the player.
+    */
+   private final boolean refineOnly;
    /** a pregenerate stores every tile block for block, not only with the detail it is seen with now */
    private final boolean fullDetailPregen;
    /** how long, per tile, a worker waits at most while the game is busy with real chunks, in milliseconds */
@@ -114,7 +123,7 @@ public final class SeedFill {
    private volatile ServerLevel realServerLevel;
    private volatile RealChunkPipeline realPipeline;
 
-   private SeedFill(Minecraft client, VoxyInstance voxy, WorldIdentifier world, ResourceKey<Level> dimension, int centerChunkX, int centerChunkZ, int radius, int viewDistance, int threads, VoxySeedGenConfig config, long pregenChunks) {
+   private SeedFill(Minecraft client, VoxyInstance voxy, WorldIdentifier world, ResourceKey<Level> dimension, int centerChunkX, int centerChunkZ, int radius, int viewDistance, int threads, VoxySeedGenConfig config, long pregenChunks, boolean refineOnly) {
       this.client = client;
       this.voxy = voxy;
       this.world = world;
@@ -130,8 +139,9 @@ public final class SeedFill {
       this.pregen = pregenChunks > 0L;
       this.targetChunks = pregenChunks;
       this.circleRadiusSquared = pregenChunks > 0L ? circleRadiusSquaredFor(pregenChunks) : 0.0D;
-      this.detailByDistance = config.detailByDistance;
-      this.continuous = config.continuous && !this.pregen;
+      this.refineOnly = refineOnly;
+      this.detailByDistance = config.detailByDistance || refineOnly;
+      this.continuous = (config.continuous || refineOnly) && !this.pregen;
       this.fullDetailPregen = config.pregenFullDetail;
       this.patience = config.giveWay.millis;
       this.startedWith = config.fillSettings();
@@ -144,14 +154,20 @@ public final class SeedFill {
    }
 
    static Component start(int radius, boolean announce) {
-      return start(radius, VoxySeedGenConfig.get().workers(), announce, 0L);
+      return start(radius, VoxySeedGenConfig.get().workers(), announce, 0L, false);
+   }
+
+   /** goes on with only making finer what is stored, on half the threads: the player wanted the processor back */
+   private static Component startRefining(int radius) {
+      return start(radius, (VoxySeedGenConfig.get().workers() + 1) / 2, false, 0L, true);
    }
 
    /** The settings were changed: a fill that keeps up with the player goes on with the new ones. What it stored stays. */
    public static void settingsChanged() {
       SeedFill fill = (SeedFill)RUNNING.get();
       if (fill != null && !fill.stopRequested && !fill.pregen && !fill.startedWith.equals(VoxySeedGenConfig.get().fillSettings())) {
-         start(VoxySeedGenConfig.get().fillRadius, false);
+         if (fill.refineOnly) startRefining(fill.radius);
+         else start(VoxySeedGenConfig.get().fillRadius, false);
       }
    }
 
@@ -166,7 +182,7 @@ public final class SeedFill {
 
    public static Component pregen(long chunks, int threads) {
       long clamped = Math.max(MIN_PREGEN_CHUNKS, Math.min(MAX_PREGEN_CHUNKS, chunks));
-      return start(radiusFor(clamped), threads, true, clamped);
+      return start(radiusFor(clamped), threads, true, clamped, false);
    }
 
    /** the circle's radius in chunks, rounded up, for a circle of this many chunks */
@@ -187,7 +203,7 @@ public final class SeedFill {
    static final long MIN_PREGEN_CHUNKS = 64L;
    static final long MAX_PREGEN_CHUNKS = 400000000L;
 
-   private static Component start(int radius, int threads, boolean announce, long pregenChunks) {
+   private static Component start(int radius, int threads, boolean announce, long pregenChunks, boolean refineOnly) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null && client.player != null) {
          // far tiles are built from the seed even next to real chunks, so altered worldgen matters here too
@@ -202,7 +218,7 @@ public final class SeedFill {
             if (voxy != null && voxy.isRunning()) {
                WorldIdentifier world = WorldIdentifier.of(client.level);
                if (world != null && voxy.isIngestEnabled(world)) {
-                  SeedFill fill = new SeedFill(client, voxy, world, client.level.dimension(), client.player.getBlockX() >> 4, client.player.getBlockZ() >> 4, radius, client.options.getEffectiveRenderDistance(), threads, VoxySeedGenConfig.get(), pregenChunks);
+                  SeedFill fill = new SeedFill(client, voxy, world, client.level.dimension(), client.player.getBlockX() >> 4, client.player.getBlockZ() >> 4, radius, client.options.getEffectiveRenderDistance(), threads, VoxySeedGenConfig.get(), pregenChunks, refineOnly);
                   fill.announce = announce;
                   SeedFill previous = (SeedFill)RUNNING.getAndSet(fill);
                   if (previous != null) {
@@ -249,9 +265,31 @@ public final class SeedFill {
    }
 
 
-   public static boolean stop() {
+   /** what {@link #stop} came to */
+   public enum Stopped {
+      NOTHING_RAN,
+      /** no new land is built, what is stored still gets finer as the player comes closer */
+      STILL_REFINES,
+      ENDED
+   }
+
+   /** The player stops the fill: it builds no new land from now on, but keeps what is there as fine as it is seen. Stopping that too ends it. */
+   public static Stopped stop() {
       AutoFill.userStopped();
-      return endFill();
+      SeedFill fill = (SeedFill)RUNNING.get();
+      if (fill == null) return Stopped.NOTHING_RAN;
+      if (!fill.refineOnly && !fill.stopRequested) {
+         startRefining(fill.radius);
+         if (RUNNING.get() != fill) return Stopped.STILL_REFINES;
+      }
+      endFill();
+      return Stopped.ENDED;
+   }
+
+   /** whether a fill is at work that builds new land, not only {@link #refineOnly} */
+   public static boolean filling() {
+      SeedFill fill = (SeedFill)RUNNING.get();
+      return fill != null && !fill.refineOnly && stillWorking();
    }
 
    /** whether the running fill is one that was asked to pregenerate a number of chunks and is still at it */
@@ -274,7 +312,10 @@ public final class SeedFill {
       /** client thread: goes on where the fill was, when the player is still there */
       void resume() {
          Minecraft client = Minecraft.getInstance();
-         if (client.level != null && client.level.dimension().equals(this.dimension) && !stillWorking()) start(VoxySeedGenConfig.get().fillRadius, false);
+         if (client.level != null && client.level.dimension().equals(this.dimension) && !stillWorking()) {
+            if (this.fill.refineOnly) startRefining(this.fill.radius);
+            else start(VoxySeedGenConfig.get().fillRadius, false);
+         }
       }
    }
 
@@ -314,7 +355,8 @@ public final class SeedFill {
 
    public static Component status() {
       SeedFill fill = (SeedFill)RUNNING.get();
-      return Component.literal(fill == null ? "No fill is running." : fill.progressLine());
+      if (fill == null) return Component.literal("No fill is running.");
+      return Component.literal(fill.refineOnly ? "SeedGen was stopped: it builds no new land, what is there gets finer as you come closer. " + fill.progressLine() : fill.progressLine());
    }
 
    private void run() {
@@ -352,7 +394,7 @@ public final class SeedFill {
             String detail = this.detailByDistance && !(this.pregen && this.fullDetailPregen) ? "Voxy's levels (block detail to " + Math.round(LodLevels.reachOf(0)) + " blocks)" : "block detail everywhere";
             String modeDesc = this.core != null ? "whole chunks from the seed, " + detail
                     : this.realPipeline != null ? "real chunks within " + this.realRadiusChunks() + " chunks, then the seed, " + detail : "terrain from the seed, " + detail;
-            VoxySeedGen.LOGGER.info("Voxy SeedGen fill started in {} of seed {}: radius {} {} chunk {}, {}, {} tiles, {} threads, received chunks left to real chunks (view distance {}), {}, {}", new Object[]{this.dimension.location(), this.seed, this.radius, this.continuous ? "kept up around you, from" : "around", this.centerChunkX, this.centerChunkZ, tiles.length, this.threads, this.viewDistance, modeDesc, this.settings});
+            VoxySeedGen.LOGGER.info("Voxy SeedGen fill started in {} of seed {}: radius {} {} chunk {}, {}, {} tiles, {} threads, received chunks left to real chunks (view distance {}), {}, {}", new Object[]{this.dimension.location(), this.seed, this.radius, this.refineOnly ? "only what is stored gets finer around you, from" : this.continuous ? "kept up around you, from" : "around", this.centerChunkX, this.centerChunkZ, tiles.length, this.threads, this.viewDistance, modeDesc, this.settings});
 
             double drawnTo = LodLevels.renderReach();
             if (this.announce && drawnTo > 0.0D && (double)this.radius * 16.0D > drawnTo) {
@@ -404,7 +446,10 @@ public final class SeedFill {
          RUNNING.compareAndSet(this, null);
          if (this.restartWithoutServer) {
             VoxySeedGen.LOGGER.info("Voxy SeedGen: other players are in this world now, the fill continues from the seed instead of the server's real chunks");
-            this.client.execute(() -> this.tell(start(this.radius, this.announce)));
+            this.client.execute(() -> {
+               if (this.refineOnly) startRefining(this.radius);
+               else this.tell(start(this.radius, this.announce));
+            });
          }
       }
    }
@@ -427,16 +472,24 @@ public final class SeedFill {
       return "terrain-1 " + terrain.seed() + " " + this.settings + (this.realPipeline != null ? " real near" : "");
    }
 
-   /** the tiles of these that are not stored yet with the detail they are seen with */
+   /** the tiles of these that are not stored yet with the detail they are seen with; of a fill that only refines, those that are stored at all */
    private long[] owed(long[] tiles) {
       int count = 0;
       long[] owed = new long[tiles.length];
       for (long tile : tiles) {
          int tileX = (int)(tile >> 32);
          int tileZ = (int)tile;
-         if (this.storedFrom(tileX, tileZ, 5) > this.finestFor(tileX * 8, tileZ * 8)) owed[count++] = tile;
+         if (owes(this.storedFrom(tileX, tileZ, UNWRITTEN), this.finestFor(tileX * 8, tileZ * 8), this.refineOnly)) owed[count++] = tile;
       }
       return Arrays.copyOf(owed, count);
+   }
+
+   /**
+    * @param stored the finest level a tile is stored with, {@link #UNWRITTEN} when it is not
+    * @param seen   the finest level it is seen with
+    */
+   static boolean owes(int stored, int seen, boolean refineOnly) {
+      return stored > seen && !(refineOnly && stored == UNWRITTEN);
    }
 
    /** the finest level the tile is stored with, {@code unwritten} when it is not stored */
@@ -626,7 +679,7 @@ public final class SeedFill {
                      int checkMinY = useReal ? serverLevel.getMinBuildHeight() : terrain.minY();
                      int checkMaxY = useReal ? serverLevel.getMaxBuildHeight() - 1 : terrain.maxY();
                      int finest = useReal ? 0 : ExistingChunks.finestAllowed(engine, tileX, tileZ, checkMinY, checkMaxY, this.finestFor(chunkX, chunkZ));
-                     int coarsest = this.storedFrom(tileX, tileZ, 5) - 1;
+                     int coarsest = this.storedFrom(tileX, tileZ, UNWRITTEN) - 1;
                      if (coarsest < finest) {
                         this.stats.passNothingOwed.increment();
                      } else {
@@ -797,6 +850,7 @@ public final class SeedFill {
       }
 
       long plannedAt = Long.MIN_VALUE;
+      int idle = 0;
       while(!this.stopRequested && this.failure == null && this.client.level != null && engine.isLive()) {
          long[] tiles = NO_TILES;
          Player player = this.playerHere();
@@ -810,6 +864,7 @@ public final class SeedFill {
          }
 
          if (tiles.length > 0) {
+            idle = 0;
             long startedPass = System.nanoTime();
             this.runPass(terrain, engine, tiles);
             if (this.debug) {
@@ -817,6 +872,7 @@ public final class SeedFill {
             }
          } else if (this.continuous) {
             Thread.sleep(500L);
+            if (++idle == IDLE_ROUNDS && this.core != null) this.core.clear();
          } else {
             return;
          }
@@ -951,6 +1007,7 @@ public final class SeedFill {
       }
       long chunks = this.stats.tiles.sum() * 8L * 8L;
       double seconds = Math.max(1.0E-9D, (double)(System.nanoTime() - this.startedAt) / 1.0E9D);
+      if (this.refineOnly) return String.format(Locale.ROOT, "Voxy SeedGen, only refining what is stored: %,d of %,d chunks", chunks, (long)this.plannedTiles * 8L * 8L);
       return String.format(Locale.ROOT, "Voxy SeedGen: %,d of %,d chunks, %,.0f chunks/s", chunks, (long)this.plannedTiles * 8L * 8L, (double)chunks / seconds);
    }
 

@@ -694,12 +694,21 @@ public final class NovigenColumns {
             // higher up the snow also holds on steeper ground
             float holds = 0.98f + 0.35f * Math.max(0.0f, Math.min(1.0f, above / 60.0f))
                     + noise.noise2(wx / 11.0f - 7.0f, wz / 11.0f + 43.0f) * 0.2f;
-            if (above > 0.0f && gradient <= holds && maxDiff <= 3) {
+            // Level ground (a foothill shelf or plateau) that merely lies over the line would turn into one white sheet with the contour as its
+            // edge. There the snow comes in patches, thin at the line and closing up only well above it; slopes keep their solid cover.
+            float flat = 1.0f - smoothstep(0.30f, 0.65f, gradient);
+            float cover = 1.0f - flat * (1.0f - Math.max(0.0f, Math.min(1.0f, above / 45.0f)));
+            float drift = noise.noise2(wx * 0.045f + 17.0f, wz * 0.045f - 83.0f) * 0.6f + noise.noise2(wx * 0.14f - 29.0f, wz * 0.14f + 61.0f) * 0.4f;
+            boolean flatBare = above > 0.0f && gradient <= holds && maxDiff <= 3 && drift * 0.5f + 0.5f >= cover;
+            if (above > 0.0f && gradient <= holds && maxDiff <= 3 && !flatBare) {
                 topBlock = SNOW_BLOCK;
+                fillerBlock = STONE;
+            } else if (flatBare) {
+                topBlock = rockSurface(noise, wx, wz, topY, seaLevel);
                 fillerBlock = STONE;
             } else if (above > 0.0f || gradient > 0.95f || maxDiff >= 3) {
                 rock = true;
-            } else if (above > -10.0f && maxDiff <= 1 && rockPatch(noise, wx, wz) > 0.2f) {
+            } else if (above > -10.0f && maxDiff <= 1 && beltSnow(noise, wx, wz, above)) {
                 topBlock = SNOW_BLOCK;
                 fillerBlock = STONE;
             } else if (above > -10.0f || gradient > 0.75f) {
@@ -1231,6 +1240,17 @@ public final class NovigenColumns {
         }
         if (y > seaLevel + 115 && bandHash(band, 5) % 3 == 0) out = DEEPSLATE;
         return out;
+    }
+
+    /**
+     * The snow that creeps under the Emerald snow line onto gentle ground: only small scattered tufts (a few blocks across), thin ten blocks
+     * under the line and denser towards it. Coarse noise here once joined into solid white sheets 100 blocks wide on the grass at the foot of the
+     * range. Pure function of position (SeedGen paints the same).
+     */
+    private static boolean beltSnow(NoiseGenerator noise, int wx, int wz, float above) {
+        float n = noise.noise2(wx * 0.19f + 211.0f, wz * 0.19f - 97.0f) * 0.6f + noise.noise2(wx * 0.37f - 15.0f, wz * 0.37f + 44.0f) * 0.4f;
+        float share = 0.05f + 0.35f * Math.max(0.0f, Math.min(1.0f, (above + 10.0f) / 10.0f));
+        return n * 0.5f + 0.5f < share;
     }
 
     private static float rockPatch(NoiseGenerator noise, int wx, int wz) {

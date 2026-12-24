@@ -97,8 +97,8 @@ final class SeedGenOptions {
     static OptionPage page() {
         var run = new OptionGroup.Builder()
                 .add(tick("Fill LODs from the world seed", "Builds the LODs around you from the world's seed, without visiting the chunks: terrain, trees, plants, rivers and structures as the real chunks have them. "
-                                + "It runs on your computer only and asks nothing of a server. Tick to start, untick to stop.", OptionImpact.VARIES,
-                        (config, on) -> asked = on ? Action.START : Action.STOP, config -> SeedFill.stillWorking()))
+                                + "It runs on your computer only and asks nothing of a server. Tick to start, untick to stop: no new land is built then, what is there still gets finer as you come closer (/voxy seedgen stop ends that too).", OptionImpact.VARIES,
+                        (config, on) -> asked = on ? Action.START : Action.STOP, config -> SeedFill.filling()))
                 .add(tick("Start by itself", "Starts filling when you join a world whose seed is known: your own Novigen worlds, and servers that share their seed. Stopping it by hand keeps it off until you join again.",
                         OptionImpact.VARIES, (config, on) -> {
                             config.autoFill = on;

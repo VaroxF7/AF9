@@ -1,6 +1,7 @@
 package me.cortex.voxy.client.core.rendering.hierachical;
 
 import me.cortex.voxy.common.util.HierarchicalBitSet;
+import me.cortex.voxy.common.world.WorldEngine;
 import org.lwjgl.system.MemoryUtil;
 
 public final class NodeStore {
@@ -274,6 +275,12 @@ public final class NodeStore {
 
         short flags = 0;
         flags |= (short) (this.isNodeRequestInFlight(nodeId)?1:0);//1 bit
+        //A leaf without any finer sections: asking for them gets it nowhere, the node manager can only turn the request down. Terrain that is stored
+        // coarse does that all the time when the camera is near, and took the few requests of a frame away from the nodes that do have finer sections.
+        // (top level nodes keep their request, it is answered as soon as they get children)
+        int level = WorldEngine.getLevel(pos);
+        boolean nothingFiner = level != 0 && level != WorldEngine.MAX_LOD_LAYER && this.getChildPtr(nodeId) == -1 && this.getNodeChildExistence(nodeId) == 0;
+        flags |= (short) (nothingFiner?1<<1:0);//1 bit
         flags |= (short) ((this.getChildPtrCount(nodeId)-1)<<2);//3 bit
 
         boolean isEligibleForCleaning = false;

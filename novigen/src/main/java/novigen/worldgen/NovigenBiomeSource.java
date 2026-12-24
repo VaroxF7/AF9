@@ -1489,7 +1489,10 @@ public class NovigenBiomeSource extends BiomeSource {
         double flavR = climateNoise.noise2((float) ((wbx - 2203.0) / 950.0), (float) ((wbz + 6329.0) / 950.0));
         // The cell value is one number for a whole cell (3000 blocks at size 8), so every pool pick in a cell was the same index. Mixing in a local
         // noise (patches of about 800 to 1500 blocks) makes the pick change inside a cell, so a walk through one cell crosses several of the pool's biomes.
-        double pickShift = climateNoise.noise2((float) (wbx / 700.0 + 77.0), (float) (wbz / 700.0 - 29.0)) * 0.8 + 9.0;
+        // The shift is stepped in five levels, not smooth: a smooth shift swept the pick across the whole pool several times, so every contour of
+        // the noise became a border and the land filled with thin stripes of many biomes. Five levels give at most four borders per patch.
+        double pickNoise = climateNoise.noise2((float) (wbx / 700.0 + 77.0), (float) (wbz / 700.0 - 29.0));
+        double pickShift = 9.0 + Math.min(4.0, Math.floor((pickNoise + 1.0) * 2.5)) * 0.23;
         // a wrapped sum stays evenly spread over 0..1, so the first and the last biome of a pool still come up as often as the middle ones
         double tPick = clamp01(detail + pickShift - Math.floor(detail + pickShift));
         return new double[] {detail, subDetail, flavT, flavR, tPick};
@@ -2036,11 +2039,21 @@ public class NovigenBiomeSource extends BiomeSource {
             }
             return best != null ? best : pool.get(0);
         }
-        int want = Math.min(fit - 1, Math.max(0, (int) Math.floor(t * fit)));
-        for (Holder<Biome> h : pool) {
-            if (fitsClimate(h, temp, rain, hilly) && want-- == 0) return h;
+        // A stable choice: every biome of the pool has its own place on a 0..1 ring (golden-ratio spacing) and the one whose place lies first at or
+        // after t wins, among those that fit. Indexing into the list of fitting biomes (floor(t * fit)) renumbered the whole list every time one
+        // biome began or stopped fitting, so each climate contour flipped the pick and drew thin stripes of many biomes across the land.
+        Holder<Biome> best = null;
+        double bestKey = Double.MAX_VALUE;
+        for (int i = 0; i < pool.size(); i++) {
+            Holder<Biome> h = pool.get(i);
+            if (!fitsClimate(h, temp, rain, hilly)) continue;
+            double key = (i * 0.6180339887498949 - t) - Math.floor(i * 0.6180339887498949 - t);
+            if (key < bestKey) {
+                bestKey = key;
+                best = h;
+            }
         }
-        return pool.get(0);
+        return best != null ? best : pool.get(0);
     }
 
     private static Holder<Biome> pickFrom(List<Holder<Biome>> pool, double t) {

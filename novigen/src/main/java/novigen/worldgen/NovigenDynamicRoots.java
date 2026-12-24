@@ -31,6 +31,11 @@ final class NovigenDynamicRoots {
         /** a root that lies on the ground around a trunk */
         boolean isSurfaceRoot(BlockState state);
 
+        /** a Dynamic Trees branch or trunk shell (a plain log is not one) */
+        default boolean isBranch(BlockState state) {
+            return NovigenLeafSweep.isBranch(state);
+        }
+
         /** the block a root block turns back into when its tree is gone */
         BlockState decay(BlockGetter level, BlockPos pos, BlockState rooty);
     }

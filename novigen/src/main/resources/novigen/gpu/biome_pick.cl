@@ -87,7 +87,8 @@ static inline void nov_pick_inputs(__global const int* p, __global const float* 
     double subDetail = nov_clamp01d((nov_noise2(p, g2, (float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
     double flavT = nov_noise2(p, g2, (float) ((wbx + 4421.0) / 650.0), (float) ((wbz - 9137.0) / 650.0));
     double flavR = nov_noise2(p, g2, (float) ((wbx - 2203.0) / 950.0), (float) ((wbz + 6329.0) / 950.0));
-    double pickShift = nov_noise2(p, g2, (float) (wbx / 700.0 + 77.0), (float) (wbz / 700.0 - 29.0)) * 0.8 + 9.0;
+    double pickNoise = nov_noise2(p, g2, (float) (wbx / 700.0 + 77.0), (float) (wbz / 700.0 - 29.0));
+    double pickShift = 9.0 + fmin(4.0, floor((pickNoise + 1.0) * 2.5)) * 0.23;
     double tPick = nov_clamp01d(detail + pickShift - floor(detail + pickShift));
     out[0] = detail;
     out[1] = subDetail;
