@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/glowcap_buttons"
+      },
+      {
+        "model": "novigen:block/glowcap_buttons",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glowcap_buttons",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glowcap_buttons",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/glowcap_buttons_1"
+      },
+      {
+        "model": "novigen:block/glowcap_buttons_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glowcap_buttons_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glowcap_buttons_1",
+        "y": 270
+      }
+    ]
+  }
+}

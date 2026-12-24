@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/quartzite_gravel"
+      },
+      {
+        "model": "novigen:block/quartzite_gravel",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/quartzite_gravel",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/quartzite_gravel",
+        "y": 270
+      }
+    ]
+  }
+}

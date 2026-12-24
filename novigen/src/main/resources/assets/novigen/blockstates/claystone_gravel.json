@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/claystone_gravel"
+      },
+      {
+        "model": "novigen:block/claystone_gravel",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/claystone_gravel",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/claystone_gravel",
+        "y": 270
+      }
+    ]
+  }
+}

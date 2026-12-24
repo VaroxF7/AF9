@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:claystone_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:claystone_cobble"
+  }
+}

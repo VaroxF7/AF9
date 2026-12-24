@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/loose_template/igneous_intrusive_2",
+  "textures": {
+    "texture": "novigen:block/granite"
+  }
+}

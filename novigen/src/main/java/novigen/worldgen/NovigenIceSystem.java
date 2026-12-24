@@ -7,6 +7,8 @@ import novigen.util.NoiseGenerator;
  * under the glacier, and one or two rooms on its way: a rock hall with ice pouring from its ledges, and a contact room, the low gap between the ice and
  * the gravel it lies on. Shapes and materials follow real glacier caves (Mendenhall, Vatnajökull, Eisriesenwelt), see docs/novigen-ice-caverns.md.
  *
+ * <p>The vibrant caverns under other land ({@link NovigenVibrantCaverns}) are the same shapes in stone, without the open shaft; there "coldness" is how well the land suits them.
+ *
  * <p>The system is laid out once ({@link #layOut}) and then answers for every column what each of its blocks is ({@link #column}). Everything is a pure
  * function of the seed and the position, so neighbouring chunks and the far terrain agree. The hollow of each shape is a distance to a tube, an ellipsoid or a shaft
  * with a gentle noise added; the noise changes slower than the distance does, so no loose rock is left standing in the air. Every piece of ice starts
@@ -18,6 +20,8 @@ final class NovigenIceSystem {
     static final byte NONE = 0, AIR = 1, GLACIER = 2, DEEP = 3, SCALLOPED = 4, ASH = 5, LAKE = 6, RIME = 7, TILL = 8, GLOW = 9, ROCK = 10, RIMED = 11;
     /** added to a cell that has to be there even where another cave had hollowed the rock: the ice in the rooms and the first blocks under a floor */
     private static final int FIXED = 16;
+    /** flag of a cell that belongs to a body in the hall: its flows, its arch or its curtains */
+    private static final int BODY = 32;
 
     /** rock between the roofs and the ground: everything but the open moulins lies below the zone the far terrain shows */
     static final int ROOF_MARGIN = NovigenCaveField.ENTRANCE_DEPTH + 8;
@@ -41,7 +45,7 @@ final class NovigenIceSystem {
     interface Land {
         int ground(int x, int z);
 
-        /** 0..1, see {@link NovigenBiomeSource#iceColdness} */
+        /** 0..1: how well the land suits the system, see {@link NovigenBiomeSource#iceColdness} and {@link NovigenBiomeSource#vibrantLand} */
         float coldness(int x, int z);
     }
 
@@ -361,6 +365,12 @@ final class NovigenIceSystem {
             return i >= 0 && i < this.cells.length && (this.cells[i] & FIXED) != 0;
         }
 
+        /** the cell belongs to a body in the hall, see {@link #BODY} */
+        boolean bodyAt(int y) {
+            int i = y - this.minY;
+            return i >= 0 && i < this.cells.length && (this.cells[i] & BODY) != 0;
+        }
+
         int maxY() {
             return this.minY + this.cells.length - 1;
         }
@@ -465,7 +475,7 @@ final class NovigenIceSystem {
             hi = Math.max(hi, Math.round(this.contact.floor + this.contact.height) + 8);
         }
         byte[] cells = new byte[hi - lo + 1];
-        boolean[] fixed = new boolean[cells.length];
+        boolean[] fixed = new boolean[cells.length], inBody = new boolean[cells.length];
         float[] iceNear = new float[cells.length]; // distance to the hall's ice (or to the glacier ice around the tunnel)
         java.util.Arrays.fill(iceNear, 99f);
         float centre = ledge + AXIS * radiusHere;
@@ -509,7 +519,7 @@ final class NovigenIceSystem {
             }
             if (body < 0f) {
                 cell = body < -1.7f ? DEEP : GLACIER;
-                fixed[y - lo] = true;
+                fixed[y - lo] = inBody[y - lo] = true;
             } else if (onLedge) {
                 cell = RIME; // snow lies on the way down
                 fixed[y - lo] = true;
@@ -534,7 +544,7 @@ final class NovigenIceSystem {
             any |= cell != NONE;
         }
         if (!any) return null;
-        if (nearHall && hallRoof > Integer.MIN_VALUE) curtains(cells, fixed, lo, hallRoof, x, z, hallFloor);
+        if (nearHall && hallRoof > Integer.MIN_VALUE) curtains(cells, fixed, inBody, lo, hallRoof, x, z, hallFloor);
         finish(cells, lo, iceNear, x, z, broad, fine, slot, ledge, hallFloor, nearHall, nearContact);
         for (int i = 0; i + 1 < cells.length; i++) {
             if (cells[i] == AIR || cells[i + 1] != AIR) continue;
@@ -543,7 +553,10 @@ final class NovigenIceSystem {
                 if (cells[k] == NONE) cells[k] = ROCK;
             }
         }
-        for (int i = 0; i < cells.length; i++) if (fixed[i]) cells[i] |= FIXED;
+        for (int i = 0; i < cells.length; i++) {
+            if (fixed[i]) cells[i] |= FIXED;
+            if (inBody[i]) cells[i] |= BODY;
+        }
         return new Column(lo, cells, this.open && fromShaft < this.shaftRadius + 6f);
     }
 
@@ -613,7 +626,7 @@ final class NovigenIceSystem {
     }
 
     /** A row of ice curtains under the hall's roof, each a few blocks wide and longest in its middle. */
-    private void curtains(byte[] cells, boolean[] fixed, int lo, int roof, int x, int z, int floorHere) {
+    private void curtains(byte[] cells, boolean[] fixed, boolean[] inBody, int lo, int roof, int x, int z, int floorHere) {
         float bx = this.curtain[2] - this.curtain[0], bz = this.curtain[3] - this.curtain[1], len = (float) Math.sqrt(bx * bx + bz * bz);
         float along = ((x - this.curtain[0]) * bx + (z - this.curtain[1]) * bz) / len;
         if (along < 0 || along > len) return;
@@ -627,7 +640,7 @@ final class NovigenIceSystem {
         for (int y = roof; y > roof - length && y >= lo; y--) {
             if (cells[y - lo] != AIR) break;
             cells[y - lo] = GLACIER;
-            fixed[y - lo] = true;
+            fixed[y - lo] = inBody[y - lo] = true;
         }
     }
 

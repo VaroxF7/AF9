@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "novigen:block/rock_cave/schist_mossy_cobble"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:diorite_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:diorite_cobble"
+  }
+}

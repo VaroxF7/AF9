@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "tall=true": [
+      {
+        "model": "novigen:block/glowcap_tall_0"
+      },
+      {
+        "model": "novigen:block/glowcap_tall_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glowcap_tall_0",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glowcap_tall_0",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/glowcap_tall_1"
+      },
+      {
+        "model": "novigen:block/glowcap_tall_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glowcap_tall_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glowcap_tall_1",
+        "y": 270
+      }
+    ],
+    "tall=false": [
+      {
+        "model": "novigen:block/glowcap_low_0"
+      },
+      {
+        "model": "novigen:block/glowcap_low_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glowcap_low_0",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glowcap_low_0",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/glowcap_low_1"
+      },
+      {
+        "model": "novigen:block/glowcap_low_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/glowcap_low_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/glowcap_low_1",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -21,11 +21,11 @@ public final class NovigenClientApi {
     }
 
     /**
-     * Recolours one lightmap entry while the camera is in an ice cave. For a mod that brings its own overworld effects (Noviux, for its clouds): call it from
+     * Recolours one lightmap entry while the camera is in an ice cave or a vibrant cavern. For a mod that brings its own overworld effects (Noviux, for its clouds): call it from
      * {@code adjustLightmapColors}, because only one mod's effects can be registered for a dimension.
      */
     public static void adjustLightmap(float partialTicks, int blockLevel, int skyLevel, org.joml.Vector3f colors) {
-        IceCaveAtmosphere.adjustLightmap(partialTicks, blockLevel, skyLevel, colors);
+        CaveAtmosphere.adjustLightmap(partialTicks, blockLevel, skyLevel, colors);
     }
 
     /**

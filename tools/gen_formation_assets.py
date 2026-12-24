@@ -55,6 +55,7 @@ def main():
 
     materials = [(m, "minecraft:block/" + m, m.replace('_', ' ').title()) for m in VANILLA]
     materials += [("tfc_" + r, "novigen:block/" + r, r.title()) for r in TFC]
+    materials += [("flowstone", "novigen:block/rock_cave/flowstone_particle", "Flowstone")]
 
     lang_path = os.path.join(ASSETS, 'lang', 'en_us.json')
     lang = json.load(open(lang_path))

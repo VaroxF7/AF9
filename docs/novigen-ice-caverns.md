@@ -55,7 +55,7 @@ Resources: `python3 tools/gen_ice_cave_assets.py`. The sides of the textures are
 
 ## Light and fog (client)
 
-`IceCaveAtmosphere`, only while the camera is in the biome, faded over two seconds:
+`CaveAtmosphere`, only while the camera is in the biome, faded over two seconds:
 
 - the lightmap: levels up to 9 are teal, higher ones warm. Everything that glows here stays at 9 or below, so only torches and lamps are warm. Daylight in a shaft turns blue.
 - a teal haze from 6 to 84 blocks, weaker in daylight. Blindness and fog under water stay as they are.

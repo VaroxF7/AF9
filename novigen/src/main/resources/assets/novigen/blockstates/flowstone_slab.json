@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/flowstone_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/flowstone_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/flowstone"
+    }
+  }
+}

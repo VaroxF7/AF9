@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:phyllite_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:phyllite_cobble"
+  }
+}

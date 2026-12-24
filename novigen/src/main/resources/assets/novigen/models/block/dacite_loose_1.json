@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/loose_template/igneous_extrusive_1",
+  "textures": {
+    "texture": "novigen:block/dacite"
+  }
+}
