@@ -16,6 +16,7 @@ import java.util.Optional;
  * writes for a chunk the player has walked through. Reflection only.
  */
 final class FtbChunksTarget implements MapTarget {
+    private final Method release;
     private final Method getInstance, getDimension, getRegion, getMapChunk, regionFromChunk, xzOf, getDataNoSync, queue, queueSize, getVersion;
     private final Constructor<?> updateCtor;
     private final Class<?> managerClass;
@@ -30,6 +31,7 @@ final class FtbChunksTarget implements MapTarget {
         this.regionFromChunk = xz.getMethod("regionFromChunk", ChunkPos.class);
         this.xzOf = xz.getMethod("of", ChunkPos.class);
         this.getVersion = chunk.getMethod("getVersion");
+        this.release = region.getMethod("release", boolean.class);
         this.updateCtor = task.getConstructor(manager, Level.class, net.minecraft.world.level.chunk.ChunkAccess.class, ChunkPos.class);
         this.queue = queueClass.getMethod("queue", mapTask);
         this.queueSize = queueClass.getMethod("queueSize");
@@ -99,6 +101,23 @@ final class FtbChunksTarget implements MapTarget {
         } catch (Throwable t) {
             Logger.error("noviux mapsync: FTB Chunks refused a chunk", t);
             return false;
+        }
+    }
+
+    /** FTB keeps every region it touched in memory (about 5 MB each) until it is stale: write the finished region out and drop it now (never the one the player stands in) */
+    @Override
+    public void regionFinished(ClientLevel level, int rx, int rz) {
+        try {
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (player != null && (player.getBlockX() >> 9) == rx && (player.getBlockZ() >> 9) == rz) return;
+            Object m = manager();
+            if (m == null) return;
+            Object dim = getDimension.invoke(m, level.dimension());
+            ChunkPos cp = new ChunkPos(rx << 5, rz << 5);
+            Object region = getRegion.invoke(dim, regionFromChunk.invoke(null, cp));
+            if (region != null) release.invoke(region, false);
+        } catch (Throwable t) {
+            //only an optimisation
         }
     }
 

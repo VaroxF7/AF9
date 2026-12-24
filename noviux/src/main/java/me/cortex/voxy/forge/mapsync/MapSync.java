@@ -301,12 +301,23 @@ public final class MapSync {
                 long[] arr = cols.toLongArray();
                 cols.clear();
                 cols.trim();
-                //nearest column first, by the distance of its centre (primitive sort, no boxing)
-                LongArrays.quickSort(arr, (a, b) -> Long.compare(dist(a, px, pz), dist(b, px, pz)));
+                //nearest map region first (a LOD column never spans two regions), so one region at a time is open in the map mods and can be released
+                LongArrays.quickSort(arr, (a, b) -> {
+                    int c = Long.compare(regionDist(a, px, pz), regionDist(b, px, pz));
+                    if (c != 0) return c;
+                    c = Long.compare(regionKey(a), regionKey(b));
+                    return c != 0 ? c : Integer.compare(colLvl(b), colLvl(a));//coarsest first: it already builds every chunk from the finest data there is
+                });
                 for (long c : arr) totalChunks += 1L << (2 + 2 * colLvl(c));
                 Logger.info("noviux mapsync: " + arr.length + " LOD columns (" + totalChunks + " chunk slots) for " + targets.stream().map(MapTarget::id).toList());
                 long lastLog = System.currentTimeMillis();
+                long openRegion = Long.MIN_VALUE;
                 for (int i = 0; i < arr.length && !stop; i++) {
+                    long rk = regionKey(arr[i]);
+                    if (rk != openRegion) {
+                        if (openRegion != Long.MIN_VALUE) finishRegion(openRegion);
+                        openRegion = rk;
+                    }
                     processColumn(arr[i], false);
                     long now = System.currentTimeMillis();
                     if (now - lastSave > 60000) save();
@@ -317,6 +328,7 @@ public final class MapSync {
                     }
                     drainChanged(64);
                 }
+                if (openRegion != Long.MIN_VALUE) finishRegion(openRegion);
                 arr = null;
                 status = "up to date (" + processed + " chunks given, " + skippedReal + " already mapped)";
                 save();
@@ -337,6 +349,30 @@ public final class MapSync {
             }
         }
 
+        /** map region (32x32 chunks) of a column, packed: x in the high half */
+        static long regionKey(long col) {
+            int cx = colX(col) << (1 + colLvl(col)), cz = colZ(col) << (1 + colLvl(col));
+            return ((long) (cx >> 5) << 32) | ((cz >> 5) & 0xFFFFFFFFL);
+        }
+
+        static long regionDist(long col, int px, int pz) {
+            long k = regionKey(col);
+            long dx = ((int) (k >> 32) << 5) + 16 - px, dz = ((int) k << 5) + 16 - pz;
+            return dx * dx + dz * dz;
+        }
+
+        /** waits for the map mods to finish what was handed over for the region, then lets them write it out and free it */
+        void finishRegion(long rk) throws InterruptedException {
+            int rx = (int) (rk >> 32), rz = (int) rk;
+            long until = System.currentTimeMillis() + 15000;
+            for (MapTarget t : targets) {
+                while (!stop && (clientQueued.get() > 0 || t.backlog() > 0) && System.currentTimeMillis() < until) Thread.sleep(50);
+            }
+            if (stop) return;
+            Thread.sleep(300);//the last task of the region may still be running
+            for (MapTarget t : targets) t.regionFinished(level, rx, rz);
+        }
+
         static long dist(long col, int px, int pz) {
             int l = colLvl(col);
             long half = 1L << l;//half the column width in chunks (width = 2^(1+l))
@@ -348,12 +384,15 @@ public final class MapSync {
         int drainChanged(int max) throws InterruptedException {
             int n = 0;
             var it = changed.iterator();
+            var regions = new LongOpenHashSet();
             while (it.hasNext() && n < max && !stop) {
                 long c = it.next();
                 it.remove();
                 processColumn(c, true);
+                regions.add(regionKey(c));
                 n++;
             }
+            for (long rk : regions) finishRegion(rk);
             return n;
         }
 
