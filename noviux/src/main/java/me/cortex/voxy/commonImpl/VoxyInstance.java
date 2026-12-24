@@ -183,8 +183,10 @@ public abstract class VoxyInstance {
         if (this.activeWorlds.containsKey(identifier)) {
             throw new IllegalStateException("Existing world with identifier");
         }
+        awaitAbandoned(identifier);
         Logger.info("Creating new world engine: " + identifier.getLongHash() + "@" + System.identityHashCode(this));
         var world = new WorldEngine(this.createStorage(identifier), this);
+        world.abandonKey = identifier.getLongHash();
         world.setSaveCallback(this.savingService::enqueueSave);
         this.activeWorlds.put(identifier, world);
         this.worldCreated(identifier, world);
@@ -283,7 +285,9 @@ public abstract class VoxyInstance {
                     this.worldClosing(world);
                     world.free();
                 } else {
-                    Logger.error("Timed out waiting for world references to release during shutdown; skipping world.free() to avoid hanging the render thread");
+                    Logger.error("Timed out waiting for world references to release during shutdown; skipping world.free() to avoid hanging the render thread. " + world.describeUse());
+                    logWhoUsesVoxy();
+                    abandon(world);
                 }
             }
             this.activeWorlds.clear();
@@ -293,6 +297,83 @@ public abstract class VoxyInstance {
 
         Logger.info("Instance shutdown");
         this.activeWorldLock.unlockWrite(stamp);
+    }
+
+    //Worlds of a shut down instance that something still used when it closed: their store stays open (and locked) until the last user lets go. They are freed
+    //as soon as that happens, and a new world for the same store waits for it, instead of failing on the store's lock file.
+    private static final java.util.Map<Long, WorldEngine> ABANDONED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long ABANDONED_GIVE_UP_NANOS = 5L * 60 * 1_000_000_000L;
+    private static final long ABANDONED_WAIT_NANOS = 20L * 1_000_000_000L;
+
+    private void abandon(WorldEngine world) {
+        long key = world.abandonKey;
+        if (ABANDONED.put(key, world) != null) return;
+        Thread thread = new Thread(() -> {
+            long deadline = System.nanoTime() + ABANDONED_GIVE_UP_NANOS;
+            try {
+                while (System.nanoTime() < deadline) {
+                    if (ABANDONED.get(key) != world) return;
+                    if (!world.isWorldUsed()) {
+                        //taken out of the map only after the store is closed, so a new world waits for the lock to be gone
+                        Logger.info("Freeing the world " + key + " that was still in use when its instance shut down");
+                        try {
+                            this.worldClosing(world);
+                            world.free();
+                        } finally {
+                            ABANDONED.remove(key, world);
+                        }
+                        return;
+                    }
+                    Thread.sleep(250);
+                }
+                Logger.error("World " + key + " is still in use five minutes after its instance shut down, its store stays locked. " + world.describeUse());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Throwable t) {
+                Logger.error("Freeing an abandoned world failed", t);
+            }
+        }, "Voxy abandoned world cleaner");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static void awaitAbandoned(WorldIdentifier identifier) {
+        long key = identifier.getLongHash();
+        if (!ABANDONED.containsKey(key)) return;
+        Logger.info("The store of world " + key + " is still held by a world of a closed instance, waiting for it to be freed");
+        long deadline = System.nanoTime() + ABANDONED_WAIT_NANOS;
+        while (ABANDONED.containsKey(key) && System.nanoTime() < deadline) {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (ABANDONED.containsKey(key)) {
+            throw new IllegalStateException("The LOD store of this world is still in use by the previous LOD instance (" + ABANDONED.get(key).describeUse() + "); see the log for who holds it");
+        }
+    }
+
+    /** a world could not be closed: the threads that have voxy code on their stack say who still holds it */
+    private static void logWhoUsesVoxy() {
+        try {
+            StringBuilder out = new StringBuilder("Threads with Voxy/Noviux code running while the world could not be closed:");
+            for (var entry : Thread.getAllStackTraces().entrySet()) {
+                var frames = entry.getValue();
+                boolean ours = false;
+                for (var f : frames) if (f.getClassName().startsWith("me.cortex.voxy.")) { ours = true; break; }
+                if (!ours || entry.getKey() == Thread.currentThread()) continue;
+                out.append("\n  ").append(entry.getKey().getName()).append(':');
+                int shown = 0;
+                for (var f : frames) {
+                    if (shown++ == 12) break;
+                    out.append("\n      at ").append(f);
+                }
+            }
+            Logger.error(out.toString());
+        } catch (Throwable ignored) {
+        }
     }
 
     public boolean isIngestEnabled(WorldIdentifier worldId) {
