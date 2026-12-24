@@ -101,7 +101,11 @@ public final class StarterKit {
     private static ItemStack stack(String id) {
         Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
         if (item == null || item == net.minecraft.world.item.Items.AIR) {
-            AF9Core.LOGGER.warn("Starter kit: item {} does not exist, left out", id);
+            if (net.minecraftforge.fml.ModList.get().isLoaded(new ResourceLocation(id).getNamespace())) {
+                AF9Core.LOGGER.warn("Starter kit: item {} does not exist, left out", id);
+            } else {
+                AF9Core.LOGGER.info("Starter kit: item {} is left out, its mod is not in this pack", id);
+            }
             return ItemStack.EMPTY;
         }
         return new ItemStack(item);

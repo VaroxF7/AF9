@@ -16,6 +16,9 @@
 #define NOV_EMERALD_BIOME_RIDGE 0.18f
 #define NOV_EMERALD_BIOME_MAX_TEMP 0.16f
 #define NOV_EMERALD_BIOME_MIN 0.22f
+#define NOV_RUBY_BIOME_RIDGE 0.18f
+#define NOV_RUBY_BIOME_MAX_TEMP 0.26f
+#define NOV_RUBY_BIOME_MIN 0.12f
 
 // pools (index into poolStart)
 #define NOV_POOL_ARID 0
@@ -206,6 +209,11 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
     if (ridge > NOV_EMERALD_BIOME_RIDGE && slots[NOV_SLOT_EMERALD_MOUNTAINS] >= 0
             && (temp < (double) NOV_EMERALD_BIOME_MAX_TEMP && nov_emerald_region(NA, blockX, blockZ) > NOV_EMERALD_BIOME_MIN)) {
         return slots[NOV_SLOT_EMERALD_MOUNTAINS];
+    }
+    // Ruby Ranges: the pre-emerald class (NovigenMountains.isRubyRanges), also covering the upper foothills
+    if (ridge > NOV_RUBY_BIOME_RIDGE && slots[NOV_SLOT_RUBY_RANGES] >= 0
+            && (temp < (double) NOV_RUBY_BIOME_MAX_TEMP && nov_ruby_region_weight(NA, blockX, blockZ) > 0.5f && nov_ruby_region(NA, blockX, blockZ) > NOV_RUBY_BIOME_MIN)) {
+        return slots[NOV_SLOT_RUBY_RANGES];
     }
     if (ridge > 0.30f) {
         // NovigenMountains.dominantArchetype, reduced to "is it PYRAMIDAL_ARETES or ESCARPMENT_MESA"

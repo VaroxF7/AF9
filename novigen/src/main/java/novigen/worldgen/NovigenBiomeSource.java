@@ -93,6 +93,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Holder<Biome> jaggedPeaks;
     /** novigen:emerald_mountains, the cold high mountain biome (empty only if the data file is missing, then jagged peaks stand in). */
     private final Optional<Holder<Biome>> emeraldMountains;
+    /** novigen:ruby_ranges, the pre-emerald spiky mountain range (empty only if the data file is missing, then the ordinary mountain biomes stay). */
+    private final Optional<Holder<Biome>> rubyRanges;
     /** novigen:rocky_ridges, the granite skerry coast of cool and cold seas (empty only if the data file is missing, then the ordinary coast stays). */
     private final Optional<Holder<Biome>> rockyRidges;
     /** novigen:basalt_coast, the hexagonal basalt column cliffs on stony coasts (empty only if the data file is missing, then the stony shore stays). */
@@ -104,7 +106,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> theArctic, arcticTundra;
     private final Optional<Holder<Biome>> dells;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
-    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves;
+    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves, vibrantCaverns;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
 
@@ -217,6 +219,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.mangroveSwamp = get(Biomes.MANGROVE_SWAMP);
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
         this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
+        this.rubyRanges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ruby_ranges"))).map(ref -> (Holder<Biome>) ref);
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
         this.basaltCoast = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "basalt_coast"))).map(ref -> (Holder<Biome>) ref);
         this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
@@ -228,6 +231,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
         this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
+        this.vibrantCaverns = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "vibrant_caverns"))).map(ref -> (Holder<Biome>) ref);
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
@@ -359,6 +363,7 @@ public class NovigenBiomeSource extends BiomeSource {
         iceCaves.ifPresent(unique::add);
         sandCaves.ifPresent(unique::add);
         volcanicCaves.ifPresent(unique::add);
+        vibrantCaverns.ifPresent(unique::add);
 
         // Only the biomes named in this class are placed. Do not search the registry for others: a new world hands this constructor a registry that cannot be listed,
         // a reopened one and Noviux SeedGen a registry that can, so what a search finds is in one and not in the other. It used to put the underground biomes of
@@ -754,18 +759,22 @@ public class NovigenBiomeSource extends BiomeSource {
      * Weathering's lush-cave moss and loam, Novigen's cave dressing) generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave
      * biome there, as in vanilla 1.18+. Returns null when the position is not in a cave biome.
      *
-     * <p>Order: deep dark first (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
+     * <p>Order: the vibrant caverns, then deep dark (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
      */
     public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
         ensureInitialized();
         if (blockY > 50) {
-            // the ice caverns under high mountains lie above the other cave biomes' height limit
-            return NovigenConfig.generateCaveBiomes && NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, blockX, blockY, blockZ)
-                    ? iceCaves.get() : null;
+            // the ice caverns and vibrant caverns under high land lie above the other cave biomes' height limit
+            if (!NovigenConfig.generateCaveBiomes) return null;
+            if (NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, blockX, blockY, blockZ)) return iceCaves.get();
+            return NovigenConfig.generateVibrantCaverns && vibrantCaverns.isPresent() && NovigenVibrantCaverns.contains(this, blockX, blockY, blockZ) ? vibrantCaverns.get() : null;
         }
         int surf = surfaceAt(blockX, blockZ);
         //under oceans, rivers, lakes and low land too (they were skipped before: about 40% of all columns had no cave biomes at all)
         if (blockY > surf - CAVE_SURFACE_MARGIN) return null;
+        if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateVibrantCaverns && vibrantCaverns.isPresent() && NovigenVibrantCaverns.contains(this, blockX, blockY, blockZ)) {
+            return vibrantCaverns.get(); // before the deep dark: no sculk in a green hall
+        }
         float n = climateNoise.noise3(blockX / 140.0f + 71.0f, blockY / 64.0f, blockZ / 140.0f - 33.0f);
         if (blockY < CAVE_DEEP_DARK_MAX_Y) {
             float d = climateNoise.noise3(blockX / 110.0f - 400.0f, blockY / 36.0f, blockZ / 110.0f + 150.0f);
@@ -904,6 +913,20 @@ public class NovigenBiomeSource extends BiomeSource {
         return coldness(landKind(getBiomeAtBlock(x, z)), (float) climateAt(x, z)[0], x, z, surfaceAt(x, z));
     }
 
+    /** How well the land above a column suits a vibrant cavern, 0 or 1: neither icy nor sandy nor volcanic, and not dry. */
+    float vibrantLand(int x, int z) {
+        ensureInitialized();
+        double[] climate = climateAt(x, z);
+        boolean dry = climate[0] > 0.30 && climate[1] < -0.06;
+        return !dry && landKind(getBiomeAtBlock(x, z)) == LAND_PLAIN && iceColdness(x, z) < 0.05f ? 1f : 0f;
+    }
+
+    /** True for the caves whose look is not Novigen's ordinary one: every cave biome but the vibrant caverns. */
+    boolean hasOwnCaveLook(Holder<Biome> h) {
+        return h == lushCaves || h == dripstoneCaves || h == deepDark || terraCaves.contains(h) || iceCaves.orElse(null) == h || sandCaves.orElse(null) == h
+                || volcanicCaves.orElse(null) == h;
+    }
+
     /**
      * How far inside the volcanic caves a position is, in mask noise units: above 0 inside. Deep down everywhere, more of it under hot climates,
      * most under volcanic land (where it also reaches up to y=24). Pure function of position and seed, so the lava tubes
@@ -938,6 +961,10 @@ public class NovigenBiomeSource extends BiomeSource {
 
     public Optional<Holder<Biome>> volcanicCaves() {
         return volcanicCaves;
+    }
+
+    public Optional<Holder<Biome>> vibrantCaverns() {
+        return vibrantCaverns;
     }
 
     /**
@@ -1212,7 +1239,7 @@ public class NovigenBiomeSource extends BiomeSource {
             "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
             "DESERT", "BADLANDS", "ERODED_BADLANDS", "WOODED_BADLANDS", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
             "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST", "BASALT_COAST",
-            "BREAKAWAY_OCEAN", "ARCTIC_SERENE"};
+            "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES"};
 
     /** The biome palette and the tables of the GPU biome pick ({@code biome_tree.cl}); the kernel returns indices into {@link #palette()}. */
     public record GpuBiomeData(List<Holder<Biome>> palette, novigen.gpu.GpuBiomeTables tables) {}
@@ -1235,6 +1262,7 @@ public class NovigenBiomeSource extends BiomeSource {
         named.put("SPARSE_JUNGLE", sparseJungle); named.put("SWAMP", swamp); named.put("MANGROVE_SWAMP", mangroveSwamp); named.put("JAGGED_PEAKS", jaggedPeaks);
         named.put("STONY_PEAKS", stonyPeaks); named.put("WINDSWEPT_HILLS", windsweptHills);
         emeraldMountains.ifPresent(h -> named.put("EMERALD_MOUNTAINS", h));
+        rubyRanges.ifPresent(h -> named.put("RUBY_RANGES", h));
         rockyRidges.ifPresent(h -> named.put("ROCKY_RIDGES", h));
         basaltCoast.ifPresent(h -> named.put("BASALT_COAST", h));
         breakawayOcean.ifPresent(h -> named.put("BREAKAWAY_OCEAN", h));
@@ -1736,6 +1764,10 @@ public class NovigenBiomeSource extends BiomeSource {
         if (ridge > NovigenMountains.EMERALD_BIOME_RIDGE && emeraldMountains.isPresent()
                 && NovigenMountains.isEmeraldMountains(terrainNoise, blockX, blockZ, temp)) {
             return emeraldMountains.get();
+        }
+        // Ruby Ranges: the pre-emerald class (own region noise, never inside the Emerald region, no hot climate), also covering the upper foothills
+        if (ridge > NovigenMountains.RUBY_BIOME_RIDGE && rubyRanges.isPresent() && NovigenMountains.isRubyRanges(terrainNoise, blockX, blockZ, temp)) {
+            return rubyRanges.get();
         }
         if (ridge > 0.30f) {
             NovigenMountains.Archetype arch = NovigenMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);

@@ -568,6 +568,15 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+        // The vibrant caverns; all of them lie below what the far terrain shows, also where a structure lowered the ground
+        if (!entrancesOnly && NovigenConfig.generateCaveBiomes && NovigenConfig.generateVibrantCaverns) {
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    int highest = ground != null ? ground.surfaceAt(lx, lz) - NovigenCaveField.ENTRANCE_DEPTH - 1 : maxY;
+                    NovigenVibrantCaverns.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, minY, highest);
+                }
+            }
+        }
     }
 
     private static final class ChunkColumn implements NovigenColumns.Column {
@@ -1071,11 +1080,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             // TFC-style rock provinces and strata, after every ore vein is in place
             NovigenRockLayers.populateChunk(level, chunkPos, novigenBiomeSource);
 
-            // Ice, sand and volcanic caves: walls, floors and decorations of Novigen's own cave biomes (before the formations and slabs, which use them)
+            // Walls, floors and decorations of the caves (before the formations and slabs, which use them): Novigen's own cave biomes, then every ordinary cave with them
             if (NovigenConfig.generateCaveBiomes) {
                 NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
                 NovigenIceCaverns.skin(level, chunkPos, novigenBiomeSource, false);
+                if (NovigenConfig.generateVibrantCaverns) NovigenVibrantCaverns.skin(level, chunkPos, novigenBiomeSource);
                 NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
+                if (NovigenConfig.dressRockCaves) NovigenCaveLife.populateChunk(level, chunkPos, novigenBiomeSource, structureManager);
                 NovigenIceDressing.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, false);
             }
 
@@ -1091,6 +1102,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
             // Half slabs on the steps of cave floors and ceilings (underground only)
             NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
+            if (NovigenConfig.generateCaveBiomes && NovigenConfig.dressRockCaves) NovigenCaveLife.fringes(level, chunkPos);
 
             // Geysers and hot springs on volcanic ground
             if (!arctic) NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers);

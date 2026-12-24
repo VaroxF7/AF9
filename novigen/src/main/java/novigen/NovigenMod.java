@@ -86,6 +86,7 @@ public class NovigenMod {
         NovigenCaveSlabs.init();
         NovigenFormations.init();
         NovigenIceCaveBlocks.init();
+        NovigenRockCaveBlocks.init();
         NovigenCorals.init();
         NovigenSeaBlocks.init();
         if (net.minecraftforge.fml.ModList.get().isLoaded("dynamictrees")) novigen.compat.dt.CoralTrees.register(modBus);
@@ -120,6 +121,7 @@ public class NovigenMod {
             NovigenFormations.ITEMS.values().forEach(event::accept);
             event.accept(NovigenFormations.ICE_ITEM);
             NovigenIceCaveBlocks.ITEMS.forEach(event::accept);
+            NovigenRockCaveBlocks.ITEMS.forEach(event::accept);
             NovigenCorals.ITEMS.forEach(event::accept);
             NovigenSeaBlocks.ITEMS.forEach(event::accept);
             for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> item : java.util.List.of(

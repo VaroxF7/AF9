@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:shale_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:shale_cobble"
+  }
+}

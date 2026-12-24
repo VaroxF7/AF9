@@ -133,7 +133,7 @@ public final class OceanAtmosphere {
         float light = 0.12f + 0.10f * daylight(level) + 0.78f * (float) Math.exp(-depth(level, eye.getY()) / reach) * daylight(level);
         light *= 1f - 0.62f * cover;
         float most = Math.max(SHALLOW[0], Math.max(SHALLOW[1], SHALLOW[2]));
-        for (int c = 0; c < 3; c++) LIFT[c] = most <= 0f ? 0f : IceCaveAtmosphere.beforeCurve(light * Mth.lerp(0.26f, 1f, SHALLOW[c] / most));
+        for (int c = 0; c < 3; c++) LIFT[c] = most <= 0f ? 0f : CaveAtmosphere.beforeCurve(light * Mth.lerp(0.26f, 1f, SHALLOW[c] / most));
     }
 
     /** Rock right above, as in a sea cave; ice lets the light through. */

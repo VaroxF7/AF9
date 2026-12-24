@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:dolomite_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:dolomite_cobble"
+  }
+}

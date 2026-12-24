@@ -11,6 +11,7 @@ additive tag files (`replace: false`, every entry `required: false`) that add th
 moss, loam, ivy, lakebed, silt, permafrost and icy behaviour as vanilla biomes. SeedGen LODs run the same features as the real
 chunks, so all of them are in the far terrain too (see [seedgen.md](seedgen.md)).
 Novigen already resolves Immersive Weathering blocks by registry path (`NovigenColumns.iw`), falling back to vanilla when absent.
+Its `moss` grows on the damp walls of the ordinary caves and vibrant caverns (`NovigenCaveLife`, `docs/novigen-rock-caves.md`).
 The ice caves use its icicles, frost, permafrost and frosty plants ([novigen-ice-caverns.md](novigen-ice-caverns.md)).
 
 The polar seas and the Arctic (`novigen:breakaway_ocean`, `arctic_serene`, `the_arctic`, `arctic_tundra`) are in the `icy` tag. Permafrost, frost, silt and frosty plants

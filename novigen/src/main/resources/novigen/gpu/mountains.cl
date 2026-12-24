@@ -40,6 +40,31 @@ static inline float nov_emerald_region(NP, int wx, int wz) {
     return NZ(wx / NOV_EMERALD_REGION_SCALE + 233.0f, wz / NOV_EMERALD_REGION_SCALE - 417.0f);
 }
 
+// Ruby Ranges (NovigenMountains.RUBY_*)
+#define NOV_RUBY_REGION_SCALE 1500.0f
+#define NOV_RUBY_EDGE0 0.04f
+#define NOV_RUBY_EDGE1 0.28f
+#define NOV_RUBY_MASSIF 0.30f
+#define NOV_RUBY_APRON 0.12f
+#define NOV_RUBY_WARM_EDGE0 0.34f
+#define NOV_RUBY_WARM_EDGE1 0.18f
+#define NOV_RUBY_LIFT 0.45f
+#define NOV_RUBY_CREST_ALLOWANCE 7.0f
+
+static inline float nov_ruby_region(NP, int wx, int wz) {
+    return NZ(wx / NOV_RUBY_REGION_SCALE + 611.0f, wz / NOV_RUBY_REGION_SCALE - 179.0f);
+}
+
+static inline float nov_ruby_region_weight(NP, int wx, int wz) {
+    float r = nov_smooth(NOV_RUBY_EDGE0, NOV_RUBY_EDGE1, nov_ruby_region(NA, wx, wz));
+    if (r <= 0.0f) return 0.0f;
+    return r * (1.0f - nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_SHAPE_EDGE1, nov_emerald_region(NA, wx, wz)));
+}
+
+static inline float nov_ruby_weight(NP, int wx, int wz, float temp) {
+    return nov_ruby_region_weight(NA, wx, wz) * nov_smooth(NOV_RUBY_WARM_EDGE0, NOV_RUBY_WARM_EDGE1, temp);
+}
+
 static inline float nov_emerald_weight(NP, int wx, int wz, float temp) {
     return nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz)) * nov_smooth(NOV_EMERALD_COLD_EDGE0, NOV_EMERALD_COLD_EDGE1, temp);
 }
@@ -123,6 +148,19 @@ static inline void nov_gullies(float px, float pz, float dx, float dz, int salt,
 #define NOV_ALP_RUBBLE_ALT0 0.25f
 #define NOV_ALP_RUBBLE_ALT1 0.50f
 #define NOV_ALP_WEATHER 0.4f
+// Ruby Ranges (variant 1), see NovigenAlpine.R_*
+#define NOV_ALP_R_CELL 440.0f
+#define NOV_ALP_R_REACH 270.0f
+#define NOV_ALP_R_PEAK_POWER 1.15f
+#define NOV_ALP_R_SPINE_K 6.0f
+#define NOV_ALP_R_PRESENT 0.95f
+#define NOV_ALP_R_CELL2 180.0f
+#define NOV_ALP_R_REACH2 120.0f
+#define NOV_ALP_R_POWER2 1.1f
+#define NOV_ALP_R_PRESENT2 0.8f
+#define NOV_ALP_R_SPINE_K2 6.0f
+#define NOV_ALP_R_GULLY_DEPTH (58.0f / 285.0f)
+#define NOV_ALP_R_WEATHER 0.55f
 
 static inline int nov_alp_hash(int a, int b, int s) {
     uint h = as_uint(a) * 374761393u + as_uint(b) * 668265263u + as_uint(s) * 2147483647u;
@@ -135,7 +173,7 @@ static inline float nov_alp_unit(int a, int b, int s) {
 }
 
 static inline void nov_alp_massifs(NP, float px0, float pz0, float cell, float reach, float power, float present, float spineK,
-        bool gullies, int seed, float* out) {
+        bool gullies, float gullyDepth, int seed, float* out) {
     float x = px0 + NZ(px0 / 190.0f + 7.0f, pz0 / 190.0f - 3.0f) * 70.0f;
     float z = pz0 + NZ(px0 / 190.0f - 51.0f, pz0 / 190.0f + 19.0f) * 70.0f;
     int ci = (int) floor((double) (x / cell));
@@ -184,7 +222,7 @@ static inline void nov_alp_massifs(NP, float px0, float pz0, float cell, float r
                 }
                 float g = gsum / (wsum + 1.0e-3f);
                 float amask = nov_smooth(NOV_ALP_CALM0, NOV_ALP_CALM1, prof) * (1.0f - 0.75f * nov_smooth(0.78f, 1.0f, prof));
-                float depth = NOV_ALP_GULLY_DEPTH * amask * fmin(1.0f, wsum) * (float) sqrt((double) base);
+                float depth = gullyDepth * amask * fmin(1.0f, wsum) * (float) sqrt((double) base);
                 val = base - depth * (1.0f - g);
                 crest = g;
             }
@@ -198,24 +236,30 @@ static inline void nov_alp_massifs(NP, float px0, float pz0, float cell, float r
     out[1] = bestCrest;
 }
 
-static inline float nov_alp_core(NP, float x, float z, float* out) {
+static inline float nov_alp_core(NP, float x, float z, int variant, float* out) {
     float a[2];
     float b[2];
-    nov_alp_massifs(NA, x, z, NOV_ALP_CELL, NOV_ALP_REACH, NOV_ALP_PEAK_POWER, NOV_ALP_PRESENT, NOV_ALP_SPINE_K, true, 1021, a);
-    nov_alp_massifs(NA, x, z, NOV_ALP_CELL2, NOV_ALP_REACH2, NOV_ALP_POWER2, NOV_ALP_PRESENT2, NOV_ALP_SPINE_K2, false, 2077, b);
+    if (variant == 0) {
+        nov_alp_massifs(NA, x, z, NOV_ALP_CELL, NOV_ALP_REACH, NOV_ALP_PEAK_POWER, NOV_ALP_PRESENT, NOV_ALP_SPINE_K, true, NOV_ALP_GULLY_DEPTH, 1021, a);
+        nov_alp_massifs(NA, x, z, NOV_ALP_CELL2, NOV_ALP_REACH2, NOV_ALP_POWER2, NOV_ALP_PRESENT2, NOV_ALP_SPINE_K2, false, NOV_ALP_GULLY_DEPTH, 2077, b);
+    } else {
+        nov_alp_massifs(NA, x, z, NOV_ALP_R_CELL, NOV_ALP_R_REACH, NOV_ALP_R_PEAK_POWER, NOV_ALP_R_PRESENT, NOV_ALP_R_SPINE_K, true, NOV_ALP_R_GULLY_DEPTH, 3041, a);
+        nov_alp_massifs(NA, x, z, NOV_ALP_R_CELL2, NOV_ALP_R_REACH2, NOV_ALP_R_POWER2, NOV_ALP_R_PRESENT2, NOV_ALP_R_SPINE_K2, false, NOV_ALP_R_GULLY_DEPTH, 4093, b);
+    }
     float rel = a[0] + 0.20f * b[0] * nov_smooth(0.12f, 0.45f, a[0]) * (1.0f - 0.5f * nov_smooth(0.7f, 1.0f, a[0]));
     out[0] = rel;
     out[1] = a[1];
     return rel;
 }
 
-static inline float nov_alp_shape(NP, float x, float z) {
+static inline float nov_alp_shape(NP, float x, float z, int variant) {
+    const float weather = variant == 0 ? NOV_ALP_WEATHER : NOV_ALP_R_WEATHER;
     float c[2];
-    float rel = nov_alp_core(NA, x, z, c);
+    float rel = nov_alp_core(NA, x, z, variant, c);
     if (rel <= 0.0f) return 0.0f;
     float t[2];
-    float ex = nov_alp_core(NA, x + 3.0f, z, t);
-    float ez = nov_alp_core(NA, x, z + 3.0f, t);
+    float ex = nov_alp_core(NA, x + 3.0f, z, variant, t);
+    float ez = nov_alp_core(NA, x, z + 3.0f, variant, t);
     float gx = (ex - rel) * NOV_ALP_NOMINAL / 4.8f;
     float gz = (ez - rel) * NOV_ALP_NOMINAL / 4.8f;
     float slope = (float) sqrt((double) (gx * gx + gz * gz));
@@ -230,18 +274,26 @@ static inline float nov_alp_shape(NP, float x, float z) {
         float fl = (float) floor((double) u);
         float fr = u - fl;
         float f = (fl + 0.15f * fr + 0.85f * nov_smooth(0.62f, 0.95f, fr)) * ledge;
-        hb += (f - tt - hb) * ledgeMask * fmin(1.0f, 0.95f * NOV_ALP_WEATHER * 2.5f);
+        hb += (f - tt - hb) * ledgeMask * fmin(1.0f, 0.95f * weather * 2.5f);
     }
     float rubbleMask = fmax(steep, c[1]) * nov_smooth(NOV_ALP_RUBBLE_ALT0, NOV_ALP_RUBBLE_ALT1, rel);
     if (rubbleMask > 0.0f) {
         float r = NZ(x / 4.4f + 3.0f, z / 4.4f - 9.0f) * 2.2f + 0.7f * NZ(x / 1.9f - 6.0f, z / 1.9f + 14.0f) * 2.2f;
-        hb += rubbleMask * NOV_ALP_WEATHER * (float) floor((double) (r * 0.9f + 0.5f)) * 1.0f;
+        hb += rubbleMask * weather * (float) floor((double) (r * 0.9f + 0.5f)) * 1.0f;
+    }
+    if (variant == 1) {
+        float spireMask = nov_smooth(0.22f, 0.65f, rel);
+        if (spireMask > 0.0f) {
+            float s1 = nov_ridged(NA, x / 62.0f + 31.0f, z / 62.0f - 17.0f);
+            float s2 = nov_ridged(NA, x / 26.0f - 9.0f, z / 26.0f + 44.0f);
+            hb = hb * (1.0f - 0.12f * spireMask) + spireMask * (s1 * s1 * s1 * 95.0f + s2 * s2 * 30.0f);
+        }
     }
     return fmax(0.0f, hb / NOV_ALP_NOMINAL);
 }
 
 static inline float nov_emerald_ridges(NP, float fx, float fz, float eroded, float peaks, float crease) {
-    return nov_clamp01(nov_alp_shape(NA, fx, fz));
+    return nov_clamp01(nov_alp_shape(NA, fx, fz, 0));
 }
 
 static inline float nov_mountain_mask(NP, int wx, int wz) {
@@ -261,7 +313,9 @@ static inline float nov_mountain_mask(NP, int wx, int wz) {
     blob += NZ(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
     float eg = nov_smooth(NOV_EMERALD_EDGE0, NOV_EMERALD_EDGE1, nov_emerald_region(NA, wx, wz));
     blob += NOV_EMERALD_MASSIF * eg;
-    return nov_smooth(0.40f - (0.07f + NOV_EMERALD_APRON) * eg, 0.62f - 0.05f * eg, blob);
+    float rg = nov_ruby_region_weight(NA, wx, wz);
+    blob += NOV_RUBY_MASSIF * rg;
+    return nov_smooth(0.40f - (0.07f + NOV_EMERALD_APRON) * eg - NOV_RUBY_APRON * rg, 0.62f - 0.05f * eg - 0.03f * rg, blob);
 #else
     return nov_smooth(0.40f, 0.62f, blob);
 #endif
@@ -538,8 +592,14 @@ static inline float nov_mountain_elevation(NP, int wxReal, int wzReal, float mou
         shape = nov_tlerp(shape, NOV_EMERALD_EVEN_LEVEL, NOV_EMERALD_EVEN * emerald);
     }
 
+    float ruby = nov_ruby_region_weight(NA, wxReal, wzReal) * nov_smooth(NOV_RUBY_WARM_EDGE0, NOV_RUBY_WARM_EDGE1, temp);
+    if (ruby > 0.0f) {
+        float rubyShape = nov_clamp01(nov_alp_shape(NA, fx, fz, 1));
+        shape = nov_tlerp(shape, rubyShape, 0.95f * ruby);
+    }
+
     float rangeHeight = 128.0f + (NZ(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
-    rangeHeight *= 1.0f + NOV_EMERALD_LIFT * emerald;
+    rangeHeight *= 1.0f + NOV_EMERALD_LIFT * emerald + NOV_RUBY_LIFT * ruby;
 #if NOV_TECTONIC
     rangeHeight *= NOV_RANGE_SCALE;
 #endif
@@ -625,7 +685,8 @@ static inline float nov_limited_mountain_elevation(NP, __global const float* gri
                                                   int wx, int wz, float mountains, float flat, float temp, float rain) {
     float e = nov_mountain_elevation(NA, wx, wz, mountains, flat, temp, rain);
     // the Emerald Mountains keep their knife-edge crests (see NovigenTerrain.limitedMountainElevation)
-    float sharp = 1.0f + NOV_EMERALD_CREST_ALLOWANCE * nov_emerald_weight(NA, wx, wz, temp);
+    float sharp = 1.0f + NOV_EMERALD_CREST_ALLOWANCE * nov_emerald_weight(NA, wx, wz, temp)
+            + NOV_RUBY_CREST_ALLOWANCE * nov_ruby_weight(NA, wx, wz, temp);
     float ceil_ = FLT_MAX;
     for (int k = 0; k < 3; k++) {
         int r = NOV_RING_R[k];
@@ -642,7 +703,7 @@ static inline float nov_limited_mountain_elevation(NP, __global const float* gri
 }
 
 // Test kernel: per column 8 floats. wxs/wzs/flats/temps/rains per column, and the shared continent grid.
-#define MPARTS 8
+#define MPARTS 9
 __kernel void mountain_parts(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
                              __global const int* wxs, __global const int* wzs, __global const float* flats, __global const float* temps,
                              __global const float* rains, __global const float* grid,
@@ -665,4 +726,5 @@ __kernel void mountain_parts(__global const int* perm, __global const int* perm2
     o[6] = mountains > 0.0f
             ? nov_limited_mountain_elevation(NA, grid, gridX0, gridZ0, gridW, offX, offZ, wx, wz, mountains, flat, temp, rain) : 0.0f;
     o[7] = nov_emerald_weight(NA, wx, wz, temp);
+    o[8] = nov_ruby_weight(NA, wx, wz, temp);
 }

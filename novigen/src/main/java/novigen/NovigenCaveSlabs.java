@@ -85,6 +85,7 @@ public final class NovigenCaveSlabs {
             slabFor = m;
         }
         Block slab = m.get(full);
+        if (slab == null && NovigenRockCaveBlocks.isFlowstone(full.defaultBlockState())) return NovigenRockCaveBlocks.FLOWSTONE_SLAB.get();
         return slab != null ? slab : NovigenIceCaveBlocks.slabOf(full);
     }
 
@@ -93,6 +94,6 @@ public final class NovigenCaveSlabs {
         for (RegistryObject<Block> o : SLABS.values()) {
             if (o.isPresent() && o.get() == b) return true;
         }
-        return NovigenIceCaveBlocks.isSlab(b);
+        return NovigenIceCaveBlocks.isSlab(b) || NovigenRockCaveBlocks.FLOWSTONE_SLAB.isPresent() && b == NovigenRockCaveBlocks.FLOWSTONE_SLAB.get();
     }
 }

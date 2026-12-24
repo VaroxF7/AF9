@@ -14,9 +14,9 @@ import novigen.util.OpenSimplexNoise;
  */
 public final class GpuMountainParts implements AutoCloseable {
 
-    public static final int PARTS = 8;
+    public static final int PARTS = 9;
     public static final String[] NAMES = { "mountainMask", "hillRelief", "canyonMask", "effectiveCoast", "mountains", "mountainElevation",
-            "limitedMountainElevation", "emeraldWeight" };
+            "limitedMountainElevation", "emeraldWeight", "rubyWeight" };
 
     private final GpuDevice gpu;
     private final long program;

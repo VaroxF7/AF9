@@ -560,7 +560,7 @@ public final class BetterClouds {
         }
         if (!loggedBob) {
             loggedBob = true;
-            Logger.warn("noviux better clouds: projection did not split into perspective * bobbing, using the plain depth override");
+            Logger.info("noviux better clouds: projection did not split into perspective * bobbing, using the plain depth override");
         }
         P.set(proj);
         P.m22((ownFar + ownNear) / (ownNear - ownFar));

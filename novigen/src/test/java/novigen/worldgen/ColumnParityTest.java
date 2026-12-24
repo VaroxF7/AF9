@@ -108,8 +108,11 @@ class ColumnParityTest {
         add(registry, "novigen", "arctic_serene", -0.5f, 0.5f);
         add(registry, "novigen", "the_arctic", -0.7f, 0.4f);
         add(registry, "novigen", "arctic_tundra", 0.16f, 0.4f);
+        // the Ruby Ranges (pre-emerald mountains), so their ruby veined rock is part of the parity comparisons
+        add(registry, "novigen", "ruby_ranges", 0.1f, 0.7f);
         // Novigen's own cave biomes (data files in the mod)
         add(registry, "novigen", "ice_caves", -0.7f, 0.4f);
+        add(registry, "novigen", "vibrant_caverns", 0.6f, 0.9f);
         add(registry, "novigen", "sand_caves", 2.0f, 0.0f);
         add(registry, "novigen", "volcanic_caves", 2.0f, 0.0f);
         registry.freeze();

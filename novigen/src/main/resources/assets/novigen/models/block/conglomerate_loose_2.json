@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/loose_template/sedimentary_2",
+  "textures": {
+    "texture": "novigen:block/conglomerate"
+  }
+}

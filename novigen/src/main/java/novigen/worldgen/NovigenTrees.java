@@ -228,6 +228,9 @@ public final class NovigenTrees {
 
     static float biomeTreeDensity(Holder<Biome> biome) {
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        if (id.equals("novigen:ruby_ranges")) {
+            return 0.40f; // spruce on the foothills, thinning out into the bare rock
+        }
         if (id.equals("novigen:emerald_mountains")) {
             return 0.55f; // dense spruce forest at the foot; the tree line thins it out going up
         }
@@ -330,7 +333,7 @@ public final class NovigenTrees {
                 || biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.STONY_PEAKS)
                 || id.contains("taiga") || id.contains("pine") || id.contains("spruce")
                 || id.contains("redwood") || id.contains("alpine") || id.contains("conifer")
-                || id.contains("emerald_mountains") || id.contains("muskeg") || id.contains("tundra")) {
+                || id.contains("emerald_mountains") || id.contains("ruby_ranges") || id.contains("muskeg") || id.contains("tundra")) {
             return rand.nextFloat() < 0.80f ? TreeKind.TALL_SPRUCE : TreeKind.ALPINE_PINE;
         }
         if (biome.is(BiomeTags.IS_FOREST) || id.contains("forest") || id.contains("woods")) {

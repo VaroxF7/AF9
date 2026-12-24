@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:flowstone"
+    }
+  },
+  "result": {
+    "item": "novigen:flowstone_slab",
+    "count": 6
+  }
+}

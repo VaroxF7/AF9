@@ -68,7 +68,10 @@ public final class NovigenMountains {
             // separate peaks with lowland between them
             float eg = emeraldRegionWeight(n, wx, wz);
             blob += EMERALD_MASSIF * eg;
-            return smooth(0.40f - (0.07f + EMERALD_APRON) * eg, 0.62f - 0.05f * eg, blob);
+            // the Ruby Ranges region likewise joins its massifs into a range (a little less than the Emerald one)
+            float rg = rubyRegionWeight(n, wx, wz);
+            blob += RUBY_MASSIF * rg;
+            return smooth(0.40f - (0.07f + EMERALD_APRON) * eg - RUBY_APRON * rg, 0.62f - 0.05f * eg - 0.03f * rg, blob);
         }
         return smooth(0.40f, 0.62f, blob);
     }
@@ -121,6 +124,37 @@ public final class NovigenMountains {
 
     /** How far from the coast (blocks) an Emerald range starts to rise and where it has full strength (see NovigenTerrain.coastFade). */
     static final float EMERALD_COAST_NEAR = 40.0f, EMERALD_COAST_FULL = 480.0f;
+
+    // Ruby Ranges (Janne 2026-12-24): the pre-emerald mountain type, a long range of spiky ridged peaks with snow bowls and dark rock veined with
+    // ruby red. Its own region noise (never inside the Emerald region), any climate but hot, lower than the Emerald Mountains.
+    static final float RUBY_REGION_SCALE = 1500.0f;
+    static final float RUBY_EDGE0 = 0.04f, RUBY_EDGE1 = 0.28f, RUBY_BIOME_MIN = 0.12f;
+    static final float RUBY_MASSIF = 0.30f, RUBY_APRON = 0.12f;
+    static final float RUBY_WARM_EDGE0 = 0.34f, RUBY_WARM_EDGE1 = 0.18f, RUBY_BIOME_MAX_TEMP = 0.26f;
+    static final float RUBY_LIFT = 0.45f, RUBY_CREST_ALLOWANCE = 7.0f;
+    /** The biome starts on the upper foothills of a Ruby range (mountain strength above this). */
+    public static final float RUBY_BIOME_RIDGE = 0.18f;
+
+    public static float rubyRegion(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / RUBY_REGION_SCALE + 611.0f, wz / RUBY_REGION_SCALE - 179.0f);
+    }
+
+    /** 0..1 strength of the Ruby region at a column (no climate); the Emerald region takes precedence, so the two never share ground. */
+    static float rubyRegionWeight(NoiseGenerator n, int wx, int wz) {
+        float r = smooth(RUBY_EDGE0, RUBY_EDGE1, rubyRegion(n, wx, wz));
+        if (r <= 0.0f) return 0.0f;
+        return r * (1.0f - smooth(EMERALD_EDGE0, EMERALD_SHAPE_EDGE1, emeraldRegion(n, wx, wz)));
+    }
+
+    /** 0..1 weight of the Ruby Ranges shape: the region and the cold-to-temperate climate gate. */
+    static float rubyWeight(NoiseGenerator n, int wx, int wz, double temp) {
+        return rubyRegionWeight(n, wx, wz) * smooth(RUBY_WARM_EDGE0, RUBY_WARM_EDGE1, (float) temp);
+    }
+
+    /** True where the biome source places the Ruby Ranges (the region noise high enough and no hot climate). */
+    public static boolean isRubyRanges(NoiseGenerator n, int wx, int wz, double temp) {
+        return temp < RUBY_BIOME_MAX_TEMP && rubyRegionWeight(n, wx, wz) > 0.5f && rubyRegion(n, wx, wz) > RUBY_BIOME_MIN;
+    }
 
     /** 0..1 strength of the Emerald region at a column (no climate): the mountain mask and the coast fade grow with it. */
     static float emeraldRegionWeight(NoiseGenerator n, int wx, int wz) {
@@ -309,9 +343,9 @@ public final class NovigenMountains {
 
     // the parts of a column's elevation that depend on its position and mountain strength only (see prepare), by index
     private static final int ALPINE_BLEND = 0, SPIRE_BLEND = 1, ARID_BLEND = 2, NORTHERN = 3, TECTONIC = 4, ENVELOPED = 5,
-            EMERALD_REGION = 6, EMERALD_SHAPE = 7, RANGE_HEIGHT = 8;
+            EMERALD_REGION = 6, EMERALD_SHAPE = 7, RANGE_HEIGHT = 8, RUBY_REGION = 9, RUBY_SHAPE = 10;
     /** How many numbers {@link #prepare} writes. */
-    static final int PARTS = 9;
+    static final int PARTS = 11;
 
     /**
      * Computes additional mountain elevation above the rolling base terrain.
@@ -434,6 +468,13 @@ public final class NovigenMountains {
             emeraldShape = emeraldRidges(n, fx, fz, clamp01(eroded), peaks, crease);
         }
 
+        float rubyRegionWeight = rubyRegionWeight(n, wxReal, wzReal);
+        float rubyShape = 0.0f;
+        if (rubyRegionWeight > 0.0f) {
+            rubyShape = clamp01(NovigenAlpine.shape(n, fx, fz, 1));
+        }
+        out[at + RUBY_REGION] = rubyRegionWeight;
+        out[at + RUBY_SHAPE] = rubyShape;
         out[at + ALPINE_BLEND] = tempBlend;
         out[at + SPIRE_BLEND] = coldBlend;
         out[at + ARID_BLEND] = aridBlend;
@@ -467,8 +508,14 @@ public final class NovigenMountains {
             shape = lerp(shape, EMERALD_EVEN_LEVEL, EMERALD_EVEN * emerald);
         }
 
+        // Ruby Ranges: spiky ridged peaks, lower than the Emerald Mountains
+        float ruby = parts[at + RUBY_REGION] * smooth(RUBY_WARM_EDGE0, RUBY_WARM_EDGE1, (float) temp);
+        if (ruby > 0.0f) {
+            shape = lerp(shape, parts[at + RUBY_SHAPE], 0.95f * ruby);
+        }
+
         float rangeHeight = parts[at + RANGE_HEIGHT];
-        rangeHeight *= 1.0f + EMERALD_LIFT * emerald;
+        rangeHeight *= 1.0f + EMERALD_LIFT * emerald + RUBY_LIFT * ruby;
         if (NovigenConfig.tectonicTerrain) rangeHeight *= NovigenTectonics.rangeScale();
         float m = parts[at + ENVELOPED];
         if (emerald > 0.0f) m = (float) Math.pow(m, 1.0f - EMERALD_RAMP * emerald);

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:rhyolite_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:rhyolite_cobble"
+  }
+}

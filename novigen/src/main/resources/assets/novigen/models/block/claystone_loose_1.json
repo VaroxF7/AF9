@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/loose_template/sedimentary_1",
+  "textures": {
+    "texture": "novigen:block/claystone"
+  }
+}

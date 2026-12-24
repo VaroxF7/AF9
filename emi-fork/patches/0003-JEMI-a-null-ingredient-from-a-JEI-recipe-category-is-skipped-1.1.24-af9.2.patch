@@ -1,0 +1,43 @@
+From f40ed2dbc5b44c704971c1220a756731cdbb8c55 Mon Sep 17 00:00:00 2001
+From: AF9 <af9@localhost>
+Date: Thu, 24 Dec 2026 10:24:21 +0000
+Subject: [PATCH] JEMI: a null ingredient from a JEI recipe category is
+ skipped, not a NullPointerException that drops the recipe (1.1.24-af9.2)
+
+---
+ gradle.properties                                  | 2 +-
+ xplat/src/main/java/dev/emi/emi/jemi/JemiUtil.java | 5 +++++
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/gradle.properties b/gradle.properties
+index 6c1e185..2b505b7 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -4,7 +4,7 @@ minecraft_version=1.20.1
+ enabled_platforms=fabric,forge
+ 
+ archives_base_name=Noview
+-mod_version=1.1.24-af9.1
++mod_version=1.1.24-af9.2
+ maven_group=dev.emi
+ 
+ architectury_version=4.9.83
+diff --git a/xplat/src/main/java/dev/emi/emi/jemi/JemiUtil.java b/xplat/src/main/java/dev/emi/emi/jemi/JemiUtil.java
+index 4314960..793ea1a 100644
+--- a/xplat/src/main/java/dev/emi/emi/jemi/JemiUtil.java
++++ b/xplat/src/main/java/dev/emi/emi/jemi/JemiUtil.java
+@@ -45,6 +45,11 @@ public class JemiUtil {
+ 	}
+ 
+ 	public static EmiStack getStack(IIngredientType<?> type, Object ingredient) {
++		// JEI allows null entries in the lists a recipe category adds (addIngredients takes @Nullable elements, JEI skips them);
++		// Tinkers' entity melting category passes some, which threw a NullPointerException here and dropped the whole recipe
++		if (ingredient == null) {
++			return EmiStack.EMPTY;
++		}
+ 		if (type == VanillaTypes.ITEM_STACK) {
+ 			return EmiStack.of((ItemStack) ingredient);
+ 		} else if (type == getFluidType()) {
+-- 
+2.43.0
+

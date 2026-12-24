@@ -1,14 +1,14 @@
 # Noview: the AF9 fork of EMI
 
-Noview is EMI 1.1.24 for Minecraft 1.20.1 (Forge) with two patches. The mod id stays `emi` (every addon and mixin that depends on
-EMI keeps working), the mod list shows "Noview" and the jar is `Noview-1.1.24-af9.1+1.20.1+forge.jar`. The startup fix was **confirmed in game**
+Noview is EMI 1.1.24 for Minecraft 1.20.1 (Forge) with three patches. The mod id stays `emi` (every addon and mixin that depends on
+EMI keeps working), the mod list shows "Noview" and the jar is `Noview-1.1.24-af9.2+1.20.1+forge.jar`. The startup fix was **confirmed in game**
 (2026-12-06, see "Status"), though the early loader that caused the crash was never identified.
 
 * Upstream: <https://github.com/emilyploszaj/emi>, tag `1.1.24+1.20.1` (`upstream.properties`).
 * Licence: MIT, (c) 2022 Emi. [`LICENSE-EMI`](LICENSE-EMI) is upstream's licence file, kept as the licence requires. All credit for EMI
   goes to Emi and its contributors; the fork only changes what `patches/` shows.
 * `patches/*.patch`: the fork's changes, one `git format-patch` file per commit, applied in file name order with `git am`.
-* `build.sh`: clones the tag, applies the patches and builds `:forge`; the jar is `emi-fork/dist/Noview-1.1.24-af9.1+1.20.1+forge.jar`
+* `build.sh`: clones the tag, applies the patches and builds `:forge`; the jar is `emi-fork/dist/Noview-1.1.24-af9.2+1.20.1+forge.jar`
   (`dist/` and `.build/` are not committed).
 
 ## The problem
@@ -47,3 +47,9 @@ licence are untouched.
 Confirmed: Noviux LOD Test (1) starts cleanly with the `0001` jar and JEI 15.59 (stock EMI 1.1.24 stopped at startup). If the game ever stops again with `... was loaded too early` for another EMI class, the early loader is a different
 problem (a mod touching EMI before mixin setup) and `GlobalMixin` can be dropped on Forge altogether (remove it from
 `xplat/src/main/resources/emi.mixins.json` for the Forge build). Maintenance: re-apply `0001` on every EMI update.
+
+## Patch 0003 (1.1.24-af9.2): null ingredients from JEI categories
+
+Tinkers' Construct entity melting category hands `null` entries to JEI's `addIngredients` (JEI's API allows them and skips them). EMI's JEI
+bridge (`JemiUtil.getStack`) passed them to `EmiStack.of`, which threw a `NullPointerException` ("Exception thrown adding adding JEI
+recipe" in latest.log) and dropped the recipe from EMI. Null is an empty stack now.
