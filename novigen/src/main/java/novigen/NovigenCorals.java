@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.RegistryObject;
 
+import novigen.block.CoralPlateBlock;
+import novigen.block.CoralPolypsBlock;
 import novigen.block.CoralSproutBlock;
 import novigen.block.CoralStemBlock;
 import novigen.block.SeaPlantBlock;
@@ -29,13 +31,16 @@ public final class NovigenCorals {
 
     public static final String[] NAMES = {"staghorn", "pillar", "plate", "rose", "gold", "azure"};
 
-    public record Species(String name, RegistryObject<Block> block, RegistryObject<Block> stem, RegistryObject<Block> sprout) {}
+    /** {@code polyps}: the tufts on the branches, which also cover rocks (null: a species without); see {@link #TABLE} for the plate coral. */
+    public record Species(String name, RegistryObject<Block> block, RegistryObject<Block> stem, RegistryObject<Block> sprout, RegistryObject<Block> polyps) {}
 
     public static final List<Species> ALL = new ArrayList<>();
     public static final Map<String, Species> BY_NAME = new LinkedHashMap<>();
     /** every item of this class, for the creative tab */
     public static final List<RegistryObject<Item>> ITEMS = new ArrayList<>();
 
+    /** the thin plate of the table corals */
+    public static RegistryObject<Block> TABLE;
     public static RegistryObject<Block> ANEMONE_MAGENTA;
     public static RegistryObject<Block> ANEMONE_TEAL;
     public static RegistryObject<Block> REEF_FERN;
@@ -55,10 +60,13 @@ public final class NovigenCorals {
             RegistryObject<Block> block = reg(n + "_coral_block", () -> new Block(coralProps()));
             RegistryObject<Block> stem = reg(n + "_coral_stem", () -> new CoralStemBlock(coralProps().noOcclusion()));
             RegistryObject<Block> sprout = reg(n + "_coral_sprout", () -> new CoralSproutBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS), n));
-            Species s = new Species(n, block, stem, sprout);
+            RegistryObject<Block> polyps = n.equals("plate") ? null
+                    : reg(n + "_coral", () -> new CoralPolypsBlock(coralProps().instabreak().noCollission().noOcclusion()));
+            Species s = new Species(n, block, stem, sprout, polyps);
             ALL.add(s);
             BY_NAME.put(n, s);
         }
+        TABLE = reg("table_coral", () -> new CoralPlateBlock(coralProps().strength(0.4F).noOcclusion()));
         ANEMONE_MAGENTA = reg("sea_anemone_magenta", () -> new SeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS).lightLevel(s -> 6), 9.0D));
         ANEMONE_TEAL = reg("sea_anemone_teal", () -> new SeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS).lightLevel(s -> 6), 9.0D));
         REEF_FERN = reg("reef_fern", () -> new SeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS), 14.0D));

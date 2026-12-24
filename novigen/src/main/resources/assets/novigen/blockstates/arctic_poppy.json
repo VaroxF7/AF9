@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/arctic_poppy_0"
+      },
+      {
+        "model": "novigen:block/arctic_poppy_1"
+      },
+      {
+        "model": "novigen:block/arctic_poppy_2"
+      }
+    ]
+  }
+}

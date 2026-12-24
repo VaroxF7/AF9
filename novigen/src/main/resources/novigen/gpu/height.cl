@@ -1,5 +1,5 @@
 // Novigen GPU height kernel: NovigenTerrain.computeHeight(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, temp, rain) for a tile of
-// columns, ported line for line. Concatenated after simplex2.cl, terrain_parts.cl and mountains.cl (and the generated defines header).
+// columns, ported line for line. Concatenated after simplex2.cl, terrain_parts.cl, ocean.cl and mountains.cl (and the generated defines header).
 //
 // What the CPU still supplies per column (cheap, and it keeps the biome source and the continent point field out of the kernel): flat, lowland, flooded,
 // temp and rain (the biome layer's inputs, temp and rain already cast to float as every use in Java does), and `raw`, the unblurred continent value
@@ -7,8 +7,42 @@
 //
 // NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`). NOV_ARCHIPELAGO / NOV_SPARSE_*: see terrain_parts.cl.
 
+// NovigenTerrain.seaFloor
+static inline float nov_sea_floor(NP, int wx, int wz, int seaLevel, float coastDist, float temp) {
+    float rocky = nov_rocky_ridge_strength(NA, wx, wz, temp);
+    float d = -coastDist;
+    float ragged = NZ(wx / 260.0f + 303.0f, wz / 260.0f - 211.0f) * 40.0f
+            + NZ(wx / 95.0f - 71.0f, wz / 95.0f + 19.0f) * 8.0f;
+    float cliff = nov_cliff_strength(NA, wx, wz) * (1.0f - rocky);
+    float reach = d * (1.0f + cliff);
+    float dn = fmax(0.0f, reach + ragged * nov_smooth(0.0f, 80.0f, d));
+    float shallow = 0.6f + fmin(3.0f, reach * 0.12f);
+    float depth = nov_tlerp(shallow, nov_ocean_depth(NA, wx, wz, dn, temp), nov_smoother(6.0f, 78.0f, dn));
+    float floor_ = seaLevel - depth
+            + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(16.0f, 48.0f, d));
+    float barZone = nov_smooth(18.0f, 34.0f, d) * (1.0f - nov_smooth(40.0f, 64.0f, d));
+    float barGap = nov_smooth(-0.2f, 0.3f, NZ(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
+    floor_ += 1.4f * barZone * barGap * (1.0f - cliff);
+    if (cliff > 0.0f) {
+        float plat = seaLevel - 1.3f - 0.06f * d + NZ(wx / 6.0f + 23.0f, wz / 6.0f - 3.0f) * 0.4f;
+        float platW = 1.0f - nov_smooth(8.0f, 22.0f, d);
+        floor_ = nov_tlerp(floor_, nov_tlerp(floor_, fmax(floor_, plat), platW), cliff);
+        float stack = nov_cliff_stack(NA, wx, wz, d, cliff);
+        if (stack > 0.0f) floor_ = fmax(floor_, seaLevel - 1.5f + stack);
+    }
+    if (rocky > 0.0f && d < NOV_SKERRY_REACH) {
+        floor_ = nov_tlerp(floor_, nov_rocky_shore(NA, wx, wz, coastDist, seaLevel), rocky * (1.0f - nov_smooth(60.0f, NOV_SKERRY_REACH, d)));
+    }
+    return floor_;
+}
+
 static inline int nov_compute_height(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
                                     int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float terraced, float dunes, float temp, float rain, float raw) {
+    float coastEff = FLT_MAX;
+#if NOV_CONTINENTAL
+    coastEff = nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, wx + offX, wz + offZ), wx, wz);
+    if (coastEff < 0.0f) return nov_round(nov_sea_floor(NA, wx, wz, seaLevel, coastEff, temp));
+#endif
     float fx = nov_warp_x(NA, wx, wz, 0.0011f, 120.0f);
     float fz = nov_warp_z(NA, wx, wz, 0.0011f, 120.0f);
 
@@ -80,10 +114,6 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         landHeight = nov_tlerp(landHeight, h, 0.95f * k);
     }
 
-    float coastEff = FLT_MAX;
-#if NOV_CONTINENTAL
-    coastEff = nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, wx + offX, wz + offZ), wx, wz);
-#endif
     float mountains = nov_mountain_mask(NA, wx, wz) * nov_coast_fade(NA, wx, wz, coastEff);
 #if NOV_TECTONIC
     {
@@ -135,40 +165,6 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
     {
         float coastDist = coastEff;
         float rocky = nov_rocky_ridge_strength(NA, wx, wz, temp);
-        if (coastDist < 0.0f) {
-            float d = -coastDist;
-            float shallow = seaLevel - 0.6f - fmin(3.0f, d * 0.12f);
-            float deep = seaLevel - 4.0f - fmin(56.0f, d * 0.2f);
-            float ragged = NZ(wx / 260.0f + 303.0f, wz / 260.0f - 211.0f) * 40.0f
-                    + NZ(wx / 95.0f - 71.0f, wz / 95.0f + 19.0f) * 8.0f;
-            float dn = fmax(0.0f, d + ragged);
-            float calm = 1.0f - 0.7f * nov_smooth(150.0f, 400.0f, d);
-            float undulation = (NZ(wx / 37.0f + 17.0f, wz / 37.0f - 9.0f) * 0.9f + NZ(wx / 400.0f - 57.0f, wz / 400.0f + 83.0f) * 2.2f)
-                    * nov_smooth(12.0f, 80.0f, d) * calm;
-            float floor_ = nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)) + undulation
-                    + NZ(wx / 150.0f, wz / 150.0f) * 1.5f
-                    + NZ(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - nov_smooth(60.0f, 160.0f, d));
-            float cliff = nov_cliff_strength(NA, wx, wz) * (1.0f - rocky);
-            float barZone = nov_smooth(18.0f, 34.0f, d) * (1.0f - nov_smooth(40.0f, 64.0f, d));
-            float barGap = nov_smooth(-0.2f, 0.3f, NZ(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
-            floor_ += 1.4f * barZone * barGap * (1.0f - cliff);
-            if (cliff > 0.0f) {
-                float dd = d * 2.6f;
-                float dnS = fmax(0.0f, dd + ragged);
-                float shallowS = seaLevel - 0.6f - fmin(3.0f, dd * 0.12f);
-                float deepS = seaLevel - 4.0f - fmin(56.0f, dd * 0.2f);
-                float steep = floor_ + (nov_tlerp(shallowS, deepS, nov_smoother(20.0f, 480.0f, dnS)) - nov_tlerp(shallow, deep, nov_smoother(20.0f, 480.0f, dn)));
-                float plat = seaLevel - 1.3f - 0.06f * d + NZ(wx / 6.0f + 23.0f, wz / 6.0f - 3.0f) * 0.4f;
-                float platW = 1.0f - nov_smooth(8.0f, 22.0f, d);
-                floor_ = floor_ + (nov_tlerp(steep, fmax(steep, plat), platW) - floor_) * cliff;
-                float stack = nov_cliff_stack(NA, wx, wz, d, cliff);
-                if (stack > 0.0f) floor_ = fmax(floor_, seaLevel - 1.5f + stack);
-            }
-            if (rocky > 0.0f && d < NOV_SKERRY_REACH) {
-                floor_ = nov_tlerp(floor_, nov_rocky_shore(NA, wx, wz, coastDist, seaLevel), rocky * (1.0f - nov_smooth(60.0f, NOV_SKERRY_REACH, d)));
-            }
-            return nov_round(floor_);
-        }
         float beachWidth = nov_beach_width(NA, wx, wz);
         if (coastDist < beachWidth) {
             float t = coastDist / beachWidth;

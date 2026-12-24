@@ -9,6 +9,11 @@
     "novigen:rime_slab",
     "novigen:glacial_till",
     "novigen:basalt_shingle",
+    "novigen:coral_rubble",
+    {
+      "id": "novigen:rooty_coral_rubble",
+      "required": false
+    },
     "novigen:granite_gravel",
     "novigen:diorite_gravel",
     "novigen:gabbro_gravel",

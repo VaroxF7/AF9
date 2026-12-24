@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraftforge.registries.ForgeRegistries;
+import novigen.block.CoralHolder;
 
 /**
  * Last decoration pass: removes leaf blocks that hang in the air with no branch, trunk or ground to hold them.
@@ -180,6 +181,7 @@ final class NovigenLeafSweep {
     private static final ClassValue<Boolean> BRANCH_CLASS = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
+            if (CoralHolder.class.isAssignableFrom(type)) return false; // the corals are branches too, but no wood: they have no leaves and stand in water
             for (Class<?> c = type; c != null; c = c.getSuperclass()) {
                 String name = c.getName();
                 if (name.contains("BranchBlock") || name.contains("TrunkShell")) return true;

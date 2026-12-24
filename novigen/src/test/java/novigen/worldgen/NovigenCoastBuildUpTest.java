@@ -40,8 +40,8 @@ class NovigenCoastBuildUpTest {
             source.initForSeed(seed);
             for (int x = -9000; x <= 9000; x += 48) {
                 for (int z = -9000; z <= 9000; z += 48) {
-                    float coast = NovigenTerrain.effectiveCoast(source.getTerrainNoise(), NovigenTerrain.continentValue(source.getContinents(), x, z), x, z);
-                    if (coast <= 0.0f) continue;
+                    float coast = source.coastDistanceAt(x, z);
+                    if (coast <= 0.0f || source.isArcticLand(x, z)) continue; // the Arctic follows its own map, fjord walls included (NovigenArcticTest)
                     land++;
                     int h = source.heightAt(x, z, SEA) - SEA;
                     if (h > tallest) tallest = h;

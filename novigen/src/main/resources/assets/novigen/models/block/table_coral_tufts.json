@@ -1,0 +1,262 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "tuft": "novigen:block/sea/table_coral_tufts",
+    "particle": "novigen:block/sea/table_coral"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        1,
+        3,
+        4
+      ],
+      "to": [
+        15,
+        9,
+        4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        },
+        "south": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        1,
+        3,
+        9
+      ],
+      "to": [
+        15,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        },
+        "south": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        1,
+        3,
+        13
+      ],
+      "to": [
+        15,
+        9,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        },
+        "south": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        3,
+        3,
+        1
+      ],
+      "to": [
+        3,
+        9,
+        15
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        },
+        "east": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        8,
+        3,
+        1
+      ],
+      "to": [
+        8,
+        9,
+        15
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        },
+        "east": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        12,
+        3,
+        1
+      ],
+      "to": [
+        12,
+        9,
+        15
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        },
+        "east": {
+          "uv": [
+            1,
+            10,
+            15,
+            16
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      },
+      "shade": false
+    }
+  ]
+}

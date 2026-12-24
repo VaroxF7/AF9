@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/dead_mans_fingers_0"
+      },
+      {
+        "model": "novigen:block/dead_mans_fingers_1"
+      }
+    ]
+  }
+}

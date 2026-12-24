@@ -1,0 +1,45 @@
+{
+  "type": "novigen:add_optional_spawns",
+  "biomes": [
+    "minecraft:ocean",
+    "minecraft:deep_ocean"
+  ],
+  "spawns": [
+    {
+      "type": "novigen:sardine",
+      "weight": 20,
+      "min": 10,
+      "max": 16
+    },
+    {
+      "type": "novigen:humpback_whale",
+      "weight": 3,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "novigen:blue_shark",
+      "weight": 6,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "novigen:ocean_sunfish",
+      "weight": 5,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "novigen:moon_jellyfish",
+      "weight": 9,
+      "min": 2,
+      "max": 5
+    },
+    {
+      "type": "novigen:spider_crab",
+      "weight": 4,
+      "min": 1,
+      "max": 2
+    }
+  ]
+}

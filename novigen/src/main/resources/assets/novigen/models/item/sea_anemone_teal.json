@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "novigen:block/sea_anemone_teal"
+    "layer0": "novigen:block/sea/sea_anemone_teal"
   }
 }

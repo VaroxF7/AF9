@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/feather_star_0"
+      },
+      {
+        "model": "novigen:block/feather_star_1"
+      }
+    ]
+  }
+}

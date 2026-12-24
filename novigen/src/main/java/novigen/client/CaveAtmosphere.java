@@ -100,12 +100,12 @@ public final class CaveAtmosphere {
         });
     }
 
-    /** The overworld as it is, with the light of these caves. */
+    /** The overworld as it is, with the light of these caves and of the seas. */
     private static final class Effects extends DimensionSpecialEffects.OverworldEffects {
         @Override
         public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int blockLevel, int skyLevel,
                 Vector3f colors) {
-            adjustLightmap(partialTicks, blockLevel, skyLevel, colors);
+            NovigenClientApi.adjustLightmap(partialTicks, blockLevel, skyLevel, colors);
         }
     }
 

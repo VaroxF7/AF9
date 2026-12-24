@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "novigen:block/sea/pillar_coral_stem",
+    "rings": "novigen:block/sea/pillar_coral_stem_end"
+  }
+}

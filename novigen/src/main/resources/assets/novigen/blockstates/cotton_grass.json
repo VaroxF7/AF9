@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/cotton_grass_0"
+      },
+      {
+        "model": "novigen:block/cotton_grass_1"
+      }
+    ]
+  }
+}

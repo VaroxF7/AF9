@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cross",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cross": "novigen:block/sea/dead_mans_fingers_pink",
+    "particle": "novigen:block/sea/dead_mans_fingers_pink"
+  }
+}

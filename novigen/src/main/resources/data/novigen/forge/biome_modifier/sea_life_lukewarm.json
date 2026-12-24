@@ -1,0 +1,51 @@
+{
+  "type": "novigen:add_optional_spawns",
+  "biomes": [
+    "minecraft:lukewarm_ocean",
+    "minecraft:deep_lukewarm_ocean"
+  ],
+  "spawns": [
+    {
+      "type": "novigen:sardine",
+      "weight": 18,
+      "min": 10,
+      "max": 16
+    },
+    {
+      "type": "novigen:fusilier",
+      "weight": 10,
+      "min": 6,
+      "max": 10
+    },
+    {
+      "type": "novigen:stingray",
+      "weight": 9,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "novigen:manta_ray",
+      "weight": 4,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "novigen:moon_jellyfish",
+      "weight": 9,
+      "min": 2,
+      "max": 5
+    },
+    {
+      "type": "novigen:ocean_sunfish",
+      "weight": 4,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "novigen:reef_shark",
+      "weight": 3,
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

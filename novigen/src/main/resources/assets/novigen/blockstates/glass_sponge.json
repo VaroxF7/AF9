@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/glass_sponge_0"
+      },
+      {
+        "model": "novigen:block/glass_sponge_1"
+      }
+    ]
+  }
+}

@@ -287,6 +287,8 @@ GT++ Volcanus controller face) · Ad Astra · KubeJS · LDLib · Jade · Curios 
 - StarT-Core and TerraFirmaGreg-Core-Modern: **LGPL-3.0**
 - TerraFirmaCraft rock and plant assets used by Novigen: **EUPL-1.2** (source of copied parts must be offered on release)
 - Tectonic ideas reimplemented in Novigen: **MIT**, see [`docs/novigen-tectonic-credits.md`](docs/novigen-tectonic-credits.md)
+- Sprez's Realistic Terrain Generator (the landmasses of Novigen's Arctic): **LGPL-3.0-only**, Copyright (C) Sprez and SRTG's contributors, see [`docs/novigen-arctic-credits.md`](docs/novigen-arctic-credits.md) and
+  `licenses/Sprezs-Realistic-Terrain-Generator-LGPL-3.0.txt`
 - Ad Astra: Giselle Addon (the Fuel Loader's logic, ported): **MIT**, Copyright (c) 2021 gisellevonbingen, see `licenses/ad-astra-giselle-addon-MIT.txt`; Ad Astra's own code is MIT too, its art is not used
 - Four small mods that are part of AF9 Core now, rewritten for it: Blur (Copyright (c) 2017 tterrag; Forge port by dima_dencep), Snow Under Trees (bl4ckscor3),
   Crafting Station Fix (Saereth) and AI Improvements (BuiltBrokenModding): all **MIT**, see `licenses/Blur-MIT.txt`, `licenses/SnowUnderTrees-MIT.txt`,

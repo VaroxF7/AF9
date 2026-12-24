@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/barrel_sponge"
+      },
+      {
+        "model": "novigen:block/barrel_sponge",
+        "y": 90
+      }
+    ]
+  }
+}

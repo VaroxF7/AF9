@@ -1,0 +1,61 @@
+{
+  "variants": {
+    "facing=up": [
+      {
+        "model": "novigen:block/azure_coral"
+      },
+      {
+        "model": "novigen:block/azure_coral",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/azure_coral",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/azure_coral",
+        "y": 270
+      }
+    ],
+    "facing=down": [
+      {
+        "model": "novigen:block/azure_coral",
+        "x": 180
+      },
+      {
+        "model": "novigen:block/azure_coral",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "novigen:block/azure_coral",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "novigen:block/azure_coral",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "facing=north": {
+      "model": "novigen:block/azure_coral",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "novigen:block/azure_coral",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "novigen:block/azure_coral",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "novigen:block/azure_coral",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

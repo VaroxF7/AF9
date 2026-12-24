@@ -337,6 +337,43 @@
     "novigen:glow_ice_shards",
     "novigen:ice_stump",
     "novigen:basalt_column",
+    "novigen:staghorn_coral_block",
+    "novigen:staghorn_coral_stem",
+    "novigen:pillar_coral_block",
+    "novigen:pillar_coral_stem",
+    "novigen:plate_coral_block",
+    "novigen:plate_coral_stem",
+    "novigen:rose_coral_block",
+    "novigen:rose_coral_stem",
+    "novigen:gold_coral_block",
+    "novigen:gold_coral_stem",
+    "novigen:azure_coral_block",
+    "novigen:azure_coral_stem",
+    "novigen:table_coral",
+    {
+      "id": "novigen:staghorn_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:pillar_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:plate_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:rose_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:gold_coral_branch",
+      "required": false
+    },
+    {
+      "id": "novigen:azure_coral_branch",
+      "required": false
+    },
     "novigen:granite_mossy_cobble",
     "novigen:diorite_mossy_cobble",
     "novigen:gabbro_mossy_cobble",

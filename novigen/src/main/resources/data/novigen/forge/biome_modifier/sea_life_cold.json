@@ -1,0 +1,51 @@
+{
+  "type": "novigen:add_optional_spawns",
+  "biomes": [
+    "minecraft:cold_ocean",
+    "minecraft:deep_cold_ocean"
+  ],
+  "spawns": [
+    {
+      "type": "novigen:sardine",
+      "weight": 16,
+      "min": 8,
+      "max": 14
+    },
+    {
+      "type": "novigen:lions_mane_jellyfish",
+      "weight": 8,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "novigen:spider_crab",
+      "weight": 9,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "novigen:greenland_shark",
+      "weight": 4,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "novigen:humpback_whale",
+      "weight": 3,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "novigen:blue_shark",
+      "weight": 2,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "crittersandcompanions:dumbo_octopus",
+      "weight": 3,
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

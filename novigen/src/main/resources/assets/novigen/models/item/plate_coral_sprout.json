@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "novigen:block/plate_coral_sprout"
+    "layer0": "novigen:block/sea/plate_coral_sprout"
   }
 }

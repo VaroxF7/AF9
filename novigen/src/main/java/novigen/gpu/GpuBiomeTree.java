@@ -33,7 +33,7 @@ public final class GpuBiomeTree implements AutoCloseable {
         this.gpu = gpu;
         StringBuilder slotDefines = new StringBuilder();
         for (int i = 0; i < slotNames.length; i++) slotDefines.append("#define NOV_SLOT_").append(slotNames[i]).append(' ').append(i).append('\n');
-        String source = defines + "\n" + GpuDevice.loadSource("/novigen/gpu/simplex2.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/terrain_parts.cl") + "\n"
+        String source = defines + "\n" + GpuDevice.loadSource("/novigen/gpu/simplex2.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/terrain_parts.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/ocean.cl") + "\n"
                 + GpuDevice.loadSource("/novigen/gpu/mountains.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/noise2.cl") + "\n"
                 + GpuDevice.loadSource("/novigen/gpu/climate.cl") + "\n" + slotDefines + GpuDevice.loadSource("/novigen/gpu/biome_pick.cl") + "\n"
                 + GpuDevice.loadSource("/novigen/gpu/biome_tree.cl");

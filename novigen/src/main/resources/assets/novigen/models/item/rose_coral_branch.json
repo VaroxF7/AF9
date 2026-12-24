@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:item/branch",
+  "textures": {
+    "bark": "novigen:block/sea/rose_coral_stem",
+    "rings": "novigen:block/sea/rose_coral_stem_end"
+  }
+}
