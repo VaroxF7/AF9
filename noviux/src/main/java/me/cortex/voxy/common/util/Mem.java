@@ -55,6 +55,7 @@ public final class Mem {
     public static short memGetShort(long address) { return Raw.U.getShort(address); }
     public static void memPutShort(long address, short value) { Raw.U.putShort(address, value); }
     public static byte memGetByte(long address) { return Raw.U.getByte(address); }
+    public static void memPutByte(long address, byte value) { Raw.U.putByte(address, value); }
 
     /** only loaded on the client */
     private static final class Lw {

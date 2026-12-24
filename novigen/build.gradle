@@ -63,18 +63,18 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
     mavenCentral()
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
 }
-
-// Signatures of the few Dynamic Trees classes Novigen extends or calls directly (NovigenTreeSpacing). Compile time only, never in the jar.
-sourceSets {
-    dtapi
-}
-sourceSets.dtapi.compileClasspath += configurations.compileClasspath
-sourceSets.main.compileClasspath += sourceSets.dtapi.output
-sourceSets.test.compileClasspath += sourceSets.dtapi.output
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Dynamic Trees (MIT): optional in game. The corals (novigen.compat.dt) are trees of it and NovigenTreeSpacing places its trees; both only load when it is installed.
+    compileOnly fg.deobf("maven.modrinth:dynamictrees:${dynamictrees_version}")
+    testCompileOnly fg.deobf("maven.modrinth:dynamictrees:${dynamictrees_version}")
     // OpenCL binding for the GPU kernels (novigen.gpu). Pure Java, it dlopens the platform driver through the LWJGL core that Minecraft already loads,
     // so it is compile-only here and the GPU parity test brings its own copy plus the natives. Same LWJGL version Minecraft 1.20.1 ships.
     compileOnly platform("org.lwjgl:lwjgl-bom:${lwjgl_version}")

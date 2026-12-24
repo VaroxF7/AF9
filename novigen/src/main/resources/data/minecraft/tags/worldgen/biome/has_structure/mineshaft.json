@@ -3,6 +3,9 @@
   "values": [
     "novigen:ice_caves",
     "novigen:sand_caves",
-    "novigen:volcanic_caves"
+    "novigen:volcanic_caves",
+    "novigen:the_arctic",
+    "novigen:arctic_tundra",
+    "novigen:vibrant_caverns"
   ]
 }

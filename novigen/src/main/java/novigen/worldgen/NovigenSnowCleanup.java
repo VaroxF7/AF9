@@ -7,6 +7,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -123,6 +124,29 @@ final class NovigenSnowCleanup {
                     putBack(chunk, at.set(x, g + 2, z), layers.second[i], layers.first[i]);
                 }
             }
+        }
+    }
+
+    /** The first open block over every column of a chunk, by {@code lx * 16 + lz}. */
+    static int[] tops(ChunkAccess chunk) {
+        int[] tops = new int[256];
+        for (int i = 0; i < 256; i++) tops[i] = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, i >> 4, i & 15) + 1;
+        return tops;
+    }
+
+    /**
+     * Takes away the one-layer snow the freeze feature laid on ground that was open before ({@link #tops}). Whether that feature runs in a chunk depends on the
+     * cave biomes under it, so in the Arctic, whose own biomes do without it, it whitened single chunks of bare rock.
+     */
+    static void dropNewSnow(ChunkAccess chunk, int[] tops) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
+        for (int i = 0; i < 256; i++) {
+            BlockState now = chunk.getBlockState(at.set(minX + (i >> 4), tops[i], minZ + (i & 15)));
+            if (!now.is(Blocks.SNOW) || now.getValue(SnowLayerBlock.LAYERS) != 1) continue;
+            chunk.setBlockState(at, Blocks.AIR.defaultBlockState(), false);
+            BlockState under = chunk.getBlockState(at.setY(tops[i] - 1));
+            if (under.hasProperty(BlockStateProperties.SNOWY)) chunk.setBlockState(at, under.setValue(BlockStateProperties.SNOWY, false), false);
         }
     }
 

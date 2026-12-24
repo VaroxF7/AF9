@@ -1,6 +1,8 @@
 {
   "parent": "novigen:block/coral_stem_template",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "stem": "novigen:block/pillar_coral_stem"
+    "stem": "novigen:block/sea/pillar_coral_stem",
+    "end": "novigen:block/sea/pillar_coral_stem_end"
   }
 }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cross",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cross": "novigen:block/sea/sea_whip_plum",
+    "particle": "novigen:block/sea/sea_whip_plum"
+  }
+}

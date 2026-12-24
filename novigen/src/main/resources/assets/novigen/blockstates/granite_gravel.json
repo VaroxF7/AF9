@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/granite_gravel"
+      },
+      {
+        "model": "novigen:block/granite_gravel",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/granite_gravel",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/granite_gravel",
+        "y": 270
+      }
+    ]
+  }
+}

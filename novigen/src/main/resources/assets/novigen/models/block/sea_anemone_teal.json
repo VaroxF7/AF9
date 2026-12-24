@@ -2,6 +2,6 @@
   "parent": "minecraft:block/cross",
   "render_type": "minecraft:cutout",
   "textures": {
-    "cross": "novigen:block/sea_anemone_teal"
+    "cross": "novigen:block/sea/sea_anemone_teal"
   }
 }

@@ -25,7 +25,7 @@ public final class GpuHeightTile implements AutoCloseable {
     public GpuHeightTile(GpuDevice gpu, OpenSimplexNoise noise, String defines) {
         this.gpu = gpu;
         String source = defines + "\n" + GpuDevice.loadSource("/novigen/gpu/simplex2.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/terrain_parts.cl")
-                + "\n" + GpuDevice.loadSource("/novigen/gpu/mountains.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/height.cl");
+                + "\n" + GpuDevice.loadSource("/novigen/gpu/ocean.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/mountains.cl") + "\n" + GpuDevice.loadSource("/novigen/gpu/height.cl");
         this.program = gpu.buildProgram(source);
         this.kernel = gpu.createKernel(this.program, "height_tile");
         this.perm = gpu.readOnlyBuffer(GpuBuffers.ints(noise.gpuPerm()));

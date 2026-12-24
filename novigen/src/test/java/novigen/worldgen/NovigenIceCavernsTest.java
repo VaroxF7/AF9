@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The glacier caves (NovigenIceCaverns, NovigenIceSystem): where they lie, that nothing floats in them and that one can walk through. */
+/** The glacier caves and the vibrant caverns (NovigenIceCaverns, NovigenVibrantCaverns, NovigenIceSystem): where they lie, that nothing floats in them and that one can walk through. */
 class NovigenIceCavernsTest {
     private static NovigenBiomeSource source;
 
@@ -26,6 +26,7 @@ class NovigenIceCavernsTest {
         novigen.config.NovigenConfig.generateCaves = true;
         novigen.config.NovigenConfig.generateCaveBiomes = true;
         novigen.config.NovigenConfig.generateIceCaverns = true;
+        novigen.config.NovigenConfig.generateVibrantCaverns = true;
     }
 
     private static String id(Holder<Biome> h) {
@@ -101,6 +102,58 @@ class NovigenIceCavernsTest {
             }
         }
         assertTrue(looked >= 12, "systems looked at: " + looked);
+    }
+
+    /** The same limits for the vibrant caverns, which are all closed and keep out of the way of the glacier caves. */
+    @Test
+    void vibrantCavernsKeepTheirLimits() {
+        int vibrantCaverns = 0, cells = 0, columns = 0, roofTooThin = 0, tooLow = 0, spill = 0, touching = 0, biomeChecks = 0, noBiome = 0, stray = 0;
+        for (long seed : new long[] {12345L, -42L, 5807981371709050635L}) {
+            source.initForSeed(seed);
+            for (int gx = -20; gx < 20; gx++) {
+                for (int gz = -20; gz < 20; gz++) {
+                    cells++;
+                    NovigenIceSystem s = NovigenVibrantCaverns.systemOf(source, gx, gz);
+                    if (s == null) continue;
+                    vibrantCaverns++;
+                    assertTrue(!s.open, "a vibrant cavern never opens at the surface");
+                    if (s.minX < (gx - 1) * NovigenCaveGrid.CELL || s.maxX >= (gx + 2) * NovigenCaveGrid.CELL || s.minZ < (gz - 1) * NovigenCaveGrid.CELL
+                            || s.maxZ >= (gz + 2) * NovigenCaveGrid.CELL) spill++;
+                    if (vibrantCaverns % 6 != 0) continue;
+                    for (int x = s.minX; x <= s.maxX; x += 5) {
+                        for (int z = s.minZ; z <= s.maxZ; z += 5) {
+                            NovigenIceSystem.Column c = s.column(source.getTerrainNoise(), x, z);
+                            if (c == null) continue;
+                            columns++;
+                            int ground = source.groundAt(x, z);
+                            boolean hollow = false;
+                            for (int y = c.minY; y <= c.maxY(); y++) {
+                                if (c.bodyAt(y) && c.at(y) == NovigenIceSystem.AIR) stray++;
+                                if (c.at(y) != NovigenIceSystem.AIR) continue;
+                                hollow = true;
+                                if (y < NovigenIceSystem.LOWEST_FLOOR - 6) tooLow++;
+                                if (y > ground - NovigenCaveField.ENTRANCE_DEPTH - 2) roofTooThin++;
+                                if (y % 5 == 0 && c.at(y - 3) == NovigenIceSystem.AIR && c.at(y + 3) == NovigenIceSystem.AIR) {
+                                    biomeChecks++;
+                                    if (!id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null)).equals("novigen:vibrant_caverns")) noBiome++;
+                                }
+                            }
+                            if (hollow && NovigenIceCaverns.columnAt(source, x, z) != null) touching++;
+                        }
+                    }
+                }
+            }
+        }
+        System.out.printf("vibrant caverns: %d in %d cells, %d columns; too low %d, roof too thin %d, outside the cells around %d, touching glacier caves %d, wrong biome %d of %d%n",
+                vibrantCaverns, cells, columns, tooLow, roofTooThin, spill, touching, noBiome, biomeChecks);
+        assertTrue(vibrantCaverns > 60, "vibrant caverns over 3 seeds: " + vibrantCaverns);
+        assertEquals(0, spill, "vibrant caverns the lookup would cut off");
+        assertEquals(0, tooLow, "hollows under the lowest floor");
+        assertEquals(0, roofTooThin, "a vibrant cavern reaches the zone the far terrain shows");
+        assertEquals(0, stray, "air marked as part of a body");
+        assertTrue(touching * 200 <= columns, "vibrant caverns in the same place as glacier caves: " + touching + " of " + columns);
+        assertTrue(biomeChecks > 200);
+        assertTrue(noBiome * 50 <= biomeChecks, "hollows outside the vibrant cavern biome (the deep dark may take some): " + noBiome + " of " + biomeChecks);
     }
 
     /** All cells of one system. */

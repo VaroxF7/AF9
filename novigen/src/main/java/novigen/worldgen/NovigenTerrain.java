@@ -864,7 +864,8 @@ public final class NovigenTerrain {
                 ? NovigenMountains.finish(cache.parts, own * NovigenMountains.PARTS, flat, temp, rain)
                 : NovigenMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
         // the Emerald Mountains keep their knife-edge crests: their columns may stand much higher above the rings
-        float sharp = 1.0f + NovigenMountains.EMERALD_CREST_ALLOWANCE * NovigenMountains.emeraldWeight(noise, wx, wz, temp);
+        float sharp = 1.0f + NovigenMountains.EMERALD_CREST_ALLOWANCE * NovigenMountains.emeraldWeight(noise, wx, wz, temp)
+                + NovigenMountains.RUBY_CREST_ALLOWANCE * NovigenMountains.rubyWeight(noise, wx, wz, temp);
         float ceil = Float.MAX_VALUE;
         for (int k = 0; k < RING_R.length; k++) {
             int r = RING_R[k];
@@ -980,8 +981,56 @@ public final class NovigenTerrain {
         return lerp(landHeight, h, 0.95f * k);
     }
 
+    /** The sea floor of a column at a coast distance below 0: the shore's shallows, and behind them the landscape of the ocean ({@link NovigenOcean}). */
+    static float seaFloor(NoiseGenerator noise, int wx, int wz, int seaLevel, float coastDist, double temp) {
+        float rocky = rockyRidgeStrength(noise, wx, wz, temp);
+        float d = -coastDist;
+        // The shore's own shallows run out over the first blocks (no wall at the water's edge); behind them lies the landscape of the ocean this
+        // climate belongs to (NovigenOcean). The distance is warped by two slow waves, so the lines of equal depth wind and are no copy of the
+        // coast; they are too gentle to fold it back.
+        float ragged = noise.noise2(wx / 260.0f + 303.0f, wz / 260.0f - 211.0f) * 40.0f
+                + noise.noise2(wx / 95.0f - 71.0f, wz / 95.0f + 19.0f) * 8.0f;
+        float cliff = cliffStrength(noise, wx, wz) * (1.0f - rocky);
+        // Bold coasts: the sea floor falls away up to twice as fast as on a soft coast
+        float reach = d * (1.0f + cliff);
+        float dn = Math.max(0.0f, reach + ragged * smooth(0.0f, 80.0f, d));
+        float shallow = 0.6f + Math.min(3.0f, reach * 0.12f);
+        float depth = lerp(shallow, NovigenOcean.depth(noise, wx, wz, dn, (float) temp), smoother(6.0f, 78.0f, dn));
+        float floor = seaLevel - depth
+                + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - smooth(16.0f, 48.0f, d));
+        // Soft coasts: long sand bars parallel to the beach 28 to 52 blocks out, cut by gaps (rip channels) so they are no wall
+        float barZone = smooth(18.0f, 34.0f, d) * (1.0f - smooth(40.0f, 64.0f, d));
+        float barGap = smooth(-0.2f, 0.3f, noise.noise2(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
+        floor += 1.4f * barZone * barGap * (1.0f - cliff);
+        if (cliff > 0.0f) {
+            // a small wave-cut platform at the cliff foot, and stacks standing in the water
+            float plat = seaLevel - 1.3f - 0.06f * d + noise.noise2(wx / 6.0f + 23.0f, wz / 6.0f - 3.0f) * 0.4f;
+            float platW = 1.0f - smooth(8.0f, 22.0f, d);
+            floor = lerp(floor, lerp(floor, Math.max(floor, plat), platW), cliff);
+            float stack = cliffStack(noise, wx, wz, d, cliff);
+            if (stack > 0.0f) floor = Math.max(floor, seaLevel - 1.5f + stack);
+        }
+        if (rocky > 0.0f && d < SKERRY_REACH) {
+            // the skerry belt fades into the ordinary sea floor over its last 50 blocks
+            floor = lerp(floor, rockyShore(noise, wx, wz, coastDist, seaLevel), rocky * (1.0f - smooth(60.0f, SKERRY_REACH, d)));
+        }
+        return floor;
+    }
+
     public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
             float flat, float lowland, float flooded, float terraced, float dunes, double temp, double rain) {
+        return computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, dunes, temp, rain, null);
+    }
+
+    /** As above near a landmass of the Arctic ({@code arctic}, null elsewhere): the ordinary land withdraws from it ({@link NovigenArctic#retreat}). */
+    static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, float dunes, double temp, double rain, NovigenArctic.Site arctic) {
+        float coastEff = Float.MAX_VALUE;
+        if (continents != null) {
+            coastEff = effectiveCoast(noise, continentValue(continents, wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
+            if (arctic != null) coastEff = NovigenArctic.retreat(noise, arctic, wx, wz, coastEff);
+            if (coastEff < 0.0f) return seaFloor(noise, wx, wz, seaLevel, coastEff, temp);
+        }
         // Warp the sampling position so ridges and hills do not line up along straight axes
         float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
         float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
@@ -1046,10 +1095,6 @@ public final class NovigenTerrain {
         // Mountain ranges: multi-archetype procedural massif system (NovigenMountains)
         // Standing rule: terrain builds up gradually from the sea. Mountain strength fades in with the distance from the coast
         // (nothing within ~60 blocks, full strength from ~800), so beaches give way to plains and foothills before the peaks.
-        float coastEff = Float.MAX_VALUE;
-        if (continents != null) {
-            coastEff = effectiveCoast(noise, continentValue(continents, wx + NovigenConfig.landmassOffsetX, wz + NovigenConfig.landmassOffsetZ), wx, wz);
-        }
         float mountains = mountainMask(noise, wx, wz) * coastFade(noise, wx, wz, coastEff);
         // Hill country (Minecraft 1.18+ style rolling land with ridge and valley lines): between the plains and the big ranges, away from the
         // coast, damped by the biome layer's flatness and wetlands, and left to the ranges where they rise. Added after the terracing and the
@@ -1103,48 +1148,6 @@ public final class NovigenTerrain {
             float coastDist = coastEff;
             // Rocky Ridges coasts: granite whalebacks instead of a beach on land, skerries and a rock shelf out to sea (blended by the strength)
             float rocky = rockyRidgeStrength(noise, wx, wz, temp);
-            if (coastDist < 0.0f) {
-                float d = -coastDist;
-                // shallow shelf, then a drop-off to the deep (no wall at the water's edge)
-                float shallow = seaLevel - 0.6f - Math.min(3.0f, d * 0.12f);
-                float deep = seaLevel - 4.0f - Math.min(56.0f, d * 0.2f); // twice as deep as before (30 -> 60 below sea level), reached over a long, gentle slope
-                // One smooth curve from the shore to the deep: a gentle shelf, a long even slope and a soft landing on the deep floor (a quintic ease
-                // over 460 blocks, steepest 0.2 blocks per block, with no corner anywhere). The distance is warped by two slow waves (so the lines of
-                // equal depth wind and are no copy of the coast) that are too gentle to fold it back, so depth only ever increases away from the shore.
-                float ragged = noise.noise2(wx / 260.0f + 303.0f, wz / 260.0f - 211.0f) * 40.0f
-                        + noise.noise2(wx / 95.0f - 71.0f, wz / 95.0f + 19.0f) * 8.0f;
-                float dn = Math.max(0.0f, d + ragged);
-                // the small bumps of the floor die away with the depth, so the deep is calm
-                float calm = 1.0f - 0.7f * smooth(150.0f, 400.0f, d);
-                float undulation = (noise.noise2(wx / 37.0f + 17.0f, wz / 37.0f - 9.0f) * 0.9f + noise.noise2(wx / 400.0f - 57.0f, wz / 400.0f + 83.0f) * 2.2f)
-                        * smooth(12.0f, 80.0f, d) * calm;
-                float floor = lerp(shallow, deep, smoother(20.0f, 480.0f, dn)) + undulation
-                        + noise.noise2(wx / 150.0f, wz / 150.0f) * 1.5f
-                        + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - smooth(60.0f, 160.0f, d));
-                float cliff = cliffStrength(noise, wx, wz) * (1.0f - rocky);
-                // Soft coasts: long sand bars parallel to the beach 28 to 52 blocks out, cut by gaps (rip channels) so they are no wall
-                float barZone = smooth(18.0f, 34.0f, d) * (1.0f - smooth(40.0f, 64.0f, d));
-                float barGap = smooth(-0.2f, 0.3f, noise.noise2(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
-                floor += 1.4f * barZone * barGap * (1.0f - cliff);
-                if (cliff > 0.0f) {
-                    // Bold coasts: the sea floor falls away 2.6 times faster than on a soft coast, after a small wave-cut platform at the cliff foot
-                    float dd = d * 2.6f;
-                    float dnS = Math.max(0.0f, dd + ragged);
-                    float shallowS = seaLevel - 0.6f - Math.min(3.0f, dd * 0.12f);
-                    float deepS = seaLevel - 4.0f - Math.min(56.0f, dd * 0.2f);
-                    float steep = floor + (lerp(shallowS, deepS, smoother(20.0f, 480.0f, dnS)) - lerp(shallow, deep, smoother(20.0f, 480.0f, dn)));
-                    float plat = seaLevel - 1.3f - 0.06f * d + noise.noise2(wx / 6.0f + 23.0f, wz / 6.0f - 3.0f) * 0.4f;
-                    float platW = 1.0f - smooth(8.0f, 22.0f, d);
-                    floor = floor + (lerp(steep, Math.max(steep, plat), platW) - floor) * cliff;
-                    float stack = cliffStack(noise, wx, wz, d, cliff);
-                    if (stack > 0.0f) floor = Math.max(floor, seaLevel - 1.5f + stack);
-                }
-                if (rocky > 0.0f && d < SKERRY_REACH) {
-                    // the skerry belt fades into the ordinary sea floor over its last 50 blocks
-                    floor = lerp(floor, rockyShore(noise, wx, wz, coastDist, seaLevel), rocky * (1.0f - smooth(60.0f, SKERRY_REACH, d)));
-                }
-                return floor;
-            }
             // Coast types by noise (shared with the biome source and SeedGen): wide spread-out sandy beaches in some stretches,
             // plain narrow shores elsewhere, and stony or basalt shelves that sit flat and a little above the water
             float beachWidth = beachWidth(noise, wx, wz);

@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "facing=up,turned=false": {
+      "model": "novigen:block/gold_coral"
+    },
+    "facing=up,turned=true": {
+      "model": "novigen:block/gold_coral",
+      "y": 90
+    },
+    "facing=down,turned=false": {
+      "model": "novigen:block/gold_coral",
+      "x": 180
+    },
+    "facing=down,turned=true": {
+      "model": "novigen:block/gold_coral",
+      "x": 180,
+      "y": 90
+    },
+    "facing=north,turned=false": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90
+    },
+    "facing=north,turned=true": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90
+    },
+    "facing=south,turned=false": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,turned=true": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,turned=false": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,turned=true": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,turned=false": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,turned=true": {
+      "model": "novigen:block/gold_coral_side",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

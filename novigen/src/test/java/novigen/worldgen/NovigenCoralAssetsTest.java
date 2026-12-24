@@ -28,13 +28,15 @@ class NovigenCoralAssetsTest {
             ids.add(n + "_coral_block");
             ids.add(n + "_coral_stem");
             ids.add(n + "_coral_sprout");
+            if (!n.equals("plate")) ids.add(n + "_coral");
         }
+        ids.add("table_coral");
         String lang = Files.readString(RES.resolve("assets/novigen/lang/en_us.json"));
         for (String id : ids) {
             assertTrue(Files.exists(RES.resolve("assets/novigen/blockstates/" + id + ".json")), "blockstate " + id);
             assertTrue(Files.exists(RES.resolve("assets/novigen/models/item/" + id + ".json")), "item model " + id);
             assertTrue(Files.exists(RES.resolve("data/novigen/loot_tables/blocks/" + id + ".json")), "loot " + id);
-            assertTrue(Files.exists(RES.resolve("assets/novigen/textures/block/" + id + ".png")), "texture " + id);
+            assertTrue(Files.exists(RES.resolve("assets/novigen/textures/block/sea/" + id + ".png")), "texture " + id);
             assertTrue(lang.contains("\"block.novigen." + id + "\""), "lang " + id);
         }
         for (String n : NovigenCorals.NAMES) {
@@ -43,6 +45,12 @@ class NovigenCoralAssetsTest {
             }
             assertTrue(Files.exists(RES.resolve("assets/novigen/models/block/" + n + "_coral_block.json")));
             assertTrue(Files.exists(RES.resolve("assets/novigen/models/block/" + n + "_coral_stem.json")));
+            // the same coral as a tree of Dynamic Trees
+            for (String file : new String[]{"trees/novigen/families/" + n + "_coral", "trees/novigen/species/" + n + "_coral", "data/novigen/loot_tables/trees/branches/" + n + "_coral",
+                    "assets/novigen/blockstates/" + n + "_coral_branch", "assets/novigen/models/block/" + n + "_coral_branch", "assets/novigen/models/item/" + n + "_coral_branch"}) {
+                assertTrue(Files.exists(RES.resolve(file + ".json")), file);
+            }
+            assertTrue(lang.contains("\"block.novigen." + n + "_coral_branch\""), "lang " + n);
         }
     }
 }

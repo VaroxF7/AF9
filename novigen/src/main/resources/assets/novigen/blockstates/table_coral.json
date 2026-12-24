@@ -1,0 +1,103 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "novigen:block/table_coral"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "novigen:block/table_coral_tufts",
+          "y": 0
+        },
+        {
+          "model": "novigen:block/table_coral_tufts",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/table_coral_tufts",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/table_coral_tufts",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_side"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_corner"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_corner",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_corner",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "novigen:block/table_coral_corner",
+        "y": 270
+      }
+    }
+  ]
+}

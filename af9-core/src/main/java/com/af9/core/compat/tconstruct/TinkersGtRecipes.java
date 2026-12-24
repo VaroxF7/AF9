@@ -239,7 +239,7 @@ public final class TinkersGtRecipes {
             json.addProperty("cast_consumed", consumed);
         }
         JsonObject in = new JsonObject();
-        in.addProperty("name", fluid.toString());
+        in.addProperty("fluid", fluid.toString());
         in.addProperty("amount", amount);
         json.add("fluid", in);
         json.add("result", item(result));
@@ -270,7 +270,7 @@ public final class TinkersGtRecipes {
                         break;
                     }
                     JsonObject in = new JsonObject();
-                    in.addProperty("name", partSpec.fluid().toString());
+                    in.addProperty("fluid", partSpec.fluid().toString());
                     in.addProperty("amount", partSpec.unit() * component.amount());
                     inputs.add(in);
                     total += component.amount();

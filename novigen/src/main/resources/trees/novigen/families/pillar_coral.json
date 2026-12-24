@@ -1,0 +1,11 @@
+{
+  "type": "novigen:coral",
+  "common_species": "novigen:pillar_coral",
+  "primitive_log": "novigen:pillar_coral_stem",
+  "generate_stripped_branch": false,
+  "fire_proof": true,
+  "max_branch_radius": 7,
+  "primary_thickness": 3,
+  "secondary_thickness": 4,
+  "branch_is_ladder": false
+}

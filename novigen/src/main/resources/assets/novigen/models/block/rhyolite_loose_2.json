@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/loose_template/igneous_extrusive_2",
+  "textures": {
+    "texture": "novigen:block/rhyolite"
+  }
+}

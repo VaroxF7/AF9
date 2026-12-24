@@ -17,8 +17,8 @@ import novigen.NovigenCorals;
 import novigen.worldgen.NovigenReef;
 
 /**
- * A young coral. It grows through four stages and then branches out into a whole coral tree of its species (stems and coral
- * blocks), like a Dynamic Trees sapling does on land. Needs open water above it. Bone meal grows it at once.
+ * A young coral. It grows through four stages and then takes root and goes on growing as a coral of its species, as a
+ * Dynamic Trees sapling does on land. Needs open water above it. Bone meal grows it at once.
  */
 public class CoralSproutBlock extends SeagrassBlock {
 
@@ -55,7 +55,7 @@ public class CoralSproutBlock extends SeagrassBlock {
         if (age < 3) {
             level.setBlock(pos, state.setValue(AGE, age + 1), 2);
         } else {
-            NovigenReef.growCoralTree(level, pos, NovigenCorals.byName(species), rand);
+            NovigenReef.growCoralTree(level, pos, NovigenCorals.byName(species));
         }
     }
 
@@ -75,7 +75,7 @@ public class CoralSproutBlock extends SeagrassBlock {
         if (age < 3) {
             level.setBlock(pos, state.setValue(AGE, 3), 2);
         } else {
-            NovigenReef.growCoralTree(level, pos, NovigenCorals.byName(species), rand);
+            NovigenReef.growCoralTree(level, pos, NovigenCorals.byName(species));
         }
     }
 }

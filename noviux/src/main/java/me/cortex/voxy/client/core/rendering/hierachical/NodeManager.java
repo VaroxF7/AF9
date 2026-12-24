@@ -395,7 +395,10 @@ public class NodeManager {
         //Very complex and painful operation
 
         if (childExistence == 0) {
-            Logger.warn("Inner node child existence is changing to 0, this is mild bad");
+            // normal while LODs arrive or are cleared coarse-first (a section's children being removed); only the first ones are logged
+            if (EMPTY_INNER_WARNINGS < 3 && ++EMPTY_INNER_WARNINGS <= 3) {
+                Logger.info("Inner node child existence is changing to 0 (normal when LODs are cleared)" + (EMPTY_INNER_WARNINGS == 3 ? ", further ones are not logged" : ""));
+            }
         }
 
         //This works in 2 parts, adding and removing, adding is (surprisingly) much easier than removing
@@ -1131,10 +1134,10 @@ public class NodeManager {
 
             //Check if the node is already in-flight, if it is, dont do any processing
             if (this.nodeData.isNodeRequestInFlight(nodeId)) {
-                if (this.inFlightWarnings < 100) {
-                    this.inFlightWarnings++;
-                    Logger.warn("Tried processing a node that already has a request in flight: " + nodeId + " pos: " + WorldEngine.pprintPos(pos) + " ignoring");
-                    if (this.inFlightWarnings == 100) Logger.warn("No more warnings about requests in flight");
+                // harmless: the update is picked up when the request in flight completes; logged for the first few only
+                if (IN_FLIGHT_WARNINGS < 3 && ++IN_FLIGHT_WARNINGS <= 3) {
+                    Logger.info("Node " + nodeId + " at " + WorldEngine.pprintPos(pos) + " already has a request in flight, update ignored (normal)"
+                            + (IN_FLIGHT_WARNINGS == 3 ? "; further ones are not logged" : ""));
                 }
                 return;
             }
@@ -1150,7 +1153,8 @@ public class NodeManager {
         }
     }
 
-    private int inFlightWarnings = 0;
+    private static int IN_FLIGHT_WARNINGS = 0;
+    private static int EMPTY_INNER_WARNINGS = 0;
     private static int EMPTY_MASK_WARNINGS = 0;
 
     private void makeLeafChildRequest(int nodeId) {
@@ -1160,8 +1164,8 @@ public class NodeManager {
         if (childExistence == 0) {
             if (!this.topLevelNodes.contains(pos)) {//Top level nodes are special, as they can have a request with child existence of 0 for performance reasons
                 // normal with LODs from a server (a coarse section arrives before its finer ones), and repeated every frame: the first few only
-                if (EMPTY_MASK_WARNINGS < 20 && ++EMPTY_MASK_WARNINGS <= 20) {
-                    Logger.warn("Not creating a leaf request with existence mask of 0 at pos", WorldEngine.pprintPos(pos) + (EMPTY_MASK_WARNINGS == 20 ? " (further ones are not logged)" : ""));
+                if (EMPTY_MASK_WARNINGS < 3 && ++EMPTY_MASK_WARNINGS <= 3) {
+                    Logger.info("Not creating a leaf request with existence mask of 0 at " + WorldEngine.pprintPos(pos) + (EMPTY_MASK_WARNINGS == 3 ? " (normal; further ones are not logged)" : ""));
                 }
                 this.nodeData.unmarkRequestInFlight(nodeId);
                 this.invalidateNode(nodeId);

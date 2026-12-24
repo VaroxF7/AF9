@@ -1,0 +1,6 @@
+{
+  "parent": "novigen:block/loose_template/metamorphic_3",
+  "textures": {
+    "texture": "minecraft:block/deepslate"
+  }
+}

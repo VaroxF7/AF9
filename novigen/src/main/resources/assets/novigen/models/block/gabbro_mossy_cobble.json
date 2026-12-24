@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "novigen:block/rock_cave/gabbro_mossy_cobble"
+  }
+}

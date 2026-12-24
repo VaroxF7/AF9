@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:block/cube_all",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "all": "novigen:block/azure_coral_block"
+    "all": "novigen:block/sea/azure_coral_block"
   }
 }

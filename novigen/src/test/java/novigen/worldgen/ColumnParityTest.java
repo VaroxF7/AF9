@@ -103,8 +103,16 @@ class ColumnParityTest {
         add(registry, "novigen", "basalt_coast", 0.5f, 0.5f);
         add(registry, "novigen", "sand_swept_savanna", 1.4f, 0.1f);
         add(registry, "novigen", "wisconsin_dells", 0.55f, 0.7f);
+        // the polar seas and the Arctic
+        add(registry, "novigen", "breakaway_ocean", 0.0f, 0.5f);
+        add(registry, "novigen", "arctic_serene", -0.5f, 0.5f);
+        add(registry, "novigen", "the_arctic", -0.7f, 0.4f);
+        add(registry, "novigen", "arctic_tundra", 0.16f, 0.4f);
+        // the Ruby Ranges (pre-emerald mountains), so their ruby veined rock is part of the parity comparisons
+        add(registry, "novigen", "ruby_ranges", 0.1f, 0.7f);
         // Novigen's own cave biomes (data files in the mod)
         add(registry, "novigen", "ice_caves", -0.7f, 0.4f);
+        add(registry, "novigen", "vibrant_caverns", 0.6f, 0.9f);
         add(registry, "novigen", "sand_caves", 2.0f, 0.0f);
         add(registry, "novigen", "volcanic_caves", 2.0f, 0.0f);
         registry.freeze();
@@ -143,7 +151,7 @@ class ColumnParityTest {
         generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
         generator.buildSurface(seed, chunk);
         // the cave entrances and mountain river tunnels/portals are part of what SeedGen shows
-        if (novigen.config.NovigenConfig.generateCaves) generator.carveNoiseCaves(chunk, seed, true);
+        if (novigen.config.NovigenConfig.generateCaves) carve(chunk, seed, true);
         generator.carveMountainRivers(chunk);
         return chunk;
     }
@@ -204,6 +212,14 @@ class ColumnParityTest {
         assertTrue(topBlocks.size() > 6, "the sample should cover many surfaces, saw " + topBlocks);
     }
 
+    /** The cave step of a real chunk without structures: the rock that must stay closed (the snow fields of the Arctic) is put back after the carver. */
+    private static void carve(ProtoChunk chunk, long seed, boolean entrancesOnly) {
+        NovigenChunkGenerator.StructureGround ground = generator.structureGround(chunk.getPos(), java.util.List.of());
+        BlockState[][] roof = generator.snapshotStructureRoof(chunk, ground);
+        generator.carveNoiseCaves(chunk, seed, entrancesOnly, ground);
+        generator.restoreStructureRoof(chunk, ground, roof);
+    }
+
     /** With caves on: the zone under the surface that SeedGen shows must hold the same caves as a real chunk carved over its whole height. */
     @Test
     void cavesOfRealChunksEqualTheCavesSeedGenBuilds() {
@@ -222,7 +238,7 @@ class ColumnParityTest {
                     ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
                     generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
                     generator.buildSurface(seed, chunk);
-                    generator.carveNoiseCaves(chunk, seed, false);
+                    carve(chunk, seed, false);
                     generator.carveMountainRivers(chunk);
                     generator.clearFloatingLayers(chunk);
                     for (int lx = 0; lx < 16; lx++) {

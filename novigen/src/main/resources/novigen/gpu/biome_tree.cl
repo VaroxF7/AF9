@@ -1,6 +1,6 @@
 // Novigen GPU biome pick, part 2: NovigenBiomeSource.computeBiome (rare patches, ice spikes and muskeg masks included) and computeBiomeUnshrunk (coast, rivers,
 // canyons, mountains, climate pools), ported line for line. The kernel returns an index into the host's biome palette, never a biome.
-// Concatenated after the generated defines, simplex2.cl, terrain_parts.cl, mountains.cl, noise2.cl, climate.cl, the generated slot defines and biome_pick.cl.
+// Concatenated after the generated defines, simplex2.cl, terrain_parts.cl, ocean.cl, mountains.cl, noise2.cl, climate.cl, the generated slot defines and biome_pick.cl.
 //
 // MIRROR RULE: any change to computeBiome / computeBiomeUnshrunk / pickByClimate / rarePatch in NovigenBiomeSource.java must be made here too; the
 // parity test GpuBiomeTreeParityTest fails when the two disagree.
@@ -16,6 +16,9 @@
 #define NOV_EMERALD_BIOME_RIDGE 0.18f
 #define NOV_EMERALD_BIOME_MAX_TEMP 0.16f
 #define NOV_EMERALD_BIOME_MIN 0.22f
+#define NOV_RUBY_BIOME_RIDGE 0.18f
+#define NOV_RUBY_BIOME_MAX_TEMP 0.26f
+#define NOV_RUBY_BIOME_MIN 0.12f
 
 // pools (index into poolStart)
 #define NOV_POOL_ARID 0
@@ -75,13 +78,19 @@ static inline int nov_pick_by_climate(__global const int* poolStart, __global co
         if (best >= 0) return entIdx[best];
         return e > s ? entIdx[s] : -1;
     }
-    int want = (int) floor(t * fit);
-    want = want > 0 ? want : 0;
-    want = want < fit - 1 ? want : fit - 1;
+    // stable ring choice (see NovigenBiomeSource.pickByClimate)
+    int bestK = -1;
+    double bestKey = DBL_MAX;
     for (int k = s; k < e; k++) {
-        if (nov_fits(entFlags[k], entT[k], entR[k], temp, rain, hilly) && want-- == 0) return entIdx[k];
+        if (!nov_fits(entFlags[k], entT[k], entR[k], temp, rain, hilly)) continue;
+        const double v = (double) (k - s) * 0.6180339887498949 - t;
+        const double key = v - floor(v);
+        if (key < bestKey) {
+            bestKey = key;
+            bestK = k;
+        }
     }
-    return e > s ? entIdx[s] : -1;
+    return bestK >= 0 ? entIdx[bestK] : (e > s ? entIdx[s] : -1);
 }
 
 static inline bool nov_arid_climate(const double temp, const double rain) {
@@ -129,15 +138,15 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
                     + NZ(blockX / 5.0f - 9.0f, blockZ / 5.0f + 31.0f) * 10.0f
                     + NZ(blockX / 37.0f + 3.0f, blockZ / 37.0f - 11.0f) * 14.0f;
             float shallow = 300.0f + NZ(blockX / 420.0f + 131.0f, blockZ / 420.0f - 77.0f) * 90.0f + NZ(blockX / 130.0f - 9.0f, blockZ / 130.0f + 45.0f) * 30.0f;
-            if (coastDist + feather < -shallow) {
-                if (temp < -0.40) return slots[NOV_SLOT_DEEP_FROZEN_OCEAN];
-                if (temp < -0.1) return slots[NOV_SLOT_DEEP_COLD_OCEAN];
-                return temp > 0.1 ? slots[NOV_SLOT_DEEP_LUKEWARM_OCEAN] : slots[NOV_SLOT_DEEP_OCEAN];
-            }
-            if (temp < -0.40) return slots[NOV_SLOT_FROZEN_OCEAN];
-            if (temp < -0.1) return slots[NOV_SLOT_COLD_OCEAN];
-            if (temp > 0.3) return slots[NOV_SLOT_WARM_OCEAN];
-            return temp > 0.1 ? slots[NOV_SLOT_LUKEWARM_OCEAN] : slots[NOV_SLOT_OCEAN];
+            const float sea = (float) temp + feather * 0.0002f;
+            const bool far_ = coastDist + feather < -shallow;
+            if (sea > NOV_WARM_FROM) return slots[NOV_SLOT_WARM_OCEAN];
+            if (sea > NOV_LUKEWARM_FROM) return far_ ? slots[NOV_SLOT_DEEP_LUKEWARM_OCEAN] : slots[NOV_SLOT_LUKEWARM_OCEAN];
+            if (sea >= NOV_OCEAN_FROM) return far_ ? slots[NOV_SLOT_DEEP_OCEAN] : slots[NOV_SLOT_OCEAN];
+            if (sea >= NOV_COLD_FROM) return far_ ? slots[NOV_SLOT_DEEP_COLD_OCEAN] : slots[NOV_SLOT_COLD_OCEAN];
+            const int icy = sea >= NOV_BREAKAWAY_FROM ? slots[NOV_SLOT_BREAKAWAY_OCEAN] : slots[NOV_SLOT_ARCTIC_SERENE];
+            if (icy >= 0) return icy;
+            return far_ ? slots[NOV_SLOT_DEEP_FROZEN_OCEAN] : slots[NOV_SLOT_FROZEN_OCEAN];
         }
 
         float mangroveStretch = nov_noise2(pp, pg2, (float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
@@ -200,6 +209,11 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
     if (ridge > NOV_EMERALD_BIOME_RIDGE && slots[NOV_SLOT_EMERALD_MOUNTAINS] >= 0
             && (temp < (double) NOV_EMERALD_BIOME_MAX_TEMP && nov_emerald_region(NA, blockX, blockZ) > NOV_EMERALD_BIOME_MIN)) {
         return slots[NOV_SLOT_EMERALD_MOUNTAINS];
+    }
+    // Ruby Ranges: the pre-emerald class (NovigenMountains.isRubyRanges), also covering the upper foothills
+    if (ridge > NOV_RUBY_BIOME_RIDGE && slots[NOV_SLOT_RUBY_RANGES] >= 0
+            && (temp < (double) NOV_RUBY_BIOME_MAX_TEMP && nov_ruby_region_weight(NA, blockX, blockZ) > 0.5f && nov_ruby_region(NA, blockX, blockZ) > NOV_RUBY_BIOME_MIN)) {
+        return slots[NOV_SLOT_RUBY_RANGES];
     }
     if (ridge > 0.30f) {
         // NovigenMountains.dominantArchetype, reduced to "is it PYRAMIDAL_ARETES or ESCARPMENT_MESA"

@@ -1,0 +1,94 @@
+package novigen;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.GrowingPlantHeadBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraftforge.registries.RegistryObject;
+import novigen.block.HangingSeaBlock;
+import novigen.block.SeaPlantBlock;
+import novigen.block.SeaShellBlock;
+import novigen.block.TubeSpongeBlock;
+import novigen.block.VariantKelpBlock;
+import novigen.block.VariantKelpPlantBlock;
+import novigen.block.WildPlantBlock;
+
+/**
+ * What lives on the floors of the six oceans and on the shores of the Arctic, all after real species: sponges, clams, starfish and feather stars of the
+ * warm reefs, red sea grass and sea whips of the lukewarm meadows, giant kelp, urchins and plumose anemones of the ocean, soft corals, glass sponges,
+ * sea pens and the tube worms of the cold deep, sugar kelp, ice algae and brinicles under the pack ice, and cotton grass, poppies and lichen on the
+ * tundra. Only the sea pens glow, as the living ones do. Placed by {@link novigen.worldgen.NovigenSeaLife}; textures, models and states are written
+ * by {@code tools/gen_sea_assets.py} (own drawings).
+ */
+public final class NovigenSeaBlocks {
+
+    private NovigenSeaBlocks() {}
+
+    /** every item of this class, in the order of the creative tab */
+    public static final List<RegistryObject<Item>> ITEMS = new ArrayList<>();
+
+    /** Broken, bleached coral and shell in sand. */
+    public static final RegistryObject<Block> CORAL_RUBBLE = block("coral_rubble", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SAND)
+            .strength(0.6F).sound(SoundType.GRAVEL)));
+
+    // ---- warm and lukewarm
+    public static final RegistryObject<Block> TUBE_SPONGE = block("tube_sponge", () -> new TubeSpongeBlock(soft(SoundType.SLIME_BLOCK).instabreak().noCollission(), 14.0D));
+    public static final RegistryObject<Block> BARREL_SPONGE = block("barrel_sponge", () -> new SeaShellBlock(soft(SoundType.SLIME_BLOCK).strength(0.4F), 2.0D, 15.0D));
+    public static final RegistryObject<Block> GIANT_CLAM = block("giant_clam", () -> new SeaShellBlock(soft(SoundType.CORAL_BLOCK).strength(0.8F), 1.0D, 8.0D));
+    public static final RegistryObject<Block> STARFISH = plant("starfish", 2.0D, SoundType.CORAL_BLOCK);
+    public static final RegistryObject<Block> SEA_URCHIN = plant("sea_urchin", 6.0D, SoundType.CORAL_BLOCK);
+    public static final RegistryObject<Block> FEATHER_STAR = plant("feather_star", 12.0D, SoundType.WET_GRASS);
+    public static final RegistryObject<Block> RED_SEAGRASS = plant("red_seagrass", 12.0D, SoundType.WET_GRASS);
+    public static final RegistryObject<Block> SEA_WHIP = plant("sea_whip", 16.0D, SoundType.WET_GRASS);
+
+    // ---- ocean and cold
+    /** The plant (body) is registered before its head, as for the other kelps. */
+    public static final RegistryObject<Block> GIANT_KELP_PLANT = NovigenBlocks.BLOCKS.register("giant_kelp_plant",
+            () -> new VariantKelpPlantBlock(BlockBehaviour.Properties.copy(Blocks.KELP_PLANT), () -> (GrowingPlantHeadBlock) NovigenSeaBlocks.GIANT_KELP.get()));
+    public static final RegistryObject<Block> GIANT_KELP = block("giant_kelp",
+            () -> new VariantKelpBlock(BlockBehaviour.Properties.copy(Blocks.KELP), () -> NovigenSeaBlocks.GIANT_KELP_PLANT.get()));
+    public static final RegistryObject<Block> ROCKWEED = plant("rockweed", 9.0D, SoundType.WET_GRASS);
+    public static final RegistryObject<Block> PLUMOSE_ANEMONE = plant("plumose_anemone", 14.0D, SoundType.SLIME_BLOCK);
+    public static final RegistryObject<Block> DEAD_MANS_FINGERS = plant("dead_mans_fingers", 11.0D, SoundType.SLIME_BLOCK);
+    public static final RegistryObject<Block> GLASS_SPONGE = plant("glass_sponge", 15.0D, SoundType.GLASS);
+    /** Light 5: sea pens glow when something brushes past them. */
+    public static final RegistryObject<Block> SEA_PEN = block("sea_pen", () -> new SeaPlantBlock(soft(SoundType.WET_GRASS).instabreak().noCollission().lightLevel(s -> 5), 15.0D));
+    public static final RegistryObject<Block> TUBE_WORMS = plant("tube_worms", 15.0D, SoundType.CORAL_BLOCK);
+
+    // ---- under the ice
+    public static final RegistryObject<Block> SUGAR_KELP = plant("sugar_kelp", 15.0D, SoundType.WET_GRASS);
+    public static final RegistryObject<Block> ICE_ALGAE = block("ice_algae", () -> new HangingSeaBlock(soft(SoundType.WET_GRASS).instabreak().noCollission()));
+    /** A hollow icicle that grows down from the sea ice where brine drains out of it. */
+    public static final RegistryObject<Block> BRINICLE = block("brinicle", () -> new HangingSeaBlock(soft(SoundType.GLASS).mapColor(MapColor.ICE).instabreak().noCollission()));
+
+    // ---- tundra
+    public static final RegistryObject<Block> COTTON_GRASS = block("cotton_grass", () -> new WildPlantBlock(BlockBehaviour.Properties.copy(Blocks.DANDELION), 13.0D));
+    public static final RegistryObject<Block> ARCTIC_POPPY = block("arctic_poppy", () -> new WildPlantBlock(BlockBehaviour.Properties.copy(Blocks.DANDELION), 9.0D));
+    public static final RegistryObject<Block> REINDEER_LICHEN = block("reindeer_lichen", () -> new WildPlantBlock(BlockBehaviour.Properties.copy(Blocks.DANDELION), 5.0D));
+
+    private static BlockBehaviour.Properties soft(SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WATER).noOcclusion().sound(sound).pushReaction(PushReaction.DESTROY);
+    }
+
+    private static RegistryObject<Block> plant(String name, double height, SoundType sound) {
+        return block(name, () -> new SeaPlantBlock(soft(sound).instabreak().noCollission(), height));
+    }
+
+    private static RegistryObject<Block> block(String name, Supplier<Block> make) {
+        RegistryObject<Block> block = NovigenBlocks.BLOCKS.register(name, make);
+        ITEMS.add(NovigenBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        return block;
+    }
+
+    /** Forces the static registration above; call before the registries are attached to the mod bus. */
+    public static void init() {}
+}

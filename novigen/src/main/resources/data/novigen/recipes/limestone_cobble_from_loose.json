@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:limestone_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:limestone_cobble"
+  }
+}

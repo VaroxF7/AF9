@@ -25,10 +25,12 @@ import net.minecraftforge.registries.RegistryObject;
 
 import novigen.api.NovigenApi;
 import novigen.command.SpeedCommand;
-import novigen.compat.CroptopiaCompat;
+import novigen.compat.CompatPacks;
 import novigen.config.NovigenConfig;
+import novigen.entity.NovigenSeaAnimals;
 import novigen.worldgen.NovigenBiomeSource;
 import novigen.worldgen.NovigenChunkGenerator;
+import novigen.worldgen.OptionalSpawnsBiomeModifier;
 import novigen.worldgen.RemoveOptionalFeaturesBiomeModifier;
 
 @Mod(NovigenApi.MOD_ID)
@@ -51,6 +53,9 @@ public class NovigenMod {
 
     public static final RegistryObject<Codec<RemoveOptionalFeaturesBiomeModifier>> REMOVE_OPTIONAL_FEATURES_MODIFIER =
             BIOME_MODIFIER_SERIALIZERS.register("remove_optional_features", () -> RemoveOptionalFeaturesBiomeModifier.CODEC);
+
+    public static final RegistryObject<Codec<OptionalSpawnsBiomeModifier>> OPTIONAL_SPAWNS_MODIFIER =
+            BIOME_MODIFIER_SERIALIZERS.register("add_optional_spawns", () -> OptionalSpawnsBiomeModifier.CODEC);
 
     /**
      * Legacy registry names. Novigen was called rwg2 until the rename; worlds saved before it still name the chunk generator
@@ -81,11 +86,15 @@ public class NovigenMod {
         NovigenCaveSlabs.init();
         NovigenFormations.init();
         NovigenIceCaveBlocks.init();
+        NovigenRockCaveBlocks.init();
         NovigenCorals.init();
+        NovigenSeaBlocks.init();
+        if (net.minecraftforge.fml.ModList.get().isLoaded("dynamictrees")) novigen.compat.dt.CoralTrees.register(modBus);
         NovigenBlocks.BLOCKS.register(modBus);
         NovigenBlocks.ITEMS.register(modBus);
+        NovigenSeaAnimals.register(modBus);
         modBus.addListener(this::onCreativeTab);
-        modBus.addListener(CroptopiaCompat::onAddPackFinders);
+        modBus.addListener(CompatPacks::onAddPackFinders);
         BIOME_SOURCES.register(modBus);
         CHUNK_GENERATORS.register(modBus);
         BIOME_MODIFIER_SERIALIZERS.register(modBus);
@@ -101,6 +110,9 @@ public class NovigenMod {
     }
 
     private void onCreativeTab(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.SPAWN_EGGS) {
+            NovigenSeaAnimals.EGG_ITEMS.forEach(event::accept);
+        }
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(NovigenBlocks.SAND_LAYER_ITEM);
             event.accept(NovigenBlocks.RED_SAND_LAYER_ITEM);
@@ -109,7 +121,9 @@ public class NovigenMod {
             NovigenFormations.ITEMS.values().forEach(event::accept);
             event.accept(NovigenFormations.ICE_ITEM);
             NovigenIceCaveBlocks.ITEMS.forEach(event::accept);
+            NovigenRockCaveBlocks.ITEMS.forEach(event::accept);
             NovigenCorals.ITEMS.forEach(event::accept);
+            NovigenSeaBlocks.ITEMS.forEach(event::accept);
             for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> item : java.util.List.of(
                     NovigenBlocks.SEA_LETTUCE_ITEM, NovigenBlocks.EELGRASS_ITEM, NovigenBlocks.BULL_KELP_ITEM,
                     NovigenBlocks.GOLDEN_KELP_ITEM, NovigenBlocks.BUTTERCUP_ITEM, NovigenBlocks.HEATHER_ITEM,

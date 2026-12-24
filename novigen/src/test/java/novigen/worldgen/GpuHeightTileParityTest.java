@@ -55,7 +55,7 @@ class GpuHeightTileParityTest {
                         else if (coast > 10f && rc < -34f && rc > -134f && ra < 2) { ra++; take = true; } // land where the island hills fade in
                         else if (coast > -40f && coast < 120f && co < 3) { co++; take = true; }
                         else if (coast < -24f && island > -9000f && is < 2) { is++; take = true; }
-                        else if (coast < -300f && oc < 1) { oc++; take = true; }
+                        else if (coast < -300f && oc < 4) { oc++; take = true; }
                         if (take) tiles.add(new int[] { x - TILE / 2, z - TILE / 2 });
                     }
                 }

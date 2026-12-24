@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A thin branch of a coral tree: a 10 pixel pillar that can lie along any axis and is waterlogged under water. Never dies. */
-public class CoralStemBlock extends RotatedPillarBlock implements SimpleWaterloggedBlock {
+public class CoralStemBlock extends RotatedPillarBlock implements SimpleWaterloggedBlock, CoralHolder {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final VoxelShape SHAPE_Y = Block.box(3, 0, 3, 13, 16, 13);

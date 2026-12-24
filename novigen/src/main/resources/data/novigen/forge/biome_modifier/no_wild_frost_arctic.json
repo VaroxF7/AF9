@@ -1,0 +1,14 @@
+{
+  "type": "novigen:remove_optional_features",
+  "biomes": [
+    "novigen:breakaway_ocean",
+    "novigen:arctic_serene",
+    "novigen:the_arctic",
+    "novigen:arctic_tundra"
+  ],
+  "features": [
+    "immersive_weathering:icicles",
+    "immersive_weathering:frost_patch"
+  ],
+  "steps": "top_layer_modification"
+}

@@ -1,0 +1,11 @@
+{
+  "type": "novigen:coral",
+  "common_species": "novigen:rose_coral",
+  "primitive_log": "novigen:rose_coral_stem",
+  "generate_stripped_branch": false,
+  "fire_proof": true,
+  "max_branch_radius": 7,
+  "primary_thickness": 1,
+  "secondary_thickness": 2,
+  "branch_is_ladder": false
+}

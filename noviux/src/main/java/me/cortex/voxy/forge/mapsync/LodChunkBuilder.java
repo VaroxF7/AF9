@@ -34,6 +34,24 @@ public final class LodChunkBuilder {
     private static final int KEEP = 6;
     private static final int MAX_LOD = WorldEngine.MAX_LOD_LAYER;
 
+    private static final class Scratch {
+        final int[][] topY = new int[256][KEEP];
+        final int[][] extent = new int[256][KEEP];
+        final BlockState[][] states = new BlockState[256][KEEP];
+        final int[] count = new int[256];
+        final int[] biomeId = new int[256];
+        final boolean[] done = new boolean[256];
+        final BlockState[] stateCache = new BlockState[1 << 16];
+        Mapper mapper;
+        void clear() {
+            java.util.Arrays.fill(count, 0);
+            java.util.Arrays.fill(done, false);
+            for (BlockState[] a : states) java.util.Arrays.fill(a, null);
+        }
+    }
+
+    private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
+
     public static final class Result {
         public final LevelChunk chunk;
         /** finest level used by any column (0 = real block resolution) */
@@ -87,13 +105,20 @@ public final class LodChunkBuilder {
         Mapper mapper = engine.getMapper();
         final int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight();
         //per column: voxels found (top first), as absolute block y of the voxel bottom, its extent and its state
-        final int[][] topY = new int[256][KEEP];
-        final int[][] extent = new int[256][KEEP];
-        final BlockState[][] states = new BlockState[256][KEEP];
-        final int[] count = new int[256];
-        final int[] biomeId = new int[256];
-        final boolean[] done = new boolean[256];
-        final BlockState[] stateCache = new BlockState[1 << 16];
+        //scratch arrays are reused by the (single) worker thread: no per-chunk garbage except the stand-in chunk itself
+        final Scratch sc = SCRATCH.get();
+        sc.clear();
+        if (sc.mapper != mapper) {
+            sc.mapper = mapper;
+            java.util.Arrays.fill(sc.stateCache, null);
+        }
+        final int[][] topY = sc.topY;
+        final int[][] extent = sc.extent;
+        final BlockState[][] states = sc.states;
+        final int[] count = sc.count;
+        final int[] biomeId = sc.biomeId;
+        final boolean[] done = sc.done;
+        final BlockState[] stateCache = sc.stateCache;
         int filled = 0;
         int finest = MAX_LOD + 1, coarsest = -1;
 

@@ -1,0 +1,52 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "tuft": "novigen:block/sea/gold_coral",
+    "particle": "novigen:block/sea/gold_coral"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        8,
+        -1,
+        0
+      ],
+      "to": [
+        8,
+        16,
+        16
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#tuft"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "x",
+        "angle": 45
+      },
+      "shade": false
+    }
+  ]
+}

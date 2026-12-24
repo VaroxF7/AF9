@@ -144,33 +144,32 @@ def growth(name, textures, elements, **more):
 LEANS = {'east': ((1, 0), 'z', -22.5), 'west': ((-1, 0), 'z', 22.5), 'south': ((0, 1), 'x', 22.5), 'north': ((0, -1), 'x', -22.5)}
 
 
-def crystals():
-    """tilted boxes around a tall one, three sizes; the growing direction is the facing of an amethyst cluster"""
-    # per shape: the middle box (size, height), then the shards (side, size, height)
-    shapes = {
-        'glow_ice_crystal': [((7, 24), [('east', 5, 15), ('west', 4, 11), ('south', 5, 13), ('north', 4, 9)]),
-                             ((6, 28), [('east', 4, 11), ('west', 5, 17), ('south', 4, 8), ('north', 5, 14)]),
-                             ((8, 20), [('east', 5, 17), ('west', 5, 13), ('south', 4, 9)])],
-        'small_glow_ice_crystal': [((5, 13), [('east', 4, 9), ('south', 3, 7), ('north', 3, 6)]),
-                                   ((4, 11), [('west', 4, 9), ('north', 3, 7), ('east', 2, 5)])],
-        'glow_ice_shards': [((3, 6), [('east', 2, 4), ('north', 2, 3)]), ((2, 4), [('west', 3, 5), ('south', 2, 3)])],
-    }
+# the three sizes of crystal and their looks: the middle box (size, height), then the shards (side, size, height)
+LARGE = [((7, 24), [('east', 5, 15), ('west', 4, 11), ('south', 5, 13), ('north', 4, 9)]),
+         ((6, 28), [('east', 4, 11), ('west', 5, 17), ('south', 4, 8), ('north', 5, 14)]),
+         ((8, 20), [('east', 5, 17), ('west', 5, 13), ('south', 4, 9)])]
+SMALL = [((5, 13), [('east', 4, 9), ('south', 3, 7), ('north', 3, 6)]), ((4, 11), [('west', 4, 9), ('north', 3, 7), ('east', 2, 5)])]
+SHARDS = [((3, 6), [('east', 2, 4), ('north', 2, 3)]), ((2, 4), [('west', 3, 5), ('south', 2, 3)])]
+
+
+def crystals(large, small, shards, skin):
+    """tilted boxes around a tall one, three sizes (block names) in one skin; the growing direction is the facing of an amethyst cluster"""
+    shapes = {large: LARGE, small: SMALL, shards: SHARDS}
     upright = {"facing=up": {}, "facing=down": {"x": 180}}
     walls = {"facing=north": {"x": 90}, "facing=east": {"x": 90, "y": 90}, "facing=south": {"x": 90, "y": 180}, "facing=west": {"x": 90, "y": 270}}
     for name, looks in shapes.items():
         models = []
-        for i, ((size, height), shards) in enumerate(looks):
+        for i, ((size, height), leaning) in enumerate(looks):
             boxes = [box('#skin', size, height, -1, (0, 0), ('y', 45 if i == 1 else 22.5), 0, False)]
-            for k, (side, s, h) in enumerate(shards):
+            for k, (side, s, h) in enumerate(leaning):
                 (dx, dz), axis, angle = LEANS[side]
                 reach = size * .5
                 boxes.append(box('#skin', s, h, -1.5, (dx * reach, dz * reach), (axis, angle), (k * 3 + 2) % 10, False))
-            models.append(growth(name if i == 0 else '%s_%d' % (name, i), {"skin": TEXTURES + 'glow_crystal'}, boxes))
+            models.append(growth(name if i == 0 else '%s_%d' % (name, i), {"skin": skin}, boxes))
         variants = {k: [dict({"model": m}, **dict(v, **({"y": turn} if turn else {}))) for m in models for turn in TURNS] for k, v in upright.items()}
         variants.update({k: [dict({"model": m}, **v) for m in models] for k, v in walls.items()})
         states(name, {"variants": variants})
-        scale = {'glow_ice_crystal': .5, 'small_glow_ice_crystal': .85, 'glow_ice_shards': 1.5}[name]
-        shown_item(name, 'novigen:block/' + name, scale, -4 if name != 'glow_ice_shards' else 6)
+        shown_item(name, 'novigen:block/' + name, {large: .5, small: .85, shards: 1.5}[name], -4 if name != shards else 6)
 
 
 def shown_item(name, parent, scale, down):
@@ -276,7 +275,7 @@ def main():
     edged_ground()
     for material in ('glacier_ice', 'deep_ice', 'rime', 'frostrock'):
         spread_slab(material)
-    crystals()
+    crystals('glow_ice_crystal', 'small_glow_ice_crystal', 'glow_ice_shards', TEXTURES + 'glow_crystal')
     plumes()
     small_growths()
     hanging()

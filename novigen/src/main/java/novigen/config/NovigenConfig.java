@@ -55,13 +55,27 @@ public final class NovigenConfig {
     public static boolean generateCaveFormations = true;
     /** Ice Caves, Sand Caves and Volcanic Caves (with lava tubes): cave biomes of their own under snowy land, deserts and deep down (NovigenCaveBiomes). */
     public static boolean generateCaveBiomes = true;
+    /** Flooded swim-through caves under the sea floors (NovigenSeabed). */
+    public static boolean generateSeaCaves = true;
+    /** Clearer, brighter water with a colour of its own in every ocean while the camera is under water (client only). */
+    public static boolean oceanLight = true;
     /** Lava pools and lava-tube rivers in the Volcanic Caves; placed only where rock holds the lava on every side and below, so it never floats. */
     public static boolean volcanicCaveLava = true;
     public static boolean generateIceCaverns = true;
-    /** Teal light in the ice caves (client, IceCaveAtmosphere). */
+    /** Teal light in the ice caves (client, CaveAtmosphere). */
     public static boolean iceCaveLight = true;
-    /** Teal haze in the ice caves (client, IceCaveAtmosphere). */
+    /** Teal haze in the ice caves (client, CaveAtmosphere). */
     public static boolean iceCaveFog = true;
+    /** Moss, gravel, rubble, flowstone and growths in the ordinary caves (NovigenRockCaves, NovigenCaveLife). */
+    public static boolean dressRockCaves = true;
+    /** Big closed vibrant caverns under mild land (NovigenVibrantCaverns). */
+    public static boolean generateVibrantCaverns = true;
+    /** Still, one block deep pools in the floors of ordinary caves and vibrant caverns, only where rock holds them on every side. */
+    public static boolean rockCavePools = true;
+    /** Soft green light in the vibrant caverns (client, CaveAtmosphere). */
+    public static boolean vibrantCavernLight = true;
+    /** A thin haze in the vibrant caverns (client, CaveAtmosphere). */
+    public static boolean vibrantCavernFog = true;
     /** Small winding entrance ramps from the surface into the caves (NovigenCaveField). */
     public static boolean generateCaveShafts = true;
     /** A second network of winding tunnels that joins the caves into one longer system (NovigenCaveField). */
@@ -132,10 +146,17 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.DoubleValue CFG_CAVE_BONUS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FORMATIONS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_BIOMES;
+    private static final ForgeConfigSpec.BooleanValue CFG_SEA_CAVES;
+    private static final ForgeConfigSpec.BooleanValue CFG_OCEAN_LIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_VOLCANIC_LAVA;
     private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVERNS;
     private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVE_LIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVE_FOG;
+    private static final ForgeConfigSpec.BooleanValue CFG_ROCK_CAVES;
+    private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERNS;
+    private static final ForgeConfigSpec.BooleanValue CFG_ROCK_CAVE_POOLS;
+    private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_LIGHT;
+    private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_FOG;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_SHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_LINKS;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
@@ -195,7 +216,7 @@ public final class NovigenConfig {
         b.comment("Feature toggles read while chunks generate.").push("settings");
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) on and around mountain ranges.")
                 .define("enableMountainLife", true);
-        CFG_REEF_LIFE = b.comment("Coral reefs in warm oceans: branching coral trees, plates, domes, fans, sea pickles and sea grass beds.")
+        CFG_REEF_LIFE = b.comment("Coral reefs in warm oceans: colonies of corals on rock and sand, with big branching corals (trees of Dynamic Trees where it is installed), table corals, sea plumes, sponges and anemones.")
                 .define("enableReefLife", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
@@ -209,10 +230,17 @@ public final class NovigenConfig {
         CFG_RIVER_TUNNELS = b.comment("Let rivers run through some big mountains as tunnels with an open portal (about half of the massifs; the others end the river at their foot).").define("riversThroughMountains", true);
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
         CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
+        CFG_SEA_CAVES = b.comment("Flooded caves with openings in the walls and floors of the deep oceans. Applies to new chunks.").define("generateSeaCaves", true);
+        CFG_OCEAN_LIGHT = b.comment("Clearer, brighter water with a colour of its own in every ocean while you are under water. Client only.").define("oceanLight", true);
         CFG_VOLCANIC_LAVA = b.comment("Lava pools and lava-tube rivers in the Volcanic Caves (only where rock holds the lava on every side and below).").define("volcanicCaveLava", true);
         CFG_ICE_CAVERNS = b.comment("Glacier caves under snowy and icy land: shafts, river tunnels, ice halls and rooms between ice and rock. Applies to new chunks.").define("generateIceCaverns", true);
         CFG_ICE_CAVE_LIGHT = b.comment("Weak light is teal inside the ice caves; torches stay warm. Client side, no effect with a shader pack.").define("iceCaveLight", true);
         CFG_ICE_CAVE_FOG = b.comment("A teal haze inside the ice caves, nowhere else. Client side, no effect with a shader pack.").define("iceCaveFog", true);
+        CFG_ROCK_CAVES = b.comment("Moss, gravel, rubble and flowstone on the floors and walls of ordinary caves, with ferns, glowing mushrooms, loose stones and crystals. Applies to new chunks.").define("dressRockCaves", true);
+        CFG_VIBRANT_CAVERNS = b.comment("Vibrant Caverns: big closed green halls with a stream, under mild land, part of the cave biomes. Applies to new chunks.").define("generateVibrantCaverns", true);
+        CFG_ROCK_CAVE_POOLS = b.comment("Still pools, one block deep, in the floors of ordinary caves and vibrant caverns, only where rock holds the water on every side. Applies to new chunks.").define("rockCavePools", true);
+        CFG_VIBRANT_CAVERN_LIGHT = b.comment("Weak light is green inside the vibrant caverns; torches stay warm. Client side, no effect with a shader pack.").define("vibrantCavernLight", true);
+        CFG_VIBRANT_CAVERN_FOG = b.comment("A thin haze inside the vibrant caverns, nowhere else. Client side, no effect with a shader pack.").define("vibrantCavernFog", true);
         CFG_CAVE_SHAFTS = b.comment("Small winding entrance ramps (2-3 blocks wide) from the surface down into the caves, so caves can be found from above. Applies to new chunks.").define("generateCaveShafts", true);
         CFG_CAVE_LINKS = b.comment("A second network of winding tunnels that joins the caves into one much longer system. Applies to new chunks.").define("caveLinkTunnels", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
@@ -323,7 +351,7 @@ public final class NovigenConfig {
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableMountainLife, v -> enableMountainLife = v);
         addBool("enableReefLife", "Enable Coral Reefs",
-                "Coral reefs in warm oceans: branching coral trees, table corals, brain domes, fans, sea pickles and sea grass beds.",
+                "Coral reefs in warm oceans: colonies of corals on rock and sand, with big branching corals, table corals, sea plumes, sponges and anemones.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableReefLife, v -> enableReefLife = v);
         addBool("tectonicTerrain", "Tectonic Terrain",
@@ -366,6 +394,14 @@ public final class NovigenConfig {
                 "Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateCaveBiomes, v -> generateCaveBiomes = v);
+        addBool("generateSeaCaves", "Sea Caves",
+                "Flooded caves with openings in the walls and floors of the deep oceans. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateSeaCaves, v -> generateSeaCaves = v);
+        addBool("oceanLight", "Ocean Light",
+                "Clearer, brighter water with a colour of its own in every ocean while you are under water.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> oceanLight, v -> oceanLight = v);
         addBool("generateCaveShafts", "Small Cave Entrances",
                 "Small winding ramps from the surface into the caves (never big open ravines). New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
@@ -386,6 +422,26 @@ public final class NovigenConfig {
                 "A teal haze inside the ice caves, nowhere else. No effect with a shader pack.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> iceCaveFog, v -> iceCaveFog = v);
+        addBool("dressRockCaves", "Dressed Rock Caves",
+                "Moss, gravel, rubble and flowstone in ordinary caves, with ferns, glowing mushrooms, loose stones and crystals. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> dressRockCaves, v -> dressRockCaves = v);
+        addBool("generateVibrantCaverns", "Vibrant Caverns",
+                "Big closed green halls with a stream, under mild land. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateVibrantCaverns, v -> generateVibrantCaverns = v);
+        addBool("rockCavePools", "Cave Pools",
+                "Still pools, one block deep, in cave floors, only where rock holds the water on every side. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> rockCavePools, v -> rockCavePools = v);
+        addBool("vibrantCavernLight", "Vibrant Cavern Light",
+                "Weak light is green inside the vibrant caverns, torches stay warm. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> vibrantCavernLight, v -> vibrantCavernLight = v);
+        addBool("vibrantCavernFog", "Vibrant Cavern Fog",
+                "A thin haze inside the vibrant caverns, nowhere else. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> vibrantCavernFog, v -> vibrantCavernFog = v);
         addBool("volcanicCaveLava", "Volcanic Cave Lava",
                 "Lava pools and lava-tube rivers in the Volcanic Caves, only where rock holds the lava on every side and below.",
                 NovigenCategory.SETTINGS, true, false,
@@ -620,10 +676,17 @@ public final class NovigenConfig {
         caveCavernBonus = CFG_CAVE_BONUS.get().floatValue();
         generateCaveFormations = CFG_CAVE_FORMATIONS.get();
         generateCaveBiomes = CFG_CAVE_BIOMES.get();
+        generateSeaCaves = CFG_SEA_CAVES.get();
+        oceanLight = CFG_OCEAN_LIGHT.get();
         volcanicCaveLava = CFG_VOLCANIC_LAVA.get();
         generateIceCaverns = CFG_ICE_CAVERNS.get();
         iceCaveLight = CFG_ICE_CAVE_LIGHT.get();
         iceCaveFog = CFG_ICE_CAVE_FOG.get();
+        dressRockCaves = CFG_ROCK_CAVES.get();
+        generateVibrantCaverns = CFG_VIBRANT_CAVERNS.get();
+        rockCavePools = CFG_ROCK_CAVE_POOLS.get();
+        vibrantCavernLight = CFG_VIBRANT_CAVERN_LIGHT.get();
+        vibrantCavernFog = CFG_VIBRANT_CAVERN_FOG.get();
         generateCaveShafts = CFG_CAVE_SHAFTS.get();
         caveLinkTunnels = CFG_CAVE_LINKS.get();
         generateEmeralds = CFG_EMERALDS.get();
@@ -687,10 +750,17 @@ public final class NovigenConfig {
         CFG_CAVE_BONUS.set((double) caveCavernBonus);
         CFG_CAVE_FORMATIONS.set(generateCaveFormations);
         CFG_CAVE_BIOMES.set(generateCaveBiomes);
+        CFG_SEA_CAVES.set(generateSeaCaves);
+        CFG_OCEAN_LIGHT.set(oceanLight);
         CFG_VOLCANIC_LAVA.set(volcanicCaveLava);
         CFG_ICE_CAVERNS.set(generateIceCaverns);
         CFG_ICE_CAVE_LIGHT.set(iceCaveLight);
         CFG_ICE_CAVE_FOG.set(iceCaveFog);
+        CFG_ROCK_CAVES.set(dressRockCaves);
+        CFG_VIBRANT_CAVERNS.set(generateVibrantCaverns);
+        CFG_ROCK_CAVE_POOLS.set(rockCavePools);
+        CFG_VIBRANT_CAVERN_LIGHT.set(vibrantCavernLight);
+        CFG_VIBRANT_CAVERN_FOG.set(vibrantCavernFog);
         CFG_CAVE_SHAFTS.set(generateCaveShafts);
         CFG_CAVE_LINKS.set(caveLinkTunnels);
         CFG_EMERALDS.set(generateEmeralds);

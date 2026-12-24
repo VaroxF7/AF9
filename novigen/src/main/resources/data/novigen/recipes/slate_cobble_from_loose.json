@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:slate_loose"
+    }
+  },
+  "result": {
+    "item": "novigen:slate_cobble"
+  }
+}

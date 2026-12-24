@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/red_seagrass_0"
+      },
+      {
+        "model": "novigen:block/red_seagrass_1"
+      },
+      {
+        "model": "novigen:block/red_seagrass_2"
+      }
+    ]
+  }
+}

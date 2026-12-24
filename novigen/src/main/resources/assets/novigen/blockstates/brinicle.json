@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "part=single": {
+      "model": "novigen:block/brinicle_single"
+    },
+    "part=top_of_two": {
+      "model": "novigen:block/brinicle_top_of_two"
+    },
+    "part=tips_of_two": {
+      "model": "novigen:block/brinicle_tips_of_two"
+    },
+    "part=top": {
+      "model": "novigen:block/brinicle_top"
+    },
+    "part=middle": {
+      "model": "novigen:block/brinicle_middle"
+    },
+    "part=tips": {
+      "model": "novigen:block/brinicle_tips"
+    }
+  }
+}

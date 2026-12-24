@@ -1,0 +1,202 @@
+package novigen;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.GravelBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraftforge.registries.RegistryObject;
+import novigen.block.FrostPlumeBlock;
+import novigen.block.GlowCrystalBlock;
+import novigen.block.HangingIceBlock;
+import novigen.block.IcePlantBlock;
+import novigen.block.LooseRockBlock;
+import novigen.block.MossFringeBlock;
+import novigen.block.ShelfFungusBlock;
+
+/**
+ * Blocks of the ordinary caves ({@link novigen.worldgen.NovigenRockCaves}), beside the rock itself: for each of the 20 TFC rocks its gravel, its mossy cobble and loose
+ * stones (TerraFirmaCraft's textures and stone models, EUPL-1.2, see CREDITS-textures.md), flowstone, and what grows there. Textures, models and states are written by
+ * {@code tools/gen_rock_cave_assets.py}.
+ */
+public final class NovigenRockCaveBlocks {
+
+    private NovigenRockCaveBlocks() {}
+
+    /** Light of what glows in the rock caves: 9 and less, so the vibrant caverns' light can tell it from torches ({@code CaveAtmosphere}). */
+    public static final int GLOWCAP_LIGHT = 8, BUTTONS_LIGHT = 5, THREADS_LIGHT = 5;
+
+    /** every item of this class, in the order of the creative tab */
+    public static final List<RegistryObject<Item>> ITEMS = new ArrayList<>();
+
+    /** rock name of {@link NovigenRocks} to its gravel and mossy cobble */
+    public static final Map<String, RegistryObject<Block>> GRAVEL = new LinkedHashMap<>(), MOSSY_COBBLE = new LinkedHashMap<>();
+    /** rock name (also "stone" and "deepslate") to its loose stones */
+    public static final Map<String, RegistryObject<Block>> LOOSE = new LinkedHashMap<>();
+
+    static {
+        for (String[] group : new String[][] {NovigenRocks.IGNEOUS_INTRUSIVE, NovigenRocks.IGNEOUS_EXTRUSIVE, NovigenRocks.SEDIMENTARY, NovigenRocks.METAMORPHIC}) {
+            for (String rock : group) {
+                GRAVEL.put(rock, block(rock + "_gravel", () -> new GravelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(0.6F).sound(SoundType.GRAVEL))));
+                MOSSY_COBBLE.put(rock, block(rock + "_mossy_cobble", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops()
+                        .strength(1.5F, 6.0F).sound(SoundType.STONE))));
+                LOOSE.put(rock, loose(rock));
+            }
+        }
+        LOOSE.put("stone", loose("stone"));
+        LOOSE.put("deepslate", loose("deepslate"));
+    }
+
+    // ---- stone laid down by dripping water
+
+    public static final RegistryObject<Block> FLOWSTONE = block("flowstone", () -> new Block(flowstone(MapColor.SAND)));
+    /** The older heart of a flowstone. */
+    public static final RegistryObject<Block> AMBER_FLOWSTONE = block("amber_flowstone", () -> new Block(flowstone(MapColor.TERRACOTTA_WHITE)));
+    public static final RegistryObject<Block> BANDED_FLOWSTONE = block("banded_flowstone", () -> new Block(flowstone(MapColor.SAND)));
+    public static final RegistryObject<Block> FLOWSTONE_SLAB = block("flowstone_slab", () -> new SlabBlock(flowstone(MapColor.SAND)));
+
+    // ---- growths
+
+    /** Mushrooms that glow, one block high or (tall) nearly two. */
+    public static final RegistryObject<Block> GLOWCAP = block("glowcap", () -> new FrostPlumeBlock(plant(MapColor.WARPED_WART_BLOCK, SoundType.FUNGUS, GLOWCAP_LIGHT)));
+    public static final RegistryObject<Block> GLOWCAP_BUTTONS = block("glowcap_buttons", () -> new IcePlantBlock(plant(MapColor.WARPED_WART_BLOCK, SoundType.FUNGUS,
+            BUTTONS_LIGHT), 8.0D));
+    /** The snares of glowworms, under limestone, marble and flowstone. */
+    public static final RegistryObject<Block> GLOWWORM_THREADS = block("glowworm_threads", () -> new HangingIceBlock(plant(MapColor.WARPED_WART_BLOCK, SoundType.WEEPING_VINES,
+            THREADS_LIGHT)));
+    public static final RegistryObject<Block> CAVE_FERN = block("cave_fern", () -> new IcePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0), 12.0D));
+    public static final RegistryObject<Block> BEARD_MOSS = block("beard_moss", () -> new HangingIceBlock(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0)));
+    public static final RegistryObject<Block> SHELF_FUNGUS = block("shelf_fungus", () -> new ShelfFungusBlock(plant(MapColor.COLOR_ORANGE, SoundType.FUNGUS, 0)));
+    /** No item: it comes and goes with the moss beside it. */
+    public static final RegistryObject<Block> MOSS_FRINGE = NovigenBlocks.BLOCKS.register("moss_fringe", () -> new MossFringeBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.PLANT).replaceable().noCollission().instabreak().noLootTable().sound(SoundType.MOSS).pushReaction(PushReaction.DESTROY),
+            s -> s.is(Blocks.MOSS_BLOCK)));
+
+    /** Yellow quartz of the deep, dark rock, in three sizes; it grows on any sturdy face. */
+    public static final RegistryObject<Block> CITRINE = block("citrine_crystal", () -> new GlowCrystalBlock(15, 2, 0, crystal(9, SoundType.AMETHYST_CLUSTER)));
+    public static final RegistryObject<Block> SMALL_CITRINE = block("small_citrine_crystal", () -> new GlowCrystalBlock(10, 3, 0, crystal(7, SoundType.MEDIUM_AMETHYST_BUD)));
+    public static final RegistryObject<Block> CITRINE_SHARDS = block("citrine_shards", () -> new GlowCrystalBlock(5, 4, 0, crystal(5, SoundType.SMALL_AMETHYST_BUD)));
+
+    private static BlockBehaviour.Properties flowstone(MapColor colour) {
+        return BlockBehaviour.Properties.of().mapColor(colour).strength(1.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.CALCITE);
+    }
+
+    private static BlockBehaviour.Properties crystal(int light, SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).forceSolidOn().noOcclusion().sound(sound).strength(1.0F).lightLevel(s -> light)
+                .pushReaction(PushReaction.DESTROY);
+    }
+
+    private static BlockBehaviour.Properties plant(MapColor colour, SoundType sound, int light) {
+        return BlockBehaviour.Properties.of().mapColor(colour).noCollission().instabreak().sound(sound).lightLevel(s -> light).pushReaction(PushReaction.DESTROY);
+    }
+
+    private static RegistryObject<Block> loose(String rock) {
+        return block(rock + "_loose", () -> new LooseRockBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).noCollission().strength(0.05F).sound(SoundType.STONE)
+                .pushReaction(PushReaction.DESTROY)));
+    }
+
+    private static RegistryObject<Block> block(String name, Supplier<Block> make) {
+        RegistryObject<Block> block = NovigenBlocks.BLOCKS.register(name, make);
+        ITEMS.add(NovigenBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        return block;
+    }
+
+    /** Forces the static registration above; call before the registries are attached to the mod bus. */
+    public static void init() {}
+
+    // ---- the rocks of the caves
+
+    /**
+     * What goes with one natural rock.
+     *
+     * @param carbonate flowstone forms under it (vanilla's stone counts as one: a grey limestone)
+     * @param mossy     null for rock that has none (deepslate)
+     */
+    public record Rock(String name, BlockState gravel, BlockState cobble, BlockState mossy, BlockState loose, boolean carbonate, boolean deep) {}
+
+    private static final java.util.Set<String> CARBONATE = java.util.Set.of("limestone", "dolomite", "chalk", "marble");
+    private static volatile Map<Block, Rock> rocks;
+
+    /** The rock of a natural block, or null when it is none. */
+    public static Rock rockOf(BlockState state) {
+        Map<Block, Rock> m = rocks;
+        if (m == null) {
+            m = new HashMap<>();
+            Rock stone = new Rock("stone", Blocks.GRAVEL.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), state("stone"),
+                    true, false);
+            Rock deep = new Rock("deepslate", Blocks.GRAVEL.defaultBlockState(), Blocks.COBBLED_DEEPSLATE.defaultBlockState(), null, state("deepslate"), false, true);
+            m.put(Blocks.STONE, stone);
+            m.put(Blocks.DEEPSLATE, deep);
+            m.put(Blocks.TUFF, deep);
+            for (String rock : GRAVEL.keySet()) {
+                RegistryObject<Block> raw = NovigenRocks.BLOCKS.get(rock);
+                if (!raw.isPresent()) continue;
+                Rock r = new Rock(rock, GRAVEL.get(rock).get().defaultBlockState(), NovigenRocks.BLOCKS.get(rock + "_cobble").get().defaultBlockState(),
+                        MOSSY_COBBLE.get(rock).get().defaultBlockState(), state(rock), CARBONATE.contains(rock), false);
+                m.put(raw.get(), r);
+                Block vanilla = switch (rock) {
+                    case "granite" -> Blocks.GRANITE;
+                    case "diorite" -> Blocks.DIORITE;
+                    case "andesite" -> Blocks.ANDESITE;
+                    default -> null;
+                };
+                if (vanilla != null) m.put(vanilla, r);
+            }
+            rocks = m;
+        }
+        return m.get(state.getBlock());
+    }
+
+    private static BlockState state(String rock) {
+        RegistryObject<Block> b = LOOSE.get(rock);
+        return b.isPresent() ? b.get().defaultBlockState() : null;
+    }
+
+    private static volatile java.util.Set<Block> materials;
+
+    /** Any full block the dressing of the rock caves puts in place of the rock. */
+    public static boolean isMaterial(BlockState s) {
+        java.util.Set<Block> set = materials;
+        if (set == null) {
+            set = new java.util.HashSet<>(List.of(Blocks.MOSS_BLOCK, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.COBBLED_DEEPSLATE, Blocks.CALCITE));
+            for (Map<String, RegistryObject<Block>> group : List.of(GRAVEL, MOSSY_COBBLE)) {
+                for (RegistryObject<Block> b : group.values()) if (b.isPresent()) set.add(b.get());
+            }
+            for (String rock : GRAVEL.keySet()) {
+                RegistryObject<Block> cobble = NovigenRocks.BLOCKS.get(rock + "_cobble");
+                if (cobble.isPresent()) set.add(cobble.get());
+            }
+            for (RegistryObject<Block> b : List.of(FLOWSTONE, AMBER_FLOWSTONE, BANDED_FLOWSTONE)) if (b.isPresent()) set.add(b.get());
+            materials = set;
+        }
+        return set.contains(s.getBlock());
+    }
+
+    public static boolean isFlowstone(BlockState s) {
+        return is(s, FLOWSTONE) || is(s, AMBER_FLOWSTONE) || is(s, BANDED_FLOWSTONE);
+    }
+
+    /** What the rock caves put into cave air beside the kinds {@link NovigenIceCaveBlocks#isGrowth} knows: open space still. */
+    public static boolean isGrowth(BlockState s) {
+        Block b = s.getBlock();
+        return b instanceof LooseRockBlock || b instanceof MossFringeBlock || b instanceof ShelfFungusBlock;
+    }
+
+    /** True for a state of the block; false while the blocks are not registered (unit tests). */
+    public static boolean is(BlockState s, RegistryObject<Block> block) {
+        return block.isPresent() && s.is(block.get());
+    }
+}
