@@ -471,7 +471,7 @@ if ($DryRun) {
     $mergedMods = @(& (Join-Path $wt 'tools\move-merged-mods.ps1') -Instance $Instance -Backup $backup)
     $mergedMods | ForEach-Object { Say "  $_" }
     # third-party mods the repo's assets need (Novileaves' snowy leaves use Fusion's composite models): install when missing
-    $needed = @(@{ Name = 'Fusion'; Pattern = 'fusion-*-forge-mc1.20.1.jar'; Project = 'p19vrgc2'; Version = '1.3.18.1-forge-mc1.20.1' })
+    $needed = @(@{ Name = 'Fusion'; Pattern = 'fusion*.jar'; Project = 'p19vrgc2'; Version = '1.3.18.1-forge-mc1.20.1' })
     foreach ($n in $needed) {
         if (Get-ChildItem $mods -Filter $n.Pattern -ErrorAction SilentlyContinue) { continue }
         try {
