@@ -1048,6 +1048,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenGtOres.placeVeinsFallback(this, level, chunk, e);
         }
         NovigenSnowCleanup.restore(chunk, snowLayers);
+        // the freeze pass runs over a whole chunk whatever its biomes: undo its snow where the biome is not snowed at that height
+        NovigenSnowCleanup.stripOffSeasonSnow(level, chunk.getPos(), novigenBiomeSource, sea0);
         NovigenIce.restoreSurface(chunk, seaIce);
         if (arctic) NovigenSnowCleanup.dropNewSnow(chunk, arcticTops);
 
@@ -1217,7 +1219,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // And the snow layers that were lying on removed trees or crowns (or anything else that is gone): no snow floating in the air
         NovigenSnowCleanup.dropUnsupported(level, chunkPos);
         // Then the snow on the crowns, over this chunk and its ring, so a tree that crosses a chunk border is covered whole
-        NovigenSnowCleanup.coverCanopies(level, chunkPos, level.getMinBuildHeight(), level.getMaxBuildHeight());
+        NovigenSnowCleanup.coverCanopies(level, chunkPos, level.getMinBuildHeight(), level.getMaxBuildHeight(), novigenBiomeSource, getSeaLevel());
     }
 
     /**

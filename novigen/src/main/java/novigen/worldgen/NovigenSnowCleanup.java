@@ -150,6 +150,32 @@ final class NovigenSnowCleanup {
         }
     }
 
+    /**
+     * Takes away the snow the game's freeze pass laid on columns that {@link NovigenColumns#snowWeather} says are not snowed: the one-layer snow on
+     * the ground and on the crowns of the trees, in every column of the chunk. Snow on a snow block, and the thicker layers of the surface rules,
+     * stay.
+     */
+    static void stripOffSeasonSnow(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, int seaLevel) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int maxY = level.getMaxBuildHeight() - 1;
+        for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
+            for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
+                int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+                if (NovigenColumns.snowWeather(biomes, x, z, ground, seaLevel)) continue;
+                int top = Math.min(maxY, ground + 45);
+                for (int y = top; y >= ground; y--) {
+                    BlockState s = level.getBlockState(pos.set(x, y, z));
+                    if (!s.is(Blocks.SNOW) || s.getValue(SnowLayerBlock.LAYERS) != 1) continue;
+                    BlockState under = level.getBlockState(pos.below());
+                    if (under.is(Blocks.SNOW_BLOCK) || under.is(Blocks.SNOW)) continue;
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                    BlockState below = level.getBlockState(pos.below());
+                    if (below.hasProperty(BlockStateProperties.SNOWY)) level.setBlock(pos.below(), below.setValue(BlockStateProperties.SNOWY, false), 2);
+                }
+            }
+        }
+    }
+
     /** Hard rock: pickaxe stone (not ice, not soil, sand, gravel or snow, which take the shovel). */
     private static boolean isRock(BlockState s) {
         return s.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE) && !s.is(BlockTags.ICE) && !s.is(BlockTags.LEAVES) && !s.isAir();
@@ -176,7 +202,7 @@ final class NovigenSnowCleanup {
      * leaves in the next, cut off along the chunk line. Every chunk's last pass now lays a one-layer snow on the top leaf of each cold column
      * of its own chunk and the ring of chunks around it (the region it may write to), so whichever chunk finishes last covers the whole crown.
      */
-    static void coverCanopies(WorldGenLevel level, ChunkPos chunkPos, int minY, int maxY) {
+    static void coverCanopies(WorldGenLevel level, ChunkPos chunkPos, int minY, int maxY, NovigenBiomeSource biomes, int seaLevel) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
         // the sections that hold leaves, from their palettes: a column whose 40 blocks above the ground lie in sections without any is skipped without reading it
@@ -193,7 +219,8 @@ final class NovigenSnowCleanup {
                     if (s.isAir()) continue;
                     if (s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) {
                         above.set(x, y + 1, z);
-                        if (level.getBlockState(above).isAir() && level.getBiome(above).value().shouldSnow(level, above)) {
+                        if (level.getBlockState(above).isAir() && level.getBiome(above).value().shouldSnow(level, above)
+                                && NovigenColumns.snowWeather(biomes, x, z, ground, seaLevel)) {
                             level.setBlock(above, Blocks.SNOW.defaultBlockState(), 2);
                         }
                     }
