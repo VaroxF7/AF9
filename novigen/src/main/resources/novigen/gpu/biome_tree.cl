@@ -150,9 +150,9 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         }
 
         float mangroveStretch = nov_noise2(pp, pg2, (float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
-        float mangroveBelt = 60.0f + 90.0f * (float) nov_clamp01d((nov_noise2(pp, pg2, (float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
+        float mangroveBelt = 110.0f + 170.0f * (float) nov_clamp01d((nov_noise2(pp, pg2, (float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
         float cliffLand = nov_cliff_strength(NA, blockX, blockZ) * (1.0f - rocky);
-        if (temp >= 0.3 && rain > 0.15 && coastDist < mangroveBelt && !nov_stony_shore(NA, blockX, blockZ) && mangroveStretch > 0.15f && cliffLand < 0.3f) {
+        if (temp >= 0.24 && rain > 0.0 && coastDist < mangroveBelt && !nov_stony_shore(NA, blockX, blockZ) && mangroveStretch > -0.15f && cliffLand < 0.3f) {
             if (coastDist < 20.0f) return slots[NOV_SLOT_BEACH];
             return slots[NOV_SLOT_MANGROVE_SWAMP];
         }
