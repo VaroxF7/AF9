@@ -1074,12 +1074,12 @@ public final class NovigenTerrain {
         // channels between them winding. The shore blend and the river code below leave it flooded.
         float floodedFloor = 0.0f;
         if (flooded > 0.0f) {
-            float bankMask = smooth(0.46f, 0.62f, noise.noise2(wx / 30.0f + 311.0f, wz / 30.0f - 129.0f) * 0.5f + 0.5f
+            float bankMask = smooth(0.66f, 0.80f, noise.noise2(wx / 30.0f + 311.0f, wz / 30.0f - 129.0f) * 0.5f + 0.5f
                     + noise.noise2(wx / 11.0f - 7.0f, wz / 11.0f + 23.0f) * 0.07f);
-            float bed = seaLevel - 2.2f + noise.noise2(wx / 70.0f + 5.0f, wz / 70.0f - 31.0f) * 0.9f + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.3f;
-            float bankTop = seaLevel + 0.5f + (noise.noise2(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 1.1f;
+            float bed = seaLevel - 2.4f + noise.noise2(wx / 70.0f + 5.0f, wz / 70.0f - 31.0f) * 0.9f + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.3f;
+            float bankTop = seaLevel + 0.4f + (noise.noise2(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 0.7f;
             floodedFloor = lerp(bed, bankTop, bankMask);
-            landHeight = lerp(landHeight, floodedFloor, flooded);
+            landHeight = lerp(landHeight, floodedFloor, smooth(0.0f, 0.3f, flooded)); // full strength from a third through the blend, so the swamp is under water to its edge
         }
 
         // Sand Swept Savanna: broad sandy shelves with short winding risers (after the flooded floor, before the ranges, rivers and the coast)

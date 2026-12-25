@@ -1697,10 +1697,10 @@ public class NovigenBiomeSource extends BiomeSource {
             // beach at the water and then a mangrove belt of 60-150 blocks (ocean, coastline, mangrove, then the land biome). The belt used to be
             // 300 blocks wide on every warm coast (noise > -0.4 = ~80% of coasts, rain ignored), so nearly every coast got a mangrove swamp.
             float mangroveStretch = climateNoise.noise2((float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
-            float mangroveBelt = 60.0f + 90.0f * (float) clamp01((climateNoise.noise2((float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
+            float mangroveBelt = 110.0f + 170.0f * (float) clamp01((climateNoise.noise2((float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
             float cliffLand = NovigenTerrain.cliffStrength(terrainNoise, blockX, blockZ) * (1.0f - rocky);
-            if (temp >= 0.3 && rain > 0.15 && coastDist < mangroveBelt && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
-                    && mangroveStretch > 0.15f && cliffLand < 0.3f) {
+            if (temp >= 0.24 && rain > 0.0 && coastDist < mangroveBelt && !NovigenTerrain.stonyShore(terrainNoise, blockX, blockZ)
+                    && mangroveStretch > -0.15f && cliffLand < 0.3f) {
                 if (coastDist < 20.0f) return beach;
                 return mangroveSwamp;
             }
