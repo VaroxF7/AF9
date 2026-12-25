@@ -1881,7 +1881,7 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Narrow rivers (never inside mountain ranges, see NovigenTerrain.riverChannel)
-        if (continental && NovigenTerrain.riverChannel(terrainNoise, blockX, blockZ) > 0.5f) {
+        if (continental && NovigenTerrain.riverChannel(terrainNoise, continents, blockX, blockZ) > 0.5f) {
             return temp < -0.38 ? frozenRiver : river;
         }
 

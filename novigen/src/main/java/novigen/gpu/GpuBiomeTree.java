@@ -55,14 +55,17 @@ public final class GpuBiomeTree implements AutoCloseable {
 
     /**
      * Palette indices of the {@code width x height} columns whose first one (row-major) is (x0, z0). {@code grid} is the blurred continent field on the
-     * 16-block grid in landmass coordinates (block + offset), row-major with {@code gridW} columns, first cell (gridX0, gridZ0), covering the block plus one cell.
+     * 16-block grid in landmass coordinates (block + offset), row-major with {@code gridW} columns, first cell (gridX0, gridZ0), covering the block plus one cell. {@code riverChannels} is
+     * {@code NovigenRivers.channels} of the block.
      */
-    public int[] biomes(int x0, int z0, int width, int height, float[] grid, int gridX0, int gridZ0, int gridW, int offX, int offZ) {
+    public int[] biomes(int x0, int z0, int width, int height, float[] riverChannels, float[] grid, int gridX0, int gridZ0, int gridW, int offX, int offZ) {
         int n = width * height;
         int[] result = new int[n];
         if (n == 0) return result;
         ByteBuffer gridHost = GpuBuffers.floats(grid);
+        ByteBuffer riverHost = GpuBuffers.floats(riverChannels);
         long gridDev = this.gpu.readOnlyBuffer(gridHost);
+        long riverDev = this.gpu.readOnlyBuffer(riverHost);
         long out = this.gpu.writeOnlyBuffer(4L * n);
         ByteBuffer readBack = MemoryUtil.memAlloc(4 * n).order(ByteOrder.nativeOrder());
         try {
@@ -86,13 +89,16 @@ public final class GpuBiomeTree implements AutoCloseable {
             this.gpu.setIntArg(this.kernel, a + 7, width);
             GpuDevice.check(CL10.clSetKernelArg1p(this.kernel, a + 8, out), "clSetKernelArg1p(out)");
             this.gpu.setIntArg(this.kernel, a + 9, n);
+            GpuDevice.check(CL10.clSetKernelArg1p(this.kernel, a + 10, riverDev), "clSetKernelArg1p(riverChannels)");
             this.gpu.run(this.kernel, n);
             this.gpu.read(out, readBack);
             readBack.asIntBuffer().get(result);
         } finally {
             MemoryUtil.memFree(readBack);
             MemoryUtil.memFree(gridHost);
+            MemoryUtil.memFree(riverHost);
             this.gpu.release(gridDev);
+            this.gpu.release(riverDev);
             this.gpu.release(out);
         }
         return result;

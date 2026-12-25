@@ -670,6 +670,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     void carveMountainRivers(ChunkAccess chunk, StructureGround ground) {
         if (!NovigenConfig.generateMountainRiverTunnels) return;
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
+        ContinentalNoise continents = novigenBiomeSource.getContinents();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -683,10 +684,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
-                if (NovigenTerrain.riverTunnelGate(noise, wx, wz) <= 0.02f) continue; // only massifs that let a river through
-                if (NovigenTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
+                NovigenRivers.Sample river = NovigenRivers.at(noise, continents, wx, wz);
+                if (river.tunnel() <= 0.03f || river.bank() >= NovigenColumns.MOUNTAIN_RIVER_REACH) continue; // most columns: no need for the height
                 int surfaceY = NovigenColumns.clampSurface(groundAt(ground, lx, lz, wx, wz, seaLevel), minY, maxY);
-                NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, surfaceY, seaLevel);
+                NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, continents, wx, wz, surfaceY, seaLevel);
             }
         }
     }

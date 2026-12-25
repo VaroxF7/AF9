@@ -112,12 +112,14 @@ final class GpuBiomeService {
         private final novigen.gpu.GpuBiomeTree tree;
         private final novigen.gpu.GpuContinent continentKernel;
         private final ContinentalNoise continents;
+        private final OpenSimplexNoise noise;
 
         Backend(NovigenBiomeSource source, OpenSimplexNoise noise, ContinentalNoise continents, String defines, NovigenBiomeSource.GpuBiomeData data) {
             synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
                 this.device = novigen.gpu.GpuDevice.shared();
                 if (this.device == null) throw new IllegalStateException("no usable OpenCL GPU");
                 this.continents = continents;
+                this.noise = noise;
                 this.tree = new novigen.gpu.GpuBiomeTree(this.device, defines, noise, source.gpuClimateNoise(), source.gpuBiomeCell(), NovigenBiomeSource.gpuClimateParams(),
                         NovigenBiomeSource.gpuCellRing(), source.gpuCellParams(), NovigenBiomeSource.GPU_SLOT_NAMES, data.tables());
                 this.continentKernel = continents != null ? new novigen.gpu.GpuContinent(this.device, continents) : null;
@@ -128,12 +130,13 @@ final class GpuBiomeService {
 
         synchronized int[] pick(int x0, int z0, int w, int h, int offX, int offZ) {
             if (this.closed) throw new IllegalStateException("GPU biome kernels were closed");
+            float[] rivers = NovigenRivers.channels(this.noise, this.continents, x0, z0, w, h); // before the lock: work of the processor
             synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
-                return pickLocked(x0, z0, w, h, offX, offZ);
+                return pickLocked(x0, z0, w, h, rivers, offX, offZ);
             }
         }
 
-        private int[] pickLocked(int x0, int z0, int w, int h, int offX, int offZ) {
+        private int[] pickLocked(int x0, int z0, int w, int h, float[] rivers, int offX, int offZ) {
             int gx0 = Math.floorDiv(x0 + offX, 16), gz0 = Math.floorDiv(z0 + offZ, 16);
             int gx1 = Math.floorDiv(x0 + w - 1 + offX, 16), gz1 = Math.floorDiv(z0 + h - 1 + offZ, 16);
             int gridW = gx1 - gx0 + 2, gridH = gz1 - gz0 + 2;
@@ -143,7 +146,7 @@ final class GpuBiomeService {
             } else {
                 grid = new float[1];
             }
-            return this.tree.biomes(x0, z0, w, h, grid, gx0, gz0, gridW, offX, offZ);
+            return this.tree.biomes(x0, z0, w, h, rivers, grid, gx0, gz0, gridW, offX, offZ);
         }
 
         String deviceName() {

@@ -197,7 +197,7 @@ public final class NovigenSeaLife {
         if (depth < 2 || depth > WEED_DEPTH || biomes.climateAt(x, z)[0] < 0.0) return 0.0f;
         String id = NovigenColumns.biomeId(biomes.getBiomeAtBlock(x, z));
         if (id.contains("frozen") || id.contains("snow") || id.contains("ice") || id.contains("arctic") || id.contains("acidic")) return 0.0f;
-        if (!id.contains("ocean") && (NovigenTerrain.riverEdgeT(noise, x, z) < 1.0f || !byTheSea(biomes, x, z))) return 0.0f;
+        if (!id.contains("ocean") && (NovigenRivers.at(biomes.getTerrainNoise(), biomes.getContinents(), x, z).bank() < 0.0f || !byTheSea(biomes, x, z))) return 0.0f;
         return Math.min(1.0f, in * 2.0f);
     }
 

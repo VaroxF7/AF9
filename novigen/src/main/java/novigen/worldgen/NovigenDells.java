@@ -85,6 +85,8 @@ public final class NovigenDells {
         if (!is(biomes.getBiomeAtBlock(x, z))) return null;
         int ground = NovigenColumns.rawHeight(biomes, x, z, seaLevel);
         if (ground < seaLevel + 7 || ground > seaLevel + 110) return null;
+        // a dell stands clear of the real rivers: its walls would be banks built into their water
+        if (NovigenRivers.at(biomes.getTerrainNoise(), biomes.getContinents(), x, z).bank() < REACH + 10) return null;
         double ang = r.nextDouble() * Math.PI;
         double len = 80 + r.nextInt(36);
         double hw = 12 + r.nextInt(8);

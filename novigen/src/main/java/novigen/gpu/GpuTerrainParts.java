@@ -16,8 +16,8 @@ import novigen.util.OpenSimplexNoise;
 public final class GpuTerrainParts implements AutoCloseable {
 
     public static final int PARTS = 21;
-    public static final String[] NAMES = { "canyonHeight", "riverBlockDistance", "riverHalfWidth", "riverMaxDepth", "coastRagged", "islandField",
-            "effectiveCoast", "beachWidth", "stonyShore", "glacialValleyFloor", "applyRiver", "valley", "riverBed", "smin", "round", "warpX",
+    public static final String[] NAMES = { "canyonHeight", "closedGround", "carveMouth", "riverMaxDepth", "coastRagged", "islandField",
+            "effectiveCoast", "beachWidth", "stonyShore", "carveValley", "carveChannel", "bedDepth", "riverPool", "smin", "round", "warpX",
             "rockyRidgeStrength", "rockyRidgeWidth", "rockyRidgeRelief", "rockyShore", "cliffMix" };
 
     private final GpuDevice gpu;
@@ -37,8 +37,8 @@ public final class GpuTerrainParts implements AutoCloseable {
         this.gradients = gpu.readOnlyBuffer(GpuBuffers.doubles(OpenSimplexNoise.gpuGradients2D()));
     }
 
-    /** {@code PARTS} floats per column, column-major by index. */
-    public float[] parts(int[] wxs, int[] wzs, float[] coasts, float[] lands, int seaLevel) {
+    /** {@code PARTS} floats per column, column-major by index. {@code rivers}: bank, half width, bend and tunnel per column. */
+    public float[] parts(int[] wxs, int[] wzs, float[] coasts, float[] lands, float[] rivers, int seaLevel) {
         int n = wxs.length;
         float[] result = new float[n * PARTS];
         if (n == 0) return result;
@@ -46,10 +46,12 @@ public final class GpuTerrainParts implements AutoCloseable {
         ByteBuffer bz = GpuBuffers.ints(wzs);
         ByteBuffer bc = GpuBuffers.floats(coasts);
         ByteBuffer bl = GpuBuffers.floats(lands);
+        ByteBuffer br = GpuBuffers.floats(rivers);
         long inX = this.gpu.readOnlyBuffer(bx);
         long inZ = this.gpu.readOnlyBuffer(bz);
         long inC = this.gpu.readOnlyBuffer(bc);
         long inL = this.gpu.readOnlyBuffer(bl);
+        long inR = this.gpu.readOnlyBuffer(br);
         long out = this.gpu.writeOnlyBuffer(4L * n * PARTS);
         ByteBuffer readBack = MemoryUtil.memAlloc(4 * n * PARTS).order(ByteOrder.nativeOrder());
         try {
@@ -57,6 +59,7 @@ public final class GpuTerrainParts implements AutoCloseable {
             this.gpu.setIntArg(this.kernel, 7, seaLevel);
             GpuDevice.check(CL10.clSetKernelArg1p(this.kernel, 8, out), "clSetKernelArg1p(out)");
             this.gpu.setIntArg(this.kernel, 9, n);
+            GpuDevice.check(CL10.clSetKernelArg1p(this.kernel, 10, inR), "clSetKernelArg1p(rivers)");
             this.gpu.run(this.kernel, n);
             this.gpu.read(out, readBack);
             readBack.asFloatBuffer().get(result);
@@ -66,10 +69,12 @@ public final class GpuTerrainParts implements AutoCloseable {
             MemoryUtil.memFree(bz);
             MemoryUtil.memFree(bc);
             MemoryUtil.memFree(bl);
+            MemoryUtil.memFree(br);
             this.gpu.release(inX);
             this.gpu.release(inZ);
             this.gpu.release(inC);
             this.gpu.release(inL);
+            this.gpu.release(inR);
             this.gpu.release(out);
         }
         return result;

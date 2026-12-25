@@ -27,7 +27,7 @@ public final class NovigenRiverLife {
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
             if (NovigenTerrain.mountainMask(noise, x, z) >= 0.25f) continue;
-            float t = NovigenTerrain.riverEdgeT(noise, x, z);
+            float t = NovigenRivers.at(noise, biomes.getContinents(), x, z).edgeT();
             if (t >= 2.4f) continue;
 
             double[] climate = biomes.climateAt(x, z);

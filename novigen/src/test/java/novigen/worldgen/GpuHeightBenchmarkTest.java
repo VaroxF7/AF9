@@ -73,11 +73,12 @@ class GpuHeightBenchmarkTest {
                         IntStream.range(0, gridW * gridH).parallel().forEach(i -> grid[i] = NovigenTerrain.gridContinent(continents, gx0 + (i % gridW), gz0 + (i / gridW)));
                         prepNs = Math.min(prepNs, System.nanoTime() - t0);
                     }
-                    int[] g = kernel.heights(tx, tz, w, sea, flats, lows, floods, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ); // warm up
+                    float[] none = new float[count], rivers = NovigenRivers.columns(n, continents, tx, tz, w, w);
+                    int[] g = kernel.heights(tx, tz, w, sea, flats, lows, floods, none, none, temps, rains, raws, rivers, grid, gx0, gz0, gridW, offX, offZ); // warm up
                     long gpuNs = Long.MAX_VALUE;
                     for (int round = 0; round < 5; round++) {
                         long t0 = System.nanoTime();
-                        g = kernel.heights(tx, tz, w, sea, flats, lows, floods, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+                        g = kernel.heights(tx, tz, w, sea, flats, lows, floods, none, none, temps, rains, raws, rivers, grid, gx0, gz0, gridW, offX, offZ);
                         gpuNs = Math.min(gpuNs, System.nanoTime() - t0);
                     }
                     int[] cpu = new int[count];

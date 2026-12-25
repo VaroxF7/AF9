@@ -2,7 +2,7 @@
 // columns, ported line for line. Concatenated after simplex2.cl, terrain_parts.cl, ocean.cl and mountains.cl (and the generated defines header).
 //
 // What the CPU still supplies per column (cheap, and it keeps the biome source and the continent point field out of the kernel): flat, lowland, flooded,
-// temp and rain (the biome layer's inputs, temp and rain already cast to float as every use in Java does), and `raw`, the unblurred continent value
+// the river at the column (NovigenRivers), temp and rain (the biome layer's inputs, temp and rain already cast to float as every use in Java does), and `raw`, the unblurred continent value
 // continents.getValue(wx + offX, wz + offZ). The blurred continent field comes from `grid` (see nov_continent_value).
 //
 // NOV_CONTINENTAL: 1 when the world has continents (the CPU's `continents != null`). NOV_ARCHIPELAGO / NOV_SPARSE_*: see terrain_parts.cl.
@@ -37,11 +37,11 @@ static inline float nov_sea_floor(NP, int wx, int wz, int seaLevel, float coastD
 }
 
 static inline int nov_compute_height(NP, __global const float* grid, int gridX0, int gridZ0, int gridW, int offX, int offZ,
-                                    int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float terraced, float dunes, float temp, float rain, float raw) {
+                                    int wx, int wz, int seaLevel, float flat, float lowland, float flooded, float terraced, float dunes, float temp, float rain, float raw, float4 river) {
     float coastEff = FLT_MAX;
 #if NOV_CONTINENTAL
     coastEff = nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, wx + offX, wz + offZ), wx, wz);
-    if (coastEff < 0.0f) return nov_round(nov_sea_floor(NA, wx, wz, seaLevel, coastEff, temp));
+    if (coastEff < 0.0f) return nov_round(nov_carve_mouth(nov_sea_floor(NA, wx, wz, seaLevel, coastEff, temp), river, nov_river_max_depth(NA, wx, wz), coastEff, seaLevel));
 #endif
     float fx = nov_warp_x(NA, wx, wz, 0.0011f, 120.0f);
     float fz = nov_warp_z(NA, wx, wz, 0.0011f, 120.0f);
@@ -148,18 +148,8 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         landHeight = nov_tlerp(landHeight, nov_canyon_height(NA, wx, wz, seaLevel), canyon);
     }
 
-    float riverD = nov_river_block_distance(NA, wx, wz);
-    float channelWidth = nov_river_half_width(NA, wx, wz);
-    float valley = 1.0f - nov_smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
-    float rr = fmin(1.0f, riverD / fmax(1.0f, channelWidth));
-    float riverBed = seaLevel - 0.4f - (nov_river_max_depth(NA, wx, wz) - 0.4f) * (1.0f - (float) pow((double) rr, 1.7));
-    float bank = riverD < channelWidth + 300.0f ? 1.0f : 0.0f;
-
-    float mountainTunnel = nov_smooth(0.16f, 0.38f, mountains);
-    float surfaceAllowed = 1.0f - mountainTunnel;
-
-    float valleyFloor = nov_glacial_valley_floor(NA, wx, wz, landHeight, riverD, channelWidth, seaLevel);
-    landHeight = nov_tlerp(landHeight, valleyFloor, surfaceAllowed);
+    float closed = nov_closed_ground(river.x, river.w, landHeight, nov_smooth(0.16f, 0.38f, mountains), seaLevel);
+    landHeight = nov_tlerp(landHeight, nov_carve_valley(NA, wx, wz, landHeight, river.x, river.y, seaLevel), 1.0f - closed);
 
 #if NOV_CONTINENTAL
     {
@@ -203,16 +193,9 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
             float tall = (NZ(fx / 120.0f - 77.0f, fz / 120.0f + 31.0f) * 0.5f + 0.5f) * 16.0f;
             landHeight += islandHills * (ramp * fmax(0.0f, rolling) + ramp * big * tall);
         }
-
-        float riverH = nov_apply_river(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
-        landHeight = nov_tlerp(landHeight, riverH, surfaceAllowed);
-    }
-#else
-    {
-        float riverH = nov_apply_river(landHeight, valley, bank, riverBed, seaLevel, riverD, channelWidth);
-        landHeight = nov_tlerp(landHeight, riverH, surfaceAllowed);
     }
 #endif
+    landHeight = nov_tlerp(landHeight, nov_carve_channel(landHeight, nov_river_max_depth(NA, wx, wz), river.x, river.y, river.z, seaLevel), 1.0f - closed);
 
 #if NOV_TECTONIC
     {
@@ -235,11 +218,12 @@ __kernel void height_tile(__global const int* perm, __global const int* perm2d, 
                           __global const float* temps, __global const float* rains, __global const float* raws,
                           __global const float* grid, const int gridX0, const int gridZ0, const int gridW, const int offX, const int offZ,
                           const int tileX0, const int tileZ0, const int width, const int seaLevel,
-                          __global int* out, const int count, __global const float* terraceds, __global const float* dunes) {
+                          __global int* out, const int count, __global const float* terraceds, __global const float* dunes,
+                          __global const float* rivers) {
     int gid = get_global_id(0);
     if (gid >= count) return;
     int wx = tileX0 + (gid % width);
     int wz = tileZ0 + (gid / width);
     out[gid] = nov_compute_height(NA, grid, gridX0, gridZ0, gridW, offX, offZ, wx, wz, seaLevel,
-                                  flats[gid], lowlands[gid], floods[gid], terraceds[gid], dunes[gid], temps[gid], rains[gid], raws[gid]);
+                                  flats[gid], lowlands[gid], floods[gid], terraceds[gid], dunes[gid], temps[gid], rains[gid], raws[gid], vload4(gid, rivers));
 }
