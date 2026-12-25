@@ -52,7 +52,7 @@ Pitfall: a chunk section that holds nothing but cave air answers with `minecraft
 
 ## The island
 
-`NovigenAcidicPlain` looks for the most open water of each 5120 block cell and puts an island in about half of the cells that have room; on 12 test seeds the nearest one was 2,100 to 9,800 blocks from spawn.
+`NovigenAcidicPlain` looks for the most open water of each 5120 block cell and puts an island in about half of the cells that have room; on 12 test seeds the nearest one was 4,700 to 7,500 blocks from spawn.
 `/locate biome novigen:acidic_plain` finds it. It is 175 to 325 blocks in radius and stands alone.
 
 - **Ground**: terraces two blocks high that build up slowly, one mountain of pale columns, and 13 to 19 smaller outcrops.
