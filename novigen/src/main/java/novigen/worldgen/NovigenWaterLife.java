@@ -222,8 +222,9 @@ public final class NovigenWaterLife {
                 int[] kind = new int[1];
                 float dens = LilyPatches.density(x, z, 0x1D1F7A11L, kind);
                 if (dens > 0.0f && slackWater(biomes, noise, x, z) > 0.0f) {
-                    boolean done = topY == seaLevel && NovigenSeaLife.byTheSea(biomes, x, z);
-                    if (done) NovigenSeaLife.weed(level, p.set(x, topY, z), Math.min(1.0f, dens * 1.5f)); // salt water: sargassum in place of the pond plants
+                    boolean done = topY == seaLevel && NovigenSeaLife.byTheSea(biomes, x, z); // salt water: no pond plants, sargassum where some drifts
+                    float weed = done ? NovigenSeaLife.weedAt(biomes, x, z, seaLevel) : 0.0f;
+                    if (weed > 0.0f) NovigenSeaLife.weed(level, p.set(x, topY, z), weed);
                     if (kind[0] == LilyPatches.KIND_LILY && (x & 1) == 0 && (z & 1) == 0 && rand.nextFloat() < dens * 0.8f) {
                         done = hugePad(level, biomes, noise, water, i, j, x, z, topY, p);
                     }

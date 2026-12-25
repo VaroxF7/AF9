@@ -50,6 +50,8 @@ was rounded to. No step on calm ground is higher than three eighths of a block (
 - **Plants grow out of them.** A plant and a layer cannot share a block, and grass on a whole block of sand beside thinner layers stood on a pedestal. `PlantedLayerBlock`
   (`planted_sand_layer`, `planted_gravel_layer`) is a layer with the foot of a plant in it: sea grass, eelgrass, red grass, sugar kelp, sea pens, sea stars and the stalks of kelp.
   Short plants are lifted with the layer, tall ones stay where they are. Breaking one takes the plant and leaves the layer. `tools/gen_planted_layers.py` writes its files.
+  The whole block is drawn in the see-through layer (`NovigenClientInit.renderLayers`): with Continuity in the pack every part of a block is drawn in every layer of it, and
+  the grass showed as solid green plates (2026-12-25).
 - **Where there are none:** on rock, on the mounds of the reefs, under corals. Clay, mud, silt, till and rubble have no layers; they rise by a whole block where at least half of
   one is due.
 - `NovigenSeaLayers` runs last in `NovigenSeaLife`, reads only its own chunk and takes the height from the seed, so far terrain shows the same floor.
@@ -99,9 +101,10 @@ The big corals are trees of Dynamic Trees (its API only, the mod is MIT; no add-
 whole with an axe or pickaxe. They grow from a young coral, by themselves or with bone meal, block by block into the shape that `CoralShape` gives their place. Without
 Dynamic Trees the same shapes are built from plain coral branches at once. All of it keeps 3 blocks of water above, in 7 to 42 blocks of water.
 
-**Sargassum along the coasts.** Mats of golden weed drift on up to 13 blocks of water along the coasts of the warm, lukewarm and temperate seas (`NovigenSeaLife.weedAt`): single
-leaves round the rim, full bushes hanging down into the water under the middle (block state `length`). In bays of land biomes near the sea it takes the place of lily pads and
-duckweed, which only live in fresh water. Swimmers and boats go through it. The duckweed of the ponds has short roots under it now.
+**Sargassum along the coasts.** Mats of golden weed drift on up to 13 blocks of water, only along some stretches of coast of the warm, lukewarm and temperate seas (`NovigenSeaLife.weedAt`; some 2 % of the
+shallow water, Janne found 15 % far too much): single
+leaves round the rim, full bushes hanging down into the water under the middle (block state `length`). Bays of land biomes near the sea have no lily pads or duckweed, which only
+live in fresh water. Swimmers and boats go through it. The duckweed of the ponds has short roots under it now.
 
 **Same in the far terrain.** SeedGen decorates chunks in another order than the game. So every column of the sea floor draws random numbers of its own
 (`NovigenSeaLife.reseed`), nothing small is planted outside the chunk that is being decorated, and what crosses chunk borders (colonies, boulders, groves) follows from

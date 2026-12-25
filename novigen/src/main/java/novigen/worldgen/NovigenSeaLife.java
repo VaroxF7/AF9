@@ -173,6 +173,8 @@ public final class NovigenSeaLife {
 
     /** Water over the floor where sargassum drifts: along the coasts, not out at sea. */
     private static final int WEED_DEPTH = 13;
+    /** How much of the coast has sargassum: smaller is more. Janne, 2026-12-25, on a version with mats on a quarter of the shallow water: "far too much sargassum". */
+    private static final float WEED_COAST = 0.40f;
 
     /** Mats of golden weed on the water along the coasts of the milder seas, with full bushes under their middle and single leaves round the rim. */
     private static void weed(WorldGenLevel level, NovigenBiomeSource biomes, int seaLevel, int minX, int minZ) {
@@ -187,7 +189,9 @@ public final class NovigenSeaLife {
     /** How far inside a mat of sargassum a column lies, 0 to 1; 0 outside of all. Pure. */
     static float weedAt(NovigenBiomeSource biomes, int x, int z, int seaLevel) {
         NoiseGenerator noise = biomes.getTerrainNoise();
-        float in = patch(noise, x, z, 30.0f, 61) - 0.38f + 0.45f * noise.noise2(x / 6.5f + 5.0f, z / 6.5f - 8.0f) + 0.18f * noise.noise2(x / 2.6f - 3.0f, z / 2.6f + 4.0f);
+        float bay = patch(noise, x, z, 210.0f, 67); // only some stretches of coast have any
+        if (bay <= WEED_COAST) return 0.0f;
+        float in = patch(noise, x, z, 26.0f, 61) - 0.62f + 0.22f * NovigenTerrain.smooth(WEED_COAST, WEED_COAST + 0.35f, bay) + 0.45f * noise.noise2(x / 6.5f + 5.0f, z / 6.5f - 8.0f) + 0.18f * noise.noise2(x / 2.6f - 3.0f, z / 2.6f + 4.0f);
         if (in <= 0.0f) return 0.0f;
         int depth = seaLevel - biomes.heightAt(x, z, seaLevel);
         if (depth < 2 || depth > WEED_DEPTH || biomes.climateAt(x, z)[0] < 0.0) return 0.0f;
@@ -210,8 +214,8 @@ public final class NovigenSeaLife {
     /** Lays the weed on the water of a column whose topmost water block is {@code pos}: thinner and shorter towards the rim of its mat ({@code in} near 0). */
     static void weed(WorldGenLevel level, BlockPos.MutableBlockPos pos, float in) {
         float r = (RandomSupport.mixStafford13(level.getSeed() ^ pos.asLong() * 0x9E3779B97F4A7C15L ^ 0x5A6AL) >>> 40) / (float) (1 << 24);
-        if (r > 0.35f + 0.6f * in || !level.getBlockState(pos).is(Blocks.WATER) || !level.getBlockState(pos.move(Direction.UP)).isAir()) return;
-        float q = r / (0.35f + 0.6f * in); // 0 to 1 again
+        if (r > 0.25f + 0.6f * in || !level.getBlockState(pos).is(Blocks.WATER) || !level.getBlockState(pos.move(Direction.UP)).isAir()) return;
+        float q = r / (0.25f + 0.6f * in); // 0 to 1 again
         int length = q < in * 0.65f ? 2 : q < 0.15f + 0.8f * in ? 1 : 0;
         level.setBlock(pos, NovigenBlocks.SARGASSUM.get().defaultBlockState().setValue(FloatingWeedBlock.LENGTH, length), 2);
     }

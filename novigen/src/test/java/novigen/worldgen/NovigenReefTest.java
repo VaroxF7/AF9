@@ -184,7 +184,7 @@ class NovigenReefTest {
     void weedDriftsAlongTheCoast() {
         java.util.Random r = new java.util.Random(3);
         int coast = 0, weed = 0;
-        for (int i = 0; i < 400_000 && coast < 1500; i++) {
+        for (int i = 0; i < 400_000 && coast < 3000; i++) {
             int x = r.nextInt(40_000) - 20_000, z = r.nextInt(40_000) - 20_000, depth = SEA - source.heightAt(x, z, SEA);
             float in = weed(x, z);
             if (in > 0.0f) assertTrue(depth >= 2 && depth <= 13, "weed over " + depth + " blocks of water");
@@ -194,7 +194,7 @@ class NovigenReefTest {
         }
         float share = weed / (float) coast;
         System.out.printf("sargassum on %.1f%% of the water along the coasts (%d places)%n", share * 100, coast);
-        assertTrue(share > 0.10f && share < 0.40f, "sargassum share " + share);
+        assertTrue(share > 0.01f && share < 0.07f, "sargassum share " + share); // Janne on a quarter of it: "far too much sargassum"
     }
 
     private static float weed(int x, int z) {
