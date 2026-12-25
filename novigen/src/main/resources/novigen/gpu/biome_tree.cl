@@ -331,7 +331,14 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
 static inline int nov_biome_at(BP, __global const double* climateParams, __global const double* ring, __global const double* cellParams, const long seed,
                                const long seedOffset, const int continental, const int offX, const int offZ, const int blockX, const int blockZ) {
     double c[4];
-    nov_climate_at(pp, pg2, climateParams, blockX, blockZ, c);
+    // edge fade (NovigenBiomeSource.borderFadeX / borderFadeZ): the climate is read at a shifted column
+    const double fadeNx = nov_noise2(pp, pg2, (float) (blockX / 40.0 + 233.0), (float) (blockZ / 40.0 - 61.0)) * 0.5
+            + nov_noise2(pp, pg2, (float) (blockX / 17.0 - 71.0), (float) (blockZ / 17.0 + 137.0)) * 0.3
+            + nov_noise2(pp, pg2, (float) (blockX / 7.0 + 19.0), (float) (blockZ / 7.0 - 307.0)) * 0.2;
+    const double fadeNz = nov_noise2(pp, pg2, (float) (blockX / 40.0 - 149.0), (float) (blockZ / 40.0 + 83.0)) * 0.5
+            + nov_noise2(pp, pg2, (float) (blockX / 17.0 + 211.0), (float) (blockZ / 17.0 - 29.0)) * 0.3
+            + nov_noise2(pp, pg2, (float) (blockX / 7.0 - 113.0), (float) (blockZ / 7.0 + 53.0)) * 0.2;
+    nov_climate_at(pp, pg2, climateParams, blockX + (int) floor(fadeNx * 44.0 + 0.5), blockZ + (int) floor(fadeNz * 44.0 + 0.5), c);
     const double temp = c[0], rain = c[1];
     double in[5];
     nov_pick_inputs(pp, pg2, ring, seed, seedOffset, cellParams[0], cellParams[1], cellParams[2], c[2], c[3], cellParams[3], in);
