@@ -1,9 +1,17 @@
 package novigen.client;
 
+import java.util.List;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.RegistryObject;
+import novigen.NovigenBlocks;
+import novigen.NovigenIceCaveBlocks;
 import novigen.client.gui.NovigenSettingsScreen;
 import novigen.client.gui.NovigenTitleBranding;
 import novigen.client.sea.SeaAnimalRenderers;
@@ -22,10 +30,26 @@ public final class NovigenClientInit {
         CaveAtmosphere.register();
         OceanAtmosphere.register();
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        modBus.addListener(NovigenClientInit::renderLayers);
         modBus.addListener(SpreadModel::register);
         modBus.addListener(SpreadModel::passPositionOn);
         modBus.addListener(SeaAnimalRenderers::onRenderers);
         modBus.addListener(SeaAnimalRenderers::onLayers);
         modBus.addListener(OceanAtmosphere::onParticles);
+    }
+
+    /**
+     * Blocks put together from solid and see-through parts are drawn as see-through as a whole. Their models name a layer for each part, which is enough for Forge, but
+     * a mod that wraps every model for connected textures (Continuity) draws all parts in each of the block's layers: the grass came out a second time as a solid
+     * green plate. With one layer for the whole block there is nothing to mix up.
+     */
+    @SuppressWarnings("deprecation") // the way that needs no model of its own for every layer of sand and stone
+    private static void renderLayers(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (RegistryObject<Block> block : List.of(NovigenBlocks.PLANTED_SAND_LAYER, NovigenBlocks.PLANTED_GRAVEL_LAYER, NovigenIceCaveBlocks.FROSTROCK,
+                    NovigenIceCaveBlocks.RIMED_FROSTROCK, NovigenIceCaveBlocks.GLACIAL_TILL)) {
+                ItemBlockRenderTypes.setRenderLayer(block.get(), RenderType.cutout());
+            }
+        });
     }
 }
