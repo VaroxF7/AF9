@@ -284,7 +284,7 @@ public final class NovigenSandSwept {
             float roll = rand.nextFloat();
             boolean soil = ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.DIRT);
             boolean sand = ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND);
-            if (roll < 0.47f && ground.getBlock() instanceof novigen.block.SandLayerBlock && ground.getFluidState().isEmpty()) {
+            if (roll < 0.28f && ground.getBlock() instanceof novigen.block.SandLayerBlock && ground.getFluidState().isEmpty()) {
                 // plants stand on whole sand, and nearly all of this ground carries a sand layer: dig a thin one away, fill a thick one up
                 y = plantBed(level, p.set(x, y - 1, z), ground);
                 if (y == Integer.MIN_VALUE) continue;
@@ -308,7 +308,7 @@ public final class NovigenSandSwept {
                     level.setBlock(p, Blocks.DEAD_BUSH.defaultBlockState(), 2);
                 }
             } else if (sand) {
-                if (roll < 0.10f) {
+                if (roll < 0.022f) {
                     // a cactus, one to three high (never beside a solid block: it must survive)
                     int h = 1 + rand.nextInt(3);
                     BlockState cactus = Blocks.CACTUS.defaultBlockState();
@@ -317,9 +317,9 @@ public final class NovigenSandSwept {
                         if (!cactus.canSurvive(level, p)) break;
                         level.setBlock(p, cactus, 2);
                     }
-                } else if (roll < 0.40f) {
+                } else if (roll < 0.25f) {
                     level.setBlock(p, Blocks.DEAD_BUSH.defaultBlockState(), 2);
-                } else if (roll < 0.47f) {
+                } else if (roll < 0.28f) {
                     // a scatter of fallen rock: one or two blocks of the beds the buttes are made of
                     level.setBlock(p, rand.nextBoolean() ? scatterRock : scatterRock2, 2);
                     if (rand.nextFloat() < 0.4f) {

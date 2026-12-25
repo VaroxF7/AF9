@@ -91,12 +91,20 @@ class NovigenSandSweptTest {
     /** overhangs are wanted, rock hanging in the air is not: every block of a mesa and the rocks around it is joined to the ground */
     @Test
     void noRockFloats() {
-        NovigenSandSweptRocks.Mesa m = mesa();
+        noRockFloats(mesa());
+        // this one had a slab of 353 blocks cut off by its hollow
+        noRockFloats((NovigenSandSweptRocks.Mesa) NovigenSandSweptRocks.mesasOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, Math.floorDiv(-6120, 224), Math.floorDiv(-6451, 224), 63).get(0));
+    }
+
+    private static void noRockFloats(NovigenSandSweptRocks.Mesa m) {
         int w = 256, h = 150, y0 = 60, x0 = m.x() - w / 2, z0 = m.z() - w / 2;
         boolean[] rock = new boolean[w * w * h];
         java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>();
         byte[] what = new byte[NovigenSandSweptRocks.MAX_HEIGHT];
         int overhang = 0, placed = 0;
+        long started = System.nanoTime();
+        NovigenSandSweptRocks.settle(source.getTerrainNoise(), m);
+        System.out.println("MESA settled in " + (System.nanoTime() - started) / 1000000 + " ms");
         for (int x = 0; x < w; x++) {
             for (int z = 0; z < w; z++) {
                 int ground = source.heightAt(x0 + x, z0 + z, 63);
@@ -108,7 +116,7 @@ class NovigenSandSweptTest {
                     if (what[i - 1] == 0 && i > 1) overhang++;
                     placed++;
                     rock[at] = true;
-                    if (i == 1) open.add(at);
+                    if (i == 1 || x == 0 || z == 0 || x == w - 1 || z == w - 1) open.add(at); // rock at the edge of the picture may be held from outside it
                 }
             }
         }
@@ -126,7 +134,7 @@ class NovigenSandSweptTest {
         }
         System.out.println("MESA blocks " + placed + ", floating " + (placed - joined) + ", undersides " + overhang + " (" + m + ")");
         assertTrue(overhang > 100, "no overhang anywhere");
-        assertTrue(placed - joined <= placed / 2000, (placed - joined) + " of " + placed + " blocks float");
+        assertTrue(placed - joined == 0, (placed - joined) + " of " + placed + " blocks float");
     }
 
     @Test

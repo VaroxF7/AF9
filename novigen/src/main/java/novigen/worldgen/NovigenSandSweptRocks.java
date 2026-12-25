@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -44,7 +46,7 @@ final class NovigenSandSweptRocks {
     /** The highest rock over the ground of its column, in blocks. */
     static final int MAX_HEIGHT = 128;
 
-    sealed interface Rock permits Mesa, Arch, Pillar, Outcrop {
+    sealed interface Rock permits Mesa, Arch, Pillar, Outcrop, Settled {
         int x();
 
         int z();
@@ -254,8 +256,8 @@ final class NovigenSandSweptRocks {
                 for (int i = 0; i <= top; i++) put(out, i, rough > 0.1f ? RED : SAND);
             }
             for (int y = ground; y <= base + h; y++) {
-                float t = (y - base) / (float) h;
-                float lean = n.noise2(salt, y / 23.0f) * 1.2f * Math.max(0.0f, t);
+                float t = Math.max(0.0f, (y - base) / (float) h);
+                float lean = n.noise2(salt, y / 23.0f) * 1.2f * t;
                 float dd = (float) Math.sqrt((dx - lean) * (dx - lean) + (dz + lean * 0.6f) * (dz + lean * 0.6f));
                 float bulge = 0.86f + 0.30f * n.noise2(salt - 7.0f, y / 3.6f);
                 float rr = r * (1.30f - 0.72f * t) * bulge;
@@ -296,6 +298,117 @@ final class NovigenSandSweptRocks {
                 put(out, y - ground, rock);
             }
         }
+    }
+
+    /**
+     * A rock without its loose pieces. The noises that cut clefts, hollows and overhangs can cut a piece right off, which a single column cannot see, so
+     * the whole rock is looked at once when its cell is made ({@link #settle}).
+     *
+     * @param loose the blocks that hang in the air, see {@link #key}
+     * @param columns the columns that hold such blocks (key at height 0)
+     */
+    record Settled(Rock rock, int base, IntOpenHashSet loose, IntOpenHashSet columns) implements Rock {
+        @Override
+        public int x() {
+            return rock.x();
+        }
+
+        @Override
+        public int z() {
+            return rock.z();
+        }
+
+        @Override
+        public int reach() {
+            return rock.reach();
+        }
+
+        @Override
+        public void column(NoiseGenerator n, int wx, int wz, int ground, byte[] out) {
+            int dx = wx - x(), dz = wz - z();
+            if (columns.isEmpty() || Math.abs(dx) > KEY_REACH || Math.abs(dz) > KEY_REACH || !columns.contains(key(dx, 0, dz))) {
+                rock.column(n, wx, wz, ground, out);
+                return;
+            }
+            byte[] own = new byte[out.length];
+            rock.column(n, wx, wz, ground, own);
+            boolean standing = true; // what rises from the ground without a gap (the apron may reach up to where a loose piece hung) stays
+            for (int i = 0; i < own.length; i++) {
+                int h = ground + i - base + FOOT;
+                if (own[i] == AIR) standing = false;
+                else if (standing || !(h > 0 && h < 256 && loose.contains(key(dx, h, dz)))) put(out, i, own[i]);
+            }
+        }
+    }
+
+    private static final int KEY_REACH = 511;
+
+    private static int key(int dx, int h, int dz) {
+        return (dx + 512) << 18 | (dz + 512) << 8 | h;
+    }
+
+    private static int base(Rock rock) {
+        if (rock instanceof Mesa m) return m.base;
+        if (rock instanceof Arch a) return a.base;
+        if (rock instanceof Pillar p) return p.base;
+        if (rock instanceof Outcrop o) return o.base;
+        return ((Settled) rock).base;
+    }
+
+    /**
+     * How far under a rock's base its blocks are followed down. Far enough that the sand apron, which lies on each column's own ground and not on the base,
+     * stays below the base and is not taken for a support.
+     */
+    private static final int FOOT = 32;
+
+    /** Finds the blocks of a rock that are not joined, face to face, to its foot. */
+    static Rock settle(NoiseGenerator noise, Rock rock) {
+        int r = rock.reach(), w = 2 * r + 1, floor = base(rock) - FOOT;
+        byte[][] volume = new byte[w * w][];
+        byte[] column = new byte[MAX_HEIGHT + FOOT];
+        IntArrayList open = new IntArrayList();
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < w; z++) {
+                Arrays.fill(column, AIR);
+                rock.column(noise, rock.x() + x - r, rock.z() + z - r, floor, column);
+                int top = column.length - 1;
+                while (top >= 0 && column[top] == AIR) top--;
+                if (top < 0) continue;
+                volume[x * w + z] = Arrays.copyOf(column, top + 1);
+                if (column[0] != AIR) {
+                    volume[x * w + z][0] = AIR;
+                    open.add((x * w + z) << 8);
+                }
+            }
+        }
+        while (!open.isEmpty()) {
+            int at = open.popInt(), y = at & 255, c = at >>> 8, x = c / w, z = c % w;
+            visit(volume, open, c, y - 1);
+            visit(volume, open, c, y + 1);
+            if (x > 0) visit(volume, open, c - w, y);
+            if (x < w - 1) visit(volume, open, c + w, y);
+            if (z > 0) visit(volume, open, c - 1, y);
+            if (z < w - 1) visit(volume, open, c + 1, y);
+        }
+        IntOpenHashSet loose = new IntOpenHashSet(), columns = new IntOpenHashSet();
+        for (int c = 0; c < volume.length; c++) {
+            byte[] v = volume[c];
+            if (v == null) continue;
+            for (int y = 1; y < v.length; y++) {
+                if (v[y] == AIR) continue;
+                loose.add(key(c / w - r, y, c % w - r));
+                columns.add(key(c / w - r, 0, c % w - r));
+            }
+        }
+        return new Settled(rock, base(rock), loose, columns);
+    }
+
+    /** Takes a block out of the volume and queues it. */
+    private static void visit(byte[][] volume, IntArrayList open, int c, int y) {
+        byte[] v = volume[c];
+        if (v == null || y < 0 || y >= v.length || v[y] == AIR) return;
+        v[y] = AIR;
+        open.add(c << 8 | y);
     }
 
     // ------------------------------------------------------------------------------------------------------------ where they stand
@@ -474,11 +587,11 @@ final class NovigenSandSweptRocks {
         int minX = chunk.getMinBlockX(), maxX = chunk.getMaxBlockX(), minZ = chunk.getMinBlockZ(), maxZ = chunk.getMaxBlockZ();
         for (int cx = Math.floorDiv(minX - reach, cell); cx <= Math.floorDiv(maxX + reach, cell); cx++) {
             for (int cz = Math.floorDiv(minZ - reach, cell); cz <= Math.floorDiv(maxZ + reach, cell); cz++) {
-                for (Rock rock : biomes.sandSweptRocks(kind, cx, cz, (k, x, z) -> switch (k) {
+                for (Rock rock : biomes.sandSweptRocks(kind, cx, cz, (k, x, z) -> (switch (k) {
                     case 0 -> mesasOfCell(biomes, built, seed, x, z, seaLevel);
                     case 1 -> midOfCell(biomes, built, seed, x, z, seaLevel);
                     default -> smallOfCell(biomes, built, seed, x, z, seaLevel);
-                })) {
+                }).stream().map(rock -> settle(biomes.getTerrainNoise(), rock)).toList())) {
                     int r = rock.reach();
                     if (rock.x() + r >= minX && rock.x() - r <= maxX && rock.z() + r >= minZ && rock.z() - r <= maxZ) out.add(rock);
                 }
