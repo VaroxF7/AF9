@@ -89,6 +89,12 @@ public class IrisVoxyRenderPipeline extends AbstractRenderPipeline {
         super.free0();
     }
 
+    /** frame without an LOD draw: the depth textures the shader pack reads must not keep the previous frame's LOD */
+    public void clearDepthForSkippedFrame() {
+        if (this.fb.getDepthTex() != null) this.fb.clear();
+        if (this.fbTranslucent.getDepthTex() != null) this.fbTranslucent.clear();
+    }
+
     @Override
     public void preSetup(Viewport<?> viewport) {
         super.preSetup(viewport);

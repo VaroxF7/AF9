@@ -75,7 +75,11 @@ public class VoxyRenderSystem {
 
     /** frames where the LOD is skipped: keep the shader pack from reading the LOD depth of an older frame */
     public void clearIrisTargetsForSkippedFrame() {
-        //Voxy 0.2.6 has no skipped frame clear
+        //Noviux: the pack samples the LOD depth textures (vxDepthTexOpaque/Trans) to tell LOD pixels from sky; on a skipped frame (camera underwater) they
+        // still held the last drawn frame, so the pack shaded and fogged a frozen LOD ghost over the underwater view. Far depth everywhere = no LOD pixels.
+        if (this.pipeline instanceof IrisVoxyRenderPipeline iris) {
+            iris.clearDepthForSkippedFrame();
+        }
     }
 
     /** local port (VRAM settings): {used, capacity} of the LOD geometry buffer in bytes */
