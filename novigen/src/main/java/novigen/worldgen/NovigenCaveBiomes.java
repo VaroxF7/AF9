@@ -694,7 +694,7 @@ public final class NovigenCaveBiomes {
      */
     static boolean isCaveSpace(BlockState s) {
         if (s.isAir() || s.is(Blocks.LAVA) || NovigenIceCaveBlocks.isGrowth(s) || NovigenIceDressing.Weathering.isGrowth(s)
-                || NovigenRockCaveBlocks.isGrowth(s) || NovigenCaveLife.isGrowth(s)) return true;
+                || NovigenRockCaveBlocks.isGrowth(s) || NovigenCaveLife.isGrowth(s) || NovigenLushLife.isGrowth(s)) return true;
         Block b = s.getBlock();
         return b instanceof SnowLayerBlock || b instanceof SandLayerBlock || b instanceof novigen.block.CaveFormationBlock
                 || b instanceof net.minecraft.world.level.block.SlabBlock;

@@ -1139,6 +1139,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
             // Half slabs on the steps of cave floors and ceilings (underground only)
             NovigenCaveSlabsGen.populateChunk(level, chunkPos, rand);
+            // Glow berry vines and dripleaves of the lush caves and the vibrant caverns, on the finished roofs and floors
+            NovigenLushLife.populateChunk(level, chunkPos, novigenBiomeSource, structureManager);
             if (NovigenConfig.generateCaveBiomes && NovigenConfig.dressRockCaves) NovigenCaveLife.fringes(level, chunkPos);
 
             // Geysers and hot springs on volcanic ground
