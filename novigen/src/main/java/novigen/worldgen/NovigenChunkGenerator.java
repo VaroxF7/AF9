@@ -216,6 +216,43 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (carving == GenerationStep.Carving.AIR) {
             carveMountainRivers(chunk, ground);
         }
+        sealWaterLeaks(chunk);
+    }
+
+    /**
+     * Last carver pass: no water is left hanging over or beside open air. A cave, canyon or mountain river tunnel that cuts a river, pond or sea left
+     * the water as a bare wall or pane with nothing under it (water placed by worldgen is never ticked, so it does not flow into the hole).
+     * Every air block under a water block (3 deep, so the bed over a hollow is a real roof) or beside it (inside the chunk) is closed: with water at sea level (a river
+     * wall that stopped short), with stone (deepslate under y 0) lower down, so the cave keeps a rock ceiling and wall where the water touches it.
+     */
+    void sealWaterLeaks(ChunkAccess chunk) {
+        int seaLevel = getSeaLevel();
+        int minY = getMinY() + 5;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                pos.set(lx, seaLevel, lz);
+                if (!chunk.getBlockState(pos).is(Blocks.WATER)) continue; // a dry column: nothing to seal
+                for (int y = seaLevel; y >= minY; y--) {
+                    pos.set(lx, y, lz);
+                    if (!chunk.getBlockState(pos).is(Blocks.WATER)) continue;
+                    for (int d = 1; d <= 3; d++) sealIfAir(chunk, lx, y - d, lz, nb, false); // a bed 3 blocks thick over a hollow
+                    if (lx > 0) sealIfAir(chunk, lx - 1, y, lz, nb, y == seaLevel);
+                    if (lx < 15) sealIfAir(chunk, lx + 1, y, lz, nb, y == seaLevel);
+                    if (lz > 0) sealIfAir(chunk, lx, y, lz - 1, nb, y == seaLevel);
+                    if (lz < 15) sealIfAir(chunk, lx, y, lz + 1, nb, y == seaLevel);
+                }
+            }
+        }
+    }
+
+    private void sealIfAir(ChunkAccess chunk, int lx, int y, int lz, BlockPos.MutableBlockPos pos, boolean water) {
+        if (y < getMinY() + 5) return;
+        pos.set(lx, y, lz);
+        if (chunk.getBlockState(pos).isAir()) {
+            chunk.setBlockState(pos, water ? WATER : y < 0 ? DEEPSLATE : STONE, false);
+        }
     }
 
     /**

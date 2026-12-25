@@ -632,5 +632,7 @@
   "block.novigen.dead_frogspawn_coral": "Dead Frogspawn Coral",
   "block.novigen.dead_frogspawn_coral_fan": "Dead Frogspawn Coral Fan",
   "block.novigen.dead_frogspawn_coral_wall_fan": "Dead Frogspawn Coral Wall Fan",
-  "block.novigen.sargassum": "Sargassum"
+  "block.novigen.sargassum": "Sargassum",
+  "block.novigen.dune_sand": "Dune Sand",
+  "block.novigen.dune_sand_layer": "Dune Sand Layer"
 }

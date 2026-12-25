@@ -49,13 +49,11 @@ public class VoxyConfig {
     public int hazeHeightThinPercent = 35;
     /** Noviux haze: above the horizon the fog colour turns into the sky colour, so far terrain blends into the sky and not into a flat horizon band */
     public boolean hazeSkyBlend = true;
-    /** LOD quality 0-100 chosen by the user. With dynamic quality on this is the best quality allowed, it is only lowered when the frame rate is low */
+    /** LOD quality 0-100 of config files before version 6, only read to migrate them to subDivisionSize */
     public int qualityPercent = 63;
     /** 2 = quality percent is a log scale of the Voxy subDivisionSize (100% = 28, 63% = 64 = the Voxy default, 0% = 256) */
     public int configVersion = 0;
-    /** runtime value used by the traversal (screen space size threshold in pixels, smaller is finer) */
-    public transient float effectiveSubDivisionSize = 28;
-
+    /** the value the traversal and SeedGen use (screen space size threshold in pixels, smaller is finer) */
     public float baseSubDivisionSize() {
         return Math.max(1f, this.subDivisionSize);
     }
@@ -68,7 +66,6 @@ public class VoxyConfig {
     public static int subDivToSlider(float in) {
         return Math.max(0, Math.min(100, (int) (Math.log(in / 28.0) / Math.log(2.0) / SUBDIV_CONST * 100.0)));
     }
-    /** Voxy has an fps based auto balance for subDivisionSize (disabled in the shipped Fabric build); enabled by default in this port */
     /** 0 off, 1 plain fade */
     public int fadeStyle = 1;
     /** width of the fade band as a fraction of the far edge */
@@ -97,9 +94,6 @@ public class VoxyConfig {
     public int vramShaderReserveMb = 0;
     /** how the LODs are drawn without a shader pack */
     public TrackBBackends.Choice lodRenderer = TrackBBackends.Choice.AUTO;
-    public boolean dynamicQuality = false;
-    public int dynamicQualityMinFps = 60;
-    public int dynamicQualityMaxFps = 90;
     public boolean dontUseSodiumBuilderThreads = false;
     private static VoxyConfig loadOrCreate() {
         if (VoxyCommon.isAvailable()) {
@@ -116,7 +110,6 @@ public class VoxyConfig {
                         }
                         if (conf.configVersion < 2) {//older files stored a linear scale whose default (100) meant the finest detail possible (about 5x the triangles of Voxy's default)
                             conf.qualityPercent = 63;
-                            conf.dynamicQuality = false;
                             Logger.info("voxy config migrated: LOD quality reset to the Voxy default (sub division size 64)");
                         }
                         //LOD render distance range of the Noviux page: 64 to 512 chunks (2 to 16 top level LOD units)
