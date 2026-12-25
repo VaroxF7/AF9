@@ -125,7 +125,7 @@ public final class NovigenColumns {
             dropFloatingLayers(col, groundY, maxY);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
-        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz)) {
+        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz) && !biomes.springsReach(wx, wz, 1, 1, seaLevel)) {
             carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
             // a river tunnel that opens the ground under the snow or sand layers leaves them in the air; the real chunks clear them after the river carve
             dropFloatingLayers(col, clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY), maxY);
@@ -191,7 +191,7 @@ public final class NovigenColumns {
             carveSurfaceCaves(col, biomes, wx, wz, groundY, minY, seaLevel, regions);
             dropFloatingLayers(col, groundY, maxY);
         }
-        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz)) {
+        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz) && !biomes.springsReach(wx, wz, 1, 1, seaLevel)) {
             carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
             dropFloatingLayers(col, surfaceY, maxY); // see the other buildColumn
         }
@@ -547,6 +547,10 @@ public final class NovigenColumns {
                 return;
             }
         }
+
+        // Hot springs: the bands, the bed and the water, whatever biome the edge of a spring runs into; then the forest ground between them
+        if (biomes.springsReach(wx, wz, 1, 1, seaLevel) && biomes.hotSprings().paint(col, wx, wz, topY, seaLevel, minY)) return;
+        if (biomeId.equals(NovigenHotSprings.ID) && topY >= seaLevel && NovigenHotSprings.paintForest(col, noise, wx, wz, topY, maxDiff, minY)) return;
 
         // Rocky Ridges: the bare granite skerry coast has rules of its own (bands at the water, soil only in hollows, slab lips on the ramps)
         if (!isVolcano && biomeId.equals(NovigenRockyRidges.ID) && topY >= seaLevel) {

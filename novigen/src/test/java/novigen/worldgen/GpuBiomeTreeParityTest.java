@@ -1,6 +1,7 @@
 package novigen.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.Random;
@@ -47,6 +48,12 @@ class GpuBiomeTreeParityTest {
                     for (int b = 0; b < blocks; b++) {
                         int x0 = r.nextInt(400_000) - 200_000, z0 = r.nextInt(400_000) - 200_000;
                         if (b == 0) { x0 = -64; z0 = -64; }
+                        if (b >= blocks - 3) { // small patches the random blocks may all miss
+                            do {
+                                x0 = r.nextInt(24_000) - 12_000;
+                                z0 = r.nextInt(24_000) - 12_000;
+                            } while (!NovigenHotSprings.is(source.getBiomeAtBlock(x0 + 64, z0 + 64)));
+                        }
                         int w = 128, h = 128;
                         while (source.arcticReaches(x0, z0, w, h)) { // the CPU computes these areas
                             x0 = r.nextInt(400_000) - 200_000;
@@ -77,6 +84,7 @@ class GpuBiomeTreeParityTest {
                     }
                 }
             }
+            assertTrue(seen.getOrDefault(NovigenHotSprings.ID, 0) > 0, "no hot springs in the sample");
             System.out.println("Biome tree parity: " + total + " columns equal, " + seen.size() + " distinct biomes: " + seen);
         }
     }

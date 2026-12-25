@@ -103,6 +103,7 @@ class ColumnParityTest {
         add(registry, "novigen", "basalt_coast", 0.5f, 0.5f);
         add(registry, "novigen", "sand_swept_savanna", 1.4f, 0.1f);
         add(registry, "novigen", "wisconsin_dells", 0.55f, 0.7f);
+        add(registry, "novigen", "hot_springs", 0.45f, 0.8f);
         // the polar seas and the Arctic
         add(registry, "novigen", "breakaway_ocean", 0.0f, 0.5f);
         add(registry, "novigen", "arctic_serene", -0.5f, 0.5f);
@@ -132,7 +133,7 @@ class ColumnParityTest {
     }
 
     /** a structure manager that knows no structures: no foundations to raise the ground */
-    private static StructureManager noStructures() {
+    static StructureManager noStructures() {
         return new StructureManager(null, null, null) {
             @Override
             public List<StructureStart> startsForStructure(ChunkPos pos, Predicate<Structure> filter) {

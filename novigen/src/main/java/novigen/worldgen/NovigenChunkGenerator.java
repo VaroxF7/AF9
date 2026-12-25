@@ -179,6 +179,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 carveNoiseCaves(chunk, seed, surfaceOnly, ground);
             }
             restoreStructureRoof(chunk, ground, roof);
+            refillSprings(chunk, ground);
 
             // Prevent vanilla carvers from punching air holes through ocean water or the ocean floor
             ChunkPos chunkPos = chunk.getPos();
@@ -283,7 +284,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     StructureGround structureGround(ChunkPos chunkPos, List<StructureTerrainBlender.FootprintRegion> regions) {
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
-        if (regions.isEmpty() && !novigenBiomeSource.arcticReaches(minX, minZ, 16, 16)) {
+        if (regions.isEmpty() && !novigenBiomeSource.arcticReaches(minX, minZ, 16, 16) && !novigenBiomeSource.springsReach(minX, minZ, 16, 16, getSeaLevel())) {
             return null;
         }
         int seaLevel = getSeaLevel();
@@ -337,6 +338,23 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             }
         }
         return any ? saved : null;
+    }
+
+    /** A carver may take the water of a hot spring like rock: put it back (its bed and shore are restored by {@link #restoreStructureRoof}). */
+    void refillSprings(ChunkAccess chunk, StructureGround ground) {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        if (!novigenBiomeSource.springsReach(minX, minZ, 16, 16, seaLevel)) return;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int water = novigenBiomeSource.springWaterAt(minX + lx, minZ + lz, seaLevel);
+                for (int y = groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel) + 1; y <= water; y++) {
+                    if (isAirOrFluid(chunk.getBlockState(pos.set(lx, y, lz)))) chunk.setBlockState(pos, WATER, false);
+                }
+            }
+        }
     }
 
     private static boolean isAirOrFluid(BlockState s) {
@@ -674,6 +692,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
+                if (novigenBiomeSource.springsReach(wx, wz, 1, 1, seaLevel)) continue; // a tunnel would drain a hot spring
                 if (NovigenTerrain.riverTunnelGate(noise, wx, wz) <= 0.02f) continue; // only massifs that let a river through
                 if (NovigenTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
                 int surfaceY = NovigenColumns.clampSurface(groundAt(ground, lx, lz, wx, wz, seaLevel), minY, maxY);
@@ -1067,6 +1086,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
             // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
             NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+
+            // The vents of the hot springs' geysers (their cones, pools and bands are part of the terrain)
+            NovigenHotSprings.populateVents(level, chunkPos, novigenBiomeSource, seaLevel);
 
             // Custom Novigen procedural trees & rocky forest outcrops
             guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
@@ -1542,7 +1564,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     public int getBaseHeight(int x, int z, Heightmap.Types types, LevelHeightAccessor level, RandomState randomState) {
         int surfaceY = computeHeight(x, z, getSeaLevel());
         if (types == Heightmap.Types.WORLD_SURFACE_WG || types == Heightmap.Types.WORLD_SURFACE) {
-            return Math.max(surfaceY, getSeaLevel());
+            return Math.max(Math.max(surfaceY, getSeaLevel()), novigenBiomeSource.springWaterAt(x, z, getSeaLevel()));
         }
         return surfaceY;
     }
@@ -1553,12 +1575,13 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         int height = getGenDepth();
         int seaLevel = getSeaLevel();
         int surfaceY = computeHeight(x, z, seaLevel);
+        int waterY = Math.max(seaLevel, novigenBiomeSource.springWaterAt(x, z, seaLevel));
         BlockState[] states = new BlockState[height];
         for (int i = 0; i < height; i++) {
             int y = minY + i;
             if (y <= surfaceY) {
                 states[i] = y < 0 ? DEEPSLATE : STONE;
-            } else if (y <= seaLevel) {
+            } else if (y <= waterY) {
                 states[i] = WATER;
             } else {
                 states[i] = Blocks.AIR.defaultBlockState();

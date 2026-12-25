@@ -481,6 +481,8 @@
     "novigen:dead_frogspawn_coral_block",
     "novigen:dead_frogspawn_coral",
     "novigen:dead_frogspawn_coral_fan",
-    "novigen:dead_frogspawn_coral_wall_fan"
+    "novigen:dead_frogspawn_coral_wall_fan",
+    "novigen:geyserite",
+    "novigen:geyser_vent"
   ]
 }

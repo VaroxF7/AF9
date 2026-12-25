@@ -267,5 +267,13 @@
   "block.novigen.planted_sand_layer": "Bewachsene Sandschicht",
   "block.novigen.planted_gravel_layer": "Bewachsene Kiesschicht",
   "block.novigen.tall_seagrass_top": "Hohes Seegras",
-  "block.novigen.tall_eelgrass_top": "Hohes Seegras"
+  "block.novigen.tall_eelgrass_top": "Hohes Seegras",
+  "block.novigen.yellow_thermal_mat": "Gelbe Thermalmatte",
+  "block.novigen.amber_thermal_mat": "Bernsteinfarbene Thermalmatte",
+  "block.novigen.orange_thermal_mat": "Orange Thermalmatte",
+  "block.novigen.rust_thermal_mat": "Rostrote Thermalmatte",
+  "block.novigen.ochre_thermal_mat": "Ockerfarbene Thermalmatte",
+  "block.novigen.geyserite": "Geyserit",
+  "block.novigen.geyser_vent": "Geysirschlot",
+  "biome.novigen.hot_springs": "Heiße Quellen"
 }

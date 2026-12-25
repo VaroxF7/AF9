@@ -40,6 +40,7 @@ public final class NovigenFlowerFields {
         if (path.contains("desert") || path.contains("badlands") || path.contains("mesa") || path.contains("snow")
                 || path.contains("ice") || path.contains("frozen") || path.contains("ocean") || path.contains("beach")
                 || path.contains("river") || path.contains("peak") || path.contains("swamp") || path.contains("jungle")
+                || path.equals("hot_springs") // ferns, not flowers
                 || path.contains("cave") || path.contains("mushroom") || path.contains("volcan") || path.contains("wasteland")) {
             return false;
         }
