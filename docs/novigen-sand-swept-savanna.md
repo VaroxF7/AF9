@@ -9,7 +9,9 @@ gave small scattered patches; a few pool entries are left.
 
 | seed | share of land before | after | biggest patch before | after |
 | --- | --- | --- | --- | --- |
-SHARES
+| 5807981371709050635 | 2.60% | 6.09% | 1.08 km2 | 3.31 km2 |
+| 12345 | 1.66% | 3.11% | 1.55 km2 | 1.40 km2 |
+| -42 | 3.89% | 6.01% | 1.56 km2 | 3.58 km2 |
 
 ## The rocks (`NovigenSandSweptRocks`)
 | shape | grid | what |
