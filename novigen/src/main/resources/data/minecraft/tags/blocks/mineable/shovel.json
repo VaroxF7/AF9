@@ -33,6 +33,8 @@
     "novigen:phyllite_gravel",
     "novigen:schist_gravel",
     "novigen:gneiss_gravel",
-    "novigen:marble_gravel"
+    "novigen:marble_gravel",
+    "novigen:dune_sand",
+    "novigen:dune_sand_layer"
   ]
 }

@@ -14,7 +14,7 @@ final class GroundLayers {
     private GroundLayers() {}
 
     /**
-     * How many blocks of layers stand directly over the ground, 0 to 2.
+     * How many blocks of layers stand directly over the ground, 0 to 4.
      *
      * @param states the block states of the column, bottom to top
      * @param from   the index of the first block over the ground block
@@ -24,7 +24,10 @@ final class GroundLayers {
         BlockState first = states[from];
         if (isLayer(first)) return 1;
         if (isWholeBlock(first)) {
-            return from + 1 < states.length && isLayer(states[from + 1]) ? 2 : 1;
+            // up to three whole blocks (thick dune sand over a hollow), then at most one layer block on top
+            int n = 1;
+            while (n < 3 && from + n < states.length && isWholeBlock(states[from + n])) n++;
+            return from + n < states.length && isLayer(states[from + n]) ? n + 1 : n;
         }
         return 0;
     }
@@ -48,6 +51,6 @@ final class GroundLayers {
     }
 
     private static boolean isWholeBlock(BlockState state) {
-        return state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND);
+        return state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(net.minecraft.tags.BlockTags.SAND);
     }
 }
