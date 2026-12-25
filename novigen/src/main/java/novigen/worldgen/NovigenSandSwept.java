@@ -293,6 +293,8 @@ public final class NovigenSandSwept {
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
             if (!is(biome)) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            // the first height map does not know the rocks built since: on them it is the top of the column
+            if (!level.getBlockState(p.set(x, y, z)).isAir()) y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
             if (y <= seaLevel + 1) continue;
             p.set(x, y - 1, z);
             BlockState ground = level.getBlockState(p);

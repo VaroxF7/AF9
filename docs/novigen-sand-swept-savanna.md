@@ -18,11 +18,14 @@ With the 10,000 block continents of PR 479 the shares are 6.03%, 2.75% and 11.01
 ## The rocks (`NovigenSandSweptRocks`)
 | shape | grid | what |
 | --- | --- | --- |
-| Mesa | 224 blocks | half length 23 to 80, fluted walls, recessed band, overhanging prow, alcove, terraced upper tier, spires on the rim, sand apron with red ribs |
-| Butte, arch, spires | 112 blocks | small mesas, a fin with a window, groups of stacked pillars |
-| Desert rock | 56 blocks | low tilted rock from grey through red to cream, leaning head, hollow flank |
+| Mesa | 224 blocks | half length 23 to 80; walls of shards that hang from the rim or stand on the ground, deep gullies, dark slits; a long curved prow, a hooked shoulder over a flight of steps, thick beds on top, a tapering spire; at the foot sand steps, red ledges, broken fins and fallen blocks |
+| Butte, arch, spires | 112 blocks | small mesas, a fin with a window, groups of spires |
+| Desert rock | 56 blocks | blocky rock from grey through red to cream, leaning head, hollow flank, skirt of broken slabs; keeps clear of the mesas |
+
+Shards come from jittered cells (`Cell`): a piece is the same over its whole width, so its edges are straight. Fine noise only gave a striped curtain. Pieces that depend on a column's own ground (ledges, fins, skirts) must not be hollow, `settle` cannot see them.
 
 - Pure function of seed and position, written per chunk in the decoration step before the trees. Noviux SeedGen runs the same step.
 - Pieces that the noise cuts off are found once per rock (`settle`) and left out, so nothing hangs in the air.
 - Rocks need level ground inside the biome and keep clear of the start positions of structures that shape their ground (villages, outposts). Parts of other structures are spared per column.
-- Blocks: terracotta, granite, packed mud, a little orange and brown terracotta, sandstone, andesite. No wood.
+- Blocks: terracotta, granite, packed mud, brown and light gray terracotta, orange terracotta (desert rocks), sandstone, andesite. No wood.
+- Plants: dry grass (Biomes O' Plenty) and dead bushes on sand, also on top of the mesas, dead coral on bare rock.
