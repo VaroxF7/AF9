@@ -30,7 +30,7 @@ public final class NovigenArchipelago {
     static final float G = 1.67f;
     /**
      * The farthest the islands of an archipelago reach out to sea from the continent's coast, in blocks. Two continents are at least
-     * {@code ContinentalNoise.MIN_CONTINENT_GAP} apart, which leaves 12 chunks (192 blocks) of open sea between their outermost islands.
+     * {@code ContinentalNoise.MIN_CONTINENT_GAP} apart, which leaves at least 1500 blocks of open sea between their outermost islands.
      */
     static final float OUTER_REACH = 130.0f;
     /** Below this continent coast distance (far out at sea) neither type changes anything: the result is the continent coast itself. */
@@ -44,9 +44,12 @@ public final class NovigenArchipelago {
         return NovigenTerrain.smooth(q - 0.12f, q + 0.12f, typeNoise(n, wx, wz));
     }
 
-    /** The slow regional noise that picks the type (Sparse where it is high). */
+    /**
+     * The slow regional noise that picks the type (Sparse where it is high). Its scale goes with the size of the continents (about 10,000 blocks
+     * across): a much shorter one puts Sparse patches into the middle of a continent, whose channels then cut into its mountains.
+     */
     static float typeNoise(NoiseGenerator n, int wx, int wz) {
-        return n.noise2(wx / 3150.0f + 517.0f, wz / 3150.0f - 233.0f);
+        return n.noise2(wx / 6800.0f + 517.0f, wz / 6800.0f - 233.0f);
     }
 
     private static final class Threshold {
@@ -82,7 +85,7 @@ public final class NovigenArchipelago {
             float q = shareThreshold(share);
             float s = typeNoise(n, wx, wz);
             t = NovigenTerrain.smooth(q - 0.12f, q + 0.12f, s);
-            typeEdge = (q - 0.12f - s) * (3150.0f / G);
+            typeEdge = (q - 0.12f - s) * (6800.0f / G);
         }
         float normal = t < 1.0f ? normalCoast(n, ac, typeEdge, wx, wz) : 0.0f;
         float sparse = t > 0.0f ? sparseCoast(n, ac, wx, wz) : 0.0f;

@@ -2,52 +2,111 @@ package novigen.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Random;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
+import novigen.config.NovigenConfig;
 import novigen.util.ContinentalNoise;
+import novigen.util.NoiseGenerator;
+import novigen.util.OpenSimplexNoise;
 
 /**
- * Two mega-island continents keep at least 12 chunks (192 blocks) of open sea between them ({@link ContinentalNoise#MIN_CONTINENT_GAP}).
- * Walks lines across the world and measures every stretch of sea that lies between two stretches of land of the continent field. A line can
- * also cross a bay of one warped continent, so a rare narrow stretch is allowed; two continents never come this close.
+ * A continent is about 10,000 blocks across, and at least 1500 blocks of open sea lie between the outermost islands of any two continents.
+ * Maps a large square on a coarse grid with the final archipelago coast, then measures every continent and the shortest way over sea between
+ * every two. The small open-sea islands are no continents and do not count.
  */
 class ContinentGapTest {
 
+    private static final int HALF = 64_000, STEP = 64, N = 2 * HALF / STEP;
+
     @Test
-    void seaBetweenContinentsIsAtLeastTwelveChunksWide() {
-        for (long seed : new long[] { 5807981371709050635L, 42L, 7L }) {
+    void continentsAreTenThousandBlocksAcrossAndFifteenHundredApart() {
+        for (long seed : new long[] { 5807981371709050635L, 42L, 123456789L }) {
             ContinentalNoise cont = new ContinentalNoise(seed);
-            Random r = new Random(seed);
-            int gaps = 0, narrow = 0;
-            int shortest = Integer.MAX_VALUE;
-            for (int k = 0; k < 600; k++) {
-                int x0 = r.nextInt(12_000) - 6_000, z0 = r.nextInt(12_000) - 6_000;
-                boolean alongX = (k & 1) == 0;
-                boolean seenLand = false;
-                int seaStart = -1;
-                for (int s = 0; s < 4000; s += 4) {
-                    int wx = alongX ? x0 + s : x0, wz = alongX ? z0 : z0 + s;
-                    // continents only: the small open-sea islands of the island field are not mega islands and keep their own clearance
-                    boolean land = cont.getValue(wx, wz) >= 0.0f && !cont.isIsland(wx, wz);
-                    if (land) {
-                        if (seenLand && seaStart >= 0) {
-                            int width = s - seaStart;
-                            gaps++;
-                            shortest = Math.min(shortest, width);
-                            if (width >= 32 && width < 192) narrow++; // under 32 blocks is an island of the island field touching a coast, not a channel
-                        }
-                        seenLand = true;
-                        seaStart = -1;
-                    } else if (seenLand && seaStart < 0) {
-                        seaStart = s;
-                    }
+            NoiseGenerator noise = new OpenSimplexNoise(seed ^ 0x9E3779B97F4A7C15L);
+            long[] owner = new long[N * N];
+            boolean[] body = new boolean[N * N];
+            int[] nearest = new int[N * N]; // nearest land cell, -1 while unknown
+            Arrays.fill(nearest, -1);
+            IntStream.range(0, N).parallel().forEach(j -> {
+                for (int i = 0; i < N; i++) {
+                    int x = i * STEP - HALF, z = j * STEP - HALF, k = j * N + i;
+                    float value = cont.getContinentValue(x, z);
+                    if (value < -600.0f) continue;
+                    owner[k] = cont.getContinentSeedCoordinates(x, z);
+                    body[k] = value >= 0.0f;
+                    float coast = NovigenArchipelago.coast(noise, value + NovigenTerrain.coastRagged(noise, x, z), x, z, NovigenConfig.sparseArchipelagoShare);
+                    if (coast >= 0.0f) nearest[k] = k;
+                }
+            });
+
+            double[] sizes = sizes(owner, body);
+            double median = sizes[sizes.length / 2];
+            double shortest = shortestGap(owner, nearest);
+            System.out.println("CONTINENTGAP seed " + seed + ": " + sizes.length + " continents, " + (int) sizes[0] + " to " + (int) sizes[sizes.length - 1]
+                    + " blocks across, median " + (int) median + ", shortest sea between two " + (int) shortest);
+            assertTrue(median > 9_000 && median < 11_000, "median continent is " + median + " blocks across (seed " + seed + ")");
+            assertTrue(shortest >= 1500, "two continents are only " + shortest + " blocks apart (seed " + seed + ")");
+        }
+    }
+
+    /** Sorted diameters (of the circle of the same area) of the continents that lie wholly inside the map. */
+    private static double[] sizes(long[] owner, boolean[] body) {
+        Map<Long, int[]> cells = new HashMap<>();
+        for (int k = 0; k < N * N; k++) {
+            if (!body[k]) continue;
+            int i = k % N, j = k / N;
+            int[] c = cells.computeIfAbsent(owner[k], o -> new int[2]);
+            c[0]++;
+            if (i == 0 || j == 0 || i == N - 1 || j == N - 1) c[1] = 1;
+        }
+        return cells.values().stream().filter(c -> c[1] == 0).mapToDouble(c -> 2.0 * Math.sqrt(c[0] / Math.PI) * STEP).sorted().toArray();
+    }
+
+    /** Spreads the nearest land cell over the sea (two sweeps each way) and compares neighbouring cells that are nearest to different continents. */
+    private static double shortestGap(long[] owner, int[] nearest) {
+        for (int pass = 0; pass < 2; pass++) {
+            for (int j = 0; j < N; j++) {
+                for (int i = 0; i < N; i++) {
+                    spread(nearest, i, j, i - 1, j);
+                    spread(nearest, i, j, i, j - 1);
+                    spread(nearest, i, j, i - 1, j - 1);
+                    spread(nearest, i, j, i + 1, j - 1);
                 }
             }
-            System.out.println("CONTINENTGAP seed " + seed + ": " + gaps + " sea stretches between land, shortest " + shortest + " blocks, " + narrow + " under 192");
-            // a line can cross a bay of one warped continent, so allow a rare narrow stretch; two continents never come this close
-            assertTrue(narrow <= Math.max(1, gaps / 50), narrow + " of " + gaps + " sea stretches are under 192 blocks (seed " + seed + ")");
+            for (int j = N - 1; j >= 0; j--) {
+                for (int i = N - 1; i >= 0; i--) {
+                    spread(nearest, i, j, i + 1, j);
+                    spread(nearest, i, j, i, j + 1);
+                    spread(nearest, i, j, i + 1, j + 1);
+                    spread(nearest, i, j, i - 1, j + 1);
+                }
+            }
         }
+        double shortest = Double.MAX_VALUE;
+        for (int j = 0; j < N - 1; j++) {
+            for (int i = 0; i < N - 1; i++) {
+                int a = nearest[j * N + i];
+                for (int b : new int[] { nearest[j * N + i + 1], nearest[(j + 1) * N + i] }) {
+                    if (owner[a] != owner[b]) shortest = Math.min(shortest, Math.hypot(a % N - b % N, a / N - b / N) * STEP);
+                }
+            }
+        }
+        return shortest;
+    }
+
+    private static void spread(int[] nearest, int i, int j, int fromI, int fromJ) {
+        if (fromI < 0 || fromJ < 0 || fromI >= N || fromJ >= N) return;
+        int land = nearest[fromJ * N + fromI], k = j * N + i;
+        if (land >= 0 && (nearest[k] < 0 || distance(land, i, j) < distance(nearest[k], i, j))) nearest[k] = land;
+    }
+
+    private static long distance(int land, int i, int j) {
+        long dx = land % N - i, dz = land / N - j;
+        return dx * dx + dz * dz;
     }
 }
