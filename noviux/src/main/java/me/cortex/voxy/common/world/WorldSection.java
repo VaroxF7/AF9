@@ -36,7 +36,7 @@ public final class WorldSection {
 
 
     //TODO: should make it dynamically adjust the size allowance based on memory pressure/WorldSection allocation rate (e.g. is it doing a world import)
-    private static final int ARRAY_REUSE_CACHE_SIZE = 400;//500;//32*32*32*8*ARRAY_REUSE_CACHE_SIZE == number of bytes
+    private static final int ARRAY_REUSE_CACHE_SIZE = 128;//32 MB; idle cached sections are kept packed, so a big pool of spare arrays is not needed//32*32*32*8*ARRAY_REUSE_CACHE_SIZE == number of bytes
     //TODO: maybe just swap this to a ConcurrentLinkedDeque
     private static final AtomicInteger ARRAY_REUSE_CACHE_COUNT = new AtomicInteger(0);
     private static final ConcurrentLinkedDeque<long[]> ARRAY_REUSE_CACHE = new ConcurrentLinkedDeque<>();
@@ -71,12 +71,34 @@ public final class WorldSection {
         this.key = WorldEngine.getWorldSectionId(lvl, x, y, z);
         this.tracker = tracker;
 
-        this.data = ARRAY_REUSE_CACHE.poll();
-        if (this.data == null) {
-            this.data = new long[32 * 32 * 32];
-        } else {
-            ARRAY_REUSE_CACHE_COUNT.decrementAndGet();
-        }
+        this.data = takeArray();
+    }
+
+    private static long[] takeArray() {
+        long[] array = ARRAY_REUSE_CACHE.poll();
+        if (array == null) return new long[32 * 32 * 32];
+        ARRAY_REUSE_CACHE_COUNT.decrementAndGet();
+        return array;
+    }
+
+    /** voxels in palette form while the section sits unused in the secondary cache (data is null then) */
+    private SectionPack packed;
+
+    /** only for the tracker, on a freed section that nothing can reach: swaps the 256 KB array for the packed form */
+    void compact() {
+        SectionPack pack = SectionPack.pack(this.data);
+        if (pack == null) return;
+        this.packed = pack;
+        this._releaseArray();
+    }
+
+    /** only for the tracker, before the section is handed out again */
+    void expand() {
+        if (this.packed == null) return;
+        long[] array = takeArray();
+        this.packed.unpack(array);
+        this.data = array;
+        this.packed = null;
     }
 
     void primeForReuse() {
@@ -177,6 +199,7 @@ public final class WorldSection {
     }
 
     void _releaseArray() {
+        if (this.data == null && this.packed != null) return;//already packed: dropping the section drops the pack
         if (VERIFY_WORLD_SECTION_EXECUTION && this.data == null) {
             throw new IllegalStateException();
         }
