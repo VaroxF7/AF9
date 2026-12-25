@@ -10,7 +10,7 @@ public final class NovigenTreeSeeding {
     private NovigenTreeSeeding() {}
 
     public static void install() {
-        if (installed || !ModList.get().isLoaded("dynamictrees")) return;
+        if (installed || ModList.get() == null || !ModList.get().isLoaded("dynamictrees")) return;
         installed = true;
         try {
             NovigenTreeSpacing.install();
