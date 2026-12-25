@@ -22,10 +22,11 @@ import novigen.config.NovigenConfig;
 import novigen.util.NoiseGenerator;
 
 /**
- * What grows on the sea floors, little of it and in clear groups, as in the seas of block games (docs/novigen-oceans.md): most of the ground is bare, every
- * ocean has two or three kinds of plants, and a place shows one of them at a time. Warm: sea grass round the reefs ({@link NovigenReef}). Lukewarm: large
- * meadows, some of red grass or eelgrass, and thin groves. Ocean: kelp groves with lanes in them. Cold: the tallest kelp, at the foot of the cliffs, and
- * boulders. Breakaway: the same with less of everything, algae and brinicles under its floes. Arctic Serene: bare gravel, gardens on a few rocks.
+ * What grows on the sea floors, in clear groups, as in the seas of block games (docs/novigen-oceans.md): every ocean has two or three kinds of plants, a place
+ * shows one of them at a time, and between the groups the ground is bare. Kelp forests ({@link #grove}) are never far in any sea but the ice-cold one. Warm: sea
+ * grass round the reefs ({@link NovigenReef}), a few forests on the open sand. Lukewarm: large meadows, some of red grass or eelgrass, and forests. Ocean: kelp
+ * forests on close to half of the floor. Cold: the tallest kelp, thickest at the foot of the cliffs, and boulders. Breakaway: the same with less of everything,
+ * algae and brinicles under its floes. Arctic Serene: bare gravel, gardens on a few rocks.
  *
  * <p>Plants stand in patches with a clear border ({@link Spot#patch}), small things in clumps of one kind ({@link Spot#clump}). Every plant stands on the floor
  * of its own column, found from the terrain and not from a heightmap (the ice floating above counts as floor there). Placed in real chunks and by SeedGen
@@ -85,8 +86,7 @@ public final class NovigenSeaLife {
 
         /** Drifting patches, about -1.2 to 1.2; each plant has its own {@code salt}. */
         float patch(float size, int salt) {
-            return this.noise.noise2(this.x / size + salt * 17.3f, this.z / size - salt * 11.9f)
-                    + 0.3f * this.noise.noise2(this.x / (size * 0.27f) - salt * 5.1f, this.z / (size * 0.27f) + salt * 7.7f);
+            return NovigenSeaLife.patch(this.noise, this.x, this.z, size, salt);
         }
 
         /** The clump a column lies in: a number that is the same all over it (0: none), and how near its middle the column is, 0 to 1. */
@@ -127,6 +127,11 @@ public final class NovigenSeaLife {
         void put(RegistryObject<Block> block) {
             this.level.setBlock(this.pos, block.get().defaultBlockState(), 2);
         }
+    }
+
+    /** Drifting patches, about -1.2 to 1.2; each plant has its own {@code salt}. */
+    private static float patch(NoiseGenerator noise, int x, int z, float size, int salt) {
+        return noise.noise2(x / size + salt * 17.3f, z / size - salt * 11.9f) + 0.3f * noise.noise2(x / (size * 0.27f) - salt * 5.1f, z / (size * 0.27f) + salt * 7.7f);
     }
 
     /** The random numbers of one spot (or one kind of thing) of a chunk: the same however many the spots before it have drawn. */
@@ -188,26 +193,24 @@ public final class NovigenSeaLife {
 
     // ------------------------------------------------------------------ the six communities
 
-    /** Sea grass round the mounds of reef rock and in a few meadows, a clam now and then; the rest is clean sand. The corals are {@link NovigenReef}'s. */
+    /** Sea grass round the mounds of reef rock and in a few meadows, some kelp away from them, a clam now and then; the rest is clean sand. The corals are {@link NovigenReef}'s. */
     private static void warm(Spot s) {
         if (s.rock) {
             if (s.depth > 22 && s.patch(110.0f, 31) > 0.25f && s.clump(15, 33, 0.5f, 1.5f, 3.2f) && s.chance(0.5f * s.heart)) s.put(NovigenSeaBlocks.SEA_WHIP);
             return;
         }
         float reef = NovigenOcean.reefRock(s.noise, NovigenSeabed.WARM, s.x, s.z);
+        if (forest(s, NovigenSeabed.WARM, 0.16f, 24)) return;
         float meadow = s.patch(38.0f, 1) + 0.45f * NovigenTerrain.smooth(0.02f, 0.14f, reef);
         if (s.depth <= 40 && meadow > 0.34f) meadowGrass(s, 0.50f * NovigenTerrain.smooth(0.34f, 0.60f, meadow), 0.35f, null);
         else if (s.depth > 7 && s.depth < 34 && s.clump(47, 32, 0.30f, 0.6f, 0.6f)) s.put(NovigenSeaBlocks.GIANT_CLAM);
     }
 
-    /** Large meadows with frayed rims on the terraces, on some of the deeper ones red grass, and few, thin groves of kelp. */
+    /** Large meadows with frayed rims on the terraces, on some of the deeper ones red grass, and kelp forests between them. */
     private static void lukewarm(Spot s) {
         if (s.rock) return;
-        float grove = s.patch(52.0f, 6) - 0.42f;
-        if (s.depth < 50 && grove > 0.0f) {
-            boolean golden = s.patch(170.0f, 16) > 0.42f;
-            if (golden ? forest(s, 35, grove, 0.13f, 12, NovigenBlocks.GOLDEN_KELP, NovigenBlocks.GOLDEN_KELP_PLANT) : forest(s, 35, grove, 0.13f, 18)) return;
-        }
+        boolean golden = s.patch(170.0f, 16) > 0.55f;
+        if (golden ? forest(s, NovigenSeabed.LUKEWARM, 0.18f, 14, NovigenBlocks.GOLDEN_KELP, NovigenBlocks.GOLDEN_KELP_PLANT) : forest(s, NovigenSeabed.LUKEWARM, 0.22f, 30)) return;
         float meadow = s.patch(66.0f, 4);
         if (meadow > -0.02f) {
             boolean red = s.depth > 30 && s.patch(120.0f, 5) > 0.40f; // red light does not reach the deeper terraces, red plants grow there
@@ -224,20 +227,19 @@ public final class NovigenSeaLife {
             if (s.depth < 24 && s.clump(17, 49, 0.45f, 1.6f, 3.4f) && s.chance(0.6f * s.heart)) s.put(NovigenBlocks.SEA_LETTUCE);
             return;
         }
-        float grove = shallowsOnly ? -1.0f : s.patch(50.0f, 7) - 0.10f;
-        if (s.depth >= 7 && s.depth < 56 && grove > 0.0f) {
+        if (!shallowsOnly) {
             boolean giant = s.depth >= 16 && s.patch(170.0f, 9) > 0.30f;
-            if (giant && grove > 0.16f && s.clump(6, 38, 0.6f, 0.6f, 0.6f)) {
-                kelp(s, NovigenSeaBlocks.GIANT_KELP.get(), NovigenSeaBlocks.GIANT_KELP_PLANT.get(), Math.min(30, s.depth - 4) - s.rand.nextInt(9));
+            if (giant && s.clump(6, 38, 0.6f, 0.6f, 0.6f) && grove(s.biomes, NovigenSeabed.OCEAN, s.x, s.z, s.depth) > 0.16f) {
+                kelp(s, NovigenSeaBlocks.GIANT_KELP.get(), NovigenSeaBlocks.GIANT_KELP_PLANT.get(), Math.min(38, s.depth - 3) - s.rand.nextInt(9));
                 return;
             }
-            if (forest(s, 39, grove, giant ? 0.09f : 0.22f, 20)) return;
+            if (forest(s, NovigenSeabed.OCEAN, giant ? 0.17f : 0.28f, 36)) return;
         }
         float meadow = s.patch(36.0f, 8);
         if (s.depth < 60 && meadow > -0.05f) meadowGrass(s, 0.30f * NovigenTerrain.smooth(-0.05f, 0.30f, meadow), 0.30f, null);
     }
 
-    /** The tallest kelp stands at the foot of the cliffs and on the ledges; a little grass on the gravel, anemones on the boulders, sea pens on the deep plains. */
+    /** The tallest kelp, wide forests that crowd at the foot of the cliffs and on the ledges; a little grass on the gravel, anemones on the boulders, sea pens on the deep plains. */
     private static void cold(Spot s) {
         if (s.rock) {
             if (s.clump(17, 41, 0.45f, 1.6f, 3.4f) && s.chance(0.55f * s.heart)) {
@@ -245,31 +247,17 @@ public final class NovigenSeaLife {
             }
             return;
         }
-        float grove = s.patch(58.0f, 10) - 0.34f;
-        if (s.depth >= 7 && s.depth < 66 && grove > -0.34f) {
-            if (nearWall(s)) grove += 0.34f;
-            if (grove > 0.0f && forest(s, 40, grove, 0.20f, 28)) return;
-        }
+        if (forest(s, NovigenSeabed.COLD, 0.26f, 44)) return;
         float meadow = s.patch(36.0f, 17);
         if (s.depth < 50 && meadow > 0.05f) meadowGrass(s, 0.28f * NovigenTerrain.smooth(0.05f, 0.35f, meadow), 0.20f, null);
         else if (s.depth > 44 && s.clump(39, 42, 0.4f, 2.5f, 6.0f) && s.chance(0.05f + 0.2f * s.heart)) s.put(NovigenSeaBlocks.SEA_PEN);
     }
 
-    /** Whether a cliff or a mound rises near a column. */
-    private static boolean nearWall(Spot s) {
-        int high = s.seaLevel - s.depth + 7;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            if (s.biomes.heightAt(s.x + d.getStepX() * 8, s.z + d.getStepZ() * 8, s.seaLevel) >= high) return true;
-        }
-        return false;
-    }
-
     /** The cold floor with fewer plants on it: thin kelp in some places, the broad blades of sugar kelp in others. */
     private static void breakaway(Spot s) {
         if (s.rock) return;
-        float weed = s.patch(48.0f, 13) - 0.34f;
-        if (s.depth >= 5 && s.depth < 52 && weed > 0.0f) {
-            if (s.patch(130.0f, 18) > 0.0f) forest(s, 43, weed, 0.13f, 16);
+        if (grove(s.biomes, NovigenSeabed.BREAKAWAY, s.x, s.z, s.depth) > 0.0f) {
+            if (s.patch(130.0f, 18) > -0.35f) forest(s, NovigenSeabed.BREAKAWAY, 0.18f, 26);
             else if (s.clump(8, 44, 0.6f, 2.0f, 4.0f) && s.chance(0.35f * s.heart)) s.put(NovigenSeaBlocks.SUGAR_KELP);
         } else {
             stars(s, 43, 0.3f);
@@ -368,22 +356,65 @@ public final class NovigenSeaLife {
         }
     }
 
+    /** Per ocean: the size of its kelp forests, their noise, how much of that noise they take (smaller is more), and the water they need. */
+    private static final float[] GROVE_SIZE = {54.0f, 52.0f, 50.0f, 58.0f, 48.0f}, GROVE_FROM = {0.40f, 0.10f, -0.14f, -0.04f, 0.08f};
+    private static final int[] GROVE_SALT = {19, 6, 7, 10, 13}, LANE_SALT = {31, 35, 39, 40, 43}, GROVE_SHALLOW = {14, 7, 5, 5, 5}, GROVE_DEEP = {50, 62, 80, 90, 70};
+
     /**
-     * One column of a grove, or false where no stalk stands: {@code in} is how far inside the grove the column lies (0 at its rim), {@code share} the part of the
-     * columns with a stalk. No two stalks beside each other have the same height, from a few blocks up to {@code high}, and none comes near the surface of deep water.
+     * How far inside a kelp forest a column of sea floor lies, 0 or less outside of all. Forests have a clear border and lie so close that some kelp is in sight
+     * almost everywhere in the four seas from lukewarm to cold (NovigenOceanTest holds how much). In the warm sea they keep away from the reefs, in the cold one
+     * they are larger where a cliff or a mound rises.
      */
-    private static boolean forest(Spot s, int salt, float in, float share, int high, RegistryObject<Block> head, RegistryObject<Block> body) {
-        // the lanes to swim through: winding, without a stalk
-        if (Math.abs(s.noise.noise2(s.x / 26.0f + salt, s.z / 26.0f - salt)) < 0.11f) return false;
-        if (!s.chance(share * NovigenTerrain.smooth(0.0f, 0.09f, in))) return false;
-        int most = Math.min(high, s.depth < 14 ? s.depth - 2 : s.depth - 4), low = Math.min(3, most);
-        int length = low + Math.round((most - low) * s.rand.nextFloat() * (0.55f + 0.45f * NovigenTerrain.smooth(0.0f, 0.3f, in)));
+    static float grove(NovigenBiomeSource biomes, int kind, int x, int z, int depth) {
+        if (kind > NovigenSeabed.BREAKAWAY || depth < GROVE_SHALLOW[kind] || depth > GROVE_DEEP[kind]) return -1.0f;
+        NoiseGenerator noise = biomes.getTerrainNoise();
+        float in = patch(noise, x, z, GROVE_SIZE[kind], GROVE_SALT[kind]) - GROVE_FROM[kind];
+        if (kind == NovigenSeabed.WARM && in > 0.0f && nearReef(noise, x, z)) return -1.0f;
+        if (kind == NovigenSeabed.COLD && in > -0.30f && in < 0.09f && nearWall(biomes, x, z, depth)) in += 0.30f;
+        return in;
+    }
+
+    /** Whether a mound of reef rock stands within some 14 blocks of a column. */
+    private static boolean nearReef(NoiseGenerator noise, int x, int z) {
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                if (NovigenOcean.reefRock(noise, NovigenSeabed.WARM, x + i * 12, z + j * 12) > 0.02f) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a cliff or a mound rises near a column. */
+    private static boolean nearWall(NovigenBiomeSource biomes, int x, int z, int depth) {
+        int sea = NovigenBiomeSource.CAVE_SEA_LEVEL, high = sea - depth + 7;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (biomes.heightAt(x + d.getStepX() * 8, z + d.getStepZ() * 8, sea) >= high) return true;
+        }
+        return false;
+    }
+
+    /** The part of the columns that hold a stalk {@code in} a forest which has {@code share} of them in its heart: none in the lanes to swim through, which wind along. */
+    static float stalks(NoiseGenerator noise, int kind, int x, int z, float in, float share) {
+        if (in <= 0.0f || Math.abs(noise.noise2(x / 26.0f + LANE_SALT[kind], z / 26.0f - LANE_SALT[kind])) < 0.07f) return 0.0f;
+        return share * NovigenTerrain.smooth(0.0f, 0.09f, in);
+    }
+
+    /**
+     * One column of a kelp forest, or false where no stalk stands: {@code share} is the part of the columns with a stalk. No two stalks beside each other have the
+     * same height. One in three is tall, up to {@code high} blocks or close under the surface, so that a forest is seen from a boat; the others stay below them.
+     */
+    private static boolean forest(Spot s, int kind, float share, int high, RegistryObject<Block> head, RegistryObject<Block> body) {
+        float in = grove(s.biomes, kind, s.x, s.z, s.depth);
+        if (!s.chance(stalks(s.noise, kind, s.x, s.z, in, share))) return false;
+        int most = Math.min(high, s.depth < 14 ? s.depth - 2 : s.depth - 3), low = Math.min(3, most);
+        float tall = s.chance(0.34f) ? 0.80f + 0.20f * s.rand.nextFloat() : 0.75f * s.rand.nextFloat();
+        int length = low + Math.round((most - low) * tall * (0.60f + 0.40f * NovigenTerrain.smooth(0.0f, 0.25f, in)));
         kelp(s, head == null ? Blocks.KELP : head.get(), body == null ? Blocks.KELP_PLANT : body.get(), length);
         return true;
     }
 
-    private static boolean forest(Spot s, int salt, float in, float share, int high) {
-        return forest(s, salt, in, share, high, null, null);
+    private static boolean forest(Spot s, int kind, float share, int high) {
+        return forest(s, kind, share, high, null, null);
     }
 
     /** A few sea stars close together, now and then. */
