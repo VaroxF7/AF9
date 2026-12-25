@@ -42,6 +42,7 @@ public final class NovigenColumns {
     public static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
     public static final BlockState SAND = Blocks.SAND.defaultBlockState();
     public static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
+    public static final BlockState SMOOTH_SANDSTONE = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
     public static final BlockState RED_SAND = Blocks.RED_SAND.defaultBlockState();
     public static final BlockState TERRACOTTA = Blocks.TERRACOTTA.defaultBlockState();
     public static final BlockState SNOW_BLOCK = Blocks.SNOW_BLOCK.defaultBlockState();
@@ -818,6 +819,11 @@ public final class NovigenColumns {
             dustRockSnow(col, biomes, noise, wx, wz, topY, maxDiff, seaLevel, detailNoise, snowDrop);
             NovigenRockyRidges.mountainSlabLip(col, biomes, wx, wz, topY, seaLevel);
             return;
+        }
+
+        // the sandstone under the dunes is smooth sandstone (the top few blocks of the ground in the desert dune biomes)
+        if (fillerBlock == SANDSTONE && biomes.dunes(wx, wz) >= 0.5f) {
+            fillerBlock = SMOOTH_SANDSTONE;
         }
 
         // Replace top 4 blocks with surface/filler
