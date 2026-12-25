@@ -62,6 +62,37 @@ def snow_elements(template):
             els.append({"from": frm, "to": to, "shade": False, "faces": {face: nf}})
     return els
 
+def hide_slabs_on_snowy_leaves():
+    """A thin snow layer (1-3) on a snowy leaf is hidden: the leaf already shows the snow, and the flat slab
+    stuck out of the fluffy canopy like a floating plate. Only leaf blocks whose model was converted above."""
+    import re
+    def converted(ns, ref):
+        n, _, p = ref.rpartition(":")
+        f = os.path.join(ROOT, n or ns, "models", p + ".json")
+        return os.path.exists(f) and "loader" in json.load(open(f))
+    blocks = set()
+    for f in glob.glob(os.path.join(ROOT, "*/blockstates/*.json")):
+        ns = os.path.relpath(f, ROOT).split(os.sep)[0]
+        text = open(f).read()
+        if any(converted(ns, m) for m in set(re.findall(r'"model"\s*:\s*"([^"]+)"', text))):
+            blocks.add(ns + ":" + os.path.basename(f)[:-5])
+    blocks = sorted(blocks)
+    mdir = os.path.join(ROOT, "minecraft/models/block")
+    json.dump({"textures": {"particle": "minecraft:block/snow"}, "elements": []},
+              open(os.path.join(mdir, "snow_hidden.json"), "w"), indent=1)
+    variants = {}
+    for layers, vanilla in ((1, "snow_height2"), (2, "snow_height4"), (3, "snow_height6")):
+        name = vanilla + "_on_leaves"
+        json.dump({"loader": "fusion:model", "type": "composite", "models": [[
+            {"model": "minecraft:block/snow_hidden",
+             "condition": {"type": "match_block", "offset": [0, -1, 0], "blocks": blocks}},
+            "minecraft:block/" + vanilla]]}, open(os.path.join(mdir, name + ".json"), "w"))
+        variants[f"layers={layers}"] = {"model": "minecraft:block/" + name}
+    for layers, vanilla in ((4, "snow_height8"), (5, "snow_height10"), (6, "snow_height12"), (7, "snow_height14"), (8, "snow_block")):
+        variants[f"layers={layers}"] = {"model": "minecraft:block/" + vanilla}
+    json.dump({"variants": variants}, open(os.path.join(ROOT, "minecraft/blockstates/snow.json"), "w"), indent=1)
+    print("snow layer hidden on", len(blocks), "leaf blocks")
+
 def main():
     made_tex = {}
     n = 0
@@ -105,5 +136,6 @@ def main():
         os.makedirs(os.path.join(ROOT, "novileaves/models/block"), exist_ok=True)
         json.dump(tmpl, open(os.path.join(ROOT, "novileaves/models/block", f"template_leaves_snowy{kind}.json"), "w"), indent=1)
     print("models converted:", n, "snow textures:", len(made_tex))
+    hide_slabs_on_snowy_leaves()
 
 main()
