@@ -1,0 +1,15 @@
+[
+  {
+    "_comment": "GT's rubber tree, as a Dynamic Tree: it takes a share of the trees in the biomes GT grew it in (gtceu:has_rubber_tree = swamp, forest, jungle). GT's own generation is off (novigen data/gtceu/forge/biome_modifier/rubber_tree.json).",
+    "select": { "tag": "#minecraft:is_forest" },
+    "apply": { "species": { "method": "splice_before", "random": { "...": 16, "af9:rubber": 1 } } }
+  },
+  {
+    "select": { "tag": "#minecraft:is_jungle" },
+    "apply": { "species": { "method": "splice_before", "random": { "...": 16, "af9:rubber": 1 } } }
+  },
+  {
+    "select": { "tag": "#forge:is_swamp" },
+    "apply": { "species": { "method": "splice_before", "random": { "...": 6, "af9:rubber": 1 } } }
+  }
+]
