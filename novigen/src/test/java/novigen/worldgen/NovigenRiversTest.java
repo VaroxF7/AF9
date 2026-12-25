@@ -25,8 +25,9 @@ class NovigenRiversTest {
             return NovigenRivers.at(this.noise, this.continents, x, z);
         }
 
+        /** the coast the terrain and the rivers use: of the softened continent field, not of its raw values */
         float coast(int x, int z) {
-            return NovigenTerrain.effectiveCoast(this.noise, this.continents.getValue(x, z), x, z);
+            return NovigenTerrain.effectiveCoast(this.noise, NovigenTerrain.continentValue(this.continents, x, z), x, z);
         }
 
         int height(int x, int z) {
@@ -114,7 +115,10 @@ class NovigenRiversTest {
                         joins = Math.hypot(other[k] + t * ux - x, other[k + 1] + t * uz - z) < 0.01;
                     }
                 }
-                assertTrue(joins || w.coast((int) Math.round(x), (int) Math.round(z)) <= 0.0f, "A river ends on land at " + x + ", " + z + ", seed " + seed);
+                if (joins) continue;
+                int ex = (int) Math.round(x), ez = (int) Math.round(z);
+                assertTrue(w.coast(ex, ez) <= 0.0f, "A river ends on land at " + x + ", " + z + ", seed " + seed);
+                assertTrue(w.height(ex, ez) < SEA, "A river ends on dry ground at " + x + ", " + z + ", seed " + seed + ": " + w.height(ex, ez));
             }
         }
     }
