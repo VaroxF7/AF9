@@ -8,6 +8,7 @@ import json
 import os
 
 import ribben_textures
+import ribben_trees
 from gen_ice_cave_assets import (ASSETS, DATA, SIDES, TURNS, add_to_tag, cross, crystals, drop_self, growth, item, model, plane, shown_item, slab_states, states, turned,
                                  write)
 
@@ -169,8 +170,10 @@ def main():
     loot_tables()
     recipes()
 
+    trees = ribben_trees.write_all()
     names = {'block.novigen.' + k: v for group in (FULL, SLABS, CRYSTALS, SMALL, WIDE) for k, v in group.items()}
     names.update(OTHER)
+    names.update(trees)
     for code, which in (('en_us', 0), ('de_de', 1)):
         p = os.path.join(ASSETS, 'lang', code + '.json')
         lang = json.load(open(p))
@@ -191,7 +194,7 @@ def main():
             if not os.path.exists(p):
                 write(p, {"replace": False, "values": []})
             add_to_tag(kind + '/' + tag, values)
-    write(os.path.join(DATA, 'minecraft', 'tags', 'blocks', 'mineable', 'hoe.json'), {"replace": False, "values": ids('ribben_moss_block', 'ribben_moss_carpet', 'ribben_leaves', 'ember_leaves')})
+    add_to_tag('blocks/mineable/hoe', ids('ribben_moss_block', 'ribben_moss_carpet', 'ribben_leaves', 'ember_leaves'))
 
 
 if __name__ == '__main__':

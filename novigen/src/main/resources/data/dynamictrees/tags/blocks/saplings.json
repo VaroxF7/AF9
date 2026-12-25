@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:ribbenwood_sapling",
+      "required": false
+    },
+    {
+      "id": "novigen:emberwood_sapling",
+      "required": false
+    }
+  ]
+}

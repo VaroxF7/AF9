@@ -39,6 +39,18 @@
     "novigen:dune_sand_layer",
     "novigen:palestone_rubble",
     "novigen:ribben_turf",
-    "novigen:acidic_soil"
+    "novigen:acidic_soil",
+    {
+      "id": "novigen:rooty_ribben_turf",
+      "required": false
+    },
+    {
+      "id": "novigen:rooty_acidic_soil",
+      "required": false
+    },
+    {
+      "id": "novigen:rooty_ribben_moss_block",
+      "required": false
+    }
   ]
 }

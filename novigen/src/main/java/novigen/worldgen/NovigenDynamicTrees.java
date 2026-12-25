@@ -219,6 +219,28 @@ final class NovigenDynamicTrees {
         }
     }
 
+    /**
+     * Grows a tree of a species that Novigen brings along (trees/novigen in the resources) or names itself. The caller rolls the place, the side the tree is turned to
+     * and its reach (one of those the species has shapes for) from the seed; which of the shapes it gets follows the place too.
+     */
+    static boolean tryPlaceSpecies(WorldGenLevel level, ChunkPos chunkPos, ResourceLocation id, BlockPos origin, BlockState ground, Direction facing, int reach) {
+        if (!isAvailable()) return false;
+        try {
+            Object species = registryGet.invoke(speciesRegistry, id);
+            if (species == null || species == nullSpecies) return false;
+            Object levelCtx = levelContextCreate.invoke(null, level);
+            if (levelCtx == null) return false;
+            BlockPos rootPos = origin.below();
+            if (!(Boolean) isAcceptableSoilForWg.invoke(species, level, rootPos, ground)) return false;
+            NovigenWorldgenContext.seedRandomAt(level, level.getSeed(), origin.getX(), origin.getZ());
+            Object ctx = genCtxCtor.newInstance(levelCtx, species, origin, rootPos.mutable(), level.getBiome(origin), facing, reach, worldGenBounds(level, chunkPos));
+            return (Boolean) speciesGenerate.invoke(species, ctx);
+        } catch (Throwable t) {
+            logOnce(t);
+            return false;
+        }
+    }
+
     private static ResourceLocation fallbackSpeciesId(NovigenTrees.TreeKind kind, RandomSource rand) {
         return switch (kind) {
             case TALL_SPRUCE -> rand.nextFloat() < 0.30f

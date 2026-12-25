@@ -4,6 +4,14 @@
     "novigen:ribben_moss_block",
     "novigen:ribben_moss_carpet",
     "novigen:ribben_leaves",
-    "novigen:ember_leaves"
+    "novigen:ember_leaves",
+    {
+      "id": "novigen:ribbenwood_leaves",
+      "required": false
+    },
+    {
+      "id": "novigen:emberwood_leaves",
+      "required": false
+    }
   ]
 }

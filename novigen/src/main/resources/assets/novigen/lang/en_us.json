@@ -675,5 +675,17 @@
   "biome.novigen.ribben_caves": "Ribben Caves",
   "biome.novigen.acidic_plain": "Acidic Plain",
   "biome.novigen.acidic_shallows_ocean": "Acidic Shallows",
-  "biome.novigen.acidic_drift_ocean": "Acidic Drift"
+  "biome.novigen.acidic_drift_ocean": "Acidic Drift",
+  "block.novigen.ribbenwood_branch": "Ribbenwood Tree",
+  "species.novigen.ribbenwood": "Ribbenwood",
+  "item.novigen.ribbenwood_seed": "Ribbenwood Seed",
+  "block.novigen.ribbenwood_leaves": "Ribbenwood Leaves",
+  "block.novigen.ribbenwood_sapling": "Ribbenwood Sapling",
+  "species.novigen.emberwood": "Emberwood",
+  "item.novigen.emberwood_seed": "Emberwood Seed",
+  "block.novigen.emberwood_leaves": "Emberwood Leaves",
+  "block.novigen.emberwood_sapling": "Emberwood Sapling",
+  "block.novigen.rooty_ribben_turf": "Rooty Ribben Turf",
+  "block.novigen.rooty_acidic_soil": "Rooty Acidic Soil",
+  "block.novigen.rooty_ribben_moss_block": "Rooty Ribben Moss"
 }

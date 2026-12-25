@@ -303,5 +303,17 @@
   "biome.novigen.ribben_caves": "Ribbenhöhlen",
   "biome.novigen.acidic_plain": "Saure Ebene",
   "biome.novigen.acidic_shallows_ocean": "Saure Untiefen",
-  "biome.novigen.acidic_drift_ocean": "Saure Drift"
+  "biome.novigen.acidic_drift_ocean": "Saure Drift",
+  "block.novigen.ribbenwood_branch": "Ribbenholzbaum",
+  "species.novigen.ribbenwood": "Ribbenholz",
+  "item.novigen.ribbenwood_seed": "Ribbenholzsamen",
+  "block.novigen.ribbenwood_leaves": "Ribbenholzlaub",
+  "block.novigen.ribbenwood_sapling": "Ribbenholzsetzling",
+  "species.novigen.emberwood": "Glutholz",
+  "item.novigen.emberwood_seed": "Glutholzsamen",
+  "block.novigen.emberwood_leaves": "Glutholzlaub",
+  "block.novigen.emberwood_sapling": "Glutholzsetzling",
+  "block.novigen.rooty_ribben_turf": "Durchwurzelter Ribbenrasen",
+  "block.novigen.rooty_acidic_soil": "Durchwurzelte Saure Erde",
+  "block.novigen.rooty_ribben_moss_block": "Durchwurzeltes Ribbenmoos"
 }

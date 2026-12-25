@@ -4,6 +4,7 @@ import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.AmethystClusterBlock;
@@ -18,12 +19,16 @@ import novigen.block.WidePlantBlock;
 import novigen.util.NoiseGenerator;
 
 /**
- * What grows on the Acidic Plain: groves of small trees with red and orange crowns, bushes one and two blocks wide in groups, and red grass and fern in patches with bare ground between
+ * What grows on the Acidic Plain: groves of small trees with red and orange crowns (Dynamic Trees where that mod is installed), bushes one and two blocks wide in groups, and red grass and fern in patches with bare ground between
  * them. Every plant stands in the turf, soil or moss of the island ({@link NovigenAcidicGround}). Placed in real chunks and by SeedGen alike: the rolls are a function of the seed
  * and the column, the kinds follow slow noise.
  */
 final class NovigenRibbenLife {
     private static final Predicate<BlockState> FREE = BlockState::isAir;
+
+    /** the species of Dynamic Trees, in trees/novigen (tools/ribben_trees.py) */
+    private static final ResourceLocation RIBBENWOOD = new ResourceLocation("novigen", "ribbenwood");
+    private static final ResourceLocation EMBERWOOD = new ResourceLocation("novigen", "emberwood");
 
     private final WorldGenLevel level;
     private final NovigenBiomeSource biomes;
@@ -44,7 +49,7 @@ final class NovigenRibbenLife {
         if (NovigenBlocks.state(NovigenRibbenBlocks.GRASS) == null) return; // registry not available (unit tests)
         NovigenRibbenLife life = new NovigenRibbenLife(level, biomes, seaLevel);
         int minX = chunk.getMinBlockX(), minZ = chunk.getMinBlockZ();
-        life.trees(minX, minZ);
+        life.trees(chunk);
         life.bushes(minX, minZ);
         life.cover(minX, minZ);
     }
@@ -74,21 +79,50 @@ final class NovigenRibbenLife {
 
     // ------------------------------------------------------------------ trees
 
-    /** One try in each quarter of the chunk, so crowns seldom touch; many in a grove, a lone one now and then elsewhere. */
-    private void trees(int minX, int minZ) {
+    /** Where a tree would like to stand, how far its branches may go sideways, and who gives way when two are too near to each other. */
+    private record Spot(int x, int z, long hash, boolean ember, int reach, float rank) {}
+
+    /** The one spot of a square of 8 x 8 blocks, or null: many in a grove, a lone one now and then elsewhere. */
+    private Spot spot(int squareX, int squareZ) {
+        long h = hash(squareX, squareZ, 1);
+        int x = squareX * 8 + (int) (roll(h, 1) * 8.0f), z = squareZ * 8 + (int) (roll(h, 2) * 8.0f);
+        float grove = this.n.noise2(x / 71.0f + 19.0f, z / 71.0f - 63.0f) + 0.3f * this.n.noise2(x / 19.0f, z / 19.0f + 8.0f);
+        if (roll(h, 3) > (grove > 0.18f ? 0.80f : 0.045f)) return null;
+        boolean ember = this.n.noise2(x / 96.0f - 57.0f, z / 96.0f + 14.0f) + (roll(h, 4) - 0.5f) * 0.5f > 0.12f;
+        return new Spot(x, z, h, ember, ember ? 2 + (int) (roll(h, 5) * 2.0f) : 3 + (int) (roll(h, 5) * 3.0f), roll(h, 10));
+    }
+
+    /** Branches of two trees must not meet (Dynamic Trees would take them for one tree), so of two spots that near only the higher in rank is used. */
+    private boolean hasRoom(Spot spot, int squareX, int squareZ) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                Spot other = dx == 0 && dz == 0 ? null : spot(squareX + dx, squareZ + dz);
+                if (other != null && other.rank >= spot.rank && Math.max(Math.abs(other.x - spot.x), Math.abs(other.z - spot.z)) < spot.reach + other.reach + 2) return false;
+            }
+        }
+        return true;
+    }
+
+    private void trees(ChunkPos chunk) {
+        boolean dynamic = NovigenDynamicTrees.isAvailable();
         for (int i = 0; i < 4; i++) {
-            long h = hash(minX + i, minZ, 1);
-            int x = minX + (i & 1) * 8 + (int) (roll(h, 1) * 8.0f), z = minZ + (i >> 1) * 8 + (int) (roll(h, 2) * 8.0f);
-            float grove = this.n.noise2(x / 71.0f + 19.0f, z / 71.0f - 63.0f) + 0.3f * this.n.noise2(x / 19.0f, z / 19.0f + 8.0f);
-            if (roll(h, 3) > (grove > 0.18f ? 0.62f : 0.035f)) continue;
-            int y = over(x, z);
-            if (y == Integer.MIN_VALUE || !soil(ground(x, y, z))) continue;
-            boolean ember = this.n.noise2(x / 96.0f - 57.0f, z / 96.0f + 14.0f) + (roll(h, 4) - 0.5f) * 0.5f > 0.12f;
-            tree(x, y, z, h, ember);
+            int squareX = chunk.x * 2 + (i & 1), squareZ = chunk.z * 2 + (i >> 1);
+            Spot spot = spot(squareX, squareZ);
+            if (spot == null || !hasRoom(spot, squareX, squareZ)) continue;
+            int y = over(spot.x, spot.z);
+            if (y == Integer.MIN_VALUE) continue;
+            BlockState ground = ground(spot.x, y, spot.z);
+            if (!soil(ground)) continue;
+            if (dynamic) {
+                Direction facing = Direction.from2DDataValue((int) (roll(spot.hash, 6) * 4.0f));
+                NovigenDynamicTrees.tryPlaceSpecies(this.level, chunk, spot.ember ? EMBERWOOD : RIBBENWOOD, new BlockPos(spot.x, y, spot.z), ground, facing, spot.reach);
+            } else {
+                tree(spot.x, y, spot.z, spot.hash, spot.ember);
+            }
         }
     }
 
-    /** A pale trunk that bends once, and one to three flat cushions of leaves on it. */
+    /** The tree of a game without Dynamic Trees: a pale trunk that bends once, and one or two flat cushions of leaves on it. */
     private void tree(int x, int y, int z, long h, boolean ember) {
         int height = 3 + (int) (roll(h, 5) * (ember ? 3.0f : 4.6f));
         for (int k = 0; k <= height; k++) if (!this.level.getBlockState(this.pos.set(x, y + k, z)).isAir()) return;

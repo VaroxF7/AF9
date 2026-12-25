@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:rooty_ribben_turf",
+      "required": false
+    },
+    {
+      "id": "novigen:rooty_acidic_soil",
+      "required": false
+    },
+    {
+      "id": "novigen:rooty_ribben_moss_block",
+      "required": false
+    }
+  ]
+}
