@@ -332,7 +332,7 @@ public final class NovigenWaterLife {
      * middle. Pure function of position, so every chunk agrees.
      */
     public static float slackWater(NovigenBiomeSource biomes, NoiseGenerator noise, int x, int z) {
-        float edgeT = NovigenTerrain.riverEdgeT(noise, x, z);
+        float edgeT = NovigenRivers.at(noise, biomes.getContinents(), x, z).edgeT();
         if (edgeT >= 1.0f) return 1.0f; // not a river channel at all: pond, lake or wide bay
         if (edgeT < 0.6f) return 0.0f; // the flowing middle
         float bay = drift(noise, x, z, 34.0f, 1710.0f) + NovigenTerrain.riverPool(noise, x, z) * 0.6f;
