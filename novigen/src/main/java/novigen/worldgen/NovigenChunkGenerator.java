@@ -282,11 +282,18 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
     /** As above, from already collected structure regions (the same blend {@link #fillFromNoise} applies, so the heights match the filled terrain). */
     StructureGround structureGround(ChunkPos chunkPos, List<StructureTerrainBlender.FootprintRegion> regions) {
+        if (novigenBiomeSource.springsReach(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ(), 16, 16, getSeaLevel())) return groundAndRoof(chunkPos, regions);
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
-        if (regions.isEmpty() && !novigenBiomeSource.arcticReaches(minX, minZ, 16, 16) && !novigenBiomeSource.springsReach(minX, minZ, 16, 16, getSeaLevel())) {
+        if (regions.isEmpty() && !novigenBiomeSource.arcticReaches(minX, minZ, 16, 16)) {
             return null;
         }
+        return groundAndRoof(chunkPos, regions);
+    }
+
+    private StructureGround groundAndRoof(ChunkPos chunkPos, List<StructureTerrainBlender.FootprintRegion> regions) {
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
@@ -300,7 +307,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 int base = NovigenColumns.clampSurface(computeHeight(wx, wz, seaLevel), minY, maxY);
                 int y = StructureTerrainBlender.blendColumn(wx, wz, base, minY, maxY, regions).surfaceY();
                 surface[lx * 16 + lz] = y;
-                roof[lx * 16 + lz] = novigenBiomeSource.caveRoof(wx, wz, y, regions);
+                roof[lx * 16 + lz] = novigenBiomeSource.wholeRoof(wx, wz, y, regions);
                 any |= y != base || roof[lx * 16 + lz] > 0;
             }
         }
@@ -679,6 +686,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     void carveMountainRivers(ChunkAccess chunk, StructureGround ground) {
         if (!NovigenConfig.generateMountainRiverTunnels) return;
         NoiseGenerator noise = novigenBiomeSource.getTerrainNoise();
+        ContinentalNoise continents = novigenBiomeSource.getContinents();
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -692,11 +700,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             for (int lz = 0; lz < 16; lz++) {
                 int wx = minX + lx;
                 int wz = minZ + lz;
-                if (novigenBiomeSource.springsReach(wx, wz, 1, 1, seaLevel)) continue; // a tunnel would drain a hot spring
-                if (NovigenTerrain.riverTunnelGate(noise, wx, wz) <= 0.02f) continue; // only massifs that let a river through
-                if (NovigenTerrain.mountainRiverDistance(noise, wx, wz) >= 1.0f) continue; // most columns: no need for the height
+                NovigenRivers.Sample river = NovigenRivers.at(noise, continents, wx, wz);
+                if (river.tunnel() <= 0.03f || river.bank() >= NovigenColumns.MOUNTAIN_RIVER_REACH) continue; // most columns: no need for the height
                 int surfaceY = NovigenColumns.clampSurface(groundAt(ground, lx, lz, wx, wz, seaLevel), minY, maxY);
-                NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, wx, wz, surfaceY, seaLevel);
+                NovigenColumns.carveMountainRiver(column.at(chunk, lx, lz), noise, continents, wx, wz, surfaceY, seaLevel);
             }
         }
     }

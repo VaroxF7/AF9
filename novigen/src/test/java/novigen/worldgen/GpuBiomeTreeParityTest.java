@@ -62,7 +62,7 @@ class GpuBiomeTreeParityTest {
                         int gx0 = Math.floorDiv(x0 + offX, 16), gz0 = Math.floorDiv(z0 + offZ, 16);
                         int gridW = (w + 15) / 16 + 3, gridH = (h + 15) / 16 + 3;
                         float[] grid = continent.grid(gx0, gz0, gridW, gridH);
-                        int[] g = tree.biomes(x0, z0, w, h, grid, gx0, gz0, gridW, offX, offZ);
+                        int[] g = tree.biomes(x0, z0, w, h, NovigenRivers.channels(source.getTerrainNoise(), source.getContinents(), x0, z0, w, h), grid, gx0, gz0, gridW, offX, offZ);
                         int mismatches = 0;
                         for (int row = 0; row < h; row++) {
                             for (int col = 0; col < w; col++) {

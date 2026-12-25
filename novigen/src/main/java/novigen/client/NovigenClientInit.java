@@ -16,7 +16,7 @@ import novigen.client.gui.NovigenSettingsScreen;
 import novigen.client.gui.NovigenTitleBranding;
 import novigen.client.sea.SeaAnimalRenderers;
 
-/** Client-only start-up work of Novigen (settings screen, title branding, light and fog of the ice caves, the vibrant caverns and the seas, connected textures, sea animals, the steam of the hot springs), run through DistExecutor so a dedicated server never loads it. */
+/** Client-only start-up work of Novigen (settings screen, title branding, light and fog of the ice caves, the vibrant caverns and the seas, connected textures, sea animals), run through DistExecutor so a dedicated server never loads it. */
 public final class NovigenClientInit {
 
     private NovigenClientInit() {}

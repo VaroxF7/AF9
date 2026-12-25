@@ -119,6 +119,24 @@ class NovigenHotSpringsTest {
     }
 
     @Test
+    void riversAndTheirCavesKeepAwayFromEverySpring() {
+        int nearest = Integer.MAX_VALUE;
+        for (NovigenHotSprings.Spring s : springs) {
+            int reach = (int) Math.ceil(s.reach());
+            for (int x = s.x() - reach; x <= s.x() + reach; x++) {
+                for (int z = s.z() - reach; z <= s.z() + reach; z++) {
+                    if (!s.reaches(x, z)) continue;
+                    NovigenRivers.Sample river = NovigenRivers.at(source.getTerrainNoise(), source.getContinents(), x, z);
+                    nearest = Math.min(nearest, Math.round(river.bank()));
+                    assertTrue(river.bank() > 0.0f, "a river runs through " + s + " at " + x + "," + z);
+                    assertTrue(river.tunnel() <= 0.03f || river.bank() >= NovigenColumns.MOUNTAIN_RIVER_REACH, "a river cave reaches " + s + " at " + x + "," + z);
+                }
+            }
+        }
+        System.out.println("Hot Springs nearest river bank " + nearest);
+    }
+
+    @Test
     void everyBandShowsAndLayoutIsTheSameForAFreshSource() {
         NovigenHotSpringBlocks.Palette p = NovigenHotSpringBlocks.palette();
         Map<Block, Integer> tops = new HashMap<>();

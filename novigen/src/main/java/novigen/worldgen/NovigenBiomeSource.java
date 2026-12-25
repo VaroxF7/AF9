@@ -95,6 +95,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> emeraldMountains;
     /** novigen:ruby_ranges, the pre-emerald spiky mountain range (empty only if the data file is missing, then the ordinary mountain biomes stay). */
     private final Optional<Holder<Biome>> rubyRanges;
+    /** novigen:hot_springs, patches of warm lakes in the spruce forests near the mountains (empty only if the data file is missing, then the forest stays). */
+    private final Optional<Holder<Biome>> hotSprings;
     /** novigen:rocky_ridges, the granite skerry coast of cool and cold seas (empty only if the data file is missing, then the ordinary coast stays). */
     private final Optional<Holder<Biome>> rockyRidges;
     /** novigen:basalt_coast, the hexagonal basalt column cliffs on stony coasts (empty only if the data file is missing, then the stony shore stays). */
@@ -105,8 +107,6 @@ public class NovigenBiomeSource extends BiomeSource {
     /** novigen:the_arctic (ice cap, glaciers and the bare peaks that stand out of them) and novigen:arctic_tundra (its ice-free coasts), see {@link NovigenArctic}. */
     private final Optional<Holder<Biome>> theArctic, arcticTundra;
     private final Optional<Holder<Biome>> dells;
-    /** novigen:hot_springs, patches of warm lakes in the spruce forests near the mountains (empty only if the data file is missing, then the forest stays). */
-    private final Optional<Holder<Biome>> hotSprings;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
     private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves, vibrantCaverns;
     private final Holder<Biome> stonyPeaks;
@@ -166,11 +166,11 @@ public class NovigenBiomeSource extends BiomeSource {
     /** true once every noise of {@link #activeSeed} is there */
     private volatile boolean ready;
     private volatile ContinentalNoise continents;
+    private volatile NovigenHotSprings springs;
     private volatile NoiseGenerator terrainNoise;
     private volatile NoiseGenerator climateNoise;
     private volatile CellNoise biomeCell;
     private volatile NovigenArctic arctic;
-    private volatile NovigenHotSprings springs;
 
     private static Optional<Holder<Biome>> own(HolderGetter<Biome> registry, String path) {
         return registry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", path))).map(ref -> (Holder<Biome>) ref);
@@ -437,8 +437,8 @@ public class NovigenBiomeSource extends BiomeSource {
         sb.append("bop=").append(bopVolcano.isPresent()).append(bopVolcanicPlains.isPresent()).append(bopDuneBeach.isPresent()).append(bopGravelBeach.isPresent());
         sb.append(";continental=").append(continental).append(";rockyRidges=").append(rockyRidges.isPresent());
         sb.append(";seas=").append(breakawayOcean.isPresent()).append(arcticSerene.isPresent()).append(theArctic.isPresent()).append(arcticTundra.isPresent());
-        sb.append(";hotSprings=").append(hotSprings.isPresent());
         sb.append(";useBop=").append(NovigenConfig.enableBiomesOPlentyIntegration).append(";useTerra=").append(NovigenConfig.enableTerralithIntegration);
+        sb.append(";hotSprings=").append(hotSprings.isPresent());
         sb.append(";size=").append(NovigenConfig.biomeSizeMultiplier).append(";offsets=").append(NovigenConfig.biomeOffsetX).append(',').append(NovigenConfig.biomeOffsetZ)
                 .append(',').append(NovigenConfig.landmassOffsetX).append(',').append(NovigenConfig.landmassOffsetZ);
         return sb.toString();
@@ -607,8 +607,8 @@ public class NovigenBiomeSource extends BiomeSource {
             // apart. A cell is 380 * size blocks (see roundedCellValue), so at the default 8x no cell is narrower than about 1200 blocks; no maximum.
             this.biomeCell.setJitter(0.3);
             this.arctic = continental ? new NovigenArctic(seed, this.terrainNoise, (x, z) -> naturalClimate(x, z)[0]) : null;
-            this.springs = new NovigenHotSprings(this, this.terrainNoise, seed);
             this.flatCache.clear();
+            this.springs = new NovigenHotSprings(this, this.terrainNoise, seed);
             this.groundCache.clear();
             this.wideFlatCache.clear();
             this.surfaceCache.clear();
@@ -1168,10 +1168,24 @@ public class NovigenBiomeSource extends BiomeSource {
                 return gpu;
             }
         }
-        int h = Math.round(sharedHeight(m, wx, wz, seaLevel));
+        int h = Math.round(groundHeight(m, wx, wz, seaLevel));
         m.hKeys[slot] = key;
         m.hVals[slot] = h;
         return h;
+    }
+
+    /** The ground of the world: the natural ground with the hot springs cut into it. */
+    private float groundHeight(Memo m, int wx, int wz, int seaLevel) {
+        float natural = sharedHeight(m, wx, wz, seaLevel);
+        return hotSprings.isPresent() ? springs.ground(wx, wz, natural, seaLevel) : natural;
+    }
+
+    /** The unrounded ground height before the hot springs are cut into it: they are laid out on it. Every other caller wants {@link #heightFAt}. */
+    float naturalHeight(int wx, int wz, int seaLevel) {
+        ensureInitialized();
+        Memo m = this.memo();
+        if (m.sea != seaLevel) m.reset(this.memoGeneration, seaLevel);
+        return sharedHeight(m, wx, wz, seaLevel);
     }
 
     private float sharedHeight(Memo m, int wx, int wz, int seaLevel) {
@@ -1179,18 +1193,11 @@ public class NovigenBiomeSource extends BiomeSource {
         int at = (wz & 15) << 4 | wx & 15;
         float h = area.heights[at];
         if (h == h) return h;
-        h = naturalHeight(wx, wz, seaLevel);
-        if (hotSprings.isPresent()) h = springs.ground(wx, wz, h, seaLevel);
-        area.heights[at] = h;
-        return h;
-    }
-
-    /** The unrounded ground height before the hot springs are cut into it (they are laid out on it). Not memoised: use {@link #heightFAt} for the ground of the world. */
-    float naturalHeight(int wx, int wz, int seaLevel) {
         double[] climate = climateAt(wx, wz);
         NovigenArctic.Site site = arcticAt(wx, wz);
-        float h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), dunes(wx, wz), climate[0], climate[1], site);
+        h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), dunes(wx, wz), climate[0], climate[1], site);
         if (site != null) h = arctic.height(site, wx, wz, h, seaLevel);
+        area.heights[at] = h;
         return h;
     }
 
@@ -1203,6 +1210,12 @@ public class NovigenBiomeSource extends BiomeSource {
     /** The water level over a column of a hot spring, or {@code Integer.MIN_VALUE} where there is none. */
     int springWaterAt(int wx, int wz, int seaLevel) {
         return hotSprings.isEmpty() ? Integer.MIN_VALUE : hotSprings().waterAt(wx, wz, seaLevel);
+    }
+
+    /** {@link #caveRoof}, and under a hot spring at least as much rock as keeps its water in. */
+    int wholeRoof(int wx, int wz, int groundY, List<StructureTerrainBlender.FootprintRegion> regions) {
+        int roof = caveRoof(wx, wz, groundY, regions);
+        return springsReach(wx, wz, 1, 1, CAVE_SEA_LEVEL) ? Math.max(roof, NovigenHotSprings.ROOF) : roof;
     }
 
     /** Whether a hot spring reaches into an area. */
@@ -1221,7 +1234,7 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(wx, wz);
         int slot = Memo.slot(wx, wz);
         if (m.fKeys[slot] == key) return m.fVals[slot];
-        float h = sharedHeight(m, wx, wz, seaLevel);
+        float h = groundHeight(m, wx, wz, seaLevel);
         m.fKeys[slot] = key;
         m.fVals[slot] = h;
         return h;
@@ -1267,10 +1280,10 @@ public class NovigenBiomeSource extends BiomeSource {
     /** The biomes the pick names directly, in the order of the kernel's NOV_SLOT_ defines. */
     public static final String[] GPU_SLOT_NAMES = {"OCEAN", "DEEP_OCEAN", "FROZEN_OCEAN", "WARM_OCEAN", "LUKEWARM_OCEAN", "COLD_OCEAN", "DEEP_LUKEWARM_OCEAN",
             "DEEP_COLD_OCEAN", "DEEP_FROZEN_OCEAN", "BEACH", "SNOWY_BEACH", "STONY_SHORE", "RIVER", "FROZEN_RIVER", "SNOWY_PLAINS", "ICE_SPIKES", "SNOWY_TAIGA",
-            "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
+            "HOT_SPRINGS", "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
             "DESERT", "BADLANDS", "ERODED_BADLANDS", "WOODED_BADLANDS", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
             "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST", "BASALT_COAST",
-            "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES", "HOT_SPRINGS"};
+            "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES"};
 
     /** The biome palette and the tables of the GPU biome pick ({@code biome_tree.cl}); the kernel returns indices into {@link #palette()}. */
     public record GpuBiomeData(List<Holder<Biome>> palette, novigen.gpu.GpuBiomeTables tables) {}
@@ -1292,9 +1305,9 @@ public class NovigenBiomeSource extends BiomeSource {
         named.put("ERODED_BADLANDS", erodedBadlands); named.put("WOODED_BADLANDS", woodedBadlands); named.put("JUNGLE", jungle);
         named.put("SPARSE_JUNGLE", sparseJungle); named.put("SWAMP", swamp); named.put("MANGROVE_SWAMP", mangroveSwamp); named.put("JAGGED_PEAKS", jaggedPeaks);
         named.put("STONY_PEAKS", stonyPeaks); named.put("WINDSWEPT_HILLS", windsweptHills);
+        hotSprings.ifPresent(h -> named.put("HOT_SPRINGS", h));
         emeraldMountains.ifPresent(h -> named.put("EMERALD_MOUNTAINS", h));
         rubyRanges.ifPresent(h -> named.put("RUBY_RANGES", h));
-        hotSprings.ifPresent(h -> named.put("HOT_SPRINGS", h));
         rockyRidges.ifPresent(h -> named.put("ROCKY_RIDGES", h));
         basaltCoast.ifPresent(h -> named.put("BASALT_COAST", h));
         breakawayOcean.ifPresent(h -> named.put("BREAKAWAY_OCEAN", h));
@@ -1420,7 +1433,7 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     /**
-     * How many blocks under the ground of a column no cave may open: under village pieces ({@link StructureTerrainBlender#caveRoofDepth}), under hot springs, and under the
+     * How many blocks under the ground of a column no cave may open: under village pieces ({@link StructureTerrainBlender#caveRoofDepth}), and under the
      * snow fields and coasts of the Arctic, which roll on unbroken but for a few places.
      *
      * @param groundY the ground after the structure blend
@@ -1428,9 +1441,7 @@ public class NovigenBiomeSource extends BiomeSource {
      */
     int caveRoof(int blockX, int blockZ, int groundY, List<StructureTerrainBlender.FootprintRegion> regions) {
         if (isArcticLand(blockX, blockZ) && terrainNoise.noise2(blockX / 170.0f + 307.0f, blockZ / 170.0f - 129.0f) < 0.48f) return StructureTerrainBlender.STRUCTURE_CAVE_ROOF;
-        int roof = StructureTerrainBlender.caveRoofDepth(blockX, blockZ, groundY, regions);
-        // no cave drains a hot spring
-        return hotSprings.isPresent() && hotSprings().at(blockX, blockZ, CAVE_SEA_LEVEL) != null ? Math.max(roof, NovigenHotSprings.ROOF) : roof;
+        return StructureTerrainBlender.caveRoofDepth(blockX, blockZ, groundY, regions);
     }
 
     /** The centre of the landmass of the Arctic nearest to a place, or null when there is none within {@code cells} cells of {@link NovigenArctic#CELL} blocks. */
@@ -1830,7 +1841,7 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Narrow rivers (never inside mountain ranges, see NovigenTerrain.riverChannel)
-        if (continental && NovigenTerrain.riverChannel(terrainNoise, blockX, blockZ) > 0.5f) {
+        if (continental && NovigenTerrain.riverChannel(terrainNoise, continents, blockX, blockZ) > 0.5f) {
             return temp < -0.38 ? frozenRiver : river;
         }
 

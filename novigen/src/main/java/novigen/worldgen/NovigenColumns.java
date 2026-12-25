@@ -20,7 +20,7 @@ import novigen.util.NoiseGenerator;
  * so a change to the ground (a new surface rule, another canyon band) shows up in the real chunks and in the LODs at the same time.
  *
  * <p>The three steps follow the generator's own order: {@link #fillTerrain} (what {@code fillFromNoise} places), {@link #paintSurface} (what
- * {@code buildSurface} does to the top blocks) and the carvers ({@link #carveUndergroundRiver}, {@link #carveMountainRiver}).
+ * {@code buildSurface} does to the top blocks) and the carver of the mountain rivers ({@link #carveMountainRiver}).
  */
 public final class NovigenColumns {
 
@@ -125,8 +125,8 @@ public final class NovigenColumns {
             dropFloatingLayers(col, groundY, maxY);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
-        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz) && !biomes.springsReach(wx, wz, 1, 1, seaLevel)) {
-            carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
+        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz)) {
+            carveMountainRiver(col, biomes.getTerrainNoise(), biomes.getContinents(), wx, wz, surfaceY, seaLevel);
             // a river tunnel that opens the ground under the snow or sand layers leaves them in the air; the real chunks clear them after the river carve
             dropFloatingLayers(col, clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY), maxY);
         }
@@ -191,8 +191,8 @@ public final class NovigenColumns {
             carveSurfaceCaves(col, biomes, wx, wz, groundY, minY, seaLevel, regions);
             dropFloatingLayers(col, groundY, maxY);
         }
-        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz) && !biomes.springsReach(wx, wz, 1, 1, seaLevel)) {
-            carveMountainRiver(col, biomes.getTerrainNoise(), wx, wz, surfaceY, seaLevel);
+        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz)) {
+            carveMountainRiver(col, biomes.getTerrainNoise(), biomes.getContinents(), wx, wz, surfaceY, seaLevel);
             dropFloatingLayers(col, surfaceY, maxY); // see the other buildColumn
         }
         NovigenRockLayers.applyColumn(col, biomes, wx, wz, surfaceY);
@@ -205,7 +205,7 @@ public final class NovigenColumns {
      * back where a carver hollowed it, as {@link NovigenChunkGenerator#restoreStructureRoof} does in a real chunk.
      */
     private static void carveSurfaceCaves(ArrayColumn col, NovigenBiomeSource biomes, int wx, int wz, int groundY, int minY, int seaLevel, List<StructureTerrainBlender.FootprintRegion> regions) {
-        int roof = biomes.caveRoof(wx, wz, groundY, regions);
+        int roof = biomes.wholeRoof(wx, wz, groundY, regions);
         BlockState[] kept = roof > 0 ? new BlockState[roof] : null;
         for (int k = 0; k < roof && groundY - k >= minY + 5; k++) kept[k] = col.get(groundY - k);
         carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
@@ -354,86 +354,67 @@ public final class NovigenColumns {
         return carved;
     }
 
-    /** Carves Tectonic-style underground rivers: water-filled channels with an air gap, well below the surface.
-     * @return how many blocks were carved (0 when the column is not part of a river or too shallow) */
-    public static int carveUndergroundRiver(Column col, NoiseGenerator noise, int wx, int wz, int surfaceY, int minY, int seaLevel) {
-        int minCarveY = minY + 8;
-        float d = NovigenTerrain.undergroundRiverDistance(noise, wx, wz);
-        if (d >= 1.0f) return 0;
-        int floorY = NovigenTerrain.undergroundRiverFloor(noise, wx, wz);
-        float s = (float) Math.sqrt(1.0f - d * d);
-        int bottom = floorY - Math.round(2.0f * s);
-        int ceiling = floorY + 2 + Math.round(5.0f * s);
-        // Stay well under the surface (and any ocean/river bed) and above the bedrock layer
-        if (bottom < minCarveY || ceiling > surfaceY - 6) return 0;
-        int waterTop = floorY + 1;
-        int carved = 0;
-        for (int y = bottom; y <= ceiling; y++) {
-            BlockState cur = col.get(y);
-            if (cur.is(Blocks.BEDROCK)) continue;
-            col.set(y, y <= waterTop ? WATER : AIR);
-            carved++;
-        }
-        return carved;
-    }
+    /** How far the widest cave of a mountain river reaches from the bank of its channel, in blocks. */
+    static final float MOUNTAIN_RIVER_REACH = 34.0f;
 
     /**
-     * Rivers that run into a mountain range go underground into Tectonic-style vaulted caverns with arched rock
-     * portals and organic stone support pillars, keeping water flush at {@code seaLevel} and the mountain ridge intact overhead.
+     * Rivers that run into a mountain go on through it in a cave of their own, the whole way to the other side: the bed of the river is the same as outside, rock
+     * ledges rise from the water to the walls, the roof is an arch and widens into halls with natural pillars under thick rock. Only ever takes rock away (and closes
+     * hollows right under the bed). Where the roof would be too thin the river lies open in a gorge.
      */
-    public static void carveMountainRiver(Column col, NoiseGenerator noise, int wx, int wz, int surfaceY, int seaLevel) {
-        float gate = NovigenTerrain.riverTunnelGate(noise, wx, wz);
-        if (gate <= 0.02f || surfaceY < seaLevel) return;
-        float riverD = NovigenTerrain.riverBlockDistance(noise, wx, wz);
-        float channelW = NovigenTerrain.riverHalfWidth(noise, wx, wz);
+    public static void carveMountainRiver(Column col, NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int surfaceY, int seaLevel) {
+        if (surfaceY < seaLevel) return;
+        NovigenRivers.Sample river = NovigenRivers.at(noise, continents, wx, wz);
+        if (river.tunnel() <= 0.03f || river.bank() >= MOUNTAIN_RIVER_REACH) return;
+        float half = river.half();
         float chamber = NovigenTerrain.caveChamber(noise, wx, wz);
-        float estRoof = Math.max(0.0f, surfaceY - (seaLevel + 16));
-        float chamberExpand = NovigenTerrain.smooth(4.0f, 18.0f, estRoof);
-        // the tunnel narrows to nothing where the massif stops letting the river through (see NovigenTerrain.riverTunnelGate)
-        float halfW = (Math.max(7.5f, channelW * 1.30f) + chamberExpand * (5.0f + chamber * 18.0f)) * Math.min(1.0f, gate * 1.7f);
-        if (halfW < 2.0f) return;
-        float d = riverD / halfW;
+        float hall = NovigenTerrain.smooth(4.0f, 18.0f, surfaceY - (seaLevel + 16));
+        // the cave opens out of the channel's own width at the mouth
+        float ledge = NovigenTerrain.smooth(0.03f, 0.6f, river.tunnel()) * (Math.max(2.5f, half * 0.35f) + hall * (4.0f + chamber * 17.0f));
+        float wide = half + ledge;
+        float d = Math.max(0.0f, half + river.bank()) / wide;
         if (d >= 1.0f) return;
 
-        float s = (float) Math.sqrt(Math.max(0.0f, 1.0f - d * d));
-        float vaultH = 14.0f + Math.min(7.0f, channelW * 0.45f) + chamberExpand * (3.0f + chamber * 8.0f);
+        float s = (float) Math.sqrt(1.0f - d * d);
+        float vaultH = 11.0f + Math.min(7.0f, half * 0.6f) + hall * (3.0f + chamber * 9.0f);
         float ceilRough = noise.noise2(wx / 22.0f + 131.0f, wz / 22.0f - 73.0f) * 2.4f
                 + noise.noise2(wx / 8.5f - 17.0f, wz / 8.5f + 41.0f) * 1.1f;
         int archTop = seaLevel + Math.max(1, Math.round((float) Math.pow(s, 0.85) * vaultH + ceilRough * s));
-        float floorRough = noise.noise2(wx / 14.0f - 41.0f, wz / 14.0f + 87.0f) * 1.2f;
-        int bottom = seaLevel - 1 - Math.round((3.0f + chamber * 3.0f) * s + Math.max(0.0f, floorRough * s));
+        boolean channel = river.bank() < 0.0f;
+        // the highest rock that stays: the river bed, or the ledge beside it
+        int ground;
+        if (channel) {
+            ground = Math.round(seaLevel - NovigenTerrain.bedDepth(NovigenTerrain.riverMaxDepth(noise, wx, wz), river.bank(), half, river.bend()));
+        } else {
+            float rise = 0.2f + river.bank() * 0.30f + noise.noise2(wx / 11.0f - 41.0f, wz / 11.0f + 87.0f) * 1.3f * NovigenTerrain.smooth(1.0f, 5.0f, river.bank());
+            ground = seaLevel + Math.max(0, Math.round(rise));
+        }
+        ground = Math.min(ground, surfaceY);
 
         final int minRoof = 5;
         boolean hasRoof = surfaceY >= archTop + minRoof;
-        if (!hasRoof && riverD >= Math.max(channelW * 1.15f, halfW * 0.65f)) {
-            // Keep the flanking shoulders solid at cave mouths so the mountainside arches over the portal
+        if (!hasRoof && d >= 0.65f && river.bank() >= 1.0f) {
+            // the shoulders beside the mouth stay, so the mountainside arches over it
             return;
         }
+        if (hasRoof && ground >= archTop) return;
 
-        // Seal a 2-block basin under the riverbed if a deep cave punctured below
-        for (int y = bottom - 2; y < bottom; y++) {
-            BlockState cur = col.get(y);
-            if (cur.isAir()) {
-                col.set(y, y < 0 ? DEEPSLATE : STONE);
-            }
+        // the bed is real rock: a cave that comes up right under it is closed
+        for (int y = ground; y > ground - 3; y--) {
+            if (col.get(y).isAir()) col.set(y, y < 0 ? DEEPSLATE : STONE);
         }
-
         int top = hasRoof ? archTop : surfaceY;
-        for (int y = bottom; y <= top; y++) {
-            BlockState cur = col.get(y);
-            if (cur.is(Blocks.BEDROCK)) continue;
-            if (hasRoof && isTunnelPillar(noise, wx, y, wz, bottom, archTop, seaLevel)) {
-                continue;
-            }
+        for (int y = ground + 1; y <= top; y++) {
+            if (hasRoof && isTunnelPillar(noise, continents, wx, y, wz, ground, archTop, seaLevel)) continue;
             col.set(y, y <= seaLevel ? WATER : AIR);
         }
         // an open river mouth cut through a Rocky Ridges ramp: the slab lip on the old ground would float, so it goes too
         if (!hasRoof && NovigenRockyRidges.isLipSlab(col.get(surfaceY + 1))) col.set(surfaceY + 1, AIR);
     }
 
-    /** Natural rock columns supporting vaulted mountain river caverns (keeps a navigable center channel clear). */
+    /** Rock that was left standing between floor and roof of a mountain river's halls, on the ledges only: the river itself is always clear. */
     private static boolean isTunnelPillar(
-            NoiseGenerator noise, int wx, int y, int wz, int bottom, int archTop, int seaLevel) {
+            NoiseGenerator noise, ContinentalNoise continents, int wx, int y, int wz, int bottom, int archTop, int seaLevel) {
         if (archTop - seaLevel < 7) return false;
         final int cell = 18;
         int gx = Math.floorDiv(wx, cell);
@@ -457,7 +438,7 @@ public final class NovigenColumns {
                 float ddz = wz - pz;
                 if (ddx * ddx + ddz * ddz > 49.0f) continue;
 
-                if (NovigenTerrain.riverBlockDistance(noise, Math.round(px), Math.round(pz)) < 4.8f) continue;
+                if (NovigenRivers.at(noise, continents, Math.round(px), Math.round(pz)).bank() < 3.5f) continue;
                 float baseR = 1.35f + Math.max(0.0f, chance) * 1.15f;
                 float swayAmp = 1.1f * (1.0f - 0.5f * topT);
                 float sx = px + noise.noise2(y * 0.13f + px * 0.05f, pz * 0.05f) * swayAmp;

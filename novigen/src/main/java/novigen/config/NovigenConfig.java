@@ -44,7 +44,7 @@ public final class NovigenConfig {
     public static boolean generateEmeralds = true;
     public static boolean generateMineshafts = true;
     public static boolean generateUndergroundLakes = true;
-    /** Rivers that run into some big massifs and continue as vaulted tunnels with a portal (NovigenColumns.carveMountainRiver, gated by NovigenTerrain.riverTunnelGate). */
+    /** Rivers that run into some big massifs and go on through them in a cave with a portal at both ends (NovigenColumns.carveMountainRiver; the network decides where, NovigenRivers.cost). */
     public static boolean generateMountainRiverTunnels = true;
     /** Water and lava pockets inside caves (flooded cave cells, pocket lakes). Off for now: they floated in caves; code kept. */
     public static boolean generateCaveFluids = false;
@@ -234,7 +234,7 @@ public final class NovigenConfig {
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
-        CFG_RIVER_TUNNELS = b.comment("Let rivers run through some big mountains as tunnels with an open portal (about half of the massifs; the others end the river at their foot).").define("riversThroughMountains", true);
+        CFG_RIVER_TUNNELS = b.comment("Let rivers run through mountains in caves with open portals. Off: a river stops where it meets a mountain and goes on behind it.").define("riversThroughMountains", true);
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
         CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
         CFG_SEA_CAVES = b.comment("Flooded caves with openings in the walls and floors of the deep oceans. Applies to new chunks.").define("generateSeaCaves", true);

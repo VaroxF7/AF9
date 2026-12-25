@@ -8,20 +8,22 @@ import novigen.util.OpenSimplexNoise;
 
 /**
  * Remembers, for every noise field, the parts of {@link NovigenTerrain} that are asked for the same column again and again: the biome, the height and the river bed of a
- * column all want its coast, its river and its mountain mask, and the distance to a river looks at the river field of four columns around. All of them are pure functions
- * of the position, so an answer from here is the number the function returns.
+ * column all want its coast, its river and its mountain mask. All of them are pure functions of the position, so an answer from here is the number the function returns.
  *
  * <p>Threads share it without locks: two that write the same place write the same number, and one that does not see it yet works it out itself.
  */
 final class NovigenColumnCache {
     private static final int BITS = 6;
-    /** from here on neighbouring blocks are not exact numbers in a float any more, and "six blocks further" is not the column six blocks further */
+    /** from here on neighbouring blocks are not exact numbers in a float any more */
     private static final int EXACT = 1 << 23;
+
+    private record Rivers(NovigenRivers network, AtomicReferenceArray<NovigenRivers.Sample> samples) {}
 
     /** the columns of one chunk; NaN where nothing is known */
     static final class Area {
         final int chunkX, chunkZ, settings;
-        final float[] riverField = unknown(), riverDistance = unknown(), riverHalfWidth = unknown(), mountainMask = unknown();
+        final float[] mountainMask = unknown();
+        private volatile Rivers rivers;
         /** the continent's coast it was worked out from in the upper half, the result in the lower one, in one number so that they always belong together */
         final long[] coast = new long[256];
 
@@ -30,6 +32,13 @@ final class NovigenColumnCache {
             this.chunkZ = chunkZ;
             this.settings = settings;
             Arrays.fill(this.coast, coast(Float.NaN, Float.NaN));
+        }
+
+        /** the samples of a river network, one per column; empty again when another network asks (another setting with the same noise) */
+        AtomicReferenceArray<NovigenRivers.Sample> rivers(NovigenRivers network) {
+            Rivers known = this.rivers;
+            if (known == null || known.network != network) this.rivers = known = new Rivers(network, new AtomicReferenceArray<>(256));
+            return known.samples;
         }
 
         private static float[] unknown() {
@@ -74,6 +83,9 @@ final class NovigenColumnCache {
     }
 
     private static final int ISLAND_SLOTS = 8;
+
+    /** the river network of the world with this noise ({@link NovigenRivers#of}) */
+    volatile NovigenRivers rivers;
 
     private final AtomicReferenceArray<Area> areas = new AtomicReferenceArray<>(1 << 2 * BITS);
     private final AtomicReferenceArray<Islands> openIslands = new AtomicReferenceArray<>(ISLAND_SLOTS * ISLAND_SLOTS);

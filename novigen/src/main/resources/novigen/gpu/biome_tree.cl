@@ -131,7 +131,7 @@ static inline bool nov_hot_spring_patch(__global const int* pp, __global const f
 
 // NovigenBiomeSource.computeBiomeUnshrunk
 static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, const double temp, const double rain, const double detail, const double subDetail,
-                                     const double ft, const double fr, const double tPick, const int continental, const int offX, const int offZ) {
+                                     const double ft, const double fr, const double tPick, const int continental, const int offX, const int offZ, const float riverChannel) {
     const __global int* ps = poolStart;
     float coastForMountains = FLT_MAX;
     if (continental) {
@@ -203,12 +203,9 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         }
     }
 
-    // narrow rivers (NovigenTerrain.riverChannel)
+    // narrow rivers (NovigenTerrain.riverChannel, from the CPU: the river network is traced there)
     if (continental) {
-        float channel = 1.0f;
-        if (nov_river_block_distance(NA, blockX, blockZ) >= nov_river_half_width(NA, blockX, blockZ)) channel = 0.0f;
-        else if (nov_mountain_mask(NA, blockX, blockZ) > 0.22f) channel = 0.0f;
-        if (channel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
+        if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
     }
 
     float canyon = continental ? nov_canyon_mask(NA, blockX, blockZ, (float) temp) : 0.0f;
@@ -343,7 +340,7 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
 // NovigenBiomeSource.computeBiome(blockX, blockZ) -> palette index. climateParams / ring / cellParams / seeds as in pick_inputs_block;
 // biomeScale = max(0.25, biomeSizeMultiplier) is cellParams[3].
 static inline int nov_biome_at(BP, __global const double* climateParams, __global const double* ring, __global const double* cellParams, const long seed,
-                               const long seedOffset, const int continental, const int offX, const int offZ, const int blockX, const int blockZ) {
+                               const long seedOffset, const int continental, const int offX, const int offZ, const int blockX, const int blockZ, const float riverChannel) {
     double c[4];
     // edge fade (NovigenBiomeSource.borderFadeX / borderFadeZ): the climate is read at a shifted column
     const double fadeNx = nov_noise2(pp, pg2, (float) (blockX / 40.0 + 233.0), (float) (blockZ / 40.0 - 61.0)) * 0.5
@@ -359,7 +356,7 @@ static inline int nov_biome_at(BP, __global const double* climateParams, __globa
     const double detail = in[0], subDetail = in[1], flavT = in[2], flavR = in[3], tPick = in[4];
     const double ft = temp + flavT * NOV_FLAVOUR_TEMP;
     const double fr = rain + flavR * NOV_FLAVOUR_RAIN;
-    int picked = nov_biome_unshrunk(BA, blockX, blockZ, temp, rain, detail, subDetail, ft, fr, tPick, continental, offX, offZ);
+    int picked = nov_biome_unshrunk(BA, blockX, blockZ, temp, rain, detail, subDetail, ft, fr, tPick, continental, offX, offZ, riverChannel);
 
     // NovigenBiomeSource.rarePatch
     if (!nov_pool_empty(poolStart, NOV_POOL_RARE) && picked >= 0 && (rareOk[picked] & 1)) {
@@ -405,8 +402,9 @@ __kernel void biome_block(__global const int* pp, __global const float* pg2, __g
                           __global const int* slots, __global const int* poolStart, __global const int* entIdx, __global const float* entT, __global const float* entR,
                           __global const int* entFlags, __global const int* rareOk,
                           __global const double* climateParams, __global const double* ring, __global const double* cellParams, const long seed, const long seedOffset,
-                          const int continental, const int offX, const int offZ, const int x0, const int z0, const int w, __global int* out, const int count) {
+                          const int continental, const int offX, const int offZ, const int x0, const int z0, const int w, __global int* out, const int count,
+                          __global const float* riverChannels) {
     int gid = get_global_id(0);
     if (gid >= count) return;
-    out[gid] = nov_biome_at(BA, climateParams, ring, cellParams, seed, seedOffset, continental, offX, offZ, x0 + (gid % w), z0 + (gid / w));
+    out[gid] = nov_biome_at(BA, climateParams, ring, cellParams, seed, seedOffset, continental, offX, offZ, x0 + (gid % w), z0 + (gid / w), riverChannels[gid]);
 }

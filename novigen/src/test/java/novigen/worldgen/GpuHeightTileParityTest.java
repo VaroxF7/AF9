@@ -82,7 +82,7 @@ class GpuHeightTileParityTest {
                         int gridW = gx1 - gx0 + 1, gridH = gz1 - gz0 + 1;
                         float[] grid = new float[gridW * gridH];
                         for (int gz = 0; gz < gridH; gz++) for (int gx = 0; gx < gridW; gx++) grid[gz * gridW + gx] = NovigenTerrain.gridContinent(continents, gx0 + gx, gz0 + gz);
-                        int[] g = kernel.heights(tile[0], tile[1], TILE, sea, flats, lows, floods, terr, dunes, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+                        int[] g = kernel.heights(tile[0], tile[1], TILE, sea, flats, lows, floods, terr, dunes, temps, rains, raws, NovigenRivers.columns(n, continents, tile[0], tile[1], TILE, TILE), grid, gx0, gz0, gridW, offX, offZ);
                         for (int i = 0; i < count; i++) {
                             int wx = tile[0] + (i % TILE), wz = tile[1] + (i / TILE);
                             int cpu = NovigenTerrain.computeHeight(n, continents, wx, wz, sea, flats[i], lows[i], floods[i], terr[i], dunes[i], (double) temps[i], (double) rains[i]);

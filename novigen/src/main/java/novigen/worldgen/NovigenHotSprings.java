@@ -27,7 +27,8 @@ import novigen.util.NoiseGenerator;
  * fills the water. Both are pure functions of the seed and the position.</p>
  *
  * <p>Water can not run out: a spring's water level lies one block under the lowest natural ground within its whole reach, and every column of the
- * reach that is not water is at least as high as the water. A basin is only ever cut into the land, never dammed up on it.</p>
+ * reach that is not water is at least as high as the water. A basin is only ever cut into the land, never dammed up on it. No spring lies where a river
+ * of {@link NovigenRivers} or its cave under a mountain passes ({@link #riverNear}), so the river carver needs no exception for them.</p>
  */
 public final class NovigenHotSprings {
 
@@ -198,6 +199,7 @@ public final class NovigenHotSprings {
                 float dx = i * step, dz = j * step;
                 if (dx * dx + dz * dz > (reach + step) * (reach + step)) continue;
                 int wx = x + i * step, wz = z + j * step;
+                if (riverNear(wx, wz, step)) return Integer.MIN_VALUE;
                 int g = Math.round(biomes.naturalHeight(wx, wz, seaLevel));
                 min = Math.min(min, g);
                 max = Math.max(max, g);
@@ -207,6 +209,12 @@ public final class NovigenHotSprings {
             }
         }
         return min - 1;
+    }
+
+    /** Whether a river of {@link NovigenRivers} or the cave it runs through a mountain in may come within {@code margin} blocks of a column: it would drain a spring. */
+    private boolean riverNear(int wx, int wz, int margin) {
+        NovigenRivers.Sample river = NovigenRivers.at(noise, biomes.getContinents(), wx, wz);
+        return river.bank() < margin + (river.tunnel() > 0.0f ? NovigenColumns.MOUNTAIN_RIVER_REACH : 0.0f);
     }
 
     /** Two to four geysers on the sinter of a lake's shores and islands. */
