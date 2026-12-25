@@ -99,7 +99,7 @@ class NovigenSandSweptTest {
     void noRockFloats() {
         // the raw shape of some mesas has a slab cut off by its hollow, so look at more than one (at no fixed place: the map changes with the continents)
         List<NovigenSandSweptRocks.Mesa> mesas = mesas();
-        for (NovigenSandSweptRocks.Mesa m : mesas.subList(0, Math.min(6, mesas.size()))) noRockFloats(m);
+        for (NovigenSandSweptRocks.Mesa m : mesas.subList(0, Math.min(12, mesas.size()))) noRockFloats(m);
     }
 
     private static void noRockFloats(NovigenSandSweptRocks.Mesa m) {

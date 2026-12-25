@@ -121,7 +121,7 @@ public final class NovigenSandSwept {
             under = DIRT;
         } else {
             float redPatch = noise.noise2(wx / 61.0f - 83.0f, wz / 61.0f + 47.0f) * 0.7f + noise.noise2(wx / 9.0f + 7.0f, wz / 9.0f - 2.0f) * 0.3f;
-            top = redPatch > 0.66f ? RED_SAND : SAND;
+            top = redPatch > 0.80f ? RED_SAND : SAND;
             under = SANDSTONE;
         }
         int n = 0;
@@ -145,7 +145,7 @@ public final class NovigenSandSwept {
     /** The top block of a rock's table: dry grass and coarse dirt in pockets (acacias stand up there), else sand. */
     private static BlockState cap(NoiseGenerator noise, int wx, int wz) {
         float s = soilField(noise, wx + 400, wz - 250);
-        if (s > 0.18f) return s < 0.32f ? COARSE : GRASS;
+        if (s > 0.34f) return s < 0.44f ? COARSE : GRASS;
         return SAND;
     }
 
@@ -165,7 +165,7 @@ public final class NovigenSandSwept {
                 blocks[i] = SAND;
             } else if (open && held && w == NovigenSandSweptRocks.TOP) {
                 blocks[i] = cap(noise, wx, wz);
-            } else if (i + 1 <= top && what[i + 1] == NovigenSandSweptRocks.TOP && held && (i + 2 > top || what[i + 2] == NovigenSandSweptRocks.AIR) && soilField(noise, wx + 400, wz - 250) > 0.18f) {
+            } else if (i + 1 <= top && what[i + 1] == NovigenSandSweptRocks.TOP && held && (i + 2 > top || what[i + 2] == NovigenSandSweptRocks.AIR) && soilField(noise, wx + 400, wz - 250) > 0.34f) {
                 blocks[i] = DIRT;
             } else {
                 blocks[i] = NovigenSandSweptRocks.block(noise, w, wx, ground + i, wz);
@@ -253,6 +253,27 @@ public final class NovigenSandSwept {
         return thin ? y : y + 1;
     }
 
+    private static boolean rock(BlockState s) {
+        return s.is(Blocks.GRANITE) || s.is(Blocks.ANDESITE) || s.is(Blocks.TERRACOTTA) || s.is(Blocks.ORANGE_TERRACOTTA) || s.is(Blocks.LIGHT_GRAY_TERRACOTTA) || s.is(Blocks.PACKED_MUD)
+                || s.is(Blocks.SMOOTH_SANDSTONE);
+    }
+
+    private static final net.minecraft.resources.ResourceLocation[] TUFTS = { new net.minecraft.resources.ResourceLocation("biomesoplenty", "desert_grass"),
+            new net.minecraft.resources.ResourceLocation("biomesoplenty", "dead_grass"), new net.minecraft.resources.ResourceLocation("biomesoplenty", "dune_grass") };
+
+    /** Dry yellow grass where the pack has it (Biomes O' Plenty), else a dead bush. */
+    private static BlockState dryTuft(WorldGenLevel level, BlockPos p, float roll) {
+        if (roll < 0.19f) {
+            var blocks = net.minecraftforge.registries.ForgeRegistries.BLOCKS;
+            var id = TUFTS[(int) (roll * 1000.0f) % TUFTS.length];
+            if (blocks.containsKey(id)) {
+                BlockState tuft = blocks.getValue(id).defaultBlockState();
+                if (tuft.canSurvive(level, p)) return tuft;
+            }
+        }
+        return Blocks.DEAD_BUSH.defaultBlockState();
+    }
+
     public static void populateLife(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, int seaLevel, RandomSource rand) {
         if (!is(biomes.getBiomeAtBlock(chunkPos.getMinBlockX() + 8, chunkPos.getMinBlockZ() + 8))
                 && !is(biomes.getBiomeAtBlock(chunkPos.getMinBlockX() + 2, chunkPos.getMinBlockZ() + 2))
@@ -307,6 +328,13 @@ public final class NovigenSandSwept {
                 } else if (roll < 0.85f) {
                     level.setBlock(p, Blocks.DEAD_BUSH.defaultBlockState(), 2);
                 }
+            } else if (rock(ground)) {
+                // dead coral on the bare rock, like small grey thornbushes; seldom on the great walls' own ledges
+                if (roll < 0.16f && level.getFluidState(p).isEmpty()) {
+                    BlockState thorn = (roll < 0.06f ? Blocks.DEAD_FIRE_CORAL : (roll < 0.11f ? Blocks.DEAD_HORN_CORAL : Blocks.DEAD_BUBBLE_CORAL)).defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false);
+                    if (thorn.canSurvive(level, p)) level.setBlock(p, thorn, 2);
+                }
             } else if (sand) {
                 if (roll < 0.022f) {
                     // a cactus, one to three high (never beside a solid block: it must survive)
@@ -318,7 +346,7 @@ public final class NovigenSandSwept {
                         level.setBlock(p, cactus, 2);
                     }
                 } else if (roll < 0.25f) {
-                    level.setBlock(p, Blocks.DEAD_BUSH.defaultBlockState(), 2);
+                    level.setBlock(p, dryTuft(level, p, roll), 2);
                 } else if (roll < 0.28f) {
                     // a scatter of fallen rock: one or two blocks of the beds the buttes are made of
                     level.setBlock(p, rand.nextBoolean() ? scatterRock : scatterRock2, 2);

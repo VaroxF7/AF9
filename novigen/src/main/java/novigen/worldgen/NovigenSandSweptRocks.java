@@ -26,11 +26,11 @@ import novigen.util.NoiseGenerator;
  * terraced tier, stacked spires, an overhanging prow and stepped sand at its foot; and low, tilted desert rocks that run from grey through red to cream).
  *
  * <ul>
- * <li>{@link Mesa}: a mesa (or, small, a butte) with fluted walls, a recessed band, a rim that hangs over, sometimes a long prow and an alcove, a terraced upper
- * tier, and an apron of sand steps and red ribs that climbs to its foot, so the walls never start straight out of a flat.</li>
+ * <li>{@link Mesa}: a mesa (or, small, a butte) with walls of hanging and standing shards, dark slits, sometimes a long prow and a hooked shoulder, thick
+ * beds on top, and a foot of sand steps, red ledges, broken fins and fallen blocks, so the walls never start straight out of a flat.</li>
  * <li>{@link Arch}: a wall of rock with a window through it.</li>
- * <li>{@link Pillar}: a stacked spire with a wider cap, alone in groups or on a mesa's rim.</li>
- * <li>{@link Outcrop}: a low tilted rock with a leaning head and a hollow under its flank.</li>
+ * <li>{@link Pillar}: a tapering spire of stacked beds, alone in groups or on a mesa's rim.</li>
+ * <li>{@link Outcrop}: a low blocky rock with a leaning head, a hollow under its flank and a skirt of broken slabs.</li>
  * </ul>
  *
  * Everything is a pure function of the seed and the position: {@link #near} finds the rocks around a chunk from three coarse grids, {@link #column} says what one
@@ -41,7 +41,7 @@ final class NovigenSandSweptRocks {
     private NovigenSandSweptRocks() {}
 
     // what a block of a column is (the painter turns it into a block)
-    static final byte AIR = 0, RED = 1, DARK = 2, CREAM = 3, SAND = 4, TOP = 5, GREY = 6;
+    static final byte AIR = 0, RED = 1, DARK = 2, CREAM = 3, SAND = 4, TOP = 5, GREY = 6, RUSTY = 7, SPOTTED = 8, PALE_RED = 9, MUD = 10, BRIGHT = 11;
 
     /** The highest rock over the ground of its column, in blocks. */
     static final int MAX_HEIGHT = 128;
@@ -69,22 +69,64 @@ final class NovigenSandSweptRocks {
         if (i >= 0 && i < out.length && (out[i] == AIR || out[i] == SAND)) out[i] = what;
     }
 
+    // Janne's reference is built of shards: upright pieces a few blocks wide that hang from the rim and end in a point, or lean on the wall from below. They come from
+    // jittered cells, so a shard is the same over its whole width and its edges are straight, where a fine noise only gave a striped curtain.
+
+    private static float hash(int cx, int cz, float salt, int k) {
+        int h = cx * 0x9E3779B1 ^ cz * 0x85EBCA6B ^ Float.floatToIntBits(salt) * 0xC2B2AE35 ^ k * 0x27D4EB2F;
+        h = (h ^ h >>> 15) * 0x2C1B3C6D;
+        h = (h ^ h >>> 12) * 0x297A2D39;
+        return ((h ^ h >>> 15) >>> 8) / (float) (1 << 24);
+    }
+
+    /** The jittered cell a column lies in: {@code d} from its middle, {@code gap} to the next cell's border, and what makes it differ from its neighbours. */
+    private record Cell(int cx, int cz, float salt, float d, float gap) {
+        static Cell at(int wx, int wz, float size, float salt) {
+            float fx = wx / size, fz = wz / size;
+            int ix = (int) Math.floor(fx), iz = (int) Math.floor(fz), bx = 0, bz = 0;
+            float best = 1.0e9f, next = 1.0e9f;
+            for (int i = ix - 1; i <= ix + 1; i++) {
+                for (int j = iz - 1; j <= iz + 1; j++) {
+                    float dx = i + 0.15f + 0.7f * hash(i, j, salt, 1) - fx, dz = j + 0.15f + 0.7f * hash(i, j, salt, 2) - fz, d = dx * dx + dz * dz;
+                    if (d < best) {
+                        next = best;
+                        best = d;
+                        bx = i;
+                        bz = j;
+                    } else if (d < next) {
+                        next = d;
+                    }
+                }
+            }
+            float d = (float) Math.sqrt(best);
+            return new Cell(bx, bz, salt, d * size, ((float) Math.sqrt(next) - d) * size);
+        }
+
+        float roll(int k) {
+            return hash(cx, cz, salt, 10 + k);
+        }
+    }
+
     /**
      * {@code a}, {@code b}: half axes along the angle {@code ang}; {@code base}: the ground it stands on; {@code h1}: height of the wall, {@code h2}: of the
-     * terraced tier on top (0: none); {@code prow}: how far the prow hangs out at the angle {@code prowAng} (0: none); {@code alcove}: radius of the hollow in
-     * the wall at the angle {@code alcoveAng} (0: none).
+     * beds on top (0: none); {@code prow}: how far the prow hangs out at the angle {@code prowAng} (0: none); {@code hook}: size of the shoulder at the angle
+     * {@code hookAng}, a head that hangs over a hollow and a flight of steps (0: none).
      */
-    record Mesa(int x, int z, float a, float b, float ang, int base, int h1, int h2, float prow, float prowAng, float alcove, float alcoveAng, float salt) implements Rock {
+    record Mesa(int x, int z, float a, float b, float ang, int base, int h1, int h2, float prow, float prowAng, float hook, float hookAng, float salt) implements Rock {
         @Override
         public int reach() {
             return (int) Math.ceil(a * 1.3f + Math.max(prow, 0.0f) + 40.0f);
         }
 
-        /** Blocks inside the outline (negative outside it), before the prow. */
+        /** How far the outline lies from the middle at an angle, without its bays. */
+        float edge(double at) {
+            return (float) (a * b / Math.sqrt(Math.pow(b * Math.cos(at - ang), 2) + Math.pow(a * Math.sin(at - ang), 2)));
+        }
+
+        /** Blocks inside the outline (negative outside it), before the prow and the shards. */
         float inside(NoiseGenerator n, int wx, int wz) {
             float dx = wx - x, dz = wz - z;
-            // the outline is no ellipse: it is warped in broad bays and points
-            float wide = 0.22f * a;
+            float wide = 0.20f * a; // the outline is no ellipse: it is warped in broad bays and points
             dx += n.noise2(wx / 47.0f + salt, wz / 47.0f - salt) * wide;
             dz += n.noise2(wx / 47.0f - salt, wz / 47.0f + 31.0f + salt) * wide;
             float ca = (float) Math.cos(ang), sa = (float) Math.sin(ang);
@@ -92,112 +134,176 @@ final class NovigenSandSweptRocks {
             float r = (float) Math.sqrt(u * u / (a * a) + v * v / (b * b));
             float d = (1.0f - r) * (a * 0.35f + b * 0.65f);
             float k = Math.min(1.0f, a / 40.0f) * (1.0f - smooth(3.0f, 15.0f, -d)); // well outside the outline the noise is gone, else it would raise islets of rock
-            // buttresses with clefts between them: the ridge lines of a noise bite into the outline, deepest where they are sharp
-            float cleft = 1.0f - Math.abs(n.noise2(wx / 31.0f - salt, wz / 31.0f + 19.0f));
-            return d + (n.noise2(wx / 26.0f + 7.0f, wz / 26.0f - salt) * 7.5f + n.noise2(wx / 12.0f - salt, wz / 12.0f + 3.0f) * 2.8f - 13.0f * smooth(0.80f, 1.0f, cleft)) * k;
-        }
-
-        /** The float height of the sandy table on top of the wall, over {@code base}. */
-        private float table(NoiseGenerator n, int wx, int wz, float s) {
-            return h1 + n.noise2(wx / 38.0f + salt, wz / 38.0f + 13.0f) * 2.6f + Math.min(5.0f, Math.max(0.0f, s) * 0.16f);
+            // great buttresses with gullies between them
+            float cleft = 1.0f - Math.abs(n.noise2(wx / 34.0f - salt, wz / 34.0f + 19.0f));
+            return d + (n.noise2(wx / 24.0f + 7.0f, wz / 24.0f - salt) * 6.0f - 11.0f * smooth(0.78f, 1.0f, cleft)) * k;
         }
 
         @Override
         public void column(NoiseGenerator n, int wx, int wz, int ground, byte[] out) {
-            float dist = (float) Math.sqrt((double) (wx - x) * (wx - x) + (double) (wz - z) * (wz - z));
+            float dx = wx - x, dz = wz - z;
+            float dist = (float) Math.sqrt(dx * dx + dz * dz);
             if (dist > reach()) return;
             float s = inside(n, wx, wz);
-            // the prow: the outline runs out to a point near the rim
-            float out1 = 0.0f;
-            if (prow > 0.0f && dist > 1.0f) {
-                float c = (float) Math.cos(Math.atan2(wz - z, wx - x) - prowAng);
-                out1 = prow * smooth(0.78f, 1.0f, c);
-            }
-            // the apron: sand steps and red ribs climbing to the foot of the wall, over the column's own ground
-            float width = 21.0f + 9.0f * n.noise2(wx / 57.0f - salt, wz / 57.0f + 5.0f) * Math.min(1.0f, a / 40.0f);
-            if (a < 30.0f) width *= 0.55f;
-            float q = Math.min(1.0f, 1.0f + (s + 2.0f) / width);
-            if (q > 0.0f) {
-                float amp = 0.14f + 0.20f * (n.noise2(wx / 33.0f + salt, wz / 33.0f - 71.0f) + 0.8f);
-                float hill = h1 * amp * q * (float) Math.sqrt(q);
-                // broad sand treads with short risers
-                float tread = hill / 3.0f + 0.35f * n.noise2(wx / 15.0f, wz / 15.0f - salt), fl = (float) Math.floor(tread);
-                hill = Math.max(0.0f, (fl + smooth(0.30f, 1.0f, tread - fl)) * 3.0f);
-                int top = Math.round(hill);
-                float rib = n.noise2(wx / 11.0f - 19.0f, wz / 11.0f + salt) + 0.30f * n.noise2(wx / 4.0f + 2.0f, wz / 4.0f - 6.0f);
-                boolean ledge = rib > 0.34f && q > 0.10f;
-                if (ledge) top += 1 + Math.round((rib - 0.34f) * (3.0f + 13.0f * q));
-                if (top > 0) {
-                    for (int i = 0; i <= top; i++) put(out, i, ledge ? RED : (i > top - 2 ? SAND : (((ground + i) & 3) == 0 ? RED : CREAM)));
-                } else if (q > 0.1f) {
-                    put(out, 0, SAND);
-                }
-            }
-            if (s + out1 < -4.5f) return;
+            float size = Math.min(1.0f, a / 40.0f); // a butte has smaller pieces
+            float along = dx * (float) Math.cos(prowAng) + dz * (float) Math.sin(prowAng);
+            float out1 = 0.0f; // the prow: the outline runs out to a point near the rim
+            if (prow > 0.0f && dist > 1.0f) out1 = prow * smooth(0.74f, 1.0f, along / dist);
+            Cell small = Cell.at(wx, wz, 3.0f + 1.4f * size, salt + 1.0f);
 
-            float flute = Math.abs(n.noise2(wx / 8.0f + salt, wz / 8.0f + 3.0f)) * 5.0f + n.noise2(wx / 3.7f - 5.0f, wz / 3.7f + salt) * 1.3f - 1.6f;
-            float drip = n.noise2(wx / 3.6f + 3.0f, wz / 3.6f - salt) * 4.0f + n.noise2(wx / 9.0f - 3.0f, wz / 9.0f + salt) * 4.0f;
-            float table = table(n, wx, wz, s);
+            apron(n, wx, wz, ground, s, size, small, out);
+            if (hook > 0.0f) hook(n, dx, dz, ground, small, out);
+            if (s + out1 < -9.0f) return;
+
+            Cell big = Cell.at(wx, wz, 6.0f + 5.0f * size, salt + 2.0f);
+            float table = h1 + n.noise2(wx / 38.0f + salt, wz / 38.0f + 13.0f) * 2.4f - 2.5f * out1 / Math.max(1.0f, prow) + 0.24f * Math.min(24.0f, Math.max(0.0f, s))
+                    + (s < 5.0f ? 1.6f * small.roll(0) - 0.8f : 0.0f);
             int rim = base + Math.round(table);
-            float bandY = h1 * 0.26f + n.noise2(wx / 40.0f + 9.0f, wz / 40.0f + salt) * 2.5f;
-            float bandDeep = 3.4f * smooth(-0.25f, 0.25f, n.noise2(wx / 24.0f + salt, wz / 24.0f + 77.0f));
-            float ax = 0.0f, az = 0.0f;
-            if (alcove > 0.0f) {
-                float edge = (float) (a * b / Math.sqrt(Math.pow(b * Math.cos(alcoveAng - ang), 2) + Math.pow(a * Math.sin(alcoveAng - ang), 2)));
-                ax = x + (float) Math.cos(alcoveAng) * edge * 0.94f;
-                az = z + (float) Math.sin(alcoveAng) * edge * 0.94f;
-            }
+            // a shard hangs from the rim down to a point, or stands on the ground and ends below the rim
+            boolean bigHangs = big.roll(0) < 0.62f, smallHangs = small.roll(1) < 0.55f;
+            float bigDeep = (2.5f + 4.5f * big.roll(1)) * size, smallDeep = (0.8f + 2.6f * small.roll(2)) * size;
+            float bigEnd = bigHangs ? h1 * (0.02f + 0.55f * big.roll(2)) + big.d * 1.3f : h1 * (0.40f + 0.55f * big.roll(2)) - big.d * 1.5f;
+            float smallEnd = smallHangs ? h1 * (0.10f + 0.75f * small.roll(3)) + small.d * 1.6f : h1 * (0.12f + 0.80f * small.roll(3)) - small.d * 1.4f;
+            // dark slits run along the wall for a stretch and end; under the lowest the rock is a paler foot
+            float where = n.noise2(wx / 21.0f + salt, wz / 21.0f + 77.0f), other = n.noise2(wx / 17.0f - salt, wz / 17.0f - 33.0f);
+            int low = where > 0.05f ? Math.round(h1 * 0.20f) : -99, mid = other > 0.42f ? Math.round(h1 * 0.52f) : -99, high = other < -0.25f ? Math.round(table) - 5 : -99;
+            float drip = small.roll(4) > 0.80f ? 3.0f + 7.0f * small.roll(5) - small.d * 2.4f : 0.0f;
+            float under = out1 > 0.0f ? h1 * (0.88f + 0.14f * big.roll(3) + 0.08f * small.roll(6)) : 1.0f;
+            byte body = small.roll(7) < 0.08f ? RUSTY : RED;
+            int spotted = 1 + Math.round((1.0f + 6.0f * big.roll(4)) * size + 2.0f * small.roll(8));
             for (int y = ground; y <= rim; y++) {
-                float yr = y - base;
-                float t = Math.max(0.0f, yr / h1);
-                float off = flute * (1.0f - 0.55f * smooth(0.80f, 1.0f, t)) - 3.5f * (1.0f - Math.min(1.0f, t)) * (1.0f - Math.min(1.0f, t));
-                off -= 1.5f * smooth(0.62f, 0.95f, t); // the whole rim leans out a little
-                float band = Math.abs(yr - bandY);
-                boolean dark = band < 1.6f && bandDeep > 0.8f;
-                if (dark) off += bandDeep * (1.0f - band / 3.0f);
-                float upper = Math.abs(yr - (h1 * 0.80f + 1.0f)); // a thin seam under the rim
-                boolean seam = upper < 0.6f && bandDeep > 1.8f;
-                if (seam) off += 1.4f;
+                float yr = y - base, t = Math.max(0.0f, Math.min(1.0f, yr / h1));
+                boolean inBig = bigHangs ? yr >= bigEnd : yr <= bigEnd, inSmall = smallHangs ? yr >= smallEnd : yr <= smallEnd;
+                float off = 4.5f * size - (inBig ? bigDeep : 0.0f) - (inSmall ? smallDeep : 0.0f) - 3.5f * size * (1.0f - t) * (1.0f - t) - 1.2f * smooth(0.75f, 0.95f, t);
+                int yi = y - base;
+                boolean slit = h1 > 16 && (yi == low || yi == mid || yi == high);
+                if (slit) off = Math.max(off + 3.0f, 2.5f);
+                else if (yi < low) off -= 1.0f;
                 if (out1 > 0.0f) {
-                    float p = 1.0f - (rim - y - drip * (rim - y > 2 ? 1.0f : 0.0f)) / (h1 * 0.72f);
-                    if (p > 0.0f) off -= out1 * Math.min(1.0f, p) * (float) Math.sqrt(Math.min(1.0f, p));
+                    float p = 1.0f - Math.max(0.0f, rim - y - 1 - (rim - y > 2 ? drip : 0.0f)) / under;
+                    if (p > 0.0f) off -= out1 * p * (float) Math.sqrt(p);
                 }
                 if (s <= off) continue;
-                if (alcove > 0.0f) {
-                    float ex = (wx - ax) / alcove, ey = (yr - h1 * 0.30f) / (Math.min(alcove, h1 * 0.42f)), ez = (wz - az) / alcove;
-                    if (ex * ex + ey * ey + ez * ez + 0.25f * n.noise2(wx / 5.0f + y * 0.3f, wz / 5.0f - y * 0.2f) < 1.0f && yr > 0.5f) continue;
-                }
-                byte what = y == rim ? TOP : (y >= rim - (h1 > 24 ? 2 : 1) ? CREAM : (dark || seam ? DARK : RED));
+                byte what;
+                int deep = rim - y;
+                if (deep == 0) what = TOP;
+                else if (deep == 1 && h1 > 14) what = CREAM;
+                else if (slit) what = DARK;
+                else if (yi < low) what = PALE_RED;
+                else if (deep <= spotted || inBig && bigHangs && yr < bigEnd + 2.5f || !bigHangs && inBig && yr > bigEnd + big.d * 1.5f - 3.0f) what = SPOTTED;
+                else if (!inBig && !inSmall && s < 9.0f) what = big.roll(5) < 0.5f ? DARK : RED; // the back wall of the gullies
+                else what = body;
                 put(out, y - ground, what);
             }
+            if (s <= 0.0f) return;
+            // red knobs on the open table
+            Cell knob = Cell.at(wx, wz, 9.0f, salt + 5.0f);
+            if (h1 > 20 && s > 2.0f && s < 16.0f && knob.roll(0) < 0.13f && knob.d < 1.6f + 1.6f * knob.roll(1)) {
+                int top = rim + Math.round(2.0f + 3.5f * knob.roll(2) - knob.d + small.roll(9));
+                for (int y = rim; y <= top; y++) put(out, y - ground, RED);
+            }
+            if (h2 > 0) beds(n, wx, wz, ground, s, along, rim, big, small, out);
+        }
 
-            // the terraced tier: beds of four or five blocks, each set back, with a dark seam under each and sand on every step
-            if (h2 <= 0) return;
-            float s2 = s - 9.0f - a * 0.12f - n.noise2(wx / 21.0f + 40.0f, wz / 21.0f - salt) * 6.0f
-                    - 0.42f * ((wx - x) * (float) Math.cos(prowAng) + (wz - z) * (float) Math.sin(prowAng));
-            if (s2 <= -1.5f) return;
-            int y = rim + 1, topY = rim + h2;
-            float wave = n.noise2(wx / 29.0f + salt, wz / 29.0f + 23.0f) * 2.2f; // the beds are no level sheets
-            float set = 0.0f;
-            for (int k = 0; y <= topY; k++) {
-                // every bed has its own thickness (3 to 8 blocks) and its own setback; only a broad step carries sand
-                int roll = Math.floorMod((int) (salt * 13.0f) + k * 7, 6);
-                int end = Math.min(topY, rim + Math.round((k + 1) * 4.6f + (roll - 2.5f) * 0.8f + wave));
-                float step = 0.6f + (roll % 3) * 2.1f + 2.4f * n.noise2(wx / 19.0f + k * 5.0f, wz / 19.0f + salt);
-                float edge = set + n.noise2(wx / 6.0f - k * 9.0f, wz / 6.0f + 4.0f) * 1.8f + flute * 0.45f;
-                if (end < y) continue;
-                boolean any = false;
-                for (int from = y; y <= end; y++) {
-                    float e = y == from ? 0.6f + 0.6f * bandDeep / 3.4f : (y == end && any ? -0.6f : 0.0f); // a lip only over rock of its own column
-                    if (s2 > edge + e) {
-                        put(out, y - ground, y == end && (step > 1.4f || end == topY) ? TOP : (y == from && bandDeep > 1.0f ? DARK : RED));
-                        any = true;
+        /** The beds on top: two or three thick ones that climb toward the prow, a dark slit under each, sand on each, split by a few upright cracks. */
+        private void beds(NoiseGenerator n, int wx, int wz, int ground, float s, float along, int rim, Cell big, Cell small, byte[] out) {
+            float s2 = s - 8.0f - a * 0.13f + Math.max(-14.0f, Math.min(9.0f, along * 0.24f)) - n.noise2(wx / 25.0f + 40.0f, wz / 25.0f - salt) * 5.0f;
+            if (s2 <= -1.0f) return;
+            float climb = Math.max(-0.30f, Math.min(0.22f, along / a * 0.6f));
+            boolean crack = big.gap < 0.9f && big.roll(6) < 0.45f;
+            float shard = small.roll(2) * 1.7f + big.roll(1) * 1.3f;
+            int y = rim + 1;
+            for (int k = 0; k < 3; k++) {
+                float share = k == 0 ? 0.50f : (k == 1 ? 0.32f : 0.26f);
+                int thick = Math.max(3, Math.round(h2 * share * (1.0f + climb) + n.noise2(wx / 30.0f + k * 9.0f, wz / 30.0f + salt) * 1.1f));
+                float back = k == 0 ? 1.6f : (k == 1 ? 3.4f + 4.0f * Math.max(0.0f, n.noise2(wx / 22.0f - salt, wz / 22.0f)) : 9.0f - along * 0.10f);
+                float in = s2 - back + shard * (k == 0 ? 1.0f : 0.6f) - (crack ? 3.5f : 0.0f);
+                if (in <= 0.0f) return;
+                boolean lip = in > 1.8f;
+                int end = y + thick - 1;
+                for (; y <= end; y++) {
+                    int i = y - (end - thick + 1);
+                    if (i == 0) {
+                        if (lip) put(out, y - ground, DARK);
+                    } else {
+                        put(out, y - ground, y == end ? TOP : (y == end - 1 || i == 1 && small.roll(7) < 0.4f ? SPOTTED : (small.roll(7) < 0.08f ? RUSTY : RED)));
                     }
                 }
-                if (!any) return;
-                set += Math.max(0.0f, step);
             }
         }
+
+        /** The foot: fans of low sand steps, flat red ledges with a dark seam under their edge, broken fins that lean on the wall, and fallen blocks. */
+        private void apron(NoiseGenerator n, int wx, int wz, int ground, float s, float size, Cell small, byte[] out) {
+            float fan = smooth(-0.45f, 0.55f, n.noise2(wx / 36.0f + salt, wz / 36.0f - 71.0f));
+            float high = h1 * (0.06f + 0.17f * fan), width = 5.0f + high * 2.5f;
+            float q = Math.min(1.0f, 1.0f + (s + 1.0f + 1.5f * n.noise2(wx / 9.0f, wz / 9.0f + salt)) / width);
+            int hill = q > 0.0f ? Math.round(high * (float) Math.pow(q, 1.25)) : 0;
+            if (q > 0.0f) {
+                Cell ledge = Cell.at(wx, wz, 11.0f + 7.0f * size, salt + 7.0f);
+                int level = Math.round((3.0f + 4.0f * ledge.roll(1)) * (0.5f + 0.5f * size)) + base - ground;
+                float half = (6.0f + 4.0f * ledge.roll(2)) * size + n.noise2(wx / 5.0f + salt, wz / 5.0f) * 1.2f;
+                if (ledge.roll(0) < 0.45f && level > hill && level < hill + 9 && ledge.d < half && ledge.gap > 0.6f) {
+                    boolean brink = ledge.d > half - 2.2f;
+                    int slit = level - 3;
+                    for (int i = 0; i <= level; i++) {
+                        put(out, i, i == level ? (brink && small.roll(0) < 0.5f ? SPOTTED : SAND) : (i == level - 1 || i < slit && small.roll(1) < 0.4f ? SPOTTED : (i == slit ? DARK : RED)));
+                    }
+                } else if (hill > 0) {
+                    for (int i = 0; i <= hill; i++) put(out, i, i == hill ? SAND : CREAM);
+                } else {
+                    put(out, 0, SAND);
+                }
+                Cell fin = Cell.at(wx, wz, 4.0f + 3.0f * size, salt + 9.0f);
+                if (fin.roll(0) < 0.16f + 0.42f * q * (1.0f - 0.5f * fan)) {
+                    int top = hill + Math.round((2.0f + (3.0f + h1 * 0.36f * fin.roll(1)) * q) * (0.6f + 0.4f * size) - fin.d * (1.2f + 1.3f * fin.roll(2)) + 2.5f * small.roll(3));
+                    boolean stands = fin.d < 1.4f + 2.6f * size;
+                    int cap = hill + Math.round((2.0f + (3.0f + h1 * 0.36f * fin.roll(1)) * q) * (0.6f + 0.4f * size)) - 1;
+                    if (stands && top > hill) for (int i = 0; i <= top; i++) put(out, i, i >= cap && fin.roll(3) < 0.7f ? SPOTTED : (small.roll(7) < 0.08f ? RUSTY : RED));
+                }
+            } else if (s > -width - 16.0f) {
+                boulder(wx, wz, salt, small, out);
+            }
+        }
+
+        /** The shoulder: a head that hangs over a hollow, a saddle behind it, and a ridge of steps that climbs to it from the sand. */
+        private void hook(NoiseGenerator n, float dx, float dz, int ground, Cell small, byte[] out) {
+            float ca = (float) Math.cos(hookAng), sa = (float) Math.sin(hookAng);
+            float u = dx * ca + dz * sa - edge(hookAng) * 0.98f, v = -dx * sa + dz * ca;
+            float away = a * 0.72f;
+            if (u < -hook * 1.4f || u > away + 6.0f || Math.abs(v) > hook * 1.9f) return;
+            float bend = v + n.noise2(u / 14.0f + salt, 3.0f) * hook * 0.22f;
+            int below = base - ground;
+            // the ridge
+            float up = 1.0f - (u + hook * 0.4f) / away, wide = hook * (0.80f + 0.30f * (1.0f - up));
+            float side = Math.abs(bend) / wide;
+            Cell block = Cell.at(Math.round(dx) + x, Math.round(dz) + z, 7.5f, salt + 21.0f);
+            float ridge = h1 * 0.52f * Math.min(1.0f, up) * (1.0f - 0.70f * side * side) + 5.0f * block.roll(0) + 2.0f * small.roll(3) - 3.5f - block.d * 0.5f;
+            if (side < 1.25f && ridge > 0.0f) {
+                boolean step = block.roll(1) < 0.55f && side < 0.85f;
+                if (step) ridge = (float) Math.floor(ridge / 3.0f) * 3.0f; // broad treads with sand
+                int top = below + Math.round(ridge);
+                for (int i = 0; i <= top; i++) put(out, i, i == top && step ? SAND : (i == top - 1 && step ? CREAM : (i >= top - 1 && block.roll(2) < 0.5f ? SPOTTED : (small.roll(7) < 0.08f ? RUSTY : RED))));
+            }
+            // the head
+            float r = (float) Math.sqrt(Math.max(0.0f, u) * Math.max(0.0f, u) * 0.75f + bend * bend);
+            float reach = hook * (0.72f + 0.20f * small.roll(2));
+            if (r > reach) return;
+            float brow = smooth(-hook * 0.2f, hook * 0.9f, u);
+            int top = Math.round(h1 * 0.80f + (h1 * 0.38f) * brow - 2.5f * (r / reach) * (r / reach) + small.roll(5) * 1.5f);
+            int from = Math.round(h1 * 0.58f + h1 * 0.10f * (1.0f - brow) + 2.6f * small.roll(6) + (r / reach) * (r / reach) * h1 * 0.09f);
+            for (int yi = from; yi <= top; yi++) {
+                put(out, yi + below, yi == top ? TOP : (yi == top - 1 ? CREAM : (yi <= from + 1 || yi > top - 2 - 3.0f * small.roll(8) ? SPOTTED : (small.roll(7) < 0.08f ? RUSTY : RED))));
+            }
+        }
+    }
+
+    /** Fallen blocks: small heaps of red cubes on the sand. */
+    private static void boulder(int wx, int wz, float salt, Cell small, byte[] out) {
+        Cell heap = Cell.at(wx, wz, 15.0f, salt + 13.0f);
+        float r = 1.3f + 2.2f * heap.roll(1);
+        if (heap.roll(0) > 0.30f || heap.d > r) return;
+        int top = Math.round(1.0f + r * 0.9f - heap.d * 0.7f + 1.2f * hash(wx >> 1, wz >> 1, salt, 3) - 0.4f);
+        for (int i = 0; i <= top; i++) put(out, i, i == top && heap.roll(2) < 0.7f ? SPOTTED : RED);
     }
 
     /** A fin of rock along {@code ang}, half length {@code len}, half width {@code w}, height {@code h}, with a window at {@code hole} (-1..1 of its length). */
@@ -214,7 +320,8 @@ final class NovigenSandSweptRocks {
             float ca = (float) Math.cos(ang), sa = (float) Math.sin(ang);
             float u = dx * ca + dz * sa, v = -dx * sa + dz * ca + n.noise2(wx / 19.0f + salt, wz / 19.0f) * 3.5f;
             float uu = Math.abs(u) / len;
-            float rough = n.noise2(wx / 5.0f + salt, wz / 5.0f - 3.0f) * 1.3f;
+            Cell cell = Cell.at(wx, wz, 3.4f, salt);
+            float rough = (cell.roll(0) - 0.5f) * 2.6f;
             // sand banked up against the fin
             float d = Math.max(Math.abs(v) - w * 1.1f, (uu - 1.0f) * len);
             float bank = 1.0f - Math.max(0.0f, d) / 7.0f;
@@ -227,17 +334,18 @@ final class NovigenSandSweptRocks {
             int topY = base + Math.round(top);
             for (int y = ground; y <= topY; y++) {
                 float t = (y - base) / (float) h;
-                float half = w * (1.30f - 0.55f * smooth(0.0f, 0.55f, t) + 0.18f * smooth(0.72f, 0.95f, t)) + rough;
+                boolean piece = cell.roll(1) < 0.5f ? t > 0.15f + 0.6f * cell.roll(2) : t < 0.2f + 0.7f * cell.roll(2); // shards, as on the mesas
+                float half = w * (1.25f - 0.55f * smooth(0.0f, 0.55f, t) + 0.18f * smooth(0.72f, 0.95f, t)) + 0.5f * rough + (piece ? 1.6f : 0.0f);
                 if (Math.abs(v) >= half) continue;
                 float hu = (u - hole * len) / (len * 0.44f), hy = (y - base - h * 0.18f) / (h * 0.52f);
-                float ragged = 0.10f * n.noise2(wx / 4.0f + y * 0.25f, wz / 4.0f - y * 0.25f);
+                float ragged = 0.24f * (cell.roll(3) - 0.5f);
                 if (hu * hu + hy * hy + ragged < 1.0f && y > ground) continue;
-                put(out, y - ground, y == topY ? TOP : (y >= topY - 1 ? CREAM : RED));
+                put(out, y - ground, y == topY ? TOP : (y == topY - 1 ? CREAM : (y > topY - 3 - 3.0f * cell.roll(4) ? SPOTTED : (cell.roll(7) < 0.08f ? RUSTY : RED))));
             }
         }
     }
 
-    /** A stacked spire: beds that bulge and pinch, a wider cap. */
+    /** A stacked spire: beds of three to six blocks, each narrower than the one below and a little beside it, dark slits between them, sand on the wide steps. */
     record Pillar(int x, int z, float r, int base, int h, float salt) implements Rock {
         @Override
         public int reach() {
@@ -249,30 +357,39 @@ final class NovigenSandSweptRocks {
             float dx = wx - x, dz = wz - z;
             float d = (float) Math.sqrt(dx * dx + dz * dz);
             if (d > reach()) return;
-            float rough = n.noise2(wx / 3.3f + salt, wz / 3.3f - salt) * 0.75f;
-            float foot = 1.0f - (d - r) / 4.5f;
-            if (foot > 0.0f) {
-                int top = Math.round(2.6f * Math.min(1.0f, foot) * (0.8f + 0.5f * rough));
-                for (int i = 0; i <= top; i++) put(out, i, rough > 0.1f ? RED : SAND);
+            Cell small = Cell.at(wx, wz, 2.6f, salt);
+            if (d < r * 1.5f + 2.0f * small.roll(0) && ground >= base - 8) {
+                int top = Math.round((r * 1.5f + 2.0f - d) * (0.5f + 0.7f * small.roll(1)));
+                for (int i = 0; i <= top; i++) put(out, i, small.roll(2) < 0.6f ? RED : SAND);
             }
-            for (int y = ground; y <= base + h; y++) {
-                float t = Math.max(0.0f, (y - base) / (float) h);
-                float lean = n.noise2(salt, y / 23.0f) * 1.2f * t;
-                float dd = (float) Math.sqrt((dx - lean) * (dx - lean) + (dz + lean * 0.6f) * (dz + lean * 0.6f));
-                float bulge = 0.86f + 0.30f * n.noise2(salt - 7.0f, y / 3.6f);
-                float rr = r * (1.30f - 0.72f * t) * bulge;
-                boolean cap = y >= base + h - 3 && y < base + h;
-                if (cap) rr = r * 0.88f;
-                if (dd < rr + rough) put(out, y - ground, cap ? (y == base + h - 1 ? CREAM : RED) : (bulge < 0.76f ? DARK : RED));
+            int from = 0;
+            for (int k = 0; from < h && k < 16; k++) {
+                int thick = 3 + (int) (r * (0.4f + 1.1f * hash(k, 0, salt, 1)));
+                int to = Math.min(h, from + thick);
+                float t = from / (float) h;
+                float width = r * (1.10f - 0.72f * t) * (0.84f + 0.32f * hash(k, 0, salt, 2)), rr = width + (small.roll(3) - 0.5f) * 1.2f;
+                float above = r * (1.10f - 0.72f * to / h) * (0.84f + 0.32f * hash(k + 1, 0, salt, 2)); // of the next bed: only a real step carries sand
+                float ox = (hash(k, 0, salt, 3) - 0.5f) * 1.3f * t, oz = (hash(k, 0, salt, 4) - 0.5f) * 1.3f * t;
+                float dd = (float) Math.sqrt((dx - ox) * (dx - ox) + (dz - oz) * (dz - oz));
+                boolean first = k == 0;
+                for (int yi = first ? Math.min(0, ground - base) : from; yi < to; yi++) {
+                    boolean slit = !first && yi == from;
+                    if (dd >= Math.max(slit ? rr - 0.8f : rr, 0.75f)) continue;
+                    put(out, base + yi - ground, slit ? DARK : (yi == to - 1 && (to == h || width > above + 1.1f) ? CREAM : (yi == to - 2 ? SPOTTED : (small.roll(7) < 0.08f ? RUSTY : RED))));
+                }
+                from = to;
             }
         }
     }
 
-    /** A low rock that climbs along {@code ang} and leans over at its head; grey at the tail, red in the middle, cream at the head. */
+    /**
+     * A desert rock (Janne's second reference): it climbs along {@code ang} in blocky steps to a head that leans out, with a hollow under its flank and a skirt of
+     * broken slabs in front; grey at the tail, red in the middle, cream at the head, the colours in patches of a few blocks.
+     */
     record Outcrop(int x, int z, float ang, float len, float w, int base, int h, float salt) implements Rock {
         @Override
         public int reach() {
-            return (int) Math.ceil(len * 1.25f + 5.0f);
+            return (int) Math.ceil(len * 1.35f + 6.0f);
         }
 
         @Override
@@ -280,22 +397,31 @@ final class NovigenSandSweptRocks {
             float dx = wx - x, dz = wz - z;
             if (dx * dx + dz * dz > (float) reach() * reach()) return;
             float ca = (float) Math.cos(ang), sa = (float) Math.sin(ang);
-            float u = dx * ca + dz * sa, v = -dx * sa + dz * ca;
-            float uu = u / len;
-            float chunk = n.noise2(wx / 4.6f + salt, wz / 4.6f - 8.0f);
-            float top = h * (0.22f + 0.78f * smooth(-1.0f, 0.55f, uu)) + chunk * 2.6f;
-            int topY = base + Math.round(top);
-            float tint = uu + 0.45f * n.noise2(wx / 6.0f - 2.0f, wz / 6.0f + salt);
-            byte rock = tint < -0.55f ? GREY : (tint > 0.62f ? CREAM : RED);
-            for (int y = ground; y <= topY; y++) {
-                float t = (y - base) / (float) h;
-                float head = 0.74f + 0.30f * smooth(0.10f, 0.9f, t) + 0.10f * chunk; // the head leans out over its foot
-                if (uu > head || uu < -1.0f - 0.15f * chunk) continue;
-                float half = w * (1.05f - 0.35f * Math.max(0.0f, t)) * (1.0f - 0.35f * uu * uu) + chunk * 1.6f;
-                if (t > 0.12f && t < 0.42f) half -= 2.6f * smooth(-0.1f, 0.4f, n.noise2(wx / 8.0f + 50.0f, wz / 8.0f + salt)); // hollows under the flank
-                if (t <= 0.16f) half += 1.6f; // a step of rubble at the foot
-                if (Math.abs(v) >= half) continue;
-                put(out, y - ground, rock);
+            Cell cell = Cell.at(wx, wz, 2.7f, salt);
+            float u = dx * ca + dz * sa, v = -dx * sa + dz * ca, uu = u / len, jag = cell.roll(0) - 0.5f;
+            // the skirt: low flat pieces round the foot
+            float round = (float) Math.sqrt(uu * uu * 0.80f + (v / (w * 1.75f)) * (v / (w * 1.75f)));
+            int skirt = round < 1.12f + 0.3f * jag ? Math.round(h * 0.34f * (1.25f - round) * (0.4f + 1.3f * cell.roll(1)) + 0.4f) : -1;
+            if (skirt == 0) skirt = -1; // no coloured tiles in the flat sand
+            float tail = 0.36f + 0.64f * smooth(-0.95f, 0.62f, uu);
+            float across = v / (w * (0.95f + 0.2f * jag));
+            int top = Math.round(h * tail * (1.0f - 0.30f * across * across) + 1.8f * jag);
+            float open = smooth(0.15f, 0.9f, 1.0f - Math.abs(uu - 0.10f) * 1.9f); // the hollow lies in the middle of one flank
+            int below = base - ground, reachUp = Math.max(top, skirt < 0 ? -999 : skirt - below); // the skirt lies on each column's own ground
+            for (int yi = 1 - below; yi <= reachUp; yi++) {
+                float t = yi / (float) h;
+                boolean rock = yi + below <= skirt;
+                if (!rock && yi <= top && uu > -1.0f + 0.25f * jag && Math.abs(across) < 1.0f) {
+                    float head = 0.60f + 0.42f * smooth(0.28f, 0.75f, t) + 0.12f * jag;
+                    boolean hollow = v > w * (1.0f - 0.95f * open) && t < 0.46f + 0.10f * jag;
+                    rock = uu < head && !hollow;
+                }
+                if (!rock) continue;
+                float tint = uu + 0.55f * (hash(cell.cx, cell.cz, salt, 40 + Math.floorDiv(yi, 2)) - 0.5f);
+                float pick = hash(cell.cx, cell.cz, salt, 60 + Math.floorDiv(yi + cell.cx, 3));
+                byte what = tint < -0.60f ? (pick < 0.3f ? PALE_RED : GREY) : (tint > 0.52f ? CREAM : (pick < 0.42f ? SPOTTED : (pick < 0.58f ? BRIGHT : (pick < 0.72f ? PALE_RED : (pick < 0.90f ? RED : MUD)))));
+                put(out, yi + below, what);
+                if (yi + below == 1) put(out, 0, what);
             }
         }
     }
@@ -496,8 +622,8 @@ final class NovigenSandSweptRocks {
         float ang = (float) (r.nextDouble() * Math.PI);
         float prow = r.nextDouble() < 0.7 ? 19.0f + 15.0f * (float) r.nextDouble() : 0.0f;
         float prowAng = (float) (ang + (r.nextBoolean() ? Math.PI : 0.0) + (r.nextDouble() - 0.5) * 0.7);
-        float alcove = r.nextDouble() < 0.6 ? 9.0f + 5.0f * (float) r.nextDouble() : 0.0f;
-        float alcoveAng = (float) (prowAng + Math.PI * (0.5 + r.nextDouble()));
+        float hook = r.nextDouble() < 0.75 ? 0.24f + 0.09f * (float) r.nextDouble() : 0.0f; // of the half length
+        float hookAng = (float) (prowAng + Math.PI * (0.8 + 0.4 * r.nextDouble()));
         float salt = r.nextInt(4000) * 0.37f;
         int spires = 1 + r.nextInt(3);
         double[] roll = new double[9];
@@ -508,18 +634,38 @@ final class NovigenSandSweptRocks {
             if (base == Integer.MIN_VALUE || built.near(x, z, (int) (a + 12))) continue;
             int h1 = Math.round((13.0f + a * 0.34f) * tall);
             int h2 = Math.round(6.0f + a * 0.14f);
-            Mesa mesa = new Mesa(x, z, a, a * aspect, ang, base, h1, h2, prow * k, prowAng, alcove * Math.max(0.7f, k), alcoveAng, salt);
+            Mesa mesa = new Mesa(x, z, a, a * aspect, ang, base, h1, h2, prow * k, prowAng, a > 30.0f ? hook * a : 0.0f, hookAng, salt);
             List<Rock> out = new ArrayList<>(4);
             out.add(mesa);
-            for (int i = 0; i < spires; i++) {
-                double sa = prowAng + Math.PI * (0.55 + 0.9 * roll[i * 3]);
-                float edge = (float) (mesa.a * mesa.b / Math.sqrt(Math.pow(mesa.b * Math.cos(sa - ang), 2) + Math.pow(mesa.a * Math.sin(sa - ang), 2))) * 0.80f;
-                int sx = x + (int) Math.round(Math.cos(sa) * edge), sz = z + (int) Math.round(Math.sin(sa) * edge);
-                out.add(new Pillar(sx, sz, 3.0f + 2.2f * (float) roll[i * 3 + 1], base + h1 - 2, 9 + (int) (roll[i * 3 + 2] * (6 + h1 * 0.45)), salt + 11.0f * (i + 1)));
+            // a tall spire on the open side of the table, small ones beside it
+            double sa = hookAng + (roll[0] - 0.5) * 1.1;
+            float at = mesa.edge(sa) * 0.62f, thick = 2.6f + 0.035f * a + 1.2f * (float) roll[1];
+            int px = x + (int) Math.round(Math.cos(sa) * at), pz = z + (int) Math.round(Math.sin(sa) * at);
+            out.add(new Pillar(px, pz, thick, base + h1 - 1, 8 + Math.round(h1 * (0.42f + 0.28f * (float) roll[2])), salt + 11.0f));
+            for (int i = 1; i < spires; i++) {
+                double turn = roll[i * 3] * Math.PI * 2.0, off = thick * 1.7 + 1.0;
+                out.add(new Pillar(px + (int) Math.round(Math.cos(turn) * off), pz + (int) Math.round(Math.sin(turn) * off), thick * 0.62f, base + h1 - 1,
+                        4 + Math.round(h1 * (0.12f + 0.18f * (float) roll[i * 3 + 2])), salt + 11.0f * (i + 1)));
             }
             return List.copyOf(out);
         }
         return List.of();
+    }
+
+    /** True where a great mesa stands: the smaller rocks keep clear of its walls and its foot, else they grow into one heap. */
+    private static boolean underMesa(NovigenBiomeSource biomes, Built built, long seed, int x, int z, float radius, int seaLevel) {
+        int far = 80 + 30 + (int) radius;
+        for (int cx = Math.floorDiv(x - far, MESA_CELL); cx <= Math.floorDiv(x + far, MESA_CELL); cx++) {
+            for (int cz = Math.floorDiv(z - far, MESA_CELL); cz <= Math.floorDiv(z + far, MESA_CELL); cz++) {
+                for (Rock rock : rocksOfCell(biomes, built, seed, 0, cx, cz, seaLevel)) {
+                    if (!(rock instanceof Settled s && s.rock instanceof Mesa m)) continue;
+                    double dx = x - m.x, dz = z - m.z, at = Math.atan2(dz, dx);
+                    double clear = m.edge(at) + 12.0 + radius + (m.hook > 0.0f && Math.cos(at - m.hookAng) > 0.85 ? m.a * 0.55 : 0.0) + (m.prow > 0.0f && Math.cos(at - m.prowAng) > 0.8 ? m.prow * 0.5 : 0.0);
+                    if (dx * dx + dz * dz < clear * clear) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Buttes, arches and groups of spires. */
@@ -533,7 +679,7 @@ final class NovigenSandSweptRocks {
         if (pick < 0.40) {
             float a = 13.0f + 13.0f * (float) r.nextDouble();
             int base = footing(biomes, x, z, a, seaLevel, 12);
-            if (base == Integer.MIN_VALUE || built.near(x, z, (int) a + 8)) return List.of();
+            if (base == Integer.MIN_VALUE || built.near(x, z, (int) a + 8) || underMesa(biomes, built, seed, x, z, a, seaLevel)) return List.of();
             int h = 11 + r.nextInt(13);
             return List.of(new Mesa(x, z, a, a * (0.6f + 0.35f * (float) r.nextDouble()), ang, base, h, a > 19.0f ? 5 : 0, r.nextBoolean() ? 6.0f : 0.0f,
                     (float) (r.nextDouble() * Math.PI * 2.0), 0.0f, 0.0f, salt));
@@ -541,11 +687,11 @@ final class NovigenSandSweptRocks {
         if (pick < 0.62) {
             float len = 17.0f + 13.0f * (float) r.nextDouble();
             int base = footing(biomes, x, z, len, seaLevel, 9);
-            if (base == Integer.MIN_VALUE || built.near(x, z, (int) len)) return List.of();
+            if (base == Integer.MIN_VALUE || built.near(x, z, (int) len) || underMesa(biomes, built, seed, x, z, len, seaLevel)) return List.of();
             return List.of(new Arch(x, z, ang, len, 3.8f + 2.2f * (float) r.nextDouble(), base, 14 + r.nextInt(12), (float) (r.nextDouble() - 0.5) * 0.5f, salt));
         }
         int base = footing(biomes, x, z, 14.0f, seaLevel, 9);
-        if (base == Integer.MIN_VALUE || built.near(x, z, 16)) return List.of();
+        if (base == Integer.MIN_VALUE || built.near(x, z, 16) || underMesa(biomes, built, seed, x, z, 12.0f, seaLevel)) return List.of();
         List<Rock> out = new ArrayList<>();
         int count = 3 + r.nextInt(4);
         for (int i = 0; i < count; i++) {
@@ -561,9 +707,9 @@ final class NovigenSandSweptRocks {
         if (r.nextDouble() > 0.52) return List.of();
         int x = cx * SMALL_CELL + 8 + r.nextInt(SMALL_CELL - 16);
         int z = cz * SMALL_CELL + 8 + r.nextInt(SMALL_CELL - 16);
-        float len = 6.0f + 9.0f * (float) r.nextDouble();
+        float len = 6.0f + 10.0f * (float) r.nextDouble();
         int base = footing(biomes, x, z, len, seaLevel, 7);
-        if (base == Integer.MIN_VALUE || built.near(x, z, (int) len)) return List.of();
+        if (base == Integer.MIN_VALUE || built.near(x, z, (int) len) || underMesa(biomes, built, seed, x, z, len, seaLevel)) return List.of();
         float ang = (float) (r.nextDouble() * Math.PI * 2.0), salt = r.nextInt(4000) * 0.37f;
         Rock big = new Outcrop(x, z, ang, len, len * (0.42f + 0.14f * (float) r.nextDouble()), base, Math.round(len * (0.55f + 0.35f * (float) r.nextDouble())) + 1, salt);
         if (r.nextDouble() > 0.6) return List.of(big);
@@ -583,15 +729,19 @@ final class NovigenSandSweptRocks {
         return out;
     }
 
+    private static List<Rock> rocksOfCell(NovigenBiomeSource biomes, Built built, long seed, int kind, int cx, int cz, int seaLevel) {
+        return biomes.sandSweptRocks(kind, cx, cz, (k, x, z) -> (switch (k) {
+            case 0 -> mesasOfCell(biomes, built, seed, x, z, seaLevel);
+            case 1 -> midOfCell(biomes, built, seed, x, z, seaLevel);
+            default -> smallOfCell(biomes, built, seed, x, z, seaLevel);
+        }).stream().map(rock -> settle(biomes.getTerrainNoise(), rock)).toList());
+    }
+
     private static void collect(List<Rock> out, NovigenBiomeSource biomes, Built built, long seed, ChunkPos chunk, int seaLevel, int kind, int cell, int reach) {
         int minX = chunk.getMinBlockX(), maxX = chunk.getMaxBlockX(), minZ = chunk.getMinBlockZ(), maxZ = chunk.getMaxBlockZ();
         for (int cx = Math.floorDiv(minX - reach, cell); cx <= Math.floorDiv(maxX + reach, cell); cx++) {
             for (int cz = Math.floorDiv(minZ - reach, cell); cz <= Math.floorDiv(maxZ + reach, cell); cz++) {
-                for (Rock rock : biomes.sandSweptRocks(kind, cx, cz, (k, x, z) -> (switch (k) {
-                    case 0 -> mesasOfCell(biomes, built, seed, x, z, seaLevel);
-                    case 1 -> midOfCell(biomes, built, seed, x, z, seaLevel);
-                    default -> smallOfCell(biomes, built, seed, x, z, seaLevel);
-                }).stream().map(rock -> settle(biomes.getTerrainNoise(), rock)).toList())) {
+                for (Rock rock : rocksOfCell(biomes, built, seed, kind, cx, cz, seaLevel)) {
                     int r = rock.reach();
                     if (rock.x() + r >= minX && rock.x() - r <= maxX && rock.z() + r >= minZ && rock.z() - r <= maxZ) out.add(rock);
                 }
@@ -636,8 +786,12 @@ final class NovigenSandSweptRocks {
 
     static BlockState block(NoiseGenerator n, byte what, int x, int y, int z) {
         return switch (what) {
-            case RED -> red(n, x, y, z);
-            case DARK -> n.noise2((x + z) / 5.0f, y / 3.0f) > 0.3f ? GRANITE : BROWN;
+            case RED -> TERRACOTTA;
+            case DARK -> BROWN;
+            case RUSTY, MUD -> PACKED_MUD;
+            case SPOTTED -> GRANITE;
+            case PALE_RED -> PALE;
+            case BRIGHT -> ORANGE;
             case CREAM -> n.noise2((x - z) / 6.0f + 9.0f, y / 4.0f) > 0.25f ? SANDSTONE : SMOOTH_SANDSTONE;
             case GREY -> n.noise2((x + z * 0.5f) / 3.0f, y / 3.0f) > 0.35f ? PALE : ANDESITE;
             default -> SMOOTH_SANDSTONE;
