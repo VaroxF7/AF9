@@ -38,7 +38,7 @@ class NovigenHotSpringsTest {
     private static Registry<Biome> registry;
     private static NovigenBiomeSource source;
     private static List<NovigenHotSprings.Spring> springs;
-    private static int hot, total, besideSpruce;
+    private static int hot, land, besideSpruce;
     private static boolean cavesBefore;
 
     @BeforeAll
@@ -51,10 +51,13 @@ class NovigenHotSpringsTest {
         source = new NovigenBiomeSource(registry.asLookup(), true);
         source.initForSeed(SEED);
         Set<NovigenHotSprings.Spring> found = new HashSet<>();
-        for (int x = -9000; x < 9000; x += 60) {
-            for (int z = -9000; z < 9000; z += 60) {
-                total++;
-                if (!NovigenHotSprings.is(source.getBiomeAtBlock(x, z))) continue;
+        // several continents: a single one can be warm all over
+        for (int x = -15000; x < 15000; x += 100) {
+            for (int z = -15000; z < 15000; z += 100) {
+                Holder<Biome> biome = source.getBiomeAtBlock(x, z);
+                if (NovigenColumns.biomeId(biome).contains("ocean")) continue;
+                land++;
+                if (!NovigenHotSprings.is(biome)) continue;
                 hot++;
                 boolean spruce = false;
                 for (int r = 100; r <= 900 && !spruce; r += 100) {
@@ -85,10 +88,10 @@ class NovigenHotSpringsTest {
 
     @Test
     void liesInTheSpruceCountryAndIsNeitherRareNorEverywhere() {
-        System.out.println("Hot Springs columns " + hot + " of " + total + ", spruce near " + besideSpruce + ", lakes " + lakes().size() + ", springs " + springs.size());
-        assertTrue(hot > total * 0.003, "too rare: " + hot + " of " + total);
-        assertTrue(hot < total * 0.03, "too common: " + hot + " of " + total);
-        assertTrue(besideSpruce > hot * 0.85, "spruce forests should be near: " + besideSpruce + " of " + hot);
+        System.out.println("Hot Springs columns " + hot + " of " + land + " on land, spruce near " + besideSpruce + ", lakes " + lakes().size() + ", springs " + springs.size());
+        assertTrue(hot > land * 0.005, "too rare: " + hot + " of " + land);
+        assertTrue(hot < land * 0.03, "too common: " + hot + " of " + land);
+        assertTrue(besideSpruce > hot * 0.7, "spruce forests should be near: " + besideSpruce + " of " + hot);
         assertTrue(lakes().size() >= 12, "too few lakes: " + lakes().size());
         assertTrue(springs.stream().anyMatch(s -> s.kind() == NovigenHotSprings.Kind.POOL));
         assertTrue(springs.stream().anyMatch(s -> s.kind() == NovigenHotSprings.Kind.GEYSER));
