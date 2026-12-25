@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "novigen:block/dead_torch_coral_block"
+    }
+  }
+}

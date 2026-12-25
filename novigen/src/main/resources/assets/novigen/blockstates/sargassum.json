@@ -1,0 +1,145 @@
+{
+  "variants": {
+    "length=0": [
+      {
+        "model": "novigen:block/sargassum_flat_0"
+      },
+      {
+        "model": "novigen:block/sargassum_flat_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_flat_0",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_flat_0",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/sargassum_flat_1"
+      },
+      {
+        "model": "novigen:block/sargassum_flat_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_flat_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_flat_1",
+        "y": 270
+      }
+    ],
+    "length=1": [
+      {
+        "model": "novigen:block/sargassum_short_0"
+      },
+      {
+        "model": "novigen:block/sargassum_short_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_short_0",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_short_0",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/sargassum_short_1"
+      },
+      {
+        "model": "novigen:block/sargassum_short_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_short_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_short_1",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/sargassum_short_2"
+      },
+      {
+        "model": "novigen:block/sargassum_short_2",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_short_2",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_short_2",
+        "y": 270
+      }
+    ],
+    "length=2": [
+      {
+        "model": "novigen:block/sargassum_long_0"
+      },
+      {
+        "model": "novigen:block/sargassum_long_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_long_0",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_long_0",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/sargassum_long_1"
+      },
+      {
+        "model": "novigen:block/sargassum_long_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_long_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_long_1",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/sargassum_long_2"
+      },
+      {
+        "model": "novigen:block/sargassum_long_2",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_long_2",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_long_2",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/sargassum_long_3"
+      },
+      {
+        "model": "novigen:block/sargassum_long_3",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/sargassum_long_3",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/sargassum_long_3",
+        "y": 270
+      }
+    ]
+  }
+}

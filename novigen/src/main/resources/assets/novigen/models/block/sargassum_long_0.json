@@ -1,0 +1,228 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "mat": "novigen:block/sea/sargassum_mat_0",
+    "ring": "novigen:block/sea/sargassum_whorl_0",
+    "tuft": "novigen:block/sea/sargassum_long_2",
+    "particle": "novigen:block/sea/sargassum_mat_0"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "to": [
+        16.0,
+        0.25,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#mat"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#mat"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        1.0,
+        -2.4,
+        4.0
+      ],
+      "to": [
+        17.0,
+        -2.4,
+        20.0
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#mat"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#mat"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        -4,
+        -16.0,
+        9
+      ],
+      "to": [
+        12,
+        -1.9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            14.1
+          ],
+          "texture": "#tuft"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            14.1
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          4,
+          0,
+          9
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        4,
+        -16.0,
+        1
+      ],
+      "to": [
+        4,
+        -1.9,
+        17
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            14.1
+          ],
+          "texture": "#tuft"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            14.1
+          ],
+          "texture": "#tuft"
+        }
+      },
+      "rotation": {
+        "origin": [
+          4,
+          0,
+          9
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        -3.5,
+        -4.8,
+        1.5
+      ],
+      "to": [
+        11.5,
+        -4.8,
+        16.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#ring"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#ring"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        -1.5,
+        -9.4,
+        3.5
+      ],
+      "to": [
+        9.5,
+        -9.4,
+        14.5
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#ring"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#ring"
+        }
+      },
+      "shade": false
+    }
+  ]
+}
