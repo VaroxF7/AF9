@@ -551,5 +551,7 @@
   "block.novigen.stone_loose": "Loose Stones",
   "block.novigen.deepslate_loose": "Loose Deepslate Rocks",
   "biome.novigen.vibrant_caverns": "Vibrant Caverns",
-  "block.novigen.formation_flowstone": "Flowstone Formation"
+  "block.novigen.formation_flowstone": "Flowstone Formation",
+  "block.novigen.dune_sand": "Dune Sand",
+  "block.novigen.dune_sand_layer": "Dune Sand Layer"
 }

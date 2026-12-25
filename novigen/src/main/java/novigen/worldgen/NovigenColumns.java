@@ -264,7 +264,7 @@ public final class NovigenColumns {
         for (int y = groundY + 1; y <= Math.min(groundY + 3, maxY - 1); y++) {
             BlockState s = col.get(y);
             boolean layer = s.is(Blocks.SNOW) || s.getBlock() instanceof novigen.block.SandLayerBlock
-                    || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SAND) || s.is(Blocks.RED_SAND);
+                    || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SAND) || s.is(Blocks.RED_SAND) || s.is(net.minecraft.tags.BlockTags.SAND);
             if (!layer) break;
             col.set(y, AIR);
         }
@@ -832,7 +832,7 @@ public final class NovigenColumns {
 
         if (topBlock == SNOW_BLOCK && topY >= seaLevel && (depth > 0 || col.get(topY).is(Blocks.SNOW_BLOCK))) {
             // every snow surface (plains, taigas, mountain snow, the Emerald Mountains) is smoothed the same way: layers fill the steps into ramps
-            fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, null);
+            fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, null, false);
             // A beach is flat and the layers above follow only the ground's own swell, so a snowy beach could stay bare block snow where the
             // fraction is small: it gets a continuous drift instead.
             if (biome.is(Biomes.SNOWY_BEACH) && topY >= seaLevel && col.get(topY + 1).isAir()) {
@@ -842,7 +842,10 @@ public final class NovigenColumns {
         }
         // Sand areas get layers of sand by the same rule as the snow: dunes and slopes soften from block steps into smooth ramps
         if ((topBlock == SAND || topBlock == RED_SAND) && topY > seaLevel && depth > 0) {
-            smoothSand(col, biomes, noise, wx, wz, topY, seaLevel, topBlock == RED_SAND);
+            // in the desert (dune) biomes the top is dune sand, the rippled sand of the dunes, with its own layer block
+            boolean dune = topBlock == SAND && novigen.NovigenBlocks.duneSand() != null && biomes.dunes(wx, wz) >= 0.5f && col.get(topY).is(Blocks.SAND);
+            if (dune) col.set(topY, novigen.NovigenBlocks.duneSand());
+            smoothSand(col, biomes, noise, wx, wz, topY, seaLevel, topBlock == RED_SAND, dune);
         }
     }
 
@@ -984,10 +987,16 @@ public final class NovigenColumns {
      * @param sand null for snow, TRUE for red sand, FALSE for sand
      * @return whether a layer was placed
      */
-    private static boolean fractionalLayers(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, Boolean sand) {
+    private static boolean fractionalLayers(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, Boolean sand, boolean dune) {
         if (!col.get(topY + 1).isAir()) return false;
         // lay the layers only on the block this rule painted (never over water, rock or another surface)
         net.minecraft.world.level.block.Block full = sand == null ? Blocks.SNOW_BLOCK : (sand ? Blocks.RED_SAND : Blocks.SAND);
+        BlockState fullState = full.defaultBlockState();
+        if (dune) {
+            fullState = novigen.NovigenBlocks.duneSand();
+            if (fullState == null || novigen.NovigenBlocks.duneSandLayer(1) == null) return false;
+            full = fullState.getBlock();
+        }
         if (!col.get(topY).is(full)) return false;
         if (sand != null && novigen.NovigenBlocks.sandLayer(sand, 1) == null) return false;
         // a village plateau holds its own ground: no layers on it, and they thicken again over the skirt (below)
@@ -1032,17 +1041,17 @@ public final class NovigenColumns {
         if (eighths >= 8) {
             // whole blocks first (sand can be up to three blocks and seven layers deep over a hollow), then the layers on top
             int blocks = eighths / 8, rest = eighths % 8, y = topY + 1;
-            for (int i = 0; i < blocks && col.get(y).isAir(); i++) col.set(y++, full.defaultBlockState());
-            if (rest > 0 && col.get(y).isAir()) col.set(y, layerOf(sand, rest));
+            for (int i = 0; i < blocks && col.get(y).isAir(); i++) col.set(y++, fullState);
+            if (rest > 0 && col.get(y).isAir()) col.set(y, dune ? novigen.NovigenBlocks.duneSandLayer(rest) : layerOf(sand, rest));
         } else {
-            col.set(topY + 1, layerOf(sand, eighths));
+            col.set(topY + 1, dune ? novigen.NovigenBlocks.duneSandLayer(eighths) : layerOf(sand, eighths));
         }
         return true;
     }
 
     /** The smooth snow layers of {@link #fractionalLayers} on a column whose top block is snow, for surface rules kept in classes of their own. */
     static void snowLayers(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel) {
-        fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, null);
+        fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, null, false);
     }
 
     /** How far the ground four blocks around lies over a column (blocks): positive in hollows, negative on ridges. */
@@ -1095,8 +1104,12 @@ public final class NovigenColumns {
      * that raises the layers in large sweeping drifts, so open desert is not a flat sheet.
      */
     static void smoothSand(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, boolean red) {
+        smoothSand(col, biomes, noise, wx, wz, topY, seaLevel, red, false);
+    }
+
+    static void smoothSand(Column col, NovigenBiomeSource biomes, NoiseGenerator noise, int wx, int wz, int topY, int seaLevel, boolean red, boolean dune) {
         if (novigen.NovigenBlocks.sandLayer(red, 1) == null || !col.get(topY + 1).isAir()) return;
-        fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE);
+        fractionalLayers(col, biomes, noise, wx, wz, topY, seaLevel, red ? Boolean.TRUE : Boolean.FALSE, dune);
     }
 
     /**
