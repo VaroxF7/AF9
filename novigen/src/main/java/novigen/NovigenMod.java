@@ -87,6 +87,7 @@ public class NovigenMod {
         NovigenFormations.init();
         NovigenIceCaveBlocks.init();
         NovigenRockCaveBlocks.init();
+        NovigenReefCorals.init();
         NovigenCorals.init();
         NovigenSeaBlocks.init();
         if (net.minecraftforge.fml.ModList.get().isLoaded("dynamictrees")) novigen.compat.dt.CoralTrees.register(modBus);
@@ -122,10 +123,11 @@ public class NovigenMod {
             event.accept(NovigenFormations.ICE_ITEM);
             NovigenIceCaveBlocks.ITEMS.forEach(event::accept);
             NovigenRockCaveBlocks.ITEMS.forEach(event::accept);
+            NovigenReefCorals.ITEMS.forEach(event::accept);
             NovigenCorals.ITEMS.forEach(event::accept);
             NovigenSeaBlocks.ITEMS.forEach(event::accept);
             for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.item.Item> item : java.util.List.of(
-                    NovigenBlocks.SEA_LETTUCE_ITEM, NovigenBlocks.EELGRASS_ITEM, NovigenBlocks.BULL_KELP_ITEM,
+                    NovigenBlocks.SEA_LETTUCE_ITEM, NovigenBlocks.EELGRASS_ITEM, NovigenBlocks.SARGASSUM_ITEM, NovigenBlocks.BULL_KELP_ITEM,
                     NovigenBlocks.GOLDEN_KELP_ITEM, NovigenBlocks.BUTTERCUP_ITEM, NovigenBlocks.HEATHER_ITEM,
                     NovigenBlocks.WILD_LAVENDER_ITEM, NovigenBlocks.YARROW_ITEM, NovigenBlocks.SEDGE_ITEM,
                     NovigenBlocks.FOXGLOVE_ITEM, NovigenBlocks.FIREWEED_ITEM, NovigenBlocks.CATTAIL_ITEM, NovigenBlocks.GOLDENROD_ITEM, NovigenBlocks.PRIMROSE_ITEM, NovigenBlocks.PULSATILLA_ITEM)) {

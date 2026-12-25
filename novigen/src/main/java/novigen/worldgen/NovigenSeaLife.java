@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraftforge.registries.RegistryObject;
 import novigen.NovigenBlocks;
 import novigen.NovigenSeaBlocks;
+import novigen.block.FloatingWeedBlock;
 import novigen.block.HangingIceBlock;
 import novigen.config.NovigenConfig;
 import novigen.util.NoiseGenerator;
@@ -160,10 +161,58 @@ public final class NovigenSeaLife {
                 default -> arctic(s);
             }
         }
+        weed(level, biomes, seaLevel, minX, minZ);
         reseed(s.rand, level, chunkPos, 2, 0);
         vents(s, minX, minZ);
         reseed(s.rand, level, chunkPos, 3, 0);
         underIce(s, minX, minZ);
+    }
+
+    // ------------------------------------------------------------------ sargassum on the water
+
+    /** Water over the floor where sargassum drifts: along the coasts, not out at sea. */
+    private static final int WEED_DEPTH = 13;
+
+    /** Mats of golden weed on the water along the coasts of the milder seas, with full bushes under their middle and single leaves round the rim. */
+    private static void weed(WorldGenLevel level, NovigenBiomeSource biomes, int seaLevel, int minX, int minZ) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 256; i++) {
+            int x = minX + (i & 15), z = minZ + (i >> 4);
+            float in = weedAt(biomes, x, z, seaLevel);
+            if (in > 0.0f) weed(level, pos.set(x, seaLevel, z), in);
+        }
+    }
+
+    /** How far inside a mat of sargassum a column lies, 0 to 1; 0 outside of all. Pure. */
+    static float weedAt(NovigenBiomeSource biomes, int x, int z, int seaLevel) {
+        NoiseGenerator noise = biomes.getTerrainNoise();
+        float in = patch(noise, x, z, 30.0f, 61) - 0.38f + 0.45f * noise.noise2(x / 6.5f + 5.0f, z / 6.5f - 8.0f) + 0.18f * noise.noise2(x / 2.6f - 3.0f, z / 2.6f + 4.0f);
+        if (in <= 0.0f) return 0.0f;
+        int depth = seaLevel - biomes.heightAt(x, z, seaLevel);
+        if (depth < 2 || depth > WEED_DEPTH || biomes.climateAt(x, z)[0] < 0.0) return 0.0f;
+        String id = NovigenColumns.biomeId(biomes.getBiomeAtBlock(x, z));
+        if (id.contains("frozen") || id.contains("snow") || id.contains("ice") || id.contains("arctic")) return 0.0f;
+        if (!id.contains("ocean") && (NovigenTerrain.riverEdgeT(noise, x, z) < 1.0f || !byTheSea(biomes, x, z))) return 0.0f;
+        return Math.min(1.0f, in * 2.0f);
+    }
+
+    /** Whether the open sea is near: the water there is salt and no lily pads grow on it. */
+    static boolean byTheSea(NovigenBiomeSource biomes, int x, int z) {
+        for (int away = 16; away <= 48; away += 16) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (NovigenColumns.biomeId(biomes.getBiomeAtBlock(x + away * d.getStepX(), z + away * d.getStepZ())).contains("ocean")) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lays the weed on the water of a column whose topmost water block is {@code pos}: thinner and shorter towards the rim of its mat ({@code in} near 0). */
+    static void weed(WorldGenLevel level, BlockPos.MutableBlockPos pos, float in) {
+        float r = (RandomSupport.mixStafford13(level.getSeed() ^ pos.asLong() * 0x9E3779B97F4A7C15L ^ 0x5A6AL) >>> 40) / (float) (1 << 24);
+        if (r > 0.35f + 0.6f * in || !level.getBlockState(pos).is(Blocks.WATER) || !level.getBlockState(pos.move(Direction.UP)).isAir()) return;
+        float q = r / (0.35f + 0.6f * in); // 0 to 1 again
+        int length = q < in * 0.65f ? 2 : q < 0.15f + 0.8f * in ? 1 : 0;
+        level.setBlock(pos, NovigenBlocks.SARGASSUM.get().defaultBlockState().setValue(FloatingWeedBlock.LENGTH, length), 2);
     }
 
     /** The ocean a column belongs to, or -1 on land. */
@@ -193,8 +242,14 @@ public final class NovigenSeaLife {
 
     // ------------------------------------------------------------------ the six communities
 
-    /** Sea grass round the mounds of reef rock and in a few meadows, some kelp away from them, a clam now and then; the rest is clean sand. The corals are {@link NovigenReef}'s. */
+    /** Sea grass on and round the mounds of reef rock and in a few meadows, some kelp away from them, a clam now and then; the rest is clean sand. The corals are {@link NovigenReef}'s. */
     private static void warm(Spot s) {
+        if (s.rock && s.depth >= NovigenReef.MIN_REEF_DEPTH && s.depth <= NovigenReef.MAX_REEF_DEPTH && s.patch(9.0f, 62) > -0.15f
+                && NovigenOcean.reefRock(s.noise, NovigenSeabed.WARM, s.x, s.z) > 0.2f) {
+            s.level.setBlock(s.pos.below(), Blocks.SAND.defaultBlockState(), 2); // pockets of sand between the corals, with grass
+            meadowGrass(s, 0.55f, 0.30f, null);
+            return;
+        }
         if (s.rock) {
             if (s.depth > 22 && s.patch(110.0f, 31) > 0.25f && s.clump(15, 33, 0.5f, 1.5f, 3.2f) && s.chance(0.5f * s.heart)) s.put(NovigenSeaBlocks.SEA_WHIP);
             return;

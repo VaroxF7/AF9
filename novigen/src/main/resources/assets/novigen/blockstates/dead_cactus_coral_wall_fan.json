@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "novigen:block/dead_cactus_coral_wall_fan"
+    },
+    "facing=east": {
+      "model": "novigen:block/dead_cactus_coral_wall_fan",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "novigen:block/dead_cactus_coral_wall_fan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "novigen:block/dead_cactus_coral_wall_fan",
+      "y": 270
+    }
+  }
+}

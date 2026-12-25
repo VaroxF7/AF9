@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraftforge.fml.ModList;
 import novigen.NovigenCorals;
+import novigen.NovigenReefCorals;
 import novigen.NovigenSeaBlocks;
 import novigen.block.CoralPlateBlock;
 import novigen.block.CoralPolypsBlock;
@@ -33,10 +35,11 @@ import novigen.block.TubeSpongeBlock;
 import novigen.util.NoiseGenerator;
 
 /**
- * Coral reefs of the warm oceans (own code): solid, clear shapes on the mounds of reef rock ({@link NovigenOcean#reefRock}), with bare sand between the mounds.
- * A colony is one body of one colour: a dome, a bundle of tubes, a thicket, a stand of table corals or sea plumes, a rock with sponges or a bed of anemones; its
- * branching corals are trees of Dynamic Trees where that mod is installed ({@link CoralShape}). Neighbouring colonies tend to the same colour, and wide shelves
- * of coral grow out of the cliffs ({@link #shelves}). Lukewarm oceans have few of them.
+ * Coral reefs of the warm oceans (own code) on the mounds of reef rock ({@link NovigenOcean#reefRock}), with open sand between the mounds. On a reef many small
+ * formations stand close together, each of one colour and all colours mixed ({@link ReefFormation}), and larger colonies between them. A colony is one body of
+ * one colour: a dome, a bundle of tubes, a thicket, a stand of table corals or sea plumes, a rock with sponges or a bed of anemones; its branching corals are
+ * trees of Dynamic Trees where that mod is installed ({@link CoralShape}). Wide shelves of coral grow out of the cliffs ({@link #shelves}). Lukewarm oceans have
+ * few of them.
  *
  * <p>Reefs grow in water of at least {@link #MIN_REEF_DEPTH} blocks, thickest from about 12 to 30 blocks deep and thinning out towards 42, never in the shallows
  * along the shore, and nothing in them has less than {@link #MIN_WATER_ABOVE} blocks of water above it. The game's own coral feature needs only one block of water
@@ -88,43 +91,56 @@ public final class NovigenReef {
     /** One coral kind of the game: full block, plant, fan and wall fan. */
     record Coral(Block block, Block plant, Block fan, Block wallFan) {}
 
-    /** The colour of a colony: the corals of the game and of Novigen that go together, and the sponges beside them. */
+    /**
+     * The colours of the reefs: the five corals of the game and Novigen's ten ({@link NovigenReefCorals}), all mixed. {@code species} is the big branching coral
+     * that goes with a colour ({@link NovigenCorals}; null: none) and {@code sponge} the sponges beside it.
+     */
     enum Theme {
-        BLUE("azure", TubeSpongeBlock.Colour.VIOLET), PINK("rose", TubeSpongeBlock.Colour.ROSE), PURPLE("pillar", TubeSpongeBlock.Colour.VIOLET),
-        RED("rose", TubeSpongeBlock.Colour.ROSE), GOLD("gold", TubeSpongeBlock.Colour.YELLOW), CREAM("staghorn", TubeSpongeBlock.Colour.YELLOW);
+        LACE(null, TubeSpongeBlock.Colour.VIOLET), BUBBLE("pillar", TubeSpongeBlock.Colour.VIOLET), BRAIN("rose", TubeSpongeBlock.Colour.ROSE),
+        FIRE("rose", TubeSpongeBlock.Colour.ROSE), SUN(null, TubeSpongeBlock.Colour.YELLOW), HORN("gold", TubeSpongeBlock.Colour.YELLOW),
+        LETTUCE(null, TubeSpongeBlock.Colour.YELLOW), HAMMER(null, TubeSpongeBlock.Colour.VIOLET), TORCH("azure", TubeSpongeBlock.Colour.ROSE),
+        TUBE("azure", TubeSpongeBlock.Colour.VIOLET), IVORY("staghorn", TubeSpongeBlock.Colour.YELLOW), FROGSPAWN(null, TubeSpongeBlock.Colour.VIOLET),
+        // the dark ones come up half as often
+        CACTUS(null, TubeSpongeBlock.Colour.YELLOW), LEATHER("staghorn", TubeSpongeBlock.Colour.ROSE), BLACK(null, TubeSpongeBlock.Colour.VIOLET);
 
-        final String coral;
+        final String species;
         final TubeSpongeBlock.Colour sponge;
 
-        Theme(String coral, TubeSpongeBlock.Colour sponge) {
-            this.coral = coral;
+        Theme(String species, TubeSpongeBlock.Colour sponge) {
+            this.species = species;
             this.sponge = sponge;
         }
 
-        Coral vanilla() {
+        /** A colour for a number from 0 to 1. */
+        static Theme pick(float r) {
+            int bright = CACTUS.ordinal(), dark = values().length - bright;
+            float at = r * (bright + dark * 0.5f);
+            return values()[Math.min(values().length - 1, at < bright ? (int) at : bright + (int) ((at - bright) * 2.0f))];
+        }
+
+        Coral coral() {
             return switch (this) {
-                case BLUE -> new Coral(Blocks.TUBE_CORAL_BLOCK, Blocks.TUBE_CORAL, Blocks.TUBE_CORAL_FAN, Blocks.TUBE_CORAL_WALL_FAN);
-                case PINK -> new Coral(Blocks.BRAIN_CORAL_BLOCK, Blocks.BRAIN_CORAL, Blocks.BRAIN_CORAL_FAN, Blocks.BRAIN_CORAL_WALL_FAN);
-                case PURPLE -> new Coral(Blocks.BUBBLE_CORAL_BLOCK, Blocks.BUBBLE_CORAL, Blocks.BUBBLE_CORAL_FAN, Blocks.BUBBLE_CORAL_WALL_FAN);
-                case RED -> new Coral(Blocks.FIRE_CORAL_BLOCK, Blocks.FIRE_CORAL, Blocks.FIRE_CORAL_FAN, Blocks.FIRE_CORAL_WALL_FAN);
-                case GOLD, CREAM -> new Coral(Blocks.HORN_CORAL_BLOCK, Blocks.HORN_CORAL, Blocks.HORN_CORAL_FAN, Blocks.HORN_CORAL_WALL_FAN);
+                case TUBE -> new Coral(Blocks.TUBE_CORAL_BLOCK, Blocks.TUBE_CORAL, Blocks.TUBE_CORAL_FAN, Blocks.TUBE_CORAL_WALL_FAN);
+                case BRAIN -> new Coral(Blocks.BRAIN_CORAL_BLOCK, Blocks.BRAIN_CORAL, Blocks.BRAIN_CORAL_FAN, Blocks.BRAIN_CORAL_WALL_FAN);
+                case BUBBLE -> new Coral(Blocks.BUBBLE_CORAL_BLOCK, Blocks.BUBBLE_CORAL, Blocks.BUBBLE_CORAL_FAN, Blocks.BUBBLE_CORAL_WALL_FAN);
+                case FIRE -> new Coral(Blocks.FIRE_CORAL_BLOCK, Blocks.FIRE_CORAL, Blocks.FIRE_CORAL_FAN, Blocks.FIRE_CORAL_WALL_FAN);
+                case HORN -> new Coral(Blocks.HORN_CORAL_BLOCK, Blocks.HORN_CORAL, Blocks.HORN_CORAL_FAN, Blocks.HORN_CORAL_WALL_FAN);
+                default -> {
+                    NovigenReefCorals.Set own = NovigenReefCorals.KINDS.get(name().toLowerCase(Locale.ROOT)).living();
+                    yield new Coral(own.block().get(), own.plant().get(), own.fan().get(), own.wallFan().get());
+                }
             };
         }
-    }
-
-    /** The colour most colonies around a place have (slow noise, stretched so that every colour comes up). */
-    static Theme dominant(NoiseGenerator noise, int x, int z) {
-        float v = noise.noise2(x / 84.0f + 17.0f, z / 84.0f - 29.0f);
-        int i = (int) Math.floor((Math.max(-1.0f, Math.min(1.0f, v * 1.5f)) * 0.5f + 0.5f) * Theme.values().length);
-        return Theme.values()[Math.max(0, Math.min(Theme.values().length - 1, i))];
     }
 
     // ------------------------------------------------------------------ colonies
 
     enum Form { MOUND, TUBES, THICKET, TABLES, PLUMES, SPONGES, ANEMONES }
 
-    /** One colony: its middle, the first water block there, its radius, the height of its rock, and whether its low corals are the game's own. */
-    record Colony(int x, int z, int floor, float radius, int high, Form form, Theme theme, boolean vanilla, long seed) {
+    /**
+     * One colony: its middle, the first water block there, its radius, the height of its rock, and whether its rock and its
+     * low corals are of the kind the game has (block, coral, fan) or of its big branching coral. */
+    record Colony(int x, int z, int floor, float radius, int high, Form form, Theme theme, boolean blocks, long seed) {
 
         /** 0 in the middle, 1 at the wavy rim. */
         float at(int px, int pz) {
@@ -176,14 +192,15 @@ public final class NovigenReef {
         strength *= depthWeight(deep);
         if (there >= strength) return null;
 
-        Theme theme = rand.nextFloat() < 0.76f ? dominant(noise, x, z) : Theme.values()[rand.nextInt(Theme.values().length)];
+        Theme theme = Theme.pick(rand.nextFloat());
         float r = rand.nextFloat();
         Form form = switch (theme) {
-            case GOLD -> r < 0.40f ? Form.PLUMES : r < 0.86f ? Form.MOUND : Form.SPONGES;
-            case CREAM -> r < 0.42f ? Form.THICKET : r < 0.8f ? Form.TABLES : Form.MOUND;
-            case BLUE -> r < 0.44f ? Form.TUBES : r < 0.76f ? Form.THICKET : Form.MOUND;
-            case PURPLE -> r < 0.38f ? Form.TUBES : r < 0.88f ? Form.MOUND : Form.SPONGES;
-            default -> r < 0.42f ? Form.MOUND : r < 0.87f ? Form.THICKET : Form.ANEMONES;
+            case HORN -> r < 0.40f ? Form.PLUMES : r < 0.86f ? Form.MOUND : Form.SPONGES;
+            case IVORY, LEATHER -> r < 0.42f ? Form.THICKET : r < 0.8f ? Form.TABLES : Form.MOUND;
+            case TUBE, TORCH -> r < 0.44f ? Form.TUBES : r < 0.76f ? Form.THICKET : Form.MOUND;
+            case BUBBLE -> r < 0.38f ? Form.TUBES : r < 0.88f ? Form.MOUND : Form.SPONGES;
+            case BRAIN, FIRE -> r < 0.42f ? Form.MOUND : r < 0.87f ? Form.THICKET : Form.ANEMONES;
+            default -> r < 0.36f ? Form.TUBES : r < 0.78f ? Form.MOUND : r < 0.90f ? Form.SPONGES : Form.ANEMONES;
         };
         float size = Math.min(1.0f, 0.6f + strength * 0.5f);
         float radius = size * switch (form) {
@@ -202,22 +219,47 @@ public final class NovigenReef {
             case THICKET -> rand.nextInt(2);
             default -> 1;
         };
-        boolean vanilla = theme != Theme.CREAM && rand.nextFloat() < 0.5f;
-        return new Colony(x, z, seaLevel - deep + 1, radius, Math.max(0, Math.min(high, deep - MIN_REEF_DEPTH)), form, theme, vanilla, seed);
+        boolean blocks = rand.nextFloat() < 0.6f || theme.species == null;
+        return new Colony(x, z, seaLevel - deep + 1, radius, Math.max(0, Math.min(high, deep - MIN_REEF_DEPTH)), form, theme, blocks, seed);
+    }
+
+    /** Side of the grid cells that hold one formation each. */
+    static final int FORMATION_CELL = 5;
+
+    /** The formation that may grow in one grid cell ({@code go} counts the tries), or null. They stand on the mounds of reef rock and, thinning out, on the sand round them. */
+    static ReefFormation formation(NoiseGenerator noise, long worldSeed, int cellX, int cellZ, int go, IntBinaryOperator depth, IntBinaryOperator ground, int seaLevel) {
+        long seed = RandomSupport.mixStafford13(worldSeed ^ ChunkPos.asLong(cellX, cellZ) * 0x9E3779B97F4A7C15L ^ 0xC0A1L + go);
+        RandomSource rand = new XoroshiroRandomSource(seed);
+        // close, but not so close that they often meet: near the middles of the cells, every other row moved by half a cell
+        int x = cellX * FORMATION_CELL + rand.nextInt(3) + (cellZ & 1) * 2, z = cellZ * FORMATION_CELL + rand.nextInt(3);
+        float there = rand.nextFloat(), strength = 0.92f * smooth((NovigenOcean.reefRock(noise, NovigenSeabed.WARM, x, z) - 0.12f) / 0.24f);
+        if (there >= strength) return null;
+        int deep = depth.applyAsInt(x, z);
+        if (there >= strength * depthWeight(deep)) return null;
+        int y = ground.applyAsInt(x, z), room = seaLevel - y - MIN_WATER_ABOVE;
+        if (room < ReefFormation.MIN_ROOM) return null;
+        for (Direction d : Direction.Plane.HORIZONTAL) { // not on a cliff, where the shelves are
+            if (Math.abs(ground.applyAsInt(x + 3 * d.getStepX(), z + 3 * d.getStepZ()) - y) > 4) return null;
+        }
+        return new ReefFormation(seed, new BlockPos(x, y, z), room, ground);
     }
 
     /** What stands in and around one chunk. Pure: {@code ground} is the first water block over the bare terrain of a column. */
     static final class Plan {
         final List<Colony> colonies = new ArrayList<>();
         final List<Big> corals = new ArrayList<>();
+        /** the formations that stand in the chunk or reach into it */
+        final List<ReefFormation> formations = new ArrayList<>();
         /** every block of the big corals and of the polyps on them, and the columns under them */
         final LongSet taken = new LongOpenHashSet(), shaded = new LongOpenHashSet();
         private final IntBinaryOperator ground;
+        /** How far round the chunk the colonies matter: one can be in the way of a formation that is in the way of another which reaches into the chunk. */
+        private static final int SIGHT = 3 * ReefFormation.REACH + 2 + ReefFormation.REACH + REACH + 1;
 
         Plan(NoiseGenerator noise, long worldSeed, ChunkPos chunk, IntBinaryOperator depth, IntBinaryOperator ground, int seaLevel) {
             this.ground = ground;
             // the colonies that reach into the chunk, those whose corals could meet theirs, and those that could crowd out one of them
-            int around = 2 * REACH + CELL;
+            int around = SIGHT + CELL + 2;
             int x0 = Math.floorDiv(chunk.getMinBlockX() - around, CELL) - 1, x1 = Math.floorDiv(chunk.getMaxBlockX() + around, CELL) + 1;
             int z0 = Math.floorDiv(chunk.getMinBlockZ() - around, CELL) - 1, z1 = Math.floorDiv(chunk.getMaxBlockZ() + around, CELL) + 1;
             List<Colony> all = new ArrayList<>(), near = new ArrayList<>();
@@ -228,7 +270,7 @@ public final class NovigenReef {
                 }
             }
             for (Colony c : all) {
-                if (!within(c, chunk, 2 * REACH + 1)) continue;
+                if (!within(c, chunk, SIGHT)) continue;
                 boolean crowded = false; // the stronger of two that would run into each other stays
                 for (Colony o : all) {
                     double apart = (c.radius + o.radius) * 1.05 + 0.8;
@@ -238,7 +280,6 @@ public final class NovigenReef {
                 near.add(c);
                 if (within(c, chunk, REACH)) this.colonies.add(c);
             }
-            if (this.colonies.isEmpty()) return;
             List<List<Growth>> grown = new ArrayList<>();
             for (Colony c : near) grown.add(corals(c, worldSeed, seaLevel));
             for (int i = 0; i < near.size(); i++) {
@@ -257,6 +298,69 @@ public final class NovigenReef {
                     }
                 }
             }
+            formations(noise, worldSeed, chunk, depth, seaLevel, near, grown);
+        }
+
+        /** The formations between the colonies: one that would run into a colony does not grow, and of two that would grow into each other the stronger stands. */
+        private void formations(NoiseGenerator noise, long worldSeed, ChunkPos chunk, IntBinaryOperator depth, int seaLevel, List<Colony> near, List<List<Growth>> grown) {
+            int reach = ReefFormation.REACH, minX = chunk.getMinBlockX(), minZ = chunk.getMinBlockZ();
+            List<ReefFormation> all = new ArrayList<>();
+            for (int cx = Math.floorDiv(minX - 3 * reach, FORMATION_CELL); cx <= Math.floorDiv(minX + 15 + 3 * reach, FORMATION_CELL); cx++) {
+                for (int cz = Math.floorDiv(minZ - 3 * reach, FORMATION_CELL); cz <= Math.floorDiv(minZ + 15 + 3 * reach, FORMATION_CELL); cz++) {
+                    for (int go = 0; go < 3; go++) { // where a colony is in the way, another shape at another spot of the cell may fit
+                        ReefFormation f = formation(noise, worldSeed, cx, cz, go, depth, this.ground, seaLevel);
+                        if (f == null || !within(f.foot, chunk, 3 * reach + 2)) break;
+                        if (!free(f, near, grown)) continue;
+                        all.add(f);
+                        break;
+                    }
+                }
+            }
+            for (ReefFormation f : all) {
+                if (!within(f.foot, chunk, reach)) continue;
+                boolean stands = true;
+                for (ReefFormation o : all) stands &= o.seed <= f.seed || !f.meets(o);
+                if (stands) this.formations.add(f);
+            }
+            for (ReefFormation f : this.formations) {
+                for (ReefFormation o : all) if (o != f) f.giveWay(o);
+                for (long p : f.body) shade(p);
+                for (long p : f.dress.keySet()) shade(p);
+            }
+        }
+
+        /** Nothing grows on the ground right under a coral; under a high arm there is room for grass. */
+        private void shade(long p) {
+            int x = BlockPos.getX(p), z = BlockPos.getZ(p);
+            if (BlockPos.getY(p) < this.ground.applyAsInt(x, z) + 3) this.shaded.add(ChunkPos.asLong(x, z));
+        }
+
+        /** Whether a formation has room between the colonies; what would grow on it against them is left out. */
+        private static boolean free(ReefFormation f, List<Colony> near, List<List<Growth>> grown) {
+            for (int i = 0; i < near.size(); i++) {
+                Colony c = near.get(i);
+                int dx = c.x - f.foot.getX(), dz = c.z - f.foot.getZ(), reach = REACH + ReefFormation.REACH + 1;
+                if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+                for (long p : f.body) if (blocked(p, c, grown.get(i))) return false;
+                List<Growth> corals = grown.get(i);
+                f.dress.keySet().removeIf((long p) -> blocked(p, c, corals));
+            }
+            return true;
+        }
+
+        private static boolean blocked(long p, Colony c, List<Growth> corals) {
+            int x = BlockPos.getX(p), z = BlockPos.getZ(p);
+            if (c.at(x, z) <= 1.0f) return true;
+            for (Direction d : Direction.Plane.HORIZONTAL) if (c.at(x + d.getStepX(), z + d.getStepZ()) <= 1.0f) return true;
+            for (Growth g : corals) {
+                if (g.blocks.contains(p)) return true;
+                for (Direction d : Direction.values()) if (g.blocks.contains(BlockPos.offset(p, d))) return true;
+            }
+            return false;
+        }
+
+        private static boolean within(BlockPos p, ChunkPos chunk, int reach) {
+            return p.getX() >= chunk.getMinBlockX() - reach && p.getX() <= chunk.getMaxBlockX() + reach && p.getZ() >= chunk.getMinBlockZ() - reach && p.getZ() <= chunk.getMaxBlockZ() + reach;
         }
 
         private static boolean within(Colony c, ChunkPos chunk, int reach) {
@@ -279,7 +383,7 @@ public final class NovigenReef {
         private List<Growth> corals(Colony c, long worldSeed, int seaLevel) {
             List<Growth> grown = new ArrayList<>();
             RandomSource rand = new XoroshiroRandomSource(c.seed ^ 0x3C0L);
-            int count = switch (c.form) {
+            int count = c.theme.species == null && c.form != Form.TABLES ? 0 : switch (c.form) {
                 case MOUND -> rand.nextFloat() < 0.25f ? 1 : 0;
                 case THICKET -> c.radius > 3.6f ? 3 : 2;
                 case TABLES -> 2 + rand.nextInt(2);
@@ -295,7 +399,7 @@ public final class NovigenReef {
                 BlockPos foot = new BlockPos(x, ground + c.rise(x, z, ground), z);
                 int room = Math.min(MAX_ROOM, seaLevel - foot.getY() - MIN_WATER_ABOVE); // one block of it for the polyps on the tips
                 if (room < 3) continue;
-                String coral = c.form == Form.TABLES ? "plate" : c.theme.coral;
+                String coral = c.form == Form.TABLES ? "plate" : c.theme.species;
                 CoralShape shape = CoralShape.at(CoralShape.Kind.of(coral), worldSeed, foot, room);
                 LongSet mine = new LongOpenHashSet();
                 shape.blocks().forEach(p -> mine.add(foot.offset(p).asLong()));
@@ -333,6 +437,9 @@ public final class NovigenReef {
         IntBinaryOperator depth = (x, z) -> reefDepth(biomes, x, z, seaLevel);
         Plan plan = new Plan(noise, level.getSeed(), chunk, depth, (x, z) -> biomes.heightAt(x, z, seaLevel) + 1, seaLevel);
         shelves(level, chunk, biomes, noise, seaLevel);
+        for (ReefFormation f : plan.formations) {
+            if (new ChunkPos(f.foot).equals(chunk)) build(level, f);
+        }
         if (plan.colonies.isEmpty()) return plan;
         int[] tops = new int[18 * 18];
         int minX = chunk.getMinBlockX(), minZ = chunk.getMinBlockZ();
@@ -349,6 +456,29 @@ public final class NovigenReef {
             if (new ChunkPos(big.foot).equals(chunk) && level.getBlockState(bed).isFaceSturdy(level, bed, Direction.UP)) plant(level, level.getSeed(), big.foot, big.coral, true);
         }
         return plan;
+    }
+
+    /** Sets a formation. The plan has seen to the water over it and that nothing else grows there. */
+    private static void build(WorldGenLevel level, ReefFormation f) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        pos.set(f.foot).move(Direction.DOWN);
+        BlockState bed = level.getBlockState(pos); // a sea cave may have opened there
+        if (!bed.isFaceSturdy(level, pos, Direction.UP) || bed.is(Blocks.MAGMA_BLOCK)) return;
+        BlockState block = f.theme.coral().block().defaultBlockState();
+        for (long p : f.body) {
+            if (canWrite(level, pos.set(p)) && level.getBlockState(pos).is(Blocks.WATER)) level.setBlock(pos, block, 2);
+        }
+        f.dress.forEach((p, dressing) -> {
+            if (!canWrite(level, pos.set(p)) || !level.getBlockState(pos).is(Blocks.WATER)) return;
+            Coral coral = dressing.theme().coral();
+            BlockState state = switch (dressing.what()) {
+                case CORAL -> waterlogged(coral.plant());
+                case FAN -> waterlogged(coral.fan());
+                case WALL_FAN -> waterlogged(coral.wallFan()).setValue(BaseCoralWallFanBlock.FACING, dressing.facing());
+                case PICKLES -> waterlogged(Blocks.SEA_PICKLE).setValue(SeaPickleBlock.PICKLES, dressing.count());
+            };
+            if (state.canSurvive(level, pos)) level.setBlock(pos, state, 2);
+        });
     }
 
     /** Whether a place belongs to a warm or a lukewarm sea. */
@@ -384,8 +514,8 @@ public final class NovigenReef {
     }
 
     private static BlockState rock(Colony c) {
-        if (c.vanilla) return c.theme.vanilla().block().defaultBlockState();
-        return NovigenCorals.byName(c.theme.coral).block().get().defaultBlockState();
+        if (c.blocks) return c.theme.coral().block().defaultBlockState();
+        return NovigenCorals.byName(c.theme.species).block().get().defaultBlockState();
     }
 
     /** What grows on the top of one column of a colony. */
@@ -408,7 +538,7 @@ public final class NovigenReef {
             return;
         }
         // sea pickles only ever as one small group on the living rock
-        if (c.vanilla && c.form == Form.MOUND && (c.seed >>> 16 & 3) == 0 && beside(c, x, z, 26, 0.45f, 1.1f)) {
+        if (c.blocks && c.form == Form.MOUND && (c.seed >>> 16 & 3) == 0 && beside(c, x, z, 26, 0.45f, 1.1f)) {
             put(level, pos, Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, 2 + (int) (r * 3.0f)).setValue(SeaPickleBlock.WATERLOGGED, true));
             return;
         }
@@ -431,17 +561,16 @@ public final class NovigenReef {
 
     /** One low coral of a colony, on the ground or on the side of a rock. */
     private static BlockState low(Colony c, Direction facing, int x, int y, int z) {
-        return low(c.theme, c.vanilla, facing, c.roll(5, x, y, z));
+        return low(c.theme, c.blocks, facing, c.roll(5, x, y, z));
     }
 
-    private static BlockState low(Theme theme, boolean vanilla, Direction facing, float roll) {
-        NovigenCorals.Species own = NovigenCorals.byName(theme.coral);
-        if (vanilla) {
-            Coral coral = theme.vanilla();
+    private static BlockState low(Theme theme, boolean blocks, Direction facing, float roll) {
+        if (blocks) {
+            Coral coral = theme.coral();
             if (facing != Direction.UP) return waterlogged(coral.wallFan()).setValue(BaseCoralWallFanBlock.FACING, facing);
             return waterlogged(roll < 0.7f ? coral.plant() : coral.fan());
         }
-        return own.polyps().get().defaultBlockState().setValue(CoralPolypsBlock.FACING, facing).setValue(CoralPolypsBlock.TURNED, roll < 0.5f);
+        return NovigenCorals.byName(theme.species).polyps().get().defaultBlockState().setValue(CoralPolypsBlock.FACING, facing).setValue(CoralPolypsBlock.TURNED, roll < 0.5f);
     }
 
     /** Corals on the flanks of the colony beside a column. */
@@ -483,8 +612,8 @@ public final class NovigenReef {
                 int top = biomes.heightAt(x, z, seaLevel), low = top;
                 for (Direction d : Direction.Plane.HORIZONTAL) low = Math.min(low, biomes.heightAt(x + 3 * d.getStepX(), z + 3 * d.getStepZ(), seaLevel));
                 if (top - low < 7 || !warm(biomes, x, z)) continue;
-                Theme theme = dominant(noise, x, z);
-                BlockState body = theme.vanilla().block().defaultBlockState();
+                Theme theme = Theme.pick(rand.nextFloat());
+                BlockState body = theme.coral().block().defaultBlockState();
                 int count = top - low > 13 && rand.nextBoolean() ? 2 : 1;
                 for (int k = 0; k < count; k++) {
                     int y = low + 3 + rand.nextInt(Math.max(1, top - low - 3));

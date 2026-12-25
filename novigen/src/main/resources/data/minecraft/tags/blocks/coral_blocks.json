@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "novigen:lace_coral_block",
+    "novigen:sun_coral_block",
+    "novigen:lettuce_coral_block",
+    "novigen:cactus_coral_block",
+    "novigen:hammer_coral_block",
+    "novigen:torch_coral_block",
+    "novigen:leather_coral_block",
+    "novigen:ivory_coral_block",
+    "novigen:black_coral_block",
+    "novigen:frogspawn_coral_block"
+  ]
+}

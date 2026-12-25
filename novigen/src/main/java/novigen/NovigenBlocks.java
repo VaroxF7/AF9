@@ -101,6 +101,10 @@ public final class NovigenBlocks {
     public static final RegistryObject<Block> DUCKWEED = BLOCKS.register("duckweed",
             () -> new net.minecraft.world.level.block.WaterlilyBlock(BlockBehaviour.Properties.copy(Blocks.LILY_PAD)));
 
+    /** Golden weed that drifts along the coasts of the milder seas ({@link novigen.worldgen.NovigenSeaLife#weed}). */
+    public static final RegistryObject<Block> SARGASSUM = BLOCKS.register("sargassum",
+            () -> new novigen.block.FloatingWeedBlock(BlockBehaviour.Properties.copy(Blocks.LILY_PAD).noCollission().offsetType(BlockBehaviour.OffsetType.XZ)));
+
     // Items. Tall plants and kelp drop/pick their own item; the 2-block ones use the vanilla double-plant item.
     private static RegistryObject<Item> blockItem(String name, RegistryObject<Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
@@ -128,6 +132,8 @@ public final class NovigenBlocks {
             () -> new net.minecraft.world.item.PlaceOnWaterBlockItem(WATER_LILY.get(), new Item.Properties()));
     public static final RegistryObject<Item> DUCKWEED_ITEM = ITEMS.register("duckweed",
             () -> new net.minecraft.world.item.PlaceOnWaterBlockItem(DUCKWEED.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SARGASSUM_ITEM = ITEMS.register("sargassum",
+            () -> new net.minecraft.world.item.PlaceOnWaterBlockItem(SARGASSUM.get(), new Item.Properties()));
     public static final RegistryObject<Item> CATTAIL_ITEM = tallItem("cattail", CATTAIL);
 
     /** Registry state or null when the registry is not available (unit tests). */

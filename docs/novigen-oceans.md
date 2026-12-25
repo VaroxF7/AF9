@@ -19,7 +19,8 @@ What the oceans of Minecraft (since 1.13) and Hytale have in common, measured in
    level bands 3 to 6 blocks thick; every ledge has loose ground on it.
 4. **One thing at a time.** Two or three kinds of plants per ocean, in patches with a clear border: kelp on a quarter of the columns of a forest, stalks of every height, lanes
    between them; grass on less than half of the columns of a meadow; open ground between the patches.
-5. **Corals are solid bodies of one colour** on mounds of rock, two or three colours in sight at a time, wide open sand between the mounds.
+5. **Corals are solid bodies of one colour** on mounds of rock, close together and with every colour next to every other, with sand and sea grass between them; wide open
+   sand between the mounds.
 6. **Strong blue water**: from above the colours the game gives its oceans, inside a clean azure haze that turns far cliffs into silhouettes.
 7. **Mostly open water in the cold.** Ice drifts on it and never closes it.
 
@@ -27,7 +28,7 @@ What the oceans of Minecraft (since 1.13) and Hytale have in common, measured in
 
 | Ocean | Climate | Shelf, plain, basin | Terrain | On the floor | Animals (Novigen's own) |
 |---|---|---|---|---|---|
-| Warm | over 0.30 | 12, 34, 56 | white sand, groups of reef mounds, flat-topped pillars, blue holes in the shelf | corals on the mounds and as shelves on the cliffs, sea grass round them, a few kelp forests away from them, a giant clam now and then | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
+| Warm | over 0.30 | 12, 34, 56 | white sand, groups of reef mounds, flat-topped pillars, blue holes in the shelf | corals in 15 colours on the mounds and as shelves on the cliffs, sea grass between and round them, a few kelp forests away from them, a giant clam now and then | fusiliers, manta and sting rays, reef sharks, moon jellyfish |
 | Lukewarm | 0.10 to 0.30 | 13, 38, 72 | wide sand terraces, low sand bars, rare outcrops | large sea grass meadows, some of red grass or eelgrass, kelp forests between them | sardines, fusiliers, rays, moon jellyfish, ocean sunfish, reef sharks |
 | Ocean | -0.10 to 0.10 | 15, 44, 77 | gravel plains, rounded mounds, flat-floored ravines | kelp forests on close to half of the floor, some with giant kelp, scattered sea grass | sardine shoals, humpback whales, blue sharks, sunfish, jellyfish, spider crabs |
 | Cold | -0.36 to -0.10 | 18, 52, 84 | cliffs in two storeys, groups of rock pillars, canyons down to 90 | the tallest kelp, wide forests that crowd at the foot of the cliffs, a little grass, boulders with anemones, vents in the canyons | lion's mane jellyfish, spider crabs, Greenland and blue sharks, humpbacks |
@@ -53,7 +54,7 @@ octopus in the cold deep; `novigen:add_optional_spawns` leaves out what is not i
 | light and colour under water | `OceanAtmosphere` (setting `oceanLight`) |
 
 Where two oceans meet, both floors are computed and mixed over a few hundred blocks, so there is no line. The generators for textures, animals and biome files are
-`tools/gen_sea_assets.py`, `tools/gen_reef_assets.py`, `tools/gen_sea_animals.py` and `tools/gen_sea_biomes.py`; change those, not the generated files.
+`tools/gen_sea_assets.py`, `tools/gen_reef_assets.py`, `tools/gen_coral_kinds.py`, `tools/gen_float_assets.py`, `tools/gen_sea_animals.py` and `tools/gen_sea_biomes.py`; change those, not the generated files.
 
 **The plants of the game are the main plants.** Kelp, sea grass, corals and fans of Minecraft grow in all oceans but Arctic Serene; Novigen's own plants are
 rare accents. The biome files leave the game's own kelp and grass features out because `NovigenSeaLife` places the same blocks itself, so that they follow the
@@ -64,11 +65,25 @@ basically no more kelp in the entire oceans" (Janne, 2026-12-24). Now it is abou
 three reaches up to 36 or 44 blocks or close under the surface, and some kelp is within 48 blocks of more than nine in ten places there. The Warm Ocean has a few forests on open sand,
 away from the reefs, and only Arctic Serene has none. `NovigenSeaLife.grove` says where a forest stands, `NovigenKelpTest` holds the numbers.
 
-**Reefs are colonies on mounds.** `NovigenOcean.reefRock` raises the mounds, `NovigenReef.Plan` lays out the colonies on them: domes, bundles of tubes, thickets, table corals, sea
+**Fifteen corals.** Janne (2026-12-25) showed a line-up of corals in 15 colours from a mod whose files are All Rights Reserved. Five of them are the game's; the other ten are
+Novigen's own drawings under own names (`NovigenReefCorals`: lace, sun, lettuce, cactus, hammer, torch, leather, ivory, black and frogspawn coral), nothing was copied. Each has a
+block, a coral, a fan and a wall fan, alive and dead, 80 blocks in all. They use the game's own coral classes and tags: out of the water they die, silk touch takes them whole,
+bone meal grows them.
+
+**Reefs are formations close together.** On the mounds and thinning out round them a coral formation may stand in every cell of 5 blocks (`ReefFormation`): columns, claws and trees with
+bent arms, mounds, tables and arches, 2 to 9 blocks high, each of one colour picked freely, with corals, fans and sea pickles of all colours on their tops and sides. The sand
+between them carries sea grass. About a third of the ground of a reef is under corals. One that would run into a larger colony or a stronger neighbour does not grow
+(`NovigenReef.Plan.formations`, `NovigenReefTest`).
+
+**Larger colonies stand between them.** `NovigenOcean.reefRock` raises the mounds, `NovigenReef.Plan` lays out the colonies on them: domes, bundles of tubes, thickets, table corals, sea
 plumes, sponge rocks and anemone beds, each of one colour. `NovigenReef.shelves` lets flat shelves of coral grow out of cliffs and pillars.
 The big corals are trees of Dynamic Trees (its API only, the mod is MIT; no add-on for the sea existed): branches that taper, a root block of coral rubble, felled as a
 whole with an axe or pickaxe. They grow from a young coral, by themselves or with bone meal, block by block into the shape that `CoralShape` gives their place. Without
 Dynamic Trees the same shapes are built from plain coral branches at once. All of it keeps 3 blocks of water above, in 7 to 42 blocks of water.
+
+**Sargassum along the coasts.** Mats of golden weed drift on up to 13 blocks of water along the coasts of the warm, lukewarm and temperate seas (`NovigenSeaLife.weedAt`): single
+leaves round the rim, full bushes hanging down into the water under the middle (block state `length`). In bays of land biomes near the sea it takes the place of lily pads and
+duckweed, which only live in fresh water. Swimmers and boats go through it. The duckweed of the ponds has short roots under it now.
 
 **Same in the far terrain.** SeedGen decorates chunks in another order than the game. So every column of the sea floor draws random numbers of its own
 (`NovigenSeaLife.reseed`), nothing small is planted outside the chunk that is being decorated, and what crosses chunk borders (colonies, boulders, groves) follows from
