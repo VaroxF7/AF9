@@ -20,7 +20,7 @@ class NovigenTerrainRiverTest {
             int riverSamples = 0;
             for (int x = -9000; x <= 9000; x += 30) {
                 for (int z = -9000; z <= 9000; z += 30) {
-                    if (NovigenTerrain.effectiveCoast(noise, continents.getValue(x, z), x, z) <= 0.0f) continue;
+                    if (NovigenTerrain.effectiveCoast(noise, NovigenTerrain.continentValue(continents, x, z), x, z) <= 0.0f) continue;
                     total++;
                     if (NovigenTerrain.riverChannel(noise, continents, x, z) > 0.5f) {
                         riverSamples++;
@@ -51,7 +51,7 @@ class NovigenTerrainRiverTest {
                         int x = (int) Math.round(line[k]) + side, z = (int) Math.round(line[k + 1]);
                         NovigenRivers.Sample river = NovigenRivers.at(noise, continents, x, z);
                         if (river.tunnel() < 0.05f || river.bank() >= NovigenColumns.MOUNTAIN_RIVER_REACH) continue;
-                        if (NovigenTerrain.effectiveCoast(noise, continents.getValue(x, z), x, z) < 2.0f) continue;
+                        if (NovigenTerrain.effectiveCoast(noise, NovigenTerrain.continentValue(continents, x, z), x, z) < 2.0f) continue;
                         int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
                         java.util.Arrays.fill(states, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
                         var col = new NovigenColumns.ArrayColumn(states, minY);
@@ -98,7 +98,7 @@ class NovigenTerrainRiverTest {
             for (int z = -1500; z <= 1500; z += 12) {
                 float channel = NovigenTerrain.riverChannel(noise, continents, x, z);
                 if (channel > 0.05f) {
-                    if (NovigenTerrain.effectiveCoast(noise, continents.getValue(x, z), x, z) < 2.0f) continue;
+                    if (NovigenTerrain.effectiveCoast(noise, NovigenTerrain.continentValue(continents, x, z), x, z) < 2.0f) continue;
                     checkedRiverBanks++;
                     int hCenter = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
                     int hRight = NovigenTerrain.computeHeight(noise, continents, x + 1, z, seaLevel);

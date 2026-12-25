@@ -167,7 +167,7 @@ public class NovigenMod {
         }
     }
 
-    /** Copies the pre-rename rwg2-common.toml to novigen-common.toml once, so existing settings carry over. */
+    /** Copies the pre-rename rwg2-common.toml to novigen-common.toml once, so existing settings carry over, and moves shipped continent sizes to the current ones. */
     private static void migrateLegacyConfig() {
         try {
             java.nio.file.Path dir = net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get();
@@ -176,6 +176,11 @@ public class NovigenMod {
             if (java.nio.file.Files.exists(legacy) && !java.nio.file.Files.exists(current)) {
                 String text = java.nio.file.Files.readString(legacy).replace("continental_rwg", "continental_novigen");
                 java.nio.file.Files.writeString(current, text);
+            }
+            if (java.nio.file.Files.exists(current)) {
+                String text = java.nio.file.Files.readString(current);
+                String upgraded = novigen.config.ContinentSizeUpgrade.upgrade(text);
+                if (!upgraded.equals(text)) java.nio.file.Files.writeString(current, upgraded);
             }
         } catch (Exception e) {
             // best effort: fall back to defaults
