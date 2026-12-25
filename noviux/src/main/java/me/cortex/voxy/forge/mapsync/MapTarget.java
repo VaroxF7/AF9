@@ -23,6 +23,9 @@ interface MapTarget {
     /** hands the stand-in chunk to the map mod; false = busy, try again later */
     boolean submit(ClientLevel level, LevelChunk chunk);
 
+    /** all LOD chunks of one 32x32 chunk map region have been handed over: the map mod may write the region out and drop it from memory */
+    default void regionFinished(ClientLevel level, int regionX, int regionZ) {}
+
     /** how many chunks the map mod still has queued (used to throttle) */
     int backlog();
 }
