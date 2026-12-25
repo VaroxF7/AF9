@@ -202,7 +202,7 @@ public class HierarchicalOcclusionTraverser {
 
         //MemoryUtil.memPutFloat(ptr, viewport.height); ptr += 4;
 
-        final float screenspaceAreaDecreasingSize = VoxyConfig.CONFIG.effectiveSubDivisionSize*VoxyConfig.CONFIG.effectiveSubDivisionSize;
+        final float screenspaceAreaDecreasingSize = VoxyConfig.CONFIG.baseSubDivisionSize()*VoxyConfig.CONFIG.baseSubDivisionSize();
         //Screen space size for descending
         MemoryUtil.memPutFloat(ptr, (float) (screenspaceAreaDecreasingSize) /(viewport.width*viewport.height)); ptr += 4;
 
