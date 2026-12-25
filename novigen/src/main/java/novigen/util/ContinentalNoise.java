@@ -17,11 +17,15 @@ public class ContinentalNoise {
     public static final double TAINTED_LAND_RADIUS = 75D;
     private static final int POISSON_ROUNDS = 8;
     /**
-     * Least open sea in blocks between the coasts of two continents: the archipelago ({@code NovigenArchipelago}) lets land reach at most
-     * {@code OUTER_REACH} blocks out to sea from a coast, and the ragged coast moves it out by 45 more at most places, so 12 chunks (192 blocks)
-     * stay open between the outermost islands of two continents.
+     * The sea in blocks between the coasts of two continents that the separation aims for. At least 1500 blocks must stay open between the
+     * outermost islands of two continents (ContinentGapTest). The archipelago ({@code NovigenArchipelago}) lets land reach at most
+     * {@code OUTER_REACH} blocks out to sea from a coast and the ragged coast moves it out by 45 more at most places. The aim lies above
+     * 1500 because the coast distances are estimated from the local slope of the field. This only backs up the spacing of the continents
+     * ({@code NovigenConfig.minimumOceanWidth}), which does most of the work.
      */
-    public static final double MIN_CONTINENT_GAP = 192D + 2D * (130D + 45D);
+    public static final double MIN_CONTINENT_GAP = 1950D + 2D * (130D + 45D);
+    /** Most sea the small open-sea islands keep to a continent and to each other, so a wide ocean between continents still has islands in it. */
+    private static final double MAX_ISLAND_CLEARANCE = 450D;
     /**
      * Largest field change per block the separation trusts. The domain warp stretches the field by about 4 at most; where the warp folds over itself
      * the measured slope runs to 100, and extrapolating it would claim a coast a few dozen blocks away and cut the continent in two.
@@ -170,7 +174,7 @@ public class ContinentalNoise {
                 maximumContinentWidth,
                 NovigenConfig.minimumIslandWidth,
                 NovigenConfig.maximumIslandWidth,
-                NovigenConfig.minimumOceanWidth,
+                Math.min(MAX_ISLAND_CLEARANCE, NovigenConfig.minimumOceanWidth),
                 NovigenConfig.islandPlacementChance);
         continentVolcanoes = new ContinentLandmarkNoise(
                 seed,
@@ -280,6 +284,17 @@ public class ContinentalNoise {
             at += part.length;
         }
         return all;
+    }
+
+    /** Like {@link #getValue}, for the continents alone: the small open-sea islands are left out. */
+    public float getContinentValue(int x, int y) {
+        return sampleLandform(x, y).continent;
+    }
+
+    /** Returns the seed coordinates of the nearest continent, packed as two signed integers: the same for every column of one continent. */
+    public long getContinentSeedCoordinates(int x, int y) {
+        LandformSample sample = sampleLandform(x, y);
+        return (long) sample.continentSeedX << 32 | sample.continentSeedZ & 0xffffffffL;
     }
 
     /** True when this land coordinate belongs to the smaller island field rather than a continent. */
@@ -393,6 +408,10 @@ public class ContinentalNoise {
                 + warpY.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
         points.sample(warpedX + offsetX, warpedY + offsetY, sample);
         double continent = separatedContinent(x, y, warpedX + offsetX, warpedY + offsetY);
+        double[] fields = continentFields.get();
+        result.continent = (float) continent;
+        result.continentSeedX = (int) Math.round(fields[1]);
+        result.continentSeedZ = (int) Math.round(fields[2]);
 
         result.x = x;
         result.y = y;
@@ -635,6 +654,9 @@ public class ContinentalNoise {
         private int y;
         private boolean valid;
         private float value;
+        private float continent;
+        private int continentSeedX;
+        private int continentSeedZ;
         private boolean island;
         private double islandWidth;
         private int islandSeedX;

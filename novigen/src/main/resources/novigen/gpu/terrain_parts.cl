@@ -239,9 +239,9 @@ static inline float nov_arch_coast(NP, float ac, int wx, int wz) {
     t = 1.0f;
 #elif NOV_SPARSE_MODE == 1
     {
-        float s = NZ(wx / 3150.0f + 517.0f, wz / 3150.0f - 233.0f);
+        float s = NZ(wx / 6800.0f + 517.0f, wz / 6800.0f - 233.0f);
         t = nov_smooth(NOV_SPARSE_Q - 0.12f, NOV_SPARSE_Q + 0.12f, s);
-        typeEdge = (NOV_SPARSE_Q - 0.12f - s) * (3150.0f / NOV_ARCH_G);
+        typeEdge = (NOV_SPARSE_Q - 0.12f - s) * (6800.0f / NOV_ARCH_G);
     }
 #endif
     float normal = t < 1.0f ? nov_arch_normal(NA, ac, typeEdge, wx, wz) : 0.0f;

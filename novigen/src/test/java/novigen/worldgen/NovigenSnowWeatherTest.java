@@ -29,7 +29,7 @@ class NovigenSnowWeatherTest {
         source.initForSeed(5807981371709050635L);
         int low = 0, lowSnowed = 0, high = 0, highSnowed = 0;
         for (int x = 7000; x < 8200; x += 24) {
-            for (int z = 1000; z < 3000; z += 24) {
+            for (int z = 14000; z < 16000; z += 24) {
                 String id = source.getBiomeAtBlock(x, z).unwrapKey().get().location().toString();
                 if (!id.equals("novigen:ruby_ranges")) continue;
                 int g = source.heightAt(x, z, SEA);
