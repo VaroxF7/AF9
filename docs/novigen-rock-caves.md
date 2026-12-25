@@ -37,6 +37,22 @@ Wet moss: `cave_fern`, `glowcap` (light 8), `glowcap_buttons` (5), moss carpet. 
 gravel. Calcite in the deep: `citrine_crystal` (9), `small_citrine_crystal` (7), `citrine_shards` (5). `moss_fringe` draws the torn edge of a moss floor on the rock beside it;
 it has no item. Formations (`NovigenCaveFormations`) also grow in flowstone, and flowstone has a slab for the steps.
 
+## Vines and dripleaves (`NovigenLushLife`)
+
+Janne (2026-12-25, with a picture of a lush cave): glow berry vines and dripleaves were missing; all of them back in the lush caves, some in the vibrant caverns. The game's features
+for them only grow in `minecraft:air`, and Novigen's caves are `minecraft:cave_air`, so next to nothing came up. This pass places them itself, for the lush caves and the vibrant
+caverns:
+
+| | Lush caves | Vibrant Caverns |
+|---|---|---|
+| Glow berry vines, up to 20 long, two blocks of air under them | groups that cover up to 55 % of the roof, single ones between them | a few groups |
+| Big and small dripleaf on moss and clay, and in one block deep water | up to 19 % of the floor, 24 % of the pools | patches, mostly at the stream (on clay of their own there) |
+| Azaleas, spore blossoms | from `NovigenCaveDecor`, as before | single ones |
+
+In the test world 16 x 16 chunks of lush caves went from 289 blocks of vines to 18,650, from 3 big dripleaves to 843 and from 84 blocks of small dripleaf to 1,432; the pass takes about 0.3 ms per chunk. The berries give the
+game's own light (14), so they are warm in the green light of the vibrant caverns too. Each plant stays in one column, so the order of the chunks does not matter
+(`NovigenLushLifeTest`). The mossy creature of the picture (the Glare of the mod Caverns & Chasms) is left out on purpose: Janne chose "only the plants".
+
 ## Vibrant Caverns (`NovigenVibrantCaverns`, biome `novigen:vibrant_caverns`)
 
 The shaft, passage, terraced hall and low room of the glacier caves (`NovigenIceSystem`) in natural rock, under land that is neither icy, sandy, volcanic nor dry. Where the

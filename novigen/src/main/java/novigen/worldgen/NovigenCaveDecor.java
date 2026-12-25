@@ -16,11 +16,11 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 
 /**
  * Lush cave and dripstone cave decoration that does not depend on vanilla's per-biome feature pipeline. The cave biomes are assigned by
- * {@link NovigenBiomeSource#caveBiomeAt}, but their blocks (dripstone clusters, pointed dripstone, moss, cave vines, azalea trees,
+ * {@link NovigenBiomeSource#caveBiomeAt}, but their blocks (dripstone clusters, pointed dripstone, moss, azaleas,
  * spore blossoms, clay pools) did not show up in the world, so this pass places the same vanilla configured features directly: it picks
  * random cave air blocks, checks the cave biome there, scans to the floor or ceiling the way vanilla's {@code environment_scan} does and runs
  * the feature. Features that are already placed by the pipeline are harmless to repeat: every one of them only grows on air and the
- * matching stone.
+ * matching stone. The vines and most dripleaves come from {@link NovigenLushLife}: the features for them do not grow in cave air.
  */
 final class NovigenCaveDecor {
     private static final int SCAN = 12;
@@ -73,8 +73,6 @@ final class NovigenCaveDecor {
 
         ConfiguredFeature<?, ?> mossFloor = feature(registry, "moss_patch");
         ConfiguredFeature<?, ?> mossCeiling = feature(registry, "moss_patch_ceiling");
-        ConfiguredFeature<?, ?> vines = feature(registry, "cave_vine");
-        ConfiguredFeature<?, ?> vinesInMoss = feature(registry, "cave_vine_in_moss");
         ConfiguredFeature<?, ?> clay = feature(registry, "lush_caves_clay");
         ConfiguredFeature<?, ?> blossom = feature(registry, "spore_blossom");
         ConfiguredFeature<?, ?> cluster = feature(registry, "dripstone_cluster");
@@ -101,7 +99,6 @@ final class NovigenCaveDecor {
                 }
                 if (ceiling != null) {
                     place(mossCeiling, level, generator, rand, ceiling);
-                    place(rand.nextBoolean() ? vines : vinesInMoss, level, generator, rand, ceiling);
                     if (rand.nextInt(12) == 0) place(blossom, level, generator, rand, ceiling);
                 }
             } else if (biome.is(Biomes.DRIPSTONE_CAVES)) {
