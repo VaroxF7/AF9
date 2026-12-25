@@ -82,8 +82,8 @@ class NovigenSnowyPlainsLayersTest {
     private static List<int[]> snowyPlainsAreas(long seed, int wanted) {
         source.initForSeed(seed);
         List<int[]> found = new ArrayList<>();
-        for (int gx = -12000; gx <= 12000 && found.size() < wanted; gx += 48) {
-            for (int gz = -12000; gz <= 12000 && found.size() < wanted; gz += 48) {
+        for (int gx = -26000; gx <= 26000 && found.size() < wanted; gx += 48) {
+            for (int gz = -26000; gz <= 26000 && found.size() < wanted; gz += 48) {
                 if (!source.getBiomeAtBlock(gx, gz).is(Biomes.SNOWY_PLAINS)) continue;
                 int x0 = gx & ~15;
                 int z0 = gz & ~15;
