@@ -725,7 +725,8 @@ public final class NovigenColumns {
             float flat = 1.0f - smoothstep(0.30f, 0.65f, gradient);
             float cover = 1.0f - flat * (1.0f - Math.max(0.0f, Math.min(1.0f, above / 45.0f)));
             float drift = noise.noise2(wx * 0.045f + 17.0f, wz * 0.045f - 83.0f) * 0.6f + noise.noise2(wx * 0.14f - 29.0f, wz * 0.14f + 61.0f) * 0.4f;
-            boolean flatBare = above > 0.0f && gradient <= holds && maxDiff <= 3 && drift * 0.5f + 0.5f >= cover;
+            boolean flatBare = above > 0.0f && gradient <= holds && maxDiff <= 3
+                    && drift * 0.5f + 0.5f >= cover;
             if (above > 0.0f && gradient <= holds && maxDiff <= 3 && !flatBare) {
                 topBlock = SNOW_BLOCK;
                 fillerBlock = STONE;
@@ -920,6 +921,25 @@ public final class NovigenColumns {
             return snowHolds(biomes, wx, wz, seaLevel, maxDiff);
         }
         return false;
+    }
+
+
+    /**
+     * Whether snowfall may whiten the ground and the crowns of this column: the game's freeze pass and the canopy snow decide by the biome's
+     * temperature and height alone, so the Ruby Ranges and Pine Slopes (cold at every height) were snowed from the foot up, chunk by chunk
+     * (the pass runs over a whole chunk when its corner lies in a biome that has it). Here the biomes that are cold by their own climate (base
+     * temperature up to 0.05: snowy plains, taigas, groves, peaks) keep the game's snow; every other biome is only snowed from 20 blocks under
+     * its snow line up (the Emerald and Ruby line for those two, the ordinary line elsewhere), the same line the surface rules use.
+     *
+     * @param groundY the terrain height of the column
+     */
+    public static boolean snowWeather(NovigenBiomeSource biomes, int wx, int wz, int groundY, int seaLevel) {
+        if (biomes.inArctic(wx, wz)) return true;
+        Holder<Biome> biome = biomes.getBiomeAtBlock(wx, wz);
+        if (biome.value().getBaseTemperature() <= 0.05f) return true;
+        String id = biomeId(biome);
+        int line = id.equals(EMERALD) || id.equals(RUBY) ? emeraldSnowLine(biomes, wx, wz, seaLevel) : snowLine(biomes, wx, wz, seaLevel, 0.0f);
+        return groundY >= line - 20;
     }
 
     /** Test hook for the coast notch depth. */
