@@ -110,12 +110,12 @@ static inline int nov_arid_biome(BP, const int pool, const double temp, const do
 
 // NovigenBiomeSource.sandSweptRegion
 static inline bool nov_sand_swept_region(NP, const int blockX, const int blockZ, const double temp, const double rain) {
-    if (temp < 0.21 || rain > 0.12) return false;
+    if (temp < 0.15 || rain > 0.12) return false;
     float n = NZ(blockX / 1900.0f + 613.0f, blockZ / 1900.0f - 347.0f)
             + NZ(blockX / 420.0f - 83.0f, blockZ / 420.0f + 129.0f) * 0.16f
             + NZ(blockX / 41.0f + 27.0f, blockZ / 41.0f - 14.0f) * 0.035f
             + NZ(blockX / 13.0f - 5.0f, blockZ / 13.0f + 88.0f) * 0.015f;
-    return n > (rain < -0.15 ? 0.34f : -0.34f);
+    return n > (rain < -0.15 ? 0.7f : -0.5f);
 }
 
 // NovigenBiomeSource.rockyWater

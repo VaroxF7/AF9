@@ -45,16 +45,22 @@ class NovigenSandSweptTest {
 
     /** the biggest great mesa within 5 km of the middle */
     private static NovigenSandSweptRocks.Mesa mesa() {
-        NovigenSandSweptRocks.Mesa best = null;
+        return mesas().get(0);
+    }
+
+    /** the great mesas within 5 km of the middle, the biggest first */
+    private static List<NovigenSandSweptRocks.Mesa> mesas() {
+        List<NovigenSandSweptRocks.Mesa> mesas = new java.util.ArrayList<>();
         for (int cx = -24; cx < 24; cx++) {
             for (int cz = -24; cz < 24; cz++) {
                 for (NovigenSandSweptRocks.Rock r : NovigenSandSweptRocks.mesasOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, cx, cz, 63)) {
-                    if (r instanceof NovigenSandSweptRocks.Mesa m && (best == null || m.a() > best.a())) best = m;
+                    if (r instanceof NovigenSandSweptRocks.Mesa m) mesas.add(m);
                 }
             }
         }
-        org.junit.jupiter.api.Assertions.assertNotNull(best, "no mesa within 5 km");
-        return best;
+        org.junit.jupiter.api.Assertions.assertFalse(mesas.isEmpty(), "no mesa within 5 km");
+        mesas.sort(java.util.Comparator.comparingDouble(NovigenSandSweptRocks.Mesa::a).reversed());
+        return mesas;
     }
 
     private static List<NovigenSandSweptRocks.Rock> near(int chunkX, int chunkZ) {
@@ -91,9 +97,9 @@ class NovigenSandSweptTest {
     /** overhangs are wanted, rock hanging in the air is not: every block of a mesa and the rocks around it is joined to the ground */
     @Test
     void noRockFloats() {
-        noRockFloats(mesa());
-        // this one had a slab of 353 blocks cut off by its hollow
-        noRockFloats((NovigenSandSweptRocks.Mesa) NovigenSandSweptRocks.mesasOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, Math.floorDiv(-6120, 224), Math.floorDiv(-6451, 224), 63).get(0));
+        // the raw shape of some mesas has a slab cut off by its hollow, so look at more than one (at no fixed place: the map changes with the continents)
+        List<NovigenSandSweptRocks.Mesa> mesas = mesas();
+        for (NovigenSandSweptRocks.Mesa m : mesas.subList(0, Math.min(6, mesas.size()))) noRockFloats(m);
     }
 
     private static void noRockFloats(NovigenSandSweptRocks.Mesa m) {

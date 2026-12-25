@@ -1923,7 +1923,7 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     /** Where the Sand Swept Savanna's climate begins: from warm on, and up to the dry end of the savanna's rain. */
-    private static final double SAND_SWEPT_TEMP = 0.21, SAND_SWEPT_RAIN = 0.12;
+    private static final double SAND_SWEPT_TEMP = 0.15, SAND_SWEPT_RAIN = 0.12;
 
     /**
      * Sand Swept Savanna country: a slow noise takes connected stretches one to three kilometres across out of the hot dry land, over the border
@@ -1936,7 +1936,7 @@ public class NovigenBiomeSource extends BiomeSource {
                 + terrainNoise.noise2(blockX / 420.0f - 83.0f, blockZ / 420.0f + 129.0f) * 0.16f
                 + terrainNoise.noise2(blockX / 41.0f + 27.0f, blockZ / 41.0f - 14.0f) * 0.035f
                 + terrainNoise.noise2(blockX / 13.0f - 5.0f, blockZ / 13.0f + 88.0f) * 0.015f;
-        return n > (rain < -0.15 ? 0.34f : -0.34f);
+        return n > (rain < -0.15 ? 0.7f : -0.5f);
     }
 
     private record RockCell(int kind, int cx, int cz) {}
