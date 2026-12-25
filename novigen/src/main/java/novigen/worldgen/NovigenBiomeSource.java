@@ -605,6 +605,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.groundCache.clear();
             this.wideFlatCache.clear();
             this.surfaceCache.clear();
+            this.sandSweptRockCells.clear();
             this.activeSeed = seed;
             this.memoGeneration++;
             this.ready = true; // last: other threads look up biomes as soon as they see it
@@ -1239,7 +1240,7 @@ public class NovigenBiomeSource extends BiomeSource {
             "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
             "DESERT", "BADLANDS", "ERODED_BADLANDS", "WOODED_BADLANDS", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
             "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST", "BASALT_COAST",
-            "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES"};
+            "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES", "SAND_SWEPT_SAVANNA"};
 
     /** The biome palette and the tables of the GPU biome pick ({@code biome_tree.cl}); the kernel returns indices into {@link #palette()}. */
     public record GpuBiomeData(List<Holder<Biome>> palette, novigen.gpu.GpuBiomeTables tables) {}
@@ -1263,6 +1264,7 @@ public class NovigenBiomeSource extends BiomeSource {
         named.put("STONY_PEAKS", stonyPeaks); named.put("WINDSWEPT_HILLS", windsweptHills);
         emeraldMountains.ifPresent(h -> named.put("EMERALD_MOUNTAINS", h));
         rubyRanges.ifPresent(h -> named.put("RUBY_RANGES", h));
+        sandSwept.ifPresent(h -> named.put("SAND_SWEPT_SAVANNA", h));
         rockyRidges.ifPresent(h -> named.put("ROCKY_RIDGES", h));
         basaltCoast.ifPresent(h -> named.put("BASALT_COAST", h));
         breakawayOcean.ifPresent(h -> named.put("BREAKAWAY_OCEAN", h));
@@ -1464,7 +1466,7 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private static final String[] RARE_EXCLUDED = {"swamp", "mangrove", "desert", "badlands", "ice", "peaks", "jungle", "river", "ocean", "beach", "shore", "rocky",
-            "bog", "marsh", "wetland", "floodplain", "wasteland", "crag", "highland", "moor", "cliffs", "tropics", "rainforest", "spikes"};
+            "bog", "marsh", "wetland", "floodplain", "wasteland", "crag", "highland", "moor", "cliffs", "tropics", "rainforest", "spikes", "sand_swept"};
 
     /** an ordinary land biome (with a climate of its own, not water, coast, wetland, desert, ice or mountain) that a rare patch may replace */
     private static boolean rareCandidate(Holder<Biome> picked) {
@@ -1812,6 +1814,9 @@ public class NovigenBiomeSource extends BiomeSource {
             return detail > 0.55 ? stonyPeaks : windsweptHills;
         }
 
+        // Sand Swept Savanna: whole stretches of the hot dry country, not cells of a pool
+        if (sandSwept.isPresent() && sandSweptRegion(blockX, blockZ, temp, rain)) return sandSwept.get();
+
         // Snow / Polar (temp < -0.40)
         if (temp < -0.40) {
             if (!snowPool.isEmpty() && subDetail > 0.30) {
@@ -1915,6 +1920,39 @@ public class NovigenBiomeSource extends BiomeSource {
             return detail > 0.84 ? erodedBadlands : badlands;
         }
         return desert;
+    }
+
+    /** Where the Sand Swept Savanna's climate begins: from warm on, and up to the dry end of the savanna's rain. */
+    private static final double SAND_SWEPT_TEMP = 0.21, SAND_SWEPT_RAIN = 0.12;
+
+    /**
+     * Sand Swept Savanna country: a slow noise takes connected stretches one to three kilometres across out of the hot dry land, over the border
+     * between desert and savanna, so the biome is big enough for its mesas. In the driest land (the heart of the deserts) the noise has to be higher, so the
+     * sand sea keeps its share. The two finer waves feather the border over some tens of blocks like the other biome borders. Mirrored in biome_tree.cl.
+     */
+    boolean sandSweptRegion(int blockX, int blockZ, double temp, double rain) {
+        if (temp < SAND_SWEPT_TEMP || rain > SAND_SWEPT_RAIN) return false;
+        float n = terrainNoise.noise2(blockX / 1900.0f + 613.0f, blockZ / 1900.0f - 347.0f)
+                + terrainNoise.noise2(blockX / 420.0f - 83.0f, blockZ / 420.0f + 129.0f) * 0.16f
+                + terrainNoise.noise2(blockX / 41.0f + 27.0f, blockZ / 41.0f - 14.0f) * 0.035f
+                + terrainNoise.noise2(blockX / 13.0f - 5.0f, blockZ / 13.0f + 88.0f) * 0.015f;
+        return n > (rain < -0.15 ? 0.34f : -0.34f);
+    }
+
+    private record RockCell(int kind, int cx, int cz) {}
+
+    private final java.util.concurrent.ConcurrentHashMap<RockCell, List<NovigenSandSweptRocks.Rock>> sandSweptRockCells = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The rocks of one grid cell of the Sand Swept Savanna, made once for the current seed. */
+    List<NovigenSandSweptRocks.Rock> sandSweptRocks(int kind, int cx, int cz, NovigenSandSweptRocks.CellMaker maker) {
+        RockCell key = new RockCell(kind, cx, cz);
+        List<NovigenSandSweptRocks.Rock> rocks = sandSweptRockCells.get(key);
+        if (rocks == null) {
+            rocks = maker.make(kind, cx, cz); // not inside computeIfAbsent: the maker reads heights and biomes of this source
+            if (sandSweptRockCells.size() > 60_000) sandSweptRockCells.clear();
+            sandSweptRockCells.put(key, rocks);
+        }
+        return rocks;
     }
 
     private static final int FLAT_GRID = 32;
@@ -2133,7 +2171,7 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     static final int DELLS_WEIGHT = 5;
-    static final int SAND_SWEPT_ARID_WEIGHT = 8, SAND_SWEPT_SAVANNA_WEIGHT = 8;
+    static final int SAND_SWEPT_ARID_WEIGHT = 2, SAND_SWEPT_SAVANNA_WEIGHT = 2;
 
     private static final float PICK_TEMP_WINDOW = 0.22f;
     private static final float PICK_RAIN_WINDOW = 0.60f;

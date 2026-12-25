@@ -1063,8 +1063,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (arctic) {
             guarded(surfaceOnly, "NovigenArcticLife.populateChunk", () -> NovigenArcticLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         } else {
-            // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
-            NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+            // Sand Swept Savanna landmarks (red mesas, arches, spires, desert rocks): before the trees, which then stand on their tops too
+            guarded(surfaceOnly, "NovigenSandSwept.populateLandmarks", () -> NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, structureManager, seaLevel));
             // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
             NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
 
