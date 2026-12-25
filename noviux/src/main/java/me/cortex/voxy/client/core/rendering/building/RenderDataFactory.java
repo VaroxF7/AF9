@@ -424,9 +424,12 @@ public class RenderDataFactory {
 
     private static final long LM = (0xFFL<<55);
 
-    private static boolean shouldMeshNonOpaqueBlockFace(int face, long quad, long meta, long neighborQuad, long neighborMeta) {
+    static boolean shouldMeshNonOpaqueBlockFace(int face, long quad, long meta, long neighborQuad, long neighborMeta) {
         if (((quad^neighborQuad)&(0xFFFFL<<26))==0 && (DISABLE_CULL_SAME_OCCLUDES || (ModelQueries.cullsSame(meta)||ModelQueries.faceOccludes(meta, face)))) return false;//This is a hack, if the neigbor and this are the same, dont mesh the face// TODO: FIXME
         if (!ModelQueries.faceExists(meta, face)) return false;//Dont mesh if no face
+        //A layer's wall behind an equal or taller layer (of any sand/snow) is invisible: the neighbour's solid wall covers the bottom of it entirely
+        int wall = ModelQueries.layerWall(meta, face);
+        if (wall != 0 && ModelQueries.layerWall(neighborMeta, face^1) >= wall) return false;
         //if (ModelQueries.faceCanBeOccluded(meta, face)) //TODO: maybe enable this
             if (ModelQueries.faceOccludes(neighborMeta, face^1)) return false;
         return true;
