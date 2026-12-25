@@ -3,17 +3,17 @@
 The dry, balanced-warm country between the desert and the savanna: sand drifts, pockets of dry soil with acacias, and red rock.
 
 ## Where it is
-`NovigenBiomeSource.sandSweptRegion` (mirrored in `biome_tree.cl` as `nov_sand_swept_region`): a slow noise takes connected stretches out of the hot dry land. In the
-driest land the threshold is higher so the desert keeps its share. `NovigenLandmarkShareTest` holds both. It used to be a pick of the arid and savanna pools only, which
+`NovigenBiomeSource.sandSweptRegion` (mirrored in `biome_tree.cl` as `nov_sand_swept_region`): a slow noise takes connected stretches out of the hot dry land. The
+threshold is highest in the driest land so the desert keeps its share, and lowest on the warm edge; `NovigenLandmarkShareTest` and `NovigenBiomeDistributionTest` hold the shares. It used to be a pick of the arid and savanna pools only, which
 gave small scattered patches; a few pool entries are left.
 
 | seed | share of land before | after | biggest patch before | after |
 | --- | --- | --- | --- | --- |
-| 5807981371709050635 | 2.60% | 6.99% | 1.08 km2 | 2.71 km2 |
-| 12345 | 1.66% | 3.74% | 1.55 km2 | 1.39 km2 |
-| -42 | 3.89% | 6.35% | 1.56 km2 | 2.61 km2 |
+| 5807981371709050635 | 2.60% | 6.72% | 1.08 km2 | 2.71 km2 |
+| 12345 | 1.66% | 3.85% | 1.55 km2 | 1.43 km2 |
+| -42 | 3.89% | 6.29% | 1.56 km2 | 2.75 km2 |
 
-With the 10,000 block continents of PR 479 the shares are 6.62%, 2.23% and 11.70%, and the biggest patches 4.62, 1.07 and 10.53 km2.
+With the 10,000 block continents of PR 479 the shares are 6.03%, 2.75% and 11.01%, and the biggest patches 2.72, 1.96 and 7.94 km2.
 
 ## The rocks (`NovigenSandSweptRocks`)
 | shape | grid | what |

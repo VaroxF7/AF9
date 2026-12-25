@@ -1927,8 +1927,9 @@ public class NovigenBiomeSource extends BiomeSource {
 
     /**
      * Sand Swept Savanna country: a slow noise takes connected stretches one to three kilometres across out of the hot dry land, over the border
-     * between desert and savanna, so the biome is big enough for its mesas. In the driest land (the heart of the deserts) the noise has to be higher, so the
-     * sand sea keeps its share. The two finer waves feather the border over some tens of blocks like the other biome borders. Mirrored in biome_tree.cl.
+     * between desert and savanna, so the biome is big enough for its mesas. The noise has to be highest in the driest land (the heart of the
+     * deserts), so the sand sea keeps its share, and lowest on the warm edge, which has land to spare; the savanna climate between them also has to hold the
+     * rare dry biomes (shrubland, dryland). The two finer waves feather the border over some tens of blocks like the other biome borders. Mirrored in biome_tree.cl.
      */
     boolean sandSweptRegion(int blockX, int blockZ, double temp, double rain) {
         if (temp < SAND_SWEPT_TEMP || rain > SAND_SWEPT_RAIN) return false;
@@ -1936,7 +1937,7 @@ public class NovigenBiomeSource extends BiomeSource {
                 + terrainNoise.noise2(blockX / 420.0f - 83.0f, blockZ / 420.0f + 129.0f) * 0.16f
                 + terrainNoise.noise2(blockX / 41.0f + 27.0f, blockZ / 41.0f - 14.0f) * 0.035f
                 + terrainNoise.noise2(blockX / 13.0f - 5.0f, blockZ / 13.0f + 88.0f) * 0.015f;
-        return n > (rain < -0.15 ? 0.7f : -0.5f);
+        return n > (rain < -0.15 ? 0.7f : temp > 0.26 ? -0.25f : -0.8f);
     }
 
     private record RockCell(int kind, int cx, int cz) {}
