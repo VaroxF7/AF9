@@ -620,7 +620,7 @@ final class NovigenSandSweptRocks {
         float aspect = 0.55f + 0.32f * (float) r.nextDouble();
         float tall = 0.75f + 0.5f * (float) r.nextDouble();
         float ang = (float) (r.nextDouble() * Math.PI);
-        float prow = r.nextDouble() < 0.7 ? 19.0f + 15.0f * (float) r.nextDouble() : 0.0f;
+        float prow = r.nextDouble() < 0.7 ? 28.0f + 18.0f * (float) r.nextDouble() : 0.0f;
         float prowAng = (float) (ang + (r.nextBoolean() ? Math.PI : 0.0) + (r.nextDouble() - 0.5) * 0.7);
         float hook = r.nextDouble() < 0.75 ? 0.24f + 0.09f * (float) r.nextDouble() : 0.0f; // of the half length
         float hookAng = (float) (prowAng + Math.PI * (0.8 + 0.4 * r.nextDouble()));
@@ -718,7 +718,7 @@ final class NovigenSandSweptRocks {
         return List.of(big, new Outcrop(sx, sz, ang + 0.6f, 3.6f, 2.4f, NovigenColumns.rawHeight(biomes, sx, sz, seaLevel), 3, salt + 5.0f));
     }
 
-    private static final int MESA_REACH = 80 * 13 / 10 + 34 + 42;
+    private static final int MESA_REACH = 80 * 13 / 10 + 46 + 42;
 
     /** All rocks that may touch the chunk. */
     static List<Rock> near(NovigenBiomeSource biomes, Built built, long seed, ChunkPos chunk, int seaLevel) {
