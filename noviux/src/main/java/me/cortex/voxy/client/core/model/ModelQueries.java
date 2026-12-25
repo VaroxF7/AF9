@@ -13,6 +13,12 @@ public abstract class ModelQueries {
         return faceExists(metadata, face) && ((metadata>>(8*face))&0b1)==0b1;
     }
 
+    /** 0, or 1-7 eighths: the face is the side of an opaque layer block that fills that much of the bottom of the face */
+    public static int layerWall(long metadata, int face) {
+        if (!faceExists(metadata, face)) return 0;
+        return (int) ((metadata>>(8*face + 4))&0b111);
+    }
+
     public static boolean faceUsesSelfLighting(long metadata, int face) {
         return ((metadata>>(8*face))&0b1000) != 0;
     }

@@ -542,6 +542,14 @@ public class ModelFactory {
     private static final float LEAF_BODY_SHADE = 1.0f;
     private static final float LEAF_HOLE_SHADE = 0.65f;
 
+    /** 1-7 for the four side faces of an opaque sand or snow layer of that many eighths (it fills the bottom of the face, full width), else 0. */
+    private static int layerWallCode(BlockState state, int face, ChunkSectionLayer layer) {
+        if (face < 2 || layer == ChunkSectionLayer.TRANSLUCENT) return 0;
+        if (!(state.is(net.minecraft.world.level.block.Blocks.SNOW) || state.getBlock() instanceof novigen.block.SandLayerBlock)) return 0;
+        int layers = state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LAYERS);
+        return layers >= 1 && layers <= 7 ? layers : 0;
+    }
+
     private ModelBakeResultUpload processTextureBakeResult(int blockId, BlockState blockState, ColourDepthTextureData[] textureData, boolean isShaded, boolean darkenedTinting, ChunkSectionLayer layer) {
         if (blockState.is(BlockTags.LEAVES)) {
             fillLeafHoles(textureData);
@@ -736,6 +744,9 @@ public class ModelFactory {
             canBeOccluded &= offset < 0.3;//If the face is rendered far away from the other face, then it cant be occluded
 
             metadata |= canBeOccluded?4:0;
+
+            //Side faces of bottom-aligned layers (sand/snow layers): bits 4-6 = layer count, so the mesher can drop a wall hidden behind an equal or taller layer
+            metadata |= (long) layerWallCode(blockState, face, layer) << 4;
 
             //Face uses its own lighting if its not flat against the adjacent block & isnt traslucent
             metadata |= (offset > 0.01 || layer == ChunkSectionLayer.TRANSLUCENT)?0b1000:0;
