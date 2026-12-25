@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:polished_cinnabar"
+    }
+  },
+  "result": {
+    "item": "novigen:polished_cinnabar_slab",
+    "count": 6
+  }
+}

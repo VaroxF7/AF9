@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:sulfur"
+    }
+  },
+  "result": {
+    "item": "novigen:polished_sulfur",
+    "count": 4
+  }
+}

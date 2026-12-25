@@ -60,6 +60,12 @@
     "novigen:gneiss_bricks_wall",
     "novigen:marble_cobble_wall",
     "novigen:marble_smooth_wall",
-    "novigen:marble_bricks_wall"
+    "novigen:marble_bricks_wall",
+    "novigen:sulfur_wall",
+    "novigen:polished_sulfur_wall",
+    "novigen:sulfur_brick_wall",
+    "novigen:cinnabar_wall",
+    "novigen:polished_cinnabar_wall",
+    "novigen:cinnabar_brick_wall"
   ]
 }

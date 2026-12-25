@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "novigen:block/sulfur_cave/blue_flame"
+  }
+}

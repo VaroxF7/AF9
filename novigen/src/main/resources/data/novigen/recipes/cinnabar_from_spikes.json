@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:formation_cinnabar"
+    }
+  },
+  "result": {
+    "item": "novigen:cinnabar"
+  }
+}

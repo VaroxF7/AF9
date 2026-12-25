@@ -65,6 +65,12 @@
     "novigen:deep_ice_slab",
     "novigen:rime_slab",
     "novigen:frostrock_slab",
-    "novigen:flowstone_slab"
+    "novigen:flowstone_slab",
+    "novigen:sulfur_slab",
+    "novigen:polished_sulfur_slab",
+    "novigen:sulfur_brick_slab",
+    "novigen:cinnabar_slab",
+    "novigen:polished_cinnabar_slab",
+    "novigen:cinnabar_brick_slab"
   ]
 }

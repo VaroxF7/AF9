@@ -48,6 +48,11 @@ public final class NovigenVibrantCaverns {
         return GRID.around(biomes, x, z, s -> s.covers(x, z) ? s : null);
     }
 
+    /** True when a vibrant cavern may reach a column, for others that need the place to themselves. */
+    static boolean near(NovigenBiomeSource biomes, int x, int z) {
+        return systemAt(biomes, x, z) != null;
+    }
+
     /** True in and close around the hollows of a vibrant cavern, for the biome. */
     public static boolean contains(NovigenBiomeSource biomes, int x, int y, int z) {
         return GRID.around(biomes, x, z, s -> s.contains(x, y, z) ? s : null) != null;

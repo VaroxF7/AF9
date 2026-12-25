@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:sulfur"
+    }
+  },
+  "result": {
+    "item": "novigen:sulfur_wall",
+    "count": 6
+  }
+}

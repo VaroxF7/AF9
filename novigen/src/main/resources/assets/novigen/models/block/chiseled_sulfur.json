@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "novigen:block/sulfur_cave/chiseled_sulfur"
+  }
+}

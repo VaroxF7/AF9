@@ -105,8 +105,8 @@ public class NovigenBiomeSource extends BiomeSource {
     /** novigen:the_arctic (ice cap, glaciers and the bare peaks that stand out of them) and novigen:arctic_tundra (its ice-free coasts), see {@link NovigenArctic}. */
     private final Optional<Holder<Biome>> theArctic, arcticTundra;
     private final Optional<Holder<Biome>> dells;
-    /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
-    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves, vibrantCaverns;
+    /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves, vibrant_caverns, sulfur_caves); empty only if a data file is missing, then those caves stay plain. */
+    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves, vibrantCaverns, sulfurCaves;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
 
@@ -232,6 +232,7 @@ public class NovigenBiomeSource extends BiomeSource {
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
         this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
         this.vibrantCaverns = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "vibrant_caverns"))).map(ref -> (Holder<Biome>) ref);
+        this.sulfurCaves = own(biomeRegistry, "sulfur_caves");
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
@@ -364,6 +365,7 @@ public class NovigenBiomeSource extends BiomeSource {
         sandCaves.ifPresent(unique::add);
         volcanicCaves.ifPresent(unique::add);
         vibrantCaverns.ifPresent(unique::add);
+        sulfurCaves.ifPresent(unique::add);
 
         // Only the biomes named in this class are placed. Do not search the registry for others: a new world hands this constructor a registry that cannot be listed,
         // a reopened one and Noviux SeedGen a registry that can, so what a search finds is in one and not in the other. It used to put the underground biomes of
@@ -759,7 +761,7 @@ public class NovigenBiomeSource extends BiomeSource {
      * Weathering's lush-cave moss and loam, Novigen's cave dressing) generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave
      * biome there, as in vanilla 1.18+. Returns null when the position is not in a cave biome.
      *
-     * <p>Order: the vibrant caverns, then deep dark (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
+     * <p>Order: the vibrant caverns and the big sulfur caverns, then deep dark (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
      */
     public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
         ensureInitialized();
@@ -775,6 +777,7 @@ public class NovigenBiomeSource extends BiomeSource {
         if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateVibrantCaverns && vibrantCaverns.isPresent() && NovigenVibrantCaverns.contains(this, blockX, blockY, blockZ)) {
             return vibrantCaverns.get(); // before the deep dark: no sculk in a green hall
         }
+        if (sulfurOn() && NovigenSulfurCaverns.contains(this, blockX, blockY, blockZ)) return sulfurCaves.get();
         float n = climateNoise.noise3(blockX / 140.0f + 71.0f, blockY / 64.0f, blockZ / 140.0f - 33.0f);
         if (blockY < CAVE_DEEP_DARK_MAX_Y) {
             float d = climateNoise.noise3(blockX / 110.0f - 400.0f, blockY / 36.0f, blockZ / 110.0f + 150.0f);
@@ -866,6 +869,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private Holder<Biome> novigenCaveAt(int x, int y, int z, int surf) {
         if (NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, x, y, z)) return iceCaves.get();
         if (volcanicCaves.isPresent() && volcanicMargin(x, y, z) > 0f) return volcanicCaves.get();
+        if (sulfurOn() && inSulfurCaves(x, y, z)) return sulfurCaves.get();
         if (y <= ICE_CAVE_BOTTOM && y <= SAND_CAVE_BOTTOM) return null; // below both: no need for the land and the climate
         int land = landKind(getBiomeAtBlock(x, z));
         double[] climate = climateAt(x, z);
@@ -921,10 +925,49 @@ public class NovigenBiomeSource extends BiomeSource {
         return !dry && landKind(getBiomeAtBlock(x, z)) == LAND_PLAIN && iceColdness(x, z) < 0.05f ? 1f : 0f;
     }
 
+    // ---- sulfur caves: where the gas of the volcanic rock below comes up
+
+    /** Sulfur caves lie between these heights, over the volcanic caves, and are full {@link #SULFUR_FADE} blocks further in. */
+    static final int SULFUR_BOTTOM = -20, SULFUR_TOP = 46;
+    private static final float SULFUR_FADE = 10f;
+
+    /** True when the sulfur caves are switched on and their biome is there. */
+    boolean sulfurOn() {
+        return NovigenConfig.generateCaveBiomes && NovigenConfig.generateSulfurCaves && sulfurCaves.isPresent();
+    }
+
+    /** 0..1: how hot the deep rock under a column is (the mask of the volcanic caves at one depth), 0 under icy land: the ice caves are there. */
+    float sulfurHeat(int x, int z) {
+        ensureInitialized();
+        float hot = smooth(0.12f, 0.40f, (float) climateAt(x, z)[0]);
+        float deep = climateNoise.noise3(x / 170.0f - 1300.0f, -36 / 56.0f, z / 170.0f + 770.0f) + 0.08f * hot;
+        float heat = smooth(0.02f, 0.26f, deep);
+        return heat <= 0f || iceColdness(x, z) > 0.05f ? 0f : heat;
+    }
+
+    /** False where rules of their own build the ground up or cut it down after its height was set: the Arctic, the basalt and skerry coasts, the buttes and the river basins. */
+    boolean plainGround(int x, int z) {
+        Holder<Biome> land = getBiomeAtBlock(x, z);
+        for (Optional<Holder<Biome>> own : List.of(basaltCoast, rockyRidges, sandSwept, dells)) if (own.orElse(null) == land) return false;
+        return arcticAt(x, z) == null && landKind(land) != LAND_VOLCANIC;
+    }
+
+    /** The smaller sulfur caves: the tunnels and caves of every kind inside a mask of their own over the hot rock. */
+    private boolean inSulfurCaves(int x, int y, int z) {
+        float height = smooth(SULFUR_BOTTOM, SULFUR_BOTTOM + SULFUR_FADE, y) * (1f - smooth(SULFUR_TOP - SULFUR_FADE, SULFUR_TOP, y));
+        if (height <= 0f) return false;
+        float mask = climateNoise.noise3(x / 95.0f + 4100.0f, y / 46.0f, z / 95.0f - 2900.0f);
+        if (mask < SULFUR_FULL) return false; // most places: no need for the climate
+        return mask > SULFUR_NONE + (SULFUR_FULL - SULFUR_NONE) * height * sulfurHeat(x, z);
+    }
+
+    /** The mask of the sulfur caves is above this over the hottest rock, and above the other over cold rock (never). */
+    static final float SULFUR_FULL = 0.03f, SULFUR_NONE = 1.05f;
+
     /** True for the caves whose look is not Novigen's ordinary one: every cave biome but the vibrant caverns. */
     boolean hasOwnCaveLook(Holder<Biome> h) {
         return h == lushCaves || h == dripstoneCaves || h == deepDark || terraCaves.contains(h) || iceCaves.orElse(null) == h || sandCaves.orElse(null) == h
-                || volcanicCaves.orElse(null) == h;
+                || volcanicCaves.orElse(null) == h || sulfurCaves.orElse(null) == h;
     }
 
     /**
@@ -965,6 +1008,10 @@ public class NovigenBiomeSource extends BiomeSource {
 
     public Optional<Holder<Biome>> vibrantCaverns() {
         return vibrantCaverns;
+    }
+
+    public Optional<Holder<Biome>> sulfurCaves() {
+        return sulfurCaves;
     }
 
     /**
