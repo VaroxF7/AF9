@@ -104,7 +104,7 @@ public final class GpuDevice implements AutoCloseable {
     }
 
     /** {@code -Dnovigen.gpu.anyDevice=true} also takes an OpenCL driver that runs on the processor, so that the kernels can be tested on a machine without a card */
-    private static final long KIND = Boolean.getBoolean("novigen.gpu.anyDevice") ? CL10.CL_DEVICE_TYPE_GPU : CL10.CL_DEVICE_TYPE_ALL;
+    private static final long KIND = Boolean.getBoolean("novigen.gpu.anyDevice") ? CL10.CL_DEVICE_TYPE_ALL : CL10.CL_DEVICE_TYPE_GPU;
 
     private static List<Found> findCards() {
         List<Found> cards = new ArrayList<>();
