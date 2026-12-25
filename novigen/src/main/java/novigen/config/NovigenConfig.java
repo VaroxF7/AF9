@@ -27,6 +27,8 @@ public final class NovigenConfig {
     // --- Settings / Features ---
     public static boolean enableMountainLife = true;
     public static boolean enableReefLife = true;
+    /** The steps of the sea floor are smoothed into ramps with layers of sand and gravel. */
+    public static boolean smoothSeaFloor = true;
     /** Terrain shaped like Minecraft 1.18+ (folded peaks and valleys, jagged crests) in the ranges, plus hill country between the plains and the ranges. */
     public static boolean tectonicTerrain = true;
     /** Compute terrain heights on the GPU (OpenCL) for 256x256-column tiles; the result is identical to the CPU's. Off by default; falls back to the CPU when there is no usable GPU. */
@@ -136,6 +138,7 @@ public final class NovigenConfig {
     // Backing ForgeConfigSpec values
     private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
     private static final ForgeConfigSpec.BooleanValue CFG_REEF_LIFE;
+    private static final ForgeConfigSpec.BooleanValue CFG_SMOOTH_SEA_FLOOR;
     private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
     private static final ForgeConfigSpec.BooleanValue CFG_GPU_HEIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
@@ -218,6 +221,7 @@ public final class NovigenConfig {
                 .define("enableMountainLife", true);
         CFG_REEF_LIFE = b.comment("Coral reefs in warm oceans: colonies of corals on rock and sand, with big branching corals (trees of Dynamic Trees where it is installed), table corals, sea plumes, sponges and anemones.")
                 .define("enableReefLife", true);
+        CFG_SMOOTH_SEA_FLOOR = b.comment("Smooth the steps of the sea floor into ramps with layers of sand and gravel.").define("smoothSeaFloor", true);
         CFG_TECTONIC = b.comment("Mountains and hills shaped like Minecraft 1.18+ terrain (long connected ridges and valleys, jagged crests, hill country between plains and ranges). Changing it changes the terrain of chunks that are not generated yet.")
                 .define("tectonicTerrain", true);
         CFG_GPU_HEIGHT = b.comment("Experimental: compute terrain heights on the GPU (OpenCL, needs the CCVA GPU module's OpenCL binding and a GPU with a working driver). The heights are identical to the CPU's; any problem falls back to the CPU for the rest of the session. Off by default.")
@@ -354,6 +358,10 @@ public final class NovigenConfig {
                 "Coral reefs in warm oceans: colonies of corals on rock and sand, with big branching corals, table corals, sea plumes, sponges and anemones.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> enableReefLife, v -> enableReefLife = v);
+        addBool("smoothSeaFloor", "Smooth Sea Floor",
+                "Turns the steps of the sea floor into smooth ramps with layers of sand and gravel.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> smoothSeaFloor, v -> smoothSeaFloor = v);
         addBool("tectonicTerrain", "Tectonic Terrain",
                 "Mountains and hills shaped like Minecraft 1.18+ terrain: long ridges and valleys, rough crests, hill country between plains and ranges. Only affects chunks that are not generated yet.",
                 NovigenCategory.SETTINGS, true, false,
@@ -666,6 +674,7 @@ public final class NovigenConfig {
     public static void loadFromSpec() {
         enableMountainLife = CFG_MOUNTAIN_LIFE.get();
         enableReefLife = CFG_REEF_LIFE.get();
+        smoothSeaFloor = CFG_SMOOTH_SEA_FLOOR.get();
         tectonicTerrain = CFG_TECTONIC.get();
         gpuHeight = CFG_GPU_HEIGHT.get();
         enableVillageSmeltery = CFG_VILLAGE_SMELTERY.get();
@@ -740,6 +749,7 @@ public final class NovigenConfig {
     public static void saveToSpec() {
         CFG_MOUNTAIN_LIFE.set(enableMountainLife);
         CFG_REEF_LIFE.set(enableReefLife);
+        CFG_SMOOTH_SEA_FLOOR.set(smoothSeaFloor);
         CFG_TECTONIC.set(tectonicTerrain);
         CFG_GPU_HEIGHT.set(gpuHeight);
         CFG_VILLAGE_SMELTERY.set(enableVillageSmeltery);

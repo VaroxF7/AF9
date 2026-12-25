@@ -187,13 +187,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             int seaLevel = getSeaLevel();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             boolean[][] nearWater = nearWaterColumns(minX, minZ, seaLevel);
+            ChunkColumn column = new ChunkColumn();
 
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
                     int surfaceY = groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel);
-                    if (nearWater[lx][lz]) {
-                        refillUnderWater(chunk, lx, lz, surfaceY, pos);
-                    }
+                    boolean refilled = nearWater[lx][lz] && refillUnderWater(chunk, lx, lz, surfaceY, pos);
                     if (surfaceY < seaLevel) {
                         for (int y = surfaceY + 1; y <= seaLevel; y++) {
                             pos.set(lx, y, lz);
@@ -205,8 +204,10 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                             pos.set(lx, y, lz);
                             if (chunk.getBlockState(pos).isAir()) {
                                 chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+                                refilled = true;
                             }
                         }
+                        if (refilled) coverRefilledBed(column.at(chunk, lx, lz), minX + lx, minZ + lz, surfaceY, seaLevel);
                     } else if (surfaceY <= seaLevel + 3) {
                         fillBankHoles(chunk, lx, lz, surfaceY, seaLevel, pos);
                     }
@@ -442,10 +443,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
      * Under a river, sea or pond and beside it the rock is never hollowed near the ground: a vanilla carver (or a noise cave) that cut a canyon or a cavern
      * right beside the water left the 2 refilled blocks of the bed hanging over the hole as a floating shelf with the water running off it. Every air or
      * fluid block from the ground down {@link #WATER_ROOF_DEPTH} blocks becomes stone (deepslate under y 0) again; deeper caves are untouched.
+     * Returns whether anything was refilled.
      */
-    private void refillUnderWater(ChunkAccess chunk, int lx, int lz, int surfaceY, BlockPos.MutableBlockPos pos) {
+    private boolean refillUnderWater(ChunkAccess chunk, int lx, int lz, int surfaceY, BlockPos.MutableBlockPos pos) {
         int top = Math.min(surfaceY, getMinY() + getGenDepth() - 1);
         int wx = chunk.getPos().getMinBlockX() + lx, wz = chunk.getPos().getMinBlockZ() + lz;
+        boolean refilled = false;
         for (int y = Math.max(getMinY() + 5, surfaceY - WATER_ROOF_DEPTH); y <= top; y++) {
             pos.set(lx, y, lz);
             BlockState state = chunk.getBlockState(pos);
@@ -455,8 +458,16 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                     continue;
                 }
                 chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+                refilled = true;
             }
         }
+        return refilled;
+    }
+
+    /** The rock put back into a hole of the bed gets the sand, gravel or clay of that bed again, or the carver's hole would show as a plate of bare rock in it. */
+    private void coverRefilledBed(NovigenColumns.Column column, int wx, int wz, int surfaceY, int seaLevel) {
+        if (!column.get(surfaceY + 1).is(Blocks.WATER) || NovigenColumns.isNearVolcano(novigenBiomeSource.getContinents(), wx, wz)) return;
+        NovigenSeabed.paint(column, novigenBiomeSource.getTerrainNoise(), novigenBiomeSource, wx, wz, surfaceY + 1, seaLevel, getMinY());
     }
 
     /**

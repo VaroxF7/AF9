@@ -1,0 +1,65 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "star": "novigen:block/sea/starfish_orange",
+    "particle": "novigen:block/sea/starfish_orange"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        2,
+        4.6,
+        2
+      ],
+      "to": [
+        14,
+        4.6,
+        14
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#star"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#star"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        4,
+        6
+      ],
+      "to": [
+        10,
+        5.2,
+        10
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.4,
+            5.4,
+            10.6,
+            10.6
+          ],
+          "texture": "#star"
+        }
+      }
+    }
+  ]
+}

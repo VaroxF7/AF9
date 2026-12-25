@@ -117,6 +117,7 @@ public class NovigenMod {
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(NovigenBlocks.SAND_LAYER_ITEM);
             event.accept(NovigenBlocks.RED_SAND_LAYER_ITEM);
+            event.accept(NovigenBlocks.GRAVEL_LAYER_ITEM);
             NovigenRocks.ITEMS.values().forEach(event::accept);
             NovigenCaveSlabs.ITEMS.values().forEach(event::accept);
             NovigenFormations.ITEMS.values().forEach(event::accept);

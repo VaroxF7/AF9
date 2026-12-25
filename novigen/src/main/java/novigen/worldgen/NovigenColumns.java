@@ -514,7 +514,9 @@ public final class NovigenColumns {
         boolean isVolcano = isNearVolcano(biomes.getContinents(), wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
         NovigenArctic.Site arcticSite = biomes.arcticAt(wx, wz);
-        float canyonVal = arcticSite != null ? 0.0f : NovigenTerrain.canyonMask(noise, wx, wz, biomes.climateAt(wx, wz)[0]);
+        // no canyon under the open sea: its paint does nothing to ground under water and left the sea floor bare rock
+        boolean openSea = topY <= seaLevel && col.get(topY).is(Blocks.WATER) && (biomeId(columnBiome).contains("ocean") || biomeId(columnBiome).contains("beach"));
+        float canyonVal = arcticSite != null || openSea ? 0.0f : NovigenTerrain.canyonMask(noise, wx, wz, biomes.climateAt(wx, wz)[0]);
         if (!isVolcano && topY >= seaLevel - 1
                 && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
             if (isBadlandsBiome(biome) && canyonVal < NovigenBadlandsLeadIn.CORE_START) {

@@ -166,6 +166,7 @@ public final class NovigenSeaLife {
         vents(s, minX, minZ);
         reseed(s.rand, level, chunkPos, 3, 0);
         underIce(s, minX, minZ);
+        if (NovigenConfig.smoothSeaFloor) NovigenSeaLayers.smooth(level, chunkPos, biomes, reef, seaLevel);
     }
 
     // ------------------------------------------------------------------ sargassum on the water

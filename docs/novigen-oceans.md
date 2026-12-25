@@ -40,12 +40,30 @@ Depths are blocks under the sea level (63). The shore itself stays gentle everyw
 Squid, dolphins, cod, salmon and tropical fish of the game stay. With Alex's Mobs its orcas and seals live in the polar seas, with Critters and Companions its dumbo
 octopus in the cold deep; `novigen:add_optional_spawns` leaves out what is not installed.
 
+## Layers on the sea floor
+
+Janne (2026-12-25): "would it be cool if we do the sand laying / gravel layering in the oceans too?" The one-block steps of open ground are ramps now, as on the dunes and in
+the snow: layers of sand, red sand or gravel (`sand_layer`, `red_sand_layer`, `gravel_layer`), as thick as the part of a block by which the ground lies higher than the block it
+was rounded to. No step on calm ground is higher than three eighths of a block (`NovigenSeaLayersTest`). Switch: `smoothSeaFloor`.
+
+- **They hold water.** `SandLayerBlock` can be waterlogged, so there is no air around a layer; a layer that loses its ground becomes water.
+- **Plants grow out of them.** A plant and a layer cannot share a block, and grass on a whole block of sand beside thinner layers stood on a pedestal. `PlantedLayerBlock`
+  (`planted_sand_layer`, `planted_gravel_layer`) is a layer with the foot of a plant in it: sea grass, eelgrass, red grass, sugar kelp, sea pens, sea stars and the stalks of kelp.
+  Short plants are lifted with the layer, tall ones stay where they are. Breaking one takes the plant and leaves the layer. `tools/gen_planted_layers.py` writes its files.
+- **Where there are none:** on rock, on the mounds of the reefs, under corals. Clay, mud, silt, till and rubble have no layers; they rise by a whole block where at least half of
+  one is due.
+- `NovigenSeaLayers` runs last in `NovigenSeaLife`, reads only its own chunk and takes the height from the seed, so far terrain shows the same floor.
+
+Two old faults came to light on the smooth floor and are mended: a hole that a cave carver had cut into the sea floor was filled up with bare rock (`coverRefilledBed`), and
+where a canyon of the badlands would have run on under the sea, its floor stayed bare rock.
+
 ## Code
 
 | What | Where |
 |---|---|
 | sea floors, a pure function of place, coast distance and climate | `NovigenOcean`, on the graphics card `ocean.cl`, which `tools/ocean_cl.py` writes from it |
 | rock, sand, mud, rubble, vents, flooded caves | `NovigenSeabed` |
+| layers of sand and gravel on the floor | `NovigenSeaLayers` |
 | plants | `NovigenSeaLife`, reefs `NovigenReef`, the shapes of the big corals `CoralShape` |
 | corals as trees of Dynamic Trees | `novigen.compat.dt`, data in `resources/trees/novigen` |
 | floes, icebergs | `NovigenIce`, `NovigenBergs` |
@@ -54,7 +72,7 @@ octopus in the cold deep; `novigen:add_optional_spawns` leaves out what is not i
 | light and colour under water | `OceanAtmosphere` (setting `oceanLight`) |
 
 Where two oceans meet, both floors are computed and mixed over a few hundred blocks, so there is no line. The generators for textures, animals and biome files are
-`tools/gen_sea_assets.py`, `tools/gen_reef_assets.py`, `tools/gen_coral_kinds.py`, `tools/gen_float_assets.py`, `tools/gen_sea_animals.py` and `tools/gen_sea_biomes.py`; change those, not the generated files.
+`tools/gen_sea_assets.py`, `tools/gen_reef_assets.py`, `tools/gen_coral_kinds.py`, `tools/gen_float_assets.py`, `tools/gen_planted_layers.py`, `tools/gen_sea_animals.py` and `tools/gen_sea_biomes.py`; change those, not the generated files.
 
 **The plants of the game are the main plants.** Kelp, sea grass, corals and fans of Minecraft grow in all oceans but Arctic Serene; Novigen's own plants are
 rare accents. The biome files leave the game's own kelp and grass features out because `NovigenSeaLife` places the same blocks itself, so that they follow the
