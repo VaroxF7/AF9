@@ -176,16 +176,18 @@ class NovigenRibbenTest {
     void everyWorldHasAnIslandButNotAtSpawn() {
         int found = 0;
         double nearest = Double.MAX_VALUE, farthest = 0.0;
+        StringBuilder radii = new StringBuilder();
         for (long seed = 1; seed <= 12; seed++) {
             source.initForSeed(seed);
             int[] at = source.nearestAcidicPlain(0, 0, 3);
             if (at == null) continue;
             found++;
+            radii.append(' ').append(Math.round(source.acidicAt(at[0], at[1]).radius));
             double d = Math.hypot(at[0], at[1]);
             nearest = Math.min(nearest, d);
             farthest = Math.max(farthest, d);
         }
-        System.out.printf("ACIDIC PLAIN nearest island on 12 seeds: found on %d, %.0f to %.0f blocks from spawn%n", found, nearest, farthest);
+        System.out.printf("ACIDIC PLAIN nearest island on 12 seeds: found on %d, %.0f to %.0f blocks from spawn, radii%s%n", found, nearest, farthest, radii);
         assertTrue(found >= 11, "only " + found + " of 12 worlds have an island within three cells");
         assertTrue(nearest > 800.0, "an island lies at the spawn: " + nearest);
     }
@@ -237,7 +239,8 @@ class NovigenRibbenTest {
         assertTrue(river * 100 > land * 2 && river * 100 < land * 20, "rivers " + river + " of " + land);
         assertTrue(rock * 100 > land * 2, "pale rock " + rock + " of " + land);
         assertTrue(highest > 25 && highest < 110, "highest ground " + highest);
-        assertTrue(plain > 200 && shallows > 200 && drift > 200, "the red fades in steps");
+        // a small island has less red water round it than a big one
+        assertTrue(plain * 100 > land && shallows > 200 && drift > 200, "the red fades in steps: " + plain + " of " + land);
         assertTrue(jumps * 20 < plain, "red water right beside the open ocean: " + jumps);
     }
 
