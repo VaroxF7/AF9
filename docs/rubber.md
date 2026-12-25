@@ -66,4 +66,4 @@ The rubber tree is the Dynamic Trees addon **GregTech Rubber Tree for Dynamic Tr
 needs Dynamic Trees and GTCEu): species `rubberdt:rubber` on GT's rubber log, leaves and sapling, 1 tree in 16 in the vanilla jungles.
 `af9-core/src/main/resources/trees/af9/world_gen/default.json` adds it (only if the addon is loaded) to BOP rainforest, tropics and fungal jungle and to other
 mods' `forge:is_jungle` biomes. Rubber trees stay jungle-only (Janne, 2026-12-25). AF9 once shipped its own species `af9:rubber` (PRs 457, 465); it was dropped
-for the addon. The jar goes into the instance's mods folder by hand (it is not part of AF9 Core).
+for the addon. The jar goes into the instance's mods folder by hand (it is not part of AF9 Core). **Patch needed:** its `META-INF/mods.toml` asks for `gtceu` `[1.6.4,)`, but AF9's GTCEu fork is versioned `0.0.x-beta`, so Forge refuses to start with it as shipped. Change that one `versionRange` to `[0.0.1-beta,)` inside the jar (MIT licence allows it; the patched copy keeps the file name).
