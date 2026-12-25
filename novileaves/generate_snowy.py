@@ -85,7 +85,7 @@ def hide_slabs_on_snowy_leaves():
         name = vanilla + "_on_leaves"
         json.dump({"loader": "fusion:model", "type": "composite", "models": [[
             {"model": "minecraft:block/snow_hidden",
-             "condition": {"type": "match_block", "offset": [0, -1, 0], "blocks": blocks}},
+             "condition": {"type": "match_block", "offset": [0, -1, 0], "ignore_missing": True, "blocks": blocks}},
             "minecraft:block/" + vanilla]]}, open(os.path.join(mdir, name + ".json"), "w"))
         variants[f"layers={layers}"] = {"model": "minecraft:block/" + name}
     for layers, vanilla in ((4, "snow_height8"), (5, "snow_height10"), (6, "snow_height12"), (7, "snow_height14"), (8, "snow_block")):
