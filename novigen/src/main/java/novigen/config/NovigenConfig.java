@@ -80,8 +80,6 @@ public final class NovigenConfig {
     public static boolean vibrantCavernFog = true;
     /** Sulfur caves over hot rock: the biome, the big terrace caverns (NovigenSulfurCaverns) and their dressing. */
     public static boolean generateSulfurCaves = true;
-    /** Hot springs on the land over the big sulfur caverns. */
-    public static boolean generateSulfurSprings = true;
     /** Pale yellow light in the sulfur caves (client, CaveAtmosphere). */
     public static boolean sulfurCaveLight = true;
     /** A thin haze in the sulfur caves (client, CaveAtmosphere). */
@@ -169,7 +167,6 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_LIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_FOG;
     private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVES;
-    private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_SPRINGS;
     private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVE_LIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVE_FOG;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_SHAFTS;
@@ -258,7 +255,6 @@ public final class NovigenConfig {
         CFG_VIBRANT_CAVERN_LIGHT = b.comment("Weak light is green inside the vibrant caverns; torches stay warm. Client side, no effect with a shader pack.").define("vibrantCavernLight", true);
         CFG_VIBRANT_CAVERN_FOG = b.comment("A thin haze inside the vibrant caverns, nowhere else. Client side, no effect with a shader pack.").define("vibrantCavernFog", true);
         CFG_SULFUR_CAVES = b.comment("Sulfur Caves: sulfur and cinnabar beds in the caves over hot rock, and big caverns with terraces of green pools and geysers, part of the cave biomes. Applies to new chunks.").define("generateSulfurCaves", true);
-        CFG_SULFUR_SPRINGS = b.comment("Hot sulfur springs on the land over the big sulfur caverns. Applies to new chunks.").define("generateSulfurSprings", true);
         CFG_SULFUR_CAVE_LIGHT = b.comment("Weak light is pale yellow inside the sulfur caves; torches stay warm. Client side, no effect with a shader pack.").define("sulfurCaveLight", true);
         CFG_SULFUR_CAVE_FOG = b.comment("A thin haze inside the sulfur caves, nowhere else. Client side, no effect with a shader pack.").define("sulfurCaveFog", true);
         CFG_CAVE_SHAFTS = b.comment("Small winding entrance ramps (2-3 blocks wide) from the surface down into the caves, so caves can be found from above. Applies to new chunks.").define("generateCaveShafts", true);
@@ -470,10 +466,6 @@ public final class NovigenConfig {
                 "Sulfur and cinnabar caves over hot rock, with big caverns of terraced green pools and geysers. New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateSulfurCaves, v -> generateSulfurCaves = v);
-        addBool("generateSulfurSprings", "Sulfur Springs",
-                "Hot springs with a geyser on the land over the big sulfur caverns. New chunks only.",
-                NovigenCategory.SETTINGS, true, false,
-                () -> generateSulfurSprings, v -> generateSulfurSprings = v);
         addBool("sulfurCaveLight", "Sulfur Cave Light",
                 "Weak light is pale yellow inside the sulfur caves, torches stay warm. No effect with a shader pack.",
                 NovigenCategory.SETTINGS, true, false,
@@ -729,7 +721,6 @@ public final class NovigenConfig {
         vibrantCavernLight = CFG_VIBRANT_CAVERN_LIGHT.get();
         vibrantCavernFog = CFG_VIBRANT_CAVERN_FOG.get();
         generateSulfurCaves = CFG_SULFUR_CAVES.get();
-        generateSulfurSprings = CFG_SULFUR_SPRINGS.get();
         sulfurCaveLight = CFG_SULFUR_CAVE_LIGHT.get();
         sulfurCaveFog = CFG_SULFUR_CAVE_FOG.get();
         generateCaveShafts = CFG_CAVE_SHAFTS.get();
@@ -808,7 +799,6 @@ public final class NovigenConfig {
         CFG_VIBRANT_CAVERN_LIGHT.set(vibrantCavernLight);
         CFG_VIBRANT_CAVERN_FOG.set(vibrantCavernFog);
         CFG_SULFUR_CAVES.set(generateSulfurCaves);
-        CFG_SULFUR_SPRINGS.set(generateSulfurSprings);
         CFG_SULFUR_CAVE_LIGHT.set(sulfurCaveLight);
         CFG_SULFUR_CAVE_FOG.set(sulfurCaveFog);
         CFG_CAVE_SHAFTS.set(generateCaveShafts);

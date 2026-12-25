@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The sulfur caves (NovigenSulfurCaverns, NovigenSulfurSystem): where they lie, that the big caverns hold their water, that one can walk through them, and the springs above. */
+/** The sulfur caves (NovigenSulfurCaverns, NovigenSulfurSystem): where they lie, that the big caverns hold their water and that one can walk through them. */
 class NovigenSulfurCavernsTest {
     private static final long[] SEEDS = {12345L, -42L, 5807981371709050635L};
     private static NovigenBiomeSource source;
@@ -84,7 +84,7 @@ class NovigenSulfurCavernsTest {
     /** Every cavern of some land: rock over it, inside the cells the lookup asks, nothing in the way of the green halls, and its hollows in the biome. */
     @Test
     void cavernsKeepTheirLimits() {
-        int cells = 0, caverns = 0, springs = 0, columns = 0, thin = 0, low = 0, high = 0, spill = 0, vibrant = 0, checks = 0, noBiome = 0;
+        int cells = 0, caverns = 0, columns = 0, thin = 0, low = 0, high = 0, spill = 0, vibrant = 0, checks = 0, noBiome = 0;
         for (long seed : SEEDS) {
             source.initForSeed(seed);
             for (int gx = -12; gx < 12; gx++) {
@@ -94,11 +94,6 @@ class NovigenSulfurCavernsTest {
                     NovigenSulfurSystem s = site.cavern();
                     if (s == null) continue;
                     caverns++;
-                    NovigenSulfurCaverns.Spring spring = site.spring();
-                    if (spring != null) {
-                        springs++;
-                        assertTrue(spring.y() > SEA + 1 && Math.abs(source.groundAt(spring.x(), spring.z()) - spring.y()) <= 2, "a spring lies in even, dry land");
-                    }
                     int r = NovigenSulfurSystem.REACH, cell = NovigenSulfurCaverns.CELL;
                     if (s.cx - r < (gx - 1) * cell || s.cx + r >= (gx + 2) * cell || s.cz - r < (gz - 1) * cell || s.cz + r >= (gz + 2) * cell) spill++;
                     if (caverns % 3 != 0) continue;
@@ -120,11 +115,10 @@ class NovigenSulfurCavernsTest {
                 }
             }
         }
-        System.out.printf("sulfur caverns: %d in %d cells (one in %d x %d blocks), %d with a spring, %d columns; roof too thin %d, too high %d, too low %d, outside the cells around %d,"
+        System.out.printf("sulfur caverns: %d in %d cells (one in %d x %d blocks), %d columns; roof too thin %d, too high %d, too low %d, outside the cells around %d,"
                 + " in a vibrant cavern %d, wrong biome %d of %d%n", caverns, cells, Math.round(Math.sqrt((double) cells / caverns) * NovigenSulfurCaverns.CELL),
-                Math.round(Math.sqrt((double) cells / caverns) * NovigenSulfurCaverns.CELL), springs, columns, thin, high, low, spill, vibrant, noBiome, checks);
+                Math.round(Math.sqrt((double) cells / caverns) * NovigenSulfurCaverns.CELL), columns, thin, high, low, spill, vibrant, noBiome, checks);
         assertTrue(caverns * 14 > cells && caverns * 3 < cells, "caverns: " + caverns + " in " + cells + " cells");
-        assertTrue(springs * 4 > caverns, "springs: " + springs + " over " + caverns);
         assertEquals(0, spill, "caverns the lookup would cut off");
         assertEquals(0, thin, "a cavern reaches the zone the far terrain shows");
         assertEquals(0, high + low, "caverns outside their heights");
@@ -192,7 +186,7 @@ class NovigenSulfurCavernsTest {
 
     // ------------------------------------------------------------------ carving and decoration
 
-    private static final int MIN_Y = -96, SEA = 63;
+    private static final int MIN_Y = -96;
 
     private static WorldGenLevel level(Map<Long, NovigenColumns.ArrayColumn> world) {
         return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[] {WorldGenLevel.class}, (proxy, method, args) -> switch (method.getName()) {

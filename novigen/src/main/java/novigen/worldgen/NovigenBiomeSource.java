@@ -945,13 +945,6 @@ public class NovigenBiomeSource extends BiomeSource {
         return heat <= 0f || iceColdness(x, z) > 0.05f ? 0f : heat;
     }
 
-    /** False where rules of their own build the ground up or cut it down after its height was set: the Arctic, the basalt and skerry coasts, the buttes and the river basins. */
-    boolean plainGround(int x, int z) {
-        Holder<Biome> land = getBiomeAtBlock(x, z);
-        for (Optional<Holder<Biome>> own : List.of(basaltCoast, rockyRidges, sandSwept, dells)) if (own.orElse(null) == land) return false;
-        return arcticAt(x, z) == null && landKind(land) != LAND_VOLCANIC;
-    }
-
     /** The smaller sulfur caves: the tunnels and caves of every kind inside a mask of their own over the hot rock. */
     private boolean inSulfurCaves(int x, int y, int z) {
         float height = smooth(SULFUR_BOTTOM, SULFUR_BOTTOM + SULFUR_FADE, y) * (1f - smooth(SULFUR_TOP - SULFUR_FADE, SULFUR_TOP, y));
