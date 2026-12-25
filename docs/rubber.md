@@ -64,6 +64,6 @@ on natural logs never appears either.
 GT's own `gtceu:rubber_tree` world feature is switched off (`novigen/.../data/gtceu/forge/biome_modifier/rubber_tree.json`, `forge:none`).
 The rubber tree is now a Dynamic Trees species `af9:rubber` on GT's rubber log, leaves and sapling
 (`af9-core/src/main/resources/trees/af9/`: family, species, leaves properties, jo code, `world_gen/default.json`).
-It takes 1 tree in 17 in forests and jungles and 1 in 7 in swamps (the biomes of GT's tag `gtceu:has_rubber_tree`) through a `splice_before`
+It takes 1 tree in 17 in jungles and jungle-like biomes only (tags `minecraft:is_jungle`, `forge:is_jungle`, BOP rainforest/tropics/fungal jungle; Janne's rule, 2026-12-25) through a `splice_before`
 entry in the Dynamic Trees biome database. Biomes an addon (DT Biomes O' Plenty, DT Environmental) defines later with a plain `species`
 replace this entry for those biomes only. Tested headless with vanilla jungle blocks standing in for the GT ones (the tree grew, 16-23 high).
