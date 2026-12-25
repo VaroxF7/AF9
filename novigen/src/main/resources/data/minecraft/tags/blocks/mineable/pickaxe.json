@@ -481,6 +481,17 @@
     "novigen:dead_frogspawn_coral_block",
     "novigen:dead_frogspawn_coral",
     "novigen:dead_frogspawn_coral_fan",
-    "novigen:dead_frogspawn_coral_wall_fan"
+    "novigen:dead_frogspawn_coral_wall_fan",
+    "novigen:corroded_rock",
+    "novigen:soaked_rock",
+    "novigen:ribben_crust",
+    "novigen:palestone",
+    "novigen:ribben_crystal",
+    "novigen:solid_ribben",
+    "novigen:corroded_rock_slab",
+    "novigen:palestone_slab",
+    "novigen:ribben_shard_cluster",
+    "novigen:small_ribben_shards",
+    "novigen:ribben_splinters"
   ]
 }

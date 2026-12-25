@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "novigen:giant_trumpets"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "novigen:giant_trumpets",
+          "properties": {
+            "east": "false",
+            "south": "false",
+            "half": "lower"
+          }
+        }
+      ]
+    }
+  ]
+}

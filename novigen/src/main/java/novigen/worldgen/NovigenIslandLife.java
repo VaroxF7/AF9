@@ -54,7 +54,7 @@ public final class NovigenIslandLife {
 
     /** Island land: a column of an archipelago island, or the land of a shoal islet (an ocean biome standing above the water). */
     public static boolean isIslandLand(NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz) {
-        return biome.is(BiomeTags.IS_OCEAN) || isIslandColumn(biomes, wx, wz);
+        return !biomes.inAcidicPlain(wx, wz) && (biome.is(BiomeTags.IS_OCEAN) || isIslandColumn(biomes, wx, wz)); // the Acidic Plain has only birds, from its biome
     }
 
     private static boolean soil(BlockState s) {

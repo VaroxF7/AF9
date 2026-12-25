@@ -36,6 +36,9 @@
     "novigen:gneiss_gravel",
     "novigen:marble_gravel",
     "novigen:dune_sand",
-    "novigen:dune_sand_layer"
+    "novigen:dune_sand_layer",
+    "novigen:palestone_rubble",
+    "novigen:ribben_turf",
+    "novigen:acidic_soil"
   ]
 }

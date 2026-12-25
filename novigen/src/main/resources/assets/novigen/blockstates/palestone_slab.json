@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/palestone_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/palestone_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/palestone"
+    }
+  }
+}

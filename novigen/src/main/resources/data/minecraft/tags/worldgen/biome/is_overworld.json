@@ -8,6 +8,10 @@
     "novigen:arctic_serene",
     "novigen:the_arctic",
     "novigen:arctic_tundra",
-    "novigen:vibrant_caverns"
+    "novigen:vibrant_caverns",
+    "novigen:ribben_caves",
+    "novigen:acidic_plain",
+    "novigen:acidic_shallows_ocean",
+    "novigen:acidic_drift_ocean"
   ]
 }

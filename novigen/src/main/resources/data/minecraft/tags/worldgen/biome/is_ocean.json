@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "novigen:breakaway_ocean",
-    "novigen:arctic_serene"
+    "novigen:arctic_serene",
+    "novigen:acidic_shallows_ocean",
+    "novigen:acidic_drift_ocean"
   ]
 }

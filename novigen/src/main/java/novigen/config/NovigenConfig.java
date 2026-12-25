@@ -78,6 +78,14 @@ public final class NovigenConfig {
     public static boolean vibrantCavernLight = true;
     /** A thin haze in the vibrant caverns (client, CaveAtmosphere). */
     public static boolean vibrantCavernFog = true;
+    /** The caves that Ribben Lites has eaten into the deep rock, with halls, crystals and pools of it (NovigenRibbenCaverns). */
+    public static boolean generateRibbenCaves = true;
+    /** Soft red light in the Ribben caves (client, CaveAtmosphere). */
+    public static boolean ribbenCaveLight = true;
+    /** A thin haze in the Ribben caves (client, CaveAtmosphere). */
+    public static boolean ribbenCaveFog = true;
+    /** The Acidic Plain, a red island out in the ocean (NovigenAcidicPlain). */
+    public static boolean generateAcidicPlain = true;
     /** Small winding entrance ramps from the surface into the caves (NovigenCaveField). */
     public static boolean generateCaveShafts = true;
     /** A second network of winding tunnels that joins the caves into one longer system (NovigenCaveField). */
@@ -160,6 +168,10 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_ROCK_CAVE_POOLS;
     private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_LIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_FOG;
+    private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVES;
+    private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVE_LIGHT;
+    private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVE_FOG;
+    private static final ForgeConfigSpec.BooleanValue CFG_ACIDIC_PLAIN;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_SHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_LINKS;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
@@ -245,6 +257,10 @@ public final class NovigenConfig {
         CFG_ROCK_CAVE_POOLS = b.comment("Still pools, one block deep, in the floors of ordinary caves and vibrant caverns, only where rock holds the water on every side. Applies to new chunks.").define("rockCavePools", true);
         CFG_VIBRANT_CAVERN_LIGHT = b.comment("Weak light is green inside the vibrant caverns; torches stay warm. Client side, no effect with a shader pack.").define("vibrantCavernLight", true);
         CFG_VIBRANT_CAVERN_FOG = b.comment("A thin haze inside the vibrant caverns, nowhere else. Client side, no effect with a shader pack.").define("vibrantCavernFog", true);
+        CFG_RIBBEN_CAVES = b.comment("Ribben Caves: deep halls with red crystals and pools of Ribben Lites, below the volcanic caves and under the Acidic Plain, part of the cave biomes. Applies to new chunks.").define("generateRibbenCaves", true);
+        CFG_RIBBEN_CAVE_LIGHT = b.comment("Weak light is red inside the Ribben caves; torches stay warm. Client side, no effect with a shader pack.").define("ribbenCaveLight", true);
+        CFG_RIBBEN_CAVE_FOG = b.comment("A thin haze inside the Ribben caves, nowhere else. Client side, no effect with a shader pack.").define("ribbenCaveFog", true);
+        CFG_ACIDIC_PLAIN = b.comment("Acidic Plain: a lone red island far out in the ocean, with rivers of Ribben Lites that run into the sea. Applies to new chunks.").define("generateAcidicPlain", true);
         CFG_CAVE_SHAFTS = b.comment("Small winding entrance ramps (2-3 blocks wide) from the surface down into the caves, so caves can be found from above. Applies to new chunks.").define("generateCaveShafts", true);
         CFG_CAVE_LINKS = b.comment("A second network of winding tunnels that joins the caves into one much longer system. Applies to new chunks.").define("caveLinkTunnels", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
@@ -450,6 +466,22 @@ public final class NovigenConfig {
                 "A thin haze inside the vibrant caverns, nowhere else. No effect with a shader pack.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> vibrantCavernFog, v -> vibrantCavernFog = v);
+        addBool("generateRibbenCaves", "Ribben Caves",
+                "Deep halls with red crystals and pools of Ribben Lites, below the volcanic caves and under the Acidic Plain. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateRibbenCaves, v -> generateRibbenCaves = v);
+        addBool("ribbenCaveLight", "Ribben Cave Light",
+                "Weak light is red inside the Ribben caves, torches stay warm. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> ribbenCaveLight, v -> ribbenCaveLight = v);
+        addBool("ribbenCaveFog", "Ribben Cave Fog",
+                "A thin haze inside the Ribben caves, nowhere else. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> ribbenCaveFog, v -> ribbenCaveFog = v);
+        addBool("generateAcidicPlain", "Acidic Plain",
+                "A lone red island far out in the ocean, with rivers of Ribben Lites that run into the sea. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateAcidicPlain, v -> generateAcidicPlain = v);
         addBool("volcanicCaveLava", "Volcanic Cave Lava",
                 "Lava pools and lava-tube rivers in the Volcanic Caves, only where rock holds the lava on every side and below.",
                 NovigenCategory.SETTINGS, true, false,
@@ -696,6 +728,10 @@ public final class NovigenConfig {
         rockCavePools = CFG_ROCK_CAVE_POOLS.get();
         vibrantCavernLight = CFG_VIBRANT_CAVERN_LIGHT.get();
         vibrantCavernFog = CFG_VIBRANT_CAVERN_FOG.get();
+        generateRibbenCaves = CFG_RIBBEN_CAVES.get();
+        ribbenCaveLight = CFG_RIBBEN_CAVE_LIGHT.get();
+        ribbenCaveFog = CFG_RIBBEN_CAVE_FOG.get();
+        generateAcidicPlain = CFG_ACIDIC_PLAIN.get();
         generateCaveShafts = CFG_CAVE_SHAFTS.get();
         caveLinkTunnels = CFG_CAVE_LINKS.get();
         generateEmeralds = CFG_EMERALDS.get();
@@ -771,6 +807,10 @@ public final class NovigenConfig {
         CFG_ROCK_CAVE_POOLS.set(rockCavePools);
         CFG_VIBRANT_CAVERN_LIGHT.set(vibrantCavernLight);
         CFG_VIBRANT_CAVERN_FOG.set(vibrantCavernFog);
+        CFG_RIBBEN_CAVES.set(generateRibbenCaves);
+        CFG_RIBBEN_CAVE_LIGHT.set(ribbenCaveLight);
+        CFG_RIBBEN_CAVE_FOG.set(ribbenCaveFog);
+        CFG_ACIDIC_PLAIN.set(generateAcidicPlain);
         CFG_CAVE_SHAFTS.set(generateCaveShafts);
         CFG_CAVE_LINKS.set(caveLinkTunnels);
         CFG_EMERALDS.set(generateEmeralds);

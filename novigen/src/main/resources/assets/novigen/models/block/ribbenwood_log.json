@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "novigen:block/ribben/ribbenwood_log_top",
+    "side": "novigen:block/ribben/ribbenwood_log"
+  }
+}

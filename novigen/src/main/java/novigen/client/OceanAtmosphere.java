@@ -51,11 +51,18 @@ public final class OceanAtmosphere {
         Sea cold = new Sea(new float[] {0.01f, 0.36f, 0.82f}, new float[] {0.005f, 0.24f, 0.64f}, 98f, 130f);
         Sea breakaway = new Sea(new float[] {0.03f, 0.40f, 0.84f}, new float[] {0.01f, 0.25f, 0.65f}, 100f, 130f);
         Sea arctic = new Sea(new float[] {0.04f, 0.38f, 0.80f}, new float[] {0.01f, 0.22f, 0.60f}, 130f, 140f);
+        // the red that the rivers of the Acidic Plain carry out, and how it thins
+        Sea acidic = new Sea(new float[] {0.46f, 0.06f, 0.12f}, new float[] {0.24f, 0.02f, 0.06f}, 44f, 70f);
+        Sea shallows = new Sea(new float[] {0.34f, 0.16f, 0.38f}, new float[] {0.18f, 0.08f, 0.26f}, 62f, 90f);
+        Sea drift = new Sea(new float[] {0.17f, 0.32f, 0.70f}, new float[] {0.08f, 0.18f, 0.50f}, 84f, 110f);
         put(warm, "minecraft:warm_ocean");
         put(lukewarm, "minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean");
         put(ocean, "minecraft:ocean", "minecraft:deep_ocean", "novigen:rocky_ridges", "novigen:basalt_coast");
         put(cold, "minecraft:cold_ocean", "minecraft:deep_cold_ocean");
         put(breakaway, "novigen:breakaway_ocean");
+        put(acidic, "novigen:acidic_plain");
+        put(shallows, "novigen:acidic_shallows_ocean");
+        put(drift, "novigen:acidic_drift_ocean");
         put(arctic, "novigen:arctic_serene", "minecraft:frozen_ocean", "minecraft:deep_frozen_ocean", "novigen:the_arctic", "novigen:arctic_tundra");
     }
 

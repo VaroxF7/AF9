@@ -173,7 +173,7 @@ public final class NovigenWaterLife {
     /** The SeedGen side of the pass: softens the bed or the bank of this column with exactly the rules the real chunks use. */
     public static void applyEdges(NovigenColumns.Column col, NovigenBiomeSource biomes, Holder<Biome> biome, int wx, int wz, int surfaceY,
             int seaLevel, int minY, int maxY) {
-        if (surfaceY > seaLevel + 3 || surfaceY < seaLevel - 3 || biomes.inArctic(wx, wz)) return;
+        if (surfaceY > seaLevel + 3 || surfaceY < seaLevel - 3 || biomes.onOwnLand(wx, wz)) return;
         if (surfaceY < seaLevel) {
             if (seaLevel - surfaceY > 3) return;
             BlockState repl = softenBed(biomes, biome, wx, wz, surfaceY, seaLevel, col.get(surfaceY));

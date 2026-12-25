@@ -196,7 +196,7 @@ public final class NovigenSeaLife {
         int depth = seaLevel - biomes.heightAt(x, z, seaLevel);
         if (depth < 2 || depth > WEED_DEPTH || biomes.climateAt(x, z)[0] < 0.0) return 0.0f;
         String id = NovigenColumns.biomeId(biomes.getBiomeAtBlock(x, z));
-        if (id.contains("frozen") || id.contains("snow") || id.contains("ice") || id.contains("arctic")) return 0.0f;
+        if (id.contains("frozen") || id.contains("snow") || id.contains("ice") || id.contains("arctic") || id.contains("acidic")) return 0.0f;
         if (!id.contains("ocean") && (NovigenTerrain.riverEdgeT(noise, x, z) < 1.0f || !byTheSea(biomes, x, z))) return 0.0f;
         return Math.min(1.0f, in * 2.0f);
     }
@@ -225,7 +225,7 @@ public final class NovigenSeaLife {
         String id = NovigenColumns.biomeId(s.biomes.getBiomeAtBlock(x, z));
         s.shallowsOnly = id.equals("novigen:rocky_ridges"); // the sounds of a skerry coast are a cool sea too
         if (s.shallowsOnly) return NovigenSeabed.OCEAN;
-        if (!id.contains("ocean") && !id.equals("novigen:arctic_serene")) return -1;
+        if (!id.contains("ocean") && !id.equals("novigen:arctic_serene") || id.equals("novigen:acidic_shallows_ocean")) return -1; // nothing lives in the red water
         return NovigenSeabed.kindAt(s.noise, x, z, (float) s.biomes.climateAt(x, z)[0]);
     }
 

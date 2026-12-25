@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "novigen:block/ribbenwood_log"
+    },
+    "axis=z": {
+      "model": "novigen:block/ribbenwood_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "novigen:block/ribbenwood_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

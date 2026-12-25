@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "novigen:ribben_turf",
+    "novigen:ribben_moss_block",
+    "novigen:acidic_soil",
+    "novigen:palestone_rubble"
+  ]
+}

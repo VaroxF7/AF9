@@ -27,8 +27,8 @@ import novigen.config.NovigenConfig;
 import org.joml.Vector3f;
 
 /**
- * The air of the ice caves and the vibrant caverns, only while the camera is in their biome: weak light (crystals, mushrooms, glowworms) takes the colour of the cave, torches stay
- * warm, unlit rock keeps a faint tint, and a haze gives the big halls depth: teal in the ice, thinner and green in the vibrant caverns. Both fade in and out in about two seconds
+ * The air of the ice caves, the vibrant caverns and the Ribben caves, only while the camera is in their biome: weak light (crystals, mushrooms, glowworms) takes the colour of the cave, torches stay
+ * warm, unlit rock keeps a faint tint, and a haze gives the big halls depth: teal in the ice, thinner and green in the vibrant caverns, dark red in the Ribben caves. Both fade in and out in about two seconds
  * and have a switch each. Shader packs bring their own light and fog and see none of this.
  */
 public final class CaveAtmosphere {
@@ -51,7 +51,10 @@ public final class CaveAtmosphere {
     private static final Air VIBRANT = new Air("vibrant_caverns", () -> NovigenConfig.vibrantCavernLight, () -> NovigenConfig.vibrantCavernFog,
             new float[][] {{0.42f, 0.94f, 0.80f}, {0.45f, 0.94f, 0.82f}, {0.60f, 0.97f, 0.87f}, {0.84f, 1f, 0.93f}}, new float[] {0.205f, 0.232f, 0.225f},
             new float[] {1f, 1f, 1f}, new float[] {0.110f, 0.165f, 0.150f}, 132f);
-    private static final Air[] AIRS = {ICE, VIBRANT};
+    private static final Air RIBBEN = new Air("ribben_caves", () -> NovigenConfig.ribbenCaveLight, () -> NovigenConfig.ribbenCaveFog,
+            new float[][] {{1f, 0.42f, 0.40f}, {1f, 0.40f, 0.38f}, {1f, 0.50f, 0.46f}, {1f, 0.66f, 0.58f}}, new float[] {0.225f, 0.165f, 0.180f},
+            new float[] {1f, 0.90f, 0.90f}, new float[] {0.150f, 0.062f, 0.075f}, 128f);
+    private static final Air[] AIRS = {ICE, VIBRANT, RIBBEN};
 
     /** The light and haze of one biome, and how far the camera is in it. */
     private static final class Air {

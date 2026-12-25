@@ -37,7 +37,7 @@ class GpuClimateParityTest {
                         int x0 = r.nextInt(2_000_000) - 1_000_000, z0 = r.nextInt(2_000_000) - 1_000_000;
                         if (b == 0) { x0 = 0; z0 = 0; }
                         int w = 128, h = 128;
-                        while (source.arcticReaches(x0, z0, w, h)) { // the Arctic chills the CPU climate, the kernel does not know it (the GPU services skip these areas)
+                        while (source.ownLandReaches(x0, z0, w, h)) { // the Arctic chills the CPU climate, the kernel does not know it (the GPU services skip these areas)
                             x0 = r.nextInt(2_000_000) - 1_000_000;
                             z0 = r.nextInt(2_000_000) - 1_000_000;
                         }

@@ -237,15 +237,18 @@ final class NovigenCaveLife {
      * this chunk's floors before they were moss.
      */
     static void fringes(WorldGenLevel level, ChunkPos chunk) {
-        if (!NovigenRockCaveBlocks.MOSS_FRINGE.isPresent()) return;
-        MossFringeBlock fringe = (MossFringeBlock) NovigenRockCaveBlocks.MOSS_FRINGE.get();
-        NovigenSections mossy = new NovigenSections(level, s -> s.is(Blocks.MOSS_BLOCK));
+        if (NovigenRockCaveBlocks.MOSS_FRINGE.isPresent()) fringes(level, chunk, s -> s.is(Blocks.MOSS_BLOCK), (MossFringeBlock) NovigenRockCaveBlocks.MOSS_FRINGE.get());
+    }
+
+    /** As above for the moss {@code moss} finds, whose edge is {@code fringe}. */
+    static void fringes(WorldGenLevel level, ChunkPos chunk, java.util.function.Predicate<BlockState> moss, MossFringeBlock fringe) {
+        NovigenSections mossy = new NovigenSections(level, moss);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int bottom = level.getMinBuildHeight() + NovigenCaveField.FLOOR_MARGIN;
         for (int x = chunk.getMinBlockX() - 1; x <= chunk.getMaxBlockX() + 1; x++) {
             for (int z = chunk.getMinBlockZ() - 1; z <= chunk.getMaxBlockZ() + 1; z++) {
                 for (int y = mossy.up(x, bottom, z); y != NovigenSections.NONE_ABOVE && y < level.getMaxBuildHeight() - 1; y = mossy.up(x, y + 1, z)) {
-                    if (!mossy.get(pos.set(x, y, z)).is(Blocks.MOSS_BLOCK)) continue;
+                    if (!moss.test(mossy.get(pos.set(x, y, z)))) continue;
                     for (Direction d : Direction.Plane.HORIZONTAL) {
                         int fx = x + d.getStepX(), fz = z + d.getStepZ();
                         boolean mine = fx >> 4 == chunk.x && fz >> 4 == chunk.z;
