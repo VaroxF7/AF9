@@ -82,12 +82,12 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
 
     float floodedFloor = 0.0f;
     if (flooded > 0.0f) {
-        float bankMask = nov_smooth(0.46f, 0.62f, NZ(wx / 30.0f + 311.0f, wz / 30.0f - 129.0f) * 0.5f + 0.5f
+        float bankMask = nov_smooth(0.66f, 0.80f, NZ(wx / 30.0f + 311.0f, wz / 30.0f - 129.0f) * 0.5f + 0.5f
                 + NZ(wx / 11.0f - 7.0f, wz / 11.0f + 23.0f) * 0.07f);
-        float bed = seaLevel - 2.2f + NZ(wx / 70.0f + 5.0f, wz / 70.0f - 31.0f) * 0.9f + NZ(wx / 9.0f, wz / 9.0f) * 0.3f;
-        float bankTop = seaLevel + 0.5f + (NZ(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 1.1f;
+        float bed = seaLevel - 2.4f + NZ(wx / 70.0f + 5.0f, wz / 70.0f - 31.0f) * 0.9f + NZ(wx / 9.0f, wz / 9.0f) * 0.3f;
+        float bankTop = seaLevel + 0.4f + (NZ(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 0.7f;
         floodedFloor = nov_tlerp(bed, bankTop, bankMask);
-        landHeight = nov_tlerp(landHeight, floodedFloor, flooded);
+        landHeight = nov_tlerp(landHeight, floodedFloor, nov_smooth(0.0f, 0.3f, flooded));
     }
 
     if (terraced > 0.0f) {
