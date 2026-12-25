@@ -10,16 +10,17 @@ DATA = f"{RES}/data/novigen"
 
 
 def texture():
+    """Pale cream sand with soft, slightly wavy diagonal stripes of light cream and light tan (2 per tile, so it continues across blocks), fine grain."""
     rnd = random.Random(516)
     img = Image.new("RGB", (16, 16))
+    light, tan = (232, 224, 198), (212, 199, 166)
     for y in range(16):
         for x in range(16):
-            # tileable wind ripples: three crests per tile, bent by one slow wave across
-            w = math.sin(2 * math.pi * 3 * y / 16 + 1.1 * math.sin(2 * math.pi * x / 16) + 0.5 * math.sin(2 * math.pi * 2 * x / 16 + 1.0))
-            g = 6 * w if w > 0 else 9 * w
-            n = rnd.randint(-5, 5)
-            r, gg, b = 221 + g + n, 204 + g + n, 160 + g * 1.1 + n
-            img.putpixel((x, y), tuple(max(0, min(255, int(c))) for c in (r, gg, b)))
+            w = math.sin(2 * math.pi * (2 * (x + y) / 16.0 + 0.11 * math.sin(2 * math.pi * x / 16.0) + 0.08 * math.sin(2 * math.pi * 2 * y / 16.0)))
+            t = 0.5 + 0.5 * w
+            t = t * t * (3 - 2 * t)  # a soft edge between the two stripes
+            n = rnd.randint(-3, 3)
+            img.putpixel((x, y), tuple(max(0, min(255, int(light[i] * t + tan[i] * (1 - t) + n))) for i in range(3)))
     os.makedirs(f"{ASSETS}/textures/block", exist_ok=True)
     img.save(f"{ASSETS}/textures/block/dune_sand.png")
 
