@@ -32,3 +32,10 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
 - `noviux/` — Voxy + SeedGen Forge 1.20.1 port (**private repo only**: see `noviux/README-PRIVATE-ONLY.md`; do not copy or redistribute `noviux/` source into public repositories).
 - `af9-core/` — Core modpack mod.
 - `gtceu-fork/` — GregTech CEu fork.
+
+## 5. Project knowledge vault (Obsidian)
+- Project knowledge lives in the Obsidian vault at `/mnt/project-files/obsidian-vault/` (shared project folder, not in this repo). Copy on Janne's PC: `C:\Users\Arnik\Documents\GitHub\AF9-Vault`.
+- At the start of a task, read `00-Home/Home.md` and `04-Open/Open items.md`, then only the notes in `03-Notes/` (find them via `00-Home/All notes.md` or the area maps in `02-Areas/`) that bear on the task. Do not reread old threads.
+- Before the final reply, update or add the note for what you changed (one note per subject, `[[wikilinks]]`, front matter with `name` and `description`), link it in `All notes.md` and the area map, update `Open items.md`, and append Janne's decisions to `01-Rules/Decisions.md`.
+- Re-read a vault file right before editing it (other threads write there too); only append to Open items and Decisions.
+- If this session has Janne's device linked, refresh the PC copy at the end (zip the vault, `device_commit_files` it, unzip into `$HOME/mnt/GitHub/AF9-Vault` with `device_bash`) and say so; if not, say the PC copy is stale.

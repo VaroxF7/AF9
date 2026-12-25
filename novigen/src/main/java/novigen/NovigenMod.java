@@ -118,6 +118,8 @@ public class NovigenMod {
             event.accept(NovigenBlocks.GRAVEL_LAYER_ITEM);
             event.accept(NovigenBlocks.SAND_LAYER_ITEM);
             event.accept(NovigenBlocks.RED_SAND_LAYER_ITEM);
+            event.accept(NovigenBlocks.DUNE_SAND_ITEM);
+            event.accept(NovigenBlocks.DUNE_SAND_LAYER_ITEM);
             NovigenRocks.ITEMS.values().forEach(event::accept);
             NovigenCaveSlabs.ITEMS.values().forEach(event::accept);
             NovigenFormations.ITEMS.values().forEach(event::accept);

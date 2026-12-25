@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "novigen:dune_sand"
+    }
+  ],
+  "result": {
+    "item": "novigen:dune_sand_layer",
+    "count": 8
+  }
+}

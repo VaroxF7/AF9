@@ -193,6 +193,14 @@ public final class WorldEngine {
         return this.refCount.get() != 0 || this.sectionTracker.getLoadedCacheCount() != 0;
     }
 
+    /** set by the instance that abandons this world when it shuts down (the world's hash) */
+    public long abandonKey;
+
+    /** what keeps the world from closing, for the log */
+    public String describeUse() {
+        return "references=" + this.refCount.get() + ", loaded sections=" + this.sectionTracker.getLoadedCacheCount();
+    }
+
     public boolean isWorldIdle() {
         if (this.isWorldUsed()) {
             this.lastActiveTime = System.currentTimeMillis();//Force an update if is not active

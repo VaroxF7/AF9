@@ -75,7 +75,11 @@ public class VoxyRenderSystem {
 
     /** frames where the LOD is skipped: keep the shader pack from reading the LOD depth of an older frame */
     public void clearIrisTargetsForSkippedFrame() {
-        //Voxy 0.2.6 has no skipped frame clear
+        //Noviux: the pack samples the LOD depth textures (vxDepthTexOpaque/Trans) to tell LOD pixels from sky; on a skipped frame (camera underwater) they
+        // still held the last drawn frame, so the pack shaded and fogged a frozen LOD ghost over the underwater view. Far depth everywhere = no LOD pixels.
+        if (this.pipeline instanceof IrisVoxyRenderPipeline iris) {
+            iris.clearDepthForSkippedFrame();
+        }
     }
 
     /** local port (VRAM settings): {used, capacity} of the LOD geometry buffer in bytes */
@@ -285,8 +289,6 @@ public class VoxyRenderSystem {
         int[] dims = new int[4];
         glGetIntegerv(GL_VIEWPORT, dims);
 
-        this.autoBalanceSubDivSize();
-
         glViewport(0, 0, viewport.width, viewport.height);
 
         if (boundFB == 0) {
@@ -408,32 +410,6 @@ public class VoxyRenderSystem {
          */
     }
 
-
-
-    private void autoBalanceSubDivSize() {
-        float base = VoxyConfig.CONFIG.baseSubDivisionSize();//best quality the user allows
-        if (!VoxyConfig.CONFIG.dynamicQuality) {
-            VoxyConfig.CONFIG.effectiveSubDivisionSize = base;
-            return;
-        }
-        //only increase quality while there are very few mesh queues, this stops,
-        // e.g. while flying and is rendering alot of low quality chunks
-        boolean canDecreaseSize = this.renderGen.getTaskCount() < 300;
-        int MIN_FPS = VoxyConfig.CONFIG.dynamicQualityMinFps;
-        int MAX_FPS = Math.max(MIN_FPS + 5, VoxyConfig.CONFIG.dynamicQualityMaxFps);
-        float INCREASE_PER_SECOND = 60;
-        float DECREASE_PER_SECOND = 30;
-        float size = Math.max(base, VoxyConfig.CONFIG.effectiveSubDivisionSize);
-        float fps = Math.max(1f, Minecraft.getInstance().getFps());
-        //Auto fps targeting: lower the detail below the min fps, raise it up to the user's quality above the max fps
-        if (fps < MIN_FPS) {
-            size = Math.min(size + INCREASE_PER_SECOND / fps, 256);
-        }
-        if (MAX_FPS < fps && canDecreaseSize) {
-            size = Math.max(size - DECREASE_PER_SECOND / fps, base);
-        }
-        VoxyConfig.CONFIG.effectiveSubDivisionSize = size;
-    }
 
     public static float getVanillaRenderDistance() {
         return Minecraft.getInstance().options.getEffectiveRenderDistance()*16;

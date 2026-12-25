@@ -44,6 +44,13 @@ public final class NovigenBlocks {
     public static final RegistryObject<Block> RED_SAND_LAYER = BLOCKS.register("red_sand_layer", () -> new SandLayerBlock(layerProps(MapColor.COLOR_ORANGE)));
     public static final RegistryObject<Block> GRAVEL_LAYER = BLOCKS.register("gravel_layer", () -> new SandLayerBlock(layerProps(MapColor.STONE).sound(SoundType.GRAVEL)));
 
+    /** Dune sand: rippled sand of the deserts' dunes (falls like sand), and its eight-step layer block for the smooth dunes. */
+    public static final RegistryObject<Block> DUNE_SAND = BLOCKS.register("dune_sand",
+            () -> new net.minecraft.world.level.block.SandBlock(0xDBCCA0, BlockBehaviour.Properties.copy(Blocks.SAND)));
+    public static final RegistryObject<Block> DUNE_SAND_LAYER = BLOCKS.register("dune_sand_layer", () -> new SandLayerBlock(layerProps(MapColor.SAND)));
+    public static final RegistryObject<Item> DUNE_SAND_ITEM = ITEMS.register("dune_sand", () -> new BlockItem(DUNE_SAND.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNE_SAND_LAYER_ITEM = ITEMS.register("dune_sand_layer", () -> new BlockItem(DUNE_SAND_LAYER.get(), new Item.Properties()));
+
     /** Grey weathered basalt of the Basalt Coast's columns, and the black shingle (non-falling) of its beaches. */
     public static final RegistryObject<Block> BASALT_COLUMN = BLOCKS.register("basalt_column", () -> new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_GRAY).requiresCorrectToolForDrops().strength(1.8F, 6.0F).sound(SoundType.STONE)));
@@ -168,6 +175,25 @@ public final class NovigenBlocks {
      * The sand layer block with {@code layers} (1..8), or null when the registry is not available (unit tests). The real
      * world and SeedGen resolve it from the same registry, so they agree.
      */
+    /** The dune sand block, or null when the registry is not available (unit tests; the generator then uses plain sand). */
+    public static BlockState duneSand() {
+        try {
+            return DUNE_SAND.isPresent() ? DUNE_SAND.get().defaultBlockState() : null;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** {@code layers} (1 to 8) of dune sand, or null without the registry. */
+    public static BlockState duneSandLayer(int layers) {
+        try {
+            if (!DUNE_SAND_LAYER.isPresent()) return null;
+            return DUNE_SAND_LAYER.get().defaultBlockState().setValue(SnowLayerBlock.LAYERS, Math.max(1, Math.min(8, layers)));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     public static BlockState sandLayer(boolean red, int layers) {
         try {
             RegistryObject<Block> ro = red ? RED_SAND_LAYER : SAND_LAYER;
