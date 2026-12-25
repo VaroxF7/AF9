@@ -60,6 +60,12 @@
     "novigen:gneiss_bricks_stairs",
     "novigen:marble_cobble_stairs",
     "novigen:marble_smooth_stairs",
-    "novigen:marble_bricks_stairs"
+    "novigen:marble_bricks_stairs",
+    "novigen:sulfur_stairs",
+    "novigen:polished_sulfur_stairs",
+    "novigen:sulfur_brick_stairs",
+    "novigen:cinnabar_stairs",
+    "novigen:polished_cinnabar_stairs",
+    "novigen:cinnabar_brick_stairs"
   ]
 }

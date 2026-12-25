@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "novigen:sulfur"
+  },
+  "result": "novigen:chiseled_sulfur",
+  "count": 1
+}

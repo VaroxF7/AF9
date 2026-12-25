@@ -41,6 +41,34 @@ class NovigenRibbenTest {
         return id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null));
     }
 
+    /** The halls lie under the big sulfur caverns of the same hot ground, with rock between them. */
+    @Test
+    void hallsStayUnderTheSulfurCaverns() {
+        NovigenConfig.generateSulfurCaves = true;
+        int pairs = 0, columns = 0, meet = 0;
+        for (long seed : SEEDS) {
+            source.initForSeed(seed);
+            for (int gx = -14; gx < 14; gx++) {
+                for (int gz = -14; gz < 14; gz++) {
+                    NovigenRibbenCaverns.Hall hall = NovigenRibbenCaverns.hallOf(source, gx, gz);
+                    if (hall == null || !NovigenSulfurCaverns.near(source, hall.x, hall.z, NovigenRibbenCaverns.REACH + NovigenSulfurSystem.REACH)) continue;
+                    pairs++;
+                    for (int dx = -112; dx <= 112; dx += 7) {
+                        for (int dz = -112; dz <= 112; dz += 7) {
+                            NovigenRibbenCaverns.Column c = hall.column(source.getTerrainNoise(), hall.x + dx, hall.z + dz);
+                            if (c == null || !c.open) continue;
+                            columns++;
+                            if (NovigenSulfurCaverns.contains(source, hall.x + dx, c.roof, hall.z + dz)) meet++;
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("halls near sulfur caverns " + pairs + ", columns " + columns + ", meeting " + meet);
+        assertTrue(pairs > 20, "too few to tell: " + pairs);
+        assertEquals(0, meet, "columns of a hall that open into a sulfur cavern");
+    }
+
     @Test
     void hallsKeepTheirLimits() {
         int halls = 0, cells = 0, columns = 0, wet = 0, spill = 0, roofTooThin = 0, tooLow = 0, checks = 0, wrong = 0, open = 0, shards = 0;

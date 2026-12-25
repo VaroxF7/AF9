@@ -33,6 +33,8 @@ final class HandRecipes {
         wireSpools(out);
         tinkersMolds(out);
         spacePumping(out);
+        sulfurCaves(out);
+        ribbenLites(out);
     }
 
     /** fusion_reactor.js: the Fusion Reactor Mk1 and anti matter plasma. */
@@ -141,6 +143,54 @@ final class HandRecipes {
             } catch (RuntimeException e) {
                 Dsl.fail(id, e);
             }
+        }
+    }
+
+    /**
+     * Novigen's sulfur and cinnabar blocks back to dust: a full block, its stairs and its walls give one dust, a slab half of it, a spike (four make a block) a quarter, potent sulfur nine.
+     * Without Novigen the blocks are missing and the recipes are left out (Dsl).
+     */
+    private static void sulfurCaves(Consumer<FinishedRecipe> out) {
+        for (String rock : new String[] { "sulfur", "cinnabar" }) {
+            String dust = "gtceu:" + rock + "_dust", small = "gtceu:small_" + rock + "_dust";
+            for (String name : new String[] { rock, "polished_" + rock, rock + "_brick" }) {
+                macerate(out, name.endsWith("_brick") ? name + "s" : name, dust, 98);
+                macerate(out, name + "_stairs", dust, 98);
+                macerate(out, name + "_wall", dust, 98);
+                macerate(out, name + "_slab", "2x " + small, 49);
+            }
+            macerate(out, "chiseled_" + rock, dust, 98);
+            macerate(out, "formation_" + rock, small, 25);
+        }
+        macerate(out, "potent_sulfur", "9x gtceu:sulfur_dust", 882); // crafted from nine blocks
+    }
+
+    /** Novigen's Ribben Lites, the red liquid of the Ribben caves and the Acidic Plain, to Thermal's Destabilized Redstone. Left out where one of the two mods is missing (Dsl). */
+    private static void ribbenLites(Consumer<FinishedRecipe> out) {
+        String id = "af9:destabilized_redstone_from_ribben_lites";
+        try {
+            Dsl.gt(out, "electrolyzer", id)
+                    .inputFluids(Dsl.fluid("novigen:ribben_lites", 1000))
+                    .outputFluids(Dsl.fluid("thermal:redstone", 1000))
+                    .duration(200)
+                    .EUt(120)
+                    .save();
+        } catch (RuntimeException e) {
+            Dsl.fail(id, e);
+        }
+    }
+
+    private static void macerate(Consumer<FinishedRecipe> out, String block, String dust, int ticks) {
+        String id = "af9:macerate_" + block;
+        try {
+            Dsl.gt(out, "macerator", id)
+                    .itemInputs("novigen:" + block)
+                    .itemOutputs(dust)
+                    .duration(ticks)
+                    .EUt(2)
+                    .save();
+        } catch (RuntimeException e) {
+            Dsl.fail(id, e);
         }
     }
 }

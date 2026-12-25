@@ -7,12 +7,24 @@ for Novigen; no code and no picture of another mod or of the game is copied. The
 ## Blocks (`NovigenRibbenBlocks`, assets by `tools/gen_ribben_assets.py`, drawn in `tools/ribben_textures.py`)
 
 - **Ribben Lites**: a real fluid with a bucket, flows more slowly than water, light 7, no damage. Its texture drifts slowly through 32 frames.
-- **Solid Ribben**: the liquid held still in the crystal, with light moving slowly in it. **Ribben crystal**: see-through, around it. Small crystals: splinters, small shards, clusters.
+- **Solid Ribben**: the liquid held still in the crystal, with light moving slowly in it. **Ribben crystal**: see-through, around it. Small crystals: splinters, small shards, clusters,
+  each in several looks of flat pointed blades (see Crystals).
 - **Rock**: corroded rock, soaked rock, the pale crust on the rims of the pools; on the island pale stone, rubble and acidic soil.
 - **Living things**: moss block, carpet and fringe, red grass (two heights), ember fern, trumpet cups (they glow), finger bush, tendrils from the roofs, and four bushes two by two blocks wide:
   giant trumpets (they glow), giant finger bush, parasol bush, ribbon fan. Ribbenwood logs and two colours of leaves for the trees of the island.
 
 `WidePlantBlock` is one plant on four or eight blocks: breaking one part removes the rest, and only one part drops.
+
+### Crystals
+
+The caves had one crystal model in different colours. `HABITS` in `tools/gen_ice_cave_assets.py` now holds four families, each large, small and as shards, in 3 to 6 looks that are turned and mixed
+by position: **ice** blunt columns, **Ribben** flat blades with long points that burst out of one spot, **citrine** eight-sided pillars side by side, **sulfur** squat blocks that narrow at both ends.
+A new cave gets a family of its own there, not a new colour of an old one. Block ids are unchanged, so existing worlds show the new shapes too.
+
+### GregTech
+
+Electrolyzer (120 EU/t, 10 s): 1000 mB Ribben Lites to 1000 mB Destabilized Redstone (`thermal:redstone`, Thermal). It is in AF9 Core, `HandRecipes.ribbenLites`, and left out where Thermal or
+Novigen is missing.
 
 ## The caves
 
@@ -32,6 +44,8 @@ That is about 15 % of the ground below y -16. All of it lies deeper than the far
 - `fill` runs at decoration. Where the liquid would stand beside open air, a dam of corroded rock (crust at the surface) takes its place, so nothing flows and the result does not depend on
   which chunk came first. Geodes and the pieces of structures stay dry and are not overgrown (a check by piece; the box of a whole mineshaft would leave half a hall bare).
 
+- The big sulfur caverns lie over the same hot ground. A hall near one gets a roof that stays below the deepest basin of it (`UNDER_SULFUR`), and none of them is built under the island.
+
 `NovigenRibbenDressing` lays the rock, moss, plants and small shards. Floors stay empty between the patches. No light is above 9, so the red cave light works (`CaveAtmosphere`).
 
 Pitfall: a chunk section that holds nothing but cave air answers with `minecraft:air`. A test for `CAVE_AIR` alone left a whole chunk of a lake two blocks too low.
@@ -42,9 +56,13 @@ Pitfall: a chunk section that holds nothing but cave air answers with `minecraft
 `/locate biome novigen:acidic_plain` finds it. It is 175 to 325 blocks in radius and stands alone.
 
 - **Ground**: terraces two blocks high that build up slowly, one mountain of pale columns, and 13 to 19 smaller outcrops.
-- **Rivers**: from a lake in the middle to the coast, with side arms, filled with Ribben Lites. In the sea they go on as red water.
+- **Rivers**: from a lake in the middle to the coast, with side arms, filled with Ribben Lites. In the sea they go on as red water, which thins
+  out over some 110 blocks.
 - **Blend**: the sea around is `acidic_plain`, then `acidic_shallows_ocean`, then `acidic_drift_ocean`, then the ordinary ocean, each closer to its water colour.
-- **Life**: red and ember trees, bushes and grass. Only birds spawn: parrots, and with the mods installed seagulls and crows (Alex's Mobs), cardinals, robins and finches (Naturalist).
+- **Trees**: Dynamic Trees (`trees/novigen`, written by `tools/ribben_trees.py`): one wood, Ribbenwood, with two species. Ribbenwood has red, flat crowns, Emberwood orange, round and lower ones.
+  Both have branches, rooty soils, seeds and saplings. The place, side, reach and shape of a tree follow the seed, so far terrain shows the same ones. `NovigenRibbenLife` keeps them far enough
+  apart that branches of two trees never meet (Dynamic Trees would take them for one). Without Dynamic Trees the island has simple trees of logs and leaves in the same places.
+- **Life**: bushes and grass. Only birds spawn: parrots, and with the mods installed seagulls and crows (Alex's Mobs), cardinals, robins and finches (Naturalist).
 
 The far terrain uses the same column code. The GPU kernels do not know the island, so `ownLandReaches` sends such an area to the CPU, as for the Arctic.
 
@@ -54,5 +72,5 @@ The far terrain uses the same column code. The GPU kernels do not know the islan
 
 ## Tests
 
-`NovigenRibbenTest`: limits of the halls, the same column in any order, the caves lie under the volcanic ones, an island on every seed and none at spawn, the island stands alone and fades into
+`NovigenRibbenTest`: limits of the halls, the same column in any order, the caves lie under the volcanic ones and never open into a sulfur cavern, an island on every seed and none at spawn, the island stands alone and fades into
 the sea in steps, the switches. `ColumnParityTest.columnsOfTheAcidicPlainEqualTheColumnsSeedGenBuilds`: chunks of the island equal the far terrain block by block.

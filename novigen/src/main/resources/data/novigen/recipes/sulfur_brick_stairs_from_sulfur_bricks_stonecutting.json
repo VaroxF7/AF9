@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "novigen:sulfur_bricks"
+  },
+  "result": "novigen:sulfur_brick_stairs",
+  "count": 1
+}

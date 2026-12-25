@@ -164,7 +164,7 @@ def main():
             picture.crop((0, 0, 16, 16)).save(os.path.join(FOLDER, name + '_particle.png'))
     cubes()
     liquid()
-    crystals('ribben_shard_cluster', 'small_ribben_shards', 'ribben_splinters', TEXTURES + 'shard')
+    crystals('ribben_shard_cluster', 'small_ribben_shards', 'ribben_splinters', TEXTURES + 'shard', 'blade')
     fringe()
     growths()
     loot_tables()

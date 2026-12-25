@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/blue_flame"
+      },
+      {
+        "model": "novigen:block/blue_flame",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/blue_flame",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/blue_flame",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/blue_flame_1"
+      },
+      {
+        "model": "novigen:block/blue_flame_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/blue_flame_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/blue_flame_1",
+        "y": 270
+      }
+    ]
+  }
+}

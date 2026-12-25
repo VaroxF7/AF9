@@ -193,7 +193,7 @@ def main():
         copy_from_tfc(sys.argv[1])
     rocks()
     flowstones()
-    crystals('citrine_crystal', 'small_citrine_crystal', 'citrine_shards', TEXTURES + 'citrine')
+    crystals('citrine_crystal', 'small_citrine_crystal', 'citrine_shards', TEXTURES + 'citrine', 'point')
     growths()
     moss_fringe()
     recipes()

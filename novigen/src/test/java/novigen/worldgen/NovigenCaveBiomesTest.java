@@ -64,6 +64,7 @@ class NovigenCaveBiomesTest {
         novigen.config.NovigenConfig.volcanicCaveLava = true;
         novigen.config.NovigenConfig.generateIceCaverns = false; // the glacier caves and vibrant caverns have their own test (NovigenIceCavernsTest)
         novigen.config.NovigenConfig.generateVibrantCaverns = false;
+        novigen.config.NovigenConfig.generateSulfurCaves = true; // the big sulfur caverns have their own test (NovigenSulfurCavernsTest)
         novigen.config.NovigenConfig.rockCavePools = true;
     }
 
@@ -165,7 +166,7 @@ class NovigenCaveBiomesTest {
                         + steps.get(i).stream().map(f -> f.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList());
             }
         }
-        for (String name : new String[] {"ice_caves", "sand_caves", "volcanic_caves", "vibrant_caverns"}) {
+        for (String name : new String[] {"ice_caves", "sand_caves", "volcanic_caves", "vibrant_caverns", "sulfur_caves"}) {
             String path = "/data/novigen/worldgen/biome/" + name + ".json";
             try (Reader reader = new InputStreamReader(NovigenCaveBiomesTest.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
                 JsonElement json = JsonParser.parseReader(reader);

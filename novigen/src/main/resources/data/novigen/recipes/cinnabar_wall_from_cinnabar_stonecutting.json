@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "novigen:cinnabar"
+  },
+  "result": "novigen:cinnabar_wall",
+  "count": 1
+}

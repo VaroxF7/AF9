@@ -51,6 +51,8 @@ public final class NovigenRibbenCaverns {
     private static final int LAVA_TOP = -24;
     /** The lowest floor of a hall, just under the lowest other cave. */
     private static final int LOWEST = -89;
+    /** The highest roof of a hall under one of the big sulfur caverns, with rock between the two. */
+    private static final int UNDER_SULFUR = NovigenSulfurSystem.LOWEST_FLOOR - NovigenSulfurSystem.BASIN_DEPTH - NovigenSulfurSystem.BED - 6;
 
     private static final BlockState CAVE_AIR = Blocks.CAVE_AIR.defaultBlockState();
     private static final Object NOTHING = new Object();
@@ -304,6 +306,7 @@ public final class NovigenRibbenCaverns {
         for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) ground = Math.min(ground, biomes.groundAt(x + i * REACH / 4, z + j * REACH / 4));
         int base = -83 + (int) (NovigenIceSystem.unit(h, 42) * (island ? 26.0f : 7.0f));
         float high = Math.min(24.0f + 17.0f * NovigenIceSystem.unit(h, 43), ground - ROOF_MARGIN - base);
+        if (NovigenSulfurCaverns.near(biomes, x, z, REACH + NovigenSulfurSystem.REACH)) high = Math.min(high, UNDER_SULFUR - base);
         if (high < 17.0f) return null;
         Hall hall = new Hall(x, z, base, high, h);
         hall.grow(biomes.getTerrainNoise());

@@ -30,6 +30,36 @@
       {
         "model": "novigen:block/small_ribben_shards_1",
         "y": 270
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2"
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3"
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "y": 270
       }
     ],
     "facing=down": [
@@ -70,6 +100,44 @@
         "model": "novigen:block/small_ribben_shards_1",
         "x": 180,
         "y": 270
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "x": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "x": 180,
+        "y": 270
       }
     ],
     "facing=north": [
@@ -79,6 +147,14 @@
       },
       {
         "model": "novigen:block/small_ribben_shards_1",
+        "x": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
         "x": 90
       }
     ],
@@ -90,6 +166,16 @@
       },
       {
         "model": "novigen:block/small_ribben_shards_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
         "x": 90,
         "y": 90
       }
@@ -104,6 +190,16 @@
         "model": "novigen:block/small_ribben_shards_1",
         "x": 90,
         "y": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
+        "x": 90,
+        "y": 180
       }
     ],
     "facing=west": [
@@ -114,6 +210,16 @@
       },
       {
         "model": "novigen:block/small_ribben_shards_1",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_2",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "novigen:block/small_ribben_shards_3",
         "x": 90,
         "y": 270
       }

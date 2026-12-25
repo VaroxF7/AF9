@@ -271,7 +271,7 @@ public final class NovigenAcidicPlain {
             if (Math.abs(d) > 1.6f) continue;
             float side = d * r / (float) Math.sqrt(1.0f + bend * bend);
             float own = s.own[i];
-            float half = (3.2f + 5.0f * smooth(40.0f, s.radius, r)) * (1.0f + 0.32f * this.n.noise2(r / 47.0f + own, 5.0f)) + out * 0.06f;
+            float half = (3.2f + 5.0f * smooth(40.0f, s.radius, r)) * (1.0f + 0.32f * this.n.noise2(r / 47.0f + own, 5.0f)) + out * 0.05f;
             // here and there it parts around an island of sand and joins again
             float apart = smooth(0.12f, 0.55f, this.n.noise2(r / 74.0f - own, own * 1.3f)) * 17.0f * smooth(45.0f, 80.0f, r) * (1.0f - smooth(-30.0f, 20.0f, r - s.radius));
             float arm = Math.min(Math.abs(side - apart), Math.abs(side + apart)) - half * (1.0f - 0.26f * Math.min(1.0f, apart / 9.0f));
@@ -332,9 +332,9 @@ public final class NovigenAcidicPlain {
         float bed = smooth(2.0f, -5.0f, g.river) * 3.2f * (1.0f - smooth(25.0f, 80.0f, out));
         g.height = -Math.max(0.7f, fall + bed);
         g.plain = g.height;
-        // the plume keeps the shape of the river; it frays, widens and thins out over some 150 blocks, and along the whole shore the water has a tinge of it
+        // the plume keeps the shape of the river; it frays, widens and thins out over some 110 blocks, and along the whole shore the water has a tinge of it
         float fray = this.n.noise2(wx / 31.0f - 7.0f, wz / 31.0f + 19.0f) * 0.11f + this.n.noise2(wx / 9.0f + 3.0f, wz / 9.0f - 31.0f) * 0.05f;
-        float plume = (1.04f - out / 165.0f) * (1.0f - smooth(-2.0f - out * 0.02f, 7.0f + out * 0.11f, g.river));
+        float plume = (1.04f - out / 125.0f) * (1.0f - smooth(-2.0f - out * 0.02f, 7.0f + out * 0.11f, g.river));
         float shore = 0.52f * (1.0f - smooth(4.0f, 62.0f, out));
         float red = Math.max(plume, shore);
         g.red = red <= 0.02f ? 0.0f : Math.max(0.0f, Math.min(1.0f, red + fray));
