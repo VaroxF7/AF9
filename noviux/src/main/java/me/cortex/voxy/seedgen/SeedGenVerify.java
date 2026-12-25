@@ -38,6 +38,9 @@ public final class SeedGenVerify {
     private SeedGenVerify() {}
 
     /** the blocks of a loaded chunk from {@code from} up, one column after the other */
+    /** a structure start of the integrated server's chunk: what the real generator made */
+    private record RealStart(String structure, ChunkPos pos, net.minecraft.world.level.levelgen.structure.BoundingBox box, int pieces) {}
+
     private record Loaded(ChunkPos pos, int from, int height, BlockState[] states) {}
 
     /** Starts the comparison. {@code say} gets the lines for the chat, on the client's thread. */
@@ -75,6 +78,11 @@ public final class SeedGenVerify {
             Thread worker = new Thread(() -> {
                 try {
                     List<String> lines = compare(core, chunks);
+                    try {
+                        lines.addAll(structures(core, level, chunks));
+                    } catch (Throwable e) {
+                        lines.add("structures: could not compare (" + e + ")");
+                    }
                     record(lines);
                     client.execute(() -> lines.stream().limit(6L).forEach(say));
                 } catch (Throwable e) {
@@ -151,6 +159,56 @@ public final class SeedGenVerify {
         if (!pairs.isEmpty()) lines.add("Most common differences (all of them are in noviux-seedgen-verify.txt in the game folder):");
         pairs.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(200L)
                 .forEach(entry -> lines.add("  " + entry.getValue() + "x " + entry.getKey() + ", for example at " + places.get(entry.getKey())));
+        return lines;
+    }
+
+    /**
+     * Structures and the data they are built from: for every structure that starts in a compared chunk, what the integrated server made and what SeedGen made (place, size,
+     * number of pieces), and every village piece pool that has other contents here than on the server (mods add houses in code, which SeedGen has to repeat exactly).
+     */
+    private static List<String> structures(SeedCore core, ClientLevel level, List<Loaded> chunks) {
+        List<String> lines = new ArrayList<>();
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        if (server == null) {
+            lines.add("structures: no integrated server here, nothing to compare them with");
+            return lines;
+        }
+        var dimension = level.dimension();
+        List<RealStart> real = server.submit(() -> {
+            List<RealStart> found = new ArrayList<>();
+            var serverLevel = server.getLevel(dimension);
+            if (serverLevel == null) return found;
+            var registry = serverLevel.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            for (Loaded loaded : chunks) {
+                var chunk = serverLevel.getChunkSource().getChunkNow(loaded.pos.x, loaded.pos.z);
+                if (chunk == null) continue;
+                chunk.getAllStarts().forEach((structure, start) -> {
+                    if (start.isValid() && start.getChunkPos().equals(loaded.pos)) found.add(new RealStart(String.valueOf(registry.getKey(structure)), loaded.pos, start.getBoundingBox(), start.getPieces().size()));
+                });
+            }
+            return found;
+        }).join();
+        var seedRegistry = core.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        lines.add("structures: " + real.size() + " structure starts in the compared chunks (real: place, box, pieces; SeedGen the same, or 'none')");
+        for (RealStart start : real) {
+            String seed = "none";
+            for (var entry : core.chunk(start.pos.x, start.pos.z).getAllStarts().entrySet()) {
+                if (!String.valueOf(seedRegistry.getKey(entry.getKey())).equals(start.structure) || !entry.getValue().isValid()) continue;
+                seed = entry.getValue().getBoundingBox() + " " + entry.getValue().getPieces().size() + " pieces";
+            }
+            lines.add("  " + start.structure + " at chunk " + start.pos.x + "," + start.pos.z + ": real " + start.box + " " + start.pieces + " pieces; SeedGen " + seed);
+        }
+        var serverPools = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.TEMPLATE_POOL);
+        var seedPools = core.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.TEMPLATE_POOL);
+        int different = 0;
+        for (var entry : serverPools.entrySet()) {
+            var other = seedPools.get(entry.getKey());
+            int has = other == null ? -1 : other.size();
+            if (has != entry.getValue().size()) {
+                if (different++ < 40) lines.add("  piece pool " + entry.getKey().location() + ": " + entry.getValue().size() + " pieces on the server, " + (has < 0 ? "missing" : has) + " in SeedGen");
+            }
+        }
+        lines.add("structures: " + different + " of " + serverPools.size() + " piece pools have another size in SeedGen than on the server");
         return lines;
     }
 
