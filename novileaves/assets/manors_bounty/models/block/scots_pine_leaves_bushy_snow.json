@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "manors_bounty:block/scots_pine_leave",
-  "bushy": "manors_bounty:block/scots_pine_leave_bushy",
-  "snow": "manors_bounty:block/scots_pine_leave_bushy_snow"
- }
-}

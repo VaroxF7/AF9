@@ -1,24 +1,7 @@
 {
- "loader": "fusion:model",
- "type": "composite",
- "models": [
-  [
-   {
-    "model": "aether_redux:block/fieldsproot_leaves_3_bushy_snow",
-    "condition": {
-     "type": "match_block",
-     "offset": [
-      0,
-      1,
-      0
-     ],
-     "blocks": [
-      "minecraft:snow",
-      "minecraft:snow_block"
-     ]
-    }
-   },
-   "aether_redux:block/fieldsproot_leaves_3_bushy_base"
-  ]
- ]
+  "parent": "block/template_leaves",
+  "textures": {
+    "all": "aether_redux:block/natural/fieldsproot_leaves_3",
+    "bushy": "aether_redux:block/natural/fieldsproot_leaves_3_bushy"
+  }
 }

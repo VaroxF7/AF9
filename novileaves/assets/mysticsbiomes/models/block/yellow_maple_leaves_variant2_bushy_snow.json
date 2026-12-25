@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "mysticsbiomes:block/yellow_maple_leaves_variant2",
-  "bushy": "mysticsbiomes:block/yellow_maple_leaves_variant2_bushy",
-  "snow": "mysticsbiomes:block/yellow_maple_leaves_variant2_bushy_snow"
- }
-}

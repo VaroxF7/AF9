@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "manors_bounty:block/starfruit_tree_leaves_b",
-  "bushy": "manors_bounty:block/starfruit_tree_leaves_b_bushy",
-  "snow": "manors_bounty:block/starfruit_tree_leaves_b_bushy_snow"
- }
-}

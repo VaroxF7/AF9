@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "minecraft:block/mangrove_leaves",
-  "bushy": "minecraft:block/mangrove_leaves_bushy",
-  "snow": "minecraft:block/mangrove_leaves_bushy_snow"
- }
-}
