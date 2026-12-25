@@ -1,0 +1,179 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:seagrass",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "seagrass"
+                  }
+                },
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "items": [
+                      "minecraft:shears"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:seagrass",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "tall_seagrass"
+                  }
+                },
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "items": [
+                      "minecraft:shears"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:eelgrass",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "eelgrass"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:eelgrass",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "tall_eelgrass"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:red_seagrass",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "red_seagrass"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:sugar_kelp",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "sugar_kelp"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:sea_pen",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "sea_pen"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:starfish",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "starfish"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:kelp",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "kelp"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:golden_kelp",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "golden_kelp"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "novigen:giant_kelp",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "novigen:planted_sand_layer",
+                  "properties": {
+                    "plant": "giant_kelp"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

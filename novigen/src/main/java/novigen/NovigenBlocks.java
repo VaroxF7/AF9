@@ -15,7 +15,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import novigen.api.NovigenApi;
+import novigen.block.PlantedLayerBlock;
 import novigen.block.SandLayerBlock;
+import novigen.block.SeaGrassTopBlock;
 import novigen.block.SeaPlantBlock;
 import novigen.block.TallSeaPlantBlock;
 import novigen.block.TallWildPlantBlock;
@@ -40,6 +42,7 @@ public final class NovigenBlocks {
 
     public static final RegistryObject<Block> SAND_LAYER = BLOCKS.register("sand_layer", () -> new SandLayerBlock(layerProps(MapColor.SAND)));
     public static final RegistryObject<Block> RED_SAND_LAYER = BLOCKS.register("red_sand_layer", () -> new SandLayerBlock(layerProps(MapColor.COLOR_ORANGE)));
+    public static final RegistryObject<Block> GRAVEL_LAYER = BLOCKS.register("gravel_layer", () -> new SandLayerBlock(layerProps(MapColor.STONE).sound(SoundType.GRAVEL)));
 
     /** Dune sand: rippled sand of the deserts' dunes (falls like sand), and its eight-step layer block for the smooth dunes. */
     public static final RegistryObject<Block> DUNE_SAND = BLOCKS.register("dune_sand",
@@ -58,6 +61,7 @@ public final class NovigenBlocks {
 
     public static final RegistryObject<Item> SAND_LAYER_ITEM = ITEMS.register("sand_layer", () -> new BlockItem(SAND_LAYER.get(), new Item.Properties()));
     public static final RegistryObject<Item> RED_SAND_LAYER_ITEM = ITEMS.register("red_sand_layer", () -> new BlockItem(RED_SAND_LAYER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GRAVEL_LAYER_ITEM = ITEMS.register("gravel_layer", () -> new BlockItem(GRAVEL_LAYER.get(), new Item.Properties()));
 
     // ---- Underwater plants (placed by NovigenSeaLife; textures and code are our own, TFC was only an inspiration) ----
 
@@ -69,6 +73,21 @@ public final class NovigenBlocks {
     public static final RegistryObject<Block> EELGRASS = BLOCKS.register("eelgrass", () -> new SeaPlantBlock(waterPlant(), 12.0D));
     public static final RegistryObject<Block> TALL_EELGRASS = BLOCKS.register("tall_eelgrass",
             () -> new TallSeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.TALL_SEAGRASS), () -> NovigenBlocks.EELGRASS_ITEM.get()));
+
+    /** Layers of the sea floor that plants grow out of, and the upper halves of the tall grasses on them. */
+    public static final RegistryObject<Block> PLANTED_SAND_LAYER = BLOCKS.register("planted_sand_layer",
+            () -> new PlantedLayerBlock(plantedProps(MapColor.SAND), SAND_LAYER));
+    public static final RegistryObject<Block> PLANTED_GRAVEL_LAYER = BLOCKS.register("planted_gravel_layer",
+            () -> new PlantedLayerBlock(plantedProps(MapColor.STONE), GRAVEL_LAYER));
+    public static final RegistryObject<Block> TALL_SEAGRASS_TOP = BLOCKS.register("tall_seagrass_top",
+            () -> new SeaGrassTopBlock(waterPlant(), PlantedLayerBlock.Plant.TALL_SEAGRASS, () -> Blocks.SEAGRASS));
+    public static final RegistryObject<Block> TALL_EELGRASS_TOP = BLOCKS.register("tall_eelgrass_top",
+            () -> new SeaGrassTopBlock(waterPlant(), PlantedLayerBlock.Plant.TALL_EELGRASS, () -> NovigenBlocks.EELGRASS_ITEM.get()));
+
+    private static BlockBehaviour.Properties plantedProps(MapColor color) {
+        return layerProps(color).instabreak().noOcclusion().sound(SoundType.WET_GRASS)
+                .lightLevel(state -> state.getValue(PlantedLayerBlock.PLANT) == PlantedLayerBlock.Plant.SEA_PEN ? 5 : 0);
+    }
 
     // The plant (body) is registered before its head so the head can refer to it, and the other way round by qualified name.
     public static final RegistryObject<Block> BULL_KELP_PLANT = BLOCKS.register("bull_kelp_plant",
@@ -183,5 +202,17 @@ public final class NovigenBlocks {
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
+    }
+
+    /** {@code layers} (1..8) of the loose ground {@code bed} (sand, red sand or gravel) lying in water, or null for any other block. */
+    public static BlockState layerUnderWater(BlockState bed, int layers) {
+        RegistryObject<Block> ro = bed.is(Blocks.SAND) ? SAND_LAYER : bed.is(Blocks.GRAVEL) ? GRAVEL_LAYER : bed.is(Blocks.RED_SAND) ? RED_SAND_LAYER : null;
+        return ro == null ? null : ro.get().defaultBlockState().setValue(SandLayerBlock.LAYERS, layers).setValue(SandLayerBlock.WATERLOGGED, true);
+    }
+
+    /** The same with a plant growing out of it, or null where there is none (there is no red one). */
+    public static BlockState plantedLayer(BlockState bed, int layers, PlantedLayerBlock.Plant plant) {
+        RegistryObject<Block> ro = bed.is(Blocks.SAND) ? PLANTED_SAND_LAYER : bed.is(Blocks.GRAVEL) ? PLANTED_GRAVEL_LAYER : null;
+        return ro == null ? null : ro.get().defaultBlockState().setValue(SandLayerBlock.LAYERS, layers).setValue(PlantedLayerBlock.PLANT, plant);
     }
 }

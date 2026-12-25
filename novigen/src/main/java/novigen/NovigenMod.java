@@ -115,6 +115,7 @@ public class NovigenMod {
             NovigenSeaAnimals.EGG_ITEMS.forEach(event::accept);
         }
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(NovigenBlocks.GRAVEL_LAYER_ITEM);
             event.accept(NovigenBlocks.SAND_LAYER_ITEM);
             event.accept(NovigenBlocks.RED_SAND_LAYER_ITEM);
             event.accept(NovigenBlocks.DUNE_SAND_ITEM);

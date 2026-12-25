@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "novigen:gravel_layer",
     "novigen:sand_layer",
     "novigen:red_sand_layer",
     "novigen:dune_sand_layer"

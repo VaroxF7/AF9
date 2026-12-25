@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "novigen:gravel_layer"
+    },
+    {
+      "item": "novigen:gravel_layer"
+    },
+    {
+      "item": "novigen:gravel_layer"
+    },
+    {
+      "item": "novigen:gravel_layer"
+    },
+    {
+      "item": "novigen:gravel_layer"
+    },
+    {
+      "item": "novigen:gravel_layer"
+    },
+    {
+      "item": "novigen:gravel_layer"
+    },
+    {
+      "item": "novigen:gravel_layer"
+    }
+  ],
+  "result": {
+    "item": "minecraft:gravel"
+  }
+}

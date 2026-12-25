@@ -1,0 +1,842 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "layers": "1"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_1"
+      }
+    },
+    {
+      "when": {
+        "layers": "2"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_2"
+      }
+    },
+    {
+      "when": {
+        "layers": "3"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_3"
+      }
+    },
+    {
+      "when": {
+        "layers": "4"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_4"
+      }
+    },
+    {
+      "when": {
+        "layers": "5"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_5"
+      }
+    },
+    {
+      "when": {
+        "layers": "6"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_6"
+      }
+    },
+    {
+      "when": {
+        "layers": "7"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_7"
+      }
+    },
+    {
+      "when": {
+        "layers": "8"
+      },
+      "apply": {
+        "model": "novigen:block/sand_layer_8"
+      }
+    },
+    {
+      "when": {
+        "plant": "seagrass",
+        "layers": "1"
+      },
+      "apply": {
+        "model": "novigen:block/planted/seagrass"
+      }
+    },
+    {
+      "when": {
+        "plant": "seagrass",
+        "layers": "2|3"
+      },
+      "apply": {
+        "model": "novigen:block/planted/seagrass_up_4"
+      }
+    },
+    {
+      "when": {
+        "plant": "seagrass",
+        "layers": "4|5"
+      },
+      "apply": {
+        "model": "novigen:block/planted/seagrass_up_8"
+      }
+    },
+    {
+      "when": {
+        "plant": "seagrass",
+        "layers": "6|7"
+      },
+      "apply": {
+        "model": "novigen:block/planted/seagrass_up_12"
+      }
+    },
+    {
+      "when": {
+        "plant": "seagrass",
+        "layers": "8"
+      },
+      "apply": {
+        "model": "novigen:block/planted/seagrass_up_16"
+      }
+    },
+    {
+      "when": {
+        "plant": "eelgrass",
+        "layers": "1"
+      },
+      "apply": {
+        "model": "novigen:block/eelgrass"
+      }
+    },
+    {
+      "when": {
+        "plant": "eelgrass",
+        "layers": "2|3"
+      },
+      "apply": {
+        "model": "novigen:block/planted/eelgrass_up_4"
+      }
+    },
+    {
+      "when": {
+        "plant": "eelgrass",
+        "layers": "4|5"
+      },
+      "apply": {
+        "model": "novigen:block/planted/eelgrass_up_8"
+      }
+    },
+    {
+      "when": {
+        "plant": "eelgrass",
+        "layers": "6|7"
+      },
+      "apply": {
+        "model": "novigen:block/planted/eelgrass_up_12"
+      }
+    },
+    {
+      "when": {
+        "plant": "eelgrass",
+        "layers": "8"
+      },
+      "apply": {
+        "model": "novigen:block/planted/eelgrass_up_16"
+      }
+    },
+    {
+      "when": {
+        "plant": "red_seagrass",
+        "layers": "1"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/red_seagrass_0"
+        },
+        {
+          "model": "novigen:block/red_seagrass_1"
+        },
+        {
+          "model": "novigen:block/red_seagrass_2"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "red_seagrass",
+        "layers": "2|3"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/red_seagrass_0_up_4"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_1_up_4"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_2_up_4"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "red_seagrass",
+        "layers": "4|5"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/red_seagrass_0_up_8"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_1_up_8"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_2_up_8"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "red_seagrass",
+        "layers": "6|7"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/red_seagrass_0_up_12"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_1_up_12"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_2_up_12"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "red_seagrass",
+        "layers": "8"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/red_seagrass_0_up_16"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_1_up_16"
+        },
+        {
+          "model": "novigen:block/planted/red_seagrass_2_up_16"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "sugar_kelp",
+        "layers": "1"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/sugar_kelp_0"
+        },
+        {
+          "model": "novigen:block/sugar_kelp_1"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "sugar_kelp",
+        "layers": "2|3"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/sugar_kelp_0_up_4"
+        },
+        {
+          "model": "novigen:block/planted/sugar_kelp_1_up_4"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "sugar_kelp",
+        "layers": "4|5"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/sugar_kelp_0_up_8"
+        },
+        {
+          "model": "novigen:block/planted/sugar_kelp_1_up_8"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "sugar_kelp",
+        "layers": "6|7"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/sugar_kelp_0_up_12"
+        },
+        {
+          "model": "novigen:block/planted/sugar_kelp_1_up_12"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "sugar_kelp",
+        "layers": "8"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/sugar_kelp_0_up_16"
+        },
+        {
+          "model": "novigen:block/planted/sugar_kelp_1_up_16"
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "sea_pen",
+        "layers": "1"
+      },
+      "apply": {
+        "model": "novigen:block/sea_pen_0"
+      }
+    },
+    {
+      "when": {
+        "plant": "sea_pen",
+        "layers": "2|3"
+      },
+      "apply": {
+        "model": "novigen:block/planted/sea_pen_0_up_4"
+      }
+    },
+    {
+      "when": {
+        "plant": "sea_pen",
+        "layers": "4|5"
+      },
+      "apply": {
+        "model": "novigen:block/planted/sea_pen_0_up_8"
+      }
+    },
+    {
+      "when": {
+        "plant": "sea_pen",
+        "layers": "6|7"
+      },
+      "apply": {
+        "model": "novigen:block/planted/sea_pen_0_up_12"
+      }
+    },
+    {
+      "when": {
+        "plant": "sea_pen",
+        "layers": "8"
+      },
+      "apply": {
+        "model": "novigen:block/planted/sea_pen_0_up_16"
+      }
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "1"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_2"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_2",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_2",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_2",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_2"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_2",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_2",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_2",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_2"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_2",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_2",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_2",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "2"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_4"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_4",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_4",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_4",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_4"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_4",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_4",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_4",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_4"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_4",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_4",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_4",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "3"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_6"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_6",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_6",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_6",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_6"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_6",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_6",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_6",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_6"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_6",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_6",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_6",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "4"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_8"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_8",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_8",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_8",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_8"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_8",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_8",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_8",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_8"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_8",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_8",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_8",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "5"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_10"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_10",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_10",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_10",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_10"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_10",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_10",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_10",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_10"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_10",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_10",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_10",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "6"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_12"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_12",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_12",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_12",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_12"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_12",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_12",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_12",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_12"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_12",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_12",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_12",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "7"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_14"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_14",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_14",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_14",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_14"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_14",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_14",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_14",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_14"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_14",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_14",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_14",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "starfish",
+        "layers": "8"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/planted/starfish_orange_up_16"
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_16",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_16",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_orange_up_16",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_16"
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_16",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_16",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_red_up_16",
+          "y": 270
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_16"
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_16",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_16",
+          "y": 180
+        },
+        {
+          "model": "novigen:block/planted/starfish_ochre_up_16",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "plant": "tall_seagrass"
+      },
+      "apply": {
+        "model": "novigen:block/planted/tall_seagrass_bottom"
+      }
+    },
+    {
+      "when": {
+        "plant": "tall_eelgrass"
+      },
+      "apply": {
+        "model": "novigen:block/tall_eelgrass_bottom"
+      }
+    },
+    {
+      "when": {
+        "plant": "kelp"
+      },
+      "apply": {
+        "model": "novigen:block/planted/kelp_plant"
+      }
+    },
+    {
+      "when": {
+        "plant": "golden_kelp"
+      },
+      "apply": {
+        "model": "novigen:block/golden_kelp_plant"
+      }
+    },
+    {
+      "when": {
+        "plant": "giant_kelp"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/giant_kelp_plant_0"
+        },
+        {
+          "model": "novigen:block/giant_kelp_plant_0",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/giant_kelp_plant_1"
+        },
+        {
+          "model": "novigen:block/giant_kelp_plant_1",
+          "y": 90
+        },
+        {
+          "model": "novigen:block/giant_kelp_plant_2"
+        },
+        {
+          "model": "novigen:block/giant_kelp_plant_2",
+          "y": 90
+        }
+      ]
+    }
+  ]
+}

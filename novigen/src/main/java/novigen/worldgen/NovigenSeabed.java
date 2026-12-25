@@ -23,7 +23,6 @@ final class NovigenSeabed {
     private static final BlockState SANDSTONE = Blocks.SANDSTONE.defaultBlockState();
     private static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
     private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
-    private static final BlockState TUFF = Blocks.TUFF.defaultBlockState();
     private static final BlockState MUD = Blocks.MUD.defaultBlockState();
     private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
@@ -135,7 +134,7 @@ final class NovigenSeabed {
                 base = SANDSTONE;
             }
             case OCEAN -> top = broad > 0.58f ? SAND : GRAVEL;
-            case COLD -> top = broad > 0.62f ? TUFF : GRAVEL;
+            case COLD -> top = broad > 0.62f ? MUD : GRAVEL; // not tuff: the ore veins grow into it and left blobs of granite and dirt on the floor
             case BREAKAWAY -> top = broad > 0.55f ? NovigenArcticGround.till() : GRAVEL;
             default -> top = broad > 0.60f ? silt() : GRAVEL;
         }

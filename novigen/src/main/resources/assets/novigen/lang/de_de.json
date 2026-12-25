@@ -260,5 +260,12 @@
   "block.novigen.dead_frogspawn_coral": "Abgestorbene Froschlaichkoralle",
   "block.novigen.dead_frogspawn_coral_fan": "Abgestorbener Froschlaichkorallenfächer",
   "block.novigen.dead_frogspawn_coral_wall_fan": "Abgestorbener Froschlaichkorallen-Wandfächer",
-  "block.novigen.sargassum": "Golftang"
+  "block.novigen.sargassum": "Golftang",
+  "block.novigen.gravel_layer": "Kiesschicht",
+  "block.novigen.sand_layer": "Sandschicht",
+  "block.novigen.red_sand_layer": "Rote Sandschicht",
+  "block.novigen.planted_sand_layer": "Bewachsene Sandschicht",
+  "block.novigen.planted_gravel_layer": "Bewachsene Kiesschicht",
+  "block.novigen.tall_seagrass_top": "Hohes Seegras",
+  "block.novigen.tall_eelgrass_top": "Hohes Seegras"
 }

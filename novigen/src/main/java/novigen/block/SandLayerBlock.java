@@ -8,22 +8,27 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A layer of sand (1 to 8 eighths of a block). A block of its own, not a snow layer: it extends plain {@link Block} (so no
+ * A layer of sand or gravel (1 to 8 eighths of a block). A block of its own, not a snow layer: it extends plain {@link Block} (so no
  * snow code or snow-aware mod touches it), never melts, is solid at the height it looks, and stacks when more of the same
- * sand is placed on it. It shares the vanilla {@code layers} property only so the generator and the models stay simple.
+ * sand is placed on it. On the sea floor it holds the water it lies in, and running water does not wash it away. It shares the vanilla {@code layers} property only so the generator and the models stay simple.
  */
-public class SandLayerBlock extends Block {
+public class SandLayerBlock extends Block implements SimpleWaterloggedBlock {
 
     public static final IntegerProperty LAYERS = BlockStateProperties.LAYERS;
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final VoxelShape[] SHAPES = new VoxelShape[9];
 
     static {
@@ -34,17 +39,23 @@ public class SandLayerBlock extends Block {
 
     public SandLayerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(LAYERS, 1));
+        registerDefaultState(stateDefinition.any().setValue(LAYERS, 1).setValue(WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LAYERS);
+        builder.add(LAYERS, WATERLOGGED);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
-        return type == PathComputationType.LAND ? state.getValue(LAYERS) < 5 : false;
+        return state.getValue(LAYERS) < 5 && (type == PathComputationType.LAND || type == PathComputationType.WATER && state.getValue(WATERLOGGED));
     }
 
     @Override
@@ -83,7 +94,8 @@ public class SandLayerBlock extends Block {
 
     @Override
     public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        return !state.canSurvive(level, pos) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        return !state.canSurvive(level, pos) ? state.getFluidState().createLegacyBlock() : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     /** Only more of the same sand stacks onto a layer (from the top); a single layer still gives way to other blocks. */
@@ -102,6 +114,6 @@ public class SandLayerBlock extends Block {
         if (existing.is(this)) {
             return existing.setValue(LAYERS, Math.min(8, existing.getValue(LAYERS) + 1));
         }
-        return super.getStateForPlacement(context);
+        return defaultBlockState().setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
     }
 }
