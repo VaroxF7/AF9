@@ -1,0 +1,9 @@
+{
+  "type": "novigen:remove_optional_features",
+  "biomes": "novigen:highland_savanna",
+  "features": [
+    "immersive_weathering:earthen_clay",
+    "immersive_weathering:sandy_dirt"
+  ],
+  "steps": "raw_generation"
+}

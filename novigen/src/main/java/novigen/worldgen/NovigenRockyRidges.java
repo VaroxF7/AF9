@@ -323,9 +323,9 @@ public final class NovigenRockyRidges {
         return p.granite;
     }
 
-    /** Whether a block is one of the slabs this biome lays (so a cave mouth under it can take it away). */
+    /** Whether a block is one of the slabs that lie on the ground here or in the Highland Savanna (so a cave mouth under it can take it away). */
     static boolean isLipSlab(BlockState s) {
-        return s.getBlock() instanceof SlabBlock && (palette().slabs.containsValue(s) || NovigenCaveSlabs.isCaveSlab(s.getBlock()));
+        return s.getBlock() instanceof SlabBlock && (palette().slabs.containsValue(s) || NovigenCaveSlabs.isCaveSlab(s.getBlock()) || NovigenHighlandsGround.isSlab(s));
     }
 
     private static float smooth(float edge0, float edge1, float x) {

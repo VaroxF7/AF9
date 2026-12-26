@@ -148,7 +148,7 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         float inside = nov_highland_inside(region);
         float room = inside <= 0.0f ? 0.0f : nov_highland_room(NA, wx, wz, temp);
         if (room > 0.0f) {
-            landHeight = nov_tlerp(landHeight, seaLevel + nov_highland_height(NA, wx, wz, region * room, coastEff, river.x), inside * room);
+            landHeight = nov_tlerp(landHeight, seaLevel + nov_highland_height(NA, wx, wz, region, room, coastEff, river.x), inside * room);
         }
     }
 

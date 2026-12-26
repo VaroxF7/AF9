@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -144,7 +145,96 @@ class NovigenHighlandsTest {
         assertTrue(tallest >= 85, "the tallest one has " + tallest + " blocks");
     }
 
-    /** White beds with a few dark seams on the walls, grass on tops and ledges, red ground in the basins, and never a bare stone. */
+    /**
+     * Janne on the first version (2026-12-26): "this is far too rugged, and too many blocks just splattered around". A wall climbs in one face, so few columns
+     * stand halfway up it, and a column is of the same ground (soil or rock) as the ones beside it. The first version had 17 to 22% and 2.7 to 3.1% here.
+     */
+    @Test
+    void theWallsAreCalm() {
+        source.initForSeed(SEED);
+        for (int[] at : new int[][] {{600, 3140}, {11_600, -8_400}}) {
+            int n = 220;
+            int[] h = new int[n * n];
+            boolean[] soil = new boolean[n * n];
+            IntStream.range(0, n).parallel().forEach(j -> {
+                BlockState[] states = new BlockState[HEIGHT];
+                for (int i = 0; i < n; i++) {
+                    int x = at[0] + i, z = at[1] + j, y = source.heightAt(x, z, SEA);
+                    Holder<Biome> biome = source.getBiomeAtBlock(x, z);
+                    if (!NovigenHighlands.is(biome)) continue;
+                    NovigenColumns.buildColumn(source, biome, x, z, MIN_Y, HEIGHT, SEA, states, null);
+                    BlockState top = states[y - MIN_Y];
+                    h[j * n + i] = y - SEA;
+                    soil[j * n + i] = top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.COARSE_DIRT) || top.is(Blocks.DIRT);
+                }
+            });
+            int columns = 0, between = 0, lone = 0;
+            for (int j = 1; j < n - 1; j++) {
+                for (int i = 1; i < n - 1; i++) {
+                    int p = j * n + i, other = 0;
+                    if (h[p] < 30) continue;
+                    boolean step = false;
+                    for (int q : new int[] {p - 1, p + 1, p - n, p + n}) {
+                        int d = Math.abs(h[q] - h[p]);
+                        step |= d >= 2 && d <= 4;
+                        if (soil[q] != soil[p]) other++;
+                    }
+                    columns++;
+                    if (step) between++;
+                    if (other >= 3) lone++;
+                }
+            }
+            System.out.printf("HIGHLAND at %d %d: %d high columns, %.1f%% halfway up a wall, %.2f%% of another ground than their neighbours%n", at[0], at[1], columns,
+                    100.0 * between / columns, 100.0 * lone / columns);
+            assertTrue(columns > 10_000, "only " + columns + " high columns");
+            assertTrue(between < 0.10 * columns, between + " of " + columns + " columns stand halfway up a wall");
+            assertTrue(lone < 0.015 * columns, lone + " of " + columns + " columns are of another ground than their neighbours");
+        }
+    }
+
+    /** The slab rules of the rock prefabs: edges down by half a block, inner corners filled by half a block, whole walls. */
+    @Test
+    void theRockStepsByHalfABlock() {
+        assertEquals(-1, NovigenHighlandsGround.halfStep(0.1f, 9, 0), "the edge of a shelf");
+        assertEquals(1, NovigenHighlandsGround.halfStep(0.1f, 0, 9), "the foot of a wall");
+        assertEquals(1, NovigenHighlandsGround.halfStep(0.3f, 0, 1), "a step of one block, high in the block");
+        assertEquals(0, NovigenHighlandsGround.halfStep(-0.4f, 0, 1), "a step of one block, low in the block");
+        assertEquals(0, NovigenHighlandsGround.halfStep(0.1f, 9, 9), "a narrow shelf in a wall");
+        assertEquals(0, NovigenHighlandsGround.halfStep(0.1f, 0, 0), "flat rock");
+        assertEquals(0, NovigenHighlandsGround.halfStep(-4.0f, 0, 9), "the foundation of a structure");
+    }
+
+    /** The boulders of a group lean on each other: one piece, never loose stones around it. */
+    @Test
+    void theBouldersOfAGroupTouch() {
+        for (long seed = 0; seed < 500; seed++) {
+            int[] tall = NovigenHighlandsGround.group(RandomSource.create(seed));
+            int side = (int) Math.sqrt(tall.length), stones = 0, start = -1;
+            for (int i = 0; i < tall.length; i++) {
+                if (tall[i] == 0) continue;
+                stones++;
+                start = i;
+                assertTrue(tall[i] >= 2 && tall[i] <= 6, "a stone of " + tall[i] + " half blocks");
+            }
+            boolean[] seen = new boolean[tall.length];
+            ArrayDeque<Integer> open = new ArrayDeque<>(List.of(start));
+            seen[start] = true;
+            int reached = 0;
+            while (!open.isEmpty()) {
+                int p = open.poll(), x = p % side, z = p / side;
+                reached++;
+                for (int d = 0; d < 4; d++) {
+                    int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = z + (d == 2 ? 1 : d == 3 ? -1 : 0), q = nz * side + nx;
+                    if (nx < 0 || nz < 0 || nx >= side || nz >= side || seen[q] || tall[q] == 0) continue;
+                    seen[q] = true;
+                    open.add(q);
+                }
+            }
+            assertEquals(stones, reached, "loose stones in group " + seed);
+        }
+    }
+
+    /** White beds with a few pale brown bands on the walls, grass on tops and ledges, red ground in the basins, and never a bare stone. */
     @Test
     void theGroundIsThatOfThePicture() {
         source.initForSeed(SEED);
@@ -169,7 +259,7 @@ class NovigenHighlandsTest {
         }
         System.out.println("HIGHLAND walls " + walls + ", tops " + tops + ", basins " + basins);
         assertTrue(share(walls, "white_terracotta") > 0.70, "walls " + walls);
-        assertTrue(share(walls, "brown_terracotta") > 0.01 && share(walls, "brown_terracotta") < 0.20, "walls " + walls);
+        assertTrue(share(walls, "light_gray_terracotta") > 0.01 && share(walls, "light_gray_terracotta") < 0.20, "walls " + walls);
         assertTrue(share(tops, "grass_block") > 0.75, "tops " + tops);
         assertTrue(share(basins, "terracotta") > 0.20 && share(basins, "grass_block") < 0.5, "basins " + basins);
     }

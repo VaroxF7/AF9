@@ -1365,10 +1365,38 @@ public class NovigenBiomeSource extends BiomeSource {
         return hotSprings.isEmpty() ? Integer.MIN_VALUE : hotSprings().waterAt(wx, wz, seaLevel);
     }
 
-    /** {@link #caveRoof}, and under a hot spring at least as much rock as keeps its water in. */
+    /** {@link #caveRoof}, behind the walls of the Highland Savanna the whole wall, and under a hot spring at least as much rock as keeps its water in. */
     int wholeRoof(int wx, int wz, int groundY, List<StructureTerrainBlender.FootprintRegion> regions) {
-        int roof = caveRoof(wx, wz, groundY, regions);
+        int roof = Math.max(caveRoof(wx, wz, groundY, regions), wallRoof(wx, wz, groundY));
         return springsReach(wx, wz, 1, 1, CAVE_SEA_LEVEL) ? Math.max(roof, NovigenHotSprings.ROOF) : roof;
+    }
+
+    /** How thick the rock behind a wall of the Highland Savanna stays, and the highest wall a cave may still open in. */
+    private static final int WALL_ROCK = 4, LOW_WALL = 3;
+
+    /**
+     * How many blocks under the ground of a Highland Savanna column no cave may open: down past the foot of a wall that stands within {@link #WALL_ROCK} blocks, so
+     * the walls are whole and no cave shows as a dark hole in them. 0 away from walls, where a cave may come up through the grass as anywhere.
+     */
+    private int wallRoof(int wx, int wz, int groundY) {
+        if (NovigenTerrain.highlandMask(terrainNoise, wx, wz, climateAt(wx, wz)[0]) <= 0.3f) return 0;
+        int low = groundY;
+        for (int dx = -WALL_ROCK; dx <= WALL_ROCK; dx += 2) {
+            for (int dz = -WALL_ROCK; dz <= WALL_ROCK; dz += 2) low = Math.min(low, heightAt(wx + dx, wz + dz, CAVE_SEA_LEVEL));
+        }
+        return groundY - low > LOW_WALL ? groundY - low + 2 : 0;
+    }
+
+    /** Whether the Highland Savanna reaches into a chunk. Looks at nine places of it and a little beyond the edge of the region, which is far smoother than that. */
+    boolean highlandReaches(int x0, int z0) {
+        ensureInitialized();
+        for (int dx = 0; dx <= 16; dx += 8) {
+            for (int dz = 0; dz <= 16; dz += 8) {
+                if (NovigenTerrain.highlandRegion(terrainNoise, x0 + dx, z0 + dz) > NovigenTerrain.HIGHLAND_EDGE0
+                        && NovigenTerrain.highlandClimate(climateAt(x0 + dx, z0 + dz)[0]) > 0.0f) return true;
+            }
+        }
+        return false;
     }
 
     /** Whether a hot spring reaches into an area. */
