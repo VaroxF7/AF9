@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "novigen:block/sulfur_cave/cinnabar_particle",
+    "top": "novigen:block/sulfur_cave/cinnabar_particle",
+    "side": "novigen:block/sulfur_cave/cinnabar_particle"
+  }
+}

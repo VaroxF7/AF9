@@ -27,6 +27,7 @@ import novigen.api.NovigenApi;
 import novigen.command.SpeedCommand;
 import novigen.compat.CompatPacks;
 import novigen.config.NovigenConfig;
+import novigen.entity.NovigenCaveAnimals;
 import novigen.entity.NovigenSeaAnimals;
 import novigen.worldgen.NovigenBiomeSource;
 import novigen.worldgen.NovigenChunkGenerator;
@@ -87,12 +88,15 @@ public class NovigenMod {
         NovigenFormations.init();
         NovigenIceCaveBlocks.init();
         NovigenRockCaveBlocks.init();
+        NovigenSulfurBlocks.init();
         NovigenReefCorals.init();
         NovigenCorals.init();
         NovigenSeaBlocks.init();
         if (net.minecraftforge.fml.ModList.get().isLoaded("dynamictrees")) novigen.compat.dt.CoralTrees.register(modBus);
+        NovigenCaveAnimals.register(modBus);
         NovigenBlocks.BLOCKS.register(modBus);
         NovigenBlocks.ITEMS.register(modBus);
+        NovigenSulfurBlocks.BLOCK_ENTITIES.register(modBus);
         NovigenSeaAnimals.register(modBus);
         modBus.addListener(this::onCreativeTab);
         modBus.addListener(CompatPacks::onAddPackFinders);
@@ -113,6 +117,7 @@ public class NovigenMod {
     private void onCreativeTab(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.SPAWN_EGGS) {
             NovigenSeaAnimals.EGG_ITEMS.forEach(event::accept);
+            NovigenCaveAnimals.ITEMS.forEach(event::accept);
         }
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(NovigenBlocks.GRAVEL_LAYER_ITEM);
@@ -126,6 +131,7 @@ public class NovigenMod {
             event.accept(NovigenFormations.ICE_ITEM);
             NovigenIceCaveBlocks.ITEMS.forEach(event::accept);
             NovigenRockCaveBlocks.ITEMS.forEach(event::accept);
+            NovigenSulfurBlocks.ITEMS.forEach(event::accept);
             NovigenReefCorals.ITEMS.forEach(event::accept);
             NovigenCorals.ITEMS.forEach(event::accept);
             NovigenSeaBlocks.ITEMS.forEach(event::accept);

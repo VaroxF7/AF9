@@ -12,11 +12,12 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.RegistryObject;
 import novigen.NovigenBlocks;
 import novigen.NovigenIceCaveBlocks;
+import novigen.client.cave.SulfurCubeRenderer;
 import novigen.client.gui.NovigenSettingsScreen;
 import novigen.client.gui.NovigenTitleBranding;
 import novigen.client.sea.SeaAnimalRenderers;
 
-/** Client-only start-up work of Novigen (settings screen, title branding, light and fog of the ice caves, the vibrant caverns and the seas, connected textures, sea animals), run through DistExecutor so a dedicated server never loads it. */
+/** Client-only start-up work of Novigen (settings screen, title branding, light and fog of the ice caves, the vibrant caverns, the sulfur caves and the seas, connected textures, animals), run through DistExecutor so a dedicated server never loads it. */
 public final class NovigenClientInit {
 
     private NovigenClientInit() {}
@@ -35,6 +36,7 @@ public final class NovigenClientInit {
         modBus.addListener(SpreadModel::passPositionOn);
         modBus.addListener(SeaAnimalRenderers::onRenderers);
         modBus.addListener(SeaAnimalRenderers::onLayers);
+        modBus.addListener(SulfurCubeRenderer::onRenderers);
         modBus.addListener(OceanAtmosphere::onParticles);
     }
 

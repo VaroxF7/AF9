@@ -78,6 +78,12 @@ public final class NovigenConfig {
     public static boolean vibrantCavernLight = true;
     /** A thin haze in the vibrant caverns (client, CaveAtmosphere). */
     public static boolean vibrantCavernFog = true;
+    /** Sulfur caves over hot rock: the biome, the big terrace caverns (NovigenSulfurCaverns) and their dressing. */
+    public static boolean generateSulfurCaves = true;
+    /** Pale yellow light in the sulfur caves (client, CaveAtmosphere). */
+    public static boolean sulfurCaveLight = true;
+    /** A thin haze in the sulfur caves (client, CaveAtmosphere). */
+    public static boolean sulfurCaveFog = true;
     /** Small winding entrance ramps from the surface into the caves (NovigenCaveField). */
     public static boolean generateCaveShafts = true;
     /** A second network of winding tunnels that joins the caves into one longer system (NovigenCaveField). */
@@ -160,6 +166,9 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_ROCK_CAVE_POOLS;
     private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_LIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_FOG;
+    private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVES;
+    private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVE_LIGHT;
+    private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVE_FOG;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_SHAFTS;
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_LINKS;
     private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
@@ -245,6 +254,9 @@ public final class NovigenConfig {
         CFG_ROCK_CAVE_POOLS = b.comment("Still pools, one block deep, in the floors of ordinary caves and vibrant caverns, only where rock holds the water on every side. Applies to new chunks.").define("rockCavePools", true);
         CFG_VIBRANT_CAVERN_LIGHT = b.comment("Weak light is green inside the vibrant caverns; torches stay warm. Client side, no effect with a shader pack.").define("vibrantCavernLight", true);
         CFG_VIBRANT_CAVERN_FOG = b.comment("A thin haze inside the vibrant caverns, nowhere else. Client side, no effect with a shader pack.").define("vibrantCavernFog", true);
+        CFG_SULFUR_CAVES = b.comment("Sulfur Caves: sulfur and cinnabar beds in the caves over hot rock, and big caverns with terraces of green pools and geysers, part of the cave biomes. Applies to new chunks.").define("generateSulfurCaves", true);
+        CFG_SULFUR_CAVE_LIGHT = b.comment("Weak light is pale yellow inside the sulfur caves; torches stay warm. Client side, no effect with a shader pack.").define("sulfurCaveLight", true);
+        CFG_SULFUR_CAVE_FOG = b.comment("A thin haze inside the sulfur caves, nowhere else. Client side, no effect with a shader pack.").define("sulfurCaveFog", true);
         CFG_CAVE_SHAFTS = b.comment("Small winding entrance ramps (2-3 blocks wide) from the surface down into the caves, so caves can be found from above. Applies to new chunks.").define("generateCaveShafts", true);
         CFG_CAVE_LINKS = b.comment("A second network of winding tunnels that joins the caves into one much longer system. Applies to new chunks.").define("caveLinkTunnels", true);
         CFG_CAVE_FLUIDS = b.comment("Allow water and lava pockets inside caves (flooded caves, underground lakes). Disabled for now: they floated.").define("generateCaveFluids", false);
@@ -450,6 +462,18 @@ public final class NovigenConfig {
                 "A thin haze inside the vibrant caverns, nowhere else. No effect with a shader pack.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> vibrantCavernFog, v -> vibrantCavernFog = v);
+        addBool("generateSulfurCaves", "Sulfur Caves",
+                "Sulfur and cinnabar caves over hot rock, with big caverns of terraced green pools and geysers. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateSulfurCaves, v -> generateSulfurCaves = v);
+        addBool("sulfurCaveLight", "Sulfur Cave Light",
+                "Weak light is pale yellow inside the sulfur caves, torches stay warm. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> sulfurCaveLight, v -> sulfurCaveLight = v);
+        addBool("sulfurCaveFog", "Sulfur Cave Fog",
+                "A thin haze inside the sulfur caves, nowhere else. No effect with a shader pack.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> sulfurCaveFog, v -> sulfurCaveFog = v);
         addBool("volcanicCaveLava", "Volcanic Cave Lava",
                 "Lava pools and lava-tube rivers in the Volcanic Caves, only where rock holds the lava on every side and below.",
                 NovigenCategory.SETTINGS, true, false,
@@ -696,6 +720,9 @@ public final class NovigenConfig {
         rockCavePools = CFG_ROCK_CAVE_POOLS.get();
         vibrantCavernLight = CFG_VIBRANT_CAVERN_LIGHT.get();
         vibrantCavernFog = CFG_VIBRANT_CAVERN_FOG.get();
+        generateSulfurCaves = CFG_SULFUR_CAVES.get();
+        sulfurCaveLight = CFG_SULFUR_CAVE_LIGHT.get();
+        sulfurCaveFog = CFG_SULFUR_CAVE_FOG.get();
         generateCaveShafts = CFG_CAVE_SHAFTS.get();
         caveLinkTunnels = CFG_CAVE_LINKS.get();
         generateEmeralds = CFG_EMERALDS.get();
@@ -771,6 +798,9 @@ public final class NovigenConfig {
         CFG_ROCK_CAVE_POOLS.set(rockCavePools);
         CFG_VIBRANT_CAVERN_LIGHT.set(vibrantCavernLight);
         CFG_VIBRANT_CAVERN_FOG.set(vibrantCavernFog);
+        CFG_SULFUR_CAVES.set(generateSulfurCaves);
+        CFG_SULFUR_CAVE_LIGHT.set(sulfurCaveLight);
+        CFG_SULFUR_CAVE_FOG.set(sulfurCaveFog);
         CFG_CAVE_SHAFTS.set(generateCaveShafts);
         CFG_CAVE_LINKS.set(caveLinkTunnels);
         CFG_EMERALDS.set(generateEmeralds);

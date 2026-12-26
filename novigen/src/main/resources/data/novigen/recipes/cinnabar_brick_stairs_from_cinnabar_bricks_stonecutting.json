@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "novigen:cinnabar_bricks"
+  },
+  "result": "novigen:cinnabar_brick_stairs",
+  "count": 1
+}

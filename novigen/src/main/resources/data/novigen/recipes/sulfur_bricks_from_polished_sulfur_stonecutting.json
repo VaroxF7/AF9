@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "novigen:polished_sulfur"
+  },
+  "result": "novigen:sulfur_bricks",
+  "count": 1
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:cinnabar_bricks"
+    }
+  },
+  "result": {
+    "item": "novigen:cinnabar_brick_stairs",
+    "count": 4
+  }
+}

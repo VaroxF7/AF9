@@ -113,6 +113,7 @@ class ColumnParityTest {
         // Novigen's own cave biomes (data files in the mod)
         add(registry, "novigen", "ice_caves", -0.7f, 0.4f);
         add(registry, "novigen", "vibrant_caverns", 0.6f, 0.9f);
+        add(registry, "novigen", "sulfur_caves", 0.8f, 0.4f);
         add(registry, "novigen", "sand_caves", 2.0f, 0.0f);
         add(registry, "novigen", "volcanic_caves", 2.0f, 0.0f);
         registry.freeze();
