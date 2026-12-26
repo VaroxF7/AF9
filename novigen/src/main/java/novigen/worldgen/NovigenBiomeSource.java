@@ -1158,13 +1158,6 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(wx, wz);
         int slot = Memo.slot(wx, wz);
         if (m.hKeys[slot] == key) return m.hVals[slot];
-        float lift = rockLift(m, wx, wz, seaLevel);
-        if (lift > 0.0f) {
-            int raised = Math.round(sharedHeight(m, wx, wz, seaLevel) + lift);
-            m.hKeys[slot] = key;
-            m.hVals[slot] = raised;
-            return raised;
-        }
         if (NovigenConfig.gpuHeight || gpuHeightOnThisThread()) {
             int gpu = GpuHeightService.tryHeight(this, wx, wz, seaLevel);
             if (gpu != Integer.MIN_VALUE) {
@@ -1180,6 +1173,11 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private float sharedHeight(Memo m, int wx, int wz, int seaLevel) {
+        return bareHeight(m, wx, wz, seaLevel) + rockLift(m, wx, wz, seaLevel);
+    }
+
+    /** The land without the hills of rock. */
+    private float bareHeight(Memo m, int wx, int wz, int seaLevel) {
         Area area = area(m, wx, wz);
         int at = (wz & 15) << 4 | wx & 15;
         float h = area.heights[at];
@@ -1203,7 +1201,7 @@ public class NovigenBiomeSource extends BiomeSource {
         long key = Memo.key(wx, wz);
         int slot = Memo.slot(wx, wz);
         if (m.fKeys[slot] == key) return m.fVals[slot];
-        float h = sharedHeight(m, wx, wz, seaLevel) + rockLift(m, wx, wz, seaLevel);
+        float h = sharedHeight(m, wx, wz, seaLevel);
         m.fKeys[slot] = key;
         m.fVals[slot] = h;
         return h;
@@ -1214,7 +1212,7 @@ public class NovigenBiomeSource extends BiomeSource {
         ensureInitialized();
         Memo m = this.memo();
         if (m.sea != seaLevel) m.reset(this.memoGeneration, seaLevel);
-        return sharedHeight(m, wx, wz, seaLevel);
+        return bareHeight(m, wx, wz, seaLevel);
     }
 
     int naturalHeightAt(int wx, int wz, int seaLevel) {
@@ -1233,6 +1231,11 @@ public class NovigenBiomeSource extends BiomeSource {
             this.rockHills.put(key, hill);
         }
         return hill;
+    }
+
+    /** Whether a hill of rock raises the column (the kernels do not know them). */
+    boolean onRockHill(int wx, int wz, int seaLevel) {
+        return rockLift(this.memo(), wx, wz, seaLevel) > 0.0f;
     }
 
     /** What a hill of rock adds to the ground of a column. */

@@ -3,7 +3,9 @@ package novigen.worldgen;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.lang.ref.SoftReference;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -16,7 +18,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+
+import novigen.block.HangingIceBlock;
 
 /**
  * A piece of landscape made by hand or by a tool and placed by the world generator, like Hytale's prefabs. It is read from a Sponge schematic (.schem, what WorldEdit
@@ -39,8 +44,10 @@ final class NovigenPrefab {
     final int ground;
     /** [turn][palette index] */
     private final BlockState[][] states;
-    /** the same in the stone of other countries, [look][turn][palette index], made when a rock is first set there */
-    private final BlockState[][][] dressed = new BlockState[NovigenRockLook.values().length][][];
+    /** [palette index], as read */
+    private final BlockState[] plain;
+    /** the same rock in the stone and under the snow or ice of other countries, by look, made when it is first set there; given back when memory runs short */
+    private final AtomicReferenceArray<SoftReference<NovigenPrefab>> dressed = new AtomicReferenceArray<>(NovigenRockLook.values().length);
     /** the palette index of each block, column after column, from the lowest layer up */
     private final short[] cells;
     /** of each column: the height above the ground of the rock that stands on the ground without a gap, or -1 */
@@ -50,17 +57,15 @@ final class NovigenPrefab {
     /** of each column: the layer over its highest block, 0 if it is empty */
     private final short[] tops;
 
-    private NovigenPrefab(String name, CompoundTag tag) {
+    /** @param cells the palette index of each block, column after column ({@code x * length + z}), from the lowest layer up */
+    private NovigenPrefab(String name, int width, int height, int length, int ground, BlockState[] plain, short[] cells) {
         this.name = name;
-        width = tag.getShort("Width") & 0xFFFF;
-        height = tag.getShort("Height") & 0xFFFF;
-        length = tag.getShort("Length") & 0xFFFF;
-        int[] offset = tag.getIntArray("Offset");
-        ground = offset.length == 3 ? Math.max(0, Math.min(height, -offset[1])) : 0;
-        CompoundTag palette = tag.getCompound("Palette");
-        BlockState[] plain = new BlockState[palette.getAllKeys().stream().mapToInt(palette::getInt).max().orElse(0) + 1];
-        for (String key : palette.getAllKeys()) plain[palette.getInt(key)] = state(key);
-        if (plain[0] != null && !plain[0].isAir()) throw new IllegalStateException("Prefab " + name + ": the first entry of the palette must be air");
+        this.width = width;
+        this.height = height;
+        this.length = length;
+        this.ground = ground;
+        this.plain = plain;
+        this.cells = cells;
         states = new BlockState[TURNS][plain.length];
         for (int turn = 0; turn < TURNS; turn++) {
             for (int i = 0; i < plain.length; i++) {
@@ -68,9 +73,30 @@ final class NovigenPrefab {
                 states[turn][i] = (turn >= 4 ? plain[i].mirror(Mirror.FRONT_BACK) : plain[i]).rotate(Rotation.values()[turn & 3]);
             }
         }
-        cells = new short[width * length * height];
         foot = new short[width * length];
         tops = new short[width * length];
+        for (int c = 0; c < foot.length; c++) {
+            for (int y = height; y > 0 && tops[c] == 0; y--) if (states[0][cells[c * height + y - 1]] != null) tops[c] = (short) y;
+            int y = ground;
+            while (y < height && states[0][cells[c * height + y]] != null && !plant(states[0][cells[c * height + y]])) y++;
+            while (y < height && plant(states[0][cells[c * height + y]])) y++; // rock over a plant is an overhang, not part of the foot
+            foot[c] = (short) (y == ground ? -1 : y - ground);
+        }
+        int most = 0;
+        for (short f : foot) most = Math.max(most, f);
+        stiff = Math.max(SOFT + 1, Math.min(MOST_STIFF, Math.round(most * 0.6f)));
+        dropLoose();
+    }
+
+    private static NovigenPrefab read(String name, CompoundTag tag) {
+        int width = tag.getShort("Width") & 0xFFFF, height = tag.getShort("Height") & 0xFFFF, length = tag.getShort("Length") & 0xFFFF;
+        int[] offset = tag.getIntArray("Offset");
+        int ground = offset.length == 3 ? Math.max(0, Math.min(height, -offset[1])) : 0;
+        CompoundTag palette = tag.getCompound("Palette");
+        BlockState[] plain = new BlockState[palette.getAllKeys().stream().mapToInt(palette::getInt).max().orElse(0) + 1];
+        for (String key : palette.getAllKeys()) plain[palette.getInt(key)] = state(key);
+        if (plain[0] != null && !plain[0].isAir()) throw new IllegalStateException("Prefab " + name + ": the first entry of the palette must be air");
+        short[] cells = new short[width * length * height];
         byte[] data = tag.getByteArray("BlockData");
         int at = 0;
         for (int y = 0; y < height; y++) {
@@ -84,20 +110,25 @@ final class NovigenPrefab {
                         shift += 7;
                     } while (b < 0);
                     cells[(x * length + z) * height + y] = (short) id;
-                    if (states[0][id] != null) tops[x * length + z] = (short) (y + 1);
                 }
             }
         }
-        for (int c = 0; c < foot.length; c++) {
-            int y = ground;
-            while (y < height && states[0][cells[c * height + y]] != null && !plant(states[0][cells[c * height + y]])) y++;
-            while (y < height && plant(states[0][cells[c * height + y]])) y++; // rock over a plant is an overhang, not part of the foot
-            foot[c] = (short) (y == ground ? -1 : y - ground);
+        return new NovigenPrefab(name, width, height, length, ground, plain, cells);
+    }
+
+    /** This rock as it is in another country. */
+    NovigenPrefab in(NovigenRockLook look) {
+        if (look == NovigenRockLook.PLAIN) return this;
+        SoftReference<NovigenPrefab> kept = dressed.get(look.ordinal());
+        NovigenPrefab made = kept == null ? null : kept.get();
+        if (made == null) { // two threads may both make it: the same rock
+            BlockState[] stones = Arrays.stream(plain).map(look::dress).toArray(BlockState[]::new);
+            NovigenRockCover cover = new NovigenRockCover(width, height, length, ground, stones, cells);
+            cover.lay(look.cover);
+            made = new NovigenPrefab(name + " " + look, width, cover.height, length, ground, cover.palette(), cover.cells);
+            dressed.set(look.ordinal(), new SoftReference<>(made));
         }
-        int most = 0;
-        for (short f : foot) most = Math.max(most, f);
-        stiff = Math.max(SOFT + 1, Math.min(MOST_STIFF, Math.round(most * 0.6f)));
-        dropLoose();
+        return made;
     }
 
     /**
@@ -126,6 +157,14 @@ final class NovigenPrefab {
         for (int c = 0; c < foot.length; c++) {
             for (int y = ground + Math.max(0, foot[c]); y < tops[c]; y++) {
                 if (!held[c * height + y]) cells[c * height + y] = 0;
+            }
+            // icicles whose rock went, and snow that lay on it
+            for (int y = height - 2; y > ground; y--) {
+                if (isIcicle(states[0][cells[c * height + y]]) && states[0][cells[c * height + y + 1]] == null) cells[c * height + y] = 0;
+            }
+            for (int y = ground + 1; y < height; y++) {
+                BlockState s = states[0][cells[c * height + y]], under = states[0][cells[c * height + y - 1]];
+                if (s != null && s.getBlock() instanceof SnowLayerBlock && (under == null || plant(under))) cells[c * height + y] = 0;
             }
         }
     }
@@ -159,7 +198,7 @@ final class NovigenPrefab {
     static NovigenPrefab load(String name) {
         try (InputStream in = NovigenPrefab.class.getResourceAsStream("/data/novigen/prefabs/" + name + ".schem")) {
             if (in == null) throw new IllegalStateException("Prefab " + name + " is missing");
-            return new NovigenPrefab(name, NbtIo.readCompressed(in));
+            return read(name, NbtIo.readCompressed(in));
         } catch (IOException e) {
             throw new UncheckedIOException("Prefab " + name + " cannot be read", e);
         }
@@ -168,14 +207,6 @@ final class NovigenPrefab {
     /** No block of the prefab lies farther than this from its middle, along x or z, however it is turned. */
     int reach() {
         return Math.max(width, length) / 2 + 1;
-    }
-
-    private BlockState[][] states(NovigenRockLook look) {
-        BlockState[][] made = dressed[look.ordinal()];
-        if (made != null) return made; // two threads may both make it: the same states
-        made = new BlockState[TURNS][];
-        for (int turn = 0; turn < TURNS; turn++) made[turn] = Arrays.stream(states[turn]).map(look::dress).toArray(BlockState[]::new);
-        return dressed[look.ordinal()] = made;
     }
 
     /** The column at this distance from the middle of the prefab as it is set, or -1. */
@@ -203,10 +234,10 @@ final class NovigenPrefab {
      *
      * @param base height of the ground the prefab was set for, {@code surface} height of the ground of this column
      */
-    void column(NovigenRockLook look, int turn, int dx, int dz, int base, int surface, BlockState[] out) {
+    void column(int turn, int dx, int dz, int base, int surface, BlockState[] out) {
         int c = columnAt(turn, dx, dz);
         if (c < 0 || tops[c] == 0) return;
-        BlockState[] turned = states(look)[turn];
+        BlockState[] turned = states[turn];
         int start = c * height, lift = 0, standing = ground + Math.max(0, foot[c]);
         if (foot[c] > 0) {
             // the foot of the rock follows the ground, so its sand steps neither hang over a dip nor drown in a rise
@@ -233,9 +264,14 @@ final class NovigenPrefab {
         if (state != null && (out[i] == null || plant(out[i]) && !plant(state))) out[i] = state;
     }
 
-    /** Dry grass, dead bushes and dead coral: they give way to rock. */
+    private static boolean isIcicle(BlockState state) {
+        return state != null && state.getBlock() instanceof HangingIceBlock;
+    }
+
+    /** Dry grass, dead bushes and dead coral, layers of snow and icicles: they give way to rock and hold nothing. */
     static boolean plant(BlockState state) {
-        return state != null && (state.getBlock() instanceof BushBlock || state.getBlock() instanceof BaseCoralPlantTypeBlock);
+        return state != null && (state.getBlock() instanceof BushBlock || state.getBlock() instanceof BaseCoralPlantTypeBlock
+                || state.getBlock() instanceof SnowLayerBlock || state.getBlock() instanceof HangingIceBlock);
     }
 
     @Override

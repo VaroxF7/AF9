@@ -35,19 +35,29 @@ class NovigenRockHillsTest {
         source = new NovigenBiomeSource(NovigenLandmarkShareTest.packBiomes().asLookup(), true);
         source.initForSeed(SEED);
         for (Country country : Country.values()) HILLS.put(country, new ArrayList<>());
-        for (int cx = -24; cx < 24; cx++) {
-            for (int cz = -24; cz < 24; cz++) {
-                Hill hill = source.rockHill(cx, cz, SEA);
-                if (hill.radius() > 0.0f) HILLS.get(hill.country()).add(hill);
+        // outwards from the origin until every country has some: how far that is depends on the size of the continents
+        int reach = 0;
+        while (reach < 24 || reach < 90 && COMMON.stream().anyMatch(country -> HILLS.get(country).size() < 4)) {
+            reach++;
+            for (int cx = -reach; cx < reach; cx++) {
+                for (int cz = -reach; cz < reach; cz++) {
+                    if (cx != -reach && cx != reach - 1 && cz != -reach && cz != reach - 1) continue; // the ring only
+                    Hill hill = source.rockHill(cx, cz, SEA);
+                    if (hill.radius() > 0.0f) HILLS.get(hill.country()).add(hill);
+                }
             }
         }
-        HILLS.forEach((country, hills) -> System.out.println("HILL " + country + " " + hills.size() + " within 9 km, rocks " + hills.stream().mapToInt(h -> h.rocks().size()).sum()
+        String far = " within " + reach * NovigenRockHills.CELL + " blocks";
+        HILLS.forEach((country, hills) -> System.out.println("HILL " + country + " " + hills.size() + far + ", rocks " + hills.stream().mapToInt(h -> h.rocks().size()).sum()
                 + ", the greatest " + hills.stream().mapToDouble(Hill::radius).max().orElse(0)));
     }
 
     private static List<Rock> near(int chunkX, int chunkZ) {
         return NovigenRockHills.near(source, Built.NONE, SEED, new ChunkPos(chunkX, chunkZ), SEA);
     }
+
+    /** all but the icy peaks and spikes: the pack's own mountains stand where they would, so there are hardly any */
+    private static final java.util.Set<Country> COMMON = java.util.EnumSet.complementOf(java.util.EnumSet.of(Country.ICE));
 
     /** the hill with the most rocks of a country */
     private static Hill greatest(Country country) {
@@ -56,8 +66,8 @@ class NovigenRockHillsTest {
 
     @Test
     void everyCountryHasHillsOfManyRocks() {
-        for (Country country : Country.values()) {
-            assertTrue(HILLS.get(country).size() >= 4, country + " has only " + HILLS.get(country).size() + " hills within 9 km");
+        for (Country country : COMMON) {
+            assertTrue(HILLS.get(country).size() >= 4, country + " has only " + HILLS.get(country).size() + " hills");
             assertTrue(greatest(country).rocks().size() >= 8, country + ": " + greatest(country));
         }
     }
@@ -129,10 +139,10 @@ class NovigenRockHillsTest {
             assertTrue(rock.reach() <= NovigenSandSweptRocks.MEDIUM_REACH, "too far: " + rock);
             assertTrue(!NovigenRockHills.hillNear(source, rock.x(), rock.z(), 0.0f, SEA), "in a hill: " + rock);
             assertEquals(country == Country.DUNES, rock.look() == NovigenRockLook.DUNES);
-            assertEquals(country == Country.EMERALD, rock.look() == NovigenRockLook.EMERALD || rock.look() == NovigenRockLook.SNOWY);
+            assertEquals(country == Country.GREEN || country == Country.RED, rock.look() == NovigenRockLook.PLAIN);
         }
         System.out.println("LANDMARK " + count);
-        for (Country country : new Country[] {Country.GREEN, Country.EMERALD, Country.DUNES}) assertTrue(count.getOrDefault(country, 0) >= 10, "landmarks: " + count);
+        for (Country country : new Country[] {Country.GREEN, Country.EMERALD, Country.DUNES, Country.SNOW, Country.COLD}) assertTrue(count.getOrDefault(country, 0) >= (country == Country.SNOW ? 5 : 10), "landmarks: " + count);
     }
 
     /** the rocks on the way to the mountains stand where the land climbs, and only there */
@@ -142,9 +152,10 @@ class NovigenRockHillsTest {
         for (int cx = -80; cx <= 80; cx++) {
             for (int cz = -80; cz <= 80; cz++) {
                 for (Rock rock : NovigenRockHills.leadInOfCell(source, Built.NONE, SEED, cx, cz, SEA)) {
-                    assertTrue(rock.look() != NovigenRockLook.PLAIN && rock.look() != NovigenRockLook.DUNES || NovigenRockHills.climb(source, rock.x(), rock.z(), SEA) > 0.0f, "in flat land: " + rock);
+                    Country country = Country.of(source.getBiomeAtBlock(rock.x(), rock.z()));
+                    assertTrue(country == Country.EMERALD || country == Country.ICE || country == Country.COLD || NovigenRockHills.climb(source, rock.x(), rock.z(), SEA) > 0.0f, "in flat land: " + rock);
                     assertTrue(rock.reach() <= NovigenRockHills.MOSSY_REACH, "too far: " + rock);
-                    count.merge(Country.of(source.getBiomeAtBlock(rock.x(), rock.z())), 1, Integer::sum);
+                    count.merge(country, 1, Integer::sum);
                 }
             }
         }
@@ -158,7 +169,7 @@ class NovigenRockHillsTest {
         NovigenBiomeSource other = new NovigenBiomeSource(NovigenLandmarkShareTest.packBiomes().asLookup(), true);
         other.initForSeed(SEED);
         BlockState[] a = new BlockState[NovigenSandSweptRocks.MAX_HEIGHT], b = new BlockState[NovigenSandSweptRocks.MAX_HEIGHT];
-        for (Country country : Country.values()) {
+        for (Country country : COMMON) {
             Hill hill = greatest(country);
             int rock = 0, r = (int) hill.radius() + 40;
             for (int x = hill.x() + r; x >= hill.x() - r; x -= 5) {
@@ -185,13 +196,70 @@ class NovigenRockHillsTest {
     @Test
     void stonesFitTheCountry() {
         assertEquals(Blocks.GRANITE, NovigenRockLook.PLAIN.dress(Blocks.GRANITE.defaultBlockState()).getBlock());
-        assertEquals(Blocks.SNOW_BLOCK, NovigenRockLook.SNOWY.dress(Blocks.MOSS_BLOCK.defaultBlockState()).getBlock());
-        org.junit.jupiter.api.Assertions.assertNull(NovigenRockLook.SNOWY.dress(Blocks.GRASS.defaultBlockState()));
+        assertEquals(Blocks.SNOW_BLOCK, NovigenRockLook.SNOWY_GREY.dress(Blocks.MOSS_BLOCK.defaultBlockState()).getBlock());
+        org.junit.jupiter.api.Assertions.assertNull(NovigenRockLook.SNOWY_GREY.dress(Blocks.GRASS.defaultBlockState()));
         assertEquals(Blocks.MOSS_BLOCK, NovigenRockLook.EMERALD.dress(Blocks.MOSS_BLOCK.defaultBlockState()).getBlock());
         assertEquals(Blocks.PACKED_MUD, NovigenRockLook.DUNES.dress(Blocks.BROWN_TERRACOTTA.defaultBlockState()).getBlock());
         BlockState half = Blocks.GRANITE_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP);
         assertEquals(Blocks.ANDESITE_SLAB.withPropertiesOf(half), NovigenRockLook.EMERALD.dress(half));
-        assertNotEquals(Blocks.GRANITE, NovigenRockLook.SNOWY.dress(Blocks.GRANITE.defaultBlockState()).getBlock());
+        assertNotEquals(Blocks.GRANITE, NovigenRockLook.SNOWY_GREY.dress(Blocks.GRANITE.defaultBlockState()).getBlock());
+    }
+
+    private static List<NovigenPrefab> everyRock() {
+        List<NovigenPrefab> rocks = new ArrayList<>();
+        for (String name : NovigenRockHills.MOSSY) rocks.add(NovigenPrefab.load("mossy_rocks/" + name));
+        for (String name : NovigenSandSweptRocks.LARGE) rocks.add(NovigenPrefab.load("sand_swept/large/" + name));
+        for (String name : NovigenSandSweptRocks.MEDIUM) rocks.add(NovigenPrefab.load("sand_swept/medium/" + name));
+        for (String name : NovigenSandSweptRocks.SMALL) rocks.add(NovigenPrefab.load("sand_swept/small/" + name));
+        return rocks;
+    }
+
+    /** every rock comes in four cold stones, each of them bare, under snow and frozen; the snow lies on something, and nothing of the warm rock is left */
+    @Test
+    void everyRockHasItsColdVariants() {
+        java.util.Set<net.minecraft.world.level.block.Block> warm = java.util.Set.of(Blocks.MOSS_BLOCK, Blocks.MOSS_CARPET, Blocks.GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.SAND, Blocks.GRASS_BLOCK,
+                Blocks.TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.BROWN_TERRACOTTA, Blocks.GRANITE, Blocks.GRANITE_SLAB, Blocks.PACKED_MUD, Blocks.DEAD_BUSH,
+                Blocks.CACTUS, Blocks.DEAD_BUBBLE_CORAL_BLOCK, Blocks.DEAD_FIRE_CORAL);
+        BlockState[] column = new BlockState[NovigenSandSweptRocks.MAX_HEIGHT];
+        double least = 1.0;
+        for (NovigenPrefab rock : everyRock()) {
+            for (NovigenRockCover.Cover cover : NovigenRockCover.Cover.values()) {
+                for (int stone = 0; stone < 4; stone++) {
+                    NovigenRockLook look = NovigenRockLook.cold(cover, stone);
+                    assertEquals(cover, look.cover);
+                    NovigenPrefab cold = rock.in(look);
+                    int r = cold.reach(), tops = 0, white = 0;
+                    if (rock.reach() > 60 && stone > 0) continue; // the great ones once per cover
+                    for (int x = -r; x <= r; x++) {
+                        for (int z = -r; z <= r; z++) {
+                            java.util.Arrays.fill(column, null);
+                            cold.column(0, x, z, 70, 70, column);
+                            int top = -1;
+                            for (int i = 1; i < column.length; i++) {
+                                BlockState s = column[i];
+                                if (s == null) continue;
+                                top = i;
+                                if (stone == 0) assertTrue(!warm.contains(s.getBlock()), s + " in " + cold);
+                                if (s.is(Blocks.SNOW)) {
+                                    assertTrue(cover != NovigenRockCover.Cover.NONE, "snow on " + cold);
+                                    assertTrue(s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) >= 2);
+                                    BlockState under = column[i - 1];
+                                    assertTrue(under != null && !NovigenPrefab.plant(under) && !(under.getBlock() instanceof net.minecraft.world.level.block.SlabBlock
+                                            && under.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), "snow on " + under + " in " + cold);
+                                }
+                            }
+                            if (top < 1) continue;
+                            tops++;
+                            if (column[top].is(Blocks.SNOW) || column[top].is(Blocks.SNOW_BLOCK)) white++;
+                        }
+                    }
+                    if (cover == NovigenRockCover.Cover.SNOW) least = Math.min(least, white / (double) tops);
+                    if (cover == NovigenRockCover.Cover.NONE) assertEquals(0, white, cold.toString());
+                }
+            }
+        }
+        System.out.println("COLD ROCKS snow on at least " + least);
+        assertTrue(least > 0.2, "a snowy rock with snow on only " + least + " of it");
     }
 
     /** every stone and slab of the prefabs that has another stone in a country keeps its shape there */

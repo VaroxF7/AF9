@@ -96,8 +96,8 @@ class NovigenSandSweptTest {
             for (int z = -r; z <= r; z++) {
                 java.util.Arrays.fill(plain, null);
                 java.util.Arrays.fill(turned, null);
-                prefab.column(NovigenRockLook.PLAIN, 0, x, z, 70, 70, plain);
-                prefab.column(NovigenRockLook.PLAIN, 1, -z, x, 70, 70, turned);
+                prefab.column(0, x, z, 70, 70, plain);
+                prefab.column(1, -z, x, 70, 70, turned);
                 for (int i = 0; i < plain.length; i++) {
                     assertEquals(plain[i] == null ? null : plain[i].rotate(quarter), turned[i]);
                     if (plain[i] != null && plain[i].getBlock() instanceof net.minecraft.world.level.block.SlabBlock) halves++;

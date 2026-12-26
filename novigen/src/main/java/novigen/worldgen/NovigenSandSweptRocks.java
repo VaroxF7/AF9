@@ -65,6 +65,11 @@ final class NovigenSandSweptRocks {
         return Prefabs.MEDIUM[CROWNS[drawn % CROWNS.length]];
     }
 
+    /** One of the great mesas. */
+    static NovigenPrefab mesa(int drawn) {
+        return Prefabs.LARGE[drawn % LARGE.length];
+    }
+
     /** A landmark for empty sand: an arch, a balanced rock, spires. */
     static NovigenPrefab monument(int drawn) {
         return Prefabs.MEDIUM[MONUMENTS[drawn % MONUMENTS.length]];
@@ -262,7 +267,8 @@ final class NovigenSandSweptRocks {
             case 1 -> midOfCell(biomes, built, seed, x, z, seaLevel);
             case 2 -> smallOfCell(biomes, built, seed, x, z, seaLevel);
             case NovigenRockHills.LANDMARKS -> NovigenRockHills.landmarkOfCell(biomes, built, seed, x, z, seaLevel);
-            default -> NovigenRockHills.leadInOfCell(biomes, built, seed, x, z, seaLevel);
+            case NovigenRockHills.LEAD_IN -> NovigenRockHills.leadInOfCell(biomes, built, seed, x, z, seaLevel);
+            default -> NovigenRockHills.tableOfCell(biomes, built, seed, x, z, seaLevel);
         });
     }
 
@@ -289,7 +295,7 @@ final class NovigenSandSweptRocks {
      */
     static int column(List<Rock> near, int wx, int wz, int ground, BlockState[] out) {
         java.util.Arrays.fill(out, null);
-        for (Rock rock : near) rock.prefab.column(rock.look, rock.turn, wx - rock.x, wz - rock.z, rock.base, ground, out);
+        for (Rock rock : near) rock.prefab.in(rock.look).column(rock.turn, wx - rock.x, wz - rock.z, rock.base, ground, out);
         for (int i = out.length - 1; i >= 0; i--) {
             if (out[i] != null) return i;
         }

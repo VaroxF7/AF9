@@ -83,7 +83,7 @@ final class NovigenRockHills {
     static Hill hillOfCell(NovigenBiomeSource biomes, long seed, int cx, int cz, int seaLevel) {
         SplittableRandom r = NovigenSandSweptRocks.random(seed, cx, cz, 0x41C7L);
         double drawn = r.nextDouble(), size = r.nextDouble();
-        if (drawn > 0.62) return NONE;
+        if (drawn > MOST) return NONE;
         float salt = (float) (r.nextDouble() * 400.0);
         long rocks = r.nextLong();
         for (int i = 0; i < 10; i++) {
@@ -96,14 +96,14 @@ final class NovigenRockHills {
             if (country == Country.RED) radius = Math.min(radius, 78.0f); // it has great mesas already
             if (!carries(biomes, country, x, z, radius, seaLevel)) continue;
             float height = switch (country) {
-                case GREEN -> radius * 0.30f;
-                case EMERALD -> radius * 0.26f;
+                case GREEN, SNOW, COLD -> radius * 0.30f;
+                case EMERALD, ICE -> radius * 0.26f;
                 case DUNES -> radius * 0.15f;
                 case RED -> radius * 0.17f;
             };
             float ledge = switch (country) {
-                case GREEN -> 5.0f;
-                case EMERALD -> 6.0f;
+                case GREEN, SNOW, COLD -> 5.0f;
+                case EMERALD, ICE -> 6.0f;
                 case DUNES -> 0.0f;
                 case RED -> 4.0f;
             };
@@ -113,8 +113,11 @@ final class NovigenRockHills {
         return NONE;
     }
 
+    /** The share of cells with a hill where one fits; snow lies in small countries, so it takes every chance. */
+    private static final double MOST = 0.9;
+
     private static double chance(Country country) {
-        return country == Country.RED ? 0.34 : country == Country.DUNES ? 0.5 : 0.62;
+        return country.ordinal() >= Country.SNOW.ordinal() ? country == Country.COLD ? 0.62 : MOST : country == Country.RED ? 0.34 : country == Country.DUNES ? 0.5 : 0.62;
     }
 
     /** The country a hill may stand in: open land, no wood. */
@@ -123,9 +126,14 @@ final class NovigenRockHills {
         return country != Country.GREEN || NovigenRockLook.OPEN_GREEN.contains(NovigenColumns.biomeId(biome)) ? country : null;
     }
 
+    /** Mountain country, where the ground under a rock may fall away more. */
+    private static boolean steep(Country country) {
+        return country == Country.EMERALD || country == Country.ICE || country == Country.COLD;
+    }
+
     /** Dry land of the same kind all round, gentle enough (a mountain side may be steep). */
     private static boolean carries(NovigenBiomeSource biomes, Country country, int x, int z, float radius, int seaLevel) {
-        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, other = 0, most = country == Country.GREEN ? 16 : 7; // a hill in the plains may lean into a wood
+        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, other = 0, most = country == Country.GREEN ? 16 : country.ordinal() >= Country.SNOW.ordinal() ? 12 : 7; // a hill in the plains may lean into a wood
         for (int i = 0; i < 40; i++) {
             float d = radius * (float) Math.sqrt((i + 0.5) / 40.0);
             double a = i * 2.399963;
@@ -135,7 +143,7 @@ final class NovigenRockHills {
             min = Math.min(min, h);
             max = Math.max(max, h);
         }
-        return min >= seaLevel + 3 && max - min <= (country == Country.EMERALD ? radius * 0.9f : 14 + radius * 0.18f);
+        return min >= seaLevel + 3 && max - min <= (steep(country) ? radius * 0.9f : 14 + radius * 0.18f);
     }
 
     /** The rocks of a hill: the highest in the middle, grown together, rings of others down its sides, the last ones loose round its foot. */
@@ -178,18 +186,36 @@ final class NovigenRockHills {
             min = Math.min(min, h);
             max = Math.max(max, h);
         }
-        if (min < seaLevel + 2 || max - min > (hill.country == Country.EMERALD ? 22.0f : 15.0f)) return;
+        if (min < seaLevel + 2 || max - min > (steep(hill.country) ? 22.0f : 15.0f)) return;
         int base = Math.round(sum / 9.0f) + raise;
-        out.add(new Rock(prefab, x, z, base, turn, look(biomes, hill.country, x, z, base, seaLevel)));
+        boolean cold = hill.country.ordinal() >= Country.SNOW.ordinal(); // one stone for the whole hill
+        out.add(new Rock(prefab, x, z, base, turn, look(biomes, hill.country, cold ? hill.x : x, cold ? hill.z : z, base, seaLevel)));
     }
 
     /** How a rock looks at a place. */
     private static NovigenRockLook look(NovigenBiomeSource biomes, Country country, int x, int z, int base, int seaLevel) {
         return switch (country) {
-            case EMERALD -> base >= NovigenColumns.emeraldSnowLine(biomes, x, z, seaLevel) - 5 ? NovigenRockLook.SNOWY : NovigenRockLook.EMERALD;
+            case EMERALD -> {
+                int above = base - NovigenColumns.emeraldSnowLine(biomes, x, z, seaLevel);
+                yield above < -5 ? NovigenRockLook.EMERALD : above < 45 ? NovigenRockLook.SNOWY_GREY : NovigenRockLook.FROZEN_GREY;
+            }
             case DUNES -> NovigenRockLook.DUNES;
-            default -> NovigenRockLook.PLAIN;
+            case GREEN, RED -> NovigenRockLook.PLAIN;
+            case SNOW, ICE, COLD -> cold(biomes.getTerrainNoise(), country, x, z);
         };
+    }
+
+    /** The kind of stone and its cover change over some hundred blocks, so the rocks of a neighbourhood and of a hill belong together. */
+    private static NovigenRockLook cold(NoiseGenerator noise, Country country, int x, int z) {
+        float a = noise.noise2(x / 900.0f + 71.0f, z / 900.0f - 33.0f), b = noise.noise2(x / 900.0f - 517.0f, z / 900.0f + 219.0f);
+        int stone = a > 0.0f ? b > 0.0f ? 0 : 1 : b > 0.0f ? 2 : 3;
+        float c = noise.noise2(x / 420.0f + 907.0f, z / 420.0f + 13.0f);
+        NovigenRockCover.Cover cover = switch (country) {
+            case SNOW -> c > 0.05f ? NovigenRockCover.Cover.ICE : NovigenRockCover.Cover.SNOW;
+            case ICE -> c > -0.35f ? NovigenRockCover.Cover.ICE : NovigenRockCover.Cover.SNOW;
+            default -> NovigenRockCover.Cover.NONE;
+        };
+        return NovigenRockLook.cold(cover, stone);
     }
 
     /** A rock of a country, for a place in a hill or for itself. */
@@ -197,14 +223,19 @@ final class NovigenRockHills {
         int i = r.nextInt(1 << 20);
         return switch (country) {
             case GREEN, EMERALD -> Prefabs.MOSSY[i % Prefabs.MOSSY.length];
-            default -> NovigenSandSweptRocks.desertRock(i);
+            case DUNES, RED -> NovigenSandSweptRocks.desertRock(i);
+            case SNOW, ICE, COLD -> (i & 1) == 0 ? Prefabs.MOSSY[(i >> 1) % Prefabs.MOSSY.length] : NovigenSandSweptRocks.desertRock(i >> 1);
         };
     }
 
     /** The rock on top of a hill. */
     private static NovigenPrefab crown(Country country, SplittableRandom r) {
         int i = r.nextInt(1 << 20);
-        return country == Country.GREEN || country == Country.EMERALD ? Prefabs.MOSSY[i % Prefabs.MOSSY.length] : NovigenSandSweptRocks.crown(i);
+        return switch (country) {
+            case GREEN, EMERALD -> Prefabs.MOSSY[i % Prefabs.MOSSY.length];
+            case DUNES, RED -> NovigenSandSweptRocks.crown(i);
+            case SNOW, ICE, COLD -> (i & 1) == 0 ? Prefabs.MOSSY[(i >> 1) % Prefabs.MOSSY.length] : NovigenSandSweptRocks.crown(i >> 1);
+        };
     }
 
     /** True where a hill lies within {@code far} blocks: the rocks that stand alone, and the great mesas, keep clear of it. */
@@ -223,8 +254,8 @@ final class NovigenRockHills {
     // ------------------------------------------------------------------------------------------------------------ alone
 
     /** Kinds of the cells {@link NovigenBiomeSource#sandSweptRocks} keeps, after the three of the Sand Swept Savanna. */
-    static final int LANDMARKS = 3, LEAD_IN = 4;
-    static final int LANDMARK_CELL = 192, LEAD_IN_CELL = 88;
+    static final int LANDMARKS = 3, LEAD_IN = 4, TABLES = 5;
+    static final int LANDMARK_CELL = 192, LEAD_IN_CELL = 88, TABLE_CELL = 420;
     private static final int PLACES = 8;
 
     static boolean country(Holder<Biome> biome) {
@@ -241,9 +272,9 @@ final class NovigenRockHills {
             int x = cx * LANDMARK_CELL + 30 + r.nextInt(LANDMARK_CELL - 60), z = cz * LANDMARK_CELL + 30 + r.nextInt(LANDMARK_CELL - 60);
             Country country = Country.of(biomes.getBiomeAtBlock(x, z));
             if (country == null || country == Country.RED) continue;
-            NovigenPrefab prefab = country == Country.DUNES ? monument ? NovigenSandSweptRocks.monument(pick) : NovigenSandSweptRocks.desertRock(pick) : Prefabs.MOSSY[pick % MOSSY.length];
+            NovigenPrefab prefab = monument && country != Country.GREEN && country != Country.EMERALD ? NovigenSandSweptRocks.monument(pick) : single(country, pick);
             List<Rock> rock = alone(biomes, built, country, prefab, x, z, turn, seaLevel);
-            if (!rock.isEmpty()) return rock;
+            if (!rock.isEmpty() && !atTable(biomes, built, seed, country, prefab, x, z, seaLevel)) return rock;
         }
         return List.of();
     }
@@ -257,15 +288,43 @@ final class NovigenRockHills {
         int turn = r.nextInt(NovigenPrefab.TURNS), pick = r.nextInt(1 << 20);
         Country country = Country.of(biomes.getBiomeAtBlock(x, z));
         if (country == null || country == Country.RED || drawn > 0.6 * onTheWay(biomes, country, x, z, seaLevel)) return List.of();
-        NovigenPrefab prefab = country == Country.DUNES ? NovigenSandSweptRocks.desertRock(pick) : Prefabs.MOSSY[pick % MOSSY.length];
+        NovigenPrefab prefab = single(country, pick);
         List<Rock> rock = alone(biomes, built, country, prefab, x, z, turn, seaLevel);
-        return rock.isEmpty() || NovigenSandSweptRocks.taken(biomes, built, seed, LANDMARKS, LANDMARK_CELL, NovigenSandSweptRocks.MEDIUM_REACH, x, z, prefab.reach() - 4, seaLevel) ? List.of() : rock;
+        return rock.isEmpty() || atTable(biomes, built, seed, country, prefab, x, z, seaLevel) || NovigenSandSweptRocks.taken(biomes, built, seed, LANDMARKS, LANDMARK_CELL, NovigenSandSweptRocks.MEDIUM_REACH, x, z, prefab.reach() - 4, seaLevel) ? List.of() : rock;
+    }
+
+    private static NovigenPrefab single(Country country, int pick) {
+        return switch (country) {
+            case GREEN, EMERALD -> Prefabs.MOSSY[pick % MOSSY.length];
+            case DUNES, RED -> NovigenSandSweptRocks.desertRock(pick);
+            case SNOW, ICE, COLD -> (pick & 1) == 0 ? Prefabs.MOSSY[(pick >> 1) % MOSSY.length] : NovigenSandSweptRocks.desertRock(pick >> 1);
+        };
+    }
+
+    /** A great table mountain, window or castle of rock in the cold land, in some of its cells: the mesas of the Sand Swept Savanna in cold stone. */
+    static List<Rock> tableOfCell(NovigenBiomeSource biomes, Built built, long seed, int cx, int cz, int seaLevel) {
+        SplittableRandom r = NovigenSandSweptRocks.random(seed, cx, cz, 0x2B1EL);
+        if (r.nextDouble() > 0.5) return List.of();
+        int turn = r.nextInt(NovigenPrefab.TURNS), pick = r.nextInt(1 << 20);
+        for (int i = 0; i < PLACES; i++) {
+            int x = cx * TABLE_CELL + 60 + r.nextInt(TABLE_CELL - 120), z = cz * TABLE_CELL + 60 + r.nextInt(TABLE_CELL - 120);
+            Country country = Country.of(biomes.getBiomeAtBlock(x, z));
+            if (country == null || country.ordinal() < Country.SNOW.ordinal()) continue;
+            List<Rock> rock = alone(biomes, built, country, NovigenSandSweptRocks.mesa(pick + i / 3), x, z, turn, seaLevel);
+            if (!rock.isEmpty()) return rock;
+        }
+        return List.of();
+    }
+
+    private static boolean atTable(NovigenBiomeSource biomes, Built built, long seed, Country country, NovigenPrefab prefab, int x, int z, int seaLevel) {
+        return country.ordinal() >= Country.SNOW.ordinal()
+                && NovigenSandSweptRocks.taken(biomes, built, seed, TABLES, TABLE_CELL, NovigenSandSweptRocks.LARGE_REACH, x, z, prefab.reach() - 4, seaLevel);
     }
 
     /** The share of the places that carry a rock: it grows with the climb, and the mountain sides themselves have some everywhere. */
     private static double onTheWay(NovigenBiomeSource biomes, Country country, int x, int z, int seaLevel) {
         float climb = climb(biomes, x, z, seaLevel);
-        return country == Country.EMERALD ? 0.4 + 0.3 * climb : climb;
+        return steep(country) ? 0.4 + 0.3 * climb : climb;
     }
 
     /** 0 to 1: how much higher the land gets within a few hundred blocks. */
@@ -280,7 +339,7 @@ final class NovigenRockHills {
     }
 
     private static List<Rock> alone(NovigenBiomeSource biomes, Built built, Country country, NovigenPrefab prefab, int x, int z, int turn, int seaLevel) {
-        List<Rock> rock = NovigenSandSweptRocks.set(prefab, biomes, b -> Country.of(b) == country, built, x, z, turn, seaLevel, country == Country.EMERALD ? 15 : country == Country.GREEN ? 11 : 10);
+        List<Rock> rock = NovigenSandSweptRocks.set(prefab, biomes, b -> Country.of(b) == country, built, x, z, turn, seaLevel, prefab.reach() > NovigenSandSweptRocks.MEDIUM_REACH ? 20 : steep(country) ? 15 : country == Country.GREEN || country == Country.SNOW ? 11 : 10);
         return rock.isEmpty() ? rock : List.of(new Rock(prefab, x, z, rock.get(0).base(), turn, look(biomes, country, x, z, rock.get(0).base(), seaLevel)));
     }
 
@@ -299,14 +358,15 @@ final class NovigenRockHills {
         }
         NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, LANDMARKS, LANDMARK_CELL, NovigenSandSweptRocks.MEDIUM_REACH);
         NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, LEAD_IN, LEAD_IN_CELL, MOSSY_REACH);
+        NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, TABLES, TABLE_CELL, NovigenSandSweptRocks.LARGE_REACH);
         return out;
     }
 
-    /** Builds the rocks of one chunk, inside the chunk only; before the trees, which then grow round and on them. */
-    static void populate(WorldGenLevel level, ChunkPos chunk, NovigenBiomeSource biomes, StructureManager structures, int seaLevel) {
+    /** Builds the rocks of one chunk, inside the chunk only; before the trees, which then grow round and on them. Returns their tops for the snow. */
+    static List<NovigenSnowCleanup.RockTop> populate(WorldGenLevel level, ChunkPos chunk, NovigenBiomeSource biomes, StructureManager structures, int seaLevel) {
         ServerLevel server = level.getLevel();
         Built places = server == null ? Built.NONE : (x, z, radius) -> NovigenSandSweptRocks
                 .builtPlaces(server.getChunkSource().getGeneratorState(), NovigenRockHills::country).near(x, z, radius);
-        NovigenSandSwept.build(level, chunk, near(biomes, places, level.getSeed(), chunk, seaLevel), structures, seaLevel);
+        return NovigenSandSwept.build(level, chunk, near(biomes, places, level.getSeed(), chunk, seaLevel), structures, seaLevel);
     }
 }
