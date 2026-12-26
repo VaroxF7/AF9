@@ -275,4 +275,13 @@ class NovigenRibbenTest {
         source.initForSeed(SEEDS[2]);
         assertNotNull(source.nearestAcidicPlain(0, 0, 3));
     }
+
+    /** GregTech looks up the fluids of its recipes by the tag forge:<name>: without it the recipe for Ribben Lites takes nothing. */
+    @Test
+    void theLiquidHasTheTagGregTechAsksFor() throws java.io.IOException {
+        try (var in = NovigenRibbenTest.class.getResourceAsStream("/data/forge/tags/fluids/ribben_lites.json")) {
+            assertNotNull(in, "no tag forge:ribben_lites");
+            assertTrue(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("\"novigen:ribben_lites\""), "the tag does not hold the liquid");
+        }
+    }
 }

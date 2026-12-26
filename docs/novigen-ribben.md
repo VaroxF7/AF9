@@ -24,7 +24,8 @@ A new cave gets a family of its own there, not a new colour of an old one. Block
 ### GregTech
 
 Electrolyzer (120 EU/t, 10 s): 1000 mB Ribben Lites to 1000 mB Destabilized Redstone (`thermal:redstone`, Thermal). It is in AF9 Core, `HandRecipes.ribbenLites`, and left out where Thermal or
-Novigen is missing.
+Novigen is missing. GregTech looks up every fluid input by the tag `forge:<fluid name>`, so the liquid needs `data/forge/tags/fluids/ribben_lites.json`; without it the recipe page shows an
+empty slot and no machine takes the liquid.
 
 ## The caves
 
