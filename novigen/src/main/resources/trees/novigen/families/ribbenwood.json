@@ -1,0 +1,7 @@
+{
+  "common_leaves": "novigen:ribbenwood",
+  "common_species": "novigen:ribbenwood",
+  "primitive_log": "novigen:ribbenwood_log",
+  "generate_stripped_branch": false,
+  "max_branch_radius": 8
+}

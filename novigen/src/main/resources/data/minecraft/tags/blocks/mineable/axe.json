@@ -24,6 +24,11 @@
     {
       "id": "novigen:azure_coral_branch",
       "required": false
+    },
+    "novigen:ribbenwood_log",
+    {
+      "id": "novigen:ribbenwood_branch",
+      "required": false
     }
   ]
 }

@@ -144,27 +144,109 @@ def growth(name, textures, elements, **more):
 LEANS = {'east': ((1, 0), 'z', -22.5), 'west': ((-1, 0), 'z', 22.5), 'south': ((0, 1), 'x', 22.5), 'north': ((0, -1), 'x', -22.5)}
 
 
-# the three sizes of crystal and their looks: the middle box (size, height), then the shards (side, size, height)
-LARGE = [((7, 24), [('east', 5, 15), ('west', 4, 11), ('south', 5, 13), ('north', 4, 9)]),
-         ((6, 28), [('east', 4, 11), ('west', 5, 17), ('south', 4, 8), ('north', 5, 14)]),
-         ((8, 20), [('east', 5, 17), ('west', 5, 13), ('south', 4, 9)])]
-SMALL = [((5, 13), [('east', 4, 9), ('south', 3, 7), ('north', 3, 6)]), ((4, 11), [('west', 4, 9), ('north', 3, 7), ('east', 2, 5)])]
-SHARDS = [((3, 6), [('east', 2, 4), ('north', 2, 3)]), ((2, 4), [('west', 3, 5), ('south', 2, 3)])]
+# Four habits of crystals, so that no two caves have the same ones. Every look is a list of crystals: where the foot stands (blocks / 16 from the middle), how it stands (a side it leans to, two
+# letters for a lean of 45 degrees, or an angle it is turned by when it stands upright), width, depth, height, and the height of its point
+# (which narrows in steps to this share of the width, the tip).
+E, W, S, N = 'east', 'west', 'south', 'north'
+HABITS = {
+    # ice: blunt columns with flat ends, a tall one in the middle
+    'ice': {
+        'steps': 0, 'tip': 1,
+        'large': [[(0, 0, 22.5, 7, 7, 24, 0), (3.5, 0, E, 5, 5, 15, 0), (-3.5, 0, W, 4, 4, 11, 0), (0, 3.5, S, 5, 5, 13, 0), (0, -3.5, N, 4, 4, 9, 0)],
+                  [(0, 0, 45, 6, 6, 28, 0), (3, 0, E, 4, 4, 11, 0), (-3, 0, W, 5, 5, 17, 0), (0, 3, S, 4, 4, 8, 0), (0, -3, N, 5, 5, 14, 0)],
+                  [(0, 0, 22.5, 8, 8, 20, 0), (4, 0, E, 5, 5, 17, 0), (-4, 0, W, 5, 5, 13, 0), (0, 4, S, 4, 4, 9, 0)],
+                  [(-2, -1, W, 6, 6, 25, 0), (3, 1, E, 6, 6, 21, 0), (0, 3, S, 4, 4, 12, 0), (1, -4, 22.5, 4, 4, 8, 0)],
+                  [(-3, -2, 0, 5, 5, 27, 0), (2, -2, 22.5, 5, 5, 21, 0), (-1, 3, 45, 5, 5, 15, 0), (4, 3, -22.5, 4, 4, 9, 0), (-5, 3, 22.5, 3, 3, 6, 0)]],
+        'small': [[(0, 0, 22.5, 5, 5, 13, 0), (2.5, 0, E, 4, 4, 9, 0), (0, 2.5, S, 3, 3, 7, 0), (0, -2.5, N, 3, 3, 6, 0)],
+                  [(0, 0, 45, 4, 4, 11, 0), (-2, 0, W, 4, 4, 9, 0), (0, -2, N, 3, 3, 7, 0), (2, 0, E, 2, 2, 5, 0)],
+                  [(-2, 0, W, 4, 4, 12, 0), (2, 1, E, 4, 4, 10, 0), (0, -3, 22.5, 3, 3, 5, 0)]],
+        'shards': [[(0, 0, 22.5, 3, 3, 6, 0), (1.5, 0, E, 2, 2, 4, 0), (0, -1.5, N, 2, 2, 3, 0)], [(0, 0, 45, 2, 2, 4, 0), (-1, 0, W, 3, 3, 5, 0), (0, 1, S, 2, 2, 3, 0)],
+                   [(-3, 2, 22.5, 3, 3, 4, 0), (3, -1, E, 2, 2, 5, 0), (0, -4, 45, 2, 2, 2, 0)]]},
+    # Ribben: flat blades with long points that burst out of one spot to all sides, thin ones between broad ones
+    'blade': {
+        'steps': 3, 'tip': .19,
+        'large': [[(0, 0, 22.5, 8, 4, 29, 13), (2, 0, E, 4, 7, 24, 11), (-2, 1, W, 3, 6, 19, 9), (0, 3, S, 6, 3, 15, 8), (1, -3, 'NN', 5, 3, 13, 7)],
+                  [(-1, 0, W, 4, 8, 28, 13), (2, 1, E, 3, 5, 21, 10), (3, -1, 'EE', 3, 5, 15, 8), (0, -2, N, 6, 3, 18, 9), (-3, 2, 'WW', 3, 4, 12, 7)],
+                  [(0, 1, S, 9, 4, 25, 12), (0, -1, N, 7, 3, 28, 13), (3, 0, 'EE', 2, 4, 16, 8), (-3, 0, 22.5, 4, 2, 14, 7)],
+                  [(-4, 0, W, 3, 6, 17, 9), (-1, 0, -22.5, 6, 3, 30, 14), (2, 0, E, 3, 6, 25, 11), (4, 1, 'EE', 3, 5, 17, 9), (0, 4, 'SS', 4, 2, 11, 6), (0, -3, N, 4, 2, 16, 8)],
+                  [(0, 0, E, 5, 8, 27, 14), (-2, -2, N, 5, 3, 20, 10), (-3, 2, 'WW', 3, 6, 17, 9), (1, 3, S, 5, 3, 13, 7)],
+                  [(1, 0, 45, 7, 3, 26, 12), (-3, 0, 'WW', 3, 7, 20, 10), (3, -2, 'EE', 3, 4, 13, 7), (0, 3, 'SS', 5, 3, 16, 8), (0, -3, 'NN', 6, 3, 18, 9)]],
+        'small': [[(0, 0, 22.5, 5, 2.5, 16, 8), (1, 0, E, 2.5, 4, 13, 6), (-1, 1, 'WW', 2, 4, 10, 5), (0, -2, N, 4, 2, 8, 4)],
+                  [(0, 0, W, 3, 5, 15, 7), (2, 0, 'EE', 2, 4, 11, 6), (0, 2, S, 4, 2, 9, 5)],
+                  [(0, 1, S, 5, 2.5, 14, 7), (0, -1, 'NN', 5, 2, 11, 6), (2, 0, E, 2, 3, 12, 6), (-3, 0, 'WW', 2, 3, 7, 4)],
+                  [(-2, 0, 45, 4, 2, 12, 6), (1, 1, E, 2.5, 5, 16, 8), (0, -2, 'NN', 3, 2, 8, 4)]],
+        'shards': [[(0, 0, E, 1.5, 3, 7, 4), (-1, 1, 'WW', 1.5, 2, 5, 3), (0, -1, N, 2, 1.5, 6, 3)], [(-3, 2, 22.5, 2.5, 1.5, 6, 4), (2, 0, 'EE', 1.5, 2.5, 7, 4), (0, -3, N, 2, 1.5, 4, 2)],
+                   [(0, 0, 'SS', 3, 1.5, 7, 4), (2, -2, E, 1.5, 2, 5, 3), (-3, -1, W, 1.5, 2.5, 6, 3)], [(1, 3, S, 2, 1.5, 5, 3), (-2, -2, 45, 2.5, 1.5, 7, 4), (3, -2, 'EE', 1.5, 2, 4, 2)]]},
+    # citrine: eight-sided columns with a short point, side by side and nearly upright like organ pipes
+    'point': {
+        'steps': 2, 'tip': .42, 'round': True,
+        'large': [[(-1, 0, 0, 7, 7, 25, 5), (5, 1, 22.5, 5, 5, 17, 4), (0, 6, 0, 4, 4, 11, 3), (-5, -4, 22.5, 4, 4, 9, 3), (3, -5, 0, 3, 3, 6, 2)],
+                  [(2, 1, 0, 6, 6, 20, 5), (-4, 1, 22.5, 6, 6, 27, 5), (0, -5, 0, 4, 4, 13, 3), (-1, 6, 22.5, 3, 3, 7, 2)],
+                  [(0, 0, W, 6, 6, 22, 5), (4, 1, 0, 5, 5, 14, 4), (-3, 5, 22.5, 4, 4, 9, 3), (0, -5, 0, 4, 4, 12, 3)],
+                  [(0, 0, 0, 9, 9, 19, 6), (6, 4, 22.5, 3, 3, 8, 2), (-6, 2, 0, 4, 4, 11, 3), (-2, -6, 22.5, 3, 3, 7, 2), (5, -4, 0, 4, 4, 13, 3)]],
+        'small': [[(0, 0, 0, 5, 5, 13, 4), (4, 1, 22.5, 3, 3, 8, 2), (-2, 4, 0, 3, 3, 5, 2)], [(-2, 0, 22.5, 4, 4, 9, 3), (2, 1, 0, 4, 4, 12, 3), (0, -4, 0, 3, 3, 6, 2)],
+                  [(0, 0, E, 4, 4, 12, 3), (-3, 1, 0, 4, 4, 8, 3), (1, -4, 22.5, 3, 3, 5, 2)]],
+        'shards': [[(0, 0, 0, 3, 3, 6, 2), (3, 2, 22.5, 2, 2, 4, 1), (-3, 1, 0, 2, 2, 3, 1)], [(-2, -2, 22.5, 3, 3, 4, 1), (2, 0, 0, 2, 2, 5, 1), (0, 4, 0, 2, 2, 3, 1)],
+                   [(1, 1, 0, 3, 3, 5, 2), (-4, 0, 22.5, 2, 2, 4, 1), (2, -4, 0, 2, 2, 2, 1)]]},
+    # sulfur: squat double pyramids, wide in the middle and grown into each other
+    'pyramid': {
+        'steps': 2, 'tip': .5, 'waist': True,
+        'large': [[(0, 0, 0, 11, 11, 17, 7), (6, 2, 45, 6, 6, 9, 4), (-4, 5, 22.5, 6, 6, 8, 3), (-3, -5, 0, 5, 5, 7, 3)],
+                  [(-3, 0, 22.5, 9, 9, 20, 8), (4, 1, 45, 8, 8, 12, 5), (1, -5, 0, 5, 5, 8, 3), (-2, 6, 45, 4, 4, 5, 2)],
+                  [(0, 0, E, 9, 9, 16, 7), (-4, -2, 45, 8, 8, 11, 5), (1, 5, 0, 6, 6, 7, 3)],
+                  [(-4, -3, 0, 8, 8, 13, 5), (4, -2, 22.5, 8, 8, 15, 6), (0, 4, 45, 9, 9, 10, 4)]],
+        'small': [[(0, 0, 45, 7, 7, 9, 4), (4, 2, 0, 4, 4, 5, 2), (-3, -3, 22.5, 4, 4, 4, 2)], [(-2, 1, 0, 6, 6, 8, 3), (3, -1, 45, 6, 6, 9, 4)],
+                  [(0, 0, W, 6, 6, 10, 4), (3, 2, 22.5, 5, 5, 6, 2), (-1, -4, 0, 4, 4, 4, 2)]],
+        'shards': [[(0, 0, 45, 4, 4, 4, 2), (4, 1, 0, 3, 3, 3, 1)], [(-3, 1, 0, 3, 3, 3, 1), (2, -1, 22.5, 4, 4, 3, 1), (1, 4, 45, 2, 2, 3, 1)],
+                   [(0, -2, 0, 4, 4, 3, 1), (-2, 3, 45, 3, 3, 4, 2)]]},
+}
 
 
-def crystals(large, small, shards, skin):
-    """tilted boxes around a tall one, three sizes (block names) in one skin; the growing direction is the facing of an amethyst cluster"""
-    shapes = {large: LARGE, small: SMALL, shards: SHARDS}
+def crystal(place, steps, tip, skin, texture='#skin', waist=False, **_):
+    """The boxes of one crystal: a shaft and a point in steps, all turned about the foot. The skin (16 x 32) hangs from the tip, so every crystal is brightest there."""
+    x, z, stand, wide, deep, high, point = place
+    if isinstance(stand, str):
+        side = {'E': E, 'W': W, 'S': S, 'N': N}.get(stand[0], stand)
+        _, axis, angle = LEANS[side]
+        rotation = (axis, angle * (2 if len(stand) == 2 else 1))
+    else:
+        rotation = ('y', stand)
+    base = -1.5 if isinstance(stand, str) else -1
+    parts = [(0, high - point, 1.0)] if high > point else []
+    parts += [(high - point + point * i / steps, high - point + point * (i + 1) / steps, 1 - (1 - tip) * (i + 1) / steps) for i in range(steps)]
+    if waist:  # narrower at the foot as well
+        middle = parts[0][1]
+        parts[:1] = [(0, middle * .45, .72), (middle * .45, middle, 1.0)]
+    out = []
+    for low, top, share in parts:
+        w, d = max(1, wide * share), max(1, deep * share)
+        element = {"from": round1([8 + x - w / 2, base + low, 8 + z - d / 2]), "to": round1([8 + x + w / 2, base + top, 8 + z + d / 2]), "shade": True, "faces": {}}
+        for side in SIDES:
+            width = w if side in ('north', 'south') else d
+            left = min(skin, 16 - width)
+            element['faces'][side] = {"uv": round1([left, min(15.5, (high - top) / 2), left + width, min(16, max((high - low) / 2, (high - top) / 2 + .5))]), "texture": texture}
+        top_v = min(15, (high - top) / 2)
+        element['faces']['up'] = {"uv": round1([min(skin, 16 - w), top_v, min(skin, 16 - w) + w, top_v + 1]), "texture": texture}
+        if rotation[1]:
+            element['rotation'] = {"origin": round1([8 + x, base, 8 + z]), "axis": rotation[0], "angle": rotation[1]}
+        out.append(element)
+    return out
+
+
+def crystals(large, small, shards, skin, habit='ice'):
+    """three sizes (block names) of one habit in one skin, each in several looks; the growing direction is the facing of an amethyst cluster"""
     upright = {"facing=up": {}, "facing=down": {"x": 180}}
     walls = {"facing=north": {"x": 90}, "facing=east": {"x": 90, "y": 90}, "facing=south": {"x": 90, "y": 180}, "facing=west": {"x": 90, "y": 270}}
-    for name, looks in shapes.items():
+    kind = HABITS[habit]
+    for name, size in ((large, 'large'), (small, 'small'), (shards, 'shards')):
         models = []
-        for i, ((size, height), leaning) in enumerate(looks):
-            boxes = [box('#skin', size, height, -1, (0, 0), ('y', 45 if i == 1 else 22.5), 0, False)]
-            for k, (side, s, h) in enumerate(leaning):
-                (dx, dz), axis, angle = LEANS[side]
-                reach = size * .5
-                boxes.append(box('#skin', s, h, -1.5, (dx * reach, dz * reach), (axis, angle), (k * 3 + 2) % 10, False))
+        for i, look in enumerate(kind[size]):
+            boxes = []
+            for k, place in enumerate(look):
+                boxes += crystal(place, skin=(k * 3 + 2) % 10 if k else 0, **kind)
+                if kind.get('round') and not isinstance(place[2], str):  # a second one across the first makes eight sides
+                    x, z, turn, wide, deep, high, point = place
+                    boxes += crystal((x, z, turn - 45, wide * .98, deep * .98, high - .1, point), skin=(k * 3 + 5) % 10, **kind)
             models.append(growth(name if i == 0 else '%s_%d' % (name, i), {"skin": skin}, boxes))
         variants = {k: [dict({"model": m}, **dict(v, **({"y": turn} if turn else {}))) for m in models for turn in TURNS] for k, v in upright.items()}
         variants.update({k: [dict({"model": m}, **v) for m in models] for k, v in walls.items()})

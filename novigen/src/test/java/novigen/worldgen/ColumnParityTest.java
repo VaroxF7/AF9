@@ -116,6 +116,11 @@ class ColumnParityTest {
         add(registry, "novigen", "sulfur_caves", 0.8f, 0.4f);
         add(registry, "novigen", "sand_caves", 2.0f, 0.0f);
         add(registry, "novigen", "volcanic_caves", 2.0f, 0.0f);
+        // the Acidic Plain with the seas its rivers colour, and the Ribben caves
+        add(registry, "novigen", "acidic_plain", 0.85f, 0.5f);
+        add(registry, "novigen", "acidic_shallows_ocean", 0.6f, 0.5f);
+        add(registry, "novigen", "acidic_drift_ocean", 0.6f, 0.5f);
+        add(registry, "novigen", "ribben_caves", 0.9f, 0.4f);
         registry.freeze();
         return registry;
     }
@@ -211,6 +216,39 @@ class ColumnParityTest {
         samples.forEach(s -> System.out.println("PARITY sample " + s));
         assertEquals(0, badBlocks, "SeedGen columns differ from real chunk columns: " + badColumns + " of " + columns + " columns, " + kinds + " " + samples);
         assertTrue(topBlocks.size() > 6, "the sample should cover many surfaces, saw " + topBlocks);
+    }
+
+    /** The same comparison on an Acidic Plain, its coast and the sea around it, which the random places above hardly ever meet. */
+    @Test
+    void columnsOfTheAcidicPlainEqualTheColumnsSeedGenBuilds() {
+        BlockState[] built = new BlockState[HEIGHT];
+        long bad = 0, land = 0;
+        String sample = "";
+        for (long seed : new long[] {1L, 5807981371709050635L}) {
+            source.initForSeed(seed);
+            int[] at = source.nearestAcidicPlain(0, 0, 4);
+            assertTrue(at != null, "no Acidic Plain for seed " + seed);
+            for (int cx = (at[0] >> 4) - 36; cx <= (at[0] >> 4) + 36; cx += 6) {
+                for (int cz = (at[1] >> 4) - 36; cz <= (at[1] >> 4) + 36; cz += 6) {
+                    ProtoChunk chunk = realChunk(seed, cx, cz);
+                    for (int lx = 0; lx < 16; lx++) {
+                        for (int lz = 0; lz < 16; lz++) {
+                            int wx = (cx << 4) + lx, wz = (cz << 4) + lz;
+                            if (NovigenColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null) >= SEA) land++;
+                            for (int i = 0; i < HEIGHT; i++) {
+                                BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, MIN_Y + i, wz));
+                                if (real == built[i] || real.isAir() && built[i].isAir()) continue;
+                                bad++;
+                                sample = "x " + wx + " y " + (MIN_Y + i) + " z " + wz + ": real " + real + " seedgen " + built[i];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("PARITY Acidic Plain: land columns " + land + ", mismatching blocks " + bad);
+        assertEquals(0, bad, sample);
+        assertTrue(land > 5000, "land columns " + land);
     }
 
     /** The cave step of a real chunk without structures: the rock that must stay closed (the snow fields of the Arctic) is put back after the carver. */

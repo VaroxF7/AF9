@@ -34,6 +34,7 @@ final class HandRecipes {
         tinkersMolds(out);
         spacePumping(out);
         sulfurCaves(out);
+        ribbenLites(out);
     }
 
     /** fusion_reactor.js: the Fusion Reactor Mk1 and anti matter plasma. */
@@ -162,6 +163,21 @@ final class HandRecipes {
             macerate(out, "formation_" + rock, small, 25);
         }
         macerate(out, "potent_sulfur", "9x gtceu:sulfur_dust", 882); // crafted from nine blocks
+    }
+
+    /** Novigen's Ribben Lites, the red liquid of the Ribben caves and the Acidic Plain, to Thermal's Destabilized Redstone. Left out where one of the two mods is missing (Dsl). */
+    private static void ribbenLites(Consumer<FinishedRecipe> out) {
+        String id = "af9:destabilized_redstone_from_ribben_lites";
+        try {
+            Dsl.gt(out, "electrolyzer", id)
+                    .inputFluids(Dsl.fluid("novigen:ribben_lites", 1000))
+                    .outputFluids(Dsl.fluid("thermal:redstone", 1000))
+                    .duration(200)
+                    .EUt(120)
+                    .save();
+        } catch (RuntimeException e) {
+            Dsl.fail(id, e);
+        }
     }
 
     private static void macerate(Consumer<FinishedRecipe> out, String block, String dust, int ticks) {

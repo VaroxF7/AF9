@@ -1,0 +1,14 @@
+{
+  "family": "novigen:ribbenwood",
+  "leaves_properties": "novigen:emberwood",
+  "generate_seed": true,
+  "generate_sapling": true,
+  "tapering": 0.25,
+  "signal_energy": 6.0,
+  "up_probability": 1,
+  "lowest_branch_height": 2,
+  "growth_rate": 0.8,
+  "perfect_biomes": {
+    "name": "novigen:acidic_plain"
+  }
+}

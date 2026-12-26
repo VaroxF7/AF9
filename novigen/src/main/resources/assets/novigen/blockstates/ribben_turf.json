@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/ribben_turf"
+      },
+      {
+        "model": "novigen:block/ribben_turf",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/ribben_turf",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/ribben_turf",
+        "y": 270
+      }
+    ]
+  }
+}

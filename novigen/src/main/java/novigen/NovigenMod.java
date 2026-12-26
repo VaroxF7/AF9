@@ -89,6 +89,7 @@ public class NovigenMod {
         NovigenFormations.init();
         NovigenIceCaveBlocks.init();
         NovigenRockCaveBlocks.init();
+        NovigenRibbenBlocks.init(modBus);
         NovigenSulfurBlocks.init();
         NovigenReefCorals.init();
         NovigenCorals.init();
@@ -133,6 +134,7 @@ public class NovigenMod {
             NovigenRedRocks.ITEMS.forEach(event::accept);
             NovigenIceCaveBlocks.ITEMS.forEach(event::accept);
             NovigenRockCaveBlocks.ITEMS.forEach(event::accept);
+            NovigenRibbenBlocks.ITEMS.forEach(event::accept);
             NovigenSulfurBlocks.ITEMS.forEach(event::accept);
             NovigenReefCorals.ITEMS.forEach(event::accept);
             NovigenCorals.ITEMS.forEach(event::accept);

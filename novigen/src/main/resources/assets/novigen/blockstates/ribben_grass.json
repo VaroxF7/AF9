@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "tall=false": [
+      {
+        "model": "novigen:block/ribben_grass_low_0"
+      },
+      {
+        "model": "novigen:block/ribben_grass_low_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/ribben_grass_low_0",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/ribben_grass_low_0",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/ribben_grass_low_1"
+      },
+      {
+        "model": "novigen:block/ribben_grass_low_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/ribben_grass_low_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/ribben_grass_low_1",
+        "y": 270
+      }
+    ],
+    "tall=true": [
+      {
+        "model": "novigen:block/ribben_grass_tall_0"
+      },
+      {
+        "model": "novigen:block/ribben_grass_tall_0",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/ribben_grass_tall_0",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/ribben_grass_tall_0",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/ribben_grass_tall_1"
+      },
+      {
+        "model": "novigen:block/ribben_grass_tall_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/ribben_grass_tall_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/ribben_grass_tall_1",
+        "y": 270
+      }
+    ]
+  }
+}

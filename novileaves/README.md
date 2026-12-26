@@ -15,12 +15,12 @@ Requires the Polytone mod (free-angle rotations).
 * Because the licence is All Rights Reserved, the permission covers AF9 only. Do not reuse or re-publish the original parts
   beyond AF9 without asking PoeticRainbow again. Get written confirmation from the author before any public release
   (e.g. a message or issue reply) and keep it with this file.
-* Files added by AF9 (the generator, `assets/novileaves/`, and the 19 blockstates listed below) are original AF9 work and
+* Files added by AF9 (the generator, `assets/novileaves/`, the blockstates listed below and `assets/novigen/`) are original AF9 work and
   reference textures of Ad Astra, GTCEu, Thermal, Tinkers' Construct and Biomes O' Plenty without containing them.
 
 ## What AF9 added on top of the original
 
-The original already covers vanilla, Dynamic Trees, BOP, Twilight Forest and ~50 other namespaces. Novileaves adds the 19 full-block
+The original already covers vanilla, Dynamic Trees, BOP, Twilight Forest and ~50 other namespaces. Novileaves adds the 23 full-block
 leaf blocks in the AF9 mod list that it missed:
 
 | Leaf block | How |
@@ -29,10 +29,11 @@ leaf blocks in the AF9 mod list that it missed:
 | `dttconstruct:` earth/ender/sky slime leaves | reuses `tconstruct:block/slimy_leaves_bushy` |
 | `dtbop:palm_leaves` | reuses `biomesoplenty:block/palm_leaves_bushy` (replaces the frond multipart) |
 | `ad_astra:glacian_leaves`, `gtceu:rubber_leaves`, `thermal:rubberwood_leaves`, `tconstruct:blood_slime_leaves`, `biomesoplenty:null_leaves` | own bushy model on the mod's own 16x16 texture, repeated 2x2 over the plane so texels are the same size as the other leaves (`bushy_leaves_notint`; `gtceu:rubber_leaves` uses `bushy_leaves_tint` because GTCEu colours its grey texture with the foliage tint) |
+| `novigen:` ribben, ember, ribbenwood, emberwood leaves (Acidic Plain island, blocks and Dynamic Trees) | own 32x32 clumps drawn by `generate.py` in the colours of the block textures, pointed leaves for the red one and round ones for the ember one; 1.3 times brighter than the block, because the planes take the dim light inside the crown; normal and specular maps for shader packs |
 
 Not covered on purpose: leaf piles, leaf carpets and hanging leaves (not full cubes).
 
-Regenerate with `python3 novileaves/generate.py`.
+Regenerate with `python3 novileaves/generate.py && python3 novileaves/generate_snowy.py` (needs Pillow; the second one adds the snowy version again).
 
 ## Not tested in game
 

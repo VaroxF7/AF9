@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:ribbenwood_leaves",
+      "required": false
+    },
+    {
+      "id": "novigen:emberwood_leaves",
+      "required": false
+    }
+  ]
+}

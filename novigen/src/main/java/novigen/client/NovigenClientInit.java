@@ -12,6 +12,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.RegistryObject;
 import novigen.NovigenBlocks;
 import novigen.NovigenIceCaveBlocks;
+import novigen.NovigenRibbenBlocks;
 import novigen.client.cave.SulfurCubeRenderer;
 import novigen.client.gui.NovigenSettingsScreen;
 import novigen.client.gui.NovigenTitleBranding;
@@ -52,6 +53,8 @@ public final class NovigenClientInit {
                     NovigenIceCaveBlocks.RIMED_FROSTROCK, NovigenIceCaveBlocks.GLACIAL_TILL)) {
                 ItemBlockRenderTypes.setRenderLayer(block.get(), RenderType.cutout());
             }
+            ItemBlockRenderTypes.setRenderLayer(NovigenRibbenBlocks.LIQUID.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(NovigenRibbenBlocks.FLOWING_LIQUID.get(), RenderType.translucent());
         });
     }
 }

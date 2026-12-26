@@ -3,7 +3,7 @@
 Three cave biomes of Novigen's own (`novigen:ice_caves`, `novigen:sand_caves`, `novigen:volcanic_caves`), placed by
 `NovigenBiomeSource.caveBiomeAt` and dressed by `NovigenCaveBiomes` during decoration. Lava tubes are carved by `NovigenLavaTubes`.
 All code is written for Novigen. Nothing is copied from Terralith (its licence forbids copying) or from any other mod. The look is modelled on
-real caves. The Sulfur Caves (`novigen:sulfur_caves`): `docs/novigen-sulfur-caves.md`. Every other cave and the vibrant caverns (`novigen:vibrant_caverns`): `docs/novigen-rock-caves.md`.
+real caves. The Sulfur Caves (`novigen:sulfur_caves`): `docs/novigen-sulfur-caves.md`. Every other cave and the vibrant caverns (`novigen:vibrant_caverns`): `docs/novigen-rock-caves.md`. The red caves below the volcanic ones (`novigen:ribben_caves`): `docs/novigen-ribben.md`.
 
 ## Where they appear
 

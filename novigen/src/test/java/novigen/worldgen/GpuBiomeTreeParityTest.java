@@ -48,7 +48,7 @@ class GpuBiomeTreeParityTest {
                         int x0 = r.nextInt(400_000) - 200_000, z0 = r.nextInt(400_000) - 200_000;
                         if (b == 0) { x0 = -64; z0 = -64; }
                         int w = 128, h = 128;
-                        while (source.arcticReaches(x0, z0, w, h)) { // the CPU computes these areas
+                        while (source.ownLandReaches(x0, z0, w, h)) { // the CPU computes these areas
                             x0 = r.nextInt(400_000) - 200_000;
                             z0 = r.nextInt(400_000) - 200_000;
                         }

@@ -151,7 +151,7 @@ def main():
 
     names, slabs, stair_names, walls = families()
     cube('potent_sulfur')
-    crystals('sulfur_crystal', 'small_sulfur_crystal', 'sulfur_shards', TEXTURES + 'sulfur_crystal')
+    crystals('sulfur_crystal', 'small_sulfur_crystal', 'sulfur_shards', TEXTURES + 'sulfur_crystal', 'pyramid')
     flame()
     item('sulfur_cube_bucket', {"parent": "minecraft:item/generated", "textures": {"layer0": "novigen:item/sulfur_cube_bucket"}})
     item('sulfur_cube_spawn_egg', {"parent": "minecraft:item/template_spawn_egg"})

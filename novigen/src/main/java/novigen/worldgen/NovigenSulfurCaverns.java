@@ -125,7 +125,7 @@ public final class NovigenSulfurCaverns {
         for (int i = 0; i < TRIES; i++) {
             int cx = gx * CELL + CELL / 2 + Math.round((NovigenIceSystem.unit(h, 100 + i) * 2f - 1f) * JITTER);
             int cz = gz * CELL + CELL / 2 + Math.round((NovigenIceSystem.unit(h, 110 + i) * 2f - 1f) * JITTER);
-            if (land.heat(cx, cz) < 0.5f || vibrantNear(biomes, cx, cz)) continue;
+            if (land.heat(cx, cz) < 0.5f || vibrantNear(biomes, cx, cz) || biomes.inAcidicPlain(cx, cz)) continue; // under the red island are the halls of the Ribben caves
             NovigenSulfurSystem cavern = NovigenSulfurSystem.layOut(land, biomes.getTerrainNoise(), NovigenIceSystem.hash(h, i, 0, 5), cx, cz);
             if (cavern != null) return new Site(cavern);
         }
@@ -168,6 +168,15 @@ public final class NovigenSulfurCaverns {
     /** True in and close around the hollows of a big cavern, for the biome. */
     static boolean contains(NovigenBiomeSource biomes, int x, int y, int z) {
         for (Site s : sitesAround(biomes, x, z)) if (s.cavern.contains(x, y, z)) return true;
+        return false;
+    }
+
+    /** Whether the middle of a big cavern is less than {@code distance} blocks (up to a cell) away: the deeper halls of the Ribben caves stay under those. */
+    static boolean near(NovigenBiomeSource biomes, int x, int z, int distance) {
+        if (!biomes.sulfurOn()) return false;
+        for (Site s : sitesAround(biomes, x, z)) {
+            if (Math.max(Math.abs(s.cavern.cx - x), Math.abs(s.cavern.cz - z)) < distance) return true;
+        }
         return false;
     }
 

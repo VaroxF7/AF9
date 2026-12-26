@@ -137,6 +137,10 @@ snow fields but in a few places. `NovigenArcticTest.itLooksLikeTheReference` hol
 
 The graphics card does not know the Arctic; the areas it reaches are computed by the processor (`arcticReaches`), with the same result everywhere else.
 
+## The Acidic Plain
+
+A red island that stands alone in the open ocean, with two sea biomes of its own that lead over to the ordinary water: `docs/novigen-ribben.md`.
+
 ## Other mods
 
 - **Streams Reflowing**: see [streams-reflowing.md](streams-reflowing.md).

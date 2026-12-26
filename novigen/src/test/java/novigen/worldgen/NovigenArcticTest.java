@@ -172,7 +172,7 @@ class NovigenArcticTest {
             for (int i = 0; i < 64; i++) any |= source.arcticAt(x0 + r.nextInt(256), z0 + r.nextInt(256)) != null;
             if (any) {
                 inside++;
-                assertTrue(source.arcticReaches(x0, z0, 256, 256), "the area at " + x0 + "," + z0 + " would go to the GPU");
+                assertTrue(source.ownLandReaches(x0, z0, 256, 256), "the area at " + x0 + "," + z0 + " would go to the GPU");
             }
         }
         assertTrue(inside > 500);
