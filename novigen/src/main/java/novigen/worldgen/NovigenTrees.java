@@ -132,6 +132,11 @@ public final class NovigenTrees {
                 continue;
             }
 
+            BlockState at = level.getBlockState(pos.set(tx, ty, tz));
+            if (at.isCollisionShapeFullBlock(level, pos) && !at.is(BlockTags.LEAVES) && !at.is(BlockTags.LOGS)) {
+                continue; // a great rock stands here since the ground was measured
+            }
+
             pos.set(tx, ty - 1, tz);
             BlockState ground = level.getBlockState(pos);
             // Snowy lowlands are covered by snow layers or a snow block over real soil; the tree roots in that soil

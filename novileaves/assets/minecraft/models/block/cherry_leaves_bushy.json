@@ -1,24 +1,7 @@
 {
- "loader": "fusion:model",
- "type": "composite",
- "models": [
-  [
-   {
-    "model": "minecraft:block/cherry_leaves_bushy_snow",
-    "condition": {
-     "type": "match_block",
-     "offset": [
-      0,
-      1,
-      0
-     ],
-     "blocks": [
-      "minecraft:snow",
-      "minecraft:snow_block"
-     ]
-    }
-   },
-   "minecraft:block/cherry_leaves_bushy_base"
-  ]
- ]
+  "parent": "block/template_leaves_no_tint",
+  "textures": {
+    "all": "minecraft:block/cherry_leaves",
+    "bushy": "minecraft:block/cherry_leaves_bushy"
+  }
 }

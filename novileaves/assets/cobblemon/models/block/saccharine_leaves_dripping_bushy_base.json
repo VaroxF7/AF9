@@ -1,7 +1,0 @@
-{
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "cobblemon:block/wood/saccharine_leaves_dripping",
-    "bushy": "cobblemon:block/wood/saccharine_leaves_dripping_bushy"
-  }
-}

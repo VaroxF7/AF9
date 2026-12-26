@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "regions_unexplored:block/mauve_leaves_flowering",
-  "bushy": "regions_unexplored:block/mauve_leaves_flowering_bushy",
-  "snow": "regions_unexplored:block/mauve_leaves_flowering_bushy_snow"
- }
-}

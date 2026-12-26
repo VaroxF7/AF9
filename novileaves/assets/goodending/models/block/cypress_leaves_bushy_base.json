@@ -1,7 +1,0 @@
-{
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "goodending:block/cypress_leaves",
-    "bushy": "goodending:block/cypress_leaves_bushy"
-  }
-}

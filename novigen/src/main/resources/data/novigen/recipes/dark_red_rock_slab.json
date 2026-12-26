@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:dark_red_rock"
+    }
+  },
+  "result": {
+    "item": "novigen:dark_red_rock_slab",
+    "count": 6
+  }
+}

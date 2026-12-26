@@ -1,7 +1,0 @@
-{
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "biomeswevegone:block/red_spruce_leaves",
-    "bushy": "biomeswevegone:block/red_spruce_leaves_bushy"
-  }
-}

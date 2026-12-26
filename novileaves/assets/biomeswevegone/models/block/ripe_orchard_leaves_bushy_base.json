@@ -1,7 +1,0 @@
-{
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "biomeswevegone:block/ripe_orchard_leaves",
-    "bushy": "biomeswevegone:block/ripe_orchard_leaves_bushy"
-  }
-}

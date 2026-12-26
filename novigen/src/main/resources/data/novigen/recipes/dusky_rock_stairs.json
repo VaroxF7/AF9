@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:dusky_rock"
+    }
+  },
+  "result": {
+    "item": "novigen:dusky_rock_stairs",
+    "count": 4
+  }
+}

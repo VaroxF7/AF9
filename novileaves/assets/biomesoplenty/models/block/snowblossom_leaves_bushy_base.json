@@ -1,7 +1,0 @@
-{
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "biomesoplenty:block/snowblossom_leaves",
-    "bushy": "biomesoplenty:block/snowblossom_leaves_bushy"
-  }
-}

@@ -628,6 +628,8 @@ public class NovigenBiomeSource extends BiomeSource {
             this.groundCache.clear();
             this.wideFlatCache.clear();
             this.surfaceCache.clear();
+            this.sandSweptRockCells.clear();
+            this.rockHills.clear();
             this.activeSeed = seed;
             this.memoGeneration++;
             this.ready = true; // last: other threads look up biomes as soon as they see it
@@ -1128,6 +1130,9 @@ public class NovigenBiomeSource extends BiomeSource {
         Holder<Biome>[] tile;
         /** the shared columns looked at last */
         Area area;
+        /** the rock hill of the grid cell looked at last */
+        NovigenRockHills.Hill hill;
+        int hillX, hillZ;
 
         /** the four grid points around the last column asked for: their terrain classes ({@link #terrainClassAtGrid}) and wide flatness, a new column is nearly always between the same ones */
         int classX = Integer.MIN_VALUE, classZ, wideX = Integer.MIN_VALUE, wideZ;
@@ -1151,6 +1156,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.sea = sea;
             this.classX = Integer.MIN_VALUE;
             this.wideX = Integer.MIN_VALUE;
+            this.hill = null;
             java.util.Arrays.fill(hKeys, EMPTY);
             java.util.Arrays.fill(fKeys, EMPTY);
             java.util.Arrays.fill(cKeys, EMPTY);
@@ -1299,6 +1305,11 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private float sharedHeight(Memo m, int wx, int wz, int seaLevel) {
+        return bareHeight(m, wx, wz, seaLevel) + rockLift(m, wx, wz, seaLevel);
+    }
+
+    /** The land without the hills of rock. */
+    private float bareHeight(Memo m, int wx, int wz, int seaLevel) {
         Area area = area(m, wx, wz);
         int at = (wz & 15) << 4 | wx & 15;
         float h = area.heights[at];
@@ -1352,6 +1363,49 @@ public class NovigenBiomeSource extends BiomeSource {
         return h;
     }
 
+    /** {@link #heightFAt} without the hills of rock ({@link NovigenRockHills}), which are placed by it. */
+    float naturalHeightFAt(int wx, int wz, int seaLevel) {
+        ensureInitialized();
+        Memo m = this.memo();
+        if (m.sea != seaLevel) m.reset(this.memoGeneration, seaLevel);
+        return bareHeight(m, wx, wz, seaLevel);
+    }
+
+    int naturalHeightAt(int wx, int wz, int seaLevel) {
+        return Math.round(naturalHeightFAt(wx, wz, seaLevel));
+    }
+
+    private final java.util.concurrent.ConcurrentHashMap<Long, NovigenRockHills.Hill> rockHills = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The hill of rock of a cell, made once for the current seed; its radius is 0 where there is none. */
+    NovigenRockHills.Hill rockHill(int cx, int cz, int seaLevel) {
+        long key = Memo.key(cx, cz);
+        NovigenRockHills.Hill hill = this.rockHills.get(key);
+        if (hill == null) {
+            hill = NovigenRockHills.hillOfCell(this, this.activeSeed, cx, cz, seaLevel); // not inside computeIfAbsent: it reads heights and biomes of this source
+            if (this.rockHills.size() > 60_000) this.rockHills.clear();
+            this.rockHills.put(key, hill);
+        }
+        return hill;
+    }
+
+    /** Whether a hill of rock raises the column (the kernels do not know them). */
+    boolean onRockHill(int wx, int wz, int seaLevel) {
+        return rockLift(this.memo(), wx, wz, seaLevel) > 0.0f;
+    }
+
+    /** What a hill of rock adds to the ground of a column. */
+    private float rockLift(Memo m, int wx, int wz, int seaLevel) {
+        int cx = Math.floorDiv(wx, NovigenRockHills.CELL), cz = Math.floorDiv(wz, NovigenRockHills.CELL);
+        NovigenRockHills.Hill hill = m.hill;
+        if (hill == null || m.hillX != cx || m.hillZ != cz) {
+            m.hill = hill = this.rockHill(cx, cz, seaLevel);
+            m.hillX = cx;
+            m.hillZ = cz;
+        }
+        return hill.radius() == 0.0f ? 0.0f : hill.lift(this.terrainNoise, wx, wz);
+    }
+
     /**
      * The noise the climate is made of only reaches about -0.5..0.55 in temperature and -0.7..0.7 in rain, but every threshold and every biome's own
      * climate (the tables below, the bands -0.40, -0.15, 0.14, 0.38) is written for the full -1..1 range. Measured with the unstretched values: only
@@ -1395,7 +1449,7 @@ public class NovigenBiomeSource extends BiomeSource {
             "HOT_SPRINGS", "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
             "DESERT", "HIGHLAND_SAVANNA", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
             "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST", "BASALT_COAST",
-            "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES"};
+            "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES", "SAND_SWEPT_SAVANNA"};
 
     /** The biome palette and the tables of the GPU biome pick ({@code biome_tree.cl}); the kernel returns indices into {@link #palette()}. */
     public record GpuBiomeData(List<Holder<Biome>> palette, novigen.gpu.GpuBiomeTables tables) {}
@@ -1420,6 +1474,7 @@ public class NovigenBiomeSource extends BiomeSource {
         hotSprings.ifPresent(h -> named.put("HOT_SPRINGS", h));
         emeraldMountains.ifPresent(h -> named.put("EMERALD_MOUNTAINS", h));
         rubyRanges.ifPresent(h -> named.put("RUBY_RANGES", h));
+        sandSwept.ifPresent(h -> named.put("SAND_SWEPT_SAVANNA", h));
         rockyRidges.ifPresent(h -> named.put("ROCKY_RIDGES", h));
         basaltCoast.ifPresent(h -> named.put("BASALT_COAST", h));
         breakawayOcean.ifPresent(h -> named.put("BREAKAWAY_OCEAN", h));
@@ -1650,7 +1705,7 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private static final String[] RARE_EXCLUDED = {"swamp", "mangrove", "desert", "badlands", "ice", "peaks", "jungle", "river", "ocean", "beach", "shore", "rocky",
-            "bog", "marsh", "wetland", "floodplain", "wasteland", "crag", "highland", "moor", "cliffs", "tropics", "rainforest", "spikes"};
+            "bog", "marsh", "wetland", "floodplain", "wasteland", "crag", "highland", "moor", "cliffs", "tropics", "rainforest", "spikes", "sand_swept"};
 
     /** an ordinary land biome (with a climate of its own, not water, coast, wetland, desert, ice or mountain) that a rare patch may replace */
     private static boolean rareCandidate(Holder<Biome> picked) {
@@ -2047,6 +2102,9 @@ public class NovigenBiomeSource extends BiomeSource {
             return detail > 0.55 ? stonyPeaks : windsweptHills;
         }
 
+        // Sand Swept Savanna: whole stretches of the hot dry country, not cells of a pool
+        if (sandSwept.isPresent() && sandSweptRegion(blockX, blockZ, temp, rain)) return sandSwept.get();
+
         // Snow / Polar (temp < -0.40)
         if (temp < -0.40) {
             if (!snowPool.isEmpty() && subDetail > 0.30) {
@@ -2148,6 +2206,40 @@ public class NovigenBiomeSource extends BiomeSource {
         return desert;
     }
 
+    /** Where the Sand Swept Savanna's climate begins: from warm on, and up to the dry end of the savanna's rain. */
+    private static final double SAND_SWEPT_TEMP = 0.15, SAND_SWEPT_RAIN = 0.12;
+
+    /**
+     * Sand Swept Savanna country: a slow noise takes connected stretches one to three kilometres across out of the hot dry land, over the border
+     * between desert and savanna, so the biome is big enough for its mesas. The noise has to be highest in the driest land (the heart of the
+     * deserts), so the sand sea keeps its share, and lowest on the warm edge, which has land to spare; the savanna climate between them also has to hold the
+     * rare dry biomes (shrubland, dryland). The two finer waves feather the border over some tens of blocks like the other biome borders. Mirrored in biome_tree.cl.
+     */
+    boolean sandSweptRegion(int blockX, int blockZ, double temp, double rain) {
+        if (temp < SAND_SWEPT_TEMP || rain > SAND_SWEPT_RAIN) return false;
+        float n = terrainNoise.noise2(blockX / 1900.0f + 613.0f, blockZ / 1900.0f - 347.0f)
+                + terrainNoise.noise2(blockX / 420.0f - 83.0f, blockZ / 420.0f + 129.0f) * 0.16f
+                + terrainNoise.noise2(blockX / 41.0f + 27.0f, blockZ / 41.0f - 14.0f) * 0.035f
+                + terrainNoise.noise2(blockX / 13.0f - 5.0f, blockZ / 13.0f + 88.0f) * 0.015f;
+        return n > (rain < -0.15 ? 0.7f : temp > 0.26 ? -0.25f : -0.8f);
+    }
+
+    private record RockCell(int kind, int cx, int cz) {}
+
+    private final java.util.concurrent.ConcurrentHashMap<RockCell, List<NovigenSandSweptRocks.Rock>> sandSweptRockCells = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The rocks of one grid cell of the Sand Swept Savanna, made once for the current seed. */
+    List<NovigenSandSweptRocks.Rock> sandSweptRocks(int kind, int cx, int cz, NovigenSandSweptRocks.CellMaker maker) {
+        RockCell key = new RockCell(kind, cx, cz);
+        List<NovigenSandSweptRocks.Rock> rocks = sandSweptRockCells.get(key);
+        if (rocks == null) {
+            rocks = maker.make(kind, cx, cz); // not inside computeIfAbsent: the maker reads heights and biomes of this source
+            if (sandSweptRockCells.size() > 60_000) sandSweptRockCells.clear();
+            sandSweptRockCells.put(key, rocks);
+        }
+        return rocks;
+    }
+
     private static final int FLAT_GRID = 32;
     /**
      * The flatness (not the wetland and mangrove bits, whose belts can be under 100 blocks wide) is blended over a wider grid. Each grid point is
@@ -2171,7 +2263,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final java.util.concurrent.ConcurrentHashMap<Long, Byte> wideFlatCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Deserts are smooth dune country: dune terrain ({@link NovigenTerrain#duneHeight}) and no small hills. */
-    private static boolean isDuneBiomePath(String p) {
+    static boolean isDuneBiomePath(String p) {
         return (p.contains("desert") || p.contains("dunes")) && !p.contains("canyon") && !p.contains("spires") && !p.contains("oasis");
     }
 
@@ -2364,7 +2456,7 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     static final int DELLS_WEIGHT = 5;
-    static final int SAND_SWEPT_ARID_WEIGHT = 8, SAND_SWEPT_SAVANNA_WEIGHT = 8;
+    static final int SAND_SWEPT_ARID_WEIGHT = 2, SAND_SWEPT_SAVANNA_WEIGHT = 2;
 
     private static final float PICK_TEMP_WINDOW = 0.22f;
     private static final float PICK_RAIN_WINDOW = 0.60f;
