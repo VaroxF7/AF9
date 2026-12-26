@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
+    "novigen:red_rock_slab",
+    "novigen:speckled_red_rock_slab",
+    "novigen:layered_red_rock_slab",
+    "novigen:dark_red_rock_slab",
+    "novigen:dusky_rock_slab",
+    "novigen:pale_rock_slab",
     "novigen:granite_cobble_slab",
     "novigen:granite_smooth_slab",
     "novigen:granite_bricks_slab",
@@ -65,12 +71,6 @@
     "novigen:deep_ice_slab",
     "novigen:rime_slab",
     "novigen:frostrock_slab",
-    "novigen:flowstone_slab",
-    "novigen:red_rock_slab",
-    "novigen:speckled_red_rock_slab",
-    "novigen:layered_red_rock_slab",
-    "novigen:dark_red_rock_slab",
-    "novigen:dusky_rock_slab",
-    "novigen:pale_rock_slab"
+    "novigen:flowstone_slab"
   ]
 }

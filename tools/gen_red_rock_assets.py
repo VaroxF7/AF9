@@ -129,9 +129,10 @@ def clone(path, name, old='claystone_smooth'):
 
 
 def add(path, values):
+    """at the front of the list: other branches add at its end"""
     with open(path) as f:
         tag = json.load(f)
-    tag["values"] += [v for v in values if v not in tag["values"]]
+    tag["values"] = values + [v for v in tag["values"] if v not in values]
     write(path, tag)
 
 
@@ -167,7 +168,8 @@ def main():
         write(f"{DATA}/loot_tables/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [
             {"type": "minecraft:item", "name": f"novigen:{name}"}], "conditions": [{"condition": "minecraft:match_tool", "predicate": {"tag": "forge:shears"}}]}]})
         lang[f"block.novigen.{name}"] = label
-    write(lang_path, lang)
+    own = [f"block.novigen.{n}{p}" for n in (*STONES, *TUFTS) for p in ('', '_stairs', '_slab', '_wall')]
+    write(lang_path, {k: lang[k] for k in own if k in lang} | {k: v for k, v in lang.items() if k not in own})
     tags = f"{RES}/data/minecraft/tags"
     add(f"{tags}/blocks/mineable/pickaxe.json", [f"novigen:{n}{p}" for n in STONES for p in ('', '_stairs', '_slab', '_wall')])
     add(f"{tags}/blocks/replaceable.json", [f"novigen:{n}" for n in TUFTS])
