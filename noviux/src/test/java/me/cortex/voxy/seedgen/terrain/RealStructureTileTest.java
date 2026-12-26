@@ -163,7 +163,20 @@ class RealStructureTileTest {
         assertTrue(different > 500, "a village changes many columns, saw " + different);
         // deterministic: the same tile again is the very same blocks
         Tile again = build(originX, originZ, true);
-        assertEquals(with.blocks, again.blocks, "the same tile twice");
+        int unequal = 0; String firstDiff = null;
+        for (Map.Entry<Long, List<BlockState>> e : with.blocks.entrySet()) {
+            List<BlockState> o2 = again.blocks.get(e.getKey());
+            if (!e.getValue().equals(o2)) {
+                unequal++;
+                if (firstDiff == null) {
+                    int k = 0;
+                    List<BlockState> a = e.getValue();
+                    while (o2 != null && k < a.size() && k < o2.size() && a.get(k).equals(o2.get(k))) k++;
+                    firstDiff = "column key " + e.getKey() + " first differs at index " + k + ": " + (k < a.size() ? a.get(k) : "end") + " vs " + (o2 == null ? "no column" : k < o2.size() ? o2.get(k) : "end");
+                }
+            }
+        }
+        assertTrue(unequal == 0 && with.blocks.size() == again.blocks.size(), "the same tile twice: " + unequal + " of " + with.blocks.size() + " columns differ (" + again.blocks.size() + " the second time); " + firstDiff);
         // a village has buildings: some columns are far above the natural ground
         int tall = 0;
         for (Map.Entry<Long, Integer> e : with.tops.entrySet()) {
