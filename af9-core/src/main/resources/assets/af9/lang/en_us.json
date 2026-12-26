@@ -1801,14 +1801,5 @@
     "af9.cargo_loader.status.target_busy": "Another rocket is on or flying to that pad",
     "item.af9.cargo_rocket.fuel": "Fuel: %s / %s mB",
     "item.af9.cargo_rocket.no_room": "Not enough room: the rocket needs a free space of 2.4 by 2.4 blocks, 3 high, on the pad",
-    "item.af9.cargo_rocket.info": "No seat. Place it on a launch pad, load it with a Cargo Loader.",
-  "block.af9.rubber_branch": "Rubber Tree",
-  "block.af9.stripped_rubber_branch": "Stripped Rubber Tree",
-  "block.af9.rubber_leaves": "Rubber Leaves",
-  "block.af9.rubber_sapling": "Rubber Sapling",
-  "block.dynamictrees.rubber_branch": "Rubber Tree",
-  "block.dynamictrees.stripped_rubber_branch": "Stripped Rubber Tree",
-  "block.dynamictrees.rubber_leaves": "Rubber Leaves",
-  "block.dynamictrees.rubber_sapling": "Rubber Sapling",
-  "item.af9.rubber_seed": "Rubber Seed"
+    "item.af9.cargo_rocket.info": "No seat. Place it on a launch pad, load it with a Cargo Loader."
 }

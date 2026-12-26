@@ -62,8 +62,8 @@ on natural logs never appears either.
 
 ## 6. Rubber trees in the world (Dynamic Trees)
 GT's own `gtceu:rubber_tree` world feature is switched off (`novigen/.../data/gtceu/forge/biome_modifier/rubber_tree.json`, `forge:none`).
-The rubber tree is now a Dynamic Trees species `af9:rubber` on GT's rubber log, leaves and sapling
-(`af9-core/src/main/resources/trees/af9/`: family, species, leaves properties, jo code, `world_gen/default.json`).
-It takes 1 tree in 17 in forests and jungles and 1 in 7 in swamps (the biomes of GT's tag `gtceu:has_rubber_tree`) through a `splice_before`
-entry in the Dynamic Trees biome database. Biomes an addon (DT Biomes O' Plenty, DT Environmental) defines later with a plain `species`
-replace this entry for those biomes only. Tested headless with vanilla jungle blocks standing in for the GT ones (the tree grew, 16-23 high).
+The rubber tree is the Dynamic Trees addon **GregTech Rubber Tree for Dynamic Trees** (mod id `rubberdt`, MIT, by Restor, Modrinth `rubber-tree-for-dynamic-trees`,
+needs Dynamic Trees and GTCEu): species `rubberdt:rubber` on GT's rubber log, leaves and sapling, 1 tree in 16 in the vanilla jungles.
+`af9-core/src/main/resources/trees/af9/world_gen/default.json` adds it (only if the addon is loaded) to BOP rainforest, tropics and fungal jungle and to other
+mods' `forge:is_jungle` biomes. Rubber trees stay jungle-only (Janne, 2026-12-25). AF9 once shipped its own species `af9:rubber` (PRs 457, 465); it was dropped
+for the addon. The jar goes into the instance's mods folder by hand (it is not part of AF9 Core). **Patch needed:** its `META-INF/mods.toml` asks for `gtceu` `[1.6.4,)`, but AF9's GTCEu fork is versioned `0.0.x-beta`, so Forge refuses to start with it as shipped. Change that one `versionRange` to `[0.0.1-beta,)` inside the jar (MIT licence allows it; the patched copy keeps the file name).
