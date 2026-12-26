@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "ecologics:block/walnut_leaves",
-  "bushy": "ecologics:block/walnut_leaves_bushy",
-  "snow": "ecologics:block/walnut_leaves_bushy_snow"
- }
-}

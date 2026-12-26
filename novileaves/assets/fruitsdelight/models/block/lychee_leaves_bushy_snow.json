@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "fruitsdelight:block/lychee_leaves",
-  "bushy": "fruitsdelight:block/lychee_leaves_bushy",
-  "snow": "fruitsdelight:block/lychee_leaves_bushy_snow"
- }
-}

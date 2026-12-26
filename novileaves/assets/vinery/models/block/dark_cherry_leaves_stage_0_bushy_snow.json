@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "vinery:block/dark_cherry_leaves_0",
-  "bushy": "vinery:block/dark_cherry_leaves_0_bushy",
-  "snow": "vinery:block/dark_cherry_leaves_0_bushy_snow"
- }
-}

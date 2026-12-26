@@ -1,24 +1,7 @@
 {
- "loader": "fusion:model",
- "type": "composite",
- "models": [
-  [
-   {
-    "model": "biomeswevegone:block/palo_verde_leaves_bushy_snow",
-    "condition": {
-     "type": "match_block",
-     "offset": [
-      0,
-      1,
-      0
-     ],
-     "blocks": [
-      "minecraft:snow",
-      "minecraft:snow_block"
-     ]
-    }
-   },
-   "biomeswevegone:block/palo_verde_leaves_bushy_base"
-  ]
- ]
+  "parent": "block/template_leaves",
+  "textures": {
+    "all": "biomeswevegone:block/palo_verde/leaves",
+    "bushy": "biomeswevegone:block/palo_verde/leaves_bushy"
+  }
 }
