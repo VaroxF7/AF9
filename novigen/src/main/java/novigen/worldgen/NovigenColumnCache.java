@@ -52,44 +52,10 @@ final class NovigenColumnCache {
         }
     }
 
-    /** The islands in the 3 x 3 cells around one cell of an island grid; the same for a thousand blocks around. */
-    static final class Islands {
-        final int cellX, cellZ;
-        final float[] x = new float[9], z = new float[9], radius = new float[9];
-        int count;
-
-        Islands(int cellX, int cellZ) {
-            this.cellX = cellX;
-            this.cellZ = cellZ;
-        }
-
-        void add(float x, float z, float radius) {
-            this.x[this.count] = x;
-            this.z[this.count] = z;
-            this.radius[this.count++] = radius;
-        }
-
-        /** the distance to the nearest shore, positive on an island, {@code least} when all are farther */
-        float distance(float fromX, float fromZ, float least) {
-            float best = least;
-            for (int i = 0; i < this.count; i++) {
-                float dx = fromX - this.x[i];
-                float dz = fromZ - this.z[i];
-                float v = this.radius[i] - (float) Math.sqrt(dx * dx + dz * dz);
-                if (v > best) best = v;
-            }
-            return best;
-        }
-    }
-
-    private static final int ISLAND_SLOTS = 8;
-
     /** the river network of the world with this noise ({@link NovigenRivers#of}) */
     volatile NovigenRivers rivers;
 
     private final AtomicReferenceArray<Area> areas = new AtomicReferenceArray<>(1 << 2 * BITS);
-    private final AtomicReferenceArray<Islands> openIslands = new AtomicReferenceArray<>(ISLAND_SLOTS * ISLAND_SLOTS);
-    private final AtomicReferenceArray<Islands> clusterIslands = new AtomicReferenceArray<>(ISLAND_SLOTS * ISLAND_SLOTS);
 
     /** the cache of a noise field, null for other kinds of noise (tests) */
     static NovigenColumnCache of(NoiseGenerator noise) {
@@ -117,29 +83,5 @@ final class NovigenColumnCache {
             this.areas.setRelease(slot, area);
         }
         return area;
-    }
-
-    interface IslandFinder {
-        void find(Islands into);
-    }
-
-    static Islands openIslands(NoiseGenerator noise, int cellX, int cellZ, IslandFinder finder) {
-        NovigenColumnCache cache = of(noise);
-        return islands(cache == null ? null : cache.openIslands, cellX, cellZ, finder);
-    }
-
-    static Islands clusterIslands(NoiseGenerator noise, int cellX, int cellZ, IslandFinder finder) {
-        NovigenColumnCache cache = of(noise);
-        return islands(cache == null ? null : cache.clusterIslands, cellX, cellZ, finder);
-    }
-
-    private static Islands islands(AtomicReferenceArray<Islands> known, int cellX, int cellZ, IslandFinder finder) {
-        int slot = (cellX & ISLAND_SLOTS - 1) * ISLAND_SLOTS + (cellZ & ISLAND_SLOTS - 1);
-        Islands islands = known == null ? null : known.getAcquire(slot);
-        if (islands != null && islands.cellX == cellX && islands.cellZ == cellZ) return islands;
-        islands = new Islands(cellX, cellZ);
-        finder.find(islands);
-        if (known != null) known.setRelease(slot, islands);
-        return islands;
     }
 }

@@ -175,7 +175,7 @@ public class ContinentalNoise {
                 NovigenConfig.minimumIslandWidth,
                 NovigenConfig.maximumIslandWidth,
                 Math.min(MAX_ISLAND_CLEARANCE, NovigenConfig.minimumOceanWidth),
-                NovigenConfig.islandPlacementChance);
+                NovigenConfig.generateSeaIslands ? 0.0F : NovigenConfig.islandPlacementChance); // the islands of the open sea are landmasses of their own (NovigenIslands)
         continentVolcanoes = new ContinentLandmarkNoise(
                 seed,
                 seed ^ CONTINENT_VOLCANO_SEED_SALT,

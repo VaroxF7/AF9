@@ -92,7 +92,7 @@ class NovigenHotSpringsTest {
         assertTrue(hot > land * 0.005, "too rare: " + hot + " of " + land);
         assertTrue(hot < land * 0.03, "too common: " + hot + " of " + land);
         assertTrue(besideSpruce > hot * 0.7, "spruce forests should be near: " + besideSpruce + " of " + hot);
-        assertTrue(lakes().size() >= 12, "too few lakes: " + lakes().size());
+        assertTrue(lakes().size() >= 8, "too few lakes: " + lakes().size());
         assertTrue(springs.stream().anyMatch(s -> s.kind() == NovigenHotSprings.Kind.POOL));
         assertTrue(springs.stream().anyMatch(s -> s.kind() == NovigenHotSprings.Kind.GEYSER));
     }

@@ -61,7 +61,7 @@ class GpuHeightServiceTest {
                         int wx = x0 + dx, wz = z0 + dz;
                         int got = source.heightAt(wx, wz, SEA);
                         double[] climate = source.climateAt(wx, wz);
-                        int want = source.arcticAt(wx, wz) != null ? Math.round(source.heightFAt(wx, wz, SEA)) : NovigenTerrain.computeHeight(source.getTerrainNoise(), source.getContinents(), wx, wz, SEA, source.flatness(wx, wz),
+                        int want = source.ownLandReaches(wx, wz, 1, 1) ? Math.round(source.heightFAt(wx, wz, SEA)) : NovigenTerrain.computeHeight(source.getTerrainNoise(), source.getContinents(), wx, wz, SEA, source.flatness(wx, wz),
                                 source.lowland(wx, wz), source.flooded(wx, wz), source.terraced(wx, wz), source.dunes(wx, wz), climate[0], climate[1]);
                         columns++;
                         if (got != want) {

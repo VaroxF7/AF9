@@ -494,6 +494,13 @@ public final class NovigenColumns {
         NovigenAcidicPlain.Site island = biomes.acidicAt(wx, wz);
         if (island != null && NovigenAcidicGround.paint(col, biomes, noise, biomes.acidicGround(island, wx, wz), wx, wz, topY, seaLevel, minY)) return;
 
+        // Hot springs: the bands, the bed and the water, whatever biome the edge of a spring runs into, on the islands of the sea too
+        if (topY > seaLevel && biomes.springsReach(wx, wz, 1, 1, seaLevel) && biomes.hotSprings().paint(col, wx, wz, topY, seaLevel, minY)) return;
+
+        // The islands of the open sea: their rock, beaches and shoals. The rest of them follows the biome
+        NovigenIslands.Site isle = biomes.islandAt(wx, wz);
+        if (isle != null && NovigenIslandGround.paint(col, biomes, noise, isle, biomes.islandGround(isle, wx, wz), wx, wz, topY, seaLevel, minY)) return;
+
         // Ground under open water (lakes, ponds, the sea): the sea floor, never the grass/rock rules, which read the slope and
         // saw a false cliff at every chunk edge (the neighbour over the edge is its raw height, the ones inside are the water line)
         if (!isVolcano && topY <= seaLevel && col.get(topY).is(Blocks.WATER)) {
@@ -514,8 +521,7 @@ public final class NovigenColumns {
             }
         }
 
-        // Hot springs: the bands, the bed and the water, whatever biome the edge of a spring runs into; then the forest ground between them
-        if (biomes.springsReach(wx, wz, 1, 1, seaLevel) && biomes.hotSprings().paint(col, wx, wz, topY, seaLevel, minY)) return;
+        // the forest ground between the hot springs
         if (biomeId.equals(NovigenHotSprings.ID) && topY >= seaLevel && NovigenHotSprings.paintForest(col, noise, wx, wz, topY, maxDiff, minY)) return;
 
         // Rocky Ridges: the bare granite skerry coast has rules of its own (bands at the water, soil only in hollows, slab lips on the ramps)

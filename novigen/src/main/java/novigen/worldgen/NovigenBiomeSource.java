@@ -176,6 +176,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private volatile NovigenArctic arctic;
     /** The islands of the Acidic Plain; null in a world without continents or with the switch off. */
     private volatile NovigenAcidicPlain acidic;
+    /** the islands of the open sea, null when they are switched off */
+    private volatile NovigenIslands islands;
 
     private static Optional<Holder<Biome>> own(HolderGetter<Biome> registry, String path) {
         return registry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", path))).map(ref -> (Holder<Biome>) ref);
@@ -452,6 +454,7 @@ public class NovigenBiomeSource extends BiomeSource {
         sb.append(";continental=").append(continental).append(";rockyRidges=").append(rockyRidges.isPresent());
         sb.append(";seas=").append(breakawayOcean.isPresent()).append(arcticSerene.isPresent()).append(theArctic.isPresent()).append(arcticTundra.isPresent());
         sb.append(";acidic=").append(acidicPlain.isPresent() && NovigenConfig.generateAcidicPlain);
+        sb.append(";seaIslands=").append(NovigenConfig.generateSeaIslands ? NovigenConfig.islandPlacementChance : -1.0f);
         sb.append(";useBop=").append(NovigenConfig.enableBiomesOPlentyIntegration).append(";useTerra=").append(NovigenConfig.enableTerralithIntegration);
         sb.append(";hotSprings=").append(hotSprings.isPresent());
         sb.append(";size=").append(NovigenConfig.biomeSizeMultiplier).append(";offsets=").append(NovigenConfig.biomeOffsetX).append(',').append(NovigenConfig.biomeOffsetZ)
@@ -623,6 +626,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.biomeCell.setJitter(0.3);
             this.arctic = continental ? new NovigenArctic(seed, this.terrainNoise, (x, z) -> naturalClimate(x, z)[0]) : null;
             this.acidic = continental && NovigenConfig.generateAcidicPlain && acidicPlain.isPresent() ? new NovigenAcidicPlain(seed, this.terrainNoise, new OpenSea()) : null;
+            this.islands = continental && NovigenConfig.generateSeaIslands ? new NovigenIslands(seed, this.terrainNoise, NovigenConfig.islandPlacementChance, new FreeSea()) : null;
             this.flatCache.clear();
             this.springs = new NovigenHotSprings(this, this.terrainNoise, seed);
             this.groundCache.clear();
@@ -657,6 +661,28 @@ public class NovigenBiomeSource extends BiomeSource {
         }
     }
 
+    /** The world as it is without the islands of the open sea ({@link NovigenIslands}). */
+    private final class FreeSea implements NovigenIslands.Sea {
+        private final ContinentalNoise land = continents;
+        private final NovigenArctic frozen = arctic;
+        private final NovigenAcidicPlain red = acidic;
+
+        @Override
+        public float coast(int x, int z) {
+            return NovigenTerrain.mainlandCoast(terrainNoise, NovigenTerrain.continentValue(land, x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z);
+        }
+
+        @Override
+        public double[] climate(int x, int z) {
+            return naturalClimate(x, z);
+        }
+
+        @Override
+        public boolean taken(int x, int z) {
+            return frozen.at(x, z) != null || red != null && red.at(x, z) != null;
+        }
+    }
+
     private void ensureInitialized() {
         if (!this.ready) {
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
@@ -673,6 +699,8 @@ public class NovigenBiomeSource extends BiomeSource {
         float coast = NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(c, blockX + NovigenConfig.landmassOffsetX, blockZ + NovigenConfig.landmassOffsetZ), blockX, blockZ);
         NovigenAcidicPlain.Site island = acidicAt(blockX, blockZ);
         if (island != null) return Math.max(coast, acidicGround(island, blockX, blockZ).inland);
+        NovigenIslands.Site isle = islandAt(blockX, blockZ);
+        if (isle != null) return Math.max(coast, islandGround(isle, blockX, blockZ).inland);
         NovigenArctic.Site site = arcticAt(blockX, blockZ);
         if (site == null) return coast;
         // on the Arctic itself there is no such distance: its height stands in for one (it climbs from the water within a few dozen blocks)
@@ -789,7 +817,7 @@ public class NovigenBiomeSource extends BiomeSource {
         if (cached != null) return cached;
         int h;
         float coast;
-        if (arcticAt(blockX, blockZ) != null || acidicAt(blockX, blockZ) != null) {
+        if (arcticAt(blockX, blockZ) != null || acidicAt(blockX, blockZ) != null || islandAt(blockX, blockZ) != null) {
             h = NovigenColumns.rawHeight(this, blockX, blockZ, CAVE_SEA_LEVEL);
         } else if ((coast = coastDistanceAt(blockX, blockZ)) < 0.0f) {
             h = Math.round(NovigenTerrain.seaFloor(terrainNoise, blockX, blockZ, CAVE_SEA_LEVEL, coast, climateAt(blockX, blockZ)[0])); // each ocean has a depth of its own
@@ -1320,6 +1348,8 @@ public class NovigenBiomeSource extends BiomeSource {
         if (site != null) h = arctic.height(site, wx, wz, h, seaLevel);
         NovigenAcidicPlain.Site island = acidicAt(wx, wz);
         if (island != null) h = acidic.height(island, wx, wz, h, seaLevel);
+        NovigenIslands.Site isle = islandAt(wx, wz);
+        if (isle != null) h = islands.height(isle, wx, wz, h, seaLevel);
         area.heights[at] = h;
         return h;
     }
@@ -1604,6 +1634,23 @@ public class NovigenBiomeSource extends BiomeSource {
         return acidic.ground(site, blockX, blockZ);
     }
 
+    /** The island of the open sea whose surroundings a column lies in, or null. */
+    NovigenIslands.Site islandAt(int blockX, int blockZ) {
+        ensureInitialized();
+        return islands == null ? null : islands.at(blockX, blockZ);
+    }
+
+    /** What an island of the open sea is at a column. One object per thread: read it before asking for another column. */
+    NovigenIslands.Ground islandGround(NovigenIslands.Site site, int blockX, int blockZ) {
+        return islands.ground(site, blockX, blockZ);
+    }
+
+    /** The islands of the open sea of the current seed, or null when there are none. */
+    NovigenIslands seaIslands() {
+        ensureInitialized();
+        return islands;
+    }
+
     /** Whether a place lies on an Acidic Plain or close to its shore. */
     public boolean inAcidicPlain(int blockX, int blockZ) {
         NovigenAcidicPlain.Site site = acidicAt(blockX, blockZ);
@@ -1621,10 +1668,11 @@ public class NovigenBiomeSource extends BiomeSource {
         return inArctic(blockX, blockZ) || inAcidicPlain(blockX, blockZ);
     }
 
-    /** Whether the Arctic or an Acidic Plain changes any column of an area: the GPU kernels do not know them, the CPU computes such an area. */
+    /** Whether the Arctic, an Acidic Plain or an island of the open sea changes any column of an area: the GPU kernels do not know them, the CPU computes such an area. */
     boolean ownLandReaches(int x0, int z0, int width, int height) {
         ensureInitialized();
-        return arctic != null && arctic.reaches(x0, z0, width, height) || acidic != null && acidic.reaches(x0, z0, width, height);
+        return arctic != null && arctic.reaches(x0, z0, width, height) || acidic != null && acidic.reaches(x0, z0, width, height)
+                || islands != null && islands.reaches(x0, z0, width, height);
     }
 
     /**
@@ -1966,10 +2014,22 @@ public class NovigenBiomeSource extends BiomeSource {
         double fr = rain + flavR * FLAVOUR_RAIN;
 
         float coastForMountains = Float.MAX_VALUE;
-        if (continental && continents != null) {
+        NovigenIslands.Site isle = islandAt(blockX, blockZ);
+        boolean onIsland = false;
+        if (isle != null) {
+            NovigenIslands.Ground g = islandGround(isle, blockX, blockZ);
+            onIsland = g.land() || g.stream();
+            if (onIsland) {
+                Holder<Biome> own = islandBiome(g, temp);
+                if (own != null) return own;
+                coastForMountains = 0.0f;
+            }
+        }
+        if (!onIsland && continental && continents != null) {
             int lx = blockX + NovigenConfig.landmassOffsetX;
             int lz = blockZ + NovigenConfig.landmassOffsetZ;
             float coastDist = NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(continents, lx, lz), blockX, blockZ);
+            if (isle != null) coastDist = Math.max(coastDist, Math.min(-0.5f, islandGround(isle, blockX, blockZ).inland));
             NovigenArctic.Site site = arctic.at(blockX, blockZ);
             if (site != null) {
                 Holder<Biome> frozenLand = arcticLand(site, blockX, blockZ);
@@ -1977,7 +2037,8 @@ public class NovigenBiomeSource extends BiomeSource {
                 coastDist = NovigenArctic.retreat(terrainNoise, site, blockX, blockZ, coastDist);
             }
             coastForMountains = coastDist;
-            float rocky = rockyRidges.isPresent() ? NovigenTerrain.rockyRidgeStrength(terrainNoise, blockX, blockZ, temp) : 0.0f;
+            // the coasts of the open sea's islands have rocks of their own
+            float rocky = isle == null && rockyRidges.isPresent() ? NovigenTerrain.rockyRidgeStrength(terrainNoise, blockX, blockZ, temp) : 0.0f;
             if (coastDist < 0.0f) {
                 // Rocky Ridges reach out to sea: every skerry that stands out of the water, and the strip of sounds and coves along the shore
                 if (rocky > 0.5f && coastDist > -NovigenTerrain.SKERRY_REACH && rockyWater(blockX, blockZ, coastDist)) {
@@ -1986,7 +2047,7 @@ public class NovigenBiomeSource extends BiomeSource {
                     return rockyRidges.get();
                 }
                 // Sea stacks off a cliff coast stand in the stony shore biome (stone, with grass on the tall ones)
-                if (coastDist > -70.0f && coastDist < -8.0f) {
+                if (isle == null && coastDist > -70.0f && coastDist < -8.0f) {
                     float cliffSea = NovigenTerrain.cliffStrength(terrainNoise, blockX, blockZ) * (1.0f - rocky);
                     if (cliffSea > 0.3f && NovigenTerrain.cliffStack(terrainNoise, blockX, blockZ, -coastDist, cliffSea) > 1.6f) return stonyShore;
                 }
@@ -2061,14 +2122,14 @@ public class NovigenBiomeSource extends BiomeSource {
 
         // Highland Savanna: white terracotta massifs on a savanna plateau, in hot climates (the climate gate is part of the mask, so the terrain
         // follows the same rule)
-        if (continental && NovigenTerrain.highlandMask(terrainNoise, blockX, blockZ, temp) > 0.3f) {
+        if (continental && !onIsland && NovigenTerrain.highlandMask(terrainNoise, blockX, blockZ, temp) > 0.3f) {
             return highlandSavanna;
         }
 
         // Mountain ridges from NovigenMountains. Every column the terrain lifts into a massif gets a mountain biome (no gaps of plains or
         // swamp on a peak); in the foothills around it the ground is rolling, so flat wetland biomes and hill-only biomes are decided by it too.
         float ridge = NovigenTerrain.mountainMask(terrainNoise, blockX, blockZ) * NovigenTerrain.coastFade(terrainNoise, blockX, blockZ, coastForMountains);
-        boolean hilly = ridge > 0.10f;
+        boolean hilly = ridge > 0.10f || onIsland; // an island is never flat enough for the inland swamps
         // rolling country (the terrain's roughness mask): hill-only biomes (moor, rocky shrubland...) may stand here too, not only in the ranges
         boolean rolling = hilly || terrainNoise.noise2(blockX / 900.0f + 17.0f, blockZ / 900.0f - 91.0f) > 0.15f;
         // Emerald Mountains: the high alpine class (same region noise and climate gate as the terrain shape, see NovigenMountains.emeraldWeight).
@@ -2204,6 +2265,16 @@ public class NovigenBiomeSource extends BiomeSource {
             return pickByClimate(aridPool, temp, rain, detail, rolling);
         }
         return desert;
+    }
+
+    /** The biome of the shores, streams, mesas and dunes of an island of the open sea; null where the climate decides, as on any other land. */
+    private Holder<Biome> islandBiome(NovigenIslands.Ground g, double temp) {
+        if (g.stream()) return temp < -0.38 ? frozenRiver : river;
+        if (g.beach) return temp < -0.35 ? snowyBeach : beach;
+        if (g.inland <= 0.0f || g.inland < 5.0f && g.bold > 0.5f) return stonyShore;
+        if (g.relief != NovigenIslands.Relief.MESAS || temp < 0.18) return null;
+        if (g.dune) return desert;
+        return g.mesa || g.rock ? windsweptSavanna : savanna;
     }
 
     /** Where the Sand Swept Savanna's climate begins: from warm on, and up to the dry end of the savanna's rain. */

@@ -91,6 +91,7 @@ final class NovigenRockHills {
             float radius = size < 0.3 ? 112.0f : size < 0.68 ? 78.0f : 52.0f;
             if (i >= 5) radius = Math.min(radius, i < 8 ? 78.0f : 52.0f);
             int x = cx * CELL + MAX_RADIUS + r.nextInt(CELL - 2 * MAX_RADIUS), z = cz * CELL + MAX_RADIUS + r.nextInt(CELL - 2 * MAX_RADIUS);
+            if (biomes.islandAt(x, z) != null) continue; // the islands of the sea have a ground of their own
             Country country = hillCountry(biomes.getBiomeAtBlock(x, z));
             if (country == null || drawn > chance(country)) continue;
             if (country == Country.RED) radius = Math.min(radius, 78.0f); // it has great mesas already
