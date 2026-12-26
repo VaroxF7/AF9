@@ -10,10 +10,11 @@ DATA = f"{RES}/data/novigen"
 
 
 def texture():
-    """Pale cream sand with soft, slightly wavy diagonal stripes of light cream and light tan (2 per tile, so it continues across blocks), fine grain."""
+    """Soft, slightly wavy diagonal stripes (2 per tile, so it continues across blocks) with fine grain. The stripes use vanilla sand's own light and
+    dark colours, so the average colour equals vanilla sand (219, 207, 163) and dune sand does not stand out next to it."""
     rnd = random.Random(516)
     img = Image.new("RGB", (16, 16))
-    light, tan = (232, 224, 198), (212, 199, 166)
+    light, tan = (227, 219, 176), (213, 196, 150)
     for y in range(16):
         for x in range(16):
             w = math.sin(2 * math.pi * (2 * (x + y) / 16.0 + 0.11 * math.sin(2 * math.pi * x / 16.0) + 0.08 * math.sin(2 * math.pi * 2 * y / 16.0)))
