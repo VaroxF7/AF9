@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "biomeswevegone:block/palm/leaves",
-  "bushy": "biomeswevegone:block/palm/leaves_bushy",
-  "snow": "biomeswevegone:block/palm/leaves_bushy_snow"
- }
-}

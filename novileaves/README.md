@@ -5,7 +5,7 @@ Bushy leaves for **every** leaf block in the pack: vanilla, Dynamic Trees and th
 Novileaves is AF9's **fork of "rainbow's foliage: polytone edition" v2.1 (1.20.1)** by **PoeticRainbow**
 (<https://modrinth.com/resourcepack/rainbows-foliage>, source <https://github.com/PoeticRainbow/rainbows-foliage>).
 All foliage art, models, blockstates and Polytone data in `assets/` come from that pack; the leaves added by AF9 are listed below.
-Requires the Polytone mod (free-angle rotations). Snowy leaves (below) also need the **Fusion** mod (Forge 1.20.1, 1.3.x).
+Requires the Polytone mod (free-angle rotations).
 
 ## Licence, permission and credits
 

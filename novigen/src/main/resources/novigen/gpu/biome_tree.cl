@@ -108,6 +108,16 @@ static inline int nov_arid_biome(BP, const int pool, const double temp, const do
     return slots[NOV_SLOT_DESERT];
 }
 
+// NovigenBiomeSource.sandSweptRegion
+static inline bool nov_sand_swept_region(NP, const int blockX, const int blockZ, const double temp, const double rain) {
+    if (temp < 0.15 || rain > 0.12) return false;
+    float n = NZ(blockX / 1900.0f + 613.0f, blockZ / 1900.0f - 347.0f)
+            + NZ(blockX / 420.0f - 83.0f, blockZ / 420.0f + 129.0f) * 0.16f
+            + NZ(blockX / 41.0f + 27.0f, blockZ / 41.0f - 14.0f) * 0.035f
+            + NZ(blockX / 13.0f - 5.0f, blockZ / 13.0f + 88.0f) * 0.015f;
+    return n > (rain < -0.15 ? 0.7f : temp > 0.26 ? -0.25f : -0.8f);
+}
+
 // NovigenBiomeSource.rockyWater
 static inline bool nov_rocky_water(NP, const int blockX, const int blockZ, const float coastDist) {
     float band = 44.0f + NZ(blockX / 31.0f + 407.0f, blockZ / 31.0f - 91.0f) * 14.0f + NZ(blockX / 9.0f - 33.0f, blockZ / 9.0f + 17.0f) * 4.0f;
@@ -238,6 +248,8 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         }
         return detail > 0.55 ? slots[NOV_SLOT_STONY_PEAKS] : slots[NOV_SLOT_WINDSWEPT_HILLS];
     }
+
+    if (slots[NOV_SLOT_SAND_SWEPT_SAVANNA] >= 0 && nov_sand_swept_region(NA, blockX, blockZ, temp, rain)) return slots[NOV_SLOT_SAND_SWEPT_SAVANNA];
 
     // Snow / Polar
     if (temp < -0.40) {

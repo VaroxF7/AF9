@@ -87,6 +87,38 @@ class NovigenLandmarkShareTest {
         assertTrue(ok, "Emerald Mountains need >= 1.5% of the land and a range of >= 1.0 km2, the desert >= 1.5% of the land:" + report);
     }
 
+    /**
+     * Janne (2026-12-25): the Sand Swept Savanna was "very boring since its very small". It has a region of its own in hot dry country now
+     * ({@link NovigenBiomeSource#sandSweptRegion}): a real share of the land in patches big enough to hold several mesas, and the desert next to it stays.
+     */
+    @Test
+    void sandSweptSavannaIsBigCountry() {
+        int n = 2 * HALF / STEP;
+        StringBuilder report = new StringBuilder();
+        boolean ok = true;
+        for (long seed : SEEDS) {
+            source.initForSeed(seed);
+            boolean[] sand = new boolean[n * n];
+            long land = 0, count = 0;
+            for (int j = 0; j < n; j++) {
+                for (int i = 0; i < n; i++) {
+                    Holder<Biome> b = source.getBiomeAtBlock(-HALF + i * STEP, -HALF + j * STEP);
+                    if (notLand(b.unwrapKey().map(k -> k.location().toString()).orElse("?"))) continue;
+                    land++;
+                    if (NovigenSandSwept.is(b)) {
+                        count++;
+                        sand[j * n + i] = true;
+                    }
+                }
+            }
+            double share = 100.0 * count / land, biggestKm2 = biggestPatch(sand, n) * (double) STEP * STEP / 1.0e6;
+            report.append(String.format("%n  seed %d: Sand Swept Savanna %.2f%% of land, biggest patch %.2f km2", seed, share, biggestKm2));
+            ok &= share >= 2.0 && share <= 12.0 && biggestKm2 >= 1.0;
+        }
+        System.out.println("SANDSWEPT" + report);
+        assertTrue(ok, "Sand Swept Savanna needs 2 to 12% of the land and a patch of >= 1 km2:" + report);
+    }
+
     /** the biggest 4-connected patch, in cells */
     private static int biggestPatch(boolean[] m, int n) {
         boolean[] seen = new boolean[m.length];

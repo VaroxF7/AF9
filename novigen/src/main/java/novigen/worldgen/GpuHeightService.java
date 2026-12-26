@@ -91,6 +91,7 @@ final class GpuHeightService {
         try {
             NoiseGenerator noise = source.getTerrainNoise();
             if (!(noise instanceof OpenSimplexNoise)) return Integer.MIN_VALUE;
+            if (source.onRockHill(wx, wz, seaLevel)) return Integer.MIN_VALUE; // nor the hills of rock
             int tx = Math.floorDiv(wx, TILE), tz = Math.floorDiv(wz, TILE);
             if (source.ownLandReaches(tx * TILE, tz * TILE, TILE, TILE)) return Integer.MIN_VALUE; // the kernel knows neither the Arctic nor the Acidic Plain
             TileKey key = new TileKey(tx, tz, System.identityHashCode(noise), seaLevel, NovigenConfig.tectonicTerrain,
