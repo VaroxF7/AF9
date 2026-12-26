@@ -70,7 +70,7 @@ public final class NovigenTrees {
 
         // Modest riparian boost along river banks in biomes that can support trees
         if (baseDensity >= 0.04f) {
-            float riverProx = NovigenTerrain.riverChannel(noise, centerX, centerZ);
+            float riverProx = NovigenTerrain.riverChannel(noise, biomeSource.getContinents(), centerX, centerZ);
             if (riverProx > 0.15f) {
                 baseDensity = Math.min(0.75f, baseDensity + 0.08f);
             }

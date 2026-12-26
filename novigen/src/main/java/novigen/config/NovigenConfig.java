@@ -44,7 +44,7 @@ public final class NovigenConfig {
     public static boolean generateEmeralds = true;
     public static boolean generateMineshafts = true;
     public static boolean generateUndergroundLakes = true;
-    /** Rivers that run into some big massifs and continue as vaulted tunnels with a portal (NovigenColumns.carveMountainRiver, gated by NovigenTerrain.riverTunnelGate). */
+    /** Rivers that run into some big massifs and go on through them in a cave with a portal at both ends (NovigenColumns.carveMountainRiver; the network decides where, NovigenRivers.cost). */
     public static boolean generateMountainRiverTunnels = true;
     /** Water and lava pockets inside caves (flooded cave cells, pocket lakes). Off for now: they floated in caves; code kept. */
     public static boolean generateCaveFluids = false;
@@ -92,11 +92,11 @@ public final class NovigenConfig {
     public static boolean enableTerralithIntegration = true;
 
     // --- Continental Novigen ---
-    public static float minimumContinentWidth = 1350f;
-    public static float maximumContinentWidth = 2200f;
-    public static float averageOceanWidth = 700f;
-    public static float minimumOceanWidth = 450f;
-    public static float maximumOceanFraction = 0.55f;
+    public static float minimumContinentWidth = 4500f;
+    public static float maximumContinentWidth = 5700f;
+    public static float averageOceanWidth = 3000f;
+    public static float minimumOceanWidth = 3000f;
+    public static float maximumOceanFraction = 1.0f;
     public static float minimumIslandWidth = 150f;
     public static float maximumIslandWidth = 1000f;
     public static float islandPlacementChance = 1.0f;
@@ -231,7 +231,7 @@ public final class NovigenConfig {
         CFG_SPEED_CMD = b.comment("Registers Novigen's /speed command. Takes effect on next world or server start.")
                 .worldRestart().define("enableFlightSpeedCommand", true);
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
-        CFG_RIVER_TUNNELS = b.comment("Let rivers run through some big mountains as tunnels with an open portal (about half of the massifs; the others end the river at their foot).").define("riversThroughMountains", true);
+        CFG_RIVER_TUNNELS = b.comment("Let rivers run through mountains in caves with open portals. Off: a river stops where it meets a mountain and goes on behind it.").define("riversThroughMountains", true);
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
         CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
         CFG_SEA_CAVES = b.comment("Flooded caves with openings in the walls and floors of the deep oceans. Applies to new chunks.").define("generateSeaCaves", true);
@@ -263,16 +263,16 @@ public final class NovigenConfig {
         b.pop();
 
         b.comment("Continent, ocean and island geometry used by the Novigen Smooth world type.").push("continental_novigen");
-        CFG_MIN_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumContinentWidth", 1350.0, 1.0, 100000.0);
-        CFG_MAX_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("maximumContinentWidth", 2200.0, 1.0, 100000.0);
+        CFG_MIN_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast (half its size across). " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("minimumContinentWidth", 4500.0, 1.0, 100000.0);
+        CFG_MAX_CONT_WIDTH = b.comment("Distance in blocks from a continent's Voronoi centre to its coast (half its size across). " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("maximumContinentWidth", 5700.0, 1.0, 100000.0);
         CFG_AVG_OCEAN_WIDTH = b.comment("Average ocean band width in blocks; continent plus ocean width sets the Voronoi radius. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("averageOceanWidth", 700.0, 1.0, 100000.0);
-        CFG_MIN_OCEAN_WIDTH = b.comment("Minimum total water gap in blocks between two maximum-sized continents. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("minimumOceanWidth", 450.0, 0.0, 100000.0);
-        CFG_MAX_OCEAN_FRAC = b.comment("Approximate upper limit on the fraction of the world covered by ocean. 1.0 disables the limit. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("maximumOceanFraction", 0.55, 0.0, 1.0);
+                .worldRestart().defineInRange("averageOceanWidth", 3000.0, 1.0, 100000.0);
+        CFG_MIN_OCEAN_WIDTH = b.comment("Minimum total water gap in blocks between two maximum-sized continents, before the coastline warp, which can halve it: 3000 leaves at least 1500 blocks of open sea. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("minimumOceanWidth", 3000.0, 0.0, 100000.0);
+        CFG_MAX_OCEAN_FRAC = b.comment("Approximate upper limit on the fraction of the world covered by ocean. 1.0 disables the limit; a lower limit grows the continents and closes the sea between them. " + WORLDGEN_WARNING)
+                .worldRestart().defineInRange("maximumOceanFraction", 1.0, 0.0, 1.0);
         CFG_MIN_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("minimumIslandWidth", 150.0, 1.0, 100000.0);
         CFG_MAX_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
@@ -493,24 +493,24 @@ public final class NovigenConfig {
 
         // Continental
         addFloat("minimumContinentWidth", "Minimum Continent Width",
-                "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 1350f, 1f, 100000f, true,
+                "Distance in blocks from a continent's Voronoi centre to its coast (half its size across). " + WORLDGEN_WARNING,
+                NovigenCategory.CONTINENTAL, 4500f, 1f, 100000f, true,
                 () -> minimumContinentWidth, v -> minimumContinentWidth = v);
         addFloat("maximumContinentWidth", "Maximum Continent Width",
-                "Distance in blocks from a continent's Voronoi centre to its coast. " + WORLDGEN_WARNING,
-                NovigenCategory.CONTINENTAL, 2200f, 1f, 100000f, true,
+                "Distance in blocks from a continent's Voronoi centre to its coast (half its size across). " + WORLDGEN_WARNING,
+                NovigenCategory.CONTINENTAL, 5700f, 1f, 100000f, true,
                 () -> maximumContinentWidth, v -> maximumContinentWidth = v);
         addFloat("averageOceanWidth", "Average Ocean Width",
                 "Average ocean band width in blocks; continent + ocean width sets the Voronoi radius.",
-                NovigenCategory.CONTINENTAL, 700f, 1f, 100000f, true,
+                NovigenCategory.CONTINENTAL, 3000f, 1f, 100000f, true,
                 () -> averageOceanWidth, v -> averageOceanWidth = v);
         addFloat("minimumOceanWidth", "Minimum Ocean Width",
-                "Minimum total water gap in blocks between two maximum-sized continents.",
-                NovigenCategory.CONTINENTAL, 450f, 0f, 100000f, true,
+                "Minimum total water gap in blocks between two maximum-sized continents, before the coastline warp, which can halve it: 3000 leaves at least 1500 blocks of open sea.",
+                NovigenCategory.CONTINENTAL, 3000f, 0f, 100000f, true,
                 () -> minimumOceanWidth, v -> minimumOceanWidth = v);
         addFloat("maximumOceanFraction", "Maximum Ocean Fraction",
                 "Approximate upper limit on world fraction covered by ocean (1.0 disables limit).",
-                NovigenCategory.CONTINENTAL, 0.55f, 0f, 1f, true,
+                NovigenCategory.CONTINENTAL, 1.0f, 0f, 1f, true,
                 () -> maximumOceanFraction, v -> maximumOceanFraction = v);
         addFloat("minimumIslandWidth", "Minimum Island Width",
                 "Distance in blocks from an island seed to its coast.",

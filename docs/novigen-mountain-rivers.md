@@ -1,8 +1,25 @@
-# Novigen: rivers through mountains
+# Novigen: rivers
 
-Rivers follow one global course (`NovigenTerrain.riverField`). Where a course meets a massif there are two outcomes, decided by `NovigenTerrain.riverTunnelGate` (noise only, shared by real chunks, SeedGen and the carver):
+`NovigenRivers` decides where rivers run, `NovigenTerrain` and `NovigenColumns` cut them out of the ground. A river only ever takes ground away. Where it meets deeper water (the sea, a sound, a pond, another river) the deeper bed stays, so no bank can stand in the water.
 
-- **The massif lets the river through** (about half of them, one slow noise with cells of ~800 blocks, so a whole massif is either passable or not): `NovigenColumns.carveMountainRiver` cuts a vaulted tunnel at sea level with water, rock pillars in the wide chambers, and an open portal where the flank is low. The tunnel narrows to nothing as the gate falls to 0 (a natural sump), so it never stops at a flat wall.
-- **It does not**: the surface river fades out at the foot (`mountainTunnel` in `NovigenTerrain`), like a spring fed by the mountain.
+## The network
 
-Low hills and plains (`mountainMask` below 0.16) never get a tunnel; their rivers stay on the surface. The tunnels are on by default (config `riversThroughMountains`). Cave formations (`NovigenCaveFormations`) grow on the tunnel ceilings like in any other cave.
+- One node per cell of 448 blocks. Every land node drains along the cheapest way to the sea, so rivers form trees that end in the sea. There are no closed rings and no dead ends.
+- Edges of the grid cannot cross (of two diagonals only the shorter one is open). Where two rivers arrive at the same node side by side, the smaller one ends at the first point where it touches the other. `NovigenRiversTest.riversDoNotCross` checks this.
+- The more springs drain through a river, the wider it is. It starts as a hollow in the ground that deepens until it reaches the water.
+- About half of the massifs let rivers through, the others are bypassed (`NovigenRivers.cost`).
+- All of it is a pure function of the seed. Real chunks, the biome layer and SeedGen ask the same `NovigenRivers.at`.
+
+## Carving
+
+`NovigenTerrain.computeHeightF` uses four numbers per column: distance to the bank, half width, bend and tunnel.
+
+- `carveValley`: a wide flat valley with gentle sides, cut into higher land.
+- `carveChannel`: the bed and its banks. The outside of a bend is deep and steep, the inside shallow.
+- `carveMouth`: the bed runs out on the sea floor, and only where the floor is higher than the bed.
+
+The floors of the canyons of the canyon country are dry washes. They used to be a second river system that crossed the real one.
+
+## Under the mountains
+
+`NovigenColumns.carveMountainRiver` (config `riversThroughMountains`) carries the river through a massif in one cave: the same bed as outside, rock ledges beside the water, an arched roof, halls under thick rock with pillars on the ledges only. Water and headroom never break off between the two mouths (`NovigenTerrainRiverTest.riversRunThroughMountainsWithoutABreak`). Cave formations grow on its ceiling like in any other cave.

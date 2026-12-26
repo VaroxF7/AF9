@@ -224,7 +224,7 @@ final class GpuHeightService {
         }
         final float[] grid = gridOut;
         long t0 = System.nanoTime();
-        int[] heights = b.heights(x0, z0, TILE, seaLevel, flats, lows, floods, terr, dunes, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+        int[] heights = b.heights(x0, z0, TILE, seaLevel, flats, lows, floods, terr, dunes, temps, rains, raws, NovigenRivers.columns(noise, continents, x0, z0, TILE, TILE), grid, gx0, gz0, gridW, offX, offZ);
         TILES_COMPUTED.incrementAndGet();
         if (!announced) {
             announced = true;
@@ -315,10 +315,10 @@ final class GpuHeightService {
         }
 
         synchronized int[] heights(int x0, int z0, int width, int sea, float[] flats, float[] lows, float[] floods, float[] terr, float[] dunes, float[] temps, float[] rains, float[] raws,
-                float[] grid, int gx0, int gz0, int gridW, int offX, int offZ) {
+                float[] rivers, float[] grid, int gx0, int gz0, int gridW, int offX, int offZ) {
             if (this.closed) throw new BackendClosed();
             synchronized (novigen.gpu.GpuDevice.GPU_LOCK) {
-                return this.kernel.heights(x0, z0, width, sea, flats, lows, floods, terr, dunes, temps, rains, raws, grid, gx0, gz0, gridW, offX, offZ);
+                return this.kernel.heights(x0, z0, width, sea, flats, lows, floods, terr, dunes, temps, rains, raws, rivers, grid, gx0, gz0, gridW, offX, offZ);
             }
         }
 

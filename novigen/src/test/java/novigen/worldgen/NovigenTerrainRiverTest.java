@@ -15,105 +15,72 @@ class NovigenTerrainRiverTest {
         long[] seeds = { 12345L, -987654321L, 424242L };
         for (long seed : seeds) {
             NoiseGenerator noise = new OpenSimplexNoise(seed);
+            ContinentalNoise continents = new ContinentalNoise(seed);
             int total = 0;
             int riverSamples = 0;
-            for (int x = -2000; x <= 2000; x += 25) {
-                for (int z = -2000; z <= 2000; z += 25) {
+            for (int x = -9000; x <= 9000; x += 30) {
+                for (int z = -9000; z <= 9000; z += 30) {
+                    if (NovigenTerrain.effectiveCoast(noise, NovigenTerrain.continentValue(continents, x, z), x, z) <= 0.0f) continue;
                     total++;
-                    if (NovigenTerrain.riverChannel(noise, x, z) > 0.5f) {
+                    if (NovigenTerrain.riverChannel(noise, continents, x, z) > 0.5f) {
                         riverSamples++;
                     }
                 }
             }
             double fraction = (double) riverSamples / total;
             assertTrue(
-                    fraction >= 0.005 && fraction <= 0.10,
-                    "Expected river coverage in [0.5%, 10%] for seed " + seed + ", got " + (fraction * 100.0) + "%");
+                    fraction >= 0.003 && fraction <= 0.03,
+                    "Expected river coverage in [0.3%, 3%] of the land for seed " + seed + ", got " + (fraction * 100.0) + "%");
         }
     }
 
+    /** The caves under the mountains: water at sea level and free air over the whole channel, from one side to the other, with rock above and pillars beside the water. */
     @Test
-    void riversTunnelUnderTallMountainsInsteadOfSplittingPeaks() {
-        NoiseGenerator noise = new OpenSimplexNoise(20260401L);
-        ContinentalNoise continents = new ContinentalNoise(20260401L);
-        int seaLevel = 63;
-        int minY = -64;
-        int height = 384;
-        int surfaceRiverPoints = 0;
-        int undergroundTunnelColumns = 0;
-        int pillarBlocksSeen = 0;
-
+    void riversRunThroughMountainsWithoutABreak() {
         net.minecraft.SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        net.minecraft.world.level.block.state.BlockState[] colStates = new net.minecraft.world.level.block.state.BlockState[height];
-
-        for (int x = -4000; x <= 4000; x += 6) {
-            for (int z = -4000; z <= 4000; z += 6) {
-                float channel = NovigenTerrain.riverChannel(noise, x, z);
-                float mMask = NovigenTerrain.mountainMask(noise, x, z);
-                if (channel > 0.5f) {
-                    surfaceRiverPoints++;
-                    assertTrue(
-                            mMask <= 0.22f,
-                            "Surface river biome must go underground under mountain at (" + x + ", " + z + "), mask=" + mMask);
-                }
-
-                if (mMask >= 0.30f && NovigenTerrain.riverTunnelGate(noise, x, z) >= 0.6f && NovigenTerrain.mountainRiverDistance(noise, x, z) < 0.85f) {
-                    int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
-                    if (surfaceY >= seaLevel + 32) {
-                        java.util.Arrays.fill(colStates, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                        NovigenColumns.ArrayColumn col = new NovigenColumns.ArrayColumn(colStates, minY);
+        final int seaLevel = 63, minY = -64;
+        var states = new net.minecraft.world.level.block.state.BlockState[384];
+        int channel = 0, roofed = 0, ledges = 0, pillars = 0;
+        for (long seed : new long[] { 20260401L, 5807981371709050635L }) {
+            NoiseGenerator noise = new OpenSimplexNoise(seed);
+            ContinentalNoise continents = new ContinentalNoise(seed);
+            for (double[] line : NovigenRivers.of(noise, continents).courses(-7000, -7000, 7000, 7000)) {
+                for (int k = 0; k < line.length; k += 2) {
+                    for (int side = -20; side <= 20; side += 5) {
+                        int x = (int) Math.round(line[k]) + side, z = (int) Math.round(line[k + 1]);
+                        NovigenRivers.Sample river = NovigenRivers.at(noise, continents, x, z);
+                        if (river.tunnel() < 0.05f || river.bank() >= NovigenColumns.MOUNTAIN_RIVER_REACH) continue;
+                        if (NovigenTerrain.effectiveCoast(noise, NovigenTerrain.continentValue(continents, x, z), x, z) < 2.0f) continue;
+                        int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
+                        java.util.Arrays.fill(states, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                        var col = new NovigenColumns.ArrayColumn(states, minY);
                         NovigenColumns.fillTerrain(col, x, z, surfaceY, minY, seaLevel);
-                        NovigenColumns.carveMountainRiver(col, noise, x, z, surfaceY, seaLevel);
-
-                        boolean hasTunnelAir = false;
-                        boolean hasTunnelWater = false;
-                        boolean hasSolidRoof = !col.get(surfaceY).isAir();
-                        int solidInCave = 0;
-                        for (int y = seaLevel + 1; y <= seaLevel + 10; y++) {
-                            if (col.get(y).isAir()) hasTunnelAir = true;
-                            else if (col.get(y).is(net.minecraft.world.level.block.Blocks.STONE)) solidInCave++;
-                        }
-                        if (col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER)) {
-                            hasTunnelWater = true;
-                        }
-                        if (hasTunnelAir && hasTunnelWater && hasSolidRoof) {
-                            undergroundTunnelColumns++;
-                        } else if (!hasTunnelAir && solidInCave == 10 && hasSolidRoof && NovigenTerrain.riverBlockDistance(noise, x, z) >= 4.8f) {
-                            // Column inside a natural stone support pillar
-                            pillarBlocksSeen++;
+                        NovigenColumns.carveMountainRiver(col, noise, continents, x, z, surfaceY, seaLevel);
+                        String where = "at (" + x + ", " + z + "), seed " + seed + ", surface " + surfaceY + ", " + river;
+                        if (river.bank() < -1.0f) {
+                            channel++;
+                            assertTrue(col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER), "No water in the channel " + where);
+                            for (int y = seaLevel + 1; y <= seaLevel + 5; y++) assertTrue(col.get(y).isAir(), "Rock over the channel at y=" + y + " " + where);
+                            boolean floor = false;
+                            for (int y = seaLevel - 1; y >= seaLevel - 14; y--) floor |= col.get(y).is(net.minecraft.world.level.block.Blocks.STONE);
+                            assertTrue(floor, "No bed under the channel " + where);
+                            if (surfaceY > seaLevel + 40 && !col.get(surfaceY).isAir()) roofed++;
+                        } else if (river.bank() > 4.0f && surfaceY > seaLevel + 40 && river.tunnel() > 0.9f) {
+                            boolean air = false;
+                            for (int y = seaLevel + 1; y <= seaLevel + 10; y++) air |= col.get(y).isAir();
+                            if (air) ledges++;
+                            else if (river.bank() < 6.0f) pillars++;
                         }
                     }
                 }
             }
         }
-        assertTrue(surfaceRiverPoints > 20, "Expected surface river points, found " + surfaceRiverPoints);
-        assertTrue(undergroundTunnelColumns > 10, "Expected subterranean mountain river tunnels under peaks, found " + undergroundTunnelColumns);
-        assertTrue(pillarBlocksSeen > 0, "Expected natural stone support pillars inside mountain river caverns, found " + pillarBlocksSeen);
-
-        // Verify river centerlines entering mountains never hit a dry barrier/dam (water at seaLevel and >= 6 blocks headroom above)
-        int checkedCenterlineInMountains = 0;
-        for (int x = -4000; x <= 4000; x += 8) {
-            for (int z = -4000; z <= 4000; z += 8) {
-                if (NovigenTerrain.riverBlockDistance(noise, x, z) >= 2.0f) continue;
-                float mMask = NovigenTerrain.mountainMask(noise, x, z);
-                if (mMask < 0.14f || NovigenTerrain.riverTunnelGate(noise, x, z) < 0.6f) continue;
-                int surfaceY = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
-                if (surfaceY <= seaLevel) continue;
-                checkedCenterlineInMountains++;
-                java.util.Arrays.fill(colStates, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                NovigenColumns.ArrayColumn col = new NovigenColumns.ArrayColumn(colStates, minY);
-                NovigenColumns.fillTerrain(col, x, z, surfaceY, minY, seaLevel);
-                NovigenColumns.carveMountainRiver(col, noise, x, z, surfaceY, seaLevel);
-                assertTrue(col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER),
-                        "River centerline entering mountain must stay water at seaLevel at (" + x + ", " + z + "), surfaceY=" + surfaceY + ", mMask=" + mMask);
-                for (int y = seaLevel + 1; y <= seaLevel + 6; y++) {
-                    assertTrue(col.get(y).isAir(),
-                            "River centerline entering mountain must stay unobstructed at y=" + y + " (" + x + ", " + z + "), surfaceY=" + surfaceY);
-                }
-            }
-        }
-        assertTrue(checkedCenterlineInMountains > 10, "Expected centerline points entering mountains, found " + checkedCenterlineInMountains);
+        System.out.println("river caves: channel=" + channel + " roofed=" + roofed + " ledges=" + ledges + " pillars or walls=" + pillars);
+        assertTrue(channel > 200, "Expected rivers in mountains, found " + channel);
+        assertTrue(roofed > 50, "Expected rock over the rivers in mountains, found " + roofed);
+        assertTrue(ledges > 30, "Expected ledges beside the water, found " + ledges);
+        assertTrue(pillars > 0, "Expected pillars, found " + pillars);
     }
 
     @Test
@@ -129,9 +96,9 @@ class NovigenTerrainRiverTest {
 
         for (int x = -1500; x <= 1500; x += 12) {
             for (int z = -1500; z <= 1500; z += 12) {
-                float channel = NovigenTerrain.riverChannel(noise, x, z);
+                float channel = NovigenTerrain.riverChannel(noise, continents, x, z);
                 if (channel > 0.05f) {
-                    if (NovigenTerrain.effectiveCoast(noise, continents.getValue(x, z), x, z) < 2.0f) continue;
+                    if (NovigenTerrain.effectiveCoast(noise, NovigenTerrain.continentValue(continents, x, z), x, z) < 2.0f) continue;
                     checkedRiverBanks++;
                     int hCenter = NovigenTerrain.computeHeight(noise, continents, x, z, seaLevel);
                     int hRight = NovigenTerrain.computeHeight(noise, continents, x + 1, z, seaLevel);

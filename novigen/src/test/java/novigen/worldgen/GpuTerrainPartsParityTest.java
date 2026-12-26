@@ -70,31 +70,34 @@ class GpuTerrainPartsParityTest {
                 coasts[i] = i % 3 == 2 ? (r.nextFloat() - 0.5f) * 5200f : (r.nextFloat() - 0.4f) * 1200f - 100f;
                 lands[i] = 40f + r.nextFloat() * 260f;
             }
-            float[] g = kernel.parts(wxs, wzs, coasts, lands, sea);
+            float[] rivers = new float[4 * count];
+            for (int i = 0; i < count; i++) {
+                rivers[4 * i] = r.nextFloat() * 120f - 15f; // a third of them in or right beside the channel
+                if (i % 3 == 0) rivers[4 * i] = r.nextFloat() * 20f - 15f;
+                rivers[4 * i + 1] = 1f + r.nextFloat() * 24f;
+                rivers[4 * i + 2] = r.nextFloat() * 2f - 1f;
+                rivers[4 * i + 3] = r.nextFloat();
+            }
+            float[] g = kernel.parts(wxs, wzs, coasts, lands, rivers, sea);
             for (int i = 0; i < count; i++) {
                 int wx = wxs[i], wz = wzs[i];
                 float land = lands[i];
-                float riverD = NovigenTerrain.riverBlockDistance(n, wx, wz);
-                float channelWidth = NovigenTerrain.riverHalfWidth(n, wx, wz);
-                float valley = 1.0f - NovigenTerrain.smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
+                NovigenRivers.Sample river = new NovigenRivers.Sample(rivers[4 * i], rivers[4 * i + 1], rivers[4 * i + 2], rivers[4 * i + 3]);
                 float maxDepth = NovigenTerrain.riverMaxDepth(n, wx, wz);
-                float rr = Math.min(1.0f, riverD / Math.max(1.0f, channelWidth));
-                float riverBed = sea - 0.4f - (maxDepth - 0.4f) * (1.0f - (float) Math.pow(rr, 1.7));
-                float bank = riverD < channelWidth + 300.0f ? 1.0f : 0.0f;
                 float[] cpu = new float[GpuTerrainParts.PARTS];
                 cpu[0] = NovigenTerrain.canyonHeight(n, wx, wz, sea);
-                cpu[1] = riverD;
-                cpu[2] = channelWidth;
+                cpu[1] = NovigenTerrain.closedGround(river.bank(), river.tunnel(), land, 0.5f, sea);
+                cpu[2] = NovigenTerrain.carveMouth(land - 110f, river, maxDepth, -Math.abs(coasts[i] * 0.25f), sea);
                 cpu[3] = maxDepth;
                 cpu[4] = NovigenTerrain.coastRagged(n, wx, wz);
                 cpu[5] = NovigenTerrain.islandField(n, wx, wz);
                 cpu[6] = NovigenTerrain.effectiveCoast(n, coasts[i], wx, wz);
                 cpu[7] = NovigenTerrain.beachWidth(n, wx, wz);
                 cpu[8] = NovigenTerrain.stonyShore(n, wx, wz) ? 1.0f : 0.0f;
-                cpu[9] = NovigenTerrain.glacialValleyFloor(n, wx, wz, land, riverD, channelWidth, sea);
-                cpu[10] = NovigenTerrain.applyRiver(land, valley, bank, riverBed, sea, riverD, channelWidth);
-                cpu[11] = valley;
-                cpu[12] = riverBed;
+                cpu[9] = NovigenTerrain.carveValley(n, wx, wz, land, river.bank(), river.half(), sea);
+                cpu[10] = NovigenTerrain.carveChannel(land, maxDepth, river.bank(), river.half(), river.bend(), sea);
+                cpu[11] = NovigenTerrain.bedDepth(maxDepth, river.bank(), river.half(), river.bend());
+                cpu[12] = NovigenTerrain.riverPool(n, wx, wz);
                 cpu[13] = NovigenTerrain.smin(land, coasts[i], 8.0f);
                 cpu[14] = Math.round(land);
                 cpu[15] = NovigenTerrain.warpX(n, wx, wz, 0.0022f, 160.0f);

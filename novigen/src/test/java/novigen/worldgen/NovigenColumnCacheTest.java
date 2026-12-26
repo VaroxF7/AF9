@@ -24,8 +24,8 @@ class NovigenColumnCacheTest {
 
     private static void compare(NoiseGenerator kept, NoiseGenerator plain, float coast, int x, int z) {
         same(NovigenTerrain.mountainMask(plain, x, z), NovigenTerrain.mountainMask(kept, x, z), "mountain mask", x, z);
-        same(NovigenTerrain.riverBlockDistance(plain, x, z), NovigenTerrain.riverBlockDistance(kept, x, z), "river distance", x, z);
-        same(NovigenTerrain.riverHalfWidth(plain, x, z), NovigenTerrain.riverHalfWidth(kept, x, z), "river width", x, z);
+        same(NovigenRivers.at(plain, null, x, z).bank(), NovigenRivers.at(kept, null, x, z).bank(), "river bank", x, z);
+        same(NovigenRivers.at(plain, null, x, z).half(), NovigenRivers.at(kept, null, x, z).half(), "river width", x, z);
         same(NovigenTerrain.effectiveCoast(plain, coast, x, z), NovigenTerrain.effectiveCoast(kept, coast, x, z), "coast " + coast, x, z);
     }
 

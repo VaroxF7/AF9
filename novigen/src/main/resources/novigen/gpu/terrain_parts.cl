@@ -62,19 +62,7 @@ static inline float nov_canyon_height(NP, int wx, int wz, int seaLevel) {
     }
     float h = seaLevel + 6.0f + b + total;
     float channel = 1.0f - nov_smooth(0.06f, 0.13f, q);
-    return nov_tlerp(h, seaLevel - 2.5f, channel);
-}
-
-static inline float nov_river_field(NP, float wx, float wz) {
-    float rx = wx
-            + NZ(wx * 0.00055f + 11.3f, wz * 0.00055f - 7.1f) * 210.0f
-            + NZ(wx * 0.0017f - 3.7f, wz * 0.0017f + 19.2f) * 65.0f;
-    float rz = wz
-            + NZ(wx * 0.00055f - 23.1f, wz * 0.00055f + 14.8f) * 210.0f
-            + NZ(wx * 0.0017f + 8.9f, wz * 0.0017f - 12.4f) * 65.0f;
-    rx += NZ(wx * 0.011f + 41.0f, wz * 0.011f - 17.0f) * 20.0f + NZ(wx * 0.04f - 5.0f, wz * 0.04f + 9.0f) * 3.0f;
-    rz += NZ(wx * 0.011f - 29.0f, wz * 0.011f + 53.0f) * 20.0f + NZ(wx * 0.04f + 13.0f, wz * 0.04f - 21.0f) * 3.0f;
-    return NZ((rx + 4096.0f) * 0.0011f, (rz - 4096.0f) * 0.0011f);
+    return nov_tlerp(h, seaLevel + 2.5f, channel);
 }
 
 // Math.hypot(double, double): sqrt of the sum of squares in double (fdlibm's hypot agrees with it except in the last bit of rare doubles, which the
@@ -83,30 +71,8 @@ static inline double nov_hypot(double a, double b) {
     return sqrt(a * a + b * b);
 }
 
-static inline float nov_river_block_distance(NP, int wx, int wz) {
-    float v = nov_river_field(NA, wx, wz);
-    float vx1 = nov_river_field(NA, wx + 6.0f, wz);
-    float vx0 = nov_river_field(NA, wx - 6.0f, wz);
-    float vz1 = nov_river_field(NA, wx, wz + 6.0f);
-    float vz0 = nov_river_field(NA, wx, wz - 6.0f);
-    float gx = (vx1 - vx0) / 12.0f;
-    float gz = (vz1 - vz0) / 12.0f;
-    float grad = (float) nov_hypot((double) gx, (double) gz);
-    float d = fabs(v) / fmax(0.00055f, grad);
-    d += NZ(wx / 9.0f + 61.0f, wz / 9.0f - 23.0f) * 0.9f + NZ(wx / 3.7f - 8.0f, wz / 3.7f + 44.0f) * 0.3f;
-    return fmax(0.0f, d);
-}
-
 static inline float nov_river_pool(NP, int wx, int wz) {
     return nov_smooth(0.5f, 0.8f, NZ(wx / 90.0f + 5.0f, wz / 90.0f + 31.0f) * 0.5f + 0.5f);
-}
-
-static inline float nov_river_half_width(NP, int wx, int wz) {
-    float region = NZ(wx / 520.0f + 99.0f, wz / 520.0f) * 0.5f + 0.5f;
-    float base = 3.0f + 6.5f * region;
-    float reach = 0.45f + 1.05f * (NZ(wx / 150.0f - 17.0f, wz / 150.0f + 43.0f) * 0.5f + 0.5f);
-    float along = 0.7f + 0.6f * (NZ(wx / 38.0f + 13.0f, wz / 38.0f - 71.0f) * 0.5f + 0.5f);
-    return base * reach * along + nov_river_pool(NA, wx, wz) * 5.0f;
 }
 
 static inline float nov_river_max_depth(NP, int wx, int wz) {
@@ -273,9 +239,9 @@ static inline float nov_arch_coast(NP, float ac, int wx, int wz) {
     t = 1.0f;
 #elif NOV_SPARSE_MODE == 1
     {
-        float s = NZ(wx / 3150.0f + 517.0f, wz / 3150.0f - 233.0f);
+        float s = NZ(wx / 6800.0f + 517.0f, wz / 6800.0f - 233.0f);
         t = nov_smooth(NOV_SPARSE_Q - 0.12f, NOV_SPARSE_Q + 0.12f, s);
-        typeEdge = (NOV_SPARSE_Q - 0.12f - s) * (3150.0f / NOV_ARCH_G);
+        typeEdge = (NOV_SPARSE_Q - 0.12f - s) * (6800.0f / NOV_ARCH_G);
     }
 #endif
     float normal = t < 1.0f ? nov_arch_normal(NA, ac, typeEdge, wx, wz) : 0.0f;
@@ -493,68 +459,79 @@ static inline float nov_rocky_shore(NP, int wx, int wz, float coastDist, int sea
     return base + rel * (0.75f - 0.30f * nov_smooth(0.0f, NOV_SKERRY_REACH, d));
 }
 
-static inline float nov_glacial_valley_floor(NP, int wx, int wz, float landHeight, float riverD, float channelWidth, int seaLevel) {
-    float floorW = 36.0f + 110.0f * nov_smooth(-0.2f, 0.6f, NZ(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
-    float edge = channelWidth + floorW;
-    if (riverD >= edge + 300.0f) {
-        return landHeight;
-    }
-    float floor_ = seaLevel + 1.6f + NZ(wx / 40.0f + 7.0f, wz / 40.0f - 3.0f) * 0.7f + (riverD / edge) * 2.2f;
-    float wet = nov_smooth(0.35f, 0.62f, NZ(wx / 36.0f - 91.0f, wz / 36.0f + 57.0f) * 0.5f + 0.5f)
-            * (1.0f - nov_smooth(0.55f * edge, 0.95f * edge, riverD));
-    floor_ = nov_tlerp(floor_, seaLevel - 1.4f, wet);
-    float wall = fmax(70.0f, fmin(290.0f, (landHeight - floor_) * 2.4f));
-    float t = nov_smooth(edge, edge + wall, riverD);
-    float cut = nov_tlerp(floor_, landHeight, t);
-    return fmin(landHeight, cut);
+// The rivers themselves (NovigenRivers: a network of curves) are traced on the CPU, which gives the kernels four floats per column: the distance to the
+// bank, half the channel's width, the bend and the tunnel. What the ground does with them is ported here.
+#define NOV_RIVER_REACH 320.0f
+
+// NovigenTerrain.closedGround
+static inline float nov_closed_ground(float bank, float tunnel, float landHeight, float range, int seaLevel) {
+    float over = nov_smooth(0.05f, 0.9f, tunnel) * nov_smooth(seaLevel + 20.0f, seaLevel + 34.0f, landHeight);
+    return nov_tlerp(over, fmax(over, range), nov_smooth(4.0f, 60.0f, bank));
 }
 
-static inline float nov_apply_river(float landHeight, float valley, float bank, float riverBed, int seaLevel, float riverD, float channelWidth) {
-    if (bank <= 0.0f) {
-        return landHeight;
-    }
-    float shore = seaLevel;
-    if (riverD < channelWidth) {
-        return riverBed;
-    }
-    if (landHeight <= shore) {
-        return landHeight;
-    }
-    float reach = fmax(5.0f, fmin(270.0f, (landHeight - shore) * 2.4f));
-    float u = fmax(0.0f, fmin(1.0f, (riverD - channelWidth) / reach));
+// NovigenTerrain.carveValley
+static inline float nov_carve_valley(NP, int wx, int wz, float landHeight, float bank, float half_, int seaLevel) {
+    if (bank >= NOV_RIVER_REACH) return landHeight;
+    float broad = nov_smooth(-0.4f, 0.6f, NZ(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
+    float plain = 5.0f + fmin(12.0f, half_) * (0.8f + 3.7f * broad);
+    float out = fmax(0.0f, bank);
+    float floor_ = seaLevel + 1.3f + NZ(wx / 40.0f + 7.0f, wz / 40.0f - 3.0f) * 0.7f + fmin(1.0f, out / plain) * 2.4f;
+    float wet = nov_smooth(0.74f, 0.86f, NZ(wx / 36.0f - 91.0f, wz / 36.0f + 57.0f) * 0.5f + 0.5f)
+            * nov_smooth(9.0f, 16.0f, bank) * (1.0f - nov_smooth(0.6f * plain, plain, bank));
+    floor_ = nov_tlerp(floor_, seaLevel - 1.6f, wet);
+    float wall = fmax(40.0f, fmin(250.0f, (landHeight - floor_) * 2.4f));
+    return fmin(landHeight, nov_tlerp(floor_, landHeight, nov_smooth(plain, plain + wall, out)));
+}
+
+// NovigenTerrain.bedDepth
+static inline float nov_bed_depth(float maxDepth, float bank, float half_, float bend) {
+    if (bank >= 0.0f) return 0.0f;
+    float deepest = fmin(maxDepth, 1.0f + half_ * 0.6f) * (1.0f + 0.4f * bend);
+    float r = fmax(0.0f, 1.0f + bank / half_);
+    return 0.55f + deepest * (1.0f - (float) pow((double) r, 1.7));
+}
+
+// NovigenTerrain.carveChannel
+static inline float nov_carve_channel(float landHeight, float maxDepth, float bank, float half_, float bend, int seaLevel) {
+    if (bank < 0.0f) return fmin(landHeight, seaLevel - nov_bed_depth(maxDepth, bank, half_, bend));
+    if (landHeight <= seaLevel) return landHeight;
+    float reach = fmax(5.0f, fmin(250.0f, (landHeight - seaLevel) * 2.4f)) * (1.0f - 0.3f * bend);
+    float u = fmin(1.0f, bank / reach);
     u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
-    return nov_tlerp(shore, landHeight, u);
+    return nov_tlerp(seaLevel, landHeight, u);
+}
+
+// NovigenTerrain.carveMouth
+static inline float nov_carve_mouth(float seaFloor, float4 river, float maxDepth, float coastDist, int seaLevel) {
+    if (river.x >= 0.0f) return seaFloor;
+    float bed = seaLevel - nov_bed_depth(maxDepth, river.x, river.y, river.z);
+    return bed >= seaFloor ? seaFloor : nov_tlerp(bed, seaFloor, nov_smooth(20.0f, 110.0f, -coastDist));
 }
 
 // Test kernel: every part above for one column, 20 floats per column, for the parity test.
 #define PARTS 21
 __kernel void terrain_parts(__global const int* perm, __global const int* perm2d, __global const double* grad2d,
                             __global const int* wxs, __global const int* wzs, __global const float* coasts, __global const float* lands,
-                            const int seaLevel, __global float* out, const int count) {
+                            const int seaLevel, __global float* out, const int count, __global const float* rivers) {
     int gid = get_global_id(0);
     if (gid >= count) return;
     int wx = wxs[gid], wz = wzs[gid];
     float land = lands[gid];
     __global float* o = out + gid * PARTS;
-    float riverD = nov_river_block_distance(NA, wx, wz);
-    float channelWidth = nov_river_half_width(NA, wx, wz);
+    float4 river = vload4(gid, rivers);
     o[0] = nov_canyon_height(NA, wx, wz, seaLevel);
-    o[1] = riverD;
-    o[2] = channelWidth;
+    o[1] = nov_closed_ground(river.x, river.w, land, 0.5f, seaLevel);
+    o[2] = nov_carve_mouth(land - 110.0f, river, nov_river_max_depth(NA, wx, wz), -fabs(coasts[gid] * 0.25f), seaLevel);
     o[3] = nov_river_max_depth(NA, wx, wz);
     o[4] = nov_coast_ragged(NA, wx, wz);
     o[5] = nov_island_field(NA, wx, wz);
     o[6] = nov_effective_coast(NA, coasts[gid], wx, wz);
     o[7] = nov_beach_width(NA, wx, wz);
     o[8] = nov_stony_shore(NA, wx, wz) ? 1.0f : 0.0f;
-    o[9] = nov_glacial_valley_floor(NA, wx, wz, land, riverD, channelWidth, seaLevel);
-    float valley = 1.0f - nov_smooth(channelWidth * 1.15f, channelWidth * 1.15f + 64.0f, riverD);
-    float rr = fmin(1.0f, riverD / fmax(1.0f, channelWidth));
-    float riverBed = seaLevel - 0.4f - (o[3] - 0.4f) * (1.0f - (float) pow((double) rr, 1.7));
-    float bank = riverD < channelWidth + 300.0f ? 1.0f : 0.0f;
-    o[10] = nov_apply_river(land, valley, bank, riverBed, seaLevel, riverD, channelWidth);
-    o[11] = valley;
-    o[12] = riverBed;
+    o[9] = nov_carve_valley(NA, wx, wz, land, river.x, river.y, seaLevel);
+    o[10] = nov_carve_channel(land, o[3], river.x, river.y, river.z, seaLevel);
+    o[11] = nov_bed_depth(o[3], river.x, river.y, river.z);
+    o[12] = nov_river_pool(NA, wx, wz);
     o[13] = nov_smin(land, coasts[gid], 8.0f);
     o[14] = (float) nov_round(land);
     o[15] = nov_warp_x(NA, wx, wz, 0.0022f, 160.0f);
