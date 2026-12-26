@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "bountifulfares:block/apple_leaves",
-  "bushy": "bountifulfares:block/apple_leaves_bushy",
-  "snow": "bountifulfares:block/apple_leaves_bushy_snow"
- }
-}

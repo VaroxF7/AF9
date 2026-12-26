@@ -117,6 +117,8 @@ public final class SeedCore {
     public LevelHeightAccessor height() { return this.height; }
     public NovigenBiomeSource biomeSource() { return this.biomes; }
     public int seaLevel() { return this.seaLevel; }
+    /** the registries SeedGen builds with (its own copy of the worldgen data, with the houses mods add to villages) */
+    public net.minecraft.core.RegistryAccess registryAccess() { return this.structures.registryAccess(); }
 
     /** the finished chunk; it is shared and must not be changed */
     public SeedChunk chunk(int chunkX, int chunkZ) {

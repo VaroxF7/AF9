@@ -1,7 +1,0 @@
-{
-  "parent": "block/template_leaves",
-  "textures": {
-    "all": "bountifulfares:block/plum_leaves",
-    "bushy": "bountifulfares:block/plum_leaves_bushy"
-  }
-}

@@ -1,8 +1,0 @@
-{
- "parent": "novileaves:block/template_leaves_snowy",
- "textures": {
-  "all": "bloomingnature:block/swamp_cypress_leaves",
-  "bushy": "bloomingnature:block/swamp_cypress_leaves_bushy",
-  "snow": "bloomingnature:block/swamp_cypress_leaves_bushy_snow"
- }
-}
