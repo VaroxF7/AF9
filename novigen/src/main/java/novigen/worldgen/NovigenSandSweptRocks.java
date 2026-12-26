@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -201,15 +202,29 @@ final class NovigenSandSweptRocks {
 
     /** The low desert rocks, ledges and fallen blocks, scattered over the sand. */
     static List<Rock> smallOfCell(NovigenBiomeSource biomes, Built built, long seed, int cx, int cz, int seaLevel) {
-        SplittableRandom r = random(seed, cx, cz, 0x5C4AL);
-        if (r.nextDouble() > 0.56) return List.of();
+        List<Rock> rock = smallOfCell(biomes, NovigenSandSwept::is, built, seed, 0x5C4AL, 0.56, cx, cz, seaLevel);
+        return rock.isEmpty() || taken(biomes, built, seed, 2, rock.get(0).x, rock.get(0).z, rock.get(0).reach(), seaLevel) ? List.of() : rock;
+    }
+
+    /** The desert rocks on the dunes of the sea islands with mesas ({@link NovigenIslands}). */
+    static List<Rock> islandOfCell(NovigenBiomeSource biomes, Built built, long seed, int cx, int cz, int seaLevel) {
+        if (biomes.islandAt(cx * SMALL_CELL + SMALL_CELL / 2, cz * SMALL_CELL + SMALL_CELL / 2) == null) return List.of();
+        return smallOfCell(biomes, NovigenSandSweptRocks::dunes, built, seed, 0x151EL, 0.5, cx, cz, seaLevel);
+    }
+
+    static boolean dunes(Holder<Biome> biome) {
+        return biome.is(Biomes.DESERT);
+    }
+
+    private static List<Rock> smallOfCell(NovigenBiomeSource biomes, Predicate<Holder<Biome>> country, Built built, long seed, long salt, double share, int cx, int cz, int seaLevel) {
+        SplittableRandom r = random(seed, cx, cz, salt);
+        if (r.nextDouble() > share) return List.of();
         int x = cx * SMALL_CELL + 10 + r.nextInt(SMALL_CELL - 20);
         int z = cz * SMALL_CELL + 10 + r.nextInt(SMALL_CELL - 20);
         int pick = r.nextDouble() < 0.8 ? r.nextInt(DESERT_ROCKS) : DESERT_ROCKS + r.nextInt(SMALL.length - DESERT_ROCKS);
         NovigenPrefab prefab = Prefabs.SMALL[pick];
         int turn = r.nextInt(NovigenPrefab.TURNS);
-        List<Rock> rock = set(prefab, biomes, NovigenSandSwept::is, built, x, z, turn, seaLevel, 7);
-        return rock.isEmpty() || taken(biomes, built, seed, 2, x, z, prefab.reach(), seaLevel) ? List.of() : rock;
+        return set(prefab, biomes, country, built, x, z, turn, seaLevel, 7);
     }
 
     /** No prefab of the size reaches farther (held by a test). */
@@ -224,11 +239,20 @@ final class NovigenSandSweptRocks {
         return out;
     }
 
+    /** The kind of the rocks on the sea islands' dunes in the cache of cells; 3 are the mossy rocks. */
+    private static final int ISLAND = 4;
+
+    /** The desert rocks of the sea islands that may touch the chunk. */
+    static void nearOnIslands(List<Rock> out, NovigenBiomeSource biomes, Built built, long seed, ChunkPos chunk, int seaLevel) {
+        collect(out, biomes, built, seed, chunk, seaLevel, ISLAND, SMALL_CELL, SMALL_REACH);
+    }
+
     private static List<Rock> rocksOfCell(NovigenBiomeSource biomes, Built built, long seed, int kind, int cx, int cz, int seaLevel) {
         return biomes.sandSweptRocks(kind, cx, cz, (k, x, z) -> switch (k) {
             case 0 -> mesasOfCell(biomes, built, seed, x, z, seaLevel);
             case 1 -> midOfCell(biomes, built, seed, x, z, seaLevel);
             case 2 -> smallOfCell(biomes, built, seed, x, z, seaLevel);
+            case ISLAND -> islandOfCell(biomes, built, seed, x, z, seaLevel);
             default -> NovigenMossyRocks.ofCell(biomes, built, seed, x, z, seaLevel);
         });
     }

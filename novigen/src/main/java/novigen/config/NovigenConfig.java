@@ -88,6 +88,7 @@ public final class NovigenConfig {
     public static boolean ribbenCaveFog = true;
     /** The Acidic Plain, a red island out in the ocean (NovigenAcidicPlain). */
     public static boolean generateAcidicPlain = true;
+    public static boolean generateSeaIslands = true;
     /** Sulfur caves over hot rock: the biome, the big terrace caverns (NovigenSulfurCaverns) and their dressing. */
     public static boolean generateSulfurCaves = true;
     /** Pale yellow light in the sulfur caves (client, CaveAtmosphere). */
@@ -180,6 +181,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVE_LIGHT;
     private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVE_FOG;
+    private static final ForgeConfigSpec.BooleanValue CFG_SEA_ISLANDS;
     private static final ForgeConfigSpec.BooleanValue CFG_ACIDIC_PLAIN;
     private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVE_LIGHT;
@@ -273,6 +275,7 @@ public final class NovigenConfig {
         CFG_RIBBEN_CAVES = b.comment("Ribben Caves: deep halls with red crystals and pools of Ribben Lites, below the volcanic caves and under the Acidic Plain, part of the cave biomes. Applies to new chunks.").define("generateRibbenCaves", true);
         CFG_RIBBEN_CAVE_LIGHT = b.comment("Weak light is red inside the Ribben caves; torches stay warm. Client side, no effect with a shader pack.").define("ribbenCaveLight", true);
         CFG_RIBBEN_CAVE_FOG = b.comment("A thin haze inside the Ribben caves, nowhere else. Client side, no effect with a shader pack.").define("ribbenCaveFog", true);
+        CFG_SEA_ISLANDS = b.comment("Islands of the open sea, from islets to 1,500 blocks across: jungle spires, pale tables, cliff terraces, red mesas with dunes, stepped headlands, soft hills. Applies to new chunks.").define("generateSeaIslands", true);
         CFG_ACIDIC_PLAIN = b.comment("Acidic Plain: a lone red island far out in the ocean, with rivers of Ribben Lites that run into the sea. Applies to new chunks.").define("generateAcidicPlain", true);
         CFG_SULFUR_CAVES = b.comment("Sulfur Caves: sulfur and cinnabar beds in the caves over hot rock, and big caverns with terraces of green pools and geysers, part of the cave biomes. Applies to new chunks.").define("generateSulfurCaves", true);
         CFG_SULFUR_CAVE_LIGHT = b.comment("Weak light is pale yellow inside the sulfur caves; torches stay warm. Client side, no effect with a shader pack.").define("sulfurCaveLight", true);
@@ -305,11 +308,11 @@ public final class NovigenConfig {
                 .worldRestart().defineInRange("minimumOceanWidth", 3000.0, 0.0, 100000.0);
         CFG_MAX_OCEAN_FRAC = b.comment("Approximate upper limit on the fraction of the world covered by ocean. 1.0 disables the limit; a lower limit grows the continents and closes the sea between them. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("maximumOceanFraction", 1.0, 0.0, 1.0);
-        CFG_MIN_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
+        CFG_MIN_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. Only read when generateSeaIslands is off: those islands have sizes of their own. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("minimumIslandWidth", 150.0, 1.0, 100000.0);
-        CFG_MAX_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. " + WORLDGEN_WARNING)
+        CFG_MAX_ISLAND_WIDTH = b.comment("Distance in blocks from an island seed to its coast. Only read when generateSeaIslands is off: those islands have sizes of their own. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("maximumIslandWidth", 1000.0, 1.0, 100000.0);
-        CFG_ISLAND_CHANCE = b.comment("Chance to retain an island after valid island seeds have been identified. " + WORLDGEN_WARNING)
+        CFG_ISLAND_CHANCE = b.comment("Share of the islands of the open sea that are kept, 0 to 1. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("islandPlacementChance", 1.0, 0.0, 1.0);
         CFG_ISLAND_VOLCANO_CHANCE = b.comment("Chance for a large island to contain a volcano. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("largeIslandVolcanoChance", 0.15, 0.0, 1.0);
@@ -498,6 +501,10 @@ public final class NovigenConfig {
                 "A thin haze inside the Ribben caves, nowhere else. No effect with a shader pack.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> ribbenCaveFog, v -> ribbenCaveFog = v);
+        addBool("generateSeaIslands", "Sea Islands",
+                "Islands of the open sea in many shapes: spires, tables, cliff terraces, mesas with dunes, headlands. New chunks only.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> generateSeaIslands, v -> generateSeaIslands = v);
         addBool("generateAcidicPlain", "Acidic Plain",
                 "A lone red island far out in the ocean, with rivers of Ribben Lites that run into the sea. New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
@@ -577,15 +584,15 @@ public final class NovigenConfig {
                 NovigenCategory.CONTINENTAL, 1.0f, 0f, 1f, true,
                 () -> maximumOceanFraction, v -> maximumOceanFraction = v);
         addFloat("minimumIslandWidth", "Minimum Island Width",
-                "Distance in blocks from an island seed to its coast.",
+                "Distance in blocks from an island seed to its coast. Not read while Sea Islands is on.",
                 NovigenCategory.CONTINENTAL, 150f, 1f, 100000f, true,
                 () -> minimumIslandWidth, v -> minimumIslandWidth = v);
         addFloat("maximumIslandWidth", "Maximum Island Width",
-                "Distance in blocks from an island seed to its coast.",
+                "Distance in blocks from an island seed to its coast. Not read while Sea Islands is on.",
                 NovigenCategory.CONTINENTAL, 1000f, 1f, 100000f, true,
                 () -> maximumIslandWidth, v -> maximumIslandWidth = v);
         addFloat("islandPlacementChance", "Island Placement Chance",
-                "Chance to retain an island after valid island seeds have been identified.",
+                "Share of the islands of the open sea that are kept.",
                 NovigenCategory.CONTINENTAL, 1.0f, 0f, 1f, true,
                 () -> islandPlacementChance, v -> islandPlacementChance = v);
         addFloat("largeIslandVolcanoChance", "Large Island Volcano Chance",
@@ -764,6 +771,7 @@ public final class NovigenConfig {
         generateRibbenCaves = CFG_RIBBEN_CAVES.get();
         ribbenCaveLight = CFG_RIBBEN_CAVE_LIGHT.get();
         ribbenCaveFog = CFG_RIBBEN_CAVE_FOG.get();
+        generateSeaIslands = CFG_SEA_ISLANDS.get();
         generateAcidicPlain = CFG_ACIDIC_PLAIN.get();
         generateSulfurCaves = CFG_SULFUR_CAVES.get();
         sulfurCaveLight = CFG_SULFUR_CAVE_LIGHT.get();
@@ -847,6 +855,7 @@ public final class NovigenConfig {
         CFG_RIBBEN_CAVES.set(generateRibbenCaves);
         CFG_RIBBEN_CAVE_LIGHT.set(ribbenCaveLight);
         CFG_RIBBEN_CAVE_FOG.set(ribbenCaveFog);
+        CFG_SEA_ISLANDS.set(generateSeaIslands);
         CFG_ACIDIC_PLAIN.set(generateAcidicPlain);
         CFG_SULFUR_CAVES.set(generateSulfurCaves);
         CFG_SULFUR_CAVE_LIGHT.set(sulfurCaveLight);

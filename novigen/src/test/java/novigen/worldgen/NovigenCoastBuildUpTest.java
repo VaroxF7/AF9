@@ -41,7 +41,7 @@ class NovigenCoastBuildUpTest {
             for (int x = -9000; x <= 9000; x += 48) {
                 for (int z = -9000; z <= 9000; z += 48) {
                     float coast = source.coastDistanceAt(x, z);
-                    if (coast <= 0.0f || source.isArcticLand(x, z)) continue; // the Arctic follows its own map, fjord walls included (NovigenArcticTest)
+                    if (coast <= 0.0f || source.isArcticLand(x, z) || source.islandAt(x, z) != null) continue; // the Arctic and the sea islands follow their own maps, cliffs at the water included (NovigenArcticTest, NovigenIslandsTest)
                     land++;
                     int h = source.heightAt(x, z, SEA) - SEA;
                     if (h > tallest) tallest = h;
@@ -55,7 +55,7 @@ class NovigenCoastBuildUpTest {
             }
         }
         System.out.println("COASTPROFILE land columns " + land + " tallest " + tallest + " worst excess over 45+0.4d: " + worstExcess + " (" + worst + ")");
-        assertTrue(land > 100_000, "the sample should hold plenty of land, saw " + land);
+        assertTrue(land > 90_000, "the sample should hold plenty of land, saw " + land);
         assertTrue(tallest > 150, "the sample should reach real mountains, tallest " + tallest);
         assertEquals(0, violations, "a mountain too near the coast: " + worst);
     }

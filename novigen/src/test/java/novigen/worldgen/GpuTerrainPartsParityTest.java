@@ -90,7 +90,7 @@ class GpuTerrainPartsParityTest {
                 cpu[2] = NovigenTerrain.carveMouth(land - 110f, river, maxDepth, -Math.abs(coasts[i] * 0.25f), sea);
                 cpu[3] = maxDepth;
                 cpu[4] = NovigenTerrain.coastRagged(n, wx, wz);
-                cpu[5] = NovigenTerrain.islandField(n, wx, wz);
+                cpu[5] = NovigenTerrain.coastNotch(n, wx, wz);
                 cpu[6] = NovigenTerrain.effectiveCoast(n, coasts[i], wx, wz);
                 cpu[7] = NovigenTerrain.beachWidth(n, wx, wz);
                 cpu[8] = NovigenTerrain.stonyShore(n, wx, wz) ? 1.0f : 0.0f;

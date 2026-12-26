@@ -48,19 +48,18 @@ class GpuHeightTileParityTest {
                         float cv = NovigenTerrain.continentValue(continents, x + offX, z + offZ);
                         float coast = NovigenTerrain.effectiveCoast(n, cv, x, z);
                         float mask = NovigenMountains.mountainMask(n, x, z) * NovigenTerrain.coastFade(n, x, z, coast);
-                        float island = NovigenTerrain.islandField(n, x, z);
                         float rc = continents.getValue(x + offX, z + offZ) + NovigenTerrain.coastRagged(n, x, z);
                         boolean take = false;
                         if (mask > 0.5f && mt < 3) { mt++; take = true; }
                         else if (coast > 10f && rc < -34f && rc > -134f && ra < 2) { ra++; take = true; } // land where the island hills fade in
                         else if (coast > -40f && coast < 120f && co < 3) { co++; take = true; }
-                        else if (coast < -24f && island > -9000f && is < 2) { is++; take = true; }
+                        else if (coast < -24f && coast > -300f && is < 2) { is++; take = true; }
                         else if (coast < -300f && oc < 4) { oc++; take = true; }
                         if (take) tiles.add(new int[] { x - TILE / 2, z - TILE / 2 });
                     }
                 }
                 tiles.add(new int[] { 1000, 1000 });
-                System.out.println("seed " + seed + ": tiles mountain=" + mt + " coast=" + co + " island=" + is + " ocean=" + oc + " island-hill ramp=" + ra);
+                System.out.println("seed " + seed + ": tiles mountain=" + mt + " coast=" + co + " near sea=" + is + " ocean=" + oc + " island-hill ramp=" + ra);
                 try (GpuHeightTile kernel = new GpuHeightTile(gpu, n, NovigenGpuConfig.kernelDefines(true))) {
                     for (int[] tile : tiles) {
                         int count = TILE * TILE;
@@ -89,7 +88,7 @@ class GpuHeightTileParityTest {
                             float coast = NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, wx + offX, wz + offZ), wx, wz);
                             if (NovigenMountains.mountainMask(n, wx, wz) * NovigenTerrain.coastFade(n, wx, wz, coast) > 0.0f) mountainCols++;
                             if (coast < 0.0f) oceanCols++;
-                            if (coast < -24.0f && NovigenTerrain.islandField(n, wx, wz) > -9000f) islandCols++;
+                            if (coast < -24.0f && coast > -300.0f) islandCols++;
                             if (coast >= 0.0f && coast < 230.0f) coastCols++;
                             float w = NovigenTerrain.islandHillWeight(raws[i] + NovigenTerrain.coastRagged(n, wx, wz));
                             if (coast > 0.0f && w > 0.0f && w < 1.0f) rampCols++;
@@ -105,7 +104,7 @@ class GpuHeightTileParityTest {
                 }
             }
             System.out.println("HEIGHT columns " + total + ": mismatches " + mismatches + ", worst difference " + worst + " blocks");
-            System.out.println("HEIGHT coverage: mountain " + mountainCols + ", sea " + oceanCols + ", island-field sea " + islandCols + ", coast strip " + coastCols
+            System.out.println("HEIGHT coverage: mountain " + mountainCols + ", sea " + oceanCols + ", near sea " + islandCols + ", coast strip " + coastCols
                     + ", island-hill ramp land " + rampCols
                     + ", rocky coast " + rockyCols);
             assertTrue(mountainCols > 10_000 && oceanCols > 10_000 && coastCols > 5_000, "the tiles do not cover mountains, sea and coast enough to prove anything");

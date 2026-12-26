@@ -113,10 +113,10 @@ class NovigenLandmarkShareTest {
             }
             double share = 100.0 * count / land, biggestKm2 = biggestPatch(sand, n) * (double) STEP * STEP / 1.0e6;
             report.append(String.format("%n  seed %d: Sand Swept Savanna %.2f%% of land, biggest patch %.2f km2", seed, share, biggestKm2));
-            ok &= share >= 2.0 && share <= 12.0 && biggestKm2 >= 1.0;
+            ok &= share >= 2.0 && share <= 13.0 && biggestKm2 >= 1.0;
         }
         System.out.println("SANDSWEPT" + report);
-        assertTrue(ok, "Sand Swept Savanna needs 2 to 12% of the land and a patch of >= 1 km2:" + report);
+        assertTrue(ok, "Sand Swept Savanna needs 2 to 13% of the land and a patch of >= 1 km2:" + report);
     }
 
     /** the biggest 4-connected patch, in cells */

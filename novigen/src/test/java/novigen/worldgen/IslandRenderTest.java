@@ -1,76 +1,106 @@
 package novigen.worldgen;
 
-import net.minecraft.SharedConstants;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 
-/** Manual: renders height maps (2000x2000 blocks) of ocean islands to /tmp/island-renders2. Not an assertion test. */
-class IslandRenderTest {
-    static final int SEA = 63;
+import javax.imageio.ImageIO;
 
-    static int color(int h) {
-        if (h < SEA) { // water, deeper = darker
-            float d = Math.min(1f, (SEA - h) / 60f);
-            return rgb(20 + (int) (30 * (1 - d)), 70 + (int) (110 * (1 - d)), 140 + (int) (100 * (1 - d)));
-        }
-        int a = h - SEA;
-        if (a < 2) return rgb(235, 220, 160);
-        if (a < 30) return rgb(60 + a, 150 - a, 60);
-        if (a < 80) return rgb(120, 110 + (a - 30), 80);
-        return rgb(Math.min(255, 150 + a), Math.min(255, 150 + a), Math.min(255, 150 + a));
-    }
-    static int rgb(int r, int g, int b) { return (r << 16) | (g << 8) | b; }
+import org.junit.jupiter.api.Test;
+
+import novigen.util.OpenSimplexNoise;
+
+/** Manual (ISLAND_SHEET=1): a sheet of islands of the open sea seen from above, each at its own scale, in a warm wet, a hot dry and a cool climate. Written to /tmp/island-sheets. */
+class IslandRenderTest {
 
     @Test
-    void render() throws Exception {
-        SharedConstants.tryDetectVersion();
-        TestBootstrap.bootStrap();
-        NovigenBiomeSource src = new NovigenBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
-        long[] seeds = {5807981371709050635L};
-        File out = new File("/tmp/island-renders2");
-        out.mkdirs();
-        for (long seed : seeds) {
-            src.initForSeed(seed);
-            // overview 16000x16000 at 8 blocks/px -> find ocean tiles with islands
-            int half = 8000, step = 8, n = 2 * half / step;
-            int[][] hs = new int[n][n];
-            BufferedImage ov = new BufferedImage(n, n, BufferedImage.TYPE_INT_RGB);
-            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
-                int h = src.heightAt(-half + i * step, -half + j * step, SEA);
-                hs[i][j] = h;
-                ov.setRGB(i, j, color(h));
-            }
-            ImageIO.write(ov, "png", new File(out, "overview_16000_seed" + seed + ".png"));
-            // candidate 2000-block tiles (250 px) : mostly ocean, some land
-            int t = 250;
-            java.util.List<int[]> cands = new java.util.ArrayList<>();
-            for (int ti = 0; ti + t <= n; ti += t / 2) for (int tj = 0; tj + t <= n; tj += t / 2) {
-                int land = 0;
-                for (int i = ti; i < ti + t; i += 2) for (int j = tj; j < tj + t; j += 2) if (hs[i][j] >= SEA) land++;
-                double frac = land / (double) (t * t / 4);
-                if (frac > 0.02 && frac < 0.25) cands.add(new int[] {ti, tj, (int) (frac * 1000)});
-            }
-            cands.sort((a, b) -> b[2] - a[2]);
-            int picked = 0;
-            java.util.List<int[]> chosen = new java.util.ArrayList<>();
-            for (int[] c : cands) {
-                boolean ok = true;
-                for (int[] p : chosen) if (Math.abs(p[0] - c[0]) < t && Math.abs(p[1] - c[1]) < t) ok = false;
-                if (!ok) continue;
-                chosen.add(c);
-                if (++picked >= 4) break;
-            }
+    void sheets() throws Exception {
+        assumeTrue("1".equals(System.getenv("ISLAND_SHEET")));
+        double[][] climates = {{0.5, 0.4}, {0.5, -0.4}, {0.0, 0.1}};
+        String[] names = {"wet", "dry", "cool"};
+        new File("/tmp/island-sheets").mkdirs();
+        for (int c = 0; c < climates.length; c++) {
+            double[] climate = climates[c];
+            NovigenIslands islands = new NovigenIslands(77L + c, new OpenSimplexNoise(5L), 1.0f, new NovigenIslands.Sea() {
+                @Override
+                public float coast(int x, int z) {
+                    return -5000.0f;
+                }
+
+                @Override
+                public double[] climate(int x, int z) {
+                    return climate;
+                }
+
+                @Override
+                public boolean taken(int x, int z) {
+                    return false;
+                }
+            });
+            int across = 5, down = 4, tile = 380;
+            BufferedImage sheet = new BufferedImage(across * tile, down * tile, BufferedImage.TYPE_INT_RGB);
+            Graphics2D pen = sheet.createGraphics();
             int k = 0;
-            for (int[] c : chosen) {
-                int x0 = -half + c[0] * step, z0 = -half + c[1] * step;
-                BufferedImage img = new BufferedImage(2000, 2000, BufferedImage.TYPE_INT_RGB);
-                for (int x = 0; x < 2000; x++) for (int z = 0; z < 2000; z++)
-                    img.setRGB(x, z, color(src.heightAt(x0 + x, z0 + z, SEA)));
-                ImageIO.write(img, "png", new File(out, "tile" + (++k) + "_seed" + seed + "_x" + x0 + "_z" + z0 + ".png"));
+            long spent = 0;
+            for (int i = 0; k < across * down; i++) {
+                NovigenIslands.Site s = islands.site(k < 13 ? 0 : k < 18 ? 1 : 2, i, 3);
+                if (s == null) continue;
+                long t0 = System.nanoTime();
+                islands.shape(s);
+                spent += System.nanoTime() - t0;
+                float step = s.radius * 2.9f / tile;
+                int px = k % across * tile, pz = k / across * tile;
+                float[][] h = new float[tile + 1][tile + 1];
+                for (int a = 0; a <= tile; a++) for (int b = 0; b <= tile; b++) h[a][b] = islands.height(s, at(s.x, a, tile, step), at(s.z, b, tile, step), 30.0f, 63) - 63.0f;
+                for (int a = 0; a < tile; a++) {
+                    for (int b = 0; b < tile; b++) {
+                        NovigenIslands.Ground g = islands.ground(s, at(s.x, a, tile, step), at(s.z, b, tile, step));
+                        float light = Math.max(0.45f, Math.min(1.35f, 1.0f + (h[a][b] - h[a + 1][b] + h[a][b] - h[a][b + 1]) * -0.22f / Math.max(1.0f, step)));
+                        sheet.setRGB(px + a, pz + b, colour(g, h[a][b], light));
+                    }
+                }
+                pen.drawString(s.outline + " " + java.util.Arrays.toString(s.reliefs) + " r" + Math.round(s.radius), px + 6, pz + 14);
+                k++;
             }
+            System.out.println("shapes: " + spent / 1_000_000 / k + " ms each");
+            ImageIO.write(sheet, "png", new File("/tmp/island-sheets/" + names[c] + ".png"));
         }
+    }
+
+    private static int at(int middle, int pixel, int tile, float step) {
+        return middle + Math.round((pixel - tile / 2.0f) * step);
+    }
+
+    private static int colour(NovigenIslands.Ground g, float h, float light) {
+        float r, e, b;
+        if (h < 0.0f) {
+            float d = Math.min(1.0f, -h / 28.0f), k = (float) Math.exp(h / 5.0f);
+            return rgb(30 + 150 * k, 90 - 40 * d + 110 * k, 170 - 60 * d + 40 * k);
+        }
+        if (g.rock) {
+            boolean red = g.relief == NovigenIslands.Relief.MESAS, pale = g.relief == NovigenIslands.Relief.TABLE || g.relief == NovigenIslands.Relief.STEPPED;
+            r = red ? 165 : pale ? 200 : 115;
+            e = red ? 85 : pale ? 195 : 110;
+            b = red ? 50 : pale ? 180 : 106;
+        } else if (g.beach || g.dune) {
+            r = 232;
+            e = 218;
+            b = 165;
+        } else {
+            r = 70 + h * 0.9f;
+            e = 125 + h * 0.6f;
+            b = 48 + h * 0.4f;
+        }
+        return rgb(r * light, e * light, b * light);
+    }
+
+    private static int rgb(float r, float g, float b) {
+        return clamp(r) << 16 | clamp(g) << 8 | clamp(b);
+    }
+
+    private static int clamp(float v) {
+        return Math.max(0, Math.min(255, Math.round(v)));
     }
 }

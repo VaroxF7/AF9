@@ -171,6 +171,9 @@ public final class NovigenSandSwept {
         NovigenSandSweptRocks.Built places = server == null ? NovigenSandSweptRocks.Built.NONE
                 : (x, z, radius) -> NovigenSandSweptRocks.builtPlaces(server.getChunkSource().getGeneratorState(), NovigenSandSwept::is).near(x, z, radius);
         List<NovigenSandSweptRocks.Rock> near = NovigenSandSweptRocks.near(biomes, places, level.getSeed(), chunkPos, seaLevel);
+        NovigenSandSweptRocks.Built desert = server == null ? NovigenSandSweptRocks.Built.NONE
+                : (x, z, radius) -> NovigenSandSweptRocks.builtPlaces(server.getChunkSource().getGeneratorState(), NovigenSandSweptRocks::dunes).near(x, z, radius);
+        NovigenSandSweptRocks.nearOnIslands(near, biomes, desert, level.getSeed(), chunkPos, seaLevel);
         build(level, chunkPos, near, structures, seaLevel);
     }
 
