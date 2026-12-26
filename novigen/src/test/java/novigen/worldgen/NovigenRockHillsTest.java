@@ -149,8 +149,11 @@ class NovigenRockHillsTest {
     @Test
     void rocksLeadToTheMountains() {
         Map<Country, Integer> count = new EnumMap<>(Country.class);
-        for (int cx = -80; cx <= 80; cx++) {
-            for (int cz = -80; cz <= 80; cz++) {
+        // at least 7 km each way, and further where the mountains by the origin are few
+        for (int reach = 0; reach <= 80 || reach <= 200 && (count.getOrDefault(Country.GREEN, 0) < 10 || count.getOrDefault(Country.EMERALD, 0) < 10); reach++) {
+            for (int i = 0; i < (2 * reach + 1) * (2 * reach + 1); i++) {
+                int cx = i / (2 * reach + 1) - reach, cz = i % (2 * reach + 1) - reach;
+                if (Math.max(Math.abs(cx), Math.abs(cz)) != reach) continue; // the ring only
                 for (Rock rock : NovigenRockHills.leadInOfCell(source, Built.NONE, SEED, cx, cz, SEA)) {
                     Country country = Country.of(source.getBiomeAtBlock(rock.x(), rock.z()));
                     assertTrue(country == Country.EMERALD || country == Country.ICE || country == Country.COLD || NovigenRockHills.climb(source, rock.x(), rock.z(), SEA) > 0.0f, "in flat land: " + rock);
