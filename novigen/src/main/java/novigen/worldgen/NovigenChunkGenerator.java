@@ -1,5 +1,6 @@
 package novigen.worldgen;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -1044,6 +1045,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // The Arctic has rules of its own: none of the land passes below know its ground, and its snow lies where the surface rules put it
         boolean arctic = novigenBiomeSource.inArctic(minX0 + 8, minZ0 + 8);
         int[] arcticTops = arctic ? NovigenSnowCleanup.tops(chunk) : null;
+        // the rocks of the hills and the landmarks between them: before the biomes' own trees and plants, which then grow round them
+        List<NovigenSnowCleanup.RockTop> rockTops = new ArrayList<>();
+        if (!arctic) guarded(surfaceOnly, "NovigenRockHills.populate", () -> rockTops.addAll(NovigenRockHills.populate(level, chunk.getPos(), novigenBiomeSource, structureManager, sea0)));
         try {
             if (surfaceOnly) {
                 applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);
@@ -1058,6 +1062,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenGtOres.placeVeinsFallback(this, level, chunk, e);
         }
         NovigenSnowCleanup.restore(chunk, snowLayers);
+        NovigenSnowCleanup.restoreRocks(chunk, rockTops);
         // the freeze pass runs over a whole chunk whatever its biomes: undo its snow where the biome is not snowed at that height
         NovigenSnowCleanup.stripOffSeasonSnow(level, chunk.getPos(), novigenBiomeSource, sea0);
         NovigenIce.restoreSurface(chunk, seaIce);
@@ -1073,8 +1078,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (arctic) {
             guarded(surfaceOnly, "NovigenArcticLife.populateChunk", () -> NovigenArcticLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
         } else {
-            // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
-            NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+            // Sand Swept Savanna landmarks (red mesas, arches, spires, desert rocks): before the trees, which then stand on their tops too
+            guarded(surfaceOnly, "NovigenSandSwept.populateLandmarks", () -> NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, structureManager, seaLevel));
             // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
             NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
 
