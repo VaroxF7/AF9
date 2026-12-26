@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:hot_springs",
+      "required": false
+    },
+    {
+      "id": "novigen:acidic_plain",
+      "required": false
+    }
+  ]
+}

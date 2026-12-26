@@ -1770,6 +1770,8 @@ public class NovigenBiomeSource extends BiomeSource {
             if (coastDist < 0.0f) {
                 // Rocky Ridges reach out to sea: every skerry that stands out of the water, and the strip of sounds and coves along the shore
                 if (rocky > 0.5f && coastDist > -NovigenTerrain.SKERRY_REACH && rockyWater(blockX, blockZ, coastDist)) {
+                    // a river runs on between the skerries to the open sea
+                    if (NovigenTerrain.riverChannel(terrainNoise, continents, blockX, blockZ) > 0.5f) return temp < -0.38 ? frozenRiver : river;
                     return rockyRidges.get();
                 }
                 // Sea stacks off a cliff coast stand in the stony shore biome (stone, with grass on the tall ones)
@@ -1791,6 +1793,12 @@ public class NovigenBiomeSource extends BiomeSource {
                 if (sea >= NovigenOcean.COLD_FROM) return far ? deepColdOcean : coldOcean;
                 if (sea >= NovigenOcean.BREAKAWAY_FROM) return breakawayOcean.orElse(far ? deepFrozenOcean : frozenOcean);
                 return arcticSerene.orElse(far ? deepFrozenOcean : frozenOcean);
+            }
+
+            // Rivers under the open sky (NovigenTerrain.riverChannel). Before the coasts, so a river is a river down to the sea: a break at the beach
+            // would cut it off for everything that goes by the biome (Streams Reflowing's stream mouths, fish, the colour of the water).
+            if (NovigenTerrain.riverChannel(terrainNoise, continents, blockX, blockZ) > 0.5f) {
+                return temp < -0.38 ? frozenRiver : river;
             }
 
             // Mangrove coasts: only on warm AND wet coasts, along stretches of coast picked by slow noise (about a third of such coasts), a narrow
@@ -1838,11 +1846,6 @@ public class NovigenBiomeSource extends BiomeSource {
                 }
                 return beach;
             }
-        }
-
-        // Narrow rivers (never inside mountain ranges, see NovigenTerrain.riverChannel)
-        if (continental && NovigenTerrain.riverChannel(terrainNoise, continents, blockX, blockZ) > 0.5f) {
-            return temp < -0.38 ? frozenRiver : river;
         }
 
         // Canyon regions (terracotta mesas cut by gorges), restricted to warm/hot climates

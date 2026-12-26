@@ -142,6 +142,7 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         float rocky = slots[NOV_SLOT_ROCKY_RIDGES] >= 0 ? nov_rocky_ridge_strength(NA, blockX, blockZ, (float) temp) : 0.0f;
         if (coastDist < 0.0f) {
             if (rocky > 0.5f && coastDist > -NOV_SKERRY_REACH && nov_rocky_water(NA, blockX, blockZ, coastDist)) {
+                if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
                 return slots[NOV_SLOT_ROCKY_RIDGES];
             }
             if (coastDist > -70.0f && coastDist < -8.0f) {
@@ -162,6 +163,9 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
             if (icy >= 0) return icy;
             return far_ ? slots[NOV_SLOT_DEEP_FROZEN_OCEAN] : slots[NOV_SLOT_FROZEN_OCEAN];
         }
+
+        // rivers down to the sea (NovigenTerrain.riverChannel, from the CPU: the river network is traced there)
+        if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
 
         float mangroveStretch = nov_noise2(pp, pg2, (float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
         float mangroveBelt = 110.0f + 170.0f * (float) nov_clamp01d((nov_noise2(pp, pg2, (float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
@@ -201,11 +205,6 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
             }
             return slots[NOV_SLOT_BEACH];
         }
-    }
-
-    // narrow rivers (NovigenTerrain.riverChannel, from the CPU: the river network is traced there)
-    if (continental) {
-        if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
     }
 
     float canyon = continental ? nov_canyon_mask(NA, blockX, blockZ, (float) temp) : 0.0f;

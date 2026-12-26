@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "novigen:the_arctic",
+      "required": false
+    },
+    {
+      "id": "novigen:hot_springs",
+      "required": false
+    },
+    {
+      "id": "novigen:acidic_plain",
+      "required": false
+    }
+  ]
+}
