@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "novigen:block/amber_thermal_mat"
+    }
+  }
+}

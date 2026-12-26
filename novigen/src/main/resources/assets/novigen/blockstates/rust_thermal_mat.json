@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "novigen:block/rust_thermal_mat"
+    }
+  }
+}

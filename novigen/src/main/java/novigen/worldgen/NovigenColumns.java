@@ -205,7 +205,7 @@ public final class NovigenColumns {
      * back where a carver hollowed it, as {@link NovigenChunkGenerator#restoreStructureRoof} does in a real chunk.
      */
     private static void carveSurfaceCaves(ArrayColumn col, NovigenBiomeSource biomes, int wx, int wz, int groundY, int minY, int seaLevel, List<StructureTerrainBlender.FootprintRegion> regions) {
-        int roof = biomes.caveRoof(wx, wz, groundY, regions);
+        int roof = biomes.wholeRoof(wx, wz, groundY, regions);
         BlockState[] kept = roof > 0 ? new BlockState[roof] : null;
         for (int k = 0; k < roof && groundY - k >= minY + 5; k++) kept[k] = col.get(groundY - k);
         carveCaves(col, biomes.caveField(), wx, wz, groundY, groundY, minY, seaLevel, biomes.seedValue(), groundY - NovigenCaveField.ENTRANCE_DEPTH);
@@ -532,6 +532,10 @@ public final class NovigenColumns {
                 return;
             }
         }
+
+        // Hot springs: the bands, the bed and the water, whatever biome the edge of a spring runs into; then the forest ground between them
+        if (biomes.springsReach(wx, wz, 1, 1, seaLevel) && biomes.hotSprings().paint(col, wx, wz, topY, seaLevel, minY)) return;
+        if (biomeId.equals(NovigenHotSprings.ID) && topY >= seaLevel && NovigenHotSprings.paintForest(col, noise, wx, wz, topY, maxDiff, minY)) return;
 
         // Rocky Ridges: the bare granite skerry coast has rules of its own (bands at the water, soil only in hollows, slab lips on the ramps)
         if (!isVolcano && biomeId.equals(NovigenRockyRidges.ID) && topY >= seaLevel) {

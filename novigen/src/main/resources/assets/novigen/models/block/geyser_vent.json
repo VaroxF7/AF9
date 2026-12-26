@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "novigen:block/geyser_vent_top",
+    "side": "novigen:block/geyserite",
+    "bottom": "novigen:block/geyserite"
+  }
+}

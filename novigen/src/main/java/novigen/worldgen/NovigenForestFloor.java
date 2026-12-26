@@ -54,7 +54,7 @@ public final class NovigenForestFloor {
         }
 
         boolean isTaiga = centerBiome.is(BiomeTags.IS_TAIGA)
-                || id.contains("taiga") || id.contains("pine") || id.contains("spruce") || id.contains("redwood");
+                || id.contains("taiga") || id.contains("pine") || id.contains("spruce") || id.contains("redwood") || NovigenHotSprings.is(centerBiome);
         boolean isDark = centerBiome.is(Biomes.DARK_FOREST) || id.contains("dark_") || id.contains("ominous");
         boolean isJungle = centerBiome.is(BiomeTags.IS_JUNGLE) || id.contains("jungle") || id.contains("rainforest");
 
@@ -62,7 +62,8 @@ public final class NovigenForestFloor {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
 
-        int attempts = Math.round(28 + density * 44.0f);
+        boolean hotSprings = NovigenHotSprings.is(centerBiome); // a thick floor of ferns
+        int attempts = Math.round((28 + density * 44.0f) * (hotSprings ? 1.5f : 1.0f));
         for (int i = 0; i < attempts; i++) {
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
@@ -84,6 +85,7 @@ public final class NovigenForestFloor {
 
             float patch = noise.noise2(x / 28.0f + 19.0f, z / 28.0f - 43.0f);
             float roll = rand.nextFloat();
+            if (hotSprings && roll >= 0.60f) roll = (roll - 0.60f) * 1.2f;
 
             if (isTaiga) {
                 if (roll < 0.34f) {

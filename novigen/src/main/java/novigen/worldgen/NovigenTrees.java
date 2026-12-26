@@ -83,6 +83,7 @@ public final class NovigenTrees {
         float grove = noise.noise2(centerX / 135.0f + 51.0f, centerZ / 135.0f - 87.0f);
         float cluster = noise.noise2(centerX / 30.0f - 13.0f, centerZ / 30.0f + 41.0f);
         float clearing = smooth(-0.05f, 0.60f, grove * 0.65f + cluster * 0.35f);
+        if (NovigenHotSprings.is(centerBiome)) clearing = Math.max(clearing, 0.55f); // no wide clearings: the springs are the open places
         float effectiveDensity = baseDensity * (0.05f + 0.95f * clearing);
 
         float expectedTrees = effectiveDensity * 4.5f;
@@ -242,6 +243,9 @@ public final class NovigenTrees {
         if (id.equals(NovigenSandSwept.ID)) {
             return 0.30f; // acacia groves on the dry soil pockets only (sand takes no tree), wide flat crowns with sand between them
         }
+        if (id.equals(NovigenHotSprings.ID)) {
+            return 0.85f; // tall spruce wood on every shore and island (the mats and the sinter take no tree)
+        }
         if (id.equals(NovigenDells.ID)) {
             return 0.85f; // pine, oak and maple forest on every rim and on the pillar tops
         }
@@ -338,7 +342,7 @@ public final class NovigenTrees {
                 || biome.is(Biomes.WINDSWEPT_HILLS) || biome.is(Biomes.STONY_PEAKS)
                 || id.contains("taiga") || id.contains("pine") || id.contains("spruce")
                 || id.contains("redwood") || id.contains("alpine") || id.contains("conifer")
-                || id.contains("emerald_mountains") || id.contains("ruby_ranges") || id.contains("muskeg") || id.contains("tundra")) {
+                || id.equals(NovigenHotSprings.ID) || id.contains("emerald_mountains") || id.contains("ruby_ranges") || id.contains("muskeg") || id.contains("tundra")) {
             return rand.nextFloat() < 0.80f ? TreeKind.TALL_SPRUCE : TreeKind.ALPINE_PINE;
         }
         if (biome.is(BiomeTags.IS_FOREST) || id.contains("forest") || id.contains("woods")) {

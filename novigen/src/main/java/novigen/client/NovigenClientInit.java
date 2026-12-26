@@ -31,6 +31,7 @@ public final class NovigenClientInit {
         NovigenTitleBranding.register();
         CaveAtmosphere.register();
         OceanAtmosphere.register();
+        HotSpringSteam.register();
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         modBus.addListener(NovigenClientInit::renderLayers);
         modBus.addListener(SpreadModel::register);
@@ -39,6 +40,7 @@ public final class NovigenClientInit {
         modBus.addListener(SeaAnimalRenderers::onLayers);
         modBus.addListener(SulfurCubeRenderer::onRenderers);
         modBus.addListener(OceanAtmosphere::onParticles);
+        modBus.addListener(HotSpringSteam::onParticles);
     }
 
     /**
