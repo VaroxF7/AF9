@@ -18,7 +18,8 @@
 - `carveChannel`: the bed and its banks. The outside of a bend is deep and steep, the inside shallow.
 - `carveMouth`: the bed runs out on the sea floor, and only where the floor is higher than the bed.
 
-The floors of the canyons of the canyon country are dry washes. They used to be a second river system that crossed the real one.
+The canyon country and its dry washes are gone with the Badlands. In the Highland Savanna, which took their place, the mountains keep 130 blocks off every river
+([novigen-highland-savanna.md](novigen-highland-savanna.md)).
 
 ## Under the mountains
 

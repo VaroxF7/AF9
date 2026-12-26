@@ -63,23 +63,23 @@ class NovigenSeaLayersTest {
         assertTrue(left <= steps / 100, left + " of " + steps + " steps are still steps");
     }
 
-    /** Where the canyons of the badlands would run on under the sea their paint left the floor bare stone. */
+    /** Paint that is meant for land must not leave the sea floor bare stone where its region runs on under the sea, the Highland Savanna's rock included. */
     @Test
     void noBareStoneUnderTheSea() {
         Random r = new Random(6);
         BlockState[] states = new BlockState[HEIGHT];
-        int seen = 0, canyons = 0;
+        int seen = 0, highlands = 0;
         for (int i = 0; i < 40_000; i++) {
             int x = r.nextInt(2 * REACH) - REACH, z = r.nextInt(2 * REACH) - REACH;
             if (!sea(x, z)) continue;
-            boolean canyon = NovigenTerrain.canyonMask(source.getTerrainNoise(), x, z, source.climateAt(x, z)[0]) > 0.6f;
-            if (!canyon && seen > 1500) continue;
+            boolean highland = NovigenTerrain.highlandMask(source.getTerrainNoise(), x, z, source.climateAt(x, z)[0]) > 0.6f;
+            if (!highland && seen > 1500) continue;
             NovigenColumns.buildColumn(source, source.getBiomeAtBlock(x, z), x, z, MIN_Y, HEIGHT, SEA, states, null);
             seen++;
-            if (canyon) canyons++;
+            if (highland) highlands++;
             int y = source.heightAt(x, z, SEA);
             assertFalse(states[y - MIN_Y].is(Blocks.STONE), "bare stone at " + x + " " + y + " " + z);
         }
-        assertTrue(seen > 1000 && canyons > 20, "too few places to tell: " + seen + ", " + canyons);
+        assertTrue(seen > 1000 && highlands > 20, "too few places to tell: " + seen + ", " + highlands);
     }
 }

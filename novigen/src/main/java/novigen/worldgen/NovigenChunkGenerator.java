@@ -1068,6 +1068,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
             // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
             NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+            // Grey boulders of the Highland Savanna
+            NovigenHighlandsGround.populateBoulders(level, chunkPos, novigenBiomeSource, seaLevel);
 
             // Custom Novigen procedural trees & rocky forest outcrops
             guarded(surfaceOnly, "NovigenTrees.populateChunk", () -> NovigenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
@@ -1105,6 +1107,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
             // Dead bushes, cacti, acacia undergrowth and fallen rock of the Sand Swept Savanna
             NovigenSandSwept.populateLife(level, chunkPos, novigenBiomeSource, seaLevel, rand);
+
+            // Grass, white flowers, shrubs and the cacti of the basins of the Highland Savanna
+            NovigenHighlandsGround.populateLife(level, chunkPos, novigenBiomeSource, seaLevel);
 
             // Forest floor undergrowth (grass, ferns, woodland flowers, mushrooms, berry bushes)
             guarded(surfaceOnly, "NovigenForestFloor.populateChunk", () -> NovigenForestFloor.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));

@@ -35,14 +35,14 @@ class GpuHeightTileParityTest {
             System.out.println("Height tile parity on: " + gpu.name());
             final int sea = 63;
             long total = 0, mismatches = 0;
-            long mountainCols = 0, oceanCols = 0, islandCols = 0, coastCols = 0, rampCols = 0, rockyCols = 0;
+            long mountainCols = 0, oceanCols = 0, islandCols = 0, coastCols = 0, rampCols = 0, rockyCols = 0, highlandCols = 0;
             int worst = 0;
             for (long seed : new long[] { 42L, 5807981371709050635L }) {
                 OpenSimplexNoise n = new OpenSimplexNoise(seed ^ 0x9E3779B97F4A7C15L);
                 ContinentalNoise continents = new ContinentalNoise(seed);
                 int offX = NovigenConfig.landmassOffsetX, offZ = NovigenConfig.landmassOffsetZ;
                 List<int[]> tiles = new ArrayList<>();
-                int mt = 0, co = 0, is = 0, oc = 0, ra = 0;
+                int mt = 0, co = 0, is = 0, oc = 0, ra = 0, hi = 0;
                 for (int x = -24000; x <= 24000; x += 512) {
                     for (int z = -24000; z <= 24000; z += 512) {
                         float cv = NovigenTerrain.continentValue(continents, x + offX, z + offZ);
@@ -52,6 +52,7 @@ class GpuHeightTileParityTest {
                         float rc = continents.getValue(x + offX, z + offZ) + NovigenTerrain.coastRagged(n, x, z);
                         boolean take = false;
                         if (mask > 0.5f && mt < 3) { mt++; take = true; }
+                        else if (mask <= 0.0f && coast > 300f && NovigenTerrain.highlandRegion(n, x, z) > 0.45f && hi < 3) { hi++; take = true; } // massifs of the Highland Savanna
                         else if (coast > 10f && rc < -34f && rc > -134f && ra < 2) { ra++; take = true; } // land where the island hills fade in
                         else if (coast > -40f && coast < 120f && co < 3) { co++; take = true; }
                         else if (coast < -24f && island > -9000f && is < 2) { is++; take = true; }
@@ -60,7 +61,7 @@ class GpuHeightTileParityTest {
                     }
                 }
                 tiles.add(new int[] { 1000, 1000 });
-                System.out.println("seed " + seed + ": tiles mountain=" + mt + " coast=" + co + " island=" + is + " ocean=" + oc + " island-hill ramp=" + ra);
+                System.out.println("seed " + seed + ": tiles mountain=" + mt + " coast=" + co + " island=" + is + " ocean=" + oc + " island-hill ramp=" + ra + " highland=" + hi);
                 try (GpuHeightTile kernel = new GpuHeightTile(gpu, n, NovigenGpuConfig.kernelDefines(true))) {
                     for (int[] tile : tiles) {
                         int count = TILE * TILE;
@@ -89,6 +90,7 @@ class GpuHeightTileParityTest {
                             float coast = NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, wx + offX, wz + offZ), wx, wz);
                             if (NovigenMountains.mountainMask(n, wx, wz) * NovigenTerrain.coastFade(n, wx, wz, coast) > 0.0f) mountainCols++;
                             if (coast < 0.0f) oceanCols++;
+                            if (coast > 0.0f && NovigenTerrain.highlandMask(n, wx, wz, temps[i]) > 0.5f) highlandCols++;
                             if (coast < -24.0f && NovigenTerrain.islandField(n, wx, wz) > -9000f) islandCols++;
                             if (coast >= 0.0f && coast < 230.0f) coastCols++;
                             float w = NovigenTerrain.islandHillWeight(raws[i] + NovigenTerrain.coastRagged(n, wx, wz));
@@ -107,8 +109,9 @@ class GpuHeightTileParityTest {
             System.out.println("HEIGHT columns " + total + ": mismatches " + mismatches + ", worst difference " + worst + " blocks");
             System.out.println("HEIGHT coverage: mountain " + mountainCols + ", sea " + oceanCols + ", island-field sea " + islandCols + ", coast strip " + coastCols
                     + ", island-hill ramp land " + rampCols
-                    + ", rocky coast " + rockyCols);
+                    + ", rocky coast " + rockyCols + ", Highland Savanna " + highlandCols);
             assertTrue(mountainCols > 10_000 && oceanCols > 10_000 && coastCols > 5_000, "the tiles do not cover mountains, sea and coast enough to prove anything");
+            assertTrue(highlandCols > 10_000, "the tiles do not cover the Highland Savanna enough to prove anything");
             assertTrue(rockyCols > 2_000, "the tiles do not cover Rocky Ridges coasts enough to prove anything");
             assertEquals(0L, mismatches, "GPU heights differ from computeHeight, see the HEIGHT lines");
         }

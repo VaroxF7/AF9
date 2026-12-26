@@ -62,11 +62,6 @@ public final class NovigenTrees {
         int centerZ = minZ + 8;
         Holder<Biome> centerBiome = biomeSource.getBiomeAtBlock(centerX, centerZ);
         float baseDensity = biomeTreeDensity(centerBiome);
-        if (centerBiome.is(BiomeTags.IS_BADLANDS)) {
-            // Badlands lead-in: acacia groves on the dry soil of the outer canyon region, only scattered trees on the canyon mesas
-            float lead = NovigenBadlandsLeadIn.leadInFactor(NovigenTerrain.canyonMask(noise, centerX, centerZ, biomeSource.climateAt(centerX, centerZ)[0]));
-            baseDensity = 0.10f + 0.50f * lead + (centerBiome.is(Biomes.WOODED_BADLANDS) ? 0.10f : 0.0f);
-        }
 
         // Modest riparian boost along river banks in biomes that can support trees
         if (baseDensity >= 0.04f) {
@@ -120,7 +115,8 @@ public final class NovigenTrees {
 
             // Treeline: trees thin out over the last 30 blocks below the tree line (which sits under the snow line) and stop there,
             // so no trees on snowy peaks or bare summit rock. Same line the snow and rock rules use.
-            int treeLine = NovigenColumns.treeLine(biomeSource, tx, tz, seaLevel);
+            int treeLine = NovigenHighlands.is(biomeSource.getBiomeAtBlock(tx, tz)) ? level.getMaxBuildHeight() // acacias stand on the very tops of the massifs
+                    : NovigenColumns.treeLine(biomeSource, tx, tz, seaLevel);
             float treeline = 1.0f - smooth(treeLine - 30.0f, treeLine, ty);
             if (treeline <= 0.02f || rand.nextFloat() > treeline) {
                 continue;
@@ -203,27 +199,6 @@ public final class NovigenTrees {
                 }
             }
         }
-
-        if (centerBiome.is(BiomeTags.IS_BADLANDS)) {
-            scatterDeadBushes(level, chunkPos, seaLevel, rand, pos);
-        }
-    }
-
-    /** Dry scrub for canyon country: dead bushes on the dirt, sand and terracotta between the trees. */
-    private static void scatterDeadBushes(WorldGenLevel level, ChunkPos chunkPos, int seaLevel, RandomSource rand, BlockPos.MutableBlockPos pos) {
-        int minX = chunkPos.getMinBlockX();
-        int minZ = chunkPos.getMinBlockZ();
-        for (int i = 0; i < 12; i++) {
-            int x = minX + rand.nextInt(16);
-            int z = minZ + rand.nextInt(16);
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (y <= seaLevel + 1) continue;
-            pos.set(x, y, z);
-            BlockState bush = Blocks.DEAD_BUSH.defaultBlockState();
-            if (level.getBlockState(pos).isAir() && bush.canSurvive(level, pos)) {
-                level.setBlock(pos, bush, 2);
-            }
-        }
     }
 
     static float biomeTreeDensity(Holder<Biome> biome) {
@@ -236,6 +211,9 @@ public final class NovigenTrees {
         }
         if (id.equals(NovigenSandSwept.ID)) {
             return 0.30f; // acacia groves on the dry soil pockets only (sand takes no tree), wide flat crowns with sand between them
+        }
+        if (id.equals(NovigenHighlands.ID)) {
+            return 0.62f; // acacia groves on the plateau, the apron and the tops of the massifs
         }
         if (id.equals(NovigenDells.ID)) {
             return 0.85f; // pine, oak and maple forest on every rim and on the pillar tops
@@ -285,28 +263,13 @@ public final class NovigenTrees {
         if (biome.is(Biomes.STONY_PEAKS) || biome.is(Biomes.JAGGED_PEAKS)) {
             return 0.01f;
         }
-        // Canyon plateaus and mesa tops (wooded badlands is a real woodland, plain and eroded badlands carry scattered scrub trees)
-        if (biome.is(Biomes.WOODED_BADLANDS)) {
-            return 0.36f;
-        }
-        if (biome.is(Biomes.BADLANDS)) {
-            return 0.16f;
-        }
-        if (biome.is(Biomes.ERODED_BADLANDS)) {
-            return 0.09f;
-        }
         return 0.10f;
     }
 
     private static TreeKind pickTreeKind(Holder<Biome> biome, int y, int slope, RandomSource rand) {
         String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-        if (biome.is(BiomeTags.IS_BADLANDS)) {
-            // oaks and acacias, no alpine conifers on the red plateaus
-            float r = rand.nextFloat();
-            if (biome.is(Biomes.WOODED_BADLANDS)) {
-                return r < 0.45f ? TreeKind.GRAND_OAK : (r < 0.80f ? TreeKind.ACACIA : TreeKind.DARK_OAK);
-            }
-            return r < 0.72f ? TreeKind.ACACIA : (r < 0.86f ? TreeKind.DARK_OAK : TreeKind.GRAND_OAK);
+        if (id.equals(NovigenHighlands.ID)) {
+            return TreeKind.ACACIA; // also high up and on the slopes, where other land has conifers
         }
         if (id.contains("mangrove")) {
             return TreeKind.MANGROVE;

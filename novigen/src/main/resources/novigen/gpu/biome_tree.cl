@@ -1,5 +1,5 @@
 // Novigen GPU biome pick, part 2: NovigenBiomeSource.computeBiome (rare patches, ice spikes and muskeg masks included) and computeBiomeUnshrunk (coast, rivers,
-// canyons, mountains, climate pools), ported line for line. The kernel returns an index into the host's biome palette, never a biome.
+// Highland Savanna, mountains, climate pools), ported line for line. The kernel returns an index into the host's biome palette, never a biome.
 // Concatenated after the generated defines, simplex2.cl, terrain_parts.cl, ocean.cl, mountains.cl, noise2.cl, climate.cl, the generated slot defines and biome_pick.cl.
 //
 // MIRROR RULE: any change to computeBiome / computeBiomeUnshrunk / pickByClimate / rarePatch in NovigenBiomeSource.java must be made here too; the
@@ -98,12 +98,9 @@ static inline bool nov_arid_climate(const double temp, const double rain) {
     return temp >= 0.26 && rain < -0.05 - (0.38 - temp) * 1.5;
 }
 
-static inline int nov_arid_biome(BP, const int pool, const double temp, const double rain, const double detail, const double subDetail, const bool rolling, const float canyon) {
+static inline int nov_arid_biome(BP, const int pool, const double temp, const double rain, const double detail, const double subDetail, const bool rolling) {
     if (!nov_pool_empty(poolStart, NOV_POOL_ARID) && subDetail > NOV_ARID_POOL_DETAIL) {
         return nov_pick_by_climate(poolStart, entIdx, entT, entR, entFlags, NOV_POOL_ARID, temp, rain, detail, rolling);
-    }
-    if (detail > 0.68 && canyon > 0.12f) {
-        return detail > 0.84 ? slots[NOV_SLOT_ERODED_BADLANDS] : slots[NOV_SLOT_BADLANDS];
     }
     return slots[NOV_SLOT_DESERT];
 }
@@ -194,10 +191,8 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
     }
 
-    float canyon = continental ? nov_canyon_mask(NA, blockX, blockZ, (float) temp) : 0.0f;
-    if (canyon > 0.3f) {
-        if (detail > 0.82) return slots[NOV_SLOT_ERODED_BADLANDS];
-        return rain > 0.05 ? slots[NOV_SLOT_WOODED_BADLANDS] : slots[NOV_SLOT_BADLANDS];
+    if (continental && nov_highland_mask(NA, blockX, blockZ, (float) temp) > 0.3f) {
+        return slots[NOV_SLOT_HIGHLAND_SAVANNA];
     }
 
     float ridge = nov_mountain_mask(NA, blockX, blockZ) * nov_coast_fade(NA, blockX, blockZ, coastForMountains);
@@ -281,7 +276,7 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
     // Warm transition band
     if (temp < 0.38) {
         if (nov_arid_climate(temp, rain)) {
-            return nov_arid_biome(BA, NOV_POOL_ARID, temp, rain, detail, subDetail, rolling, canyon);
+            return nov_arid_biome(BA, NOV_POOL_ARID, temp, rain, detail, subDetail, rolling);
         }
         if (temp > 0.18 && rain > 0.1 && !hilly && !nov_pool_empty(ps, NOV_POOL_HOT_WET) && subDetail > 0.1) {
             return nov_pick_by_climate(ps, entIdx, entT, entR, entFlags, NOV_POOL_HOT_WET, ft, fr, tPick, false);
@@ -320,7 +315,7 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         }
         return detail > 0.72 || hilly ? slots[NOV_SLOT_WINDSWEPT_SAVANNA] : slots[NOV_SLOT_SAVANNA];
     }
-    return nov_arid_biome(BA, NOV_POOL_ARID, temp, rain, detail, subDetail, rolling, canyon);
+    return nov_arid_biome(BA, NOV_POOL_ARID, temp, rain, detail, subDetail, rolling);
 }
 
 // NovigenBiomeSource.computeBiome(blockX, blockZ) -> palette index. climateParams / ring / cellParams / seeds as in pick_inputs_block;
