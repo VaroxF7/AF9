@@ -112,6 +112,20 @@ static inline bool nov_rocky_water(NP, const int blockX, const int blockZ, const
     return nov_rocky_shore(NA, blockX, blockZ, coastDist, 0) > -1.0f;
 }
 
+// NovigenBiomeSource.hotSpringPatch
+#define NOV_SPRINGS_PATCH_MIN (-0.12f)
+#define NOV_SPRINGS_ALPINE_MASK 0.15f
+#define NOV_SPRINGS_ALPINE_REACH 320
+#define NOV_SPRINGS_MAX_TEMP (-0.1)
+static inline bool nov_hot_spring_patch(__global const int* pp, __global const float* pg2, NP, const int blockX, const int blockZ) {
+    float n = nov_noise2(pp, pg2, (float) (blockX / 640.0 - 733.0), (float) (blockZ / 640.0 + 519.0)) * 0.85f
+            + nov_noise2(pp, pg2, (float) (blockX / 90.0 + 57.0), (float) (blockZ / 90.0 - 211.0)) * 0.15f;
+    if (n < NOV_SPRINGS_PATCH_MIN) return false;
+    const int r = NOV_SPRINGS_ALPINE_REACH;
+    return nov_mountain_mask(NA, blockX + r, blockZ) > NOV_SPRINGS_ALPINE_MASK || nov_mountain_mask(NA, blockX - r, blockZ) > NOV_SPRINGS_ALPINE_MASK
+            || nov_mountain_mask(NA, blockX, blockZ + r) > NOV_SPRINGS_ALPINE_MASK || nov_mountain_mask(NA, blockX, blockZ - r) > NOV_SPRINGS_ALPINE_MASK;
+}
+
 // NovigenBiomeSource.computeBiomeUnshrunk
 static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, const double temp, const double rain, const double detail, const double subDetail,
                                      const double ft, const double fr, const double tPick, const int continental, const int offX, const int offZ, const float riverChannel) {
@@ -125,6 +139,7 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
         float rocky = slots[NOV_SLOT_ROCKY_RIDGES] >= 0 ? nov_rocky_ridge_strength(NA, blockX, blockZ, (float) temp) : 0.0f;
         if (coastDist < 0.0f) {
             if (rocky > 0.5f && coastDist > -NOV_SKERRY_REACH && nov_rocky_water(NA, blockX, blockZ, coastDist)) {
+                if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
                 return slots[NOV_SLOT_ROCKY_RIDGES];
             }
             if (coastDist > -70.0f && coastDist < -8.0f) {
@@ -145,6 +160,9 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
             if (icy >= 0) return icy;
             return far_ ? slots[NOV_SLOT_DEEP_FROZEN_OCEAN] : slots[NOV_SLOT_FROZEN_OCEAN];
         }
+
+        // rivers down to the sea (NovigenTerrain.riverChannel, from the CPU: the river network is traced there)
+        if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
 
         float mangroveStretch = nov_noise2(pp, pg2, (float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0));
         float mangroveBelt = 110.0f + 170.0f * (float) nov_clamp01d((nov_noise2(pp, pg2, (float) (blockX / 260.0 - 41.0), (float) (blockZ / 260.0 + 7.0)) + 1.0) * 0.5);
@@ -184,11 +202,6 @@ static inline int nov_biome_unshrunk(BP, const int blockX, const int blockZ, con
             }
             return slots[NOV_SLOT_BEACH];
         }
-    }
-
-    // narrow rivers (NovigenTerrain.riverChannel, from the CPU: the river network is traced there)
-    if (continental) {
-        if (riverChannel > 0.5f) return temp < -0.38 ? slots[NOV_SLOT_FROZEN_RIVER] : slots[NOV_SLOT_RIVER];
     }
 
     if (continental && nov_highland_mask(NA, blockX, blockZ, (float) temp) > 0.3f) {
@@ -340,7 +353,7 @@ static inline int nov_biome_at(BP, __global const double* climateParams, __globa
     int picked = nov_biome_unshrunk(BA, blockX, blockZ, temp, rain, detail, subDetail, ft, fr, tPick, continental, offX, offZ, riverChannel);
 
     // NovigenBiomeSource.rarePatch
-    if (!nov_pool_empty(poolStart, NOV_POOL_RARE) && picked >= 0 && rareOk[picked]) {
+    if (!nov_pool_empty(poolStart, NOV_POOL_RARE) && picked >= 0 && (rareOk[picked] & 1)) {
         float n = nov_noise2(pp, pg2, (float) (blockX / 300.0 + 611.0), (float) (blockZ / 300.0 - 288.0)) * 0.8f
                 + nov_noise2(pp, pg2, (float) (blockX / 100.0 - 19.0), (float) (blockZ / 100.0 + 73.0)) * 0.2f;
         if (!(n < NOV_RARE_PATCH_MIN)) {
@@ -358,7 +371,11 @@ static inline int nov_biome_at(BP, __global const double* climateParams, __globa
         }
     }
 
-    // computeBiome's masks
+    // computeBiome's masks (bit 1 of rareOk: a spruce forest, see NovigenBiomeSource.isSpruceForest)
+    if (slots[NOV_SLOT_HOT_SPRINGS] >= 0 && picked >= 0 && (rareOk[picked] & 2) && temp < NOV_SPRINGS_MAX_TEMP
+            && nov_hot_spring_patch(pp, pg2, NA, blockX, blockZ)) {
+        return slots[NOV_SLOT_HOT_SPRINGS];
+    }
     const double s = cellParams[3];
     if (slots[NOV_SLOT_ICE_SPIKES] >= 0 && picked == slots[NOV_SLOT_ICE_SPIKES]) {
         if (nov_simplex_noise2(NA, (float) (blockX / (150.0 * s) + 131.0), (float) (blockZ / (150.0 * s) - 57.0)) < 0.05f) {

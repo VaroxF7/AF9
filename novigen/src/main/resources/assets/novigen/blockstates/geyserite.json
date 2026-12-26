@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/geyserite"
+      },
+      {
+        "model": "novigen:block/geyserite",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/geyserite",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/geyserite",
+        "y": 270
+      }
+    ]
+  }
+}

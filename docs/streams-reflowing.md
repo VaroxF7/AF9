@@ -35,4 +35,22 @@ Everything here works through the mod's own settings and biome tags.
 - **The ice cap.** `novigen:the_arctic` is in `streamBiomeBlacklist`: no stream starts on the ice. Meltwater streams start on the tundra around it and freeze over, like the rivers there.
 - `allWaterBanks` stays at 1 (not 2), so the mod does not lay its bank materials over Novigen's beaches.
 
-`tools/set-mod-settings.ps1` sets the two lines, each only while it still has the mod's default; `tools/sync-instance.ps1` runs it. The stream settings apply to new worlds.
+`tools/set-mod-settings.ps1` sets the lines, each only while it still has the mod's default or a value the script set before; `tools/sync-instance.ps1` runs it. The stream settings apply to new worlds.
+
+## The carved rivers
+- **Mouths.** The mod knows a river by its biome (`outletBiomes`: a stream may end in `#minecraft:is_river`). Novigen's rivers are the river biome from the first water to the sea, also
+  through beaches, mangroves, stony shores and between the skerries of the Rocky Ridges (`NovigenRiversTest.riversAreTheRiverBiomeDownToTheSea`). Those coasts used to come first, so about a
+  quarter of the river water was "beach" or "coast": no stream could end there.
+- **Not covered:** a river in an open gorge through a mountain (1 to 4% of the open river water) and the rivers inside mountains keep the biome of the mountain.
+- **Currents** (`flowVanillaRivers`) come from the mod, nothing in Novigen steers them.
+
+## Hot springs and the Acidic Plain
+Their lakes have shores and beds of their own, so for `novigen:hot_springs` and `novigen:acidic_plain`:
+- no stream starts and no lake of the mod forms (`streamBiomeBlacklist`; the tag `#streamsreflowing:no_streams` says the same for version 3). A stream from elsewhere can still run through;
+- no seagrass on the beds (tag `#streamsreflowing:no_underwater_flora`);
+- no bank blocks on the shores (`data/novigen/streamsreflowing/bank_style/springs.json`, and `hydraulic_bank/springs.json` for version 3).
+
+## Version 3 (beta since 2026-12-24)
+3.0.0-pre218 has a Forge 1.20.1 jar. Guides: https://github.com/nice-john/SR-Public. New for us: a public API that lets Novigen read stream courses, lakes and heights; hydraulic banks; streams of
+another fluid per biome. Calls that change what generates (own height source, own currents, continents) need a jar signed by the author until the beta ends; ask in an issue there.
+Settings move to `config/reflowing.properties`. A world keeps the stream settings and the bank model it was made with.

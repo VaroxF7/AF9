@@ -105,6 +105,7 @@ public final class NovigenWaterLife {
                 int j = lz + PAD;
                 int x = minX + lx;
                 int z = minZ + lz;
+                if (biomes.springsReach(x, z, 1, 1, seaLevel)) continue; // too hot for pond plants, and its shore has bands of its own
                 if (water[i][j]) water(level, noise, biomes, x, z, top[i][j], water, i, j, rand, p, seaLevel);
                 else bank(level, noise, biomes, x, z, top[i][j], water, top, i, j, rand, p, minX, minZ, seaLevel);
             }

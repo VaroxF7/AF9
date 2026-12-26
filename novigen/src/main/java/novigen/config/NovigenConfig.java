@@ -61,6 +61,8 @@ public final class NovigenConfig {
     public static boolean generateSeaCaves = true;
     /** Clearer, brighter water with a colour of its own in every ocean while the camera is under water (client only). */
     public static boolean oceanLight = true;
+    /** Steam over the water of the Hot Springs (client only). */
+    public static boolean hotSpringSteam = true;
     /** Lava pools and lava-tube rivers in the Volcanic Caves; placed only where rock holds the lava on every side and below, so it never floats. */
     public static boolean volcanicCaveLava = true;
     public static boolean generateIceCaverns = true;
@@ -165,6 +167,7 @@ public final class NovigenConfig {
     private static final ForgeConfigSpec.BooleanValue CFG_CAVE_BIOMES;
     private static final ForgeConfigSpec.BooleanValue CFG_SEA_CAVES;
     private static final ForgeConfigSpec.BooleanValue CFG_OCEAN_LIGHT;
+    private static final ForgeConfigSpec.BooleanValue CFG_HOT_SPRING_STEAM;
     private static final ForgeConfigSpec.BooleanValue CFG_VOLCANIC_LAVA;
     private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVERNS;
     private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVE_LIGHT;
@@ -257,6 +260,7 @@ public final class NovigenConfig {
         CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and the Highland Savanna, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
         CFG_SEA_CAVES = b.comment("Flooded caves with openings in the walls and floors of the deep oceans. Applies to new chunks.").define("generateSeaCaves", true);
         CFG_OCEAN_LIGHT = b.comment("Clearer, brighter water with a colour of its own in every ocean while you are under water. Client only.").define("oceanLight", true);
+        CFG_HOT_SPRING_STEAM = b.comment("Steam over the water of the Hot Springs. Client only.").define("hotSpringSteam", true);
         CFG_VOLCANIC_LAVA = b.comment("Lava pools and lava-tube rivers in the Volcanic Caves (only where rock holds the lava on every side and below).").define("volcanicCaveLava", true);
         CFG_ICE_CAVERNS = b.comment("Glacier caves under snowy and icy land: shafts, river tunnels, ice halls and rooms between ice and rock. Applies to new chunks.").define("generateIceCaverns", true);
         CFG_ICE_CAVE_LIGHT = b.comment("Weak light is teal inside the ice caves; torches stay warm. Client side, no effect with a shader pack.").define("iceCaveLight", true);
@@ -438,6 +442,10 @@ public final class NovigenConfig {
                 "Clearer, brighter water with a colour of its own in every ocean while you are under water.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> oceanLight, v -> oceanLight = v);
+        addBool("hotSpringSteam", "Hot Spring Steam",
+                "Steam over the water of the Hot Springs.",
+                NovigenCategory.SETTINGS, true, false,
+                () -> hotSpringSteam, v -> hotSpringSteam = v);
         addBool("generateCaveShafts", "Small Cave Entrances",
                 "Small winding ramps from the surface into the caves (never big open ravines). New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
@@ -743,6 +751,7 @@ public final class NovigenConfig {
         generateCaveBiomes = CFG_CAVE_BIOMES.get();
         generateSeaCaves = CFG_SEA_CAVES.get();
         oceanLight = CFG_OCEAN_LIGHT.get();
+        hotSpringSteam = CFG_HOT_SPRING_STEAM.get();
         volcanicCaveLava = CFG_VOLCANIC_LAVA.get();
         generateIceCaverns = CFG_ICE_CAVERNS.get();
         iceCaveLight = CFG_ICE_CAVE_LIGHT.get();
@@ -825,6 +834,7 @@ public final class NovigenConfig {
         CFG_CAVE_BIOMES.set(generateCaveBiomes);
         CFG_SEA_CAVES.set(generateSeaCaves);
         CFG_OCEAN_LIGHT.set(oceanLight);
+        CFG_HOT_SPRING_STEAM.set(hotSpringSteam);
         CFG_VOLCANIC_LAVA.set(volcanicCaveLava);
         CFG_ICE_CAVERNS.set(generateIceCaverns);
         CFG_ICE_CAVE_LIGHT.set(iceCaveLight);
