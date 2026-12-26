@@ -13,7 +13,7 @@ a terraced island round a lagoon, a big mixed one with red mesas, white dunes an
 - **Outline**, one of seven: crab (arms round a bay), long, horseshoe (lagoon), sprawl, headland (thin pointed capes), crescent, group (several islands with straits). Bays, spits, islets and several scales of warp are set at random on top.
 - **Ground**, one to four of six, each with its own part of the island: spires, table, terraces, mesas with dunes, stepped rim, hills. The climate changes how likely each is (mesas in dry places, spires in wet ones), but does not forbid any.
 - **Water**: streams run from the high ground to the sea in valleys at sea level, on dune ground in braided arms with sand banks. Around the island a shelf with shoals, bars and sea stacks.
-- **Biomes** come from the climate where the island lies, through the same pools as the mainland. Beaches, stony shores, rivers, desert on the dunes and wooded badlands on the mesas follow the ground.
+- **Biomes** come from the climate where the island lies, through the same pools as the mainland. Beaches, stony shores, rivers, desert on the dunes and windswept savanna on the mesas follow the ground.
 
 The outline is drawn once per island as a map of true distances to the shore (`NovigenIslandShapes`, one value per 4 blocks). Everything is measured on it, so beaches, cliffs and the shelf keep their width along any outline.
 Making a great one takes about 0.1 s, a giant one less than a second; the maps are kept in memory (at most about 110 MB, when far terrain shows dozens of islands), the oldest go first.

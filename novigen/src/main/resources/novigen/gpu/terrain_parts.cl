@@ -1,4 +1,4 @@
-// Novigen GPU kernels: the building blocks of NovigenTerrain.computeHeight that need only the terrain noise (rivers, canyon, islands, coast, shore),
+// Novigen GPU kernels: the building blocks of NovigenTerrain.computeHeight that need only the terrain noise (rivers, Highland Savanna, islands, coast, shore),
 // ported line for line from novigen.worldgen.NovigenTerrain. Requires simplex2.cl to be concatenated before this file.
 //
 // Java float rules kept: int * float and int / float convert the int first; float literals carry f; Math.min/max/abs map to fmin/fmax/fabs;
@@ -42,27 +42,103 @@ static inline float nov_warp_z(NP, int wx, int wz, float scale, float amp) {
     return wz + NZ(wx * scale - 1337.0f, wz * scale + 4021.0f) * amp;
 }
 
-static inline float nov_canyon_height(NP, int wx, int wz, int seaLevel) {
-    float fx = nov_warp_x(NA, wx, wz, 0.0016f, 60.0f);
-    float fz = nov_warp_z(NA, wx, wz, 0.0016f, 60.0f);
-    float q = fmin(1.0f, fabs(NZ((fx + 2000.0f) / 260.0f, (fz - 900.0f) / 260.0f)) * 3.2f);
-    float r = fmax(-6.0f, fmin(6.0f, NZ(wx / 70.0f, wz / 70.0f) * 50.0f));
-    float b = (14.0f + r) * q;
-    float hn = NZ(wx / 12.0f, wz / 12.0f) * 0.5f;
-    if (b > 0.0f) {
-        b += hn * fmin(b, 6.0f);
+// ---- Highland Savanna (NovigenHighlands.height)
+
+#define NOV_HIGHLAND_WALL 57.0f
+#define NOV_HIGHLAND_BED 9.5f
+
+static inline float nov_highland_core(NP, float fx, float fz, float region, float coast, float bank) {
+    float c = 290.0f * (NZ(fx / 380.0f + 41.0f, fz / 380.0f - 87.0f) + 0.02f) + 330.0f * (region - 0.40f);
+    c = fmin(c, 640.0f * (region - 0.35f));
+    c = fmin(c, coast - 175.0f);
+    c = fmin(c, (bank - 130.0f) * (1.0f + 4.0f * nov_smooth(200.0f, 320.0f, bank)));
+    return c < 34.0f ? c : 34.0f + (c - 34.0f) * 0.22f; // the gullies reach through to the middle of a wide one
+}
+
+static inline float nov_highland_dip(NP, int wx, int wz) {
+    return NZ(wx / 420.0f - 9.0f, wz / 420.0f + 27.0f) * 15.0f + NZ(wx / 85.0f + 3.0f, wz / 85.0f + 71.0f) * 2.6f;
+}
+
+static inline float nov_highland_bed(NP, float y, float dip) {
+    float s = y + dip;
+    return (s + 2.6f * NZ(s / 21.0f + 5.0f, 0.5f)) / NOV_HIGHLAND_BED;
+}
+
+static inline float nov_highland_basin(NP, int wx, int wz, float fx, float fz, float region, float core, float bank) {
+    float b = 150.0f * (NZ(fx / 210.0f - 63.0f, fz / 210.0f + 19.0f) - 0.27f);
+    b = fmin(b, -0.8f * (core + 58.0f)); // none under a massif or its apron
+    b = fmin(b, fmin(640.0f * (region - 0.27f), 0.8f * (bank - 85.0f))); // nor at the edge of the biome or in a river valley
+    return b + NZ(wx / 13.0f + 8.0f, wz / 13.0f - 2.0f) * 3.2f + NZ(wx / 3.7f - 31.0f, wz / 3.7f + 6.0f) * 1.3f;
+}
+
+static inline float nov_highland_fault(NP, int wx, int wz) {
+    return 190.0f * NZ(wx / 270.0f + 137.0f, wz / 270.0f - 55.0f) + NZ(wx / 19.0f - 4.0f, wz / 19.0f + 15.0f) * 5.5f
+            + NZ(wx / 5.5f + 81.0f, wz / 5.5f - 62.0f) * 1.8f;
+}
+
+static inline float nov_pow15(float x) {
+    return (float) (x * sqrt((double) x));
+}
+
+static inline float nov_highland_height(NP, int wx, int wz, float region, float coast, float bank) {
+    float fx = nov_warp_x(NA, wx, wz, 0.0021f, 46.0f);
+    float fz = nov_warp_z(NA, wx, wz, 0.0021f, 46.0f);
+    float core = nov_highland_core(NA, fx, fz, region, coast, bank);
+    float plateau = 18.0f + NZ(fx / 170.0f + 2.0f, fz / 170.0f - 6.0f) * 4.0f + NZ(wx / 44.0f, wz / 44.0f + 9.0f) * 1.8f
+            + NZ(wx / 15.0f + 26.0f, wz / 15.0f - 74.0f) * 0.7f;
+
+    // sunken basins: two steps down, the floor broken by low mounds
+    float basin = nov_highland_basin(NA, wx, wz, fx, fz, region, core, bank);
+    if (basin > 0.0f) {
+        float mounds = fmax(0.0f, NZ(wx / 12.0f - 77.0f, wz / 12.0f + 33.0f)) * 4.6f;
+        float bottom = 9.0f + NZ(wx / 60.0f, wz / 60.0f) * 1.2f + mounds * nov_smooth(4.0f, 12.0f, basin);
+        float down = 0.55f * nov_smooth(0.0f, 1.6f, basin) + 0.45f * nov_smooth(3.0f, 4.8f, basin);
+        plateau = nov_tlerp(plateau, fmin(plateau, bottom), down);
     }
-    float total = 0.0f;
-    const float steps[3] = {4.0f, 10.0f, 15.5f};
-    for (int i = 0; i < 3; i++) {
-        float s = steps[i];
-        if (b > s && q > 0.55f + s * 0.012f + hn * 0.2f) {
-            total += fmin(b - s, 0.5f) * 13.0f;
-        }
+    if (core < -150.0f) return plateau;
+
+    // buttresses: round lobes with narrow gullies between them, in two sizes, and the fluting of the walls
+    float big = fmin(1.0f, fabs(NZ(fx / 165.0f + 19.0f, fz / 165.0f + 44.0f)) * 2.3f);
+    float lesser = fmin(1.0f, fabs(NZ(fx / 58.0f - 13.0f, fz / 58.0f + 7.0f)) * 2.4f);
+    float lobes = 50.0f * (big - 0.62f) + 25.0f * (lesser - 0.62f);
+    float flutes = NZ(wx / 11.0f + 90.0f, wz / 11.0f - 21.0f) * 2.8f + NZ(wx / 4.6f - 66.0f, wz / 4.6f + 48.0f) * 1.9f
+            + NZ(wx / 2.3f + 17.0f, wz / 2.3f - 39.0f) * 0.9f;
+
+    // the apron: grassy slopes that steepen toward the walls
+    float land = plateau + 27.0f * nov_pow15(fmax(0.0f, fmin(1.0f, (core + 0.45f * lobes + 72.0f) / 84.0f)));
+
+    // low outcrops on the way up: three block ledges in patches
+    float ledges = nov_smooth(0.34f, 0.54f, NZ(wx / 64.0f + 33.0f, wz / 64.0f + 12.0f)) * nov_smooth(-100.0f, -70.0f, core);
+    if (ledges > 0.0f) {
+        float s = land / 3.4f + NZ(wx / 29.0f, wz / 29.0f - 5.0f) * 1.5f;
+        float part = s - floor(s);
+        land += (nov_smooth(0.72f, 0.95f, part) - part) * 3.4f * ledges;
     }
-    float h = seaLevel + 6.0f + b + total;
-    float channel = 1.0f - nov_smooth(0.06f, 0.13f, q);
-    return nov_tlerp(h, seaLevel + 2.5f, channel);
+
+    // hollows bitten out of the walls
+    float hollow = 25.0f * nov_smooth(0.30f, 0.58f, NZ(fx / 38.0f - 45.0f, fz / 38.0f - 28.0f)) * (1.0f - nov_smooth(24.0f, 48.0f, core + lobes));
+    float in = core + lobes - hollow + flutes;
+    if (in <= 0.0f) return land;
+
+    // the wall: steep at the foot and rounding off at the top, of another height and steepness from buttress to buttress
+    float tall = 47.0f + 10.0f * NZ(fx / 310.0f + 6.0f, fz / 310.0f + 51.0f) + 15.0f * NZ(fx / 140.0f - 23.0f, fz / 140.0f + 60.0f);
+    float t = fmin(1.0f, in / (NOV_HIGHLAND_WALL + 18.0f * NZ(fx / 190.0f + 73.0f, fz / 190.0f - 36.0f)));
+    float wall = tall * (1.0f - nov_pow15(1.0f - t));
+
+    // a block thrown up along a fault: a sheer wall on one side, a long slope back on the other
+    float f = nov_highland_fault(NA, wx, wz);
+    if (f > 0.0f && f < 130.0f) {
+        float throwUp = nov_smooth(-0.05f, 0.25f, NZ(wx / 130.0f - 7.0f, wz / 130.0f - 118.0f)) * nov_smooth(10.0f, 40.0f, in) * (1.0f - f / 130.0f);
+        wall += 30.0f * throwUp * fmin(1.0f, f / 1.5f);
+    }
+    float top = land + wall + NZ(wx / 75.0f - 5.0f, wz / 75.0f + 23.0f) * 3.0f * t;
+
+    // the beds: a grassy ledge, then a steep wall
+    float q = nov_highland_bed(NA, top, nov_highland_dip(NA, wx, wz));
+    float at = q - floor(q);
+    float climbed = at < 0.56f ? 0.10f * at / 0.56f : 0.10f + 0.90f * nov_smooth(0.56f, 1.0f, at);
+    float strength = 0.70f + 0.30f * nov_smooth(-0.35f, 0.35f, NZ(wx / 52.0f + 27.0f, wz / 52.0f - 14.0f));
+    return top + (climbed - at) * NOV_HIGHLAND_BED * strength * nov_smooth(0.0f, 8.0f, in);
 }
 
 // Math.hypot(double, double): sqrt of the sum of squares in double (fdlibm's hypot agrees with it except in the last bit of rare doubles, which the
@@ -407,7 +483,7 @@ __kernel void terrain_parts(__global const int* perm, __global const int* perm2d
     float land = lands[gid];
     __global float* o = out + gid * PARTS;
     float4 river = vload4(gid, rivers);
-    o[0] = nov_canyon_height(NA, wx, wz, seaLevel);
+    o[0] = nov_highland_height(NA, wx, wz, land / 260.0f, fabs(coasts[gid]), 6.0f * fabs(river.x)); // regions of about 0.15 to 1.15, in and round the massifs
     o[1] = nov_closed_ground(river.x, river.w, land, 0.5f, seaLevel);
     o[2] = nov_carve_mouth(land - 110.0f, river, nov_river_max_depth(NA, wx, wz), -fabs(coasts[gid] * 0.25f), seaLevel);
     o[3] = nov_river_max_depth(NA, wx, wz);

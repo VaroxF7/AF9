@@ -16,6 +16,10 @@
     {
       "id": "biomesoplenty:wasteland",
       "required": false
+    },
+    {
+      "id": "novigen:highland_savanna",
+      "required": false
     }
   ]
 }

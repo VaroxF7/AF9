@@ -9,13 +9,13 @@ import org.lwjgl.system.MemoryUtil;
 import novigen.util.OpenSimplexNoise;
 
 /**
- * Mountains, hill relief, canyon mask and the slope limiter on the GPU (see {@code mountains.cl}), for the parity test that proves each equals the CPU
+ * Mountains, hill relief, Highland Savanna mask and the slope limiter on the GPU (see {@code mountains.cl}), for the parity test that proves each equals the CPU
  * before they join the height kernel. {@code defines} is {@code NovigenGpuConfig.kernelDefines()}.
  */
 public final class GpuMountainParts implements AutoCloseable {
 
     public static final int PARTS = 9;
-    public static final String[] NAMES = { "mountainMask", "hillRelief", "canyonMask", "effectiveCoast", "mountains", "mountainElevation",
+    public static final String[] NAMES = { "mountainMask", "hillRelief", "highlandMask", "effectiveCoast", "mountains", "mountainElevation",
             "limitedMountainElevation", "emeraldWeight", "rubyWeight" };
 
     private final GpuDevice gpu;

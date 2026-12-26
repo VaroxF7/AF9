@@ -10,7 +10,7 @@ real caves. The Sulfur Caves (`novigen:sulfur_caves`): `docs/novigen-sulfur-cave
 | Biome | Under | Heights | Share |
 |---|---|---|---|
 | Ice Caves | snowy land (base temperature below 0.15), the cold edge of the cold band, mountains near the snow line | full above y=8, none below y=-24 | about 60% of the caves under snowy land |
-| Sand Caves | deserts, dunes, badlands, mesas (red sandstone and terracotta under badlands and red deserts) | full above y=16, none below y=-8 | about 60% of the caves under deserts and badlands |
+| Sand Caves | deserts, dunes, mesas, the Highland Savanna (red sandstone and terracotta under the Highland Savanna and red deserts) | full above y=16, none below y=-8 | about 60% of the caves under deserts and the Highland Savanna |
 | Volcanic Caves | everywhere deep down, more under hot climates, most under volcanic land | below y=-8 (below y=24 under volcanic land), full 16 blocks deeper | about 13% of the underground below y=-24 |
 
 Rules kept from the other cave biomes: never in the top 16 blocks under the ground and never above y=50. Deep dark keeps priority (only the vibrant caverns go before it), because
@@ -21,7 +21,7 @@ because tags are not bound yet when the biome source is built.
 
 - **Ice Caves** (Eisriesenwelt, glacier caves): dark frostrock with big bodies of glacier and deep ice in it, rimed rock around them, one ash layer through the ice of a place;
   floors of rime, gravel and clear frozen pools. Growths and the big glacier caves: `docs/novigen-ice-caverns.md`.
-- **Sand Caves** (sandstone caves, slot canyons): wavy, cross-bedded bands of sandstone (red sandstone and terracotta under badlands). Floors
+- **Sand Caves** (sandstone caves, slot canyons): wavy, cross-bedded bands of sandstone (red sandstone and terracotta under the Highland Savanna). Floors
   have sand drifts smoothed with Novigen's sand layers. Walls get honeycomb weathering (tafoni) and fossil bone spines, and rarely there is
   suspicious sand with desert-pyramid archaeology loot. There are no stalactites, because real sandstone caves have none.
 - **Volcanic Caves** (lava tubes, Fingal's Cave): Novigen basalt with columnar streaks, glassy smooth-basalt linings, blackstone zones, thin

@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Novigen's ice, sand and volcanic caves: where the biomes go (under snowy land, under deserts and badlands, deep down), that the lava tubes
+ * Novigen's ice, sand and volcanic caves: where the biomes go (under snowy land, under deserts and the Highland Savanna, deep down), that the lava tubes
  * never leave lava without a wall, and how the dressing pass dresses the faces of a cave (and that it does not depend on which chunk is first).
  */
 class NovigenCaveBiomesTest {
@@ -122,7 +122,7 @@ class NovigenCaveBiomesTest {
                 pIce, snowMid, pSand, sandMid, pPlain, pVolcanic, iceTooDeep, sandTooDeep, volcanicTooHigh, topLayer);
         assertTrue(snowMid > 500 && sandMid > 200, "the sample must cover snowy and sandy land: " + snowMid + " " + sandMid);
         assertTrue(pIce > 35 && pIce < 80, "ice cave share under snowy land " + pIce);
-        assertTrue(pSand > 35 && pSand < 80, "sand cave share under deserts and badlands " + pSand);
+        assertTrue(pSand > 35 && pSand < 80, "sand cave share under deserts and the Highland Savanna " + pSand);
         assertTrue(pPlain < 0.5, "ice or sand caves under temperate lowland " + pPlain);
         assertTrue(pVolcanic > 7 && pVolcanic < 25, "volcanic share of the deep underground " + pVolcanic);
         assertEquals(0, iceTooDeep + sandTooDeep + volcanicTooHigh + topLayer, "cave biomes outside their heights");
@@ -136,7 +136,7 @@ class NovigenCaveBiomesTest {
                         new net.minecraft.resources.ResourceLocation(name))));
         assertEquals(NovigenBiomeSource.LAND_SANDY, kind.apply("minecraft:desert"));
         assertEquals(NovigenBiomeSource.LAND_RED_SANDY, kind.apply("minecraft:badlands"));
-        assertEquals(NovigenBiomeSource.LAND_RED_SANDY, kind.apply("minecraft:eroded_badlands"));
+        assertEquals(NovigenBiomeSource.LAND_RED_SANDY, kind.apply("novigen:highland_savanna"));
         assertEquals(NovigenBiomeSource.LAND_SNOWY, kind.apply("minecraft:snowy_plains"));
         assertEquals(NovigenBiomeSource.LAND_SNOWY, kind.apply("minecraft:jagged_peaks"));
         assertEquals(NovigenBiomeSource.LAND_SNOWY, kind.apply("minecraft:snowy_taiga"));

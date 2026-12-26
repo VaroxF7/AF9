@@ -52,51 +52,36 @@ public final class NovigenTerrain {
     }
 
     /**
-     * 0..1: how much a column belongs to a canyon region (stepped terracotta mesas cut by winding gorges, after Novigen's
-     * TerrainCanyon). Domain-warped so boundaries meander naturally instead of forming straight lines.
+     * The raw region noise of the Highland Savanna ({@link NovigenHighlands}), about -1..1: its country is where this is above {@link #HIGHLAND_EDGE0}, the
+     * massifs stand toward its peaks. Domain-warped so boundaries meander naturally instead of forming straight lines.
      */
-    public static float canyonMask(NoiseGenerator n, int wx, int wz) {
+    static float highlandRegion(NoiseGenerator n, int wx, int wz) {
         float cx = warpX(n, wx, wz, 0.0022f, 160.0f);
         float cz = warpZ(n, wx, wz, 0.0022f, 160.0f);
         cx += n.noise2(wx * 0.018f + 19.0f, wz * 0.018f - 43.0f) * 28.0f;
         cz += n.noise2(wx * 0.018f - 71.0f, wz * 0.018f + 91.0f) * 28.0f;
-        float region = smooth(0.24f, 0.62f, n.noise2(cx / 900.0f + 300.0f, cz / 900.0f - 700.0f));
-        return region * (1.0f - smooth(0.02f, 0.45f, mountainMask(n, wx, wz)));
+        return n.noise2(cx / 1250.0f + 300.0f, cz / 1250.0f - 700.0f);
     }
 
-    /**
-     * {@link #canyonMask(NoiseGenerator, int, int)} limited to warm and hot climates: mesas and gorges belong with badlands, so a cold or
-     * temperate region never gets canyon terrain (the biome layer already only places badlands in the warm band).
-     */
-    public static float canyonMask(NoiseGenerator n, int wx, int wz, double temp) {
-        float climate = smooth(0.26f, 0.38f, (float) temp); // hot only: no badlands or mesas outside the hot band
-        if (climate <= 0.0f) return 0.0f;
-        return canyonMask(n, wx, wz) * climate;
+    /** The region noise over which the land around climbs to the plateau of the Highland Savanna. */
+    static final float HIGHLAND_EDGE0 = 0.13f, HIGHLAND_EDGE1 = 0.35f;
+
+    /** 0..1: how much of a Highland Savanna the climate allows: hot country only, so its savanna never meets cold or temperate land. */
+    static float highlandClimate(double temp) {
+        return smooth(0.26f, 0.38f, (float) temp);
     }
 
-    /** Canyon height above sea level for a column: terraced mesas separated by gorges with a dry, flat floor (water only where a river of {@link NovigenRivers} runs through). */
-    static float canyonHeight(NoiseGenerator n, int wx, int wz, int seaLevel) {
-        float fx = warpX(n, wx, wz, 0.0016f, 60.0f);
-        float fz = warpZ(n, wx, wz, 0.0016f, 60.0f);
-        // q: 0 along winding gorge floors, 1 on the mesa tops (about 40 blocks of wall in between)
-        float q = Math.min(1.0f, Math.abs(n.noise2((fx + 2000.0f) / 260.0f, (fz - 900.0f) / 260.0f)) * 3.2f);
-        float r = Math.max(-6.0f, Math.min(6.0f, n.noise2(wx / 70.0f, wz / 70.0f) * 50.0f));
-        float b = (14.0f + r) * q;
-        float hn = n.noise2(wx / 12.0f, wz / 12.0f) * 0.5f;
-        if (b > 0.0f) {
-            b += hn * Math.min(b, 6.0f);
-        }
-        float total = 0.0f;
-        float[] steps = {4.0f, 10.0f, 15.5f};
-        for (float s : steps) {
-            if (b > s && q > 0.55f + s * 0.012f + hn * 0.2f) {
-                total += Math.min(b - s, 0.5f) * 13.0f;
-            }
-        }
-        float h = seaLevel + 6.0f + b + total;
-        // Winding dry wash on the gorge floor
-        float channel = 1.0f - smooth(0.06f, 0.13f, q);
-        return lerp(h, seaLevel + 2.5f, channel);
+    /** 0..1: how much room the climate and the mountain ranges, which keep their own ground, leave the Highland Savanna. */
+    static float highlandRoom(NoiseGenerator n, int wx, int wz, double temp) {
+        float climate = highlandClimate(temp);
+        return climate <= 0.0f ? 0.0f : climate * (1.0f - smooth(0.02f, 0.45f, mountainMask(n, wx, wz)));
+    }
+
+    /** 0..1: how much a column belongs to the Highland Savanna (the terrain, the biome and the ground paint all follow this mask). */
+    public static float highlandMask(NoiseGenerator n, int wx, int wz, double temp) {
+        if (highlandClimate(temp) <= 0.0f) return 0.0f;
+        float inside = smooth(HIGHLAND_EDGE0, HIGHLAND_EDGE1, highlandRegion(n, wx, wz));
+        return inside <= 0.0f ? 0.0f : inside * highlandRoom(n, wx, wz, temp);
     }
 
     /** 0..1: how much a river opens into a pool here (wide, slow water with gravel islands). */
@@ -833,14 +818,18 @@ public final class NovigenTerrain {
             landHeight = lerp(landHeight, seaLevel + shelf, (NovigenConfig.tectonicTerrain ? 0.0f : 0.28f) * mid * smooth(0.05f, 0.45f, mountains));
         }
 
-        // Canyon regions replace the rolling land, blended at their edges
-        float canyon = canyonMask(noise, wx, wz, temp);
-        if (canyon > 0.0f) {
-            landHeight = lerp(landHeight, canyonHeight(noise, wx, wz, seaLevel), canyon);
+        // The Highland Savanna replaces the rolling land, blended at its edges
+        NovigenRivers.Sample river = NovigenRivers.at(noise, continents, wx, wz);
+        if (highlandClimate(temp) > 0.0f) {
+            float region = highlandRegion(noise, wx, wz);
+            float inside = smooth(HIGHLAND_EDGE0, HIGHLAND_EDGE1, region);
+            float room = inside <= 0.0f ? 0.0f : highlandRoom(noise, wx, wz, temp);
+            if (room > 0.0f) {
+                landHeight = lerp(landHeight, seaLevel + NovigenHighlands.height(noise, wx, wz, region * room, coastEff, river.bank(), null), inside * room);
+            }
         }
 
         // Rivers: a valley with a flat floor on open land; a river that meets a mountain runs on through it as a cave (NovigenColumns.carveMountainRiver)
-        NovigenRivers.Sample river = NovigenRivers.at(noise, continents, wx, wz);
         float closed = closedGround(river.bank(), river.tunnel(), landHeight, smooth(0.16f, 0.38f, mountains), seaLevel);
         landHeight = lerp(landHeight, carveValley(noise, wx, wz, landHeight, river.bank(), river.half(), seaLevel), 1.0f - closed);
 

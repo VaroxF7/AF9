@@ -259,7 +259,7 @@ public final class NovigenConfig {
         CFG_CAVES = b.comment("Generate Caves.").define("generateCaves", true);
         CFG_RIVER_TUNNELS = b.comment("Let rivers run through mountains in caves with open portals. Off: a river stops where it meets a mountain and goes on behind it.").define("riversThroughMountains", true);
         CFG_CAVE_FORMATIONS = b.comment("Stalactites, stalagmites and columns in the rock of every cave.").define("generateCaveFormations", true);
-        CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
+        CFG_CAVE_BIOMES = b.comment("Ice Caves under snowy land, Sand Caves under deserts and the Highland Savanna, Volcanic Caves with lava tubes deep down. Applies to new chunks.").define("generateCaveBiomes", true);
         CFG_SEA_CAVES = b.comment("Flooded caves with openings in the walls and floors of the deep oceans. Applies to new chunks.").define("generateSeaCaves", true);
         CFG_OCEAN_LIGHT = b.comment("Clearer, brighter water with a colour of its own in every ocean while you are under water. Client only.").define("oceanLight", true);
         CFG_HOT_SPRING_STEAM = b.comment("Steam over the water of the Hot Springs. Client only.").define("hotSpringSteam", true);
@@ -434,7 +434,7 @@ public final class NovigenConfig {
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateCaveFormations, v -> generateCaveFormations = v);
         addBool("generateCaveBiomes", "Ice, Sand and Volcanic Caves",
-                "Ice Caves under snowy land, Sand Caves under deserts and badlands, Volcanic Caves with lava tubes deep down. New chunks only.",
+                "Ice Caves under snowy land, Sand Caves under deserts and the Highland Savanna, Volcanic Caves with lava tubes deep down. New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateCaveBiomes, v -> generateCaveBiomes = v);
         addBool("generateSeaCaves", "Sea Caves",

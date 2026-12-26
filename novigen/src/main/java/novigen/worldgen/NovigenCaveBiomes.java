@@ -41,7 +41,7 @@ import novigen.util.NoiseGenerator;
  * blue ice in it, ash layers in the ice, floors of rime, gravel and clear frozen pools. What grows there is set by {@link NovigenIceDressing}; the big
  * glacier caves are {@link NovigenIceCaverns}.</li>
  * <li><b>Sand Caves</b> (sandstone caves and slot canyons like Antelope Canyon): wavy, cross-bedded bands of sandstone (red sandstone and
- * terracotta under badlands), sand drifts on the floors smoothed with Novigen's sand layers, honeycomb weathering pockets (tafoni), fossil bones
+ * terracotta under the Highland Savanna), sand drifts on the floors smoothed with Novigen's sand layers, honeycomb weathering pockets (tafoni), fossil bones
  * in the walls and now and then suspicious sand to brush. No stalactites: sandstone caves have none.</li>
  * <li><b>Volcanic Caves</b> (lava tubes, Fingal's Cave): basalt with columnar streaks, glassy smooth basalt linings, blackstone zones, thin tuff
  * ash beds, glowing magma spots, Fingal's Cave basalt column clusters on the floors and lava pools sunk into the floor where rock holds them on

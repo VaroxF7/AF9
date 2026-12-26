@@ -83,9 +83,6 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Holder<Biome> savanna;
     private final Holder<Biome> windsweptSavanna;
     private final Holder<Biome> desert;
-    private final Holder<Biome> badlands;
-    private final Holder<Biome> erodedBadlands;
-    private final Holder<Biome> woodedBadlands;
     private final Holder<Biome> jungle;
     private final Holder<Biome> sparseJungle;
     private final Holder<Biome> swamp;
@@ -102,6 +99,8 @@ public class NovigenBiomeSource extends BiomeSource {
     /** novigen:basalt_coast, the hexagonal basalt column cliffs on stony coasts (empty only if the data file is missing, then the stony shore stays). */
     private final Optional<Holder<Biome>> basaltCoast;
     private final Optional<Holder<Biome>> sandSwept;
+    /** Novigen's own Highland Savanna (data/novigen/worldgen/biome/highland_savanna.json), in the place of the vanilla Badlands: see {@link NovigenHighlands}. */
+    private final Holder<Biome> highlandSavanna;
     /** novigen:breakaway_ocean (where the pack ice breaks up, between the cold and the ice-cold sea) and novigen:arctic_serene (the ice-cold sea); empty only if a data file is missing, then vanilla's cold and frozen oceans stand in. */
     private final Optional<Holder<Biome>> breakawayOcean, arcticSerene;
     /** novigen:the_arctic (ice cap, glaciers and the bare peaks that stand out of them) and novigen:arctic_tundra (its ice-free coasts), see {@link NovigenArctic}. */
@@ -221,9 +220,6 @@ public class NovigenBiomeSource extends BiomeSource {
         this.savanna = get(Biomes.SAVANNA);
         this.windsweptSavanna = get(Biomes.WINDSWEPT_SAVANNA);
         this.desert = get(Biomes.DESERT);
-        this.badlands = get(Biomes.BADLANDS);
-        this.erodedBadlands = get(Biomes.ERODED_BADLANDS);
-        this.woodedBadlands = get(Biomes.WOODED_BADLANDS);
         this.jungle = get(Biomes.JUNGLE);
         this.sparseJungle = get(Biomes.SPARSE_JUNGLE);
         this.swamp = get(Biomes.SWAMP);
@@ -234,6 +230,8 @@ public class NovigenBiomeSource extends BiomeSource {
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
         this.basaltCoast = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "basalt_coast"))).map(ref -> (Holder<Biome>) ref);
         this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
+        this.highlandSavanna = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation(NovigenHighlands.ID))).map(ref -> (Holder<Biome>) ref)
+                .orElse(this.windsweptSavanna); // a registry without it (unit tests) has the savanna that comes nearest
         this.breakawayOcean = own(biomeRegistry, "breakaway_ocean");
         this.arcticSerene = own(biomeRegistry, "arctic_serene");
         this.theArctic = own(biomeRegistry, "the_arctic");
@@ -347,7 +345,7 @@ public class NovigenBiomeSource extends BiomeSource {
                 deepLukewarmOcean, deepColdOcean, deepFrozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
                 snowyPlains, iceSpikes, snowyTaiga, taiga, oldGrowthPineTaiga,
                 plains, sunflowerPlains, meadow, forest, birchForest, darkForest,
-                savanna, windsweptSavanna, desert, badlands, erodedBadlands, woodedBadlands,
+                savanna, windsweptSavanna, desert, highlandSavanna,
                 jungle, sparseJungle, swamp, mangroveSwamp,
                 jaggedPeaks, stonyPeaks, windsweptHills
         ));
@@ -921,7 +919,7 @@ public class NovigenBiomeSource extends BiomeSource {
             return LAND_VOLCANIC;
         }
         if (path.contains("badlands") || path.contains("mesa") || (path.contains("canyon") && !path.contains("amethyst")) || path.contains("red_")
-                || path.contains("bryce") || path.contains("painted") || path.contains("outback")) {
+                || path.contains("bryce") || path.contains("painted") || path.contains("outback") || path.equals("highland_savanna")) {
             return path.contains("ocean") || path.contains("river") ? LAND_PLAIN : LAND_RED_SANDY;
         }
         if (path.contains("desert") || path.contains("dune") || path.contains("wasteland") || path.contains("sand") || path.contains("arid")) {
@@ -1085,7 +1083,7 @@ public class NovigenBiomeSource extends BiomeSource {
         return margin > -RIBBEN_RING && margin <= 0f;
     }
 
-    /** True when the sand caves under this column are red (red sandstone and terracotta, under badlands and red deserts). */
+    /** True when the sand caves under this column are red (red sandstone and terracotta, under the Highland Savanna and red deserts). */
     public boolean redSandCavesAt(int x, int z) {
         ensureInitialized();
         return landKind(getBiomeAtBlock(x, z)) == LAND_RED_SANDY;
@@ -1479,7 +1477,7 @@ public class NovigenBiomeSource extends BiomeSource {
     public static final String[] GPU_SLOT_NAMES = {"OCEAN", "DEEP_OCEAN", "FROZEN_OCEAN", "WARM_OCEAN", "LUKEWARM_OCEAN", "COLD_OCEAN", "DEEP_LUKEWARM_OCEAN",
             "DEEP_COLD_OCEAN", "DEEP_FROZEN_OCEAN", "BEACH", "SNOWY_BEACH", "STONY_SHORE", "RIVER", "FROZEN_RIVER", "SNOWY_PLAINS", "ICE_SPIKES", "SNOWY_TAIGA",
             "HOT_SPRINGS", "TAIGA", "OLD_GROWTH_PINE_TAIGA", "PLAINS", "SUNFLOWER_PLAINS", "MEADOW", "FOREST", "BIRCH_FOREST", "DARK_FOREST", "SAVANNA", "WINDSWEPT_SAVANNA",
-            "DESERT", "BADLANDS", "ERODED_BADLANDS", "WOODED_BADLANDS", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
+            "DESERT", "HIGHLAND_SAVANNA", "JUNGLE", "SPARSE_JUNGLE", "SWAMP", "MANGROVE_SWAMP", "JAGGED_PEAKS", "STONY_PEAKS",
             "WINDSWEPT_HILLS", "EMERALD_MOUNTAINS", "ROCKY_RIDGES", "BOP_GRAVEL_BEACH", "BOP_DUNE_BEACH", "BOP_MUSKEG", "BOP_CONIFEROUS_FOREST", "BASALT_COAST",
             "BREAKAWAY_OCEAN", "ARCTIC_SERENE", "RUBY_RANGES", "SAND_SWEPT_SAVANNA"};
 
@@ -1499,8 +1497,8 @@ public class NovigenBiomeSource extends BiomeSource {
         named.put("SNOWY_PLAINS", snowyPlains); named.put("ICE_SPIKES", iceSpikes); named.put("SNOWY_TAIGA", snowyTaiga); named.put("TAIGA", taiga);
         named.put("OLD_GROWTH_PINE_TAIGA", oldGrowthPineTaiga); named.put("PLAINS", plains); named.put("SUNFLOWER_PLAINS", sunflowerPlains);
         named.put("MEADOW", meadow); named.put("FOREST", forest); named.put("BIRCH_FOREST", birchForest); named.put("DARK_FOREST", darkForest);
-        named.put("SAVANNA", savanna); named.put("WINDSWEPT_SAVANNA", windsweptSavanna); named.put("DESERT", desert); named.put("BADLANDS", badlands);
-        named.put("ERODED_BADLANDS", erodedBadlands); named.put("WOODED_BADLANDS", woodedBadlands); named.put("JUNGLE", jungle);
+        named.put("SAVANNA", savanna); named.put("WINDSWEPT_SAVANNA", windsweptSavanna); named.put("DESERT", desert);
+        named.put("HIGHLAND_SAVANNA", highlandSavanna); named.put("JUNGLE", jungle);
         named.put("SPARSE_JUNGLE", sparseJungle); named.put("SWAMP", swamp); named.put("MANGROVE_SWAMP", mangroveSwamp); named.put("JAGGED_PEAKS", jaggedPeaks);
         named.put("STONY_PEAKS", stonyPeaks); named.put("WINDSWEPT_HILLS", windsweptHills);
         hotSprings.ifPresent(h -> named.put("HOT_SPRINGS", h));
@@ -2122,12 +2120,10 @@ public class NovigenBiomeSource extends BiomeSource {
             }
         }
 
-        // Canyon regions (terracotta mesas cut by gorges), restricted to warm/hot climates
-        // (the climate gate is part of the mask, so the terrain and the surface paint follow the same rule)
-        float canyon = continental && !onIsland ? NovigenTerrain.canyonMask(terrainNoise, blockX, blockZ, temp) : 0.0f;
-        if (canyon > 0.3f) {
-            if (detail > 0.82) return erodedBadlands;
-            return rain > 0.05 ? woodedBadlands : badlands;
+        // Highland Savanna: white terracotta massifs on a savanna plateau, in hot climates (the climate gate is part of the mask, so the terrain
+        // follows the same rule)
+        if (continental && !onIsland && NovigenTerrain.highlandMask(terrainNoise, blockX, blockZ, temp) > 0.3f) {
+            return highlandSavanna;
         }
 
         // Mountain ridges from NovigenMountains. Every column the terrain lifts into a massif gets a mountain biome (no gaps of plains or
@@ -2213,7 +2209,7 @@ public class NovigenBiomeSource extends BiomeSource {
         if (temp < 0.38) {
             // its very dry end is already desert (see aridClimate)
             if (aridClimate(temp, rain)) {
-                return aridBiome(aridPool, temp, rain, detail, subDetail, rolling, canyon);
+                return aridBiome(aridPool, temp, rain, detail, subDetail, rolling);
             }
             if (temp > 0.18 && rain > 0.1 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.1) {
                 return pickByClimate(hotWetPool, ft, fr, tPick, false);
@@ -2256,21 +2252,17 @@ public class NovigenBiomeSource extends BiomeSource {
         }
 
         // Hot / Arid
-        return aridBiome(aridPool, temp, rain, detail, subDetail, rolling, canyon);
+        return aridBiome(aridPool, temp, rain, detail, subDetail, rolling);
     }
 
     /**
      * The biome of desert climate land: mostly the vanilla desert (the sand sea), with the pack's other arid biomes (lush desert, wasteland,
-     * steppe...) on part of the cells and badlands on the edges of canyon regions. The arid pool used to take 70% of the cells and split them
-     * evenly, so the plain desert was only a tenth of the hot dry land.
+     * steppe...) on part of the cells. The arid pool used to take 70% of the cells and split them evenly, so the plain desert was only a tenth
+     * of the hot dry land.
      */
-    private Holder<Biome> aridBiome(List<Holder<Biome>> aridPool, double temp, double rain, double detail, double subDetail, boolean rolling, float canyon) {
+    private Holder<Biome> aridBiome(List<Holder<Biome>> aridPool, double temp, double rain, double detail, double subDetail, boolean rolling) {
         if (!aridPool.isEmpty() && subDetail > ARID_POOL_DETAIL) {
             return pickByClimate(aridPool, temp, rain, detail, rolling);
-        }
-        // badlands only on the edge of a canyon region (where the terrain turns into mesas); elsewhere the dry ground is sand
-        if (detail > 0.68 && canyon > 0.12f) {
-            return detail > 0.84 ? erodedBadlands : badlands;
         }
         return desert;
     }
@@ -2282,7 +2274,7 @@ public class NovigenBiomeSource extends BiomeSource {
         if (g.inland <= 0.0f || g.inland < 5.0f && g.bold > 0.5f) return stonyShore;
         if (g.relief != NovigenIslands.Relief.MESAS || temp < 0.18) return null;
         if (g.dune) return desert;
-        return g.mesa || g.rock ? woodedBadlands : savanna;
+        return g.mesa || g.rock ? windsweptSavanna : savanna;
     }
 
     /** Where the Sand Swept Savanna's climate begins: from warm on, and up to the dry end of the savanna's rain. */

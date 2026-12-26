@@ -48,8 +48,8 @@ class NovigenBiomeDistributionTest {
 
     static {
         for (String v : new String[] {"snowy_plains", "ice_spikes", "snowy_taiga", "taiga", "old_growth_pine_taiga", "plains", "sunflower_plains", "meadow",
-                "forest", "birch_forest", "dark_forest", "flower_forest", "savanna", "windswept_savanna", "desert", "badlands", "eroded_badlands",
-                "wooded_badlands", "jungle", "sparse_jungle", "bamboo_jungle", "swamp", "mangrove_swamp", "jagged_peaks", "stony_peaks", "windswept_hills"}) {
+                "forest", "birch_forest", "dark_forest", "flower_forest", "savanna", "windswept_savanna", "desert",
+                "jungle", "sparse_jungle", "bamboo_jungle", "swamp", "mangrove_swamp", "jagged_peaks", "stony_peaks", "windswept_hills"}) {
             REQUIRED.add("minecraft:" + v);
         }
         for (String b : new String[] {"snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods", "snowblossom_grove", "wintry_origin_valley",
@@ -60,6 +60,7 @@ class NovigenBiomeDistributionTest {
                 "dryland", "shrubland", "scrubland", "rocky_shrubland", "lush_desert", "wasteland", "wasteland_steppe"}) {
             REQUIRED.add("biomesoplenty:" + b);
         }
+        REQUIRED.add("novigen:highland_savanna");
     }
 
     @Test

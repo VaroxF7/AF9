@@ -143,9 +143,13 @@ static inline int nov_compute_height(NP, __global const float* grid, int gridX0,
         landHeight = nov_tlerp(landHeight, seaLevel + shelf, shelfStrength * mid * nov_smooth(0.05f, 0.45f, mountains));
     }
 
-    float canyon = nov_canyon_mask(NA, wx, wz, temp);
-    if (canyon > 0.0f) {
-        landHeight = nov_tlerp(landHeight, nov_canyon_height(NA, wx, wz, seaLevel), canyon);
+    if (nov_highland_climate(temp) > 0.0f) {
+        float region = nov_highland_region(NA, wx, wz);
+        float inside = nov_highland_inside(region);
+        float room = inside <= 0.0f ? 0.0f : nov_highland_room(NA, wx, wz, temp);
+        if (room > 0.0f) {
+            landHeight = nov_tlerp(landHeight, seaLevel + nov_highland_height(NA, wx, wz, region * room, coastEff, river.x), inside * room);
+        }
     }
 
     float closed = nov_closed_ground(river.x, river.w, landHeight, nov_smooth(0.16f, 0.38f, mountains), seaLevel);

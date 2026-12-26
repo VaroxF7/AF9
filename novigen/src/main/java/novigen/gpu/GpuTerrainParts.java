@@ -9,14 +9,14 @@ import org.lwjgl.system.MemoryUtil;
 import novigen.util.OpenSimplexNoise;
 
 /**
- * The noise-only building blocks of {@code NovigenTerrain.computeHeight} (rivers, canyon, islands, coast, shore) on the GPU, for the parity test that
+ * The noise-only building blocks of {@code NovigenTerrain.computeHeight} (rivers, Highland Savanna, islands, coast, shore) on the GPU, for the parity test that
  * proves each one equals the CPU before they are assembled into the height kernel. See {@code terrain_parts.cl} for the list and the order of the
  * {@link #PARTS} values per column.
  */
 public final class GpuTerrainParts implements AutoCloseable {
 
     public static final int PARTS = 21;
-    public static final String[] NAMES = { "canyonHeight", "closedGround", "carveMouth", "riverMaxDepth", "coastRagged", "coastNotch",
+    public static final String[] NAMES = { "highlandHeight", "closedGround", "carveMouth", "riverMaxDepth", "coastRagged", "coastNotch",
             "effectiveCoast", "beachWidth", "stonyShore", "carveValley", "carveChannel", "bedDepth", "riverPool", "smin", "round", "warpX",
             "rockyRidgeStrength", "rockyRidgeWidth", "rockyRidgeRelief", "rockyShore", "cliffMix" };
 
