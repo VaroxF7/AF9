@@ -12,8 +12,9 @@ public final class ContinentSizeUpgrade {
 
     private static final String[] KEYS = { "minimumContinentWidth", "maximumContinentWidth", "averageOceanWidth", "minimumOceanWidth",
             "maximumOceanFraction" };
-    private static final double[][] SHIPPED = { { 1350, 2200, 700, 450, 0.55 }, { 1350, 2200, 700, 450, 0.4 }, { 2700, 2700, 100, 50, 0.4 } };
-    private static final double[] CURRENT = { 4500, 5700, 3000, 3000, 1.0 };
+    private static final double[][] SHIPPED = { { 1350, 2200, 700, 450, 0.55 }, { 1350, 2200, 700, 450, 0.4 }, { 2700, 2700, 100, 50, 0.4 },
+            { 4500, 5700, 3000, 3000, 1.0 } };
+    private static final double[] CURRENT = { 4750, 5450, 3000, 350, 1.0 };
 
     private ContinentSizeUpgrade() {}
 
