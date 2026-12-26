@@ -336,7 +336,7 @@ class ColumnParityTest {
                             }
                             if (!NovigenHighlands.is(source.getBiomeAtBlock(wx, wz))) continue;
                             int low = Math.min(Math.min(source.heightAt(wx - 1, wz, SEA), source.heightAt(wx + 1, wz, SEA)), Math.min(source.heightAt(wx, wz - 1, SEA), source.heightAt(wx, wz + 1, SEA)));
-                            if (surface - low < 5) continue;
+                            if (surface - low < 4) continue;
                             for (int y = low + 1; y < surface; y++) {
                                 walls++;
                                 if (chunk.getBlockState(p.set(wx, y, wz)).isAir()) holes++;
@@ -347,7 +347,7 @@ class ColumnParityTest {
             }
             System.out.println("PARITY Highland Savanna: carved blocks compared " + carved + ", mismatching blocks " + bad + ", wall blocks " + walls + ", holes in them " + holes);
             assertEquals(0, bad, "SeedGen caves differ from the caves of real chunks");
-            assertTrue(walls > 5_000, "too few walls: " + walls);
+            assertTrue(walls > 1_000, "too few walls: " + walls);
             assertEquals(0, holes, "caves broke through the walls");
         } finally {
             NovigenConfig.generateCaves = before;

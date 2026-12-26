@@ -9,36 +9,37 @@ a massif of white terracotta beds with grass on every ledge.
 | What | In the picture | In Novigen |
 | --- | --- | --- |
 | Massif | 290 to 400 blocks wide, 70 to 90 over the plateau | 150 to 530 wide, 60 to 115 over the plateau |
-| Apron under the walls | 20 to 30 blocks of grassy slope | 22 blocks, an even slope without steps of its own |
-| Rock beds | 8 to 12 blocks thick, a grassy ledge on each | 11 blocks, a sheer face and a flat shelf, dipping up to 15 blocks across the land |
+| Apron under the walls | 20 to 30 blocks of grassy slope | 27 blocks, steeper toward the wall |
+| Rock beds | 8 to 12 blocks thick, a grassy ledge on each | 12 blocks, a rounded face and a gentle grassy ledge, dipping up to 15 blocks across the land |
 | Rock | white terracotta, thin dark seams | white terracotta, in some beds one light gray band that runs on for a long way |
 | Sheer red wall on the right peak | about 25 blocks | a block thrown up along a fault, up to 30 blocks, plain terracotta |
-| Escarpment of the basin | 8 to 10 blocks, white over brown | 9 blocks in two sheer steps, white over brown |
+| Escarpment of the basin | 8 to 10 blocks, white over brown | 9 blocks in two rounded steps, white over brown |
 | Floor of the basin | red-brown, low mounds, shrubs, cacti | terracotta, coarse dirt and grass in wide patches, mounds up to 4 blocks, shrubs, cacti |
 | Plants | flat acacias, dense grass, white flowers | acacias (Dynamic Trees), grass on about 56 % of the ground, oxeye daisies and azure bluets in drifts |
 | Grey boulders | groups of square stones, wider than high | the same, 1 to 3 high with half-block steps, one group in every fourth chunk, all stones of a group touch |
 
-## Calm walls
+## Smooth walls
 
-The first version was "far too rugged, and too many blocks just splattered around" (Janne, 2026-12-26). These rules keep it calm:
+The first version was "far too rugged, and too many blocks just splattered around" (Janne, 2026-12-26). The second one was built of flat plates and looked square, like
+Roblox. What Janne wants is the natural, round shape of the picture, cleaned up and smoothed:
 
-- **The shape is set for squares of 3 x 3 blocks**, so a wall has flat plates and no single columns that stand out or are missing. No fine noise lies on the rock.
-- **A bed is a sheer face with a flat shelf on it.** Nothing stands halfway up a wall. The bedded rock only shows where it is higher than the grassy land around it.
-- **Whole patches of one material.** Soil or rock is picked by the shape (a shelf wide enough for soil carries grass over its whole width) or by noise of 34 blocks and
-  more, never block by block. There are no grooves and no short seams.
-- **Slabs** in the stone of the wall (`NovigenRedRocks`, `NovigenHighlandsGround.halfStep`), by the rule of the rock prefabs: the edge of a bare shelf is taken down by
-  half a block, the foot of a wall and a step of one block get half a block more, high walls stay full. Slabs lie on bare rock only, not on grass.
-- **No cave opens in a wall** (`NovigenBiomeSource.wallRoof`). Behind a wall higher than 3 blocks the rock stays whole down to below its foot. Caves under the massifs
-  and entrances in the grass stay.
+- **Everything is a smooth curve.** No noise finer than 24 blocks touches the height, and no step is a jump. Buttresses are round lobes with troughs between them, the
+  foot of a wall runs out into the slope, and the beds are waves of gentle ledge and rounded face. No squares, no plates, no grooves, no fluting.
+- **Rock where it is steep, grass where it is not.** The slope is measured on the unrounded height over five blocks, so both lie in whole pieces with a round edge.
+  Coarse dirt and the ground of the basins follow noise of 34 blocks. Nothing is picked block by block.
+- **Slabs everywhere on the rock** (`NovigenHighlandsGround.halfStep`): the top of a rock column is the half block nearest to the unrounded height, in the stone of the
+  wall (`NovigenRedRocks`). Grass has no slabs.
+- **No cave opens in a wall** (`NovigenBiomeSource.wallRoof`). Where the land falls by more than 3 blocks within 4, the rock stays whole down to below the foot. Caves
+  under the massifs and entrances in level grass stay.
 - **No scattered dirt.** Immersive Weathering lays its earthen clay and sandy dirt over every savanna. `no_scattered_earth_highlands.json` takes both out of this biome.
   Patches of a neighbour biome can still reach a few blocks over the border.
 
-| Measured on the massif of the screenshots (seed 5807981371709050635) | First version | Now |
+| Seed 5807981371709050635, massif of the screenshots, from a drawing of the height formula | First version | Now |
 | --- | --- | --- |
-| Columns that stand halfway up a wall | 22.3 % | 5.2 % |
-| Columns with another ground than all their neighbours | 3.1 % | 0.8 % |
+| Columns that break the line of a wall | 10.8 % | 2.3 % |
+| Lone pillars and pits | 0.24 % | 0.02 % |
 
-`NovigenHighlandsTest.theWallsAreCalm` and `ColumnParityTest.theWallsOfTheHighlandSavannaAreWholeInBoth` hold these.
+`NovigenHighlandsTest.theWallsAreSmooth` and `ColumnParityTest.theWallsOfTheHighlandSavannaAreWholeInBoth` hold these.
 
 ## How it is made
 

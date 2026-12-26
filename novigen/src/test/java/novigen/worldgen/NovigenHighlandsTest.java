@@ -146,11 +146,12 @@ class NovigenHighlandsTest {
     }
 
     /**
-     * Janne on the first version (2026-12-26): "this is far too rugged, and too many blocks just splattered around". A wall climbs in one face, so few columns
-     * stand halfway up it, and a column is of the same ground (soil or rock) as the ones beside it. The first version had 17 to 22% and 2.7 to 3.1% here.
+     * Janne on the first version (2026-12-26): "this is far too rugged, and too many blocks just splattered around", and on the second, built of flat plates,
+     * that it had to be cleaned up and smoothed and not made square. A wall is a smooth curve: hardly a column stands out of or back from the line of its neighbours, none is a
+     * lone pillar or pit, and a column is of the same ground (soil or rock) as the ones beside it. The fluted first version had kinks in 11% of its columns.
      */
     @Test
-    void theWallsAreCalm() {
+    void theWallsAreSmooth() {
         source.initForSeed(SEED);
         for (int[] at : new int[][] {{600, 3140}, {11_600, -8_400}}) {
             int n = 220;
@@ -168,40 +169,39 @@ class NovigenHighlandsTest {
                     soil[j * n + i] = top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.COARSE_DIRT) || top.is(Blocks.DIRT);
                 }
             });
-            int columns = 0, between = 0, lone = 0;
+            int columns = 0, kinks = 0, pillars = 0, lone = 0;
             for (int j = 1; j < n - 1; j++) {
                 for (int i = 1; i < n - 1; i++) {
                     int p = j * n + i, other = 0;
                     if (h[p] < 30) continue;
-                    boolean step = false;
+                    int up = 0, down = 0;
                     for (int q : new int[] {p - 1, p + 1, p - n, p + n}) {
-                        int d = Math.abs(h[q] - h[p]);
-                        step |= d >= 2 && d <= 4;
+                        if (h[q] < h[p]) up++;
+                        if (h[q] > h[p]) down++;
                         if (soil[q] != soil[p]) other++;
                     }
                     columns++;
-                    if (step) between++;
+                    if (Math.abs(2 * h[p] - h[p - 1] - h[p + 1]) >= 4 || Math.abs(2 * h[p] - h[p - n] - h[p + n]) >= 4) kinks++;
+                    if (up == 4 || down == 4) pillars++;
                     if (other >= 3) lone++;
                 }
             }
-            System.out.printf("HIGHLAND at %d %d: %d high columns, %.1f%% halfway up a wall, %.2f%% of another ground than their neighbours%n", at[0], at[1], columns,
-                    100.0 * between / columns, 100.0 * lone / columns);
+            System.out.printf("HIGHLAND at %d %d: %d high columns, %.2f%% kinks, %.2f%% pillars and pits, %.2f%% of another ground than their neighbours%n", at[0], at[1], columns,
+                    100.0 * kinks / columns, 100.0 * pillars / columns, 100.0 * lone / columns);
             assertTrue(columns > 10_000, "only " + columns + " high columns");
-            assertTrue(between < 0.10 * columns, between + " of " + columns + " columns stand halfway up a wall");
-            assertTrue(lone < 0.015 * columns, lone + " of " + columns + " columns are of another ground than their neighbours");
+            assertTrue(kinks < 0.05 * columns, kinks + " of " + columns + " columns break the line of a wall");
+            assertTrue(pillars < 0.002 * columns, pillars + " of " + columns + " columns stand alone");
+            assertTrue(lone < 0.008 * columns, lone + " of " + columns + " columns are of another ground than their neighbours");
         }
     }
 
-    /** The slab rules of the rock prefabs: edges down by half a block, inner corners filled by half a block, whole walls. */
+    /** The rock follows the land by half blocks. */
     @Test
     void theRockStepsByHalfABlock() {
-        assertEquals(-1, NovigenHighlandsGround.halfStep(0.1f, 9, 0), "the edge of a shelf");
-        assertEquals(1, NovigenHighlandsGround.halfStep(0.1f, 0, 9), "the foot of a wall");
-        assertEquals(1, NovigenHighlandsGround.halfStep(0.3f, 0, 1), "a step of one block, high in the block");
-        assertEquals(0, NovigenHighlandsGround.halfStep(-0.4f, 0, 1), "a step of one block, low in the block");
-        assertEquals(0, NovigenHighlandsGround.halfStep(0.1f, 9, 9), "a narrow shelf in a wall");
-        assertEquals(0, NovigenHighlandsGround.halfStep(0.1f, 0, 0), "flat rock");
-        assertEquals(0, NovigenHighlandsGround.halfStep(-4.0f, 0, 9), "the foundation of a structure");
+        assertEquals(0, NovigenHighlandsGround.halfStep(0.1f), "the ground is where the block ends");
+        assertEquals(1, NovigenHighlandsGround.halfStep(0.4f), "the ground is higher");
+        assertEquals(-1, NovigenHighlandsGround.halfStep(-0.4f), "the ground is lower");
+        assertEquals(0, NovigenHighlandsGround.halfStep(-4.0f), "the foundation of a structure");
     }
 
     /** The boulders of a group lean on each other: one piece, never loose stones around it. */
@@ -250,10 +250,10 @@ class NovigenHighlandsTest {
             if (y <= SEA) continue;
             NovigenHighlands.Ground g = NovigenHighlands.ground(source, source.getTerrainNoise(), x, z);
             tops.merge(name(states[y - MIN_Y]), 1, Integer::sum);
-            if (g.basin > 6.0f) basins.merge(name(states[y - MIN_Y]), 1, Integer::sum);
+            if (g.basin > NovigenHighlands.FLOOR) basins.merge(name(states[y - MIN_Y]), 1, Integer::sum);
             int low = Math.min(Math.min(source.heightAt(x - 1, z, SEA), source.heightAt(x + 1, z, SEA)), Math.min(source.heightAt(x, z - 1, SEA), source.heightAt(x, z + 1, SEA)));
-            if (g.in > 0.0f && y - low >= 4) {
-                for (int k = low + 1; k < y; k++) walls.merge(name(states[k - MIN_Y]), 1, Integer::sum);
+            if (g.in > 0.0f && y - low >= 2) {
+                for (int k = low; k < y; k++) walls.merge(name(states[k - MIN_Y]), 1, Integer::sum);
             }
             for (int k = low + 1; k <= y; k++) assertFalse(states[k - MIN_Y].is(Blocks.STONE), "bare stone at " + x + " " + k + " " + z);
         }
