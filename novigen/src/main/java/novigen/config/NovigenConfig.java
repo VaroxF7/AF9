@@ -272,7 +272,7 @@ public final class NovigenConfig {
         CFG_ROCK_CAVE_POOLS = b.comment("Still pools, one block deep, in the floors of ordinary caves and vibrant caverns, only where rock holds the water on every side. Applies to new chunks.").define("rockCavePools", true);
         CFG_VIBRANT_CAVERN_LIGHT = b.comment("Weak light is green inside the vibrant caverns; torches stay warm. Client side, no effect with a shader pack.").define("vibrantCavernLight", true);
         CFG_VIBRANT_CAVERN_FOG = b.comment("A thin haze inside the vibrant caverns, nowhere else. Client side, no effect with a shader pack.").define("vibrantCavernFog", true);
-        CFG_RIBBEN_CAVES = b.comment("Ribben Caves: deep halls with red crystals and pools of Ribben Lites, below the volcanic caves and under the Acidic Plain, part of the cave biomes. Applies to new chunks.").define("generateRibbenCaves", true);
+        CFG_RIBBEN_CAVES = b.comment("Ribben Caves: deep halls with red crystals and pools of Ribben Lites, only under the Acidic Plain (generateAcidicPlain), part of the cave biomes. Applies to new chunks.").define("generateRibbenCaves", true);
         CFG_RIBBEN_CAVE_LIGHT = b.comment("Weak light is red inside the Ribben caves; torches stay warm. Client side, no effect with a shader pack.").define("ribbenCaveLight", true);
         CFG_RIBBEN_CAVE_FOG = b.comment("A thin haze inside the Ribben caves, nowhere else. Client side, no effect with a shader pack.").define("ribbenCaveFog", true);
         CFG_SEA_ISLANDS = b.comment("Islands of the open sea, from islets to 1,500 blocks across: jungle spires, pale tables, cliff terraces, red mesas with dunes, stepped headlands, soft hills. Applies to new chunks.").define("generateSeaIslands", true);
@@ -490,7 +490,7 @@ public final class NovigenConfig {
                 NovigenCategory.SETTINGS, true, false,
                 () -> vibrantCavernFog, v -> vibrantCavernFog = v);
         addBool("generateRibbenCaves", "Ribben Caves",
-                "Deep halls with red crystals and pools of Ribben Lites, below the volcanic caves and under the Acidic Plain. New chunks only.",
+                "Deep halls with red crystals and pools of Ribben Lites, only under the Acidic Plain. New chunks only.",
                 NovigenCategory.SETTINGS, true, false,
                 () -> generateRibbenCaves, v -> generateRibbenCaves = v);
         addBool("ribbenCaveLight", "Ribben Cave Light",

@@ -107,7 +107,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> theArctic, arcticTundra;
     /** novigen:acidic_plain (the island of {@link NovigenAcidicPlain} and the red water at its shore) and the two oceans in which that red thins out. */
     private final Optional<Holder<Biome>> acidicPlain, acidicShallows, acidicDrift;
-    /** novigen:ribben_caves, below the volcanic caves and under the Acidic Plain, see {@link NovigenRibbenCaverns}. */
+    /** novigen:ribben_caves, only under the Acidic Plain, see {@link NovigenRibbenCaverns}. */
     private final Optional<Holder<Biome>> ribbenCaves;
     private final Optional<Holder<Biome>> dells;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves, vibrant_caverns, sulfur_caves); empty only if a data file is missing, then those caves stay plain. */
@@ -1057,30 +1057,27 @@ public class NovigenBiomeSource extends BiomeSource {
         return climateNoise.noise3(x / 170.0f - 1300.0f, y / 56.0f, z / 170.0f + 770.0f) - threshold;
     }
 
-    /** Below this height (it waves by some blocks) the Ribben caves take the place of the volcanic caves. */
-    static final int RIBBEN_UNDER_VOLCANIC = -50;
-    /** All ground below that height is theirs where there are volcanic caves at this one, just above it. */
-    private static final int RIBBEN_ANCHOR = -42;
-    /** How far they reach out of the volcanic caves into the rock around, in mask noise units, and below which height. */
-    static final float RIBBEN_RING = 0.05f;
-    static final int RIBBEN_RING_TOP = -24;
-    /** Under the Acidic Plain all caves below this height are Ribben caves. */
+    /** Under the Acidic Plain all caves below this height (it waves by some blocks) are Ribben caves. */
     static final int RIBBEN_UNDER_ISLAND = -18;
+    /** How far inside the coast of the island they begin (it waves, too), so none lies under the sea. */
+    private static final float RIBBEN_FROM_COAST = 10.0f;
 
     /**
-     * Whether a position lies in the zone of the Ribben caves: the ground under the volcanic caves, a ring in the rock around them, where their heat has gone, and everything deep under
-     * an Acidic Plain. Pure function of position and seed; the halls ({@link NovigenRibbenCaverns}) are laid out in it and may reach a little beyond.
+     * Whether a position lies in the zone of the Ribben caves: everything deep under the land of an Acidic Plain, and nowhere else (Janne 2026-12-26). Pure function of position and
+     * seed; the halls ({@link NovigenRibbenCaverns}) are laid out in it.
      */
     boolean ribbenAt(int x, int y, int z) {
         if (!NovigenConfig.generateCaveBiomes || !NovigenConfig.generateRibbenCaves || ribbenCaves.isEmpty() || y > RIBBEN_UNDER_ISLAND + 6) return false;
-        ensureInitialized();
-        float wave = climateNoise.noise3(x / 34.0f + 640.0f, y / 24.0f, z / 34.0f - 210.0f) * 6.0f;
         NovigenAcidicPlain.Site island = acidicAt(x, z);
-        if (island != null && y < RIBBEN_UNDER_ISLAND + wave && acidicGround(island, x, z).inland > -40.0f + wave * 3.0f) return true;
-        if (y >= RIBBEN_RING_TOP + wave) return false;
-        if (y < RIBBEN_UNDER_VOLCANIC + wave) return volcanicMargin(x, RIBBEN_ANCHOR, z) > -RIBBEN_RING;
-        float margin = volcanicMargin(x, y, z);
-        return margin > -RIBBEN_RING && margin <= 0f;
+        if (island == null) return false;
+        float wave = climateNoise.noise3(x / 34.0f + 640.0f, y / 24.0f, z / 34.0f - 210.0f) * 6.0f;
+        return y < RIBBEN_UNDER_ISLAND + wave && acidicGround(island, x, z).inland > RIBBEN_FROM_COAST + wave;
+    }
+
+    /** How many blocks inside the coast of an Acidic Plain a column lies; far below 0 where there is none. */
+    float acidicInland(int x, int z) {
+        NovigenAcidicPlain.Site island = acidicAt(x, z);
+        return island == null ? -NovigenAcidicPlain.REACH : acidicGround(island, x, z).inland;
     }
 
     /** True when the sand caves under this column are red (red sandstone and terracotta, under the Highland Savanna and red deserts). */
