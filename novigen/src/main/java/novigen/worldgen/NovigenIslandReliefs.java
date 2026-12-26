@@ -57,6 +57,8 @@ final class NovigenIslandReliefs {
         h += on * 17.0f * k * s.tall;
         if (on > 0.06f) {
             float up = Math.max(needles(s, x, z, 29.0f, 6.0f, 6.5f, 20.0f, 46.0f, 0.70f, 1), needles(s, x, z, 17.0f, 2.8f, 3.2f, 8.0f, 20.0f, 0.5f, 2));
+            // a giant island has giant spires, with the others round their feet
+            if (s.radius > 600.0f) up = Math.max(up * 0.75f, needles(s, x, z, 61.0f, 11.0f, 11.0f, 38.0f, 84.0f, 0.62f, 5));
             up *= (0.45f + 0.55f * Math.min(1.0f, k)) * (0.35f + 0.65f * on) * smooth(0.06f, 0.30f, on);
             if (up > 2.2f) p.stone = 1.0f;
             h += up;
@@ -153,6 +155,8 @@ final class NovigenIslandReliefs {
         float wave = noise(x / (120.0f + 130.0f * k) + s.own, z / (120.0f + 130.0f * k) - 3.0f) + 0.38f * noise(x / 74.0f - 5.0f, z / 74.0f + s.own) + 0.10f * noise(x / 21.0f, z / 21.0f + 13.0f);
         float rib = 1.0f - Math.abs(noise(x / 9.0f + 3.0f, z / 9.0f));
         float edge = (wave - 0.10f) * 105.0f * (0.45f + 0.55f * k) - rib * rib * 3.5f - 20.0f * (1.0f - smooth(p.beach * 0.6f, p.beach + 26.0f * k, p.shore)) * (1.0f - p.bold) - p.soft * 60.0f;
+        // at the water the walls stand back in beds and ribs as well, not cut off along the shore
+        edge = Math.min(edge, p.shore * 0.8f - rib * rib * 5.0f - 6.0f * unit(x / 19.0f + 5.0f, z / 19.0f) + 2.0f);
         if (edge > -14.0f) {
             float top = (27.0f + 27.0f * unit(x / 310.0f - s.own, z / 310.0f)) * s.tall * Math.min(1.0f, 0.42f + k * 0.75f);
             float up = 0.36f * smooth(0.0f, 2.2f, edge) + 0.34f * smooth(6.0f, 8.4f, edge - 3.0f * unit(x / 25.0f, z / 25.0f)) + 0.30f * smooth(15.0f, 18.0f, edge - 7.0f * unit(x / 41.0f, z / 41.0f + 7.0f));
