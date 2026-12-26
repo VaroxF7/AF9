@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import net.minecraft.core.Holder;
@@ -30,7 +31,7 @@ final class NovigenMossyRocks {
 
     static final TagKey<Biome> BIOMES = TagKey.create(Registries.BIOME, new ResourceLocation("novigen", "mossy_rocks"));
 
-    static final String[] ROCKS = {"crag", "brow", "pair", "low"};
+    static final String[] ROCKS = IntStream.rangeClosed(1, 10).mapToObj(i -> "rock_" + i).toArray(String[]::new);
     private static final int CELL = 192;
     /** No rock reaches farther (held by a test). */
     static final int REACH = 42;

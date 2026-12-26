@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import schem
+import boulders
 from carve import *  # noqa: F403 the stones and the chisel
 
 OUT = "novigen/src/main/resources/data/novigen/prefabs"
@@ -21,6 +22,7 @@ def dress(k, high, dense=1., low=1, near=None):
     k.shards(int(area / 330 * dense), (9, 17), (1.6, 4), (3, high * .5), (high * .3, high * .75), {RED: 14, DARK: 1}, low, high, .55, 1.0, .25, near)
     k.shards(int(area / 75 * dense), (3.5, 7), (1., 2.4), (2, high * .35), (high * .2, high * .55), WALL, low, high, .62, 1.6, .18, near)
     k.shards(int(area / 48 * dense), (2.6, 4.6), (.7, 1.5), (1, high * .22), (high * .1, high * .36), WALL, low, high, .6, 2.0, .15, near)
+    boulders.flute(k)
 
 
 def prow_mesa(seed=1):
@@ -324,7 +326,8 @@ def balanced(seed):
     k = Rock(80, 52, 76, seed)
     neck = k.plan([(0, 0, 8, 7, 20)], 1.5, 9)
     k.body(neck, np.full(k.x.shape, 18), lambda t: 1.5 - 7 * (1 - t) ** 2.4, .5)
-    k.m[k.boulder(2, 0, (18, 7.5, 13), 21, -20, 4, .05, 1.1)] = RED
+    k.m[boulders.body(k, 2, 0, (18, 7.5, 13), 21, -20) <= 0] = RED
+    boulders.flute(k)
     k.slits(4, (8, 20), 17, 25)
     k.slits(3, (8, 16), 4, 12)
     crown(k, 27, .15, .8, .8)
@@ -335,15 +338,6 @@ def balanced(seed):
     for x, z in ((-20, 12), (22, 10), (4, -20)):
         k.heap(x, z, 3)
     return k, 28
-
-
-def desert_rock(seed, long, wide, high, lean=.35, turn=0.):
-    """a low rock that climbs from a broken grey tail over a red back to a cream head, which reaches out over the sand"""
-    k = Rock(int(long * 2 + 34), high + 16, int(wide * 2 + 34), seed)
-    bodies = ((-.52 * long, .10 * wide, (.52 * long, .50 * high, .80 * wide), .10 * high, turn + 8, 0.),
-              (-.05 * long, 0, (.62 * long, .66 * high, .92 * wide), .22 * high, turn - 4, .1),
-              (.46 * long, -.08 * wide, (.50 * long, .50 * high, .74 * wide), .52 * high, turn + 5, lean))
-    return stones(k, bodies, DESERT, 0, ((.62 * high, .03, .02, 2, 1), (.30 * high, -.02, .03, 3, 1)), 6, 1.15)
 
 
 def rubble(seed, pieces, size, pale=.2):
@@ -379,132 +373,41 @@ def ledges(seed):
     return k, 12
 
 
-# from the weathered grey side through the red to the pale side
-DESERT = ((-9, -.72, ((COREL, 40), (GREY, 22), (DUSKY, 30), (SPECK, 8))),
-          (-.72, -.42, ((DUSKY, 34), (SPECK, 30), (COREL, 12), (MUDDY, 6), (RED, 10), (LAYER, 5))),
-          (-.42, .16, ((SPECK, 60), (RED, 16), (DUSKY, 8), (ORANGE, 11), (LAYER, 5))),
-          (.16, 9, ((PALE, 68), (BONE, 24), (SPECK, 6), (DUSKY, 2))))
-# from the dark, damp side to the light one
-MOSSY_STONES = ((-9, -.45, ((DEEP, 46), (TUFF, 26), (COBBLE, 18), (STONE, 10))),
-                (-.45, .10, ((COBBLE, 38), (STONE, 24), (TUFF, 22), (MOSSY, 12), (WARM, 2))),
-                (.10, .55, ((STONE, 34), (ANDESITE, 28), (COBBLE, 20), (PALEST, 12), (MOSSY, 5), (WARM, 2))),
-                (.55, 9, ((PALEST, 60), (ANDESITE, 26), (STONE, 14))))
-
-
-def boulders(seed, size, bodies, zones, light, cracks=(), small=6, spread=1.25, green=False):
-    """a great boulder, or two or three that lean on each other"""
-    return stones(Rock(size, 44, size, seed), bodies, zones, light, cracks, small, spread, green)
-
-
-def stones(k, bodies, zones, light, cracks=(), small=6, spread=1.25, green=False):
-    """
-    Boulders with cracks through them and small ones all round.
-    bodies: (x, z, (along, up, across), middle, turn[, lean]); light: angle toward the pale side; cracks: (height, lean x, lean z, depth, thickness)
-    """
-    r, k.least, k.flat = k.r, 3, 2
-    c, s = math.cos(math.radians(light)), math.sin(math.radians(light))
-    y = np.arange(k.Y)[None, :, None] - k.g
-    every = np.zeros(k.m.shape, bool)
-    for body in bodies:
-        every |= k.boulder(*body[:5], lean=body[5] if len(body) > 5 else 0.)
-    reach = max(math.hypot(b[0], b[1]) + max(b[2][0], b[2][2]) for b in bodies)
-    across = np.abs((k.x * c + k.z * s)[every.any(1)]).max()
-    zone = np.broadcast_to(((k.x * c + k.z * s) / across)[:, None, :] + .10 * (y - 6) / 10, k.m.shape).copy()
-    k.m[every] = RED
-    k.grooves()
-    k.plates()
-    k.grooves()
-    k.knobs()
-    every = k.m > 0
-    for h, lx, lz, deep, thick in cracks:
-        k.crack(every, h, (lx, lz), deep, thick, k.noise(11) > -.35)
-    for i in range(small):
-        a, far, q = i * 2.4 + r.uniform(-.5, .5), reach * r.uniform(.85, spread), r.uniform(2., 4.2)
-        x, z = math.cos(a) * far, math.sin(a) * far
-        new = k.boulder(x, z, (q * r.uniform(1., 1.5), q * r.uniform(.9, 1.4), q), 0, r.uniform(0, 180), 3, .03, .5) & (k.m == AIR)
-        k.m[new] = RED
-        zone[new] = r.uniform(-.9, .5)
-    k.underpin()
-    k.settle()
-    k.knobs(8)
-    every = k.m > 0
-    k.paint(every, zone, zones)
-    ao = nd.gaussian_filter(every.astype(np.float32), 1.8)
-    k.m[every & (ao > .74) & (y > 0)] = DEEP if green else DARK
-    k.calm(sorted({q for z in zones for q, _ in z[2]} | {DEEP if green else DARK}))
-    if green:
-        overgrow(k, every)
-    return k, 20
-
-
-def overgrow(k, every):
-    """moss on what faces the sky, hanging a little over the edges, a ragged green foot, grass and fern on it"""
-    r = k.r
-    t = k.tops()
-    damp = k.noise(7)
-    damp = damp - np.quantile(damp[t >= 1], .6)  # two fifths of the tops are green
-    for x, z in np.argwhere((t >= 1) & (damp > 0)):
-        y = t[x, z] + k.g
-        k.m[x, y, z] = MOSS
-        for i in range(1, 1 + int(damp[x, z] > .3) + int(damp[x, z] > .8)):  # it hangs down the side
-            if k.m[x, y - i, z]:
-                k.m[x, y - i, z] = MOSS if i == 1 else MOSSY
-    rock = every.any(1)
-    foot = nd.distance_transform_edt(~rock) + .8 * k.noise(4)
-    ring = ~rock & (foot < 3.2)
-    k.m[:, k.g, :][ring & (r.random(ring.shape) < .8)] = CARPET  # sod() makes the ground under it moss
-    t = k.tops()
-    for x, z in np.argwhere(t >= -1):
-        y = t[x, z] + k.g
-        if k.m[x, y, z] == CARPET:
-            y -= 1
-        elif k.m[x, y, z] != MOSS or y + 2 >= k.Y:
-            continue
-        roll = r.random()
-        if roll < .24:
-            k.m[x, y + 1, z] = SHORT
-        elif roll < .29:
-            k.m[x, y + 1, z] = FERN
-        elif roll < .32:
-            k.m[x, y + 1:y + 3, z] = TALL
-        elif roll < .42:
-            k.m[x, y + 1, z] = CARPET
-
-
 SET = {
     'sand_swept/large/prow_mesa': prow_mesa, 'sand_swept/large/broken_table': broken_table, 'sand_swept/large/castle': castle, 'sand_swept/large/horseshoe': horseshoe, 'sand_swept/large/window_mesa': window_mesa, 'sand_swept/large/shelf': shelf, 'sand_swept/large/leaning_mesa': leaning_mesa,
     'sand_swept/medium/butte': lambda: butte(11, 34, 20, 15), 'sand_swept/medium/tower': lambda: butte(12, 46, 14, 12, 0), 'sand_swept/medium/arch': lambda: arch(13, 32, 7.5, 27, ((2, 14, 19),)),
-    'sand_swept/medium/double_arch': lambda: arch(14, 39, 8, 25, ((-15, 10, 17), (14, 12, 15))),
+    'sand_swept/medium/double_arch': lambda: arch(14, 36, 8, 25, ((-14, 9.5, 17), (13, 11, 15))),
     'sand_swept/medium/spires': lambda: spires(15, ((-6, -4, 6.5, 40), (8, 3, 5.2, 28), (-2, 12, 4.2, 20), (14, -8, 3.4, 13), (-17, 6, 3.2, 11))),
     'sand_swept/medium/twin_spires': lambda: spires(16, ((-7, 0, 6.8, 33), (8, 2, 5.6, 44))), 'sand_swept/medium/balanced': lambda: balanced(17),
-    'sand_swept/small/desert_rock_1': lambda: desert_rock(21, 15, 8, 12), 'sand_swept/small/desert_rock_2': lambda: desert_rock(22, 19, 9, 14), 'sand_swept/small/desert_rock_3': lambda: desert_rock(23, 11, 7, 9),
-    'sand_swept/small/desert_rock_4': lambda: desert_rock(24, 14, 9, 15), 'sand_swept/small/desert_rock_5': lambda: desert_rock(25, 17, 7, 10),
-    'sand_swept/small/cracked_boulder': lambda: boulders(41, 72, ((0, 0, (15, 10, 11), 7, 15), (-11, 3, (9, 6, 8), 3, -20)), DESERT, 10, ((9, .10, 0, 3, 1), (4, -.06, .05, 2, 1))),
-    'sand_swept/small/wide_boulder': lambda: boulders(42, 80, ((0, 0, (18, 8, 13), 6, -10), (13, 4, (9, 6, 9), 4, 30)), DESERT, 160, ((7, .05, .04, 3, 1),), 7),
-    'sand_swept/small/stacked_boulders': lambda: boulders(43, 72, ((0, 0, (13, 7, 11), 4, 40), (3, -1, (11, 7, 9), 15, 5)), DESERT, -40, ((15, .04, -.05, 2, 1),), 6),
-    'sand_swept/small/twin_boulders': lambda: boulders(44, 76, ((-9, -2, (9, 11, 9), 7, 70), (9, 3, (11, 7, 8), 4, 10)), DESERT, 60, ((10, -.08, .06, 2, 1),), 7),
     'sand_swept/small/rubble_1': lambda: rubble(31, 5, 4.5), 'sand_swept/small/rubble_2': lambda: rubble(32, 4, 3.2, .5), 'sand_swept/small/rubble_3': lambda: rubble(33, 7, 5),
     'sand_swept/small/ledges_1': lambda: ledges(34), 'sand_swept/small/ledges_2': lambda: ledges(35),
-    'mossy_rocks/crag': lambda: boulders(51, 80, ((3, 0, (12, 15, 10), 8, 60), (-12, 3, (10, 9, 9), 5, 0), (13, 4, (8, 7, 8), 3, 20)), MOSSY_STONES, 10, ((11, .1, 0, 2, 1),), 7, 1.3, True),
-    'mossy_rocks/brow': lambda: boulders(52, 80, ((0, 0, (16, 10, 12), 8, 10), (-10, 6, (10, 8, 8), 4, -30)), MOSSY_STONES, 30, ((10, .12, .03, 3, 2), (5, 0, .08, 2, 1)), 8, 1.3, True),
-    'mossy_rocks/pair': lambda: boulders(53, 80, ((-9, 0, (11, 14, 10), 9, 80), (12, 3, (9, 9, 8), 5, 20)), MOSSY_STONES, -20, ((13, -.08, .1, 2, 1),), 6, 1.2, True),
-    'mossy_rocks/low': lambda: boulders(54, 80, ((0, 0, (17, 7, 12), 4, -20), (8, -4, (9, 8, 8), 6, 10)), MOSSY_STONES, 120, ((6, .05, .05, 2, 1),), 8, 1.3, True),
 }
 
 
+# what the small rocks look like, in this order; the number is the seed
+KINDS = ('dome', 'stack', 'ridge', 'table', 'egg', 'pair', 'slab', 'group')
+DESERT = [(i + 1, KINDS[i % len(KINDS)]) for i in range(29)]
+MOSSY_ROCKS = list(enumerate(('peak', 'twin', 'crest', 'brow', 'ramp', 'crest', 'twin', 'brow', 'peak', 'ramp'), 1))
+SET |= {f'sand_swept/small/desert_rock_{i + 1}': (lambda a=a: boulders.desert_rock(*a)) for i, a in enumerate(DESERT)}
+SET |= {f'mossy_rocks/rock_{i + 1}': (lambda a=a: boulders.mossy_rock(*a)) for i, a in enumerate(MOSSY_ROCKS)}
+
+
 def make(name):
-    k, high = SET[name]()
-    k.settle(not any(q in name for q in ('desert', 'boulder', 'mossy')))
-    k.underpin()
+    small = 'desert' in name or 'mossy' in name
+    k, high = (SET[name](), 0) if small else SET[name]()
+    if not small:
+        k.settle()
+        k.underpin()
     k.trimmed()
-    if 'desert' in name or 'boulder' in name or 'mossy' in name:
-        k.halves()
+    if small:
+        k.halves(where=k.tops() < 5 if 'mossy' in name else None)  # the grey crags keep their full steps, only the stones at the foot are softened
     if 'mossy' in name:
         k.root(STONE)
         k.sod()
-    elif 'desert_rock' in name or 'boulder' in name:
-        k.root(RED)
-        k.grow(.08, .07, .02, 0, .06)
+    elif small:
+        k.root(GRANITE)
+        k.grow(.12, .05, 0, 0, .05)
+        boulders.ground_grass(k)
     else:
         k.texture(high)
         k.grow()

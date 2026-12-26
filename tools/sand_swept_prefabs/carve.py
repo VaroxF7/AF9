@@ -12,7 +12,7 @@ import numpy as np
 from scipy import ndimage as nd
 
 AIR, RED, SPECK, LAYER, DARK, DUSKY, PALE, SAND, STEP, HALF, GRASS, COARSE, GREY, COREL, ORANGE, MUDDY, BONE, TUFT, THORN, BUSH, CACTUS, DCORAL, SLIT, \
-    MOSS, COBBLE, MOSSY, STONE, ANDESITE, TUFF, DEEP, PALEST, WARM, FERN, SHORT, TALL, CARPET = range(36)
+    MOSS, COBBLE, MOSSY, STONE, ANDESITE, TUFF, DEEP, PALEST, WARM, FERN, SHORT, TALL, CARPET, GRANITE, TERRA, LILAC, WHITE, BROWN, DRIP, CUT, SLATE = range(44)
 PLANTS = (TUFT, THORN, BUSH, CACTUS, DCORAL, FERN, SHORT, TALL, CARPET)
 
 
@@ -23,7 +23,7 @@ class Rock:
         self.r = np.random.default_rng(seed)
         self.m = np.zeros((self.X, self.Y, self.Z), np.uint8)
         self.half = np.zeros(self.m.shape, np.uint8)  # 1: only the lower half of the block, 2: only the upper half
-        self.least, self.flat = 5, 5  # no patch of a wall, no patch of a top is smaller
+        self.least, self.flat = 3, 5  # no patch of a wall, no patch of a top is smaller
         self.hold = np.zeros(self.m.shape, bool)  # what the smoothing leaves alone: slits, the necks of the spires
         self.on_table = False  # fins and heaps are set on the table instead of at the foot
         self.floor = np.zeros((size, depth), int)  # no shard hangs lower than this over the ground (under a prow)
@@ -304,28 +304,6 @@ class Rock:
 
     # ---------------------------------------------------------------- boulders
 
-    def boulder(self, x, z, size, middle=0., turn=0., planes=3, rough=.03, blocky=.65, lean=0.):
-        """
-        A heavy boulder: a smooth rounded body (half axes: along, up, across) with a few broad flats, its surface laid in plates that stand out or lie back by one block.
-        middle: height of its middle over the ground, lean: how far its upper half reaches out along its length (share of the height). Returns the cells.
-        """
-        r = self.r
-        along, up, across = size
-        y = np.arange(self.Y)[None, :, None] - self.g - middle
-        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-        u, v = ((self.x - x) * c + (self.z - z) * s)[:, None, :] - lean * y, (-(self.x - x) * s + (self.z - z) * c)[:, None, :]
-        u, v, w = u / along, v / across, y / up
-        far = (np.abs(u) ** 2.15 + np.abs(v) ** 2.15 + np.abs(w) ** 2.15) ** (1 / 2.15)
-        for _ in range(planes):
-            a, tip = r.uniform(0, 2 * math.pi), r.uniform(-.2, .55)
-            n = np.array((math.cos(a) * math.sqrt(1 - tip * tip), tip, math.sin(a) * math.sqrt(1 - tip * tip)))
-            flat = (u * n[0] + w * n[1] + v * n[2]) / r.uniform(.84, .95)
-            k = np.clip(.5 + .5 * (flat - far) / .16, 0, 1)  # the edge between the body and the flat is round
-            far = far * (1 - k) + flat * k + .16 * k * (1 - k)
-        lying = r.random() < .6  # its plates lie or stand
-        relief = self.bricks((3, 6), (1, 3)) if lying else self.bricks((2, 4), (2, 5))
-        return far + rough * self.noise(9, 3) + blocky / min(along, up, across) * np.where(w > .75, 0, relief - .5) < 1  # no lumps on the crown
-
     def bricks(self, wide=(2, 5), high=(1, 3)):
         """a number 0..1 for every plate of a wall of uneven bricks"""
         r, out, y = self.r, np.zeros(self.m.shape, np.float32), 0
@@ -339,28 +317,6 @@ class Rock:
             out[:, y:y + h, :] = table[cuts[0]][:, cuts[1]][:, None, :]
             y += h
         return out
-
-    def crack(self, cells, height, lean=(0., 0.), deep=2, thick=1, where=None):
-        """cuts a gap into the sides of a boulder: level or leaning, open to the air"""
-        level = np.round(height + lean[0] * self.x + lean[1] * self.z + .5 * self.noise(7))
-        y = np.arange(self.Y)[None, :, None] - self.g
-        rim = cells & (nd.distance_transform_edt(np.pad(cells, 1))[1:-1, 1:-1, 1:-1] <= deep + .7)
-        gap = rim & (y >= level[:, None, :]) & (y < level[:, None, :] + thick)
-        if where is not None:
-            gap &= where[:, None, :]
-        self.m[gap] = AIR
-        cells &= ~gap
-
-    def paint(self, cells, zone, zones):
-        """gives cells their stones: zone runs through the rock, each stretch of it (from, to, ((stone, share), ...)) has its own mixture, whole plates of one stone"""
-        pick, shift = self.bricks((2, 4), (1, 3)), self.bricks((3, 6), (2, 3))
-        edge = zone + .16 * (shift - .5) + .07 * self.noise(8, 3)
-        for a, b, stones in zones:
-            here, at = cells & (edge >= a) & (edge < b), 0.
-            whole = sum(share for _, share in stones)
-            for stone, share in stones:
-                self.m[here & (pick >= at) & (pick < at + share / whole + 1e-6)] = stone
-                at += share / whole
 
     # ---------------------------------------------------------------- finish
 
@@ -411,19 +367,6 @@ class Rock:
             if not changed:
                 break
 
-    def grooves(self, rounds=3):
-        """fills upright grooves and pits that are one block wide"""
-        for _ in range(rounds):
-            solid = (self.m > 0) & ~np.isin(self.m, PLANTS + (HALF,))
-            for axis in (0, 2):
-                gap = (self.m == AIR) & np.roll(solid, 1, axis) & np.roll(solid, -1, axis)
-                gap[:, :self.g, :] = False
-                self.m[gap] = np.roll(self.m, 1, axis)[gap]
-            solid = (self.m > 0) & ~np.isin(self.m, PLANTS + (HALF,))
-            pit = (self.m == AIR) & (sum(np.roll(solid, q, axis).astype(int) for axis in range(3) for q in (1, -1)) >= 4)
-            pit[:, :self.g, :] = False
-            self.m[pit] = RED
-
     def knobs(self, least=14):
         """takes the small knobs off the crowns: a layer with nothing on it needs this many blocks and must not be a mere ridge"""
         for y in range(self.Y - 2, self.g + 2, -1):
@@ -447,7 +390,7 @@ class Rock:
 
     def halves(self, reach=1.1, where=None, under=True):
         """steps of half a block on every top and under every overhang, where the rock climbs gently"""
-        soft = PLANTS + (HALF, STEP, SAND, GRASS, COARSE, MOSS)
+        soft = PLANTS + (HALF, STEP, SAND, GRASS, COARSE, MOSS, TERRA, LILAC, WHITE, BROWN, DRIP, COREL)  # what has no half blocks
         whole = [slice(None), slice(None, None, 1), slice(None)]
         for way in (1, -1) if under else (1,):
             whole[1] = slice(None, None, way)
@@ -559,17 +502,16 @@ class Rock:
         y = (np.arange(self.Y)[None, :, None] - self.g) / high
         patch, tint = self.noise(7, 3, 2.0), self.bricks((2, 4), (3, 7))
         red = np.isin(m, (RED, SPECK, LAYER, DARK, DUSKY))
-        m[red & (m != DARK)] = RED
-        m[red & (tint > .93)] = LAYER
-        m[red & (patch + 1.2 * (tint - .5) > 1.45)] = SPECK
-        # the hardest stone is speckled: the edge under the sand and the lips of the ledges
-        lid = np.zeros(m.shape, bool)
-        for i in (1, 2):
-            lid[:, :-i, :] |= np.isin(m[:, i:, :], (STEP, HALF, GRASS, COARSE, SAND))
-        m[red & lid] = SPECK
-        m[red & (y + .035 * patch < dusk * .75) & (y > -.2) & ~lid] = DUSKY
-        # shade: deep in the gullies the stone is dark
-        m[red & (ao + .02 * patch > dark)] = DARK
+        m[red] = RED
+        streak = self.noise(3, 2)[:, None, :] + .5 * self.noise(9, 3)  # upright seams of mud
+        m[red & (streak > 2.35)] = LAYER
+        m[red & (patch + 1.2 * (tint - .5) > 1.5)] = SPECK
+        # granite under the sand: a rim of two to four blocks with a ragged lower edge
+        rim, deep = np.zeros(m.shape, bool), 2.6 + 1.1 * self.noise(4) + 1.2 * (np.repeat(np.repeat(r.random((self.X // 2 + 1, self.Z // 2 + 1)), 2, 0), 2, 1)[:self.X, :self.Z] - .5)
+        for i in range(1, 6):
+            rim[:, :-i, :] |= np.isin(m[:, i:, :], (STEP, HALF, GRASS, COARSE, SAND)) & (deep >= i)[:, None, :]
+        m[red & rim] = SPECK
+        m[red & (y + .05 * patch < dusk) & (y > -.2) & ~rim] = DUSKY
         self.calm((RED, SPECK, LAYER, DARK, DUSKY))
         m[m == SLIT] = DARK
 
@@ -578,13 +520,15 @@ class Rock:
         m, r = self.m, self.r
         P = lambda *a: a
         stones = {
-            RED: P('novigen:red_rock'), SPECK: P('novigen:speckled_red_rock', 'novigen:speckled_red_rock', 'novigen:speckled_red_rock', 'minecraft:granite'), LAYER: P('novigen:layered_red_rock'),
-            DARK: P('novigen:dark_red_rock'), DUSKY: P('novigen:dusky_rock'), PALE: P('novigen:pale_rock', 'novigen:pale_rock', 'minecraft:sandstone'),
+            RED: P('minecraft:terracotta'), SPECK: P('minecraft:granite'), LAYER: P('minecraft:packed_mud'),
+            DARK: P('minecraft:brown_terracotta'), DUSKY: P('minecraft:light_gray_terracotta'), PALE: P('novigen:pale_rock', 'novigen:pale_rock', 'minecraft:sandstone'),
             GREY: P('minecraft:andesite', 'minecraft:stone', 'minecraft:tuff', 'minecraft:andesite'), COREL: P('minecraft:dead_bubble_coral_block', 'minecraft:dead_brain_coral_block', 'minecraft:dead_tube_coral_block'),
             ORANGE: P('minecraft:orange_terracotta'), MUDDY: P('minecraft:packed_mud'), BONE: P('minecraft:smooth_sandstone'),
             COBBLE: P('minecraft:cobblestone'), MOSSY: P('minecraft:mossy_cobblestone'), STONE: P('minecraft:stone'), ANDESITE: P('minecraft:andesite'),
-            TUFF: P('minecraft:tuff'), DEEP: P('minecraft:cobbled_deepslate', 'minecraft:tuff', 'minecraft:deepslate[axis=y]'), PALEST: P('novigen:gneiss', 'novigen:gneiss', 'novigen:dacite'),
+            TUFF: P('minecraft:tuff'), DEEP: P('minecraft:cobbled_deepslate'), PALEST: P('novigen:gneiss', 'novigen:gneiss', 'novigen:dacite'),
             WARM: P('minecraft:packed_mud', 'novigen:claystone'),
+            GRANITE: P('minecraft:granite'), TERRA: P('minecraft:terracotta'), LILAC: P('minecraft:light_gray_terracotta'), WHITE: P('minecraft:white_terracotta'),
+            BROWN: P('minecraft:brown_terracotta'), DRIP: P('minecraft:dripstone_block'), CUT: P('minecraft:sandstone'), SLATE: P('minecraft:deepslate_bricks'),
         }
         whole = {SAND: 'minecraft:sand', GRASS: 'minecraft:grass_block[snowy=false]', COARSE: 'minecraft:coarse_dirt', TUFT: 'novigen:dry_tuft', THORN: 'novigen:thorn_tuft',
                  MOSS: 'minecraft:moss_block', FERN: 'minecraft:fern', SHORT: 'minecraft:grass', CARPET: 'minecraft:moss_carpet', BUSH: 'minecraft:dead_bush', CACTUS: 'minecraft:cactus[age=0]'}
@@ -593,6 +537,7 @@ class Rock:
         slab = {'minecraft:orange_terracotta': 'novigen:red_rock', 'minecraft:packed_mud': 'minecraft:granite', 'minecraft:tuff': 'minecraft:andesite', 'minecraft:deepslate[axis=y]': 'minecraft:cobbled_deepslate',
                 'novigen:gneiss': 'novigen:gneiss_smooth', 'novigen:dacite': 'novigen:dacite_smooth', 'novigen:claystone': 'novigen:claystone_smooth',
                 'minecraft:moss_block': 'minecraft:mossy_cobblestone'}
+        slab |= {'minecraft:deepslate_bricks': 'minecraft:deepslate_brick'}
         slab |= {f'minecraft:dead_{c}_coral_block': 'novigen:dusky_rock' for c in ('bubble', 'brain', 'tube')}
         tint = self.bricks((2, 5), (1, 3))
         palette, index = ['minecraft:air'], {'minecraft:air': 0}

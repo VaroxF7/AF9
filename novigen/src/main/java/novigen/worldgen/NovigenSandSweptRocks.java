@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import net.minecraft.core.Holder;
@@ -37,9 +38,10 @@ final class NovigenSandSweptRocks {
 
     static final String[] LARGE = {"prow_mesa", "broken_table", "castle", "horseshoe", "window_mesa", "shelf", "leaning_mesa"};
     static final String[] MEDIUM = {"butte", "tower", "arch", "double_arch", "spires", "twin_spires", "balanced"};
-    /** the low desert rocks, then red ledges and fallen blocks */
-    static final String[] SMALL = {"desert_rock_1", "desert_rock_2", "desert_rock_3", "desert_rock_4", "desert_rock_5", "cracked_boulder", "wide_boulder", "stacked_boulders", "twin_boulders", "rubble_1", "rubble_2", "rubble_3", "ledges_1", "ledges_2"};
-    private static final int DESERT_ROCKS = 9;
+    /** The desert rocks first, then what lies about below the mesas. */
+    private static final int DESERT_ROCKS = 29;
+    static final String[] SMALL = Stream.concat(IntStream.rangeClosed(1, DESERT_ROCKS).mapToObj(i -> "desert_rock_" + i),
+            Stream.of("rubble_1", "rubble_2", "rubble_3", "ledges_1", "ledges_2")).toArray(String[]::new);
 
     /** Read when the first rock is needed, after the blocks are registered. */
     private static final class Prefabs {
@@ -203,7 +205,7 @@ final class NovigenSandSweptRocks {
         if (r.nextDouble() > 0.56) return List.of();
         int x = cx * SMALL_CELL + 10 + r.nextInt(SMALL_CELL - 20);
         int z = cz * SMALL_CELL + 10 + r.nextInt(SMALL_CELL - 20);
-        int pick = r.nextDouble() < 0.7 ? r.nextInt(DESERT_ROCKS) : DESERT_ROCKS + r.nextInt(SMALL.length - DESERT_ROCKS);
+        int pick = r.nextDouble() < 0.8 ? r.nextInt(DESERT_ROCKS) : DESERT_ROCKS + r.nextInt(SMALL.length - DESERT_ROCKS);
         NovigenPrefab prefab = Prefabs.SMALL[pick];
         int turn = r.nextInt(NovigenPrefab.TURNS);
         List<Rock> rock = set(prefab, biomes, NovigenSandSwept::is, built, x, z, turn, seaLevel, 7);

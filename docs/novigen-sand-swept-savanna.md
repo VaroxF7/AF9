@@ -23,20 +23,29 @@ Every rock is a prefab: a Sponge schematic (`.schem`, version 2) in `data/novige
 | --- | --- | --- |
 | `sand_swept/large`: prow mesa, broken table, castle, horseshoe, window mesa, shelf, leaning mesa | 272 blocks | Sand Swept Savanna |
 | `sand_swept/medium`: butte, tower, arch, double arch, spires, twin spires, balanced rock | 128 blocks | Sand Swept Savanna |
-| `sand_swept/small`: five desert rocks, four desert boulders, rubble, ledges | 60 blocks | Sand Swept Savanna, clear of the bigger ones |
-| `mossy_rocks`: crag, brow, pair, low | 192 blocks | the biome tag `novigen:mossy_rocks` (plains, meadows, forests, taigas) |
+| `sand_swept/small`: 29 desert rocks, three rubble heaps, two ledges | 60 blocks | Sand Swept Savanna, clear of the bigger ones |
+| `mossy_rocks`: ten grey crags (peaks, twins, crests, overhanging brows, ramps) | 192 blocks | the biome tag `novigen:mossy_rocks` (plains, meadows, forests, taigas) |
 
 - `NovigenSandSweptRocks` and `NovigenMossyRocks` choose place, prefab and one of eight turns (four rotations, mirrored or not) from the seed and the position alone, so every chunk and Noviux SeedGen get the same rock.
   A cell tries several places until the ground carries the rock.
 - The foot follows the ground, the upper part stays level. Overhanging parts that would lose their hold on uneven ground are left out (`dropLoose`), a test looks for floating blocks.
 - Rocks keep clear of the start positions of structures that shape their ground (villages, outposts). Parts of other structures are spared per column.
 - To add a rock: put the `.schem` into the folder and its name into the list of the class. Its offset's y says how deep it stands in the ground. A prefab may use any block of Minecraft and Novigen; an unknown one is an error the prefab test finds.
-- Blocks: six red rock stones with stairs, slabs and walls plus two dry tufts (`NovigenRedRocks`, assets from `tools/gen_red_rock_assets.py`), granite, sandstone, dead coral blocks, terracotta. No wood.
+- Blocks: mostly the stones the two builders use (granite, terracotta, light gray and white terracotta, sandstone, dripstone, dead coral blocks; tuff, stone, andesite, deepslate for the grey rocks) with six stones and two dry tufts of our own (`NovigenRedRocks`, assets from `tools/gen_red_rock_assets.py`). No wood.
 
-### How the rocks are smoothed
-The rules come from looking closely at the two builders' rocks, `tools/sand_swept_prefabs/carve.py` applies them:
-- A rock is a smooth round body (`boulder`). Its surface is laid in flat plates, lying (3 to 6 wide, 1 to 3 high) or standing (2 to 4 wide, 2 to 5 high), that differ from their neighbours by about one block.
-- `plates` gives every face that shows a least size, `grooves` closes upright grooves and pits one block wide, `knobs` takes small lumps off the crowns.
-- `halves` steps the tops and the undersides of overhangs down in half blocks (slabs). There are no single stairs and no loose blocks.
-- `paint` gives whole plates one stone, in zones with clear borders (grey, red, cream), `calm` removes single odd blocks. Dark level cracks are the only deep cuts.
-- Moss covers about two fifths of the tops of a mossy rock.
+### How the rocks get their look
+The numbers come from measuring the pictures of the two builders' rocks. The shapes are drawn from a seed, so they are our own and no two are alike.
+
+**Desert rocks** (`boulders.py`: `desert_rock(seed, kind)`, kinds in `shape`; to get more, raise the count in `prefabs.py` and `NovigenSandSweptRocks.DESERT_ROCKS`)
+- About 24 long and 10 to 18 high: one to five round bodies that rest on each other with a dark joint between them. The surface follows the curve in steps of one block, plates in it lie one block deeper.
+- One pale face (`pale_rock`, sandstone), a body of granite with slanting streaks of terracotta, a tail of mauve, striped and grey. The border between them is stepped.
+- Level dark cracks with dead coral and dry grass, stepped stones round the foot, half-block steps on the tops.
+
+**Mossy grey rocks** (`mossy_rock(seed, kind)`)
+- Steep crags of several buttresses that stand in front of each other, cut into standing plates 1 to 2 wide and 2 to 8 high, up to two blocks deep, with upright slots and holes.
+- The depth comes from the stones too (`mossy`): nearly black deepslate in every hollow and on the damp side, tuff and stone between, light stone on what stands out, a few warm patches.
+- Moss lies in clumps on the flat tops and hangs down one to three blocks. It never covers a whole slope. Only the stones at the foot have half-block steps.
+
+**Mesas, arches and spires** (`carve.py`, then `boulders.flute`)
+- Terracotta walls in standing plates 1 to 2 wide and 3 to 8 high, a ragged granite rim under the sand, upright mud seams, a mauve foot. Dark stones only in slits.
+- `plates`, `knobs`, `calm` and `halves` take away lumps, single odd blocks and hard edges.

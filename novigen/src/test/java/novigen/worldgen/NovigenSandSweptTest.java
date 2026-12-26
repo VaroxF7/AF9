@@ -155,7 +155,7 @@ class NovigenSandSweptTest {
         List<String> floating = new java.util.ArrayList<>();
         for (NovigenSandSweptRocks.Rock m : rocks.subList(0, Math.min(12, rocks.size()))) {
             assertTrue(m.reach() <= NovigenMossyRocks.REACH, "too far: " + m);
-            int n = floating(m, (cx, cz) -> List.of(m));
+            int n = floating(m, (cx, cz) -> List.of(m), 5);
             if (n > 0) floating.add(n + " blocks at " + m);
         }
         assertTrue(floating.isEmpty(), "rock floats: " + floating);
@@ -181,10 +181,11 @@ class NovigenSandSweptTest {
     }
 
     private static int floating(NovigenSandSweptRocks.Rock m) {
-        return floating(m, NovigenSandSweptTest::near);
+        return floating(m, NovigenSandSweptTest::near, 50);
     }
 
-    private static int floating(NovigenSandSweptRocks.Rock m, Near around) {
+    /** undersides: how many blocks at least must have air below them; a steep grey crag has only holes and ledges, a mesa great overhangs */
+    private static int floating(NovigenSandSweptRocks.Rock m, Near around, int undersides) {
         int w = 256, h = 170, y0 = 50, x0 = m.x() - w / 2, z0 = m.z() - w / 2;
         boolean[] rock = new boolean[w * w * h];
         java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>();
@@ -239,7 +240,7 @@ class NovigenSandSweptTest {
             }
         }
         System.out.println("MESA blocks " + placed + ", floating " + (placed - joined) + ", undersides " + overhang + ", ground " + lowest + ".." + highest + " (" + m + ")");
-        assertTrue(overhang > 50, "no overhang anywhere");
+        assertTrue(overhang > undersides, "only " + overhang + " undersides");
         return placed - joined;
     }
 
