@@ -147,8 +147,8 @@ class NovigenHighlandsTest {
 
     /**
      * Janne on the first version (2026-12-26): "this is far too rugged, and too many blocks just splattered around", and on the second, built of flat plates,
-     * that it had to be cleaned up and smoothed and not made square. A wall is a smooth curve: hardly a column stands out of or back from the line of its neighbours, none is a
-     * lone pillar or pit, and a column is of the same ground (soil or rock) as the ones beside it. The fluted first version had kinks in 11% of its columns.
+     * that it had to be cleaned up and smoothed and not made square. The lines of a wall run on: few columns stand out of or back from the line of their neighbours, none is a
+     * lone pillar or pit, and a column is of the same ground (soil or rock) as the ones beside it. Then it was "just plain", so the walls got ribs and seams back.
      */
     @Test
     void theWallsAreSmooth() {
@@ -189,7 +189,7 @@ class NovigenHighlandsTest {
             System.out.printf("HIGHLAND at %d %d: %d high columns, %.2f%% kinks, %.2f%% pillars and pits, %.2f%% of another ground than their neighbours%n", at[0], at[1], columns,
                     100.0 * kinks / columns, 100.0 * pillars / columns, 100.0 * lone / columns);
             assertTrue(columns > 10_000, "only " + columns + " high columns");
-            assertTrue(kinks < 0.05 * columns, kinks + " of " + columns + " columns break the line of a wall");
+            assertTrue(kinks < 0.10 * columns, kinks + " of " + columns + " columns break the line of a wall");
             assertTrue(pillars < 0.002 * columns, pillars + " of " + columns + " columns stand alone");
             assertTrue(lone < 0.008 * columns, lone + " of " + columns + " columns are of another ground than their neighbours");
         }
@@ -234,7 +234,7 @@ class NovigenHighlandsTest {
         }
     }
 
-    /** White beds with a few pale brown bands on the walls, grass on tops and ledges, red ground in the basins, and never a bare stone. */
+    /** White beds with dark seams on the walls, grass on tops and ledges, red ground in the basins, and never a bare stone. */
     @Test
     void theGroundIsThatOfThePicture() {
         source.initForSeed(SEED);
@@ -258,8 +258,9 @@ class NovigenHighlandsTest {
             for (int k = low + 1; k <= y; k++) assertFalse(states[k - MIN_Y].is(Blocks.STONE), "bare stone at " + x + " " + k + " " + z);
         }
         System.out.println("HIGHLAND walls " + walls + ", tops " + tops + ", basins " + basins);
-        assertTrue(share(walls, "white_terracotta") > 0.70, "walls " + walls);
-        assertTrue(share(walls, "light_gray_terracotta") > 0.01 && share(walls, "light_gray_terracotta") < 0.20, "walls " + walls);
+        assertTrue(share(walls, "white_terracotta") > 0.60, "walls " + walls);
+        assertTrue(share(walls, "brown_terracotta") > 0.02 && share(walls, "brown_terracotta") < 0.20, "seams in the walls " + walls);
+        assertTrue(share(walls, "light_gray_terracotta") < 0.10, "walls " + walls);
         assertTrue(share(tops, "grass_block") > 0.75, "tops " + tops);
         assertTrue(share(basins, "terracotta") > 0.20 && share(basins, "grass_block") < 0.5, "basins " + basins);
     }

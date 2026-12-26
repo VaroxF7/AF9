@@ -57,21 +57,36 @@ public final class NovigenHighlandsGround {
         return s.getBlock() instanceof SlabBlock && (s == slabOf(WHITE) || s == slabOf(BROWN) || s == slabOf(BAND) || s == slabOf(RED));
     }
 
-    /** The rock of the massifs: thick white beds, some of them with one thin dark band that runs along the wall for a long way. */
+    /** The rock of the massifs: thick white beds with a dark seam along the foot of each, which stops only now and then, and in some beds a thin gray band. */
     private static BlockState rock(NoiseGenerator n, NovigenHighlands.Ground g, int wx, int wz, int above) {
         float q = NovigenHighlands.bed(n, above, g.dip), bed = (float) Math.floor(q);
         float up = (q - bed) * NovigenHighlands.BED;
-        return up >= 3.0f && up < 4.0f && n.noise2(wx / 110.0f + bed * 7.3f, wz / 110.0f - bed * 3.1f) > 0.2f ? BAND : WHITE;
+        if (up < 1.1f && n.noise2(wx / 55.0f + 14.0f, wz / 55.0f + bed * 5.7f) > -0.3f) return BROWN;
+        return up >= 6.0f && up < 7.0f && n.noise2(wx / 110.0f + bed * 7.3f, wz / 110.0f - bed * 3.1f) > 0.3f ? BAND : WHITE;
+    }
+
+    /** The steep wall of a fault: plain terracotta with dark upright slots, white where a bed breaks out. */
+    private static BlockState faultRock(NoiseGenerator n, int wx, int wz, int above, int depth) {
+        if (depth > 1 && n.noise2((wx + wz) / 3.1f + 12.0f, above / 6.0f + wz * 0.013f) > 0.55f) return BROWN;
+        return n.noise2((wx - wz) / 9.0f - 38.0f, above / 8.0f) > 0.45f ? WHITE : RED;
     }
 
     /** How steep the land has to be (blocks up for each block along) to show rock on a massif and on the wall of a basin, and to show red rock along a fault. */
-    private static final float ROCK = 1.05f, BASIN_ROCK = 0.6f, FAULT_ROCK = 1.7f;
+    private static final float ROCK = 1.1f, BASIN_ROCK = 0.7f, FAULT_ROCK = 1.7f;
 
-    /** How steep the unrounded land is at a column, measured over five blocks: it changes slowly, so rock and grass lie in whole pieces with a round edge. */
-    private static float slope(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
-        float dx = biomes.heightFAt(wx + 2, wz, seaLevel) - biomes.heightFAt(wx - 2, wz, seaLevel);
-        float dz = biomes.heightFAt(wx, wz + 2, seaLevel) - biomes.heightFAt(wx, wz - 2, seaLevel);
-        return (float) Math.sqrt(dx * dx + dz * dz) / 4.0f;
+    /** How steep the unrounded land is at a column, measured {@code reach} blocks to each side. */
+    private static float slope(NovigenBiomeSource biomes, int wx, int wz, int reach, int seaLevel) {
+        float dx = biomes.heightFAt(wx + reach, wz, seaLevel) - biomes.heightFAt(wx - reach, wz, seaLevel);
+        float dz = biomes.heightFAt(wx, wz + reach, seaLevel) - biomes.heightFAt(wx, wz - reach, seaLevel);
+        return (float) Math.sqrt(dx * dx + dz * dz) / (2.0f * reach);
+    }
+
+    /** Whether a column of the floor of a basin belongs to the low white kerb along the foot of its wall, which stops here and there. */
+    private static boolean kerb(NovigenBiomeSource biomes, NoiseGenerator n, NovigenHighlands.Ground g, int wx, int wz, int seaLevel) {
+        if (g.basin <= 9.5f || g.basin >= 14.0f || n.noise2(wx / 40.0f + 7.0f, wz / 40.0f) <= -0.25f) return false;
+        float wall = Math.max(Math.max(biomes.heightFAt(wx - 6, wz, seaLevel), biomes.heightFAt(wx + 6, wz, seaLevel)),
+                Math.max(biomes.heightFAt(wx, wz - 6, seaLevel), biomes.heightFAt(wx, wz + 6, seaLevel)));
+        return wall > biomes.heightFAt(wx, wz, seaLevel) + 4.0f;
     }
 
     /**
@@ -83,12 +98,15 @@ public final class NovigenHighlandsGround {
         int low = Math.min(Math.min(NovigenColumns.groundHeight(biomes, wx - 1, wz, seaLevel), NovigenColumns.groundHeight(biomes, wx + 1, wz, seaLevel)),
                 Math.min(NovigenColumns.groundHeight(biomes, wx, wz - 1, seaLevel), NovigenColumns.groundHeight(biomes, wx, wz + 1, seaLevel)));
         int drop = topY - low;
-        float slope = slope(biomes, wx, wz, seaLevel), patch = noise.noise2(wx / 34.0f + 61.0f, wz / 34.0f - 17.0f);
+        float slope = slope(biomes, wx, wz, 2, seaLevel), patch = noise.noise2(wx / 34.0f + 61.0f, wz / 34.0f - 17.0f);
+        float mix = 0.6f * patch + 0.6f * noise.noise2(wx / 13.0f, wz / 13.0f + 88.0f);
 
         boolean massif = g.in > 0.0f, floor = g.basin > NovigenHighlands.FLOOR, wall = !massif && !floor && g.basin > -2.0f;
-        boolean fault = massif && g.throwUp > 0.35f && g.fault < 11.0f && slope > FAULT_ROCK;
-        boolean stone = fault || (floor ? patch < -0.1f : slope > (wall ? BASIN_ROCK : ROCK + 0.12f * patch));
-        BlockState top = floor && patch < 0.15f || !massif && patch < -0.85f ? COARSE : GRASS;
+        boolean fault = massif && g.throwUp > 0.35f && g.fault < 8.0f && slope > FAULT_ROCK;
+        boolean kerb = floor && kerb(biomes, noise, g, wx, wz, seaLevel);
+        boolean stone = fault || kerb || (floor ? mix < -0.05f : wall ? slope > BASIN_ROCK
+                : 0.5f * (slope + slope(biomes, wx, wz, 1, seaLevel)) > ROCK + 0.15f * patch);
+        BlockState top = floor && mix < 0.2f || !massif && patch < -0.85f ? COARSE : GRASS;
 
         // the rock reaches down past the foot of the neighbour, so no plain stone shows in a wall
         for (int y = topY; y >= Math.max(minY + 1, topY - Math.max(5, drop + 2)); y--) {
@@ -96,7 +114,8 @@ public final class NovigenHighlandsGround {
             if (!(cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE))) continue;
             BlockState b;
             if (y == topY && !stone) b = top;
-            else if (floor || fault) b = RED;
+            else if (floor) b = kerb ? WHITE : RED;
+            else if (fault) b = faultRock(noise, wx, wz, y - seaLevel, topY - y);
             else if (!stone && topY - y < 3) b = DIRT;
             else if (wall) b = y - seaLevel >= ESCARPMENT_FOOT ? WHITE : BROWN;
             else b = rock(noise, g, wx, wz, y - seaLevel);
@@ -134,13 +153,13 @@ public final class NovigenHighlandsGround {
     private static final int GROUP = 7;
 
     /**
-     * Grey boulders on the grass, in one chunk out of four: one squat square stone two or three high with up to three lower ones leaning on it, half steps between
+     * Grey boulders on the grass, in nearly every second chunk: one squat square stone two or three high with up to three lower ones leaning on it, half steps between
      * them, never on a wall. Before the trees, which keep off them. A group stays inside its chunk.
      */
     public static void populateBoulders(WorldGenLevel level, ChunkPos chunk, NovigenBiomeSource biomes, int seaLevel) {
         if (!touches(biomes, chunk)) return;
         RandomSource rand = random(level, chunk, 0x424F554C44L);
-        if (rand.nextFloat() >= 0.25f) return;
+        if (rand.nextFloat() >= 0.45f) return;
         int x0 = chunk.getMinBlockX() + rand.nextInt(17 - GROUP), z0 = chunk.getMinBlockZ() + rand.nextInt(17 - GROUP), mid = GROUP / 2;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x0 + mid, z0 + mid);
@@ -199,7 +218,7 @@ public final class NovigenHighlandsGround {
         if (basin) {
             for (int i = 0; i < 3; i++) cactus(level, biomes, noise, minX + 1 + rand.nextInt(14), minZ + 1 + rand.nextInt(14), 2 + rand.nextInt(3), p);
         }
-        for (int i = basin ? 9 : 3; i > 0; i--) {
+        for (int i = basin ? 12 : 6; i > 0; i--) {
             int x = minX + 2 + rand.nextInt(12), z = minZ + 2 + rand.nextInt(12);
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);

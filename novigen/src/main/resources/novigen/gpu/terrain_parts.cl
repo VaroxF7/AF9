@@ -44,8 +44,8 @@ static inline float nov_warp_z(NP, int wx, int wz, float scale, float amp) {
 
 // ---- Highland Savanna (NovigenHighlands.height)
 
-#define NOV_HIGHLAND_WALL 74.0f
-#define NOV_HIGHLAND_BED 12.0f
+#define NOV_HIGHLAND_WALL 64.0f
+#define NOV_HIGHLAND_BED 10.5f
 
 static inline float nov_highland_core(NP, float fx, float fz, float region, float coast, float bank) {
     float c = 290.0f * (NZ(fx / 380.0f + 41.0f, fz / 380.0f - 87.0f) + 0.02f) + 330.0f * (region - 0.40f);
@@ -68,7 +68,7 @@ static inline float nov_highland_basin(NP, int wx, int wz, float fx, float fz, f
     float b = 150.0f * (NZ(fx / 210.0f - 63.0f, fz / 210.0f + 19.0f) - 0.27f);
     b = fmin(b, -0.8f * (core + 58.0f)); // none under a massif or its apron
     b = fmin(b, fmin(640.0f * (region - 0.27f), 0.8f * (bank - 85.0f))); // nor at the edge of the biome or in a river valley
-    return b + NZ(wx / 27.0f + 8.0f, wz / 27.0f - 2.0f) * 4.0f;
+    return b + NZ(wx / 24.0f + 8.0f, wz / 24.0f - 2.0f) * 4.0f + NZ(wx / 7.5f - 31.0f, wz / 7.5f + 6.0f) * 1.7f;
 }
 
 static inline float nov_highland_fault(NP, int wx, int wz) {
@@ -81,7 +81,7 @@ static inline float nov_pow15(float x) {
 
 static inline float nov_highland_trough(float x) {
     float a = fabs(x);
-    return a < 0.18f ? (a * a / 0.18f + 0.18f) * 0.5f : a;
+    return a < 0.10f ? (a * a / 0.10f + 0.10f) * 0.5f : a;
 }
 
 static inline float nov_highland_round(float x) {
@@ -94,21 +94,22 @@ static inline float nov_highland_height(NP, int wx, int wz, float region, float 
     float core = nov_highland_core(NA, fx, fz, region, coast, bank);
     float plateau = 18.0f + NZ(fx / 170.0f + 2.0f, fz / 170.0f - 6.0f) * 4.0f + NZ(wx / 44.0f, wz / 44.0f + 9.0f) * 1.8f;
 
-    // sunken basins: two rounded steps down, the floor broken by low mounds
+    // sunken basins: two steps down, the floor broken by low mounds, a kerb of rock along the foot
     float basin = nov_highland_basin(NA, wx, wz, fx, fz, region, core, bank);
     if (basin > 0.0f) {
-        float mounds = fmax(0.0f, NZ(wx / 24.0f - 77.0f, wz / 24.0f + 33.0f)) * 4.0f;
-        float bottom = 9.0f + NZ(wx / 60.0f, wz / 60.0f) * 1.2f + mounds * nov_smooth(4.0f, 12.0f, basin);
-        float down = 0.55f * nov_smooth(0.0f, 4.0f, basin) + 0.45f * nov_smooth(5.0f, 10.0f, basin);
+        float mounds = fmax(0.0f, NZ(wx / 13.0f - 77.0f, wz / 13.0f + 33.0f)) * 4.4f;
+        float bottom = 9.0f + NZ(wx / 60.0f, wz / 60.0f) * 1.2f + mounds * nov_smooth(12.0f, 20.0f, basin)
+                + 1.8f * (nov_smooth(9.0f, 10.5f, basin) - nov_smooth(12.5f, 15.0f, basin));
+        float down = 0.55f * nov_smooth(0.0f, 2.0f, basin) + 0.45f * nov_smooth(4.0f, 6.0f, basin);
         plateau = nov_tlerp(plateau, fmin(plateau, bottom), down);
     }
     if (core < -150.0f) return plateau;
 
-    // buttresses: round lobes with troughs between them, in two sizes, and a soft swell of the walls
+    // buttresses: round lobes with troughs between them, in two sizes, and the ribs of the walls, which run from the foot to the top
     float big = nov_highland_round(nov_highland_trough(NZ(fx / 165.0f + 19.0f, fz / 165.0f + 44.0f)) * 2.0f);
     float lesser = nov_highland_round(nov_highland_trough(NZ(fx / 62.0f - 13.0f, fz / 62.0f + 7.0f)) * 2.0f);
-    float lobes = 50.0f * (big - 0.62f) + 22.0f * (lesser - 0.62f);
-    float swell = NZ(wx / 26.0f + 90.0f, wz / 26.0f - 21.0f) * 3.0f;
+    float lobes = 56.0f * (big - 0.62f) + 26.0f * (lesser - 0.62f);
+    float ribs = NZ(wx / 17.0f + 90.0f, wz / 17.0f - 21.0f) * 3.0f + NZ(wx / 6.5f - 66.0f, wz / 6.5f + 48.0f) * 1.7f;
 
     // the apron: grassy slopes that steepen toward the walls
     float land = plateau + 27.0f * nov_pow15(fmax(0.0f, fmin(1.0f, (core + 0.45f * lobes + 72.0f) / 84.0f)));
@@ -122,10 +123,10 @@ static inline float nov_highland_height(NP, int wx, int wz, float region, float 
     }
 
     // hollows bitten out of the walls
-    float hollow = 24.0f * nov_smooth(0.22f, 0.66f, NZ(fx / 46.0f - 45.0f, fz / 46.0f - 28.0f)) * (1.0f - nov_smooth(24.0f, 48.0f, core + lobes));
-    float in = core + lobes - hollow + swell;
+    float hollow = 36.0f * nov_smooth(0.24f, 0.50f, NZ(fx / 46.0f - 45.0f, fz / 46.0f - 28.0f)) * (1.0f - nov_smooth(30.0f, 60.0f, core + lobes));
+    float in = core + lobes - hollow + ribs;
     if (in <= 0.0f) return land;
-    float inside = in < 12.0f ? in * in / 24.0f : in - 6.0f; // the foot of a wall runs out into the slope below it
+    float inside = in < 4.0f ? in * in / 8.0f : in - 2.0f; // the foot of a wall runs out into the slope below it
 
     // the wall: steep low down and rounding off at the top, of another height and steepness from buttress to buttress
     float tall = 47.0f + 10.0f * NZ(fx / 310.0f + 6.0f, fz / 310.0f + 51.0f) + 15.0f * NZ(fx / 140.0f - 23.0f, fz / 140.0f + 60.0f);
@@ -136,16 +137,16 @@ static inline float nov_highland_height(NP, int wx, int wz, float region, float 
     float f = nov_highland_fault(NA, wx, wz);
     if (f > -2.0f && f < 130.0f) {
         float throwUp = nov_smooth(-0.05f, 0.25f, NZ(wx / 130.0f - 7.0f, wz / 130.0f - 118.0f)) * nov_smooth(10.0f, 40.0f, in) * (1.0f - fmax(0.0f, f) / 130.0f);
-        wall += 30.0f * throwUp * nov_smooth(0.0f, 9.0f, f);
+        wall += 30.0f * throwUp * nov_smooth(0.0f, 4.0f, f);
     }
     float top = land + wall + NZ(wx / 75.0f - 5.0f, wz / 75.0f + 23.0f) * 3.0f * t;
 
-    // the beds: a gentle grassy ledge, then a rounded wall
+    // the beds: a grassy ledge, then a steep wall with a round top edge
     float q = nov_highland_bed(NA, top, nov_highland_dip(NA, wx, wz));
     float at = q - floor(q);
-    float climbed = 0.06f * at + 0.94f * nov_smooth(0.40f, 1.0f, at);
+    float climbed = 0.08f * at + 0.92f * nov_highland_round(fmax(0.0f, (at - 0.52f) / 0.48f));
     float strength = 0.75f + 0.25f * nov_smooth(-0.35f, 0.35f, NZ(wx / 90.0f + 27.0f, wz / 90.0f - 14.0f));
-    return top + (climbed - at) * NOV_HIGHLAND_BED * strength * nov_smooth(0.0f, 24.0f, in);
+    return top + (climbed - at) * NOV_HIGHLAND_BED * strength * nov_smooth(0.0f, 10.0f, in);
 }
 
 // Math.hypot(double, double): sqrt of the sum of squares in double (fdlibm's hypot agrees with it except in the last bit of rare doubles, which the

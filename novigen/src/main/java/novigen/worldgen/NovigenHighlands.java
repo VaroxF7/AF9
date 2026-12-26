@@ -10,12 +10,12 @@ import novigen.util.NoiseGenerator;
 
 /**
  * The Highland Savanna, which took the place of the Badlands: a rolling savanna plateau with sunken red basins behind white escarpments, and in the
- * middle of it massifs of white terracotta. A massif stands on a grassy apron and is built of thick beds, each a rounded wall with a grassy ledge on
- * top, split by troughs into round buttresses with a flat to domed top; here and there a block of it is thrown up along a fault and shows a steep
+ * middle of it massifs of white terracotta. A massif stands on a grassy apron and is built of thick beds, each a ribbed wall with a round top edge and
+ * a grassy ledge on it, split by gullies and hollows into round buttresses with a flat to domed top; here and there a block of it is thrown up along a fault and shows a steep
  * wall of plain terracotta on that side.
  *
- * Everything is a smooth curve: no noise finer than 24 blocks touches the height, and no step is a jump, so the walls bend round without loose columns and
- * the slabs of the ground can follow them. The first version had fine fluting (too rugged for Janne), the second one flat plates (too square).
+ * The detail follows the rock: beds, seams along their feet, and ribs from foot to top. Finer noise than the ribs (6.5 blocks) must not touch the height: the
+ * first version had it (too rugged for Janne), the second was flat plates (too square), the third had no ribs and seams at all (too plain).
  *
  * This class is its terrain: {@link #height} is called by {@link NovigenTerrain#computeHeightF} and mirrored line for line in {@code terrain_parts.cl}. What
  * lies and grows on it is {@link NovigenHighlandsGround}. See {@code docs/novigen-highland-savanna.md} for the measures it was built from.
@@ -33,11 +33,11 @@ public final class NovigenHighlands {
     // ------------------------------------------------------------------------------------------------------------ terrain
 
     /** Distance over which the wall of a massif climbs from the apron to the top. */
-    static final float WALL = 74.0f;
+    static final float WALL = 64.0f;
     /** Thickness of a rock bed. */
-    static final float BED = 12.0f;
+    static final float BED = 10.5f;
     /** Blocks past its edge at which the floor of a sunken basin begins. */
-    static final float FLOOR = 9.0f;
+    static final float FLOOR = 7.0f;
 
     /** What {@link #height} finds out about a column, for the paint. */
     static final class Ground {
@@ -79,7 +79,7 @@ public final class NovigenHighlands {
         float b = 150.0f * (n.noise2(fx / 210.0f - 63.0f, fz / 210.0f + 19.0f) - 0.27f);
         b = Math.min(b, -0.8f * (core + 58.0f)); // none under a massif or its apron
         b = Math.min(b, Math.min(640.0f * (region - 0.27f), 0.8f * (bank - 85.0f))); // nor at the edge of the biome or in a river valley
-        return b + n.noise2(wx / 27.0f + 8.0f, wz / 27.0f - 2.0f) * 4.0f;
+        return b + n.noise2(wx / 24.0f + 8.0f, wz / 24.0f - 2.0f) * 4.0f + n.noise2(wx / 7.5f - 31.0f, wz / 7.5f + 6.0f) * 1.7f;
     }
 
     /** Blocks beyond the fault on the thrown up side; negative on the side that stayed down. */
@@ -95,7 +95,7 @@ public final class NovigenHighlands {
     /** |x| with a round bottom, so what lies between two buttresses is a trough and not a slit. */
     private static float trough(float x) {
         float a = Math.abs(x);
-        return a < 0.18f ? (a * a / 0.18f + 0.18f) * 0.5f : a;
+        return a < 0.10f ? (a * a / 0.10f + 0.10f) * 0.5f : a;
     }
 
     /** 0..1 with a round shoulder at 1, so a buttress has no edge where it is widest. */
@@ -114,22 +114,23 @@ public final class NovigenHighlands {
         float core = core(n, fx, fz, region, coast, bank);
         float plateau = 18.0f + n.noise2(fx / 170.0f + 2.0f, fz / 170.0f - 6.0f) * 4.0f + n.noise2(wx / 44.0f, wz / 44.0f + 9.0f) * 1.8f;
 
-        // sunken basins: two rounded steps down, the floor broken by low mounds
+        // sunken basins: two steps down, the floor broken by low mounds, a kerb of rock along the foot
         float basin = basin(n, wx, wz, fx, fz, region, core, bank);
         if (out != null) out.basin = basin;
         if (basin > 0.0f) {
-            float mounds = Math.max(0.0f, n.noise2(wx / 24.0f - 77.0f, wz / 24.0f + 33.0f)) * 4.0f;
-            float bottom = 9.0f + n.noise2(wx / 60.0f, wz / 60.0f) * 1.2f + mounds * smooth(4.0f, 12.0f, basin);
-            float down = 0.55f * smooth(0.0f, 4.0f, basin) + 0.45f * smooth(5.0f, 10.0f, basin);
+            float mounds = Math.max(0.0f, n.noise2(wx / 13.0f - 77.0f, wz / 13.0f + 33.0f)) * 4.4f;
+            float bottom = 9.0f + n.noise2(wx / 60.0f, wz / 60.0f) * 1.2f + mounds * smooth(12.0f, 20.0f, basin)
+                    + 1.8f * (smooth(9.0f, 10.5f, basin) - smooth(12.5f, 15.0f, basin));
+            float down = 0.55f * smooth(0.0f, 2.0f, basin) + 0.45f * smooth(4.0f, 6.0f, basin);
             plateau = lerp(plateau, Math.min(plateau, bottom), down);
         }
         if (core < -150.0f) return plateau;
 
-        // buttresses: round lobes with troughs between them, in two sizes, and a soft swell of the walls
+        // buttresses: round lobes with troughs between them, in two sizes, and the ribs of the walls, which run from the foot to the top
         float big = round(trough(n.noise2(fx / 165.0f + 19.0f, fz / 165.0f + 44.0f)) * 2.0f);
         float lesser = round(trough(n.noise2(fx / 62.0f - 13.0f, fz / 62.0f + 7.0f)) * 2.0f);
-        float lobes = 50.0f * (big - 0.62f) + 22.0f * (lesser - 0.62f);
-        float swell = n.noise2(wx / 26.0f + 90.0f, wz / 26.0f - 21.0f) * 3.0f;
+        float lobes = 56.0f * (big - 0.62f) + 26.0f * (lesser - 0.62f);
+        float ribs = n.noise2(wx / 17.0f + 90.0f, wz / 17.0f - 21.0f) * 3.0f + n.noise2(wx / 6.5f - 66.0f, wz / 6.5f + 48.0f) * 1.7f;
 
         // the apron: grassy slopes that steepen toward the walls
         float land = plateau + 27.0f * pow15(Math.max(0.0f, Math.min(1.0f, (core + 0.45f * lobes + 72.0f) / 84.0f)));
@@ -143,11 +144,11 @@ public final class NovigenHighlands {
         }
 
         // hollows bitten out of the walls
-        float hollow = 24.0f * smooth(0.22f, 0.66f, n.noise2(fx / 46.0f - 45.0f, fz / 46.0f - 28.0f)) * (1.0f - smooth(24.0f, 48.0f, core + lobes));
-        float in = core + lobes - hollow + swell;
+        float hollow = 36.0f * smooth(0.24f, 0.50f, n.noise2(fx / 46.0f - 45.0f, fz / 46.0f - 28.0f)) * (1.0f - smooth(30.0f, 60.0f, core + lobes));
+        float in = core + lobes - hollow + ribs;
         if (out != null) out.in = in;
         if (in <= 0.0f) return land;
-        float inside = in < 12.0f ? in * in / 24.0f : in - 6.0f; // the foot of a wall runs out into the slope below it
+        float inside = in < 4.0f ? in * in / 8.0f : in - 2.0f; // the foot of a wall runs out into the slope below it
 
         // the wall: steep low down and rounding off at the top, of another height and steepness from buttress to buttress
         float tall = 47.0f + 10.0f * n.noise2(fx / 310.0f + 6.0f, fz / 310.0f + 51.0f) + 15.0f * n.noise2(fx / 140.0f - 23.0f, fz / 140.0f + 60.0f);
@@ -162,16 +163,16 @@ public final class NovigenHighlands {
                 out.fault = f;
                 out.throwUp = throwUp;
             }
-            wall += 30.0f * throwUp * smooth(0.0f, 9.0f, f);
+            wall += 30.0f * throwUp * smooth(0.0f, 4.0f, f);
         }
         float top = land + wall + n.noise2(wx / 75.0f - 5.0f, wz / 75.0f + 23.0f) * 3.0f * t;
 
-        // the beds: a gentle grassy ledge, then a rounded wall
+        // the beds: a grassy ledge, then a steep wall with a round top edge
         float q = bed(n, top, dip(n, wx, wz));
         float at = q - (float) Math.floor(q);
-        float climbed = 0.06f * at + 0.94f * smooth(0.40f, 1.0f, at);
+        float climbed = 0.08f * at + 0.92f * round(Math.max(0.0f, (at - 0.52f) / 0.48f));
         float strength = 0.75f + 0.25f * smooth(-0.35f, 0.35f, n.noise2(wx / 90.0f + 27.0f, wz / 90.0f - 14.0f));
-        return top + (climbed - at) * BED * strength * smooth(0.0f, 24.0f, in);
+        return top + (climbed - at) * BED * strength * smooth(0.0f, 10.0f, in);
     }
 
     /** What the paint needs to know about a column. */

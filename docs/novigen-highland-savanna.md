@@ -10,23 +10,24 @@ a massif of white terracotta beds with grass on every ledge.
 | --- | --- | --- |
 | Massif | 290 to 400 blocks wide, 70 to 90 over the plateau | 150 to 530 wide, 60 to 115 over the plateau |
 | Apron under the walls | 20 to 30 blocks of grassy slope | 27 blocks, steeper toward the wall |
-| Rock beds | 8 to 12 blocks thick, a grassy ledge on each | 12 blocks, a rounded face and a gentle grassy ledge, dipping up to 15 blocks across the land |
-| Rock | white terracotta, thin dark seams | white terracotta, in some beds one light gray band that runs on for a long way |
-| Sheer red wall on the right peak | about 25 blocks | a block thrown up along a fault, up to 30 blocks, plain terracotta |
-| Escarpment of the basin | 8 to 10 blocks, white over brown | 9 blocks in two rounded steps, white over brown |
+| Rock beds | 8 to 12 blocks thick, a grassy ledge on each | 10.5 blocks, a ribbed face with a round top edge and a grassy ledge, dipping up to 15 blocks across the land |
+| Rock | white terracotta, thin dark seams | white terracotta, a brown seam along the foot of most beds, in some beds a light gray band |
+| Sheer red wall on the right peak | about 25 blocks | a block thrown up along a fault, up to 30 blocks, terracotta with dark upright slots |
+| Escarpment of the basin | 8 to 10 blocks, white over brown | 9 blocks in two steps, white over brown, a low white kerb along its foot |
 | Floor of the basin | red-brown, low mounds, shrubs, cacti | terracotta, coarse dirt and grass in wide patches, mounds up to 4 blocks, shrubs, cacti |
 | Plants | flat acacias, dense grass, white flowers | acacias (Dynamic Trees), grass on about 56 % of the ground, oxeye daisies and azure bluets in drifts |
-| Grey boulders | groups of square stones, wider than high | the same, 1 to 3 high with half-block steps, one group in every fourth chunk, all stones of a group touch |
+| Grey boulders | groups of square stones, wider than high | the same, 1 to 3 high with half-block steps, a group in nearly every second chunk, all stones of a group touch |
 
-## Smooth walls
+## Smooth walls with detail
 
-The first version was "far too rugged, and too many blocks just splattered around" (Janne, 2026-12-26). The second one was built of flat plates and looked square, like
-Roblox. What Janne wants is the natural, round shape of the picture, cleaned up and smoothed:
+What Janne said on the way (2026-12-26): the first version was "far too rugged, and too many blocks just splattered around", the second one, built of flat plates, looked
+like Roblox, the third one, only smooth curves, was "just plain". So the walls have the detail of the picture, and all of it follows the rock:
 
-- **Everything is a smooth curve.** No noise finer than 24 blocks touches the height, and no step is a jump. Buttresses are round lobes with troughs between them, the
-  foot of a wall runs out into the slope, and the beds are waves of gentle ledge and rounded face. No squares, no plates, no grooves, no fluting.
-- **Rock where it is steep, grass where it is not.** The slope is measured on the unrounded height over five blocks, so both lie in whole pieces with a round edge.
-  Coarse dirt and the ground of the basins follow noise of 34 blocks. Nothing is picked block by block.
+- **Ribs** run up the walls from foot to top (noise of 6.5 and 17 blocks on the line of the wall). Nothing finer touches the height, so no block stands loose.
+- **Beds** of 10.5 blocks: a grassy ledge, then a steep face with a round top edge. A brown seam runs along the foot of most of them.
+- **Gullies and hollows** cut the massif into round buttresses and throw the big shadows.
+- **Rock where it is steep, grass where it is not.** The slope is measured on the unrounded height, so both lie in whole pieces. The ground of the basins follows noise of
+  13 and 34 blocks. Nothing is picked block by block.
 - **Slabs everywhere on the rock** (`NovigenHighlandsGround.halfStep`): the top of a rock column is the half block nearest to the unrounded height, in the stone of the
   wall (`NovigenRedRocks`). Grass has no slabs.
 - **No cave opens in a wall** (`NovigenBiomeSource.wallRoof`). Where the land falls by more than 3 blocks within 4, the rock stays whole down to below the foot. Caves
@@ -36,8 +37,9 @@ Roblox. What Janne wants is the natural, round shape of the picture, cleaned up 
 
 | Seed 5807981371709050635, massif of the screenshots, from a drawing of the height formula | First version | Now |
 | --- | --- | --- |
-| Columns that break the line of a wall | 10.8 % | 2.3 % |
-| Lone pillars and pits | 0.24 % | 0.02 % |
+| Columns that break the line of a wall | 10.8 % | 8.7 % (the ribs) |
+| Lone pillars and pits | 0.24 % | 0.09 % |
+| Columns with another ground than their neighbours | 1.3 % | 0.65 % |
 
 `NovigenHighlandsTest.theWallsAreSmooth` and `ColumnParityTest.theWallsOfTheHighlandSavannaAreWholeInBoth` hold these.
 
