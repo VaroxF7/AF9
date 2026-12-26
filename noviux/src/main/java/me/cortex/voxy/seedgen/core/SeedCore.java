@@ -326,24 +326,39 @@ public final class SeedCore {
     }
 
     private Map<Structure, StructureStart> startsAt(int chunkX, int chunkZ) {
+        return this.startsAt(chunkX, chunkZ, false);
+    }
+
+    /** @param fresh copies that no earlier decoration has touched (pieces remember what they placed), for a decoration run */
+    private Map<Structure, StructureStart> startsAt(int chunkX, int chunkZ, boolean fresh) {
         List<StructureStart> here = this.structures.startsAt(chunkX, chunkZ);
         if (here.isEmpty()) return Map.of();
         Map<Structure, StructureStart> starts = new HashMap<>();
-        for (StructureStart start : here) starts.put(start.getStructure(), start);
+        for (StructureStart start : here) starts.put(start.getStructure(), fresh ? this.structures.fresh(start) : start);
         return starts;
+    }
+
+    private Map<Structure, StructureStart> freshStarts(Map<Structure, StructureStart> starts) {
+        if (starts.isEmpty()) return starts;
+        Map<Structure, StructureStart> copies = new HashMap<>();
+        starts.forEach((structure, start) -> copies.put(structure, this.structures.fresh(start)));
+        return copies;
     }
 
     // ------------------------------------------------------------------ decoration
 
     private SeedDelta makeDelta(int chunkX, int chunkZ) {
         SeedChunk[] work = new SeedChunk[9];
-        for (int i = 0; i < 9; i++) work[i] = SeedChunk.over(this.ground(chunkX + i % 3 - 1, chunkZ + i / 3 - 1), this.height, this.biomeRegistry);
+        for (int i = 0; i < 9; i++) {
+            SeedGround around = this.ground(chunkX + i % 3 - 1, chunkZ + i / 3 - 1);
+            work[i] = SeedChunk.over(around, this.height, this.biomeRegistry, this.freshStarts(around.starts));
+        }
         long started = System.nanoTime();
         SeedRegion region = new SeedRegion(this.level, chunkX, chunkZ, (x, z) -> {
             int dx = x - chunkX + 1;
             int dz = z - chunkZ + 1;
             if (dx >= 0 && dx < 3 && dz >= 0 && dz < 3) return work[dz * 3 + dx];
-            return SeedChunk.far(x, z, this.emptySections, this.height, this.biomeRegistry, this.level.structureManager().shouldGenerateStructures() ? this.startsAt(x, z) : Map.of(), this::biomeAt);
+            return SeedChunk.far(x, z, this.emptySections, this.height, this.biomeRegistry, this.level.structureManager().shouldGenerateStructures() ? this.startsAt(x, z, true) : Map.of(), this::biomeAt);
         }, this.level.lightUpTo((x, z) -> this.lightTop(work, chunkX, chunkZ, x, z)));
         this.level.setCurrent(region);
         try {
