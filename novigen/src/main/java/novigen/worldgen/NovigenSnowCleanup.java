@@ -127,6 +127,23 @@ final class NovigenSnowCleanup {
         }
     }
 
+    /** The highest block of a rock prefab in a column ({@link NovigenRockHills}), as it was set. */
+    record RockTop(int x, int y, int z, BlockState state) {}
+
+    /**
+     * The freeze feature again: over a rock it makes a one-layer snow of every layer of the rock's own snow, and dusts the ledges that were left bare. Both are put back.
+     */
+    static void restoreRocks(ChunkAccess chunk, java.util.List<RockTop> tops) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (RockTop top : tops) {
+            boolean layer = top.state.is(Blocks.SNOW);
+            BlockState now = chunk.getBlockState(at.set(top.x, layer ? top.y : top.y + 1, top.z));
+            if (!now.is(Blocks.SNOW) || now.getValue(SnowLayerBlock.LAYERS) != 1) continue;
+            if (layer) chunk.setBlockState(at, top.state, false);
+            else if (chunk.getBlockState(at.below()) == top.state && isRock(top.state)) chunk.setBlockState(at, Blocks.AIR.defaultBlockState(), false);
+        }
+    }
+
     /** The first open block over every column of a chunk, by {@code lx * 16 + lz}. */
     static int[] tops(ChunkAccess chunk) {
         int[] tops = new int[256];

@@ -635,6 +635,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.wideFlatCache.clear();
             this.surfaceCache.clear();
             this.sandSweptRockCells.clear();
+            this.rockHills.clear();
             this.activeSeed = seed;
             this.memoGeneration++;
             this.ready = true; // last: other threads look up biomes as soon as they see it
@@ -1159,6 +1160,9 @@ public class NovigenBiomeSource extends BiomeSource {
         Holder<Biome>[] tile;
         /** the shared columns looked at last */
         Area area;
+        /** the rock hill of the grid cell looked at last */
+        NovigenRockHills.Hill hill;
+        int hillX, hillZ;
 
         /** the four grid points around the last column asked for: their terrain classes ({@link #terrainClassAtGrid}) and wide flatness, a new column is nearly always between the same ones */
         int classX = Integer.MIN_VALUE, classZ, wideX = Integer.MIN_VALUE, wideZ;
@@ -1182,6 +1186,7 @@ public class NovigenBiomeSource extends BiomeSource {
             this.sea = sea;
             this.classX = Integer.MIN_VALUE;
             this.wideX = Integer.MIN_VALUE;
+            this.hill = null;
             java.util.Arrays.fill(hKeys, EMPTY);
             java.util.Arrays.fill(fKeys, EMPTY);
             java.util.Arrays.fill(cKeys, EMPTY);
@@ -1330,6 +1335,11 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private float sharedHeight(Memo m, int wx, int wz, int seaLevel) {
+        return bareHeight(m, wx, wz, seaLevel) + rockLift(m, wx, wz, seaLevel);
+    }
+
+    /** The land without the hills of rock. */
+    private float bareHeight(Memo m, int wx, int wz, int seaLevel) {
         Area area = area(m, wx, wz);
         int at = (wz & 15) << 4 | wx & 15;
         float h = area.heights[at];
@@ -1383,6 +1393,49 @@ public class NovigenBiomeSource extends BiomeSource {
         m.fKeys[slot] = key;
         m.fVals[slot] = h;
         return h;
+    }
+
+    /** {@link #heightFAt} without the hills of rock ({@link NovigenRockHills}), which are placed by it. */
+    float naturalHeightFAt(int wx, int wz, int seaLevel) {
+        ensureInitialized();
+        Memo m = this.memo();
+        if (m.sea != seaLevel) m.reset(this.memoGeneration, seaLevel);
+        return bareHeight(m, wx, wz, seaLevel);
+    }
+
+    int naturalHeightAt(int wx, int wz, int seaLevel) {
+        return Math.round(naturalHeightFAt(wx, wz, seaLevel));
+    }
+
+    private final java.util.concurrent.ConcurrentHashMap<Long, NovigenRockHills.Hill> rockHills = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The hill of rock of a cell, made once for the current seed; its radius is 0 where there is none. */
+    NovigenRockHills.Hill rockHill(int cx, int cz, int seaLevel) {
+        long key = Memo.key(cx, cz);
+        NovigenRockHills.Hill hill = this.rockHills.get(key);
+        if (hill == null) {
+            hill = NovigenRockHills.hillOfCell(this, this.activeSeed, cx, cz, seaLevel); // not inside computeIfAbsent: it reads heights and biomes of this source
+            if (this.rockHills.size() > 60_000) this.rockHills.clear();
+            this.rockHills.put(key, hill);
+        }
+        return hill;
+    }
+
+    /** Whether a hill of rock raises the column (the kernels do not know them). */
+    boolean onRockHill(int wx, int wz, int seaLevel) {
+        return rockLift(this.memo(), wx, wz, seaLevel) > 0.0f;
+    }
+
+    /** What a hill of rock adds to the ground of a column. */
+    private float rockLift(Memo m, int wx, int wz, int seaLevel) {
+        int cx = Math.floorDiv(wx, NovigenRockHills.CELL), cz = Math.floorDiv(wz, NovigenRockHills.CELL);
+        NovigenRockHills.Hill hill = m.hill;
+        if (hill == null || m.hillX != cx || m.hillZ != cz) {
+            m.hill = hill = this.rockHill(cx, cz, seaLevel);
+            m.hillX = cx;
+            m.hillZ = cz;
+        }
+        return hill.radius() == 0.0f ? 0.0f : hill.lift(this.terrainNoise, wx, wz);
     }
 
     /**
@@ -2289,7 +2342,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final java.util.concurrent.ConcurrentHashMap<Long, Byte> wideFlatCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Deserts are smooth dune country: dune terrain ({@link NovigenTerrain#duneHeight}) and no small hills. */
-    private static boolean isDuneBiomePath(String p) {
+    static boolean isDuneBiomePath(String p) {
         return (p.contains("desert") || p.contains("dunes")) && !p.contains("canyon") && !p.contains("spires") && !p.contains("oasis");
     }
 

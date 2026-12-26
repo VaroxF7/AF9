@@ -177,9 +177,10 @@ public final class NovigenSandSwept {
         build(level, chunkPos, near, structures, seaLevel);
     }
 
-    /** Sets the part of the rocks that lies in this chunk. */
-    static void build(WorldGenLevel level, ChunkPos chunkPos, List<NovigenSandSweptRocks.Rock> near, StructureManager structures, int seaLevel) {
-        if (near.isEmpty()) return;
+    /** Sets the part of the rocks that lies in this chunk and returns the top of every column of rock. */
+    static List<NovigenSnowCleanup.RockTop> build(WorldGenLevel level, ChunkPos chunkPos, List<NovigenSandSweptRocks.Rock> near, StructureManager structures, int seaLevel) {
+        if (near.isEmpty()) return List.of();
+        List<NovigenSnowCleanup.RockTop> tops = new ArrayList<>();
         List<BoundingBox> boxes = builtBoxes(structures, chunkPos, seaLevel);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int minBuild = level.getMinBuildHeight();
@@ -204,14 +205,16 @@ public final class NovigenSandSwept {
                     }
                 }
                 if (top == 0) clearPlant(level, p.set(x, y + 1, z));
+                if (top > 0 && y + top < maxBuild) tops.add(new NovigenSnowCleanup.RockTop(x, y + top, z, blocks[top]));
             }
         }
+        return tops;
     }
 
     private static void clearPlant(WorldGenLevel level, BlockPos.MutableBlockPos p) {
         BlockState state = level.getBlockState(p);
         if (state.isAir() || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || state.isCollisionShapeFullBlock(level, p)) return;
-        if (state.getBlock() instanceof novigen.block.SandLayerBlock) return; // sand on sand
+        if (state.getBlock() instanceof novigen.block.SandLayerBlock || state.is(Blocks.SNOW)) return; // sand on sand, snow on snow
         level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         p.move(0, 1, 0);
         if (level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);

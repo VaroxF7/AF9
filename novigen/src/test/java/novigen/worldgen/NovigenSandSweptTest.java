@@ -66,9 +66,9 @@ class NovigenSandSweptTest {
     @Test
     void prefabsAreAsTheCodeExpects() throws java.io.IOException {
         java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/data/novigen/prefabs");
-        String[][] names = {NovigenSandSweptRocks.LARGE, NovigenSandSweptRocks.MEDIUM, NovigenSandSweptRocks.SMALL, NovigenMossyRocks.ROCKS};
+        String[][] names = {NovigenSandSweptRocks.LARGE, NovigenSandSweptRocks.MEDIUM, NovigenSandSweptRocks.SMALL, NovigenRockHills.MOSSY};
         String[] sizes = {"sand_swept/large", "sand_swept/medium", "sand_swept/small", "mossy_rocks"};
-        int[] reach = {NovigenSandSweptRocks.LARGE_REACH, NovigenSandSweptRocks.MEDIUM_REACH, NovigenSandSweptRocks.SMALL_REACH, NovigenMossyRocks.REACH};
+        int[] reach = {NovigenSandSweptRocks.LARGE_REACH, NovigenSandSweptRocks.MEDIUM_REACH, NovigenSandSweptRocks.SMALL_REACH, NovigenRockHills.MOSSY_REACH};
         for (int k = 0; k < sizes.length; k++) {
             java.util.Set<String> files = new java.util.TreeSet<>();
             try (var list = java.nio.file.Files.list(root.resolve(sizes[k]))) {
@@ -143,49 +143,16 @@ class NovigenSandSweptTest {
     }
 
 
-    /** The mossy boulders of the green country: they stand firm, not too rarely, and every chunk sees the same ones. */
-    @Test
-    void mossyRocksStandInTheGreenCountry() {
-        // biome tags are not read in a unit test: every biome counts as green here, the tag itself is checked in mossyRocksHaveGreenBiomes
-        List<NovigenSandSweptRocks.Rock> rocks = new java.util.ArrayList<>();
-        for (int cx = -8; cx <= 8; cx++) {
-            for (int cz = -8; cz <= 8; cz++) rocks.addAll(NovigenMossyRocks.ofCell(source, biome -> true, NovigenSandSweptRocks.Built.NONE, SEED, cx, cz, 63));
-        }
-        assertTrue(rocks.size() >= 10, "mossy rocks: " + rocks.size());
-        List<String> floating = new java.util.ArrayList<>();
-        for (NovigenSandSweptRocks.Rock m : rocks.subList(0, Math.min(12, rocks.size()))) {
-            assertTrue(m.reach() <= NovigenMossyRocks.REACH, "too far: " + m);
-            int n = floating(m, (cx, cz) -> List.of(m), 5);
-            if (n > 0) floating.add(n + " blocks at " + m);
-        }
-        assertTrue(floating.isEmpty(), "rock floats: " + floating);
-    }
-
-    @Test
-    void mossyRocksHaveGreenBiomes() throws java.io.IOException {
-        String tag = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/novigen/tags/worldgen/biome/mossy_rocks.json"));
-        for (com.google.gson.JsonElement value : com.google.gson.JsonParser.parseString(tag).getAsJsonObject().getAsJsonArray("values")) {
-            if (value.isJsonObject()) { // of another mod: the tag must load without it
-                assertTrue(!value.getAsJsonObject().get("required").getAsBoolean(), value.toString());
-                continue;
-            }
-            String id = value.getAsString();
-            assertTrue(!id.contains("snowy") && !id.contains("desert") && !id.contains("savanna"), id);
-            assertTrue(net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
-                    .get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, new net.minecraft.resources.ResourceLocation(id))).isPresent(), id);
-        }
-    }
-
     interface Near {
         List<NovigenSandSweptRocks.Rock> of(int chunkX, int chunkZ);
     }
 
     private static int floating(NovigenSandSweptRocks.Rock m) {
-        return floating(m, NovigenSandSweptTest::near, 50);
+        return floating(source, m, NovigenSandSweptTest::near, 50);
     }
 
     /** undersides: how many blocks at least must have air below them; a steep grey crag has only holes and ledges, a mesa great overhangs */
-    private static int floating(NovigenSandSweptRocks.Rock m, Near around, int undersides) {
+    static int floating(NovigenBiomeSource source, NovigenSandSweptRocks.Rock m, Near around, int undersides) {
         int w = 256, h = 170, y0 = 50, x0 = m.x() - w / 2, z0 = m.z() - w / 2;
         boolean[] rock = new boolean[w * w * h];
         java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>();

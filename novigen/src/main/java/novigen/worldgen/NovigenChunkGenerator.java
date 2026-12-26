@@ -1,5 +1,6 @@
 package novigen.worldgen;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -1080,8 +1081,9 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         boolean acidic = !arctic && novigenBiomeSource.inAcidicPlain(minX0 + 8, minZ0 + 8); // so has the Acidic Plain
         boolean ordinary = !arctic && !acidic;
         int[] arcticTops = arctic ? NovigenSnowCleanup.tops(chunk) : null;
-        // great mossy boulders of the green country: before the biomes' own trees and plants, which then grow round them
-        if (!arctic) guarded(surfaceOnly, "NovigenMossyRocks.populate", () -> NovigenMossyRocks.populate(level, chunk.getPos(), novigenBiomeSource, structureManager, sea0));
+        // the rocks of the hills and the landmarks between them: before the biomes' own trees and plants, which then grow round them
+        List<NovigenSnowCleanup.RockTop> rockTops = new ArrayList<>();
+        if (!arctic) guarded(surfaceOnly, "NovigenRockHills.populate", () -> rockTops.addAll(NovigenRockHills.populate(level, chunk.getPos(), novigenBiomeSource, structureManager, sea0)));
         try {
             if (surfaceOnly) {
                 applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);
@@ -1096,6 +1098,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             NovigenGtOres.placeVeinsFallback(this, level, chunk, e);
         }
         NovigenSnowCleanup.restore(chunk, snowLayers);
+        NovigenSnowCleanup.restoreRocks(chunk, rockTops);
         // the freeze pass runs over a whole chunk whatever its biomes: undo its snow where the biome is not snowed at that height
         NovigenSnowCleanup.stripOffSeasonSnow(level, chunk.getPos(), novigenBiomeSource, sea0);
         NovigenIce.restoreSurface(chunk, seaIce);
