@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:pale_rock"
+    }
+  },
+  "result": {
+    "item": "novigen:pale_rock_stairs",
+    "count": 4
+  }
+}

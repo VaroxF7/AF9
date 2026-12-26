@@ -1034,6 +1034,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // The Arctic has rules of its own: none of the land passes below know its ground, and its snow lies where the surface rules put it
         boolean arctic = novigenBiomeSource.inArctic(minX0 + 8, minZ0 + 8);
         int[] arcticTops = arctic ? NovigenSnowCleanup.tops(chunk) : null;
+        // great mossy boulders of the green country: before the biomes' own trees and plants, which then grow round them
+        if (!arctic) guarded(surfaceOnly, "NovigenMossyRocks.populate", () -> NovigenMossyRocks.populate(level, chunk.getPos(), novigenBiomeSource, structureManager, sea0));
         try {
             if (surfaceOnly) {
                 applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);

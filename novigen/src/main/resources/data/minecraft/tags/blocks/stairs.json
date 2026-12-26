@@ -60,6 +60,12 @@
     "novigen:gneiss_bricks_stairs",
     "novigen:marble_cobble_stairs",
     "novigen:marble_smooth_stairs",
-    "novigen:marble_bricks_stairs"
+    "novigen:marble_bricks_stairs",
+    "novigen:red_rock_stairs",
+    "novigen:speckled_red_rock_stairs",
+    "novigen:layered_red_rock_stairs",
+    "novigen:dark_red_rock_stairs",
+    "novigen:dusky_rock_stairs",
+    "novigen:pale_rock_stairs"
   ]
 }

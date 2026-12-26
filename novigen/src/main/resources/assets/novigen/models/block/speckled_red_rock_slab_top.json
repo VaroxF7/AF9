@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "novigen:block/speckled_red_rock",
+    "top": "novigen:block/speckled_red_rock",
+    "side": "novigen:block/speckled_red_rock"
+  }
+}

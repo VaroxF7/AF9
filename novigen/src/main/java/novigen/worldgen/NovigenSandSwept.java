@@ -12,13 +12,16 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraftforge.registries.RegistryObject;
 
+import novigen.NovigenRedRocks;
 import novigen.NovigenRocks;
 import novigen.util.NoiseGenerator;
 
@@ -29,7 +32,7 @@ import novigen.util.NoiseGenerator;
  *
  * <ul>
  * <li>{@link #paint} runs inside {@link NovigenColumns#paintSurface}, so the real chunks and Noviux SeedGen paint the same ground.</li>
- * <li>{@link #populateLandmarks} builds the rocks as a pure function of the world seed and the position (coarse cell grids, each column asks the
+ * <li>{@link #populateLandmarks} builds the rocks as a pure function of the world seed and the position (prefabs on coarse cell grids, each column asks the
  * rocks around it what they put there), so it is the same whichever chunk is generated first and writes only inside its own chunk. It runs in {@code applyBiomeDecoration}, which SeedGen runs too.</li>
  * <li>{@link #populateLife} adds the dry plants: dead bushes, cacti, Dynamic Trees acacia undergrowth, grass tufts and scattered rock.</li>
  * </ul>
@@ -142,38 +145,6 @@ public final class NovigenSandSwept {
 
     // ------------------------------------------------------------------------------------------------------------ landmarks
 
-    /** The top block of a rock's table: dry grass and coarse dirt in pockets (acacias stand up there), else sand. */
-    private static BlockState cap(NoiseGenerator noise, int wx, int wz) {
-        float s = soilField(noise, wx + 400, wz - 250);
-        if (s > 0.34f) return s < 0.44f ? COARSE : GRASS;
-        return SAND;
-    }
-
-    /**
-     * The finished blocks of one column of the rocks: {@code blocks[i]} for {@code i} above the ground block, null where the rocks put nothing. Loose sand only lies
-     * where the block under it is there, on an overhang's thin lip it is sandstone.
-     */
-    static int paintRocks(NoiseGenerator noise, List<NovigenSandSweptRocks.Rock> near, int wx, int wz, int ground, byte[] what, BlockState[] blocks) {
-        java.util.Arrays.fill(blocks, null);
-        int top = NovigenSandSweptRocks.column(noise, near, wx, wz, ground, what);
-        for (int i = 0; i <= top; i++) {
-            byte w = what[i];
-            if (w == NovigenSandSweptRocks.AIR) continue;
-            boolean open = i == top || what[i + 1] == NovigenSandSweptRocks.AIR;
-            boolean held = i == 0 || what[i - 1] != NovigenSandSweptRocks.AIR;
-            if (open && held && w == NovigenSandSweptRocks.SAND) {
-                blocks[i] = SAND;
-            } else if (open && held && w == NovigenSandSweptRocks.TOP) {
-                blocks[i] = cap(noise, wx, wz);
-            } else if (i + 1 <= top && what[i + 1] == NovigenSandSweptRocks.TOP && held && (i + 2 > top || what[i + 2] == NovigenSandSweptRocks.AIR) && soilField(noise, wx + 400, wz - 250) > 0.34f) {
-                blocks[i] = DIRT;
-            } else {
-                blocks[i] = NovigenSandSweptRocks.block(noise, w, wx, ground + i, wz);
-            }
-        }
-        return top;
-    }
-
     /** The boxes of the structure parts around a chunk that stand on or over the ground: no rock is built into them. */
     private static List<BoundingBox> builtBoxes(StructureManager structures, ChunkPos chunkPos, int seaLevel) {
         List<BoundingBox> out = new ArrayList<>();
@@ -198,16 +169,19 @@ public final class NovigenSandSwept {
     public static void populateLandmarks(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, StructureManager structures, int seaLevel) {
         ServerLevel server = level.getLevel();
         NovigenSandSweptRocks.Built places = server == null ? NovigenSandSweptRocks.Built.NONE
-                : (x, z, radius) -> NovigenSandSweptRocks.builtPlaces(server.getChunkSource().getGeneratorState()).near(x, z, radius);
+                : (x, z, radius) -> NovigenSandSweptRocks.builtPlaces(server.getChunkSource().getGeneratorState(), NovigenSandSwept::is).near(x, z, radius);
         List<NovigenSandSweptRocks.Rock> near = NovigenSandSweptRocks.near(biomes, places, level.getSeed(), chunkPos, seaLevel);
+        build(level, chunkPos, near, structures, seaLevel);
+    }
+
+    /** Sets the part of the rocks that lies in this chunk. */
+    static void build(WorldGenLevel level, ChunkPos chunkPos, List<NovigenSandSweptRocks.Rock> near, StructureManager structures, int seaLevel) {
         if (near.isEmpty()) return;
-        NoiseGenerator noise = biomes.getTerrainNoise();
         List<BoundingBox> boxes = builtBoxes(structures, chunkPos, seaLevel);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int minBuild = level.getMinBuildHeight();
         int maxBuild = level.getMaxBuildHeight() - 2;
-        byte[] what = new byte[NovigenSandSweptRocks.MAX_HEIGHT];
-        BlockState[] blocks = new BlockState[what.length];
+        BlockState[] blocks = new BlockState[NovigenSandSweptRocks.MAX_HEIGHT];
         for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
             for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
@@ -218,7 +192,7 @@ public final class NovigenSandSwept {
                     ground = level.getBlockState(p.set(x, --y, z));
                 }
                 if (y <= minBuild || y < seaLevel || !ground.getFluidState().isEmpty() || built(boxes, x, z, y)) continue; // never into water or a building
-                int top = paintRocks(noise, near, x, z, y, what, blocks);
+                int top = NovigenSandSweptRocks.column(near, x, z, y, blocks);
                 for (int i = 0; i <= top && y + i < maxBuild; i++) {
                     if (blocks[i] != null) {
                         level.setBlock(p.set(x, y + i, z), blocks[i], 2);
@@ -253,25 +227,13 @@ public final class NovigenSandSwept {
         return thin ? y : y + 1;
     }
 
+    /** The bare stones of the desert rocks and mesas, on which dead coral stands like small grey thornbushes. */
     private static boolean rock(BlockState s) {
-        return s.is(Blocks.GRANITE) || s.is(Blocks.ANDESITE) || s.is(Blocks.TERRACOTTA) || s.is(Blocks.ORANGE_TERRACOTTA) || s.is(Blocks.LIGHT_GRAY_TERRACOTTA) || s.is(Blocks.PACKED_MUD)
-                || s.is(Blocks.SMOOTH_SANDSTONE);
+        return s.is(Blocks.GRANITE) || s.is(Blocks.ANDESITE) || is(s, NovigenRedRocks.RED) || is(s, NovigenRedRocks.SPECKLED) || is(s, NovigenRedRocks.DUSKY) || is(s, NovigenRedRocks.LAYERED);
     }
 
-    private static final net.minecraft.resources.ResourceLocation[] TUFTS = { new net.minecraft.resources.ResourceLocation("biomesoplenty", "desert_grass"),
-            new net.minecraft.resources.ResourceLocation("biomesoplenty", "dead_grass"), new net.minecraft.resources.ResourceLocation("biomesoplenty", "dune_grass") };
-
-    /** Dry yellow grass where the pack has it (Biomes O' Plenty), else a dead bush. */
-    private static BlockState dryTuft(WorldGenLevel level, BlockPos p, float roll) {
-        if (roll < 0.19f) {
-            var blocks = net.minecraftforge.registries.ForgeRegistries.BLOCKS;
-            var id = TUFTS[(int) (roll * 1000.0f) % TUFTS.length];
-            if (blocks.containsKey(id)) {
-                BlockState tuft = blocks.getValue(id).defaultBlockState();
-                if (tuft.canSurvive(level, p)) return tuft;
-            }
-        }
-        return Blocks.DEAD_BUSH.defaultBlockState();
+    private static boolean is(BlockState s, RegistryObject<Block> block) {
+        return block.isPresent() && s.is(block.get());
     }
 
     public static void populateLife(WorldGenLevel level, ChunkPos chunkPos, NovigenBiomeSource biomes, int seaLevel, RandomSource rand) {
@@ -285,8 +247,9 @@ public final class NovigenSandSwept {
         NoiseGenerator noise = biomes.getTerrainNoise();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean dt = NovigenDynamicTrees.isAvailable();
-        BlockState scatterRock = orElse(NovigenRocks.raw("claystone"), Blocks.TERRACOTTA.defaultBlockState());
-        BlockState scatterRock2 = orElse(NovigenRocks.raw("conglomerate"), Blocks.BROWN_TERRACOTTA.defaultBlockState());
+        BlockState scatterRock = NovigenRedRocks.or(NovigenRedRocks.RED, Blocks.TERRACOTTA.defaultBlockState());
+        BlockState scatterRock2 = NovigenRedRocks.or(NovigenRedRocks.SPECKLED, Blocks.GRANITE.defaultBlockState());
+        BlockState tuft = NovigenRedRocks.or(NovigenRedRocks.DRY_TUFT, Blocks.DEAD_BUSH.defaultBlockState());
         for (int i = 0; i < 90; i++) {
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
@@ -331,7 +294,7 @@ public final class NovigenSandSwept {
                     level.setBlock(p, Blocks.DEAD_BUSH.defaultBlockState(), 2);
                 }
             } else if (rock(ground)) {
-                // dead coral on the bare rock, like small grey thornbushes; seldom on the great walls' own ledges
+                // seldom on the great walls' own ledges
                 if (roll < 0.16f && level.getFluidState(p).isEmpty()) {
                     BlockState thorn = (roll < 0.06f ? Blocks.DEAD_FIRE_CORAL : (roll < 0.11f ? Blocks.DEAD_HORN_CORAL : Blocks.DEAD_BUBBLE_CORAL)).defaultBlockState()
                             .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false);
@@ -348,7 +311,7 @@ public final class NovigenSandSwept {
                         level.setBlock(p, cactus, 2);
                     }
                 } else if (roll < 0.25f) {
-                    level.setBlock(p, dryTuft(level, p, roll), 2);
+                    level.setBlock(p, roll < 0.19f ? tuft : Blocks.DEAD_BUSH.defaultBlockState(), 2);
                 } else if (roll < 0.28f) {
                     // a scatter of fallen rock: one or two blocks of the beds the buttes are made of
                     level.setBlock(p, rand.nextBoolean() ? scatterRock : scatterRock2, 2);

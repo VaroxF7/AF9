@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "novigen:block/dusky_rock",
+    "top": "novigen:block/dusky_rock",
+    "side": "novigen:block/dusky_rock"
+  }
+}
