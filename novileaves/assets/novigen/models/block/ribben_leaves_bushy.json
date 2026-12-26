@@ -1,0 +1,24 @@
+{
+ "loader": "fusion:model",
+ "type": "composite",
+ "models": [
+  [
+   {
+    "model": "novigen:block/ribben_leaves_bushy_snow",
+    "condition": {
+     "type": "match_block",
+     "offset": [
+      0,
+      1,
+      0
+     ],
+     "blocks": [
+      "minecraft:snow",
+      "minecraft:snow_block"
+     ]
+    }
+   },
+   "novigen:block/ribben_leaves_bushy_base"
+  ]
+ ]
+}
