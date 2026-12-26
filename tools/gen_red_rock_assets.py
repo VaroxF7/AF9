@@ -29,6 +29,9 @@ brush.PALETTES.update({
 
 STONES = {'red_rock': 'Red Rock', 'speckled_red_rock': 'Speckled Red Rock', 'layered_red_rock': 'Layered Red Rock', 'dark_red_rock': 'Dark Red Rock',
           'dusky_rock': 'Dusky Rock', 'pale_rock': 'Pale Rock'}
+# stones of the game that have no slab: ours has the look of the full block
+SLABS = {'terracotta': 'Terracotta', 'light_gray_terracotta': 'Light Gray Terracotta', 'white_terracotta': 'White Terracotta', 'brown_terracotta': 'Brown Terracotta', 'packed_mud': 'Packed Mud',
+         'dead_tube_coral_block': 'Dead Tube Coral', 'dead_brain_coral_block': 'Dead Brain Coral', 'dead_bubble_coral_block': 'Dead Bubble Coral'}
 TUFTS = {'dry_tuft': 'Dry Tuft', 'thorn_tuft': 'Thorn Tuft'}
 
 
@@ -160,6 +163,16 @@ def main():
         for model in sorted(os.listdir(f"{ASSETS}/models/block")):
             if model.startswith('claystone_smooth_'):
                 clone(f"{ASSETS}/models/block/{model}", name)
+    for name, label in SLABS.items():
+        lang[f"block.novigen.{name}_slab"] = f"{label} Slab"
+        for folder in (f"{ASSETS}/blockstates", f"{ASSETS}/models/item", f"{DATA}/loot_tables/blocks", f"{DATA}/recipes", f"{ASSETS}/models/block"):
+            for end in ('_slab', '_slab_top') if folder.endswith('models/block') else ('_slab',):
+                with open(f"{folder}/claystone_smooth{end}.json") as f:
+                    text = f.read()
+                for whole in (f"novigen:block/claystone_smooth\"", "novigen:claystone_smooth\""):  # the full block is the game's
+                    text = text.replace(whole, whole.replace('novigen', 'minecraft').replace('claystone_smooth', name))
+                with open(f"{folder}/{name}{end}.json", "w") as f:
+                    f.write(text.replace('claystone_smooth', name))
     for name, label in TUFTS.items():
         tuft(name).save(f"{textures}/{name}.png")
         write(f"{ASSETS}/blockstates/{name}.json", {"variants": {"": {"model": f"novigen:block/{name}"}}})
@@ -168,14 +181,14 @@ def main():
         write(f"{DATA}/loot_tables/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0, "entries": [
             {"type": "minecraft:item", "name": f"novigen:{name}"}], "conditions": [{"condition": "minecraft:match_tool", "predicate": {"tag": "forge:shears"}}]}]})
         lang[f"block.novigen.{name}"] = label
-    own = [f"block.novigen.{n}{p}" for n in (*STONES, *TUFTS) for p in ('', '_stairs', '_slab', '_wall')]
+    own = [f"block.novigen.{n}{p}" for n in (*STONES, *TUFTS) for p in ('', '_stairs', '_slab', '_wall')] + [f"block.novigen.{n}_slab" for n in SLABS]
     write(lang_path, {k: lang[k] for k in own if k in lang} | {k: v for k, v in lang.items() if k not in own})
     tags = f"{RES}/data/minecraft/tags"
-    add(f"{tags}/blocks/mineable/pickaxe.json", [f"novigen:{n}{p}" for n in STONES for p in ('', '_stairs', '_slab', '_wall')])
+    add(f"{tags}/blocks/mineable/pickaxe.json", [f"novigen:{n}{p}" for n in STONES for p in ('', '_stairs', '_slab', '_wall')] + [f"novigen:{n}_slab" for n in SLABS])
     add(f"{tags}/blocks/replaceable.json", [f"novigen:{n}" for n in TUFTS])
     for kind, part in (('stairs', 'stairs'), ('slabs', 'slab'), ('walls', 'wall')):
         for of in ('blocks', 'items'):
-            add(f"{tags}/{of}/{kind}.json", [f"novigen:{n}_{part}" for n in STONES])
+            add(f"{tags}/{of}/{kind}.json", [f"novigen:{n}_{part}" for n in (*STONES, *(SLABS if part == 'slab' else ()))])
 
 
 if __name__ == "__main__":

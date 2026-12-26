@@ -399,8 +399,8 @@ def make(name):
         k.settle()
         k.underpin()
     k.trimmed()
-    if small:
-        k.halves(where=k.tops() < 5 if 'mossy' in name else None)  # the grey crags keep their full steps, only the stones at the foot are softened
+    if 'desert' in name:
+        k.halves()
     if 'mossy' in name:
         k.root(STONE)
         k.sod()
@@ -410,6 +410,7 @@ def make(name):
         boulders.ground_grass(k)
     else:
         k.texture(high)
+        k.halves()
         k.grow()
     volume, palette = k.states()
     path = f'{OUT}/{name}.schem'

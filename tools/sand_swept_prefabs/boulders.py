@@ -301,15 +301,16 @@ def overgrow(k, every):
     ring = ~rock_ & (foot < 3.4)
     ring[[0, -1], :] = ring[:, [0, -1]] = False
     k.m[:, k.g, :][ring] = CARPET  # sod() makes the ground under it moss
+    k.halves()  # before the grass: nothing grows on a half block
     t = k.tops()
     for x, z in np.argwhere(t >= -1):
         y = t[x, z] + k.g
-        on_rock = k.m[x, y, z] == MOSS
+        on_rock = k.m[x, y, z] == MOSS and not k.half[x, y, z]
         if k.m[x, y, z] == CARPET:
             y -= 1
         elif not on_rock or y + 2 >= k.Y:
             continue
-        roll = r.random() * (.62 if on_rock else 1)
+        roll = r.random() * (.50 if on_rock else 1)
         if roll < (.27 if on_rock else .19):
             k.m[x, y + 1, z] = SHORT
         elif roll < .31:

@@ -32,6 +32,7 @@ Every rock is a prefab: a Sponge schematic (`.schem`, version 2) in `data/novige
 - Rocks keep clear of the start positions of structures that shape their ground (villages, outposts). Parts of other structures are spared per column.
 - To add a rock: put the `.schem` into the folder and its name into the list of the class. Its offset's y says how deep it stands in the ground. A prefab may use any block of Minecraft and Novigen; an unknown one is an error the prefab test finds.
 - Blocks: mostly the stones the two builders use (granite, terracotta, light gray and white terracotta, sandstone, dripstone, dead coral blocks; tuff, stone, andesite, deepslate for the grey rocks) with six stones and two dry tufts of our own (`NovigenRedRocks`, assets from `tools/gen_red_rock_assets.py`). No wood.
+- Slabs: every stone steps down in its own slab. The game's stones without one get theirs from `NovigenRedRocks` (terracottas, packed mud, dead coral blocks) or from the cave slabs (`NovigenCaveSlabs`: tuff, moss, dripstone, gneiss, dacite, claystone).
 
 ### How the rocks get their look
 The numbers come from measuring the pictures of the two builders' rocks. The shapes are drawn from a seed, so they are our own and no two are alike.
@@ -39,13 +40,18 @@ The numbers come from measuring the pictures of the two builders' rocks. The sha
 **Desert rocks** (`boulders.py`: `desert_rock(seed, kind)`, kinds in `shape`; to get more, raise the count in `prefabs.py` and `NovigenSandSweptRocks.DESERT_ROCKS`)
 - About 24 long and 10 to 18 high: one to five round bodies that rest on each other with a dark joint between them. The surface follows the curve in steps of one block, plates in it lie one block deeper.
 - One pale face (`pale_rock`, sandstone), a body of granite with slanting streaks of terracotta, a tail of mauve, striped and grey. The border between them is stepped.
-- Level dark cracks with dead coral and dry grass, stepped stones round the foot, half-block steps on the tops.
+- Level dark cracks with dead coral and dry grass, stepped stones round the foot.
 
 **Mossy grey rocks** (`mossy_rock(seed, kind)`)
 - Steep crags of several buttresses that stand in front of each other, cut into standing plates 1 to 2 wide and 2 to 8 high, up to two blocks deep, with upright slots and holes.
 - The depth comes from the stones too (`mossy`): nearly black deepslate in every hollow and on the damp side, tuff and stone between, light stone on what stands out, a few warm patches.
-- Moss lies in clumps on the flat tops and hangs down one to three blocks. It never covers a whole slope. Only the stones at the foot have half-block steps.
+- Moss lies in clumps on the flat tops and hangs down one to three blocks. It never covers a whole slope.
 
 **Mesas, arches and spires** (`carve.py`, then `boulders.flute`)
 - Terracotta walls in standing plates 1 to 2 wide and 3 to 8 high, a ragged granite rim under the sand, upright mud seams, a mauve foot. Dark stones only in slits.
-- `plates`, `knobs`, `calm` and `halves` take away lumps, single odd blocks and hard edges.
+- `plates`, `knobs` and `calm` take away lumps and single odd blocks.
+
+**Slabs** (`carve.py`: `halves`, for every rock)
+- Where the rock beside a ledge goes on upward, a half block fills the corner; where it falls away, the edge is taken down by half a block. Undersides of overhangs get the same upside down. About a quarter to a third of the tops of the small rocks are half blocks.
+- Upright walls keep their full steps, that is where the depth comes from. No single half blocks, and no plants on half blocks.
+- `least` sets how much is rounded: lower is rounder.

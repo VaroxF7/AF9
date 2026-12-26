@@ -388,50 +388,37 @@ class Rock:
             lone = np.isin(self.m, stones) & (mine < 2) & (most > 1)
             self.m[lone] = best[lone]
 
-    def halves(self, reach=1.1, where=None, under=True):
-        """steps of half a block on every top and under every overhang, where the rock climbs gently"""
-        soft = PLANTS + (HALF, STEP, SAND, GRASS, COARSE, MOSS, TERRA, LILAC, WHITE, BROWN, DRIP, COREL)  # what has no half blocks
-        whole = [slice(None), slice(None, None, 1), slice(None)]
-        for way in (1, -1) if under else (1,):
-            whole[1] = slice(None, None, way)
-            m, half = self.m[tuple(whole)], self.half[tuple(whole)]
-            solid = m > 0
-            for low, high in ((0, self.Y),):
-                shows = solid[:, :-1, :] & ~solid[:, 1:, :]
-                ys = np.arange(self.Y - 1)[None, :, None]
-                # the highest surface of a column, and each surface below it that lies open
-                for nth in range(3):
-                    t = np.where(shows.any(1), self.Y - 2 - shows[:, ::-1, :].argmax(1), -1)
-                    ok = t > (self.g if way > 0 else 0)
-                    if way < 0:
-                        ok &= t < self.Y - 1 - self.g - 1
-                    if where is not None:
-                        ok &= where
-                    total, weight = np.zeros(t.shape), np.zeros(t.shape)
-                    for i in range(-2, 3):
-                        for j in range(-2, 3):
-                            o = np.roll(t, (i, j), (0, 1))
-                            near = np.exp(-(i * i + j * j) / (2 * reach * reach)) * (np.abs(o - t) <= 2) * (o >= 0)
-                            total += near * o
-                            weight += near
-                    rise = np.where(ok & (weight > 0), total / np.maximum(weight, 1e-9) - t, 0.)
-                    up, down = rise > .27, rise < -.27
-                    for mark in (up, down):  # no lone half block
-                        label, n = nd.label(mark)
-                        mark &= np.bincount(label.ravel(), minlength=n + 1)[label] > 1
-                    x, z = np.nonzero(up)
-                    y = t[x, z]
-                    free = ~np.isin(m[x, y, z], soft) & (m[x, y + 1, z] == AIR) & (half[x, y, z] == 0)
-                    if y.size:
-                        free &= m[x, np.minimum(y + 2, self.Y - 1), z] == AIR
-                    x, y, z = x[free], y[free], z[free]
-                    m[x, y + 1, z] = m[x, y, z]
-                    half[x, y + 1, z] = 1 if way > 0 else 2
-                    x, z = np.nonzero(down)
-                    y = t[x, z]
-                    free = ~np.isin(m[x, y, z], soft) & (half[x, y, z] == 0) & (m[x, y - 1, z] != AIR)
-                    half[x[free], y[free], z[free]] = 1 if way > 0 else 2
-                    shows &= ys < t[:, None, :]
+    def halves(self, reach=1.0, least=.12, under=True):
+        """
+        rounds every ledge, edge and overhang with half blocks: where the rock beside a top goes on upward the corner is filled, where it falls away the edge is taken down.
+        reach: how far around a block counts; least: how clearly it must rise or fall
+        """
+        soft = PLANTS + (HALF, STEP, SAND, GRASS, COARSE)  # what has no half blocks
+        around = np.exp(-(np.arange(-2, 3) ** 2) / (2 * reach * reach))
+        around /= around.sum()
+        ys = np.arange(self.Y)[None, :, None]
+        for way in (1, -1) if under else (1,):  # tops, then undersides (the same upside down)
+            whole = (slice(None), slice(None, None, way), slice(None))
+            m, half = self.m[whole], self.half[whole]
+            solid = (m > 0) & ~np.isin(m, PLANTS)
+            near = nd.convolve1d(nd.convolve1d(solid.astype(np.float32), around, 0), around, 2)
+            above, below = np.roll(near, -1, 1), np.roll(near, 1, 1)
+            higher = np.roll(near, -2, 1)
+            rise = (above + .5 * higher - (1 - near) - .5 * (1 - below)) / 1.5
+            open_ = np.zeros(m.shape, bool)
+            open_[:, 2:-3] = solid[:, 2:-3] & (m[:, 3:-2] == AIR)
+            open_ &= ys > self.g if way > 0 else ys < self.Y - 1 - self.g - 1
+            open_ &= ~np.isin(m, soft) & (half == 0)
+            level = np.zeros((3, 3, 3), bool)
+            level[:, 1, :] = True  # beside each other at the same height
+            fill, cut = open_ & (rise > least) & (np.roll(m, -2, 1) == AIR), open_ & (rise < -least) & np.roll(solid, 1, 1)
+            for mark in (fill, cut):  # no lone half block
+                label, n = nd.label(mark, level)
+                mark &= np.bincount(label.ravel(), minlength=n + 1)[label] > 1
+            half[cut] = 1 if way > 0 else 2
+            x, y, z = np.nonzero(fill)
+            m[x, y + 1, z] = m[x, y, z]
+            half[x, y + 1, z] = 1 if way > 0 else 2
 
     def settle(self, plates=True):
         """lays the surface in flat plates and takes away what hangs in the air"""
@@ -533,12 +520,12 @@ class Rock:
         whole = {SAND: 'minecraft:sand', GRASS: 'minecraft:grass_block[snowy=false]', COARSE: 'minecraft:coarse_dirt', TUFT: 'novigen:dry_tuft', THORN: 'novigen:thorn_tuft',
                  MOSS: 'minecraft:moss_block', FERN: 'minecraft:fern', SHORT: 'minecraft:grass', CARPET: 'minecraft:moss_carpet', BUSH: 'minecraft:dead_bush', CACTUS: 'minecraft:cactus[age=0]'}
         corals = [f'minecraft:dead_{c}_coral[waterlogged=false]' for c in ('horn', 'fire', 'bubble')]
-        # what a half block is made of, where the stone itself has no slab
-        slab = {'minecraft:orange_terracotta': 'novigen:red_rock', 'minecraft:packed_mud': 'minecraft:granite', 'minecraft:tuff': 'minecraft:andesite', 'minecraft:deepslate[axis=y]': 'minecraft:cobbled_deepslate',
-                'novigen:gneiss': 'novigen:gneiss_smooth', 'novigen:dacite': 'novigen:dacite_smooth', 'novigen:claystone': 'novigen:claystone_smooth',
-                'minecraft:moss_block': 'minecraft:mossy_cobblestone'}
-        slab |= {'minecraft:deepslate_bricks': 'minecraft:deepslate_brick'}
-        slab |= {f'minecraft:dead_{c}_coral_block': 'novigen:dusky_rock' for c in ('bubble', 'brain', 'tube')}
+        # the slab of a stone, where it is not simply called stone_slab
+        slab = {'minecraft:orange_terracotta': 'novigen:red_rock', 'minecraft:deepslate_bricks': 'minecraft:deepslate_brick', 'minecraft:tuff': 'novigen:cave_tuff',
+                'minecraft:dripstone_block': 'novigen:cave_dripstone_block', 'minecraft:moss_block': 'novigen:cave_moss_block'}
+        slab |= {f'novigen:{n}': f'novigen:cave_tfc_{n}' for n in ('gneiss', 'dacite', 'claystone')}
+        slab |= {f'minecraft:{n}': f'novigen:{n}' for n in ('terracotta', 'light_gray_terracotta', 'white_terracotta', 'brown_terracotta', 'packed_mud', 'dead_tube_coral_block', 'dead_brain_coral_block',
+                                                           'dead_bubble_coral_block')}
         tint = self.bricks((2, 5), (1, 3))
         palette, index = ['minecraft:air'], {'minecraft:air': 0}
 

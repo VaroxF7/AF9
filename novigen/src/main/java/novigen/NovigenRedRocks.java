@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -22,7 +24,8 @@ import net.minecraftforge.registries.RegistryObject;
 import novigen.block.IcePlantBlock;
 
 /**
- * The rock of the Sand Swept Savanna's mesas, arches and desert rocks: six stones, each with stairs, slab and wall, and the dry tufts on them. The rocks themselves are
+ * The rock of the Sand Swept Savanna's mesas, arches and desert rocks: six stones, each with stairs, slab and wall, slabs for the game's stones
+ * that have none, and the dry tufts on them. The rocks themselves are
  * prefabs ({@link novigen.worldgen.NovigenSandSweptRocks}). Textures, models and states are written by {@code tools/gen_red_rock_assets.py}; no picture is copied.
  */
 public final class NovigenRedRocks {
@@ -44,6 +47,16 @@ public final class NovigenRedRocks {
     /** Dry golden grass, and a pale thorny one; both also stand on bare rock. */
     public static final RegistryObject<Block> DRY_TUFT = block("dry_tuft", () -> new IcePlantBlock(tuft(MapColor.COLOR_YELLOW), 10.0D));
     public static final RegistryObject<Block> THORN_TUFT = block("thorn_tuft", () -> new IcePlantBlock(tuft(MapColor.COLOR_ORANGE), 9.0D));
+
+    /** Stones of the game that the rock prefabs use and that have no slab of their own; with these the rocks step down by half a block in the same stone. */
+    private static final String[] WITHOUT_SLAB = {"terracotta", "light_gray_terracotta", "white_terracotta", "brown_terracotta", "packed_mud", "dead_tube_coral_block", "dead_brain_coral_block",
+            "dead_bubble_coral_block"};
+
+    static {
+        for (String stone : WITHOUT_SLAB) {
+            block(stone + "_slab", () -> new SlabBlock(BlockBehaviour.Properties.copy(BuiltInRegistries.BLOCK.get(new ResourceLocation(stone)))));
+        }
+    }
 
     private static RegistryObject<Block> stone(String name, MapColor colour) {
         RegistryObject<Block> rock = block(name, () -> new Block(BlockBehaviour.Properties.of().mapColor(colour).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE)));

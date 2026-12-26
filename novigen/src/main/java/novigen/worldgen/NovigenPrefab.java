@@ -88,7 +88,8 @@ final class NovigenPrefab {
         }
         for (int c = 0; c < foot.length; c++) {
             int y = ground;
-            while (y < height && states[0][cells[c * height + y]] != null) y++;
+            while (y < height && states[0][cells[c * height + y]] != null && !plant(states[0][cells[c * height + y]])) y++;
+            while (y < height && plant(states[0][cells[c * height + y]])) y++; // rock over a plant is an overhang, not part of the foot
             foot[c] = (short) (y == ground ? -1 : y - ground);
         }
         int most = 0;
@@ -108,7 +109,7 @@ final class NovigenPrefab {
             if (foot[c] < stiff) continue;
             for (int y = ground; y < ground + foot[c]; y++) {
                 held[c * height + y] = true;
-                open.add(c * height + y);
+                if (!plant(states[0][cells[c * height + y]])) open.add(c * height + y);
             }
         }
         while (!open.isEmpty()) {
@@ -224,7 +225,7 @@ final class NovigenPrefab {
 
     /** Dry grass, dead bushes and dead coral: they give way to rock. */
     static boolean plant(BlockState state) {
-        return state.getBlock() instanceof BushBlock || state.getBlock() instanceof BaseCoralPlantTypeBlock;
+        return state != null && (state.getBlock() instanceof BushBlock || state.getBlock() instanceof BaseCoralPlantTypeBlock);
     }
 
     @Override
