@@ -15,8 +15,8 @@ a terraced island round a lagoon, a big mixed one with red mesas, white dunes an
 - **Water**: streams run from the high ground to the sea in valleys at sea level, on dune ground in braided arms with sand banks. Around the island a shelf with shoals, bars and sea stacks.
 - **Biomes** come from the climate where the island lies, through the same pools as the mainland. Beaches, stony shores, rivers, desert on the dunes and windswept savanna on the mesas follow the ground.
 
-The outline is drawn once per island as a map of true distances to the shore (`NovigenIslandShapes`, one value per 4 blocks). Everything is measured on it, so beaches, cliffs and the shelf keep their width along any outline.
-Making a great one takes about 0.1 s, a giant one less than a second; the maps are kept in memory (at most about 110 MB, when far terrain shows dozens of islands), the oldest go first.
+The outline is drawn once per island as a map of true distances to the shore (`NovigenIslandShapes`, one value per 4 to 8 blocks). Everything is measured on it, so beaches, cliffs and the shelf keep their width along any outline.
+Greater islands have coarser maps (4, 6 or 8 blocks a point), so making one takes 0.02 s on average and less than 0.2 s for the slowest; the maps are kept in memory (at most about 70 MB, when far terrain shows dozens of islands), the oldest go first.
 
 | Class | Job |
 | --- | --- |

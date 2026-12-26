@@ -32,6 +32,11 @@ public final class NovigenIslands {
     /** Blocks between two points of the map of an island. */
     static final int STEP = 4;
 
+    /** Greater islands have coarser maps, so that none takes longer than about 0.2 seconds; the finest noise of the coast is added block by block anyway. */
+    static int step(float radius) {
+        return radius > 800.0f ? 8 : radius > 450.0f ? 6 : STEP;
+    }
+
     enum Outline { CRAB, LONG, HORSESHOE, SPRAWL, HEADLAND, CRESCENT, GROUP }
 
     /** The kinds of ground, and how bold the coast is where they meet it: above 0 mostly cliffs, below 0 mostly beaches. */
@@ -143,9 +148,9 @@ public final class NovigenIslands {
     /** The maps are kept small: distances in parts of a block, the sand in parts of 1. */
     static final float FINE = 16.0f, SOFT = 127.0f;
 
-    /** The map of an island: a square of points {@link #STEP} blocks apart. */
+    /** The map of an island: a square of points {@link #step} blocks apart. */
     static final class Shape {
-        int size;
+        int size, step;
         float x0, z0;
         /** Blocks from the shore line, negative at sea. */
         short[] shore;
@@ -196,8 +201,8 @@ public final class NovigenIslands {
     // ------------------------------------------------------------------ where they lie
 
     private static final Object NONE = new Object();
-    /** The maps kept at a time, in points: at most some 110 MB, when far terrain shows dozens of islands at once. */
-    private static final int KEPT_POINTS = 16_000_000;
+    /** The maps kept at a time, in points: at most some 70 MB, when far terrain shows dozens of islands at once. */
+    private static final int KEPT_POINTS = 10_000_000;
 
     private final long seed;
     private final Sea sea;
@@ -464,7 +469,7 @@ public final class NovigenIslands {
     private void compute(Site s, int wx, int wz, Ground g, NovigenIslandReliefs.Place p) {
         Shape m = shape(s);
         float[] w = p.weight;
-        float gx = (wx - m.x0) / STEP, gz = (wz - m.z0) / STEP;
+        float gx = (wx - m.x0) / m.step, gz = (wz - m.z0) / m.step;
         float soft = bilinear(m.soft, m.size, gx, gz);
         float d = bilinear(m.shore, m.size, gx, gz)
                 + (noise(wx / 21.0f + 13.0f, wz / 21.0f - 7.0f) * 2.6f + noise(wx / 8.3f - 31.0f, wz / 8.3f + 3.0f) * 1.2f) * (1.0f - 0.7f * soft) * Math.min(1.0f, 0.35f + s.scale);

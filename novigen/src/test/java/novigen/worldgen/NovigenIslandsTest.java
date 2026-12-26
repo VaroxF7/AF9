@@ -140,13 +140,31 @@ class NovigenIslandsTest {
         }
     }
 
+    /** The map of an island is made while a chunk or a far tile waits for it. */
+    @Test
+    void mapsAreQuick() {
+        NovigenIslands fresh = newSource().seaIslands();
+        List<NovigenIslands.Site> sites = fresh.within(0, 0, HALF);
+        for (int i = 0; i < 6; i++) fresh.shape(sites.get(sites.size() - 1 - i));
+        long most = 0, all = 0;
+        for (NovigenIslands.Site s : sites) {
+            long t = System.nanoTime();
+            fresh.shape(s);
+            t = System.nanoTime() - t;
+            most = Math.max(most, t);
+            all += t;
+        }
+        System.out.println("ISLANDS maps of " + sites.size() + " in " + all / 1000000 + " ms, the slowest " + most / 1000000 + " ms");
+        assertTrue(most < 2_000_000_000L, "a map takes " + most / 1000000 + " ms");
+    }
+
     @Test
     void distancesAreTrue() {
         // a disc: the distance to its rim is known everywhere
         int size = 121;
         float[] f = new float[size * size];
         for (int j = 0; j < size; j++) for (int i = 0; i < size; i++) f[j * size + i] = 400.0f - (float) (((i - 60) * (i - 60) + (j - 60) * (j - 60)));
-        float[] d = NovigenIslandShapes.distances(f, size);
+        float[] d = NovigenIslandShapes.distances(f, size, NovigenIslands.STEP);
         for (int j = 0; j < size; j++) {
             for (int i = 0; i < size; i++) {
                 double real = (20.0 - Math.hypot(i - 60, j - 60)) * NovigenIslands.STEP;

@@ -12,7 +12,6 @@ import novigen.util.NoiseGenerator;
  */
 final class NovigenIslandShapes {
 
-    private static final int STEP = NovigenIslands.STEP;
 
     /** The pieces, in radii of the island around its middle. */
     private static final class Pieces {
@@ -66,10 +65,11 @@ final class NovigenIslandShapes {
         SplittableRandom r = new SplittableRandom(s.hash ^ 0x5EA5L);
         Pieces p = pieces(s, r);
         NovigenIslands.Shape m = new NovigenIslands.Shape();
-        int half = (int) Math.ceil(s.reach / STEP) + 1, size = 2 * half + 1;
+        m.step = NovigenIslands.step(s.radius);
+        int half = (int) Math.ceil(s.reach / m.step) + 1, size = 2 * half + 1;
         m.size = size;
-        m.x0 = s.x - half * STEP;
-        m.z0 = s.z - half * STEP;
+        m.x0 = s.x - half * m.step;
+        m.z0 = s.z - half * m.step;
         m.soft = new byte[size * size];
         float[] f = new float[size * size];
         float radius = s.radius, own = s.own, limit = NovigenIslands.EXTENT * radius;
@@ -78,7 +78,7 @@ final class NovigenIslandShapes {
         float bigWave = radius * 0.85f + 20.0f, midWave = 30.0f + 0.26f * radius, fineWave = 27.0f + 0.03f * radius;
         for (int j = 0; j < size; j++) {
             for (int i = 0; i < size; i++) {
-                float wx = m.x0 + i * STEP, wz = m.z0 + j * STEP, dx = wx - s.x, dz = wz - s.z, far = (float) Math.sqrt(dx * dx + dz * dz);
+                float wx = m.x0 + i * m.step, wz = m.z0 + j * m.step, dx = wx - s.x, dz = wz - s.z, far = (float) Math.sqrt(dx * dx + dz * dz);
                 int at = j * size + i;
                 if (far > limit + 24.0f) {
                     f[at] = limit - far;
@@ -107,9 +107,9 @@ final class NovigenIslandShapes {
                 m.soft[at] = (byte) Math.round(sand * NovigenIslands.SOFT);
             }
         }
-        float[] shore = distances(f, size);
+        float[] shore = distances(f, size, m.step);
         m.shore = packed(shore);
-        m.broad = packed(blurred(shore, size, Math.max(2, Math.min(9, Math.round(radius * 0.05f / STEP)))));
+        m.broad = packed(blurred(shore, size, Math.max(2, Math.round(Math.min(36.0f, radius * 0.05f) / m.step))));
         streams(s, m, r);
         return m;
     }
@@ -324,7 +324,7 @@ final class NovigenIslandShapes {
      * The distance in blocks of every point to the line where {@code f} is 0, with the sign of {@code f}. The line is found between the points, and each point is handed the nearest
      * place on it by its neighbours, in two sweeps there and back; so the lines of equal distance are smooth, and one block is one block everywhere.
      */
-    static float[] distances(float[] f, int size) {
+    static float[] distances(float[] f, int size, int step) {
         float[] px = new float[size * size], pz = new float[size * size], best = new float[size * size];
         java.util.Arrays.fill(best, Float.MAX_VALUE);
         for (int j = 0; j < size; j++) {
@@ -383,7 +383,7 @@ final class NovigenIslandShapes {
             }
         }
         for (int at = 0; at < best.length; at++) {
-            float d = best[at] == Float.MAX_VALUE ? 9999.0f : (float) Math.sqrt(best[at]) * STEP;
+            float d = best[at] == Float.MAX_VALUE ? 9999.0f : (float) Math.sqrt(best[at]) * step;
             best[at] = f[at] > 0.0f ? d : -d;
         }
         return best;
@@ -444,7 +444,7 @@ final class NovigenIslandShapes {
             }
         }
         if (deep < 60.0f) return;
-        float sx = m.x0 + spring % size * STEP, sz = m.z0 + spring / size * STEP;
+        float sx = m.x0 + spring % size * m.step, sz = m.z0 + spring / size * m.step;
         m.braided = s.reliefs[0] == NovigenIslands.Relief.MESAS;
         float[][] main = null;
         for (int t = 0; t < 24; t++) {
@@ -460,11 +460,11 @@ final class NovigenIslandShapes {
         java.util.Arrays.fill(near, 500.0f * 500.0f);
         for (int k = 0; k + 1 < main.length; k++) {
             float ax = main[k][0], az = main[k][1], bx = main[k + 1][0] - ax, bz = main[k + 1][1] - az, length = Math.max(1.0f, bx * bx + bz * bz);
-            int i0 = Math.max(0, (int) ((Math.min(ax, ax + bx) - VALLEY - m.x0) / STEP)), i1 = Math.min(size - 1, (int) ((Math.max(ax, ax + bx) + VALLEY - m.x0) / STEP));
-            int j0 = Math.max(0, (int) ((Math.min(az, az + bz) - VALLEY - m.z0) / STEP)), j1 = Math.min(size - 1, (int) ((Math.max(az, az + bz) + VALLEY - m.z0) / STEP));
+            int i0 = Math.max(0, (int) ((Math.min(ax, ax + bx) - VALLEY - m.x0) / m.step)), i1 = Math.min(size - 1, (int) ((Math.max(ax, ax + bx) + VALLEY - m.x0) / m.step));
+            int j0 = Math.max(0, (int) ((Math.min(az, az + bz) - VALLEY - m.z0) / m.step)), j1 = Math.min(size - 1, (int) ((Math.max(az, az + bz) + VALLEY - m.z0) / m.step));
             for (int j = j0; j <= j1; j++) {
                 for (int i = i0; i <= i1; i++) {
-                    float x = m.x0 + i * STEP, z = m.z0 + j * STEP, t = Math.max(0.0f, Math.min(1.0f, ((x - ax) * bx + (z - az) * bz) / length));
+                    float x = m.x0 + i * m.step, z = m.z0 + j * m.step, t = Math.max(0.0f, Math.min(1.0f, ((x - ax) * bx + (z - az) * bz) / length));
                     float ox = x - ax - bx * t, oz = z - az - bz * t, d = ox * ox + oz * oz;
                     if (d < near[j * size + i]) near[j * size + i] = d;
                 }
@@ -511,7 +511,7 @@ final class NovigenIslandShapes {
     }
 
     private static float at(NovigenIslands.Shape m, double x, double z) {
-        int i = (int) Math.round((x - m.x0) / STEP), j = (int) Math.round((z - m.z0) / STEP);
+        int i = (int) Math.round((x - m.x0) / m.step), j = (int) Math.round((z - m.z0) / m.step);
         return i < 0 || j < 0 || i >= m.size || j >= m.size ? -999.0f : m.shore[j * m.size + i] / NovigenIslands.FINE;
     }
 }
