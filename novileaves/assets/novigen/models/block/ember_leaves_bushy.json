@@ -1,24 +1,8 @@
 {
- "loader": "fusion:model",
- "type": "composite",
- "models": [
-  [
-   {
-    "model": "novigen:block/ember_leaves_bushy_snow",
-    "condition": {
-     "type": "match_block",
-     "offset": [
-      0,
-      1,
-      0
-     ],
-     "blocks": [
-      "minecraft:snow",
-      "minecraft:snow_block"
-     ]
-    }
-   },
-   "novigen:block/ember_leaves_bushy_base"
-  ]
- ]
+ "parent": "block/template_leaves_no_tint",
+ "render_type": "minecraft:cutout_mipped",
+ "textures": {
+  "all": "novigen:block/ribben/ember_leaves",
+  "bushy": "novigen:block/ember_leaves_bushy"
+ }
 }
