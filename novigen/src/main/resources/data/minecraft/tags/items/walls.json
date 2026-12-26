@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
+    "novigen:red_rock_wall",
+    "novigen:speckled_red_rock_wall",
+    "novigen:layered_red_rock_wall",
+    "novigen:dark_red_rock_wall",
+    "novigen:dusky_rock_wall",
+    "novigen:pale_rock_wall",
     "novigen:granite_cobble_wall",
     "novigen:granite_smooth_wall",
     "novigen:granite_bricks_wall",

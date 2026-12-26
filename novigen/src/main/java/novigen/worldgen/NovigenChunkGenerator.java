@@ -1080,6 +1080,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         boolean acidic = !arctic && novigenBiomeSource.inAcidicPlain(minX0 + 8, minZ0 + 8); // so has the Acidic Plain
         boolean ordinary = !arctic && !acidic;
         int[] arcticTops = arctic ? NovigenSnowCleanup.tops(chunk) : null;
+        // great mossy boulders of the green country: before the biomes' own trees and plants, which then grow round them
+        if (!arctic) guarded(surfaceOnly, "NovigenMossyRocks.populate", () -> NovigenMossyRocks.populate(level, chunk.getPos(), novigenBiomeSource, structureManager, sea0));
         try {
             if (surfaceOnly) {
                 applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);
@@ -1111,8 +1113,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         } else if (acidic) {
             guarded(surfaceOnly, "NovigenRibbenLife.populateChunk", () -> NovigenRibbenLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel));
         } else {
-            // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
-            NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
+            // Sand Swept Savanna landmarks (red mesas, arches, spires, desert rocks): before the trees, which then stand on their tops too
+            guarded(surfaceOnly, "NovigenSandSwept.populateLandmarks", () -> NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, structureManager, seaLevel));
             // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
             NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
 

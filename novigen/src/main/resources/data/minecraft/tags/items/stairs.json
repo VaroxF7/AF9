@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
+    "novigen:red_rock_stairs",
+    "novigen:speckled_red_rock_stairs",
+    "novigen:layered_red_rock_stairs",
+    "novigen:dark_red_rock_stairs",
+    "novigen:dusky_rock_stairs",
+    "novigen:pale_rock_stairs",
     "novigen:granite_cobble_stairs",
     "novigen:granite_smooth_stairs",
     "novigen:granite_bricks_stairs",
