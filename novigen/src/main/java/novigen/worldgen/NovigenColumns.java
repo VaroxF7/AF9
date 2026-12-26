@@ -17,7 +17,7 @@ import novigen.util.NoiseGenerator;
  * The block-by-block build of one terrain column, written once and used by everything that has to agree with the world:
  * {@link NovigenChunkGenerator} (the real chunks) calls these methods on its chunk, and Noviux SeedGen (the far LODs, built from the seed on the
  * client without a server) calls the very same methods on an array. There is deliberately no second copy of any rule here or anywhere else,
- * so a change to the ground (a new surface rule, another canyon band) shows up in the real chunks and in the LODs at the same time.
+ * so a change to the ground (a new surface rule, another rock layer) shows up in the real chunks and in the LODs at the same time.
  *
  * <p>The three steps follow the generator's own order: {@link #fillTerrain} (what {@code fillFromNoise} places), {@link #paintSurface} (what
  * {@code buildSurface} does to the top blocks) and the carver of the mountain rivers ({@link #carveMountainRiver}).
@@ -49,12 +49,6 @@ public final class NovigenColumns {
     public static final BlockState GRAVEL = Blocks.GRAVEL.defaultBlockState();
     public static final BlockState BASALT = Blocks.BASALT.defaultBlockState();
     public static final BlockState COARSE_DIRT = Blocks.COARSE_DIRT.defaultBlockState();
-
-    private static final BlockState[] CANYON_BANDS = {
-            Blocks.TERRACOTTA.defaultBlockState(), Blocks.ORANGE_TERRACOTTA.defaultBlockState(),
-            Blocks.RED_SANDSTONE.defaultBlockState(), Blocks.RED_TERRACOTTA.defaultBlockState(),
-            Blocks.ORANGE_TERRACOTTA.defaultBlockState(), Blocks.BROWN_TERRACOTTA.defaultBlockState()
-    };
 
     /** A column kept in an array (index {@code y - minY}); heights outside it read as air and are not written. */
     public static final class ArrayColumn implements Column {
@@ -479,7 +473,7 @@ public final class NovigenColumns {
 
     /**
      * Replaces the top blocks of one column with the surface the biome and the slope ask for (grass on plains, sand in deserts, scree and snow on
-     * peaks, banded terracotta in canyons, and so on).
+     * peaks, white terracotta on the Highland Savanna, and so on).
      *
      * @param biome   the biome at the column ({@code biomes.getBiomeAtBlock(wx, wz)}; passed in so a caller that has it already does not pay for it twice)
      * @param topY    {@link #topY}
@@ -496,19 +490,6 @@ public final class NovigenColumns {
         boolean isVolcano = isNearVolcano(biomes.getContinents(), wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
         NovigenArctic.Site arcticSite = biomes.arcticAt(wx, wz);
-        // no canyon under the open sea: its paint does nothing to ground under water and left the sea floor bare rock
-        boolean openSea = topY <= seaLevel && col.get(topY).is(Blocks.WATER) && (biomeId(columnBiome).contains("ocean") || biomeId(columnBiome).contains("beach"));
-        float canyonVal = arcticSite != null || openSea || biomes.acidicAt(wx, wz) != null ? 0.0f : NovigenTerrain.canyonMask(noise, wx, wz, biomes.climateAt(wx, wz)[0]);
-        if (!isVolcano && topY >= seaLevel - 1
-                && ((canyonVal + detailNoise * 0.16f > 0.48f) || (isBadlandsBiome(biome) && canyonVal > 0.28f))) {
-            if (isBadlandsBiome(biome) && canyonVal < NovigenBadlandsLeadIn.CORE_START) {
-                NovigenBadlandsLeadIn.paint(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal, detailNoise);
-            } else {
-                paintCanyon(col, noise, wx, wz, topY, maxDiff, seaLevel, minY, canyonVal);
-            }
-            return;
-        }
-
         // The Acidic Plain, its red rivers and the floor of the shallows round it
         NovigenAcidicPlain.Site island = biomes.acidicAt(wx, wz);
         if (island != null && NovigenAcidicGround.paint(col, biomes, noise, biomes.acidicGround(island, wx, wz), wx, wz, topY, seaLevel, minY)) return;
@@ -552,6 +533,12 @@ public final class NovigenColumns {
         // Sand Swept Savanna: sand drifts, dry soil pockets and banded strata on every slope
         if (!isVolcano && biomeId.equals(NovigenSandSwept.ID) && topY >= seaLevel) {
             NovigenSandSwept.paint(col, biomes, noise, wx, wz, topY, seaLevel, minY);
+            return;
+        }
+
+        // Highland Savanna: white terracotta beds on the walls, grass on every ledge, red ground in the basins
+        if (!isVolcano && biomeId.equals(NovigenHighlands.ID) && topY >= seaLevel) {
+            NovigenHighlandsGround.paint(col, biomes, noise, wx, wz, topY, seaLevel, minY);
             return;
         }
 
@@ -670,9 +657,6 @@ public final class NovigenColumns {
         } else if (biomeId.equals("biomesoplenty:cold_desert")) {
             topBlock = topY > seaLevel + 4 && maxDiff < 2 ? SNOW_BLOCK : SAND;
             fillerBlock = SAND;
-        } else if (biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS)) {
-            topBlock = RED_SAND;
-            fillerBlock = TERRACOTTA;
         } else if (biome.is(Biomes.STONY_PEAKS)
                 || biomeId.equals("biomesoplenty:crag")) {
             topBlock = maxDiff >= 2 || topY > seaLevel + 12 ? STONE : GRAVEL;
@@ -1106,7 +1090,7 @@ public final class NovigenColumns {
         return g != null ? g.heightF(wx, wz) : biomes.heightFAt(wx, wz, seaLevel);
     }
 
-    private static int groundHeight(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
+    static int groundHeight(NovigenBiomeSource biomes, int wx, int wz, int seaLevel) {
         GroundField g = GROUND_FIELD.get();
         return g != null ? g.height(wx, wz) : rawHeight(biomes, wx, wz, seaLevel);
     }
@@ -1345,44 +1329,5 @@ public final class NovigenColumns {
             if (w > 0.80f) return GRANITE;
         }
         return painted;
-    }
-
-    private static boolean isBadlandsBiome(Holder<Biome> biome) {
-        return biome.is(Biomes.BADLANDS) || biome.is(Biomes.ERODED_BADLANDS) || biome.is(Biomes.WOODED_BADLANDS);
-    }
-
-    /** Banded terracotta layer for a Y, after Novigen's CanyonColor. */
-    private static BlockState canyonBand(NoiseGenerator noise, int y) {
-        float n = 3.0f + noise.noise1(y / 5.0f) * 8.0f;
-        n = n < 0.0f ? 0.0f : n > 5.9f ? 5.9f : n;
-        return CANYON_BANDS[(int) n];
-    }
-
-    /**
-     * Novigen SurfaceCanyon: cliffs and deep layers are banded terracotta; flat mesa tops and gorge floors get grass
-     * with the odd coarse-dirt patch. Edges fade depth so canyon walls never slice cleanly against stone hills.
-     */
-    private static void paintCanyon(Column col, NoiseGenerator noise, int wx, int wz, int topY,
-            int maxDiff, int seaLevel, int minY, float canyonVal) {
-        boolean cliff = maxDiff >= 2;
-        boolean patch = ((wx * 73856093) ^ (wz * 19349663)) % 5 == 0;
-        int maxPaintDepth = canyonVal >= 0.65f ? 48 : 8 + Math.round(Math.max(0.0f, canyonVal - 0.30f) * 40.0f);
-        int depth = 0;
-        for (int y = topY; y >= Math.max(minY + 1, Math.max(seaLevel - 2, topY - maxPaintDepth)); y--) {
-            BlockState cur = col.get(y);
-            if (!(cur.is(Blocks.STONE) || cur.is(Blocks.DEEPSLATE))) continue;
-            BlockState out;
-            if (cliff || depth > 4) {
-                out = canyonBand(noise, y);
-            } else if (topY < seaLevel + 1) {
-                out = depth == 0 ? SAND : DIRT;
-            } else if (depth == 0) {
-                out = patch ? COARSE_DIRT : GRASS;
-            } else {
-                out = DIRT;
-            }
-            col.set(y, out);
-            depth++;
-        }
     }
 }

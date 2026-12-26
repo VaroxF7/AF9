@@ -72,7 +72,7 @@ final class NovigenSiteRules {
         return s.is(Blocks.CLAY) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.PACKED_MUD);
     }
 
-    /** what lies under real soil: sand's sandstone, the badlands' terracotta, clay, the mangroves' mud */
+    /** what lies under real soil: sand's sandstone, the Highland Savanna's terracotta, clay, the mangroves' mud */
     private static boolean isSubsoil(BlockState s) {
         if (s.is(BlockTags.TERRACOTTA) || s.is(Blocks.CLAY) || s.is(BlockTags.SAND) || s.is(Blocks.MUD) || s.is(Blocks.PACKED_MUD)) return true;
         var key = ForgeRegistries.BLOCKS.getKey(s.getBlock());

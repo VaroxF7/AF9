@@ -6,6 +6,10 @@
       "required": false
     },
     {
+      "id": "novigen:highland_savanna",
+      "required": false
+    },
+    {
       "id": "minecraft:windswept_savanna",
       "required": false
     },

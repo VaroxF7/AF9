@@ -17,7 +17,7 @@ import novigen.util.ContinentalNoise;
 import novigen.util.OpenSimplexNoise;
 
 /**
- * Mountains, hill relief, canyon mask, emerald weight and the slope limiter on the GPU must equal the CPU in every bit, over whole 256x256 tiles chosen
+ * Mountains, hill relief, Highland Savanna mask, emerald weight and the slope limiter on the GPU must equal the CPU in every bit, over whole 256x256 tiles chosen
  * where mountains really stand (and two plain tiles). Skipped without a GPU ({@code -Dnovigen.gpu.required=true} makes that a failure).
  */
 class GpuMountainPartsParityTest {
@@ -79,7 +79,7 @@ class GpuMountainPartsParityTest {
                             float[] cpu = new float[GpuMountainParts.PARTS];
                             cpu[0] = NovigenMountains.mountainMask(n, wx, wz);
                             cpu[1] = NovigenTectonics.hillRelief(n, wx, wz);
-                            cpu[2] = NovigenTerrain.canyonMask(n, wx, wz, temp);
+                            cpu[2] = NovigenTerrain.highlandMask(n, wx, wz, temp);
                             cpu[3] = NovigenTerrain.effectiveCoast(n, NovigenTerrain.continentValue(continents, wx + offX, wz + offZ), wx, wz);
                             cpu[4] = cpu[0] * NovigenTerrain.coastFade(n, wx, wz, cpu[3]);
                             cpu[5] = NovigenMountains.mountainElevation(n, wx, wz, cpu[4], flat, temp, rain);

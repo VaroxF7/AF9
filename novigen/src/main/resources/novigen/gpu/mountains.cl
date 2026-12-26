@@ -1,4 +1,4 @@
-// Novigen GPU kernels: mountains, hill relief, canyon mask, continent grid lookup and the mountain slope limiter, ported line for line from
+// Novigen GPU kernels: mountains, hill relief, Highland Savanna mask, continent grid lookup and the mountain slope limiter, ported line for line from
 // NovigenMountains, NovigenTectonics and NovigenTerrain. Concatenated after simplex2.cl and terrain_parts.cl, behind a generated header that
 // defines NOV_TECTONIC (0/1), NOV_STYLE, NOV_WIDEN, NOV_MASSIF_SCALE, NOV_RANGE_SCALE, NOV_STYLE1_COS, NOV_STYLE1_SIN (exact Java floats, hex literals)
 // and the ring offset tables NOV_RING_DX / NOV_RING_DZ (the CPU's own Math.round(cos * r), computed once on the host).
@@ -613,17 +613,33 @@ static inline float nov_mountain_elevation(NP, int wxReal, int wzReal, float mou
     return m * (foot + (1.0f - foot) * shape) * rangeHeight * (1.0f - 0.78f * flat);
 }
 
-// ---- canyon mask (NovigenTerrain.canyonMask)
+// ---- Highland Savanna region and mask (NovigenTerrain.highlandRegion, highlandRoom, highlandMask)
 
-static inline float nov_canyon_mask(NP, int wx, int wz, float temp) {
-    float climate = nov_smooth(0.26f, 0.38f, temp);
-    if (climate <= 0.0f) return 0.0f;
+static inline float nov_highland_region(NP, int wx, int wz) {
     float cx = nov_warp_x(NA, wx, wz, 0.0022f, 160.0f);
     float cz = nov_warp_z(NA, wx, wz, 0.0022f, 160.0f);
     cx += NZ(wx * 0.018f + 19.0f, wz * 0.018f - 43.0f) * 28.0f;
     cz += NZ(wx * 0.018f - 71.0f, wz * 0.018f + 91.0f) * 28.0f;
-    float region = nov_smooth(0.24f, 0.62f, NZ(cx / 900.0f + 300.0f, cz / 900.0f - 700.0f));
-    return region * (1.0f - nov_smooth(0.02f, 0.45f, nov_mountain_mask(NA, wx, wz))) * climate;
+    return NZ(cx / 1250.0f + 300.0f, cz / 1250.0f - 700.0f);
+}
+
+static inline float nov_highland_climate(float temp) {
+    return nov_smooth(0.26f, 0.38f, temp);
+}
+
+static inline float nov_highland_inside(float region) {
+    return nov_smooth(0.13f, 0.35f, region);
+}
+
+static inline float nov_highland_room(NP, int wx, int wz, float temp) {
+    float climate = nov_highland_climate(temp);
+    return climate <= 0.0f ? 0.0f : climate * (1.0f - nov_smooth(0.02f, 0.45f, nov_mountain_mask(NA, wx, wz)));
+}
+
+static inline float nov_highland_mask(NP, int wx, int wz, float temp) {
+    if (nov_highland_climate(temp) <= 0.0f) return 0.0f;
+    float inside = nov_highland_inside(nov_highland_region(NA, wx, wz));
+    return inside <= 0.0f ? 0.0f : inside * nov_highland_room(NA, wx, wz, temp);
 }
 
 // ---- continent grid lookup (NovigenTerrain.continentValue on a grid the CPU computed)
@@ -717,7 +733,7 @@ __kernel void mountain_parts(__global const int* perm, __global const int* perm2
     float mask = nov_mountain_mask(NA, wx, wz);
     o[0] = mask;
     o[1] = nov_hill_relief(NA, wx, wz);
-    o[2] = nov_canyon_mask(NA, wx, wz, temp);
+    o[2] = nov_highland_mask(NA, wx, wz, temp);
     float coastEff = nov_effective_coast(NA, nov_continent_value(grid, gridX0, gridZ0, gridW, wx + offX, wz + offZ), wx, wz);
     o[3] = coastEff;
     float mountains = mask * nov_coast_fade(NA, wx, wz, coastEff);

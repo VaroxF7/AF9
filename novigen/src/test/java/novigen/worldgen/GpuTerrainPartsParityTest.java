@@ -85,7 +85,7 @@ class GpuTerrainPartsParityTest {
                 NovigenRivers.Sample river = new NovigenRivers.Sample(rivers[4 * i], rivers[4 * i + 1], rivers[4 * i + 2], rivers[4 * i + 3]);
                 float maxDepth = NovigenTerrain.riverMaxDepth(n, wx, wz);
                 float[] cpu = new float[GpuTerrainParts.PARTS];
-                cpu[0] = NovigenTerrain.canyonHeight(n, wx, wz, sea);
+                cpu[0] = NovigenHighlands.height(n, wx, wz, land / 260.0f, Math.abs(coasts[i]), 6.0f * Math.abs(river.bank()), null);
                 cpu[1] = NovigenTerrain.closedGround(river.bank(), river.tunnel(), land, 0.5f, sea);
                 cpu[2] = NovigenTerrain.carveMouth(land - 110f, river, maxDepth, -Math.abs(coasts[i] * 0.25f), sea);
                 cpu[3] = maxDepth;

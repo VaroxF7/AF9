@@ -57,7 +57,7 @@ was rounded to. No step on calm ground is higher than three eighths of a block (
 - `NovigenSeaLayers` runs last in `NovigenSeaLife`, reads only its own chunk and takes the height from the seed, so far terrain shows the same floor.
 
 Two old faults came to light on the smooth floor and are mended: a hole that a cave carver had cut into the sea floor was filled up with bare rock (`coverRefilledBed`), and
-where a canyon of the badlands would have run on under the sea, its floor stayed bare rock.
+where a canyon of the former Badlands would have run on under the sea, its floor stayed bare rock.
 
 ## Code
 
