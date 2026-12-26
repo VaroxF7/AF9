@@ -53,8 +53,34 @@ final class NovigenSandSweptRocks {
         return Stream.of(names).map(name -> NovigenPrefab.load("sand_swept/" + size + "/" + name)).toArray(NovigenPrefab[]::new);
     }
 
-    /** A prefab in its place: its middle, the height of the ground there, and how it is turned. */
-    record Rock(NovigenPrefab prefab, int x, int z, int base, int turn) {
+    /** The desert rock that belongs to a drawn number. */
+    static NovigenPrefab desertRock(int drawn) {
+        return Prefabs.SMALL[drawn % DESERT_ROCKS];
+    }
+
+    private static final int[] CROWNS = {0, 4, 5, 6}, MONUMENTS = {2, 3, 6, 5, 4};
+
+    /** A rock that crowns a hill of desert rocks: a butte, spires, a balanced rock. */
+    static NovigenPrefab crown(int drawn) {
+        return Prefabs.MEDIUM[CROWNS[drawn % CROWNS.length]];
+    }
+
+    /** A landmark for empty sand: an arch, a balanced rock, spires. */
+    static NovigenPrefab monument(int drawn) {
+        return Prefabs.MEDIUM[MONUMENTS[drawn % MONUMENTS.length]];
+    }
+
+    /** A prefab in its place: its middle, the height of the ground there, how it is turned and which stone it is made of. */
+    record Rock(NovigenPrefab prefab, int x, int z, int base, int turn, NovigenRockLook look) {
+        Rock(NovigenPrefab prefab, int x, int z, int base, int turn) {
+            this(prefab, x, z, base, turn, NovigenRockLook.PLAIN);
+        }
+
+        boolean touches(ChunkPos chunk) {
+            int r = reach();
+            return x + r >= chunk.getMinBlockX() && x - r <= chunk.getMaxBlockX() && z + r >= chunk.getMinBlockZ() && z - r <= chunk.getMaxBlockZ();
+        }
+
         int reach() {
             return prefab.reach();
         }
@@ -141,7 +167,7 @@ final class NovigenSandSweptRocks {
     static List<Rock> set(NovigenPrefab prefab, NovigenBiomeSource biomes, Predicate<Holder<Biome>> country, Built built, int x, int z, int turn, int seaLevel, int spread) {
         float radius = prefab.reach() * 0.85f;
         int base = footing(biomes, country, x, z, radius, seaLevel, spread);
-        return base == Integer.MIN_VALUE || built.near(x, z, (int) radius) ? List.of() : List.of(new Rock(prefab, x, z, base, turn));
+        return base == Integer.MIN_VALUE || built.near(x, z, (int) radius) || NovigenRockHills.hillNear(biomes, x, z, radius * 0.8f, seaLevel) ? List.of() : List.of(new Rock(prefab, x, z, base, turn));
     }
 
     /** A great mesa in most cells; where none of them fits, a smaller rock. */
@@ -170,15 +196,21 @@ final class NovigenSandSweptRocks {
     /** True where a rock of a coarser grid stands: the smaller rocks keep clear of its walls and its foot, else they grow into one heap. */
     private static boolean taken(NovigenBiomeSource biomes, Built built, long seed, int kinds, int x, int z, int radius, int seaLevel) {
         for (int kind = 0; kind < kinds; kind++) {
-            int cell = kind == 0 ? MESA_CELL : MID_CELL, far = radius + (kind == 0 ? LARGE_REACH : MEDIUM_REACH);
-            for (int cx = Math.floorDiv(x - far, cell); cx <= Math.floorDiv(x + far, cell); cx++) {
-                for (int cz = Math.floorDiv(z - far, cell); cz <= Math.floorDiv(z + far, cell); cz++) {
-                    for (Rock rock : rocksOfCell(biomes, built, seed, kind, cx, cz, seaLevel)) {
-                        if (Math.abs(rock.x - x) > rock.reach() + radius || Math.abs(rock.z - z) > rock.reach() + radius) continue;
-                        for (int dx = -radius; dx <= radius; dx += 4) {
-                            for (int dz = -radius; dz <= radius; dz += 4) {
-                                if (dx * dx + dz * dz <= radius * radius && rock.covers(x + dx, z + dz)) return true;
-                            }
+            if (taken(biomes, built, seed, kind, kind == 0 ? MESA_CELL : MID_CELL, kind == 0 ? LARGE_REACH : MEDIUM_REACH, x, z, radius, seaLevel)) return true;
+        }
+        return false;
+    }
+
+    /** The same for the rocks of one kind, whose cells are {@code cell} wide and whose rocks reach {@code reach} at most. */
+    static boolean taken(NovigenBiomeSource biomes, Built built, long seed, int kind, int cell, int reach, int x, int z, int radius, int seaLevel) {
+        int far = radius + reach;
+        for (int cx = Math.floorDiv(x - far, cell); cx <= Math.floorDiv(x + far, cell); cx++) {
+            for (int cz = Math.floorDiv(z - far, cell); cz <= Math.floorDiv(z + far, cell); cz++) {
+                for (Rock rock : rocksOfCell(biomes, built, seed, kind, cx, cz, seaLevel)) {
+                    if (Math.abs(rock.x - x) > rock.reach() + radius || Math.abs(rock.z - z) > rock.reach() + radius) continue;
+                    for (int dx = -radius; dx <= radius; dx += 4) {
+                        for (int dz = -radius; dz <= radius; dz += 4) {
+                            if (dx * dx + dz * dz <= radius * radius && rock.covers(x + dx, z + dz)) return true;
                         }
                     }
                 }
@@ -229,7 +261,8 @@ final class NovigenSandSweptRocks {
             case 0 -> mesasOfCell(biomes, built, seed, x, z, seaLevel);
             case 1 -> midOfCell(biomes, built, seed, x, z, seaLevel);
             case 2 -> smallOfCell(biomes, built, seed, x, z, seaLevel);
-            default -> NovigenMossyRocks.ofCell(biomes, built, seed, x, z, seaLevel);
+            case NovigenRockHills.LANDMARKS -> NovigenRockHills.landmarkOfCell(biomes, built, seed, x, z, seaLevel);
+            default -> NovigenRockHills.leadInOfCell(biomes, built, seed, x, z, seaLevel);
         });
     }
 
@@ -238,8 +271,7 @@ final class NovigenSandSweptRocks {
         for (int cx = Math.floorDiv(minX - reach, cell); cx <= Math.floorDiv(maxX + reach, cell); cx++) {
             for (int cz = Math.floorDiv(minZ - reach, cell); cz <= Math.floorDiv(maxZ + reach, cell); cz++) {
                 for (Rock rock : rocksOfCell(biomes, built, seed, kind, cx, cz, seaLevel)) {
-                    int r = rock.reach();
-                    if (rock.x + r >= minX && rock.x - r <= maxX && rock.z + r >= minZ && rock.z - r <= maxZ) out.add(rock);
+                    if (rock.touches(chunk)) out.add(rock);
                 }
             }
         }
@@ -257,7 +289,7 @@ final class NovigenSandSweptRocks {
      */
     static int column(List<Rock> near, int wx, int wz, int ground, BlockState[] out) {
         java.util.Arrays.fill(out, null);
-        for (Rock rock : near) rock.prefab.column(rock.turn, wx - rock.x, wz - rock.z, rock.base, ground, out);
+        for (Rock rock : near) rock.prefab.column(rock.look, rock.turn, wx - rock.x, wz - rock.z, rock.base, ground, out);
         for (int i = out.length - 1; i >= 0; i--) {
             if (out[i] != null) return i;
         }

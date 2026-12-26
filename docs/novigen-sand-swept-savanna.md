@@ -24,9 +24,10 @@ Every rock is a prefab: a Sponge schematic (`.schem`, version 2) in `data/novige
 | `sand_swept/large`: prow mesa, broken table, castle, horseshoe, window mesa, shelf, leaning mesa | 272 blocks | Sand Swept Savanna |
 | `sand_swept/medium`: butte, tower, arch, double arch, spires, twin spires, balanced rock | 128 blocks | Sand Swept Savanna |
 | `sand_swept/small`: 29 desert rocks, three rubble heaps, two ledges | 60 blocks | Sand Swept Savanna, clear of the bigger ones |
-| `mossy_rocks`: ten grey crags (peaks, twins, crests, overhanging brows, ramps) | 192 blocks | the biome tag `novigen:mossy_rocks` (plains, meadows, forests, taigas) |
+| `mossy_rocks`: ten grey crags (peaks, twins, crests, overhanging brows, ramps) | see [Rocks in the land](novigen-rocks-in-the-land.md) | the biome tag `novigen:mossy_rocks` (plains, meadows, forests, taigas), the Emerald Mountains |
 
-- `NovigenSandSweptRocks` and `NovigenMossyRocks` choose place, prefab and one of eight turns (four rotations, mirrored or not) from the seed and the position alone, so every chunk and Noviux SeedGen get the same rock.
+- How the rocks form hills, stand alone and change their stone from biome to biome: [Rocks in the land](novigen-rocks-in-the-land.md).
+- `NovigenSandSweptRocks` and `NovigenRockHills` choose place, prefab and one of eight turns (four rotations, mirrored or not) from the seed and the position alone, so every chunk and Noviux SeedGen get the same rock.
   A cell tries several places until the ground carries the rock.
 - The foot follows the ground, the upper part stays level. Overhanging parts that would lose their hold on uneven ground are left out (`dropLoose`), a test looks for floating blocks.
 - Rocks keep clear of the start positions of structures that shape their ground (villages, outposts). Parts of other structures are spared per column.

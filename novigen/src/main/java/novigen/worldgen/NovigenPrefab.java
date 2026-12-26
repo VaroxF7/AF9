@@ -39,6 +39,8 @@ final class NovigenPrefab {
     final int ground;
     /** [turn][palette index] */
     private final BlockState[][] states;
+    /** the same in the stone of other countries, [look][turn][palette index], made when a rock is first set there */
+    private final BlockState[][][] dressed = new BlockState[NovigenRockLook.values().length][][];
     /** the palette index of each block, column after column, from the lowest layer up */
     private final short[] cells;
     /** of each column: the height above the ground of the rock that stands on the ground without a gap, or -1 */
@@ -168,6 +170,14 @@ final class NovigenPrefab {
         return Math.max(width, length) / 2 + 1;
     }
 
+    private BlockState[][] states(NovigenRockLook look) {
+        BlockState[][] made = dressed[look.ordinal()];
+        if (made != null) return made; // two threads may both make it: the same states
+        made = new BlockState[TURNS][];
+        for (int turn = 0; turn < TURNS; turn++) made[turn] = Arrays.stream(states[turn]).map(look::dress).toArray(BlockState[]::new);
+        return dressed[look.ordinal()] = made;
+    }
+
     /** The column at this distance from the middle of the prefab as it is set, or -1. */
     private int columnAt(int turn, int dx, int dz) {
         int x = dx, z = dz;
@@ -193,10 +203,10 @@ final class NovigenPrefab {
      *
      * @param base height of the ground the prefab was set for, {@code surface} height of the ground of this column
      */
-    void column(int turn, int dx, int dz, int base, int surface, BlockState[] out) {
+    void column(NovigenRockLook look, int turn, int dx, int dz, int base, int surface, BlockState[] out) {
         int c = columnAt(turn, dx, dz);
         if (c < 0 || tops[c] == 0) return;
-        BlockState[] turned = states[turn];
+        BlockState[] turned = states(look)[turn];
         int start = c * height, lift = 0, standing = ground + Math.max(0, foot[c]);
         if (foot[c] > 0) {
             // the foot of the rock follows the ground, so its sand steps neither hang over a dip nor drown in a rise
