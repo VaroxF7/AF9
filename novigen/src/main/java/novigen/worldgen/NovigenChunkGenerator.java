@@ -283,7 +283,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
     StructureGround structureGround(ChunkPos chunkPos, List<StructureTerrainBlender.FootprintRegion> regions) {
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
-        if (regions.isEmpty() && !novigenBiomeSource.arcticReaches(minX, minZ, 16, 16)) {
+        if (regions.isEmpty() && !novigenBiomeSource.ownLandReaches(minX, minZ, 16, 16)) {
             return null;
         }
         int seaLevel = getSeaLevel();
@@ -625,6 +625,24 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+        // The halls of the Ribben caves, deep below all of these
+        if (!entrancesOnly && NovigenConfig.generateCaveBiomes && NovigenConfig.generateRibbenCaves && novigenBiomeSource.ribbenCaves().isPresent()) {
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    int highest = ground != null ? ground.surfaceAt(lx, lz) - NovigenCaveField.ENTRANCE_DEPTH - 1 : maxY;
+                    NovigenRibbenCaverns.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, highest);
+                }
+            }
+        }
+        // The big sulfur caverns, closed as well
+        if (!entrancesOnly && novigenBiomeSource.sulfurOn()) {
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    int highest = ground != null ? ground.surfaceAt(lx, lz) - NovigenCaveField.ENTRANCE_DEPTH - 1 : maxY;
+                    NovigenSulfurCaverns.carve(column.at(chunk, lx, lz), novigenBiomeSource, minX + lx, minZ + lz, minY, highest);
+                }
+            }
+        }
     }
 
     private static final class ChunkColumn implements NovigenColumns.Column {
@@ -665,7 +683,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
-        if (novigenBiomeSource.inArctic(minX + 8, minZ + 8)) return; // glaciers instead of rivers
+        if (novigenBiomeSource.onOwnLand(minX + 8, minZ + 8)) return; // glaciers, or red rivers, instead
         int seaLevel = getSeaLevel();
         int minY = getMinY();
         int maxY = minY + getGenDepth() - 1;
@@ -1034,6 +1052,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         NovigenIce.Surface seaIce = NovigenIce.rememberSurface(chunk, sea0);
         // The Arctic has rules of its own: none of the land passes below know its ground, and its snow lies where the surface rules put it
         boolean arctic = novigenBiomeSource.inArctic(minX0 + 8, minZ0 + 8);
+        boolean acidic = !arctic && novigenBiomeSource.inAcidicPlain(minX0 + 8, minZ0 + 8); // so has the Acidic Plain
+        boolean ordinary = !arctic && !acidic;
         int[] arcticTops = arctic ? NovigenSnowCleanup.tops(chunk) : null;
         try {
             if (surfaceOnly) {
@@ -1063,6 +1083,8 @@ public class NovigenChunkGenerator extends ChunkGenerator {
 
         if (arctic) {
             guarded(surfaceOnly, "NovigenArcticLife.populateChunk", () -> NovigenArcticLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
+        } else if (acidic) {
+            guarded(surfaceOnly, "NovigenRibbenLife.populateChunk", () -> NovigenRibbenLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel));
         } else {
             // Sand Swept Savanna landmarks (stepped buttes, rock pillars): before the trees, which then stand on their tops too
             NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
@@ -1088,7 +1110,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // Life on the sea floor: coral reefs, kelp forests, meadows, anemones, soft corals, vents, and what hangs under the pack ice
         guarded(surfaceOnly, "NovigenSeaLife.populateChunk", () -> NovigenSeaLife.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel));
 
-        if (!arctic) {
+        if (ordinary) {
             // Fallen logs on forest floors (after RTG's DecoFallenTree)
             guarded(surfaceOnly, "NovigenFallenTrees.populateChunk", () -> NovigenFallenTrees.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, rand));
 
@@ -1128,7 +1150,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 guarded(true, "NovigenIceCaverns.skin", () -> NovigenIceCaverns.skin(level, chunkPos, novigenBiomeSource, true));
                 guarded(true, "NovigenIceDressing.populateChunk", () -> NovigenIceDressing.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, true));
             }
-            if (!arctic) guarded(true, "NovigenGeysers.populateChunk", () -> NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers));
+            if (ordinary) guarded(true, "NovigenGeysers.populateChunk", () -> NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers));
         } else { // the caves
             // Lush cave and dripstone cave blocks, placed directly so they do not depend on vanilla's biome feature pipeline
             NovigenCaveDecor.populateChunk(level, this, chunkPos, novigenBiomeSource, structureManager, rand);
@@ -1141,9 +1163,12 @@ public class NovigenChunkGenerator extends ChunkGenerator {
                 NovigenLavaTubes.sealOpenLava(level, chunkPos, novigenBiomeSource, getMinY(), getMinY() + getGenDepth() - 1, seaLevel);
                 NovigenIceCaverns.skin(level, chunkPos, novigenBiomeSource, false);
                 if (NovigenConfig.generateVibrantCaverns) NovigenVibrantCaverns.skin(level, chunkPos, novigenBiomeSource);
+                if (NovigenConfig.generateRibbenCaves) NovigenRibbenCaverns.fill(level, chunkPos, novigenBiomeSource);
+                if (novigenBiomeSource.sulfurOn()) NovigenSulfurCaverns.skin(level, chunkPos, novigenBiomeSource);
                 NovigenCaveBiomes.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, rand);
                 if (NovigenConfig.dressRockCaves) NovigenCaveLife.populateChunk(level, chunkPos, novigenBiomeSource, structureManager);
                 NovigenIceDressing.populateChunk(level, chunkPos, novigenBiomeSource, structureManager, false);
+                if (NovigenConfig.generateRibbenCaves) NovigenRibbenDressing.populateChunk(level, chunkPos, novigenBiomeSource);
             }
 
             // Tinkers' Construct smeltery beside every village blacksmith (skipped when Tinkers' Construct is absent)
@@ -1161,9 +1186,11 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             // Glow berry vines and dripleaves of the lush caves and the vibrant caverns, on the finished roofs and floors
             NovigenLushLife.populateChunk(level, chunkPos, novigenBiomeSource, structureManager);
             if (NovigenConfig.generateCaveBiomes && NovigenConfig.dressRockCaves) NovigenCaveLife.fringes(level, chunkPos);
+            if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateRibbenCaves) NovigenRibbenDressing.fringes(level, chunkPos);
+
 
             // Geysers and hot springs on volcanic ground
-            if (!arctic) NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers);
+            if (ordinary) NovigenGeysers.populateChunk(level, chunkPos, novigenBiomeSource, seaLevel, geysers);
 
             // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
             if (NovigenConfig.generateUndergroundLakes && NovigenConfig.generateCaveFluids && rand.nextInt(12) == 0) {

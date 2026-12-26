@@ -103,9 +103,13 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> breakawayOcean, arcticSerene;
     /** novigen:the_arctic (ice cap, glaciers and the bare peaks that stand out of them) and novigen:arctic_tundra (its ice-free coasts), see {@link NovigenArctic}. */
     private final Optional<Holder<Biome>> theArctic, arcticTundra;
+    /** novigen:acidic_plain (the island of {@link NovigenAcidicPlain} and the red water at its shore) and the two oceans in which that red thins out. */
+    private final Optional<Holder<Biome>> acidicPlain, acidicShallows, acidicDrift;
+    /** novigen:ribben_caves, below the volcanic caves and under the Acidic Plain, see {@link NovigenRibbenCaverns}. */
+    private final Optional<Holder<Biome>> ribbenCaves;
     private final Optional<Holder<Biome>> dells;
-    /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves); empty only if a data file is missing, then those caves stay plain. */
-    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves, vibrantCaverns;
+    /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves, vibrant_caverns, sulfur_caves); empty only if a data file is missing, then those caves stay plain. */
+    private final Optional<Holder<Biome>> iceCaves, sandCaves, volcanicCaves, vibrantCaverns, sulfurCaves;
     private final Holder<Biome> stonyPeaks;
     private final Holder<Biome> windsweptHills;
 
@@ -167,6 +171,8 @@ public class NovigenBiomeSource extends BiomeSource {
     private volatile NoiseGenerator climateNoise;
     private volatile CellNoise biomeCell;
     private volatile NovigenArctic arctic;
+    /** The islands of the Acidic Plain; null in a world without continents or with the switch off. */
+    private volatile NovigenAcidicPlain acidic;
 
     private static Optional<Holder<Biome>> own(HolderGetter<Biome> registry, String path) {
         return registry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", path))).map(ref -> (Holder<Biome>) ref);
@@ -225,11 +231,16 @@ public class NovigenBiomeSource extends BiomeSource {
         this.arcticSerene = own(biomeRegistry, "arctic_serene");
         this.theArctic = own(biomeRegistry, "the_arctic");
         this.arcticTundra = own(biomeRegistry, "arctic_tundra");
+        this.acidicPlain = own(biomeRegistry, "acidic_plain");
+        this.acidicShallows = own(biomeRegistry, "acidic_shallows_ocean");
+        this.acidicDrift = own(biomeRegistry, "acidic_drift_ocean");
+        this.ribbenCaves = own(biomeRegistry, "ribben_caves");
         this.dells = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "wisconsin_dells"))).map(ref -> (Holder<Biome>) ref);
         this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
         this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
         this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
         this.vibrantCaverns = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("novigen", "vibrant_caverns"))).map(ref -> (Holder<Biome>) ref);
+        this.sulfurCaves = own(biomeRegistry, "sulfur_caves");
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
 
@@ -357,11 +368,16 @@ public class NovigenBiomeSource extends BiomeSource {
         arcticSerene.ifPresent(unique::add);
         theArctic.ifPresent(unique::add);
         arcticTundra.ifPresent(unique::add);
+        acidicPlain.ifPresent(unique::add); // these three only by the island
+        acidicShallows.ifPresent(unique::add);
+        acidicDrift.ifPresent(unique::add);
         rockyRidges.ifPresent(unique::add); // placed by the coast rule only, never by the climate pools (the discovery below skips it)
         iceCaves.ifPresent(unique::add);
         sandCaves.ifPresent(unique::add);
         volcanicCaves.ifPresent(unique::add);
         vibrantCaverns.ifPresent(unique::add);
+        ribbenCaves.ifPresent(unique::add);
+        sulfurCaves.ifPresent(unique::add);
 
         // Only the biomes named in this class are placed. Do not search the registry for others: a new world hands this constructor a registry that cannot be listed,
         // a reopened one and Noviux SeedGen a registry that can, so what a search finds is in one and not in the other. It used to put the underground biomes of
@@ -430,6 +446,7 @@ public class NovigenBiomeSource extends BiomeSource {
         sb.append("bop=").append(bopVolcano.isPresent()).append(bopVolcanicPlains.isPresent()).append(bopDuneBeach.isPresent()).append(bopGravelBeach.isPresent());
         sb.append(";continental=").append(continental).append(";rockyRidges=").append(rockyRidges.isPresent());
         sb.append(";seas=").append(breakawayOcean.isPresent()).append(arcticSerene.isPresent()).append(theArctic.isPresent()).append(arcticTundra.isPresent());
+        sb.append(";acidic=").append(acidicPlain.isPresent() && NovigenConfig.generateAcidicPlain);
         sb.append(";useBop=").append(NovigenConfig.enableBiomesOPlentyIntegration).append(";useTerra=").append(NovigenConfig.enableTerralithIntegration);
         sb.append(";size=").append(NovigenConfig.biomeSizeMultiplier).append(";offsets=").append(NovigenConfig.biomeOffsetX).append(',').append(NovigenConfig.biomeOffsetZ)
                 .append(',').append(NovigenConfig.landmassOffsetX).append(',').append(NovigenConfig.landmassOffsetZ);
@@ -599,6 +616,7 @@ public class NovigenBiomeSource extends BiomeSource {
             // apart. A cell is 380 * size blocks (see roundedCellValue), so at the default 8x no cell is narrower than about 1200 blocks; no maximum.
             this.biomeCell.setJitter(0.3);
             this.arctic = continental ? new NovigenArctic(seed, this.terrainNoise, (x, z) -> naturalClimate(x, z)[0]) : null;
+            this.acidic = continental && NovigenConfig.generateAcidicPlain && acidicPlain.isPresent() ? new NovigenAcidicPlain(seed, this.terrainNoise, new OpenSea()) : null;
             this.flatCache.clear();
             this.groundCache.clear();
             this.wideFlatCache.clear();
@@ -606,6 +624,27 @@ public class NovigenBiomeSource extends BiomeSource {
             this.activeSeed = seed;
             this.memoGeneration++;
             this.ready = true; // last: other threads look up biomes as soon as they see it
+        }
+    }
+
+    /** The world as it is without the Acidic Plain. */
+    private final class OpenSea implements NovigenAcidicPlain.Sea {
+        private final ContinentalNoise land = continents;
+        private final NovigenArctic frozen = arctic;
+
+        @Override
+        public float coast(int x, int z) {
+            return NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(land, x + NovigenConfig.landmassOffsetX, z + NovigenConfig.landmassOffsetZ), x, z);
+        }
+
+        @Override
+        public double temperature(int x, int z) {
+            return naturalClimate(x, z)[0];
+        }
+
+        @Override
+        public boolean taken(int x, int z) {
+            return frozen.at(x, z) != null;
         }
     }
 
@@ -623,6 +662,8 @@ public class NovigenBiomeSource extends BiomeSource {
         ContinentalNoise c = this.continents;
         if (c == null) return Float.NaN;
         float coast = NovigenTerrain.effectiveCoast(terrainNoise, NovigenTerrain.continentValue(c, blockX + NovigenConfig.landmassOffsetX, blockZ + NovigenConfig.landmassOffsetZ), blockX, blockZ);
+        NovigenAcidicPlain.Site island = acidicAt(blockX, blockZ);
+        if (island != null) return Math.max(coast, acidicGround(island, blockX, blockZ).inland);
         NovigenArctic.Site site = arcticAt(blockX, blockZ);
         if (site == null) return coast;
         // on the Arctic itself there is no such distance: its height stands in for one (it climbs from the water within a few dozen blocks)
@@ -739,7 +780,7 @@ public class NovigenBiomeSource extends BiomeSource {
         if (cached != null) return cached;
         int h;
         float coast;
-        if (arcticAt(blockX, blockZ) != null) {
+        if (arcticAt(blockX, blockZ) != null || acidicAt(blockX, blockZ) != null) {
             h = NovigenColumns.rawHeight(this, blockX, blockZ, CAVE_SEA_LEVEL);
         } else if ((coast = coastDistanceAt(blockX, blockZ)) < 0.0f) {
             h = Math.round(NovigenTerrain.seaFloor(terrainNoise, blockX, blockZ, CAVE_SEA_LEVEL, coast, climateAt(blockX, blockZ)[0])); // each ocean has a depth of its own
@@ -757,7 +798,7 @@ public class NovigenBiomeSource extends BiomeSource {
      * Weathering's lush-cave moss and loam, Novigen's cave dressing) generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave
      * biome there, as in vanilla 1.18+. Returns null when the position is not in a cave biome.
      *
-     * <p>Order: the vibrant caverns, then deep dark (ancient cities need it at y=-27), then Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
+     * <p>Order: the vibrant caverns, the halls of the Ribben caves and the big sulfur caverns, then deep dark (ancient cities need it at y=-27), then the Ribben caves and Novigen's climate caves ({@link #novigenCaveAt}), then the rest.
      */
     public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
         ensureInitialized();
@@ -773,6 +814,9 @@ public class NovigenBiomeSource extends BiomeSource {
         if (NovigenConfig.generateCaveBiomes && NovigenConfig.generateVibrantCaverns && vibrantCaverns.isPresent() && NovigenVibrantCaverns.contains(this, blockX, blockY, blockZ)) {
             return vibrantCaverns.get(); // before the deep dark: no sculk in a green hall
         }
+        boolean ribben = NovigenConfig.generateCaveBiomes && NovigenConfig.generateRibbenCaves && ribbenCaves.isPresent();
+        if (ribben && NovigenRibbenCaverns.contains(this, blockX, blockY, blockZ)) return ribbenCaves.get(); // nor in a red one
+        if (sulfurOn() && NovigenSulfurCaverns.contains(this, blockX, blockY, blockZ)) return sulfurCaves.get();
         float n = climateNoise.noise3(blockX / 140.0f + 71.0f, blockY / 64.0f, blockZ / 140.0f - 33.0f);
         if (blockY < CAVE_DEEP_DARK_MAX_Y) {
             float d = climateNoise.noise3(blockX / 110.0f - 400.0f, blockY / 36.0f, blockZ / 110.0f + 150.0f);
@@ -863,7 +907,9 @@ public class NovigenBiomeSource extends BiomeSource {
     /** Novigen's ice, sand or volcanic caves at a position below the surface layer, or null. */
     private Holder<Biome> novigenCaveAt(int x, int y, int z, int surf) {
         if (NovigenConfig.generateIceCaverns && iceCaves.isPresent() && NovigenIceCaverns.contains(this, x, y, z)) return iceCaves.get();
+        if (ribbenAt(x, y, z)) return ribbenCaves.get();
         if (volcanicCaves.isPresent() && volcanicMargin(x, y, z) > 0f) return volcanicCaves.get();
+        if (sulfurOn() && inSulfurCaves(x, y, z)) return sulfurCaves.get();
         if (y <= ICE_CAVE_BOTTOM && y <= SAND_CAVE_BOTTOM) return null; // below both: no need for the land and the climate
         int land = landKind(getBiomeAtBlock(x, z));
         double[] climate = climateAt(x, z);
@@ -919,10 +965,42 @@ public class NovigenBiomeSource extends BiomeSource {
         return !dry && landKind(getBiomeAtBlock(x, z)) == LAND_PLAIN && iceColdness(x, z) < 0.05f ? 1f : 0f;
     }
 
+    // ---- sulfur caves: where the gas of the volcanic rock below comes up
+
+    /** Sulfur caves lie between these heights, over the volcanic caves, and are full {@link #SULFUR_FADE} blocks further in. */
+    static final int SULFUR_BOTTOM = -20, SULFUR_TOP = 46;
+    private static final float SULFUR_FADE = 10f;
+
+    /** True when the sulfur caves are switched on and their biome is there. */
+    boolean sulfurOn() {
+        return NovigenConfig.generateCaveBiomes && NovigenConfig.generateSulfurCaves && sulfurCaves.isPresent();
+    }
+
+    /** 0..1: how hot the deep rock under a column is (the mask of the volcanic caves at one depth), 0 under icy land: the ice caves are there. */
+    float sulfurHeat(int x, int z) {
+        ensureInitialized();
+        float hot = smooth(0.12f, 0.40f, (float) climateAt(x, z)[0]);
+        float deep = climateNoise.noise3(x / 170.0f - 1300.0f, -36 / 56.0f, z / 170.0f + 770.0f) + 0.08f * hot;
+        float heat = smooth(0.02f, 0.26f, deep);
+        return heat <= 0f || iceColdness(x, z) > 0.05f ? 0f : heat;
+    }
+
+    /** The smaller sulfur caves: the tunnels and caves of every kind inside a mask of their own over the hot rock. */
+    private boolean inSulfurCaves(int x, int y, int z) {
+        float height = smooth(SULFUR_BOTTOM, SULFUR_BOTTOM + SULFUR_FADE, y) * (1f - smooth(SULFUR_TOP - SULFUR_FADE, SULFUR_TOP, y));
+        if (height <= 0f) return false;
+        float mask = climateNoise.noise3(x / 95.0f + 4100.0f, y / 46.0f, z / 95.0f - 2900.0f);
+        if (mask < SULFUR_FULL) return false; // most places: no need for the climate
+        return mask > SULFUR_NONE + (SULFUR_FULL - SULFUR_NONE) * height * sulfurHeat(x, z);
+    }
+
+    /** The mask of the sulfur caves is above this over the hottest rock, and above the other over cold rock (never). */
+    static final float SULFUR_FULL = 0.03f, SULFUR_NONE = 1.05f;
+
     /** True for the caves whose look is not Novigen's ordinary one: every cave biome but the vibrant caverns. */
     boolean hasOwnCaveLook(Holder<Biome> h) {
         return h == lushCaves || h == dripstoneCaves || h == deepDark || terraCaves.contains(h) || iceCaves.orElse(null) == h || sandCaves.orElse(null) == h
-                || volcanicCaves.orElse(null) == h;
+                || volcanicCaves.orElse(null) == h || ribbenCaves.orElse(null) == h || sulfurCaves.orElse(null) == h;
     }
 
     /**
@@ -940,6 +1018,32 @@ public class NovigenBiomeSource extends BiomeSource {
         float hot = smooth(0.12f, 0.40f, (float) climateAt(x, z)[0]);
         float threshold = VOLCANIC_THRESHOLD - 0.08f * hot - (volcanicLand ? 0.25f : 0f) + (1f - depth) * 0.45f;
         return climateNoise.noise3(x / 170.0f - 1300.0f, y / 56.0f, z / 170.0f + 770.0f) - threshold;
+    }
+
+    /** Below this height (it waves by some blocks) the Ribben caves take the place of the volcanic caves. */
+    static final int RIBBEN_UNDER_VOLCANIC = -50;
+    /** All ground below that height is theirs where there are volcanic caves at this one, just above it. */
+    private static final int RIBBEN_ANCHOR = -42;
+    /** How far they reach out of the volcanic caves into the rock around, in mask noise units, and below which height. */
+    static final float RIBBEN_RING = 0.05f;
+    static final int RIBBEN_RING_TOP = -24;
+    /** Under the Acidic Plain all caves below this height are Ribben caves. */
+    static final int RIBBEN_UNDER_ISLAND = -18;
+
+    /**
+     * Whether a position lies in the zone of the Ribben caves: the ground under the volcanic caves, a ring in the rock around them, where their heat has gone, and everything deep under
+     * an Acidic Plain. Pure function of position and seed; the halls ({@link NovigenRibbenCaverns}) are laid out in it and may reach a little beyond.
+     */
+    boolean ribbenAt(int x, int y, int z) {
+        if (!NovigenConfig.generateCaveBiomes || !NovigenConfig.generateRibbenCaves || ribbenCaves.isEmpty() || y > RIBBEN_UNDER_ISLAND + 6) return false;
+        ensureInitialized();
+        float wave = climateNoise.noise3(x / 34.0f + 640.0f, y / 24.0f, z / 34.0f - 210.0f) * 6.0f;
+        NovigenAcidicPlain.Site island = acidicAt(x, z);
+        if (island != null && y < RIBBEN_UNDER_ISLAND + wave && acidicGround(island, x, z).inland > -40.0f + wave * 3.0f) return true;
+        if (y >= RIBBEN_RING_TOP + wave) return false;
+        if (y < RIBBEN_UNDER_VOLCANIC + wave) return volcanicMargin(x, RIBBEN_ANCHOR, z) > -RIBBEN_RING;
+        float margin = volcanicMargin(x, y, z);
+        return margin > -RIBBEN_RING && margin <= 0f;
     }
 
     /** True when the sand caves under this column are red (red sandstone and terracotta, under the Highland Savanna and red deserts). */
@@ -961,8 +1065,16 @@ public class NovigenBiomeSource extends BiomeSource {
         return volcanicCaves;
     }
 
+    public Optional<Holder<Biome>> ribbenCaves() {
+        return ribbenCaves;
+    }
+
     public Optional<Holder<Biome>> vibrantCaverns() {
         return vibrantCaverns;
+    }
+
+    public Optional<Holder<Biome>> sulfurCaves() {
+        return sulfurCaves;
     }
 
     /**
@@ -1173,6 +1285,8 @@ public class NovigenBiomeSource extends BiomeSource {
         NovigenArctic.Site site = arcticAt(wx, wz);
         h = NovigenTerrain.computeHeightF(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), terraced(wx, wz), dunes(wx, wz), climate[0], climate[1], site);
         if (site != null) h = arctic.height(site, wx, wz, h, seaLevel);
+        NovigenAcidicPlain.Site island = acidicAt(wx, wz);
+        if (island != null) h = acidic.height(island, wx, wz, h, seaLevel);
         area.heights[at] = h;
         return h;
     }
@@ -1379,21 +1493,50 @@ public class NovigenBiomeSource extends BiomeSource {
         return site != null && site.distance(blockX, blockZ) < NovigenArctic.LAND_RADIUS;
     }
 
-    /** Whether the Arctic changes any column of an area: the GPU kernels do not know it, the CPU computes such an area. */
-    boolean arcticReaches(int x0, int z0, int width, int height) {
+    /** The Acidic Plain whose surroundings a column lies in, or null (nearly everywhere). */
+    NovigenAcidicPlain.Site acidicAt(int blockX, int blockZ) {
         ensureInitialized();
-        return arctic != null && arctic.reaches(x0, z0, width, height);
+        return acidic == null ? null : acidic.at(blockX, blockZ);
+    }
+
+    /** What the Acidic Plain is at a column. One object per thread: read it before asking for another column. */
+    NovigenAcidicPlain.Ground acidicGround(NovigenAcidicPlain.Site site, int blockX, int blockZ) {
+        return acidic.ground(site, blockX, blockZ);
+    }
+
+    /** Whether a place lies on an Acidic Plain or close to its shore. */
+    public boolean inAcidicPlain(int blockX, int blockZ) {
+        NovigenAcidicPlain.Site site = acidicAt(blockX, blockZ);
+        return site != null && site.distance(blockX, blockZ) < NovigenAcidicPlain.LAND_RADIUS + 40.0f;
+    }
+
+    /** The middle of the Acidic Plain nearest to a place, or null when there is none within {@code cells} cells of {@link NovigenAcidicPlain#CELL} blocks. */
+    public int[] nearestAcidicPlain(int blockX, int blockZ, int cells) {
+        ensureInitialized();
+        return acidic == null ? null : acidic.nearest(blockX, blockZ, cells);
+    }
+
+    /** Whether a place belongs to a landmass with rules of its own ({@link #inArctic}, {@link #inAcidicPlain}): no ordinary rivers, ponds, trees or plants. */
+    public boolean onOwnLand(int blockX, int blockZ) {
+        return inArctic(blockX, blockZ) || inAcidicPlain(blockX, blockZ);
+    }
+
+    /** Whether the Arctic or an Acidic Plain changes any column of an area: the GPU kernels do not know them, the CPU computes such an area. */
+    boolean ownLandReaches(int x0, int z0, int width, int height) {
+        ensureInitialized();
+        return arctic != null && arctic.reaches(x0, z0, width, height) || acidic != null && acidic.reaches(x0, z0, width, height);
     }
 
     /**
      * How many blocks under the ground of a column no cave may open: under village pieces ({@link StructureTerrainBlender#caveRoofDepth}), and under the
-     * snow fields and coasts of the Arctic, which roll on unbroken but for a few places.
+     * snow fields and coasts of the Arctic and the terraces of the Acidic Plain, which roll on unbroken but for a few places.
      *
      * @param groundY the ground after the structure blend
      * @param regions the structure foundations around, null or empty when there are none
      */
     int caveRoof(int blockX, int blockZ, int groundY, List<StructureTerrainBlender.FootprintRegion> regions) {
         if (isArcticLand(blockX, blockZ) && terrainNoise.noise2(blockX / 170.0f + 307.0f, blockZ / 170.0f - 129.0f) < 0.48f) return StructureTerrainBlender.STRUCTURE_CAVE_ROOF;
+        if (inAcidicPlain(blockX, blockZ) && terrainNoise.noise2(blockX / 170.0f - 91.0f, blockZ / 170.0f + 43.0f) < 0.48f) return StructureTerrainBlender.STRUCTURE_CAVE_ROOF;
         return StructureTerrainBlender.caveRoofDepth(blockX, blockZ, groundY, regions);
     }
 
@@ -1618,6 +1761,13 @@ public class NovigenBiomeSource extends BiomeSource {
         return new double[] {detail, subDetail, flavT, flavR, tPick};
     }
 
+    /** The Acidic Plain and the sea its rivers colour, in three steps down to the water of the ocean it lies in; null where none of the red is left. */
+    private Holder<Biome> acidicBiome(NovigenAcidicPlain.Ground g) {
+        if (g.inland > 0.0f || g.red > 0.68f) return acidicPlain.get();
+        if (g.red > 0.38f) return acidicShallows.orElse(null);
+        return g.red > 0.12f ? acidicDrift.orElse(null) : null;
+    }
+
     /** The biome of the Arctic's land at a column, or null where its map has sea: the ice cap and everything above the snow line, or the bare tundra. */
     private Holder<Biome> arcticLand(NovigenArctic.Site site, int blockX, int blockZ) {
         if (site.distance(blockX, blockZ) >= NovigenArctic.LAND_RADIUS) return null;
@@ -1646,6 +1796,14 @@ public class NovigenBiomeSource extends BiomeSource {
     }
 
     private Holder<Biome> computeBiomeUnshrunk(int blockX, int blockZ) {
+        NovigenAcidicPlain.Site island = acidicAt(blockX, blockZ);
+        if (island != null) {
+            NovigenAcidicPlain.Ground g = acidicGround(island, blockX, blockZ);
+            Holder<Biome> red = acidicBiome(g);
+            // the red water ends at the coast of any other land
+            if (red != null && (g.inland > 0.0f || NovigenTerrain.effectiveCoast(terrainNoise,
+                    NovigenTerrain.continentValue(continents, blockX + NovigenConfig.landmassOffsetX, blockZ + NovigenConfig.landmassOffsetZ), blockX, blockZ) < -6.0f)) return red;
+        }
         boolean useBop = NovigenConfig.enableBiomesOPlentyIntegration;
         boolean useTerra = NovigenConfig.enableTerralithIntegration;
         List<Holder<Biome>> aridPool = pool(useBop, useTerra, aridBopSand, aridTerraSand, aridBoth, aridNoMod);

@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/trumpet_cups"
+      },
+      {
+        "model": "novigen:block/trumpet_cups",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/trumpet_cups",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/trumpet_cups",
+        "y": 270
+      },
+      {
+        "model": "novigen:block/trumpet_cups_1"
+      },
+      {
+        "model": "novigen:block/trumpet_cups_1",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/trumpet_cups_1",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/trumpet_cups_1",
+        "y": 270
+      }
+    ]
+  }
+}

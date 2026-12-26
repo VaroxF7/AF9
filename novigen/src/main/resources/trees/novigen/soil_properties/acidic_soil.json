@@ -1,0 +1,6 @@
+{
+  "primitive_soil": "novigen:acidic_soil",
+  "acceptable_soils": [
+    "dirt_like"
+  ]
+}

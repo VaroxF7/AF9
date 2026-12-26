@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:ribben_moss_block"
+    }
+  },
+  "result": {
+    "item": "novigen:ribben_moss_carpet",
+    "count": 3
+  }
+}

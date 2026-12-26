@@ -1,0 +1,19 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "east": "false",
+        "south": "false",
+        "half": "lower"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/parasol_bush_0"
+        },
+        {
+          "model": "novigen:block/parasol_bush_1"
+        }
+      ]
+    }
+  ]
+}

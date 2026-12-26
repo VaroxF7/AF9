@@ -1,0 +1,19 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "east": "false",
+        "south": "false",
+        "half": "lower"
+      },
+      "apply": [
+        {
+          "model": "novigen:block/giant_trumpets_0"
+        },
+        {
+          "model": "novigen:block/giant_trumpets_1"
+        }
+      ]
+    }
+  ]
+}

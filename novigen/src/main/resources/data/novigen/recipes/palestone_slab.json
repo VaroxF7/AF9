@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:palestone"
+    }
+  },
+  "result": {
+    "item": "novigen:palestone_slab",
+    "count": 6
+  }
+}

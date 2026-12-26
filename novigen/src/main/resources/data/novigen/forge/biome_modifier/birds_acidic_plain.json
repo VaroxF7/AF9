@@ -1,0 +1,44 @@
+{
+  "type": "novigen:add_optional_spawns",
+  "biomes": [
+    "novigen:acidic_plain"
+  ],
+  "spawns": [
+    {
+      "type": "minecraft:parrot",
+      "weight": 10,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "alexsmobs:seagull",
+      "weight": 20,
+      "min": 3,
+      "max": 6
+    },
+    {
+      "type": "alexsmobs:crow",
+      "weight": 8,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "naturalist:cardinal",
+      "weight": 16,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "naturalist:robin",
+      "weight": 8,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "naturalist:finch",
+      "weight": 8,
+      "min": 2,
+      "max": 4
+    }
+  ]
+}

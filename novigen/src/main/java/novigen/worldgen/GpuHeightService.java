@@ -92,7 +92,7 @@ final class GpuHeightService {
             NoiseGenerator noise = source.getTerrainNoise();
             if (!(noise instanceof OpenSimplexNoise)) return Integer.MIN_VALUE;
             int tx = Math.floorDiv(wx, TILE), tz = Math.floorDiv(wz, TILE);
-            if (source.arcticReaches(tx * TILE, tz * TILE, TILE, TILE)) return Integer.MIN_VALUE; // the kernel does not know the Arctic
+            if (source.ownLandReaches(tx * TILE, tz * TILE, TILE, TILE)) return Integer.MIN_VALUE; // the kernel knows neither the Arctic nor the Acidic Plain
             TileKey key = new TileKey(tx, tz, System.identityHashCode(noise), seaLevel, NovigenConfig.tectonicTerrain,
                     NovigenConfig.archipelagoContinents, NovigenConfig.sparseArchipelagoShare);
             Tile tile;
@@ -161,7 +161,7 @@ final class GpuHeightService {
             if (!(noise instanceof OpenSimplexNoise)) return;
             for (int tz = Math.floorDiv(z0, TILE); tz <= Math.floorDiv(z0 + h - 1, TILE); tz++) {
                 for (int tx = Math.floorDiv(x0, TILE); tx <= Math.floorDiv(x0 + w - 1, TILE); tx++) {
-                    if (source.arcticReaches(tx * TILE, tz * TILE, TILE, TILE)) continue;
+                    if (source.ownLandReaches(tx * TILE, tz * TILE, TILE, TILE)) continue;
                     TileKey key = new TileKey(tx, tz, System.identityHashCode(noise), seaLevel, NovigenConfig.tectonicTerrain, NovigenConfig.archipelagoContinents,
                             NovigenConfig.sparseArchipelagoShare);
                     Tile tile;

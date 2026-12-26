@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:item/branch",
+  "textures": {
+    "bark": "novigen:block/ribben/ribbenwood_log",
+    "rings": "novigen:block/ribben/ribbenwood_log_top"
+  }
+}

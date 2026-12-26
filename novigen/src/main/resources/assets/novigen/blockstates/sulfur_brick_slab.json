@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/sulfur_brick_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/sulfur_brick_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/sulfur_bricks"
+    }
+  }
+}

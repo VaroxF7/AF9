@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "novigen:giant_finger_bush"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "novigen:giant_finger_bush",
+          "properties": {
+            "east": "false",
+            "south": "false",
+            "half": "lower"
+          }
+        }
+      ]
+    }
+  ]
+}

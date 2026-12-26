@@ -82,10 +82,14 @@ public final class NovigenCaveSlabs {
                         : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft", pair[1]));
                 if (material != null && material != Blocks.AIR && slab != null && slab != Blocks.AIR) m.put(material, slab);
             }
+            for (NovigenSulfurBlocks.Family rock : java.util.List.of(NovigenSulfurBlocks.SULFUR, NovigenSulfurBlocks.CINNABAR)) {
+                if (rock.raw().isPresent()) m.put(rock.raw().get(), rock.slab().get());
+            }
             slabFor = m;
         }
         Block slab = m.get(full);
         if (slab == null && NovigenRockCaveBlocks.isFlowstone(full.defaultBlockState())) return NovigenRockCaveBlocks.FLOWSTONE_SLAB.get();
+        if (slab == null && NovigenRibbenBlocks.CORRODED_ROCK.isPresent() && full == NovigenRibbenBlocks.CORRODED_ROCK.get()) return NovigenRibbenBlocks.CORRODED_ROCK_SLAB.get();
         return slab != null ? slab : NovigenIceCaveBlocks.slabOf(full);
     }
 
@@ -94,6 +98,8 @@ public final class NovigenCaveSlabs {
         for (RegistryObject<Block> o : SLABS.values()) {
             if (o.isPresent() && o.get() == b) return true;
         }
-        return NovigenIceCaveBlocks.isSlab(b) || NovigenRockCaveBlocks.FLOWSTONE_SLAB.isPresent() && b == NovigenRockCaveBlocks.FLOWSTONE_SLAB.get();
+        return NovigenIceCaveBlocks.isSlab(b) || NovigenRockCaveBlocks.FLOWSTONE_SLAB.isPresent() && b == NovigenRockCaveBlocks.FLOWSTONE_SLAB.get()
+                || NovigenRibbenBlocks.CORRODED_ROCK_SLAB.isPresent() && b == NovigenRibbenBlocks.CORRODED_ROCK_SLAB.get()
+                || NovigenSulfurBlocks.SULFUR.slab().isPresent() && (b == NovigenSulfurBlocks.SULFUR.slab().get() || b == NovigenSulfurBlocks.CINNABAR.slab().get());
     }
 }

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/cinnabar_brick_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/cinnabar_brick_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/cinnabar_bricks"
+    }
+  }
+}

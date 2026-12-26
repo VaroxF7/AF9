@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:corroded_rock"
+    }
+  },
+  "result": {
+    "item": "novigen:corroded_rock_slab",
+    "count": 6
+  }
+}

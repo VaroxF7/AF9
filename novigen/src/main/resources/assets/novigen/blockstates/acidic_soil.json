@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "novigen:block/acidic_soil"
+      },
+      {
+        "model": "novigen:block/acidic_soil",
+        "y": 90
+      },
+      {
+        "model": "novigen:block/acidic_soil",
+        "y": 180
+      },
+      {
+        "model": "novigen:block/acidic_soil",
+        "y": 270
+      }
+    ]
+  }
+}

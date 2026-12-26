@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "novigen:polished_cinnabar"
+    }
+  },
+  "result": {
+    "item": "novigen:polished_cinnabar_wall",
+    "count": 6
+  }
+}

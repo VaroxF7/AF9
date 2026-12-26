@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "novigen:block/ribben/ribben_turf_top",
+    "bottom": "novigen:block/ribben/acidic_soil",
+    "side": "novigen:block/ribben/ribben_turf_side"
+  }
+}

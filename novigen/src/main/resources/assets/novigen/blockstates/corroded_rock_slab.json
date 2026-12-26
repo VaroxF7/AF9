@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "novigen:block/corroded_rock_slab"
+    },
+    "type=top": {
+      "model": "novigen:block/corroded_rock_slab_top"
+    },
+    "type=double": {
+      "model": "novigen:block/corroded_rock"
+    }
+  }
+}

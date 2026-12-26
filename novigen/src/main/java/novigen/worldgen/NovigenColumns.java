@@ -119,7 +119,7 @@ public final class NovigenColumns {
             dropFloatingLayers(col, groundY, maxY);
         }
         // Tectonic-style mountain river tunnels and arched portals (shared with real chunks so far LODs show the cave mouths and water)
-        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz)) {
+        if (NovigenConfig.generateMountainRiverTunnels && !biomes.onOwnLand(wx, wz)) {
             carveMountainRiver(col, biomes.getTerrainNoise(), biomes.getContinents(), wx, wz, surfaceY, seaLevel);
             // a river tunnel that opens the ground under the snow or sand layers leaves them in the air; the real chunks clear them after the river carve
             dropFloatingLayers(col, clampSurface(rawHeight(biomes, wx, wz, seaLevel), minY, maxY), maxY);
@@ -185,7 +185,7 @@ public final class NovigenColumns {
             carveSurfaceCaves(col, biomes, wx, wz, groundY, minY, seaLevel, regions);
             dropFloatingLayers(col, groundY, maxY);
         }
-        if (NovigenConfig.generateMountainRiverTunnels && !biomes.inArctic(wx, wz)) {
+        if (NovigenConfig.generateMountainRiverTunnels && !biomes.onOwnLand(wx, wz)) {
             carveMountainRiver(col, biomes.getTerrainNoise(), biomes.getContinents(), wx, wz, surfaceY, seaLevel);
             dropFloatingLayers(col, surfaceY, maxY); // see the other buildColumn
         }
@@ -490,6 +490,10 @@ public final class NovigenColumns {
         boolean isVolcano = isNearVolcano(biomes.getContinents(), wx, wz) || biomeId.equals("biomesoplenty:volcano");
 
         NovigenArctic.Site arcticSite = biomes.arcticAt(wx, wz);
+        // The Acidic Plain, its red rivers and the floor of the shallows round it
+        NovigenAcidicPlain.Site island = biomes.acidicAt(wx, wz);
+        if (island != null && NovigenAcidicGround.paint(col, biomes, noise, biomes.acidicGround(island, wx, wz), wx, wz, topY, seaLevel, minY)) return;
+
         // Ground under open water (lakes, ponds, the sea): the sea floor, never the grass/rock rules, which read the slope and
         // saw a false cliff at every chunk edge (the neighbour over the edge is its raw height, the ones inside are the water line)
         if (!isVolcano && topY <= seaLevel && col.get(topY).is(Blocks.WATER)) {

@@ -1,0 +1,191 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "a": "novigen:block/ribben/giant_trumpets",
+    "b": "novigen:block/ribben/giant_trumpets_1",
+    "particle": "novigen:block/ribben/giant_trumpets"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.0,
+        16
+      ],
+      "to": [
+        32.0,
+        32.0,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#a"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#a"
+        }
+      },
+      "rotation": {
+        "origin": [
+          16,
+          0.0,
+          16
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "forge_data": {
+        "block_light": 9
+      }
+    },
+    {
+      "from": [
+        16,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16,
+        32.0,
+        32.0
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#a"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#a"
+        }
+      },
+      "rotation": {
+        "origin": [
+          16,
+          0.0,
+          16
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "forge_data": {
+        "block_light": 9
+      }
+    },
+    {
+      "from": [
+        0.0,
+        0.0,
+        16
+      ],
+      "to": [
+        32.0,
+        32.0,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#b"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [
+          16,
+          0.0,
+          16
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 9
+      }
+    },
+    {
+      "from": [
+        16,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16,
+        32.0,
+        32.0
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#b"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [
+          16,
+          0.0,
+          16
+        ],
+        "axis": "y",
+        "angle": 22.5
+      },
+      "forge_data": {
+        "block_light": 9
+      }
+    }
+  ]
+}

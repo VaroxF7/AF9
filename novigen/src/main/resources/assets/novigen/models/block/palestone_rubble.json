@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "novigen:spread",
+  "blocks": 4,
+  "from": [
+    0,
+    0,
+    0
+  ],
+  "to": [
+    16,
+    16,
+    16
+  ],
+  "textures": {
+    "all": "novigen:block/ribben/palestone_rubble",
+    "particle": "novigen:block/ribben/palestone_rubble_particle"
+  }
+}
