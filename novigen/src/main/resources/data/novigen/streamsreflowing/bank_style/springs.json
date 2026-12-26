@@ -1,0 +1,9 @@
+{
+  "_about": "Hot springs and acid lakes have shores and beds of their own (thermal mats, sinter, acidic soil): leave them as they are",
+  "biomes": [
+    "novigen:hot_springs",
+    "novigen:acidic_plain"
+  ],
+  "star": true,
+  "enabled": false
+}

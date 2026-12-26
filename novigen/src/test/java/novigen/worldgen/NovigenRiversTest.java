@@ -190,4 +190,31 @@ class NovigenRiversTest {
             assertEquals(s, new NovigenRivers.Sample(tile[4 * i], tile[4 * i + 1], tile[4 * i + 2], tile[4 * i + 3]));
         }
     }
+
+    /** Everything that knows a river by its biome (Streams Reflowing's stream mouths, fish, the colour of the water) finds it down to the sea, through every coast. */
+    @Test
+    void riversAreTheRiverBiomeDownToTheSea() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        TestBootstrap.bootStrap();
+        for (long seed : new long[] { SEEDS[0], SEEDS[1] }) {
+            NovigenBiomeSource source = new NovigenBiomeSource(ColumnParityTest.moddedBiomes(false).asLookup(), true);
+            source.initForSeed(seed);
+            int water = 0, coast = 0;
+            for (double[] line : NovigenRivers.of(source.getTerrainNoise(), source.getContinents()).courses(-8000, -8000, 8000, 8000)) {
+                for (int k = 0; k < line.length; k += 2) {
+                    int x = (int) Math.round(line[k]), z = (int) Math.round(line[k + 1]);
+                    if (NovigenTerrain.riverChannel(source.getTerrainNoise(), source.getContinents(), x, z) < 0.5f || source.arcticAt(x, z) != null) continue;
+                    float shore = NovigenTerrain.effectiveCoast(source.getTerrainNoise(), NovigenTerrain.continentValue(source.getContinents(), x, z), x, z);
+                    String biome = NovigenColumns.biomeId(source.getBiomeAtBlock(x, z));
+                    boolean sea = shore < 0.0f && (biome.contains("ocean") || biome.equals("novigen:arctic_serene") // the frozen ocean
+                            || biome.equals("minecraft:stony_shore")); // the stacks off a cliff coast
+                    assertTrue(sea || biome.equals("minecraft:river") || biome.equals("minecraft:frozen_river"),
+                            "A river in the biome " + biome + " at " + x + ", " + z + ", " + shore + " blocks from the sea, seed " + seed);
+                    water++;
+                    if (shore >= 0.0f && shore < 60.0f) coast++;
+                }
+            }
+            assertTrue(water > 3000 && coast > 300, "Too few rivers to tell: " + water + " columns, " + coast + " at the coast, seed " + seed);
+        }
+    }
 }

@@ -1,5 +1,5 @@
 <#
-.SYNOPSIS  Sets the few settings of other mods that AF9's own world generation depends on, each only while it still has the mod's default.
+.SYNOPSIS  Sets the few settings of other mods that AF9's own world generation depends on, each only while it still has the mod's default (or a value this script set before).
 
 .DESCRIPTION
   The settings files of these mods are written by the mods themselves on their first start and hold the player's own choices, so the repo does not carry
@@ -14,10 +14,12 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 # see docs/streams-reflowing.md for why
-$settings = @(
-    @{ File = 'config/streamsreflowing.properties'; Key = 'underwaterFloraBiomeBlacklist'; Default = ''; Value = '#minecraft:is_ocean' }
-    @{ File = 'config/streamsreflowing.properties'; Key = 'streamBiomeBlacklist'; Default = 'terrestria:caldera,terrestria:canyon'; Value = 'terrestria:caldera,terrestria:canyon,novigen:the_arctic' }
-)
+# Old: values that earlier versions of this script set, they are ours to replace. Streams Reflowing 3 keeps the same keys in reflowing.properties.
+$settings = foreach ($file in 'config/streamsreflowing.properties', 'config/reflowing.properties') {
+    @{ File = $file; Key = 'underwaterFloraBiomeBlacklist'; Old = @(''); Value = '#minecraft:is_ocean' }
+    @{ File = $file; Key = 'streamBiomeBlacklist'; Old = @('terrestria:caldera,terrestria:canyon', 'terrestria:caldera,terrestria:canyon,novigen:the_arctic')
+       Value = 'terrestria:caldera,terrestria:canyon,novigen:the_arctic,novigen:hot_springs,novigen:acidic_plain' }
+}
 foreach ($group in $settings | Group-Object { $_.File }) {
     $path = Join-Path $Instance $group.Name
     if (-not (Test-Path -LiteralPath $path)) { continue } # the mod is not installed, or has not run yet: the next sync sets it
@@ -28,7 +30,7 @@ foreach ($group in $settings | Group-Object { $_.File }) {
         if (-not $line.Success) { "setting not found, left alone: $($s.Key) in $($group.Name)"; continue }
         $now = $line.Groups[1].Value.Trim()
         if ($now -eq $s.Value) { continue }
-        if ($now -ne $s.Default) { "changed by hand, left alone: $($s.Key)=$now in $($group.Name) (AF9 wants $($s.Value))"; continue }
+        if ($now -notin $s.Old) { "changed by hand, left alone: $($s.Key)=$now in $($group.Name) (AF9 wants $($s.Value))"; continue }
         $text = $text.Remove($line.Index, $line.Length).Insert($line.Index, "$($s.Key)=$($s.Value)")
         "set $($s.Key)=$($s.Value) in $($group.Name)"
     }
