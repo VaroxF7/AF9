@@ -84,14 +84,14 @@ class NovigenSandSweptTest {
         }
     }
 
-    /** a turned prefab is the same rock: every way to set it covers as many columns, and stairs turn with it */
+    /** a turned prefab is the same rock: every way to set it covers the same columns with the same blocks, half blocks too (they make its smooth steps) */
     @Test
-    void prefabsTurnWithTheirStairs() {
+    void prefabsTurnWithTheirHalfSteps() {
         NovigenPrefab prefab = NovigenPrefab.load("sand_swept/small/desert_rock_4");
         int r = prefab.reach();
         BlockState[] plain = new BlockState[NovigenSandSweptRocks.MAX_HEIGHT], turned = new BlockState[plain.length];
         net.minecraft.world.level.block.Rotation quarter = net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
-        int stairs = 0;
+        int halves = 0;
         for (int x = -r; x <= r; x++) {
             for (int z = -r; z <= r; z++) {
                 java.util.Arrays.fill(plain, null);
@@ -100,11 +100,11 @@ class NovigenSandSweptTest {
                 prefab.column(1, -z, x, 70, 70, turned);
                 for (int i = 0; i < plain.length; i++) {
                     assertEquals(plain[i] == null ? null : plain[i].rotate(quarter), turned[i]);
-                    if (plain[i] != null && plain[i].getBlock() instanceof net.minecraft.world.level.block.StairBlock) stairs++;
+                    if (plain[i] != null && plain[i].getBlock() instanceof net.minecraft.world.level.block.SlabBlock) halves++;
                 }
             }
         }
-        assertTrue(stairs > 20, "only " + stairs + " stairs");
+        assertTrue(halves > 20, "only " + halves + " half blocks");
     }
 
     /** neighbouring chunks see the same rocks in the columns between them, whatever the order they are made in */

@@ -32,3 +32,11 @@ Every rock is a prefab: a Sponge schematic (`.schem`, version 2) in `data/novige
 - Rocks keep clear of the start positions of structures that shape their ground (villages, outposts). Parts of other structures are spared per column.
 - To add a rock: put the `.schem` into the folder and its name into the list of the class. Its offset's y says how deep it stands in the ground. A prefab may use any block of Minecraft and Novigen; an unknown one is an error the prefab test finds.
 - Blocks: six red rock stones with stairs, slabs and walls plus two dry tufts (`NovigenRedRocks`, assets from `tools/gen_red_rock_assets.py`), granite, sandstone, dead coral blocks, terracotta. No wood.
+
+### How the rocks are smoothed
+The rules come from looking closely at the two builders' rocks, `tools/sand_swept_prefabs/carve.py` applies them:
+- A rock is a smooth round body (`boulder`). Its surface is laid in flat plates, lying (3 to 6 wide, 1 to 3 high) or standing (2 to 4 wide, 2 to 5 high), that differ from their neighbours by about one block.
+- `plates` gives every face that shows a least size, `grooves` closes upright grooves and pits one block wide, `knobs` takes small lumps off the crowns.
+- `halves` steps the tops and the undersides of overhangs down in half blocks (slabs). There are no single stairs and no loose blocks.
+- `paint` gives whole plates one stone, in zones with clear borders (grey, red, cream), `calm` removes single odd blocks. Dark level cracks are the only deep cuts.
+- Moss covers about two fifths of the tops of a mossy rock.

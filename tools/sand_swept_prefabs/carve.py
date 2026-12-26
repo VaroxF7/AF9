@@ -14,7 +14,6 @@ from scipy import ndimage as nd
 AIR, RED, SPECK, LAYER, DARK, DUSKY, PALE, SAND, STEP, HALF, GRASS, COARSE, GREY, COREL, ORANGE, MUDDY, BONE, TUFT, THORN, BUSH, CACTUS, DCORAL, SLIT, \
     MOSS, COBBLE, MOSSY, STONE, ANDESITE, TUFF, DEEP, PALEST, WARM, FERN, SHORT, TALL, CARPET = range(36)
 PLANTS = (TUFT, THORN, BUSH, CACTUS, DCORAL, FERN, SHORT, TALL, CARPET)
-SIDES = ((1, 0, 'west'), (-1, 0, 'east'), (0, 1, 'north'), (0, -1, 'south'))  # the open side, and where the high side of a stair there looks
 
 
 class Rock:
@@ -23,6 +22,9 @@ class Rock:
         self.Y = height + ground
         self.r = np.random.default_rng(seed)
         self.m = np.zeros((self.X, self.Y, self.Z), np.uint8)
+        self.half = np.zeros(self.m.shape, np.uint8)  # 1: only the lower half of the block, 2: only the upper half
+        self.least, self.flat = 5, 5  # no patch of a wall, no patch of a top is smaller
+        self.hold = np.zeros(self.m.shape, bool)  # what the smoothing leaves alone: slits, the necks of the spires
         self.on_table = False  # fins and heaps are set on the table instead of at the foot
         self.floor = np.zeros((size, depth), int)  # no shard hangs lower than this over the ground (under a prow)
         self.x, self.z = np.meshgrid(np.arange(self.X) - self.X / 2 + .5, np.arange(self.Z) - self.Z / 2 + .5, indexing='ij')
@@ -135,11 +137,11 @@ class Rock:
                     a, b = abs(-i * nz + j * nx), i * nx + j * nz
                     if a > half or b > dep or b < (-1.6 if not cutting else -dep):
                         continue
-                    lean = a * taper + max(0., b) * (.9 if not cutting else 0.) + r.integers(0, 3) * .8
+                    lean = a * taper + max(0., b) * (.9 if not cutting else 0.)
                     if hanging:
-                        lo, hi = y0 - d + lean, y0 + u - r.integers(0, 2)
+                        lo, hi = y0 - d + lean, y0 + u
                     else:
-                        lo, hi = y0 - d + r.integers(0, 2), y0 + u - lean
+                        lo, hi = y0 - d, y0 + u - lean
                     lo, hi = int(math.ceil(lo)), int(min(hi, tops[x0, z0]))
                     lo = max(lo, self.g + self.floor[x, z] if self.floor[x, z] > 0 else 0)
                     if hi < lo:
@@ -164,10 +166,11 @@ class Rock:
             at = rim & near
             behind = slab & ~at & nd.binary_dilation(at)
             self.m[:, y0, :][at] = AIR
+            self.hold[:, y0 - 1:y0 + 2, :] |= (at | behind)[:, None, :]
             self.m[:, y0, :][behind] = SLIT
             for dy in (-1, 1):  # the lips are the hardest stone and stand out a little
                 layer = self.m[:, y0 + dy, :]
-                layer[(layer > 0) & near & rim & (self.r.random(rim.shape) < .6)] = SPECK
+                layer[(layer > 0) & near & rim] = SPECK
 
     # ---------------------------------------------------------------- tops and foot
 
@@ -177,9 +180,9 @@ class Rock:
         rise = np.clip(nd.gaussian_filter(self.noise(scale) * roll + roll * .6, 1.2), 0, None)
         edge = nd.distance_transform_edt(np.pad(where, 1))[1:-1, 1:-1]
         rise = rise * np.clip((edge - 1) / 5, 0, 1) + climb * (1 - np.exp(-np.clip(edge - 1, 0, None) / 9))
-        beds = bed - (self.noise(4) > .5) if bed > 1 else np.full(where.shape, bed)
+        beds = bed - (self.noise(9) > .6) if bed > 1 else np.full(where.shape, bed)
         halves = np.round(rise * 2).astype(int)
-        green = self.noise(11) + .5 * self.noise(4)
+        green = self.noise(11)
         limit = np.quantile(green[where], 1 - soil) if soil and where.any() else 99
         for x, z in np.argwhere(where):
             top = t[x, z] + self.g
@@ -198,16 +201,16 @@ class Rock:
             elif n % 2 and last + 1 < self.Y:
                 self.m[x, last + 1, z] = HALF
 
-    def fans(self, fans, ragged=1.6):
+    def fans(self, fans, ragged=2.2):
         """slopes of sand steps at the foot: (x, z, height, reach, squash, angle)"""
         h = np.zeros(self.x.shape)
-        wx, wz = self.x + self.noise(8) * ragged, self.z + self.noise(8) * ragged
+        wx, wz = self.x + self.noise(15) * ragged, self.z + self.noise(15) * ragged
         for cx, cz, high, reach, squash, turn in fans:
             c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
             u, v = (wx - cx) * c + (wz - cz) * s, (-(wx - cx) * s + (wz - cz) * c) / squash
             q = np.clip(1 - np.hypot(u, v) / reach, 0, 1)
             h = np.maximum(h, high * q ** 1.15 + .9 * (q > 0) - .4)
-        halves = np.round(h * 2 + self.noise(5) * .35 * (h > .3)).astype(int)
+        halves = np.round(nd.gaussian_filter(h, .8) * 2).astype(int)
         halves = np.where((halves % 4 == 3), halves - 1, halves)  # some steps are whole blocks
         for x, z in np.argwhere(halves > 0):
             n = halves[x, z]
@@ -220,7 +223,7 @@ class Rock:
 
     def ledge(self, x, z, a, b, turn, top, thick=3, slit=True):
         """a flat bed at the foot with a dark seam under its edge and sand on it"""
-        d = self.plan([(x, z, a, b, turn)], 1.6, 7) + self.r.random(self.x.shape) * .8
+        d = self.plan([(x, z, a, b, turn)], 1.8, 10) + .4
         self.fill(d > 1.2, -self.g, top - thick - (1 if slit else 0), SPECK)
         if slit:
             self.fill(d > 2.6, top - thick, top - thick, SLIT)
@@ -228,7 +231,7 @@ class Rock:
         self.fill(d > .2, top, top, SPECK)
         lid = (d > 1.7) & (self.tops() == top)
         self.m[:, self.g + top, :][lid] = STEP
-        half = lid & (d > 3.2) & (self.noise(6) > .3)
+        half = lid & (d > 3.2) & (self.noise(9) > .3)
         layer = self.m[:, self.g + top + 1, :]
         layer[half & (layer == AIR)] = HALF
 
@@ -241,11 +244,11 @@ class Rock:
         slope = self.r.uniform(-.5, .5)
         base = self.tops()[int(np.clip(x + self.X / 2, 0, self.X - 1)), int(np.clip(z + self.Z / 2, 0, self.Z - 1))] if low is None else low
         base = min(base, 10) if low is None and base < 60 and not self.on_table else base
-        top = base + high * (1 - .5 * far ** 1.5) + slope * u - self.r.integers(0, 3, self.x.shape)
+        top = base + high * (1 - .5 * far ** 1.5) + slope * u - 1
         self.fill(far < 1, base - 3 if self.on_table else -self.g, np.round(top), what)
         tip = (far < 1)
         y = np.arange(self.Y)[None, :, None] - self.g
-        self.m[(self.m == what) & tip[:, None, :] & (y >= np.round(top)[:, None, :] - 1) & (self.r.random(self.m.shape) < .75)] = SPECK
+        self.m[(self.m == what) & tip[:, None, :] & (y >= np.round(top)[:, None, :] - 1)] = SPECK
 
     def heap(self, x, z, pieces):
         """fallen blocks"""
@@ -253,24 +256,23 @@ class Rock:
             px, pz = x + self.r.normal(0, 2.6), z + self.r.normal(0, 2.6)
             a, b, h = self.r.uniform(.9, 2.1), self.r.uniform(.8, 1.8), self.r.integers(1, 4)
             box = (abs(self.x - px) < a) & (abs(self.z - pz) < b)
-            self.fill(box, -2, h - 1 - (self.r.random(self.x.shape) < .25), SPECK if self.r.random() < .5 else RED)
+            self.fill(box, -2, h - 1, SPECK if self.r.random() < .5 else RED)
 
     def beds(self, d, base, thick, back, cracks=.12, soil=0., tilt=(0., 0.)):
         """thick beds one on the other, a dark slit under each, sand on each, split by upright cracks. tilt: how much they climb along x and z"""
         low = np.round(base + tilt[0] * self.x + tilt[1] * self.z)
         y = np.arange(self.Y)[None, :, None] - self.g
         for k, (h, b) in enumerate(zip(thick, back)):
-            tooth = self.r.random(self.x.shape)
             block = nd.zoom(self.r.random((self.X // 3 + 2, self.Z // 3 + 2)), 3, order=0)[:self.X, :self.Z]
             split = np.abs(self.noise(9)) < cracks
-            e = d - b + 1.6 * block + .7 * tooth - np.where(split, 3.2, 0)
+            e = d - b + 1.3 * block + .3 - np.where(split, 3.2, 0)
             grown = h * np.clip(1 + (tilt[0] * self.x + tilt[1] * self.z) / 9, .6, 1.5)
             high = np.round(low + grown + self.noise(14) * .5)
             self.fill(e > .8, base - 3, low - 1, RED)
             self.fill(e > 2.4, low, low, SLIT)
             self.fill(e > .8, low + 1, high, RED)
             shell = (e > .8)[:, None, :] & (self.m == RED)
-            self.m[shell & (y >= high[:, None, :] - 1 - (self.noise(3)[:, None, :] > .6)) & (y > low[:, None, :])] = SPECK
+            self.m[shell & (y >= high[:, None, :] - 1) & (y > low[:, None, :])] = SPECK
             lip = (e > .8) & (self.tops() >= low)
             last = k + 1 == len(thick)
             self.cover(lip, bed=1, roll=1.6 if last else .8, soil=soil if last else 0)
@@ -283,44 +285,60 @@ class Rock:
         i, j = int(np.clip(x + self.X / 2, 0, self.X - 1)), int(np.clip(z + self.Z / 2, 0, self.Z - 1))
         y = self.tops()[i, j] if base is None else base
         y0, ox, oz = y, 0., 0.
-        self.fill(np.hypot(self.x - x, self.z - z) + rnd.random(self.x.shape) < r * 1.35, y - 3, y + 2 + rnd.integers(0, 3, self.x.shape), RED)
+        self.fill(np.hypot(self.x - x, self.z - z) + .5 < r * 1.35, y - 3, y + 2, RED)
         while y < y0 + high:
             t = (y - y0) / high
             w = max(.9, r * (1.08 - .8 * t) * rnd.uniform(.92, 1.1))
             h = int(rnd.integers(3, 6 + int(3 * (1 - t))))
             ox, oz = ox + rnd.uniform(-.35, .35), oz + rnd.uniform(-.35, .35)
             far = np.maximum(np.abs(self.x - x - ox), np.abs(self.z - z - oz)) * .55 + np.hypot(self.x - x - ox, self.z - z - oz) * .5
-            far = far + rnd.random(self.x.shape) * .5
             self.fill(far < max(1.2, w - .7), y + 1, y + 1, SLIT if w > 1.8 and rnd.random() < .6 else SPECK)
             self.fill(far < w, y + 2, y + 1 + h, RED if rnd.random() < .75 else SPECK)
             self.fill(far < w + .3, y + 1 + h, y + 1 + h, SPECK)
             if rnd.random() < .5 and w > 1.6:
                 self.m[:, self.g + y + 1 + h, :][far < w] = STEP
+            self.hold[:, self.g + y:self.g + y + 2 + h, :] |= (far < w + 1.6)[:, None, :]
             y += h + 1
         near = np.hypot(self.x - x, self.z - z) < r + 2.5
-        self.shards(int(r * high * .22), (1., 2.6), (.3, 1.2), (0, 4), (1, 5), {RED: 6, SPECK: 3, DARK: 1, LAYER: 1}, y0 + 2, y0 + high * .85, .55, 1.6, .2, near)
+        self.shards(int(r * high * .06), (2.2, 3.2), (.6, 1.2), (0, 4), (1, 5), {RED: 6, SPECK: 3, DARK: 1, LAYER: 1}, y0 + 2, y0 + high * .85, .55, 1.6, .2, near)
 
     # ---------------------------------------------------------------- boulders
 
-    def boulder(self, x, z, size, middle=0., turn=0., planes=7, rough=.09, blocky=1.2):
+    def boulder(self, x, z, size, middle=0., turn=0., planes=3, rough=.03, blocky=.65, lean=0.):
         """
-        A heavy boulder: a rounded body (half axes: along, up, across) cut by flat faces, its surface in blocks that stand out or lie back.
-        middle: height of its middle over the ground. Returns the cells.
+        A heavy boulder: a smooth rounded body (half axes: along, up, across) with a few broad flats, its surface laid in plates that stand out or lie back by one block.
+        middle: height of its middle over the ground, lean: how far its upper half reaches out along its length (share of the height). Returns the cells.
         """
         r = self.r
         along, up, across = size
         y = np.arange(self.Y)[None, :, None] - self.g - middle
-        jut = [nd.zoom(r.random((self.X // q + 2, self.Y // h + 2, self.Z // q + 2), np.float32), (q, h, q), order=0)[:self.X, :self.Y, :self.Z] - .5 for q, h in ((3, 2), (2, 1), (1, 3))]
         c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-        u, v = ((self.x - x) * c + (self.z - z) * s)[:, None, :] / along, (-(self.x - x) * s + (self.z - z) * c)[:, None, :] / across
-        w = y / up
-        far = (np.abs(u) ** 2.4 + np.abs(v) ** 2.4 + np.abs(w) ** 2.4) ** (1 / 2.4)
+        u, v = ((self.x - x) * c + (self.z - z) * s)[:, None, :] - lean * y, (-(self.x - x) * s + (self.z - z) * c)[:, None, :]
+        u, v, w = u / along, v / across, y / up
+        far = (np.abs(u) ** 2.15 + np.abs(v) ** 2.15 + np.abs(w) ** 2.15) ** (1 / 2.15)
         for _ in range(planes):
-            a, tip = r.uniform(0, 2 * math.pi), r.uniform(-.35, .85)
+            a, tip = r.uniform(0, 2 * math.pi), r.uniform(-.2, .55)
             n = np.array((math.cos(a) * math.sqrt(1 - tip * tip), tip, math.sin(a) * math.sqrt(1 - tip * tip)))
-            far = np.maximum(far, (u * n[0] + w * n[1] + v * n[2]) / r.uniform(.68, .86))
-        step = blocky / min(along, up, across)
-        return far + rough * self.noise(5, 3) + step * (1.1 * jut[0] + .8 * jut[1] + .4 * jut[2]) < 1
+            flat = (u * n[0] + w * n[1] + v * n[2]) / r.uniform(.84, .95)
+            k = np.clip(.5 + .5 * (flat - far) / .16, 0, 1)  # the edge between the body and the flat is round
+            far = far * (1 - k) + flat * k + .16 * k * (1 - k)
+        lying = r.random() < .6  # its plates lie or stand
+        relief = self.bricks((3, 6), (1, 3)) if lying else self.bricks((2, 4), (2, 5))
+        return far + rough * self.noise(9, 3) + blocky / min(along, up, across) * np.where(w > .75, 0, relief - .5) < 1  # no lumps on the crown
+
+    def bricks(self, wide=(2, 5), high=(1, 3)):
+        """a number 0..1 for every plate of a wall of uneven bricks"""
+        r, out, y = self.r, np.zeros(self.m.shape, np.float32), 0
+        while y < self.Y:
+            h = int(r.integers(high[0], high[1] + 1))
+            cuts = []
+            for n in (self.X, self.Z):
+                steps = r.integers(wide[0], wide[1] + 1, n)
+                cuts.append(np.searchsorted(np.cumsum(steps), np.arange(n) + r.integers(0, 4), side='right'))
+            table = r.random((cuts[0].max() + 1, cuts[1].max() + 1), np.float32)
+            out[:, y:y + h, :] = table[cuts[0]][:, cuts[1]][:, None, :]
+            y += h
+        return out
 
     def crack(self, cells, height, lean=(0., 0.), deep=2, thick=1, where=None):
         """cuts a gap into the sides of a boulder: level or leaning, open to the air"""
@@ -333,14 +351,10 @@ class Rock:
         self.m[gap] = AIR
         cells &= ~gap
 
-    def paint(self, cells, zone, zones, big=3, fine=.5):
-        """gives cells their stones: zone runs through the rock, each stretch of it (from, to, ((stone, share), ...)) has its own mixture, in patches of a few blocks;
-        fine: the share of the cells that belong to the smaller patches"""
-        r = self.r
-        patch = [nd.zoom(r.random((self.X // q + 2, self.Y // h + 2, self.Z // q + 2)), (q, h, q), order=0)[:self.X, :self.Y, :self.Z] for q, h in ((big, 2), (2, 1), (1, 1))]
-        which = r.random(self.m.shape)
-        pick = np.where(which >= fine, patch[0], np.where(which >= fine / 2, patch[1], patch[2]))
-        edge = zone + .22 * (patch[0][::-1] - .5) + .10 * self.noise(4, 3)
+    def paint(self, cells, zone, zones):
+        """gives cells their stones: zone runs through the rock, each stretch of it (from, to, ((stone, share), ...)) has its own mixture, whole plates of one stone"""
+        pick, shift = self.bricks((2, 4), (1, 3)), self.bricks((3, 6), (2, 3))
+        edge = zone + .16 * (shift - .5) + .07 * self.noise(8, 3)
         for a, b, stones in zones:
             here, at = cells & (edge >= a) & (edge < b), 0.
             whole = sum(share for _, share in stones)
@@ -350,8 +364,138 @@ class Rock:
 
     # ---------------------------------------------------------------- finish
 
-    def settle(self):
-        """takes away what hangs in the air and what sticks out as a single block"""
+    def plates(self, rounds=5, low=1):
+        """
+        Makes the surface of flat plates: every face that shows belongs to a patch of at least self.least blocks in one plane (self.flat on the tops).
+        A smaller patch that stands out is taken away, one that lies back is filled up.
+        """
+        least, flat = self.least, self.flat
+        soft = PLANTS + (HALF,)
+        fixed = self.hold | np.isin(self.m, soft + (STEP, SLIT, SAND, GRASS, COARSE))
+        for turn in range(rounds):
+            changed = 0
+            for axis, way in ((0, 1), (2, 1), (0, -1), (2, -1), (1, 1), (1, -1)):
+                solid = (self.m > 0) & ~np.isin(self.m, soft)
+                outer = np.roll(solid, -way, axis)
+                edge = [slice(None)] * 3
+                edge[axis] = -1 if way > 0 else 0
+                outer[tuple(edge)] = True
+                shows = solid & ~outer
+                shows[:, :self.g + low, :] = False
+                plane = nd.generate_binary_structure(3, 1).copy()
+                cut = [slice(None)] * 3
+                for q in (0, 2):
+                    cut[axis] = q
+                    plane[tuple(cut)] = False
+                label, n = nd.label(shows, plane)
+                if not n:
+                    continue
+                area = np.bincount(label.ravel(), minlength=n + 1)
+                small = (area < (flat if axis == 1 else least)) & (np.arange(n + 1) > 0)
+                if not small.any():
+                    continue
+                # round each patch: is there more rock beside the gap before it (it lies back) or more air beside itself (it stands out)?
+                back, out = np.zeros(n + 1), np.zeros(n + 1)
+                for other in {0, 1, 2} - {axis}:
+                    for q in (1, -1):
+                        back += np.bincount(label.ravel(), (np.roll(outer, q, other) & shows).ravel(), n + 1)
+                        out += np.bincount(label.ravel(), (~np.roll(solid, q, other) & shows).ravel(), n + 1)
+                if axis == 1:  # a small hollow in a top is filled only if it is a hole
+                    back = np.where(area > 2, 0, back)
+                gone = small[label] & (out >= back)[label] & ~fixed
+                filled = np.roll(small[label] & (back > out)[label], way, axis) & (self.m == AIR) & ~fixed
+                stone = np.roll(self.m, way, axis)
+                self.m[filled] = stone[filled]
+                self.m[gone] = AIR
+                changed += int(gone.sum() + filled.sum())
+            if not changed:
+                break
+
+    def grooves(self, rounds=3):
+        """fills upright grooves and pits that are one block wide"""
+        for _ in range(rounds):
+            solid = (self.m > 0) & ~np.isin(self.m, PLANTS + (HALF,))
+            for axis in (0, 2):
+                gap = (self.m == AIR) & np.roll(solid, 1, axis) & np.roll(solid, -1, axis)
+                gap[:, :self.g, :] = False
+                self.m[gap] = np.roll(self.m, 1, axis)[gap]
+            solid = (self.m > 0) & ~np.isin(self.m, PLANTS + (HALF,))
+            pit = (self.m == AIR) & (sum(np.roll(solid, q, axis).astype(int) for axis in range(3) for q in (1, -1)) >= 4)
+            pit[:, :self.g, :] = False
+            self.m[pit] = RED
+
+    def knobs(self, least=14):
+        """takes the small knobs off the crowns: a layer with nothing on it needs this many blocks and must not be a mere ridge"""
+        for y in range(self.Y - 2, self.g + 2, -1):
+            label, n = nd.label(self.m[:, y, :] > 0)
+            area = np.bincount(label.ravel(), minlength=n + 1)
+            loaded = np.bincount(label.ravel(), (self.m[:, y + 1, :] > 0).ravel(), n + 1) > 0
+            body = np.bincount(label.ravel(), nd.binary_erosion(label > 0).ravel(), n + 1)
+            self.m[:, y, :][(((area < least) | (body < 2)) & ~loaded)[label] & (label > 0)] = AIR
+
+    def calm(self, stones, rounds=2):
+        """a single block that differs from all blocks beside it takes the stone most of them have"""
+        for _ in range(rounds):
+            near = [np.roll(self.m, q, axis) for axis in range(3) for q in (1, -1)]
+            mine, best, most = np.zeros(self.m.shape, int), self.m.copy(), np.zeros(self.m.shape, int)
+            for stone in stones:
+                n = sum((a == stone).astype(int) for a in near)
+                mine += np.where(self.m == stone, n, 0)
+                best, most = np.where(n > most, stone, best), np.maximum(n, most)
+            lone = np.isin(self.m, stones) & (mine < 2) & (most > 1)
+            self.m[lone] = best[lone]
+
+    def halves(self, reach=1.1, where=None, under=True):
+        """steps of half a block on every top and under every overhang, where the rock climbs gently"""
+        soft = PLANTS + (HALF, STEP, SAND, GRASS, COARSE, MOSS)
+        whole = [slice(None), slice(None, None, 1), slice(None)]
+        for way in (1, -1) if under else (1,):
+            whole[1] = slice(None, None, way)
+            m, half = self.m[tuple(whole)], self.half[tuple(whole)]
+            solid = m > 0
+            for low, high in ((0, self.Y),):
+                shows = solid[:, :-1, :] & ~solid[:, 1:, :]
+                ys = np.arange(self.Y - 1)[None, :, None]
+                # the highest surface of a column, and each surface below it that lies open
+                for nth in range(3):
+                    t = np.where(shows.any(1), self.Y - 2 - shows[:, ::-1, :].argmax(1), -1)
+                    ok = t > (self.g if way > 0 else 0)
+                    if way < 0:
+                        ok &= t < self.Y - 1 - self.g - 1
+                    if where is not None:
+                        ok &= where
+                    total, weight = np.zeros(t.shape), np.zeros(t.shape)
+                    for i in range(-2, 3):
+                        for j in range(-2, 3):
+                            o = np.roll(t, (i, j), (0, 1))
+                            near = np.exp(-(i * i + j * j) / (2 * reach * reach)) * (np.abs(o - t) <= 2) * (o >= 0)
+                            total += near * o
+                            weight += near
+                    rise = np.where(ok & (weight > 0), total / np.maximum(weight, 1e-9) - t, 0.)
+                    up, down = rise > .27, rise < -.27
+                    for mark in (up, down):  # no lone half block
+                        label, n = nd.label(mark)
+                        mark &= np.bincount(label.ravel(), minlength=n + 1)[label] > 1
+                    x, z = np.nonzero(up)
+                    y = t[x, z]
+                    free = ~np.isin(m[x, y, z], soft) & (m[x, y + 1, z] == AIR) & (half[x, y, z] == 0)
+                    if y.size:
+                        free &= m[x, np.minimum(y + 2, self.Y - 1), z] == AIR
+                    x, y, z = x[free], y[free], z[free]
+                    m[x, y + 1, z] = m[x, y, z]
+                    half[x, y + 1, z] = 1 if way > 0 else 2
+                    x, z = np.nonzero(down)
+                    y = t[x, z]
+                    free = ~np.isin(m[x, y, z], soft) & (half[x, y, z] == 0) & (m[x, y - 1, z] != AIR)
+                    half[x[free], y[free], z[free]] = 1 if way > 0 else 2
+                    shows &= ys < t[:, None, :]
+
+    def settle(self, plates=True):
+        """lays the surface in flat plates and takes away what hangs in the air"""
+        if plates:
+            self.plates()
+            for y in range(1, self.Y):  # sand whose rock was taken away
+                self.m[:, y, :][(self.m[:, y - 1, :] == AIR) & np.isin(self.m[:, y, :], (STEP, HALF, SAND, GRASS, COARSE) + PLANTS)] = AIR
         solid = self.m > 0
         around = nd.convolve(solid.astype(np.uint8), nd.generate_binary_structure(3, 1).astype(np.uint8), mode='nearest')
         self.m[solid & (around <= 2) & (np.arange(self.Y)[None, :, None] > self.g)] = AIR
@@ -372,7 +516,7 @@ class Rock:
         last = np.full(self.m[:, 0, :].shape, plain, self.m.dtype)
         rock = self.m[:, self.g, :] > 0
         for i in range(self.g):
-            above = self.m[:, self.g + i, :]
+            above = self.m[:, min(self.g + i, self.Y - 1), :]
             last = np.where(np.isin(above, (AIR, MOSS, CARPET, STEP, HALF) + tuple(PLANTS)), last, above)
             self.m[:, self.g - 1 - i, :][rock] = last[rock]
 
@@ -390,7 +534,7 @@ class Rock:
         for x, z in np.argwhere(t >= -1):
             y = t[x, z] + self.g
             what = self.m[x, y, z]
-            if y + 4 >= self.Y or what == HALF or what in PLANTS or not 0 < x < self.X - 1 or not 0 < z < self.Z - 1:
+            if y + 4 >= self.Y or what == HALF or self.half[x, y, z] or what in PLANTS or not 0 < x < self.X - 1 or not 0 < z < self.Z - 1:
                 continue
             roll, many = self.r.random(), max(.15, 1 + .9 * patch[x, z])
             sandy = what in (STEP, SAND, GRASS, COARSE, PALE)
@@ -413,22 +557,23 @@ class Rock:
         solid = (m > 0) & ~np.isin(m, PLANTS)
         ao = nd.gaussian_filter(solid.astype(np.float32), 2.2)
         y = (np.arange(self.Y)[None, :, None] - self.g) / high
-        patch, fine, roll = self.noise(5, 3, 2.4), self.noise(2.2, 3, 1.6), r.random(m.shape, np.float32)
-        red = m == RED
-        low = y + .05 * patch
-        m[red & (ao < .40) & (roll < .30)] = SPECK
-        m[red & (patch + .6 * fine > 1.75)] = SPECK
-        m[red & (patch - .6 * fine < -2.25)] = LAYER
-        m[(m == RED) & (low < dusk) & (roll < (dusk - low) / dusk * 1.6) & (y > -.2)] = DUSKY
-        # shade: the deeper a block sits, the darker its stone, with a ragged border
-        shade = ao + .035 * fine
-        m[np.isin(m, (RED, LAYER)) & (shade > dark)] = DARK
-        m[(m == SPECK) & (shade > dark + .05) & (roll < .8)] = DARK
-        m[(m == SPECK) & (roll > .9)] = RED
-        m[(m == LAYER) & (roll > .93)] = SPECK
+        patch, tint = self.noise(7, 3, 2.0), self.bricks((2, 4), (3, 7))
+        red = np.isin(m, (RED, SPECK, LAYER, DARK, DUSKY))
+        m[red & (m != DARK)] = RED
+        m[red & (tint > .93)] = LAYER
+        m[red & (patch + 1.2 * (tint - .5) > 1.45)] = SPECK
+        # the hardest stone is speckled: the edge under the sand and the lips of the ledges
+        lid = np.zeros(m.shape, bool)
+        for i in (1, 2):
+            lid[:, :-i, :] |= np.isin(m[:, i:, :], (STEP, HALF, GRASS, COARSE, SAND))
+        m[red & lid] = SPECK
+        m[red & (y + .035 * patch < dusk * .75) & (y > -.2) & ~lid] = DUSKY
+        # shade: deep in the gullies the stone is dark
+        m[red & (ao + .02 * patch > dark)] = DARK
+        self.calm((RED, SPECK, LAYER, DARK, DUSKY))
         m[m == SLIT] = DARK
 
-    def states(self, edges=.20, unders=.30):
+    def states(self):
         """(volume of indexes, palette of block states)"""
         m, r = self.m, self.r
         P = lambda *a: a
@@ -444,8 +589,12 @@ class Rock:
         whole = {SAND: 'minecraft:sand', GRASS: 'minecraft:grass_block[snowy=false]', COARSE: 'minecraft:coarse_dirt', TUFT: 'novigen:dry_tuft', THORN: 'novigen:thorn_tuft',
                  MOSS: 'minecraft:moss_block', FERN: 'minecraft:fern', SHORT: 'minecraft:grass', CARPET: 'minecraft:moss_carpet', BUSH: 'minecraft:dead_bush', CACTUS: 'minecraft:cactus[age=0]'}
         corals = [f'minecraft:dead_{c}_coral[waterlogged=false]' for c in ('horn', 'fire', 'bubble')]
-        with_steps = {'novigen:red_rock', 'novigen:speckled_red_rock', 'novigen:layered_red_rock', 'novigen:dark_red_rock', 'novigen:dusky_rock', 'novigen:pale_rock', 'minecraft:granite',
-                      'minecraft:andesite', 'minecraft:stone', 'minecraft:cobblestone', 'minecraft:mossy_cobblestone', 'minecraft:diorite', 'minecraft:cobbled_deepslate', 'minecraft:sandstone', 'minecraft:smooth_sandstone'}
+        # what a half block is made of, where the stone itself has no slab
+        slab = {'minecraft:orange_terracotta': 'novigen:red_rock', 'minecraft:packed_mud': 'minecraft:granite', 'minecraft:tuff': 'minecraft:andesite', 'minecraft:deepslate[axis=y]': 'minecraft:cobbled_deepslate',
+                'novigen:gneiss': 'novigen:gneiss_smooth', 'novigen:dacite': 'novigen:dacite_smooth', 'novigen:claystone': 'novigen:claystone_smooth',
+                'minecraft:moss_block': 'minecraft:mossy_cobblestone'}
+        slab |= {f'minecraft:dead_{c}_coral_block': 'novigen:dusky_rock' for c in ('bubble', 'brain', 'tube')}
+        tint = self.bricks((2, 5), (1, 3))
         palette, index = ['minecraft:air'], {'minecraft:air': 0}
 
         def of(state):
@@ -455,13 +604,12 @@ class Rock:
             return index[state]
 
         solid = (m > 0) & ~np.isin(m, PLANTS)
-        full = np.pad(solid & (m != HALF), 1)
         open_ = np.pad(m == AIR, 1, constant_values=True)
         c = (slice(1, -1),) * 3
         up, down = open_[1:-1, 2:, 1:-1], open_[1:-1, :-2, 1:-1]
         seen = up | down | open_[2:, 1:-1, 1:-1] | open_[:-2, 1:-1, 1:-1] | open_[1:-1, 1:-1, 2:] | open_[1:-1, 1:-1, :-2]
         # a cell that touches a plant or a half step counts as seen too
-        seen |= nd.binary_dilation((m == HALF) | np.isin(m, PLANTS), nd.generate_binary_structure(3, 1))
+        seen |= nd.binary_dilation((m == HALF) | (self.half > 0) | np.isin(m, PLANTS), nd.generate_binary_structure(3, 1))
         out = np.zeros(m.shape, np.uint16)
         for what, names in stones.items():  # inside too: the foot shifts with the ground and shows some of it
             if (m == what).any():
@@ -479,31 +627,20 @@ class Rock:
             if k == TALL:
                 out[x, y, z] = of(f"minecraft:tall_grass[half={'upper' if m[x, y - 1, z] == TALL else 'lower'}]")
                 continue
-            if k in whole:
+            if k in whole and not self.half[x, y, z]:
                 out[x, y, z] = of(whole[k])
                 continue
             if k in (STEP, HALF):  # the sand steps: broad patches of the pale stones, sand between
-                s = steps[x, z] + .8 * (roll - .5)
+                s = steps[x, z] + .8 * (tint[x, y, z] - .5)
                 name = 'novigen:pale_rock' if s > .55 else ('minecraft:smooth_sandstone' if s > -.35 else ('minecraft:sand' if s < -.9 and k == STEP and up[x, y, z] and not down[x, y, z] else 'minecraft:sandstone'))
                 if k == HALF:
                     out[x, y, z] = of(f'{name}_slab[type=bottom,waterlogged=false]')
                     continue
             else:
-                name = stones[k][int(roll * len(stones[k]))]
+                name = whole[k] if k in whole else stones[k][int(tint[x, y, z] * .999 * len(stones[k]))]
             state = name
-            above_plant = y + 1 < self.Y and m[x, y + 1, z] != AIR
-            if name in with_steps:
-                sides = [s for s in SIDES if open_[x + 1 + s[0], y + 1, z + 1 + s[1]] and full[x + 1 - s[0], y + 1, z + 1 - s[1]]]
-                bare = sum(open_[x + 1 + s[0], y + 1, z + 1 + s[1]] for s in SIDES)
-                chance = r.random()
-                if up[x, y, z] and not above_plant and not down[x, y, z] and sides and bare <= 2 and chance < edges:
-                    state = f'{name}_stairs[facing={sides[r.integers(len(sides))][2]},half=bottom,shape=straight,waterlogged=false]'
-                elif down[x, y, z] and not up[x, y, z] and sides and chance < unders:
-                    state = f'{name}_stairs[facing={sides[r.integers(len(sides))][2]},half=top,shape=straight,waterlogged=false]'
-                elif up[x, y, z] and not above_plant and not down[x, y, z] and bare >= 3 and chance < edges * 1.6:
-                    state = f'{name}_slab[type=bottom,waterlogged=false]'
-                elif down[x, y, z] and not up[x, y, z] and bare >= 3 and chance < unders:
-                    state = f'{name}_slab[type=top,waterlogged=false]'
+            if self.half[x, y, z]:
+                state = f"{slab.get(name, name)}_slab[type={'bottom' if self.half[x, y, z] == 1 else 'top'},waterlogged=false]"
             out[x, y, z] = of(state)
         return out, palette
 
@@ -514,5 +651,7 @@ class Rock:
         c = min(used[2].argmax(), used[2][::-1].argmax())
         top = self.Y - used[1][::-1].argmax()
         self.m = self.m[a:self.X - a, :top, c:self.Z - c]
+        self.half = self.half[a:self.X - a, :top, c:self.Z - c]
+        self.hold = self.hold[a:self.X - a, :top, c:self.Z - c]
         self.X, self.Y, self.Z = self.m.shape
         self.x, self.z = self.x[a:self.x.shape[0] - a, c:self.x.shape[1] - c], self.z[a:self.z.shape[0] - a, c:self.z.shape[1] - c]

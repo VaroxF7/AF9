@@ -18,10 +18,9 @@ WALL = {RED: 66, SPECK: 17, LAYER: 6, DARK: 8, DUSKY: 1}
 def dress(k, high, dense=1., low=1, near=None):
     """the walls of a big rock: buttresses, then shards, then splinters and grooves"""
     area = len(k._walls(low, high))
-    k.shards(int(area / 330 * dense), (9, 17), (2.5, 6), (3, high * .5), (high * .3, high * .75), {RED: 14, DARK: 1}, low, high, .55, 1.0, .35, near)
-    k.shards(int(area / 75 * dense), (3.5, 7), (1.2, 3.4), (2, high * .35), (high * .2, high * .55), WALL, low, high, .62, 1.6, .25, near)
-    k.shards(int(area / 40 * dense), (2.4, 4.6), (.8, 2.2), (1, high * .22), (high * .1, high * .36), WALL, low, high, .6, 2.0, .22, near)
-    k.shards(int(area / 55 * dense), (.9, 2.4), (.4, 1.5), (0, 5), (2, 9), WALL, low, high, .62, 2., .3, near)
+    k.shards(int(area / 330 * dense), (9, 17), (1.6, 4), (3, high * .5), (high * .3, high * .75), {RED: 14, DARK: 1}, low, high, .55, 1.0, .25, near)
+    k.shards(int(area / 75 * dense), (3.5, 7), (1., 2.4), (2, high * .35), (high * .2, high * .55), WALL, low, high, .62, 1.6, .18, near)
+    k.shards(int(area / 48 * dense), (2.6, 4.6), (.7, 1.5), (1, high * .22), (high * .1, high * .36), WALL, low, high, .6, 2.0, .15, near)
 
 
 def prow_mesa(seed=1):
@@ -312,7 +311,7 @@ def spires(seed, plan):
     k.shards(160, (2, 5), (1, 2.5), (1, 5), (2, 6), WALL, 0, 9, .3)
     for x, z, r, h in plan:
         k.spire(x, z, r, h, 3)
-    k.shards(int(26 * sum(p[2] for p in plan)), (1.4, 3.4), (.5, 1.6), (1, 5), (2, 9), WALL, 6, 70, .6, 2., .15)
+    k.shards(int(7 * sum(p[2] for p in plan)), (2.2, 3.4), (.6, 1.4), (1, 5), (2, 9), WALL, 6, 70, .6, 2., .1)
     k.settle()
     t = k.tops()
     k.cover((t > 2) & (t < 11) & (k.noise(6) > -.3), 1, 1., 8)
@@ -323,67 +322,28 @@ def spires(seed, plan):
 def balanced(seed):
     """a heavy cap on a thin neck"""
     k = Rock(80, 52, 76, seed)
-    neck = k.plan([(0, 0, 9, 7.5, 20)], 2, 8) + 1.2 * k.noise(5)
-    k.body(neck, np.full(k.x.shape, 17), lambda t: 1.5 - 7 * (1 - t) ** 2)
-    cap = k.plan([(2, 0, 17, 13, 20), (8, 4, 12, 9, -10)], 2.4, 9) + 1.4 * k.noise(6)
-    lift = np.clip(6 - cap, 0, 9) * .55
-    k.fill(cap > 0, np.round(15 + lift + .8 * k.noise(4)), np.round(28 + 1.2 * k.noise(9) + .08 * k.x), RED)
-    k.floor = np.where(neck < -1, np.round(12 + lift - 4 * k.r.random(k.x.shape) ** 3), 0).astype(int)
-    dress(k, 26, 1.2, 1)
-    k.slits(4, (8, 20), 18, 26)
-    crown(k, 27, .15, 1.5, 1.2)
-    k.beds(k.plan([(3, 1, 9, 7, 20)], 1.5, 8), 30, (5,), (0,), .1, 0)
-    around(k, neck, 12, 5, 3, (2, 5), (14, 22), .6)
+    neck = k.plan([(0, 0, 8, 7, 20)], 1.5, 9)
+    k.body(neck, np.full(k.x.shape, 18), lambda t: 1.5 - 7 * (1 - t) ** 2.4, .5)
+    k.m[k.boulder(2, 0, (18, 7.5, 13), 21, -20, 4, .05, 1.1)] = RED
+    k.slits(4, (8, 20), 17, 25)
+    k.slits(3, (8, 16), 4, 12)
+    crown(k, 27, .15, .8, .8)
+    k.beds(k.plan([(3, 1, 9, 7, -20)], 1.5, 8), int(np.median(k.tops()[k.X // 2 - 4:k.X // 2 + 8, k.Z // 2 - 4:k.Z // 2 + 4])) + 1, (4,), (0,), .1, 0)
+    k.fans([(0, 0, 5, 24, .8, 30), (-14, 8, 3, 15, .7, 0)])
+    for x, z, wide, high in ((13, 9, 3, 5), (-15, -6, 2.6, 4), (18, -7, 2, 3)):
+        k.fin(x, z, wide, high, low=0)
+    for x, z in ((-20, 12), (22, 10), (4, -20)):
+        k.heap(x, z, 3)
     return k, 28
 
 
-def desert_rock(seed, long, wide, high, lean=1., cream=.5):
-    """
-    A low rock of blocks: grey and broken at the tail, red in the middle, cream at the head, which leans out over the sand; a hollow under one flank, loose pieces all round,
-    every block its own stone.
-    """
-    k = Rock(int(long * 2 + 26), high + 16, int(wide * 2 + 24), seed)
-    r = k.r
-    u, v = k.x / long, (k.z + 1.5 * k.noise(9)) / wide
-    jag = nd.zoom(r.random((k.X // 2 + 2, k.Z // 2 + 2)), 2, order=0)[:k.X, :k.Z] - .5 + .5 * (r.random(k.x.shape) - .5)
-    climb = .34 + .66 * np.clip((u + .8) / 1.35, 0, 1) ** 1.3
-    top = high * climb * (1 - .34 * v ** 2) + 2.2 * jag + .9 * k.noise(4)
-    shape = np.maximum(np.abs(v) + .10 * k.noise(4), np.abs(u) + .06 * k.noise(4))
-    y = np.arange(k.Y)[None, :, None] - k.g
-    t = y / high
-    head = .56 + .46 * lean * np.clip((t - .30) / .45, 0, 1) + .10 * jag[:, None, :]
-    body = (shape < 1)[:, None, :] & (y <= np.round(top)[:, None, :]) & (u[:, None, :] < head)
-    hollow = (v[:, None, :] > .25 + .35 * np.abs(u[:, None, :] - .1) * 3 + .12 * jag[:, None, :]) & (t < .44 + .12 * jag[:, None, :]) & (y > 0) & (np.abs(u - .08) < .42)[:, None, :]
-    k.m[body & ~hollow] = RED
-    # a skirt of broken slabs, higher toward the rock
-    round_ = np.sqrt((u / 1.18) ** 2 + (v / 1.65) ** 2)
-    plate = nd.zoom(r.random((k.X // 3 + 2, k.Z // 2 + 2)), (3, 2), order=0)[:k.X, :k.Z]
-    skirt = np.round(high * .40 * (1.12 - round_) * (.35 + 1.5 * plate) + .5 * jag)
-    front = (np.abs(u - .1) < .2) & (v > .3) & (v < 1.1)  # the hollow stays open
-    k.fill((round_ < 1.05) & (skirt >= 1) & ~front, -2, skirt - 1, RED)
-    for _ in range(5):
-        a = r.uniform(0, 2 * math.pi)
-        k.heap(math.cos(a) * (long + 5), math.sin(a) * (wide + 5), int(r.integers(1, 4)))
-    k.shards(int(long * wide * .5), (.9, 2.4), (.4, 1.3), (0, 3), (0, 4), {RED: 1}, 1, high, .5, 1., .45)
-    k.settle()
-    # the stones: zones along the rock with a ragged border, in pieces of one to three blocks
-    piece = nd.zoom(r.random((k.X // 2 + 2, k.Y // 2 + 2, k.Z // 2 + 2)), 2, order=0)[:k.X, :k.Y, :k.Z]
-    single = r.random(k.m.shape)
-    pick = np.where(single < .45, r.random(k.m.shape), piece)
-    zone = u[:, None, :] + .32 * (piece[::-1] - .5) + .10 * k.noise(4, 3) + .12 * (t - .5)
-    zones = ((-9, -.52, ((COREL, .38), (GREY, .30), (DUSKY, .20), (SPECK, .12))),
-             (-.52, -.18, ((SPECK, .34), (DUSKY, .22), (COREL, .10), (RED, .12), (MUDDY, .08), (LAYER, .06), (GREY, .08))),
-             (-.18, cream, ((SPECK, .46), (DUSKY, .16), (RED, .13), (ORANGE, .13), (MUDDY, .05), (LAYER, .04), (PALE, .03))),
-             (cream, 9, ((PALE, .62), (BONE, .22), (DUSKY, .06), (SPECK, .10))))
-    solid = k.m == RED
-    for a, b, stones in zones:
-        here, at = solid & (zone >= a) & (zone < b), 0.
-        for stone, share in stones:
-            k.m[here & (pick >= at) & (pick < at + share + 1e-6)] = stone
-            at += share
-    ao = nd.gaussian_filter((k.m > 0).astype(np.float32), 2.)
-    k.m[solid & (ao > .70) & (y > 0) & (single < .75) & (zone < cream)] = DARK
-    return k, high
+def desert_rock(seed, long, wide, high, lean=.35, turn=0.):
+    """a low rock that climbs from a broken grey tail over a red back to a cream head, which reaches out over the sand"""
+    k = Rock(int(long * 2 + 34), high + 16, int(wide * 2 + 34), seed)
+    bodies = ((-.52 * long, .10 * wide, (.52 * long, .50 * high, .80 * wide), .10 * high, turn + 8, 0.),
+              (-.05 * long, 0, (.62 * long, .66 * high, .92 * wide), .22 * high, turn - 4, .1),
+              (.46 * long, -.08 * wide, (.50 * long, .50 * high, .74 * wide), .52 * high, turn + 5, lean))
+    return stones(k, bodies, DESERT, 0, ((.62 * high, .03, .02, 2, 1), (.30 * high, -.02, .03, 3, 1)), 6, 1.15)
 
 
 def rubble(seed, pieces, size, pale=.2):
@@ -407,7 +367,7 @@ def ledges(seed):
     """low red beds that come out of a sand slope, sand on them, broken blocks before them"""
     k = Rock(70, 30, 60, seed)
     r = k.r
-    k.fans([(0, -4, 7, 28, .7, 10), (8, 4, 5, 22, .7, -10)])
+    k.fans([(0, -4, 7, 26, .7, 10), (6, 4, 5, 21, .7, -10)])
     k.ledge(-2, 0, 17, 9, 8, 6, 3)
     k.ledge(5, -5, 11, 7, -6, 10, 3)
     k.ledge(-15, 6, 7, 5, 20, 4, 2)
@@ -415,7 +375,7 @@ def ledges(seed):
     for i in range(7):
         k.fin(r.uniform(-20, 20), r.uniform(-12, 12), r.uniform(1.3, 2.6), r.uniform(3, 6))
     for i in range(4):
-        k.heap(r.uniform(-24, 24), r.uniform(10, 18), 3)
+        k.heap(r.uniform(-21, 21), r.uniform(10, 18), 3)
     return k, 12
 
 
@@ -432,43 +392,47 @@ MOSSY_STONES = ((-9, -.45, ((DEEP, 46), (TUFF, 26), (COBBLE, 18), (STONE, 10))),
 
 
 def boulders(seed, size, bodies, zones, light, cracks=(), small=6, spread=1.25, green=False):
+    """a great boulder, or two or three that lean on each other"""
+    return stones(Rock(size, 44, size, seed), bodies, zones, light, cracks, small, spread, green)
+
+
+def stones(k, bodies, zones, light, cracks=(), small=6, spread=1.25, green=False):
     """
-    A great boulder, or two or three that lean on each other, with cracks through them, a hollow under their edges and small ones all round.
-    bodies: (x, z, (along, up, across), middle, turn); light: angle toward the pale side; cracks: (height, lean x, lean z, depth, thickness)
+    Boulders with cracks through them and small ones all round.
+    bodies: (x, z, (along, up, across), middle, turn[, lean]); light: angle toward the pale side; cracks: (height, lean x, lean z, depth, thickness)
     """
-    k = Rock(size, 44, size, seed)
-    r = k.r
+    r, k.least, k.flat = k.r, 3, 2
     c, s = math.cos(math.radians(light)), math.sin(math.radians(light))
     y = np.arange(k.Y)[None, :, None] - k.g
     every = np.zeros(k.m.shape, bool)
-    zone = np.zeros(k.m.shape, np.float32)
-    for x, z, (a, up, b), middle, turn in bodies:
-        cells = k.boulder(x, z, (a, up, b), middle, turn)
-        k.m[cells] = RED
-        for h, lx, lz, deep, thick in cracks:
-            k.crack(cells, h, (lx, lz), deep, thick)
-        new = cells & ~every
-        zone[new] = np.broadcast_to(((k.x - x) * c + (k.z - z) * s)[:, None, :] / max(a, b) + .15 * (y - middle) / up, new.shape)[new]
-        every |= cells
-    reach = max(math.hypot(x, z) + max(q[0], q[2]) for x, z, q, _, _ in bodies)
+    for body in bodies:
+        every |= k.boulder(*body[:5], lean=body[5] if len(body) > 5 else 0.)
+    reach = max(math.hypot(b[0], b[1]) + max(b[2][0], b[2][2]) for b in bodies)
+    across = np.abs((k.x * c + k.z * s)[every.any(1)]).max()
+    zone = np.broadcast_to(((k.x * c + k.z * s) / across)[:, None, :] + .10 * (y - 6) / 10, k.m.shape).copy()
+    k.m[every] = RED
+    k.grooves()
+    k.plates()
+    k.grooves()
+    k.knobs()
+    every = k.m > 0
+    for h, lx, lz, deep, thick in cracks:
+        k.crack(every, h, (lx, lz), deep, thick, k.noise(11) > -.35)
     for i in range(small):
-        a, far, q = i * 2.4 + r.uniform(-.5, .5), reach * r.uniform(.85, spread), r.uniform(1.8, 4.2)
+        a, far, q = i * 2.4 + r.uniform(-.5, .5), reach * r.uniform(.85, spread), r.uniform(2., 4.2)
         x, z = math.cos(a) * far, math.sin(a) * far
-        cells = k.boulder(x, z, (q * r.uniform(1., 1.5), q * r.uniform(.7, 1.1), q), 0, r.uniform(0, 180), 4, .05, .8)
-        new = cells & (k.m == AIR)
+        new = k.boulder(x, z, (q * r.uniform(1., 1.5), q * r.uniform(.9, 1.4), q), 0, r.uniform(0, 180), 3, .03, .5) & (k.m == AIR)
         k.m[new] = RED
-        zone[new] = r.uniform(-.9, .7)
-        every |= cells
+        zone[new] = r.uniform(-.9, .5)
     k.underpin()
     k.settle()
-    every &= k.m > 0
-    k.paint(every, zone, zones, 5, .5 if green else .16)
-    solid = k.m > 0
-    ao = nd.gaussian_filter(solid.astype(np.float32), 1.8)
-    shade = every & (ao > .66 + .10 * r.random(k.m.shape)) & (y > 0)
-    k.m[shade] = DEEP if green else DARK
+    k.knobs(8)
+    every = k.m > 0
+    k.paint(every, zone, zones)
+    ao = nd.gaussian_filter(every.astype(np.float32), 1.8)
+    k.m[every & (ao > .74) & (y > 0)] = DEEP if green else DARK
+    k.calm(sorted({q for z in zones for q, _ in z[2]} | {DEEP if green else DARK}))
     if green:
-        k.m[k.m == RED] = STONE
         overgrow(k, every)
     return k, 20
 
@@ -477,13 +441,14 @@ def overgrow(k, every):
     """moss on what faces the sky, hanging a little over the edges, a ragged green foot, grass and fern on it"""
     r = k.r
     t = k.tops()
-    damp = k.noise(6) + .5 * k.noise(2.5)
-    for x, z in np.argwhere((t >= 1) & (damp > .05)):
+    damp = k.noise(7)
+    damp = damp - np.quantile(damp[t >= 1], .6)  # two fifths of the tops are green
+    for x, z in np.argwhere((t >= 1) & (damp > 0)):
         y = t[x, z] + k.g
         k.m[x, y, z] = MOSS
-        for i in range(1, int(r.integers(1, 4 if damp[x, z] > .9 else 3))):  # it hangs down the side
+        for i in range(1, 1 + int(damp[x, z] > .3) + int(damp[x, z] > .8)):  # it hangs down the side
             if k.m[x, y - i, z]:
-                k.m[x, y - i, z] = MOSS if r.random() < .6 else MOSSY
+                k.m[x, y - i, z] = MOSS if i == 1 else MOSSY
     rock = every.any(1)
     foot = nd.distance_transform_edt(~rock) + .8 * k.noise(4)
     ring = ~rock & (foot < 3.2)
@@ -496,24 +461,24 @@ def overgrow(k, every):
         elif k.m[x, y, z] != MOSS or y + 2 >= k.Y:
             continue
         roll = r.random()
-        if roll < .34:
+        if roll < .24:
             k.m[x, y + 1, z] = SHORT
-        elif roll < .42:
+        elif roll < .29:
             k.m[x, y + 1, z] = FERN
-        elif roll < .47:
+        elif roll < .32:
             k.m[x, y + 1:y + 3, z] = TALL
-        elif roll < .53:
+        elif roll < .42:
             k.m[x, y + 1, z] = CARPET
 
 
 SET = {
     'sand_swept/large/prow_mesa': prow_mesa, 'sand_swept/large/broken_table': broken_table, 'sand_swept/large/castle': castle, 'sand_swept/large/horseshoe': horseshoe, 'sand_swept/large/window_mesa': window_mesa, 'sand_swept/large/shelf': shelf, 'sand_swept/large/leaning_mesa': leaning_mesa,
     'sand_swept/medium/butte': lambda: butte(11, 34, 20, 15), 'sand_swept/medium/tower': lambda: butte(12, 46, 14, 12, 0), 'sand_swept/medium/arch': lambda: arch(13, 32, 7.5, 27, ((2, 14, 19),)),
-    'sand_swept/medium/double_arch': lambda: arch(14, 40, 8, 25, ((-15, 10, 17), (14, 12, 15))),
+    'sand_swept/medium/double_arch': lambda: arch(14, 39, 8, 25, ((-15, 10, 17), (14, 12, 15))),
     'sand_swept/medium/spires': lambda: spires(15, ((-6, -4, 6.5, 40), (8, 3, 5.2, 28), (-2, 12, 4.2, 20), (14, -8, 3.4, 13), (-17, 6, 3.2, 11))),
     'sand_swept/medium/twin_spires': lambda: spires(16, ((-7, 0, 6.8, 33), (8, 2, 5.6, 44))), 'sand_swept/medium/balanced': lambda: balanced(17),
-    'sand_swept/small/desert_rock_1': lambda: desert_rock(21, 15, 8, 12), 'sand_swept/small/desert_rock_2': lambda: desert_rock(22, 19, 9, 14, 1.1), 'sand_swept/small/desert_rock_3': lambda: desert_rock(23, 11, 7, 9, .8),
-    'sand_swept/small/desert_rock_4': lambda: desert_rock(24, 14, 9, 15, 1.2, .3), 'sand_swept/small/desert_rock_5': lambda: desert_rock(25, 17, 7, 10, .9, .7),
+    'sand_swept/small/desert_rock_1': lambda: desert_rock(21, 15, 8, 12), 'sand_swept/small/desert_rock_2': lambda: desert_rock(22, 19, 9, 14), 'sand_swept/small/desert_rock_3': lambda: desert_rock(23, 11, 7, 9),
+    'sand_swept/small/desert_rock_4': lambda: desert_rock(24, 14, 9, 15), 'sand_swept/small/desert_rock_5': lambda: desert_rock(25, 17, 7, 10),
     'sand_swept/small/cracked_boulder': lambda: boulders(41, 72, ((0, 0, (15, 10, 11), 7, 15), (-11, 3, (9, 6, 8), 3, -20)), DESERT, 10, ((9, .10, 0, 3, 1), (4, -.06, .05, 2, 1))),
     'sand_swept/small/wide_boulder': lambda: boulders(42, 80, ((0, 0, (18, 8, 13), 6, -10), (13, 4, (9, 6, 9), 4, 30)), DESERT, 160, ((7, .05, .04, 3, 1),), 7),
     'sand_swept/small/stacked_boulders': lambda: boulders(43, 72, ((0, 0, (13, 7, 11), 4, 40), (3, -1, (11, 7, 9), 15, 5)), DESERT, -40, ((15, .04, -.05, 2, 1),), 6),
@@ -529,9 +494,11 @@ SET = {
 
 def make(name):
     k, high = SET[name]()
-    k.settle()
+    k.settle(not any(q in name for q in ('desert', 'boulder', 'mossy')))
     k.underpin()
     k.trimmed()
+    if 'desert' in name or 'boulder' in name or 'mossy' in name:
+        k.halves()
     if 'mossy' in name:
         k.root(STONE)
         k.sod()
