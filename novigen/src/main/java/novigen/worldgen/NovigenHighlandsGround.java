@@ -21,8 +21,8 @@ import novigen.util.NoiseGenerator;
 
 /**
  * What lies and grows on the Highland Savanna ({@link NovigenHighlands}). {@link #paint} is the ground, called by {@link NovigenColumns#paintSurface}, so the
- * real chunks and Noviux SeedGen lay the same blocks. {@link #populateBoulders} and {@link #populateLife} are the grey boulders, the grass, the flowers, the
- * shrubs and the cacti of the basins; the acacias come from {@link NovigenTrees}. All of it depends on the world seed and the position alone.
+ * real chunks and Noviux SeedGen lay the same blocks. {@link #populateLife} is the grass, the flowers, the shrubs and the cacti of the
+ * basins; the rocks come from {@link NovigenHighlandRocks}, the acacias from {@link NovigenTrees}. All of it depends on the world seed and the position alone.
  */
 public final class NovigenHighlandsGround {
 
@@ -147,59 +147,6 @@ public final class NovigenHighlandsGround {
         int x = chunk.getMinBlockX(), z = chunk.getMinBlockZ();
         return NovigenHighlands.is(biomes.getBiomeAtBlock(x + 8, z + 8)) || NovigenHighlands.is(biomes.getBiomeAtBlock(x + 1, z + 1)) || NovigenHighlands.is(biomes.getBiomeAtBlock(x + 14, z + 14))
                 || NovigenHighlands.is(biomes.getBiomeAtBlock(x + 1, z + 14)) || NovigenHighlands.is(biomes.getBiomeAtBlock(x + 14, z + 1));
-    }
-
-    /** Side of the square a group of boulders fits into. */
-    private static final int GROUP = 7;
-
-    /**
-     * Grey boulders on the grass, in nearly every second chunk: one squat square stone two or three high with up to three lower ones leaning on it, half steps between
-     * them, never on a wall. Before the trees, which keep off them. A group stays inside its chunk.
-     */
-    public static void populateBoulders(WorldGenLevel level, ChunkPos chunk, NovigenBiomeSource biomes, int seaLevel) {
-        if (!touches(biomes, chunk)) return;
-        RandomSource rand = random(level, chunk, 0x424F554C44L);
-        if (rand.nextFloat() >= 0.45f) return;
-        int x0 = chunk.getMinBlockX() + rand.nextInt(17 - GROUP), z0 = chunk.getMinBlockZ() + rand.nextInt(17 - GROUP), mid = GROUP / 2;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x0 + mid, z0 + mid);
-        if (y <= seaLevel + 1 || !NovigenHighlands.is(biomes.getBiomeAtBlock(x0 + mid, z0 + mid))) return;
-        int[] tall = group(rand);
-        for (int i = 0; i < tall.length; i++) {
-            if (tall[i] == 0) continue;
-            int x = x0 + i % GROUP, z = z0 + i / GROUP, ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (Math.abs(ground - y) > 1 || !soil(level.getBlockState(p.set(x, ground - 1, z)))) return; // on an edge or on rock: none at all
-        }
-        for (int i = 0; i < tall.length; i++) {
-            if (tall[i] == 0) continue;
-            int x = x0 + i % GROUP, z = z0 + i / GROUP, ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            level.setBlock(p.set(x, ground - 1, z), DIRT, 2);
-            int top = y + tall[i] / 2;
-            for (int k = ground; k < top; k++) {
-                // andesite at the foot: the rock layers (NovigenRockLayers) would turn a stone lying on the ground into the rock of the region
-                level.setBlock(p.set(x, k, z), k == ground ? Blocks.ANDESITE.defaultBlockState() : Blocks.STONE.defaultBlockState(), 2);
-            }
-            if (tall[i] % 2 == 1) level.setBlock(p.set(x, Math.max(ground, top), z), (top <= ground ? Blocks.ANDESITE_SLAB : Blocks.STONE_SLAB).defaultBlockState(), 2);
-        }
-    }
-
-    /** Heights of a group of boulders in half blocks, row by row, 0 where the grass stays. */
-    static int[] group(RandomSource rand) {
-        int[] tall = new int[GROUP * GROUP];
-        int wide = 2 + rand.nextInt(2), deep = 2 + rand.nextInt(2), high = 2 * (2 + rand.nextInt(2)), at = 2;
-        fill(tall, at, at, wide, deep, high);
-        for (int k = rand.nextInt(4); k > 0; k--) {
-            int side = rand.nextInt(4), shift = rand.nextInt(2);
-            int x = side == 0 ? at - 2 : side == 1 ? at + wide : at + shift, z = side == 2 ? at - 2 : side == 3 ? at + deep : at + shift;
-            fill(tall, x, z, 2, 2, 2 + rand.nextInt(high - 3));
-        }
-        return tall;
-    }
-
-    private static void fill(int[] tall, int x0, int z0, int wide, int deep, int high) {
-        for (int z = z0; z < Math.min(GROUP, z0 + deep); z++) {
-            for (int x = x0; x < Math.min(GROUP, x0 + wide); x++) tall[z * GROUP + x] = Math.max(tall[z * GROUP + x], high);
-        }
     }
 
     private static boolean soil(BlockState s) {

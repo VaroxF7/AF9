@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -204,33 +203,39 @@ class NovigenHighlandsTest {
         assertEquals(0, NovigenHighlandsGround.halfStep(-4.0f), "the foundation of a structure");
     }
 
-    /** The boulders of a group lean on each other: one piece, never loose stones around it. */
+    /** The rocks are our prefabs in the stone of the massifs, and none of them stands twice within {@link NovigenHighlandRocks#APART} blocks, in any seed. */
     @Test
-    void theBouldersOfAGroupTouch() {
-        for (long seed = 0; seed < 500; seed++) {
-            int[] tall = NovigenHighlandsGround.group(RandomSource.create(seed));
-            int side = (int) Math.sqrt(tall.length), stones = 0, start = -1;
-            for (int i = 0; i < tall.length; i++) {
-                if (tall[i] == 0) continue;
-                stones++;
-                start = i;
-                assertTrue(tall[i] >= 2 && tall[i] <= 6, "a stone of " + tall[i] + " half blocks");
-            }
-            boolean[] seen = new boolean[tall.length];
-            ArrayDeque<Integer> open = new ArrayDeque<>(List.of(start));
-            seen[start] = true;
-            int reached = 0;
-            while (!open.isEmpty()) {
-                int p = open.poll(), x = p % side, z = p / side;
-                reached++;
-                for (int d = 0; d < 4; d++) {
-                    int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), nz = z + (d == 2 ? 1 : d == 3 ? -1 : 0), q = nz * side + nx;
-                    if (nx < 0 || nz < 0 || nx >= side || nz >= side || seen[q] || tall[q] == 0) continue;
-                    seen[q] = true;
-                    open.add(q);
+    void noRockStandsTwiceNearby() {
+        for (long seed : SEEDS) {
+            source.initForSeed(seed);
+            List<NovigenSandSweptRocks.Rock> rocks = new ArrayList<>();
+            for (int cx = -60; cx <= 60; cx++) {
+                for (int cz = -60; cz <= 60; cz++) {
+                    List<NovigenSandSweptRocks.Rock> group = NovigenHighlandRocks.rocksOfCell(source, NovigenSandSweptRocks.Built.NONE, seed, cx, cz, SEA);
+                    for (NovigenSandSweptRocks.Rock rock : group) {
+                        assertEquals(NovigenRockLook.HIGHLAND, rock.look());
+                        assertTrue(rock == group.get(0) || NovigenHighlandRocks.touch(group.get(0), rock), "a loose rock: " + rock);
+                    }
+                    rocks.addAll(group);
                 }
             }
-            assertEquals(stones, reached, "loose stones in group " + seed);
+            System.out.printf("HIGHLAND seed %d: %d rocks, %d kinds%n", seed, rocks.size(), rocks.stream().map(r -> r.prefab().name).distinct().count());
+            for (int i = 0; i < rocks.size(); i++) {
+                for (int k = 0; k < i; k++) {
+                    NovigenSandSweptRocks.Rock a = rocks.get(i), b = rocks.get(k);
+                    if (a.prefab() == b.prefab()) assertTrue(Math.hypot(a.x() - b.x(), a.z() - b.z()) >= NovigenHighlandRocks.APART, a + " and " + b);
+                }
+            }
+        }
+        source.initForSeed(SEED);
+    }
+
+    /** No grey stone is left on a rock of the Highland Savanna (Janne, 2026-12-26: "the grey boulders are to be removed"). */
+    @Test
+    void theRocksAreNotGrey() {
+        for (net.minecraft.world.level.block.Block grey : List.of(Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.COBBLED_DEEPSLATE, Blocks.DEEPSLATE_BRICKS)) {
+            String now = NovigenRockLook.HIGHLAND.dress(grey.defaultBlockState()).toString();
+            assertTrue(now.contains("terracotta"), grey + " became " + now);
         }
     }
 

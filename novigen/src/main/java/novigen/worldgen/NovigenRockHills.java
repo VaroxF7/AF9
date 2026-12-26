@@ -41,6 +41,10 @@ final class NovigenRockHills {
         static final NovigenPrefab[] MOSSY = Stream.of(NovigenRockHills.MOSSY).map(name -> NovigenPrefab.load("mossy_rocks/" + name)).toArray(NovigenPrefab[]::new);
     }
 
+    static NovigenPrefab mossy(int i) {
+        return Prefabs.MOSSY[i];
+    }
+
     // ------------------------------------------------------------------------------------------------------------ hills
 
     static final int CELL = 384;

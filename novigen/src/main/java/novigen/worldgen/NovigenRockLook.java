@@ -36,6 +36,14 @@ enum NovigenRockLook {
             "dead_bubble_coral_block", "novigen:conglomerate", "dead_brain_coral_block", "novigen:conglomerate", "dead_tube_coral_block", "novigen:conglomerate",
             "andesite", "novigen:conglomerate", "dripstone_block", "packed_mud", "stone", "packed_mud", "tuff", "packed_mud", "sand", "novigen:dune_sand", "grass_block", "novigen:dune_sand",
             "coarse_dirt", "novigen:dune_sand"),
+    /** the Highland Savanna: the white terracotta of its massifs, brown in the hollows and seams, gray-brown between, grass on the ledges */
+    HIGHLAND(Cover.NONE, "granite", "white_terracotta", "stone", "white_terracotta", "sandstone", "white_terracotta", "smooth_sandstone", "white_terracotta", "novigen:pale_rock", "white_terracotta",
+            "novigen:gneiss", "white_terracotta", "novigen:dacite", "white_terracotta", "cobblestone", "white_terracotta", "mossy_cobblestone", "white_terracotta",
+            "terracotta", "light_gray_terracotta", "tuff", "light_gray_terracotta", "cobbled_deepslate", "light_gray_terracotta", "andesite", "light_gray_terracotta",
+            "dead_bubble_coral_block", "light_gray_terracotta", "dead_brain_coral_block", "light_gray_terracotta", "dead_tube_coral_block", "light_gray_terracotta",
+            "deepslate_bricks", "brown_terracotta", "packed_mud", "brown_terracotta", "dripstone_block", "brown_terracotta",
+            "moss_block", "grass_block", "novigen:cave_moss_block_slab", "novigen:white_terracotta_slab", "sand", "grass_block", "moss_carpet", "air", "cactus", "air",
+            "dead_fire_coral", "air", "dead_horn_coral", "air", "dead_bubble_coral", "air", "dead_brain_coral", "air", "dead_tube_coral", "air"),
 
     // the cold rocks: four kinds of stone, each bare, under snow and frozen over
     COLD_GREY(Cover.NONE, Cold.GREY), COLD_DARK(Cover.NONE, Cold.DARK), COLD_PALE(Cover.NONE, Cold.PALE), COLD_GRANITE(Cover.NONE, Cold.GRANITE),

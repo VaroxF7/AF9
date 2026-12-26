@@ -16,7 +16,7 @@ a massif of white terracotta beds with grass on every ledge.
 | Escarpment of the basin | 8 to 10 blocks, white over brown | 9 blocks in two steps, white over brown, a low white kerb along its foot |
 | Floor of the basin | red-brown, low mounds, shrubs, cacti | terracotta, coarse dirt and grass in wide patches, mounds up to 4 blocks, shrubs, cacti |
 | Plants | flat acacias, dense grass, white flowers | acacias (Dynamic Trees), grass on about 56 % of the ground, oxeye daisies and azure bluets in drifts |
-| Grey boulders | groups of square stones, wider than high | the same, 1 to 3 high with half-block steps, a group in nearly every second chunk, all stones of a group touch |
+| Rocks | groups of square stones, wider than high | no grey ones (Janne, 2026-12-26: "the grey boulders are to be removed", "use the prefab rocks we added, randomise them, dont use them twice in a single radius"): the 29 desert and 10 mossy rock prefabs in white and brown terracotta, up to three leaning on each other, most of them at the foot of a massif; no prefab twice within 204 blocks |
 
 ## Smooth walls with detail
 
@@ -50,7 +50,7 @@ like Roblox, the third one, only smooth curves, was "just plain". So the walls h
 - `NovigenHighlands.height` is the terrain: plateau, basins, apron, outcrops, massif walls with broad buttresses and hollows, faults, and last the beds.
 - **No mountain at a coast or over a river.** A massif starts 175 blocks from the coast and 130 blocks from a river bank. Rivers run between the massifs: a valley cut
   through one would wear its walls down to plain slopes.
-- `NovigenHighlandsGround.paint` lays the ground for the real chunks and for Noviux SeedGen. `populateBoulders` and `populateLife` do the boulders and the plants.
+- `NovigenHighlandsGround.paint` lays the ground for the real chunks and for Noviux SeedGen. `populateLife` does the plants. `NovigenHighlandRocks` sets the rocks: in a grid of 112 blocks each prefab belongs to the one cell that drew the highest number for it among the 5 x 5 cells around, so it cannot repeat nearby, in any seed and from any chunk. Their stone is `NovigenRockLook.HIGHLAND`.
 - The terrain and the biome pick are mirrored line for line in `terrain_parts.cl`, `mountains.cl`, `height.cl` and `biome_tree.cl`. A change in Java needs the same
   change there (`Gpu*ParityTest`). `x^1.5` is written as `x * sqrt(x)`, because `pow` differs between a CPU and a GPU.
 
