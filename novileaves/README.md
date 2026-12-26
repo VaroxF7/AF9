@@ -33,7 +33,7 @@ leaf blocks in the AF9 mod list that it missed:
 
 Not covered on purpose: leaf piles, leaf carpets and hanging leaves (not full cubes).
 
-Regenerate with `python3 novileaves/generate.py && python3 novileaves/generate_snowy.py` (needs Pillow; the second one adds the snowy version again).
+Regenerate with `python3 novileaves/generate.py` (needs Pillow).
 
 ## Not tested in game
 

@@ -5,7 +5,7 @@ Novileaves is AF9's fork of "rainbow's foliage: polytone edition" by PoeticRainb
 (used with the author's permission, see README.md).  The leaves below are the ones the
 original does not cover; they point at its bushy models/textures where it has them.
 The leaves of our own Novigen trees get clumps drawn here, in the colours of their block texture.
-Run:  python3 novileaves/generate.py && python3 novileaves/generate_snowy.py   (needs Pillow)
+Run:  python3 novileaves/generate.py   (needs Pillow)
 """
 import json, math, os, random
 from PIL import Image

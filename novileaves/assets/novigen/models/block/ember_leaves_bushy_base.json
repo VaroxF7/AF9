@@ -1,8 +1,0 @@
-{
- "parent": "block/template_leaves_no_tint",
- "render_type": "minecraft:cutout_mipped",
- "textures": {
-  "all": "novigen:block/ribben/ember_leaves",
-  "bushy": "novigen:block/ember_leaves_bushy"
- }
-}
