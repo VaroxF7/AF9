@@ -206,7 +206,8 @@ class NovigenRiversTest {
                     if (NovigenTerrain.riverChannel(source.getTerrainNoise(), source.getContinents(), x, z) < 0.5f || source.arcticAt(x, z) != null) continue;
                     float shore = NovigenTerrain.effectiveCoast(source.getTerrainNoise(), NovigenTerrain.continentValue(source.getContinents(), x, z), x, z);
                     String biome = NovigenColumns.biomeId(source.getBiomeAtBlock(x, z));
-                    boolean sea = shore < 0.0f && (biome.contains("ocean") || biome.equals("minecraft:stony_shore")); // stony_shore: the stacks off a cliff coast
+                    boolean sea = shore < 0.0f && (biome.contains("ocean") || biome.equals("novigen:arctic_serene") // the frozen ocean
+                            || biome.equals("minecraft:stony_shore")); // the stacks off a cliff coast
                     assertTrue(sea || biome.equals("minecraft:river") || biome.equals("minecraft:frozen_river"),
                             "A river in the biome " + biome + " at " + x + ", " + z + ", " + shore + " blocks from the sea, seed " + seed);
                     water++;
