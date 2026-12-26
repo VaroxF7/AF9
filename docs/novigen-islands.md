@@ -4,6 +4,8 @@ Janne gave four pictures and a pin (`docs/pr-images/islands-ref-*.jpg`) whose sh
 a terraced island round a lagoon, a big mixed one with red mesas, white dunes and a braided river, and a forested headland on stepped pale rock. `NovigenIslands` makes islands from these parts at random. It replaces the round
 "blob" islands of the open sea. The archipelagos of the Normal and Sparse continents, the Arctic and the Acidic Plain are not touched.
 
+![In the game](pr-images/islands-game-giant-spires.jpg)
+
 ## An island
 
 - **Where**: four grids of cells, for giant (radius 820 to 1250 blocks), great (330 to 760), middle (130 to 290) and small ones (42 to 112). At most one site per cell, only in open water far enough from the continents, the Arctic, the Acidic Plain
@@ -14,7 +16,7 @@ a terraced island round a lagoon, a big mixed one with red mesas, white dunes an
 - **Biomes** come from the climate where the island lies, through the same pools as the mainland. Beaches, stony shores, rivers, desert on the dunes and wooded badlands on the mesas follow the ground.
 
 The outline is drawn once per island as a map of true distances to the shore (`NovigenIslandShapes`, one value per 4 blocks). Everything is measured on it, so beaches, cliffs and the shelf keep their width along any outline.
-Making a great one takes about 0.1 s; the maps are kept in memory, the oldest go first.
+Making a great one takes about 0.1 s, a giant one less than a second; the maps are kept in memory (at most about 110 MB, when far terrain shows dozens of islands), the oldest go first.
 
 | Class | Job |
 | --- | --- |
@@ -27,7 +29,7 @@ Making a great one takes about 0.1 s; the maps are kept in memory, the oldest go
 ## SeedGen and the graphics card
 
 Height, biome and column all go through `NovigenBiomeSource`, which the real chunks and SeedGen share, so the LODs are the same blocks. The OpenCL kernels do not know the islands: `ownLandReaches` sends every area an island
-reaches to the CPU, as for the Arctic. The kernels lost the old blob islands, so both sides still agree elsewhere.
+reaches to the CPU, as for the Arctic. The kernels lost the old blob islands, so both sides still agree elsewhere (checked bit for bit with an OpenCL device on the processor, `-Dnovigen.gpu.anyDevice=true`).
 
 ## Settings
 

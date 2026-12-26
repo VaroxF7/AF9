@@ -20,7 +20,7 @@ import novigen.util.NoiseGenerator;
  * beach, the sea floor, the mountain fade and the biome layer keep working unchanged. Shapes come from noise thresholds whose value is
  * turned into blocks by the noise's slope at its zero crossings, so there is no gradient to estimate and the field is continuous. Pure
  * function of (noise, continent coast, x, z), shared by the chunk generator, the biome source, SeedGen and the GPU kernel
- * ({@code nov_archipelago_coast} in {@code terrain_parts.cl}, ported line for line; keep them identical).
+ * ({@code nov_arch_coast} in {@code terrain_parts.cl}, ported line for line; keep them identical).
  */
 public final class NovigenArchipelago {
 

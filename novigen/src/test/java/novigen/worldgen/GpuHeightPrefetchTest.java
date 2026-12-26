@@ -60,7 +60,7 @@ class GpuHeightPrefetchTest {
             // 128 wide tiles, two neighbours per 256 tile, so threads meet on the same GPU tile
             for (int tz = 0; tz < 2; tz++) {
                 for (int tx = 0; tx < 4; tx++) {
-                    final int originX = 3000 + tx * 128, originZ = 9000 + tz * 128;
+                    final int originX = 1000 + tx * 128, originZ = 1000 + tz * 128; // the middle of a continent, no sea island near
                     jobs.add(pool.submit(() -> {
                         NovigenBiomeSource.useGpuHeightOnThisThread(true);
                         try {
