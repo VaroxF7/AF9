@@ -79,6 +79,12 @@ public final class RealStructureWorld {
     private final ConcurrentHashMap<Long, List<StructureStart>> starts = new ConcurrentHashMap<>();
     /** chunks the layout scan of a site range has been done for */
     private final ConcurrentHashMap<Long, long[]> siteRanges = new ConcurrentHashMap<>();
+    /**
+     * Pieces keep state while they are placed (a mineshaft corridor remembers its spider spawner, a failed placement leaves half its flags set). The real game places every
+     * piece once, here a chunk can be built more than once, so each build starts from the start as it was laid out: its tag, written before anything was placed.
+     */
+    private final Map<StructureStart, net.minecraft.nbt.CompoundTag> pristine = Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+    private volatile ResourceManager resources;
 
     private RealStructureWorld(long seed, NovigenChunkGenerator generator, RegistryAccess.Frozen access, RandomState randomState, ChunkGeneratorStructureState state,
             LevelStorageSource.LevelStorageAccess storage, StructureTemplateManager templates, Registry<Biome> biomeRegistry, int minY, int height) {
@@ -147,6 +153,7 @@ public final class RealStructureWorld {
             LevelStorageSource.LevelStorageAccess storage = ScratchFolder.open(seed);
             StructureTemplateManager templates = new StructureTemplateManager(resources, storage, net.minecraft.util.datafix.DataFixers.getDataFixer(), BuiltInRegistries.BLOCK.asLookup());
             RealStructureWorld world = new RealStructureWorld(seed, generator, access, random, state, storage, templates, access.registryOrThrow(Registries.BIOME), generator.getMinY(), generator.getGenDepth());
+            world.resources = resources;
             VoxySeedGen.LOGGER.info("Voxy SeedGen builds structures like the real chunks: {} structure sets, {} structures", world.sets.size(), world.structureRegistry.size());
             return world;
         } catch (Throwable t) {
@@ -198,7 +205,10 @@ public final class RealStructureWorld {
         long key = ChunkPos.asLong(chunkX, chunkZ);
         List<StructureStart> known = this.starts.get(key);
         if (known != null) return known;
-        if (this.starts.size() >= MAX_CACHED_CHUNKS) this.starts.clear();
+        if (this.starts.size() >= MAX_CACHED_CHUNKS) {
+            this.starts.clear();
+            this.pristine.clear();
+        }
         // threads that need the same chunk wait for the one that lays it out, the others go on (a big village takes a while)
         return this.starts.computeIfAbsent(key, k -> this.make(chunkX, chunkZ));
     }
@@ -218,7 +228,40 @@ public final class RealStructureWorld {
                 valid.add(start);
             }
         }
+        if (valid != null) {
+            var context = this.pieceContext();
+            if (context != null) {
+                for (StructureStart start : valid) {
+                    try {
+                        this.pristine.put(start, start.createTag(context, start.getChunkPos()));
+                    } catch (RuntimeException e) {
+                        VoxySeedGen.LOGGER.debug("Voxy SeedGen could not keep the first state of a structure start: {}", e.toString());
+                    }
+                }
+            }
+        }
         return valid == null ? List.of() : List.copyOf(valid);
+    }
+
+    private net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext pieceContext() {
+        ResourceManager manager = this.resources;
+        return manager == null ? null : new net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext(manager, this.access, this.templates);
+    }
+
+    /**
+     * The start as it was laid out, before any piece of it was placed: a copy that can be placed without the state an earlier placement left behind. The start itself when
+     * no first state was kept.
+     */
+    public StructureStart fresh(StructureStart start) {
+        net.minecraft.nbt.CompoundTag tag = this.pristine.get(start);
+        var context = this.pieceContext();
+        if (tag == null || context == null) return start;
+        try {
+            StructureStart copy = StructureStart.loadStaticStart(context, tag.copy(), this.seed);
+            return copy != null && copy.isValid() ? copy : start;
+        } catch (RuntimeException e) {
+            return start;
+        }
     }
 
     /** the chunks, in the given range, in which a structure set puts a site (a structure may or may not start there) */
@@ -369,12 +412,14 @@ public final class RealStructureWorld {
         int minZ = chunkZ << 4;
         BoundingBox writable = new BoundingBox(minX, this.minY + 1, minZ, minX + 15, this.minY + this.height - 1, minZ + 15);
         ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
+        List<StructureStart> copies = new ArrayList<>(referenced.size());
+        for (StructureStart start : referenced) copies.add(this.fresh(start));
         TreeGrower.Grown grown = TreeGrower.build((level) -> {
             for (Map.Entry<Integer, List<Structure>> step : this.byStep.entrySet()) {
                 int index = 0;
                 for (Structure structure : step.getValue()) {
                     random.setFeatureSeed(decorationSeed, index, step.getKey());
-                    for (StructureStart start : referenced) {
+                    for (StructureStart start : copies) {
                         if (start.getStructure() == structure) {
                             start.placeInChunk(level, this.manager, this.generator, random, writable, chunkPos);
                         }

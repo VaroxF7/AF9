@@ -79,6 +79,11 @@ public final class SeedChunk extends ProtoChunk {
     }
 
     /** a chunk whose caves are about to be carved */
+    /** the same, with other structure starts (copies the decoration may change) */
+    static SeedChunk over(SeedGround ground, LevelHeightAccessor height, Registry<Biome> biomes, Map<Structure, StructureStart> starts) {
+        return new SeedChunk(ground, new ChunkPos(ground.chunkX, ground.chunkZ), ground.sections, height, biomes, starts, null, DECORATING);
+    }
+
     static SeedChunk uncarved(SeedGround ground, LevelHeightAccessor height, Registry<Biome> biomes) {
         return new SeedChunk(ground, new ChunkPos(ground.chunkX, ground.chunkZ), ground.sections, height, biomes, ground.starts, null, CARVING);
     }
