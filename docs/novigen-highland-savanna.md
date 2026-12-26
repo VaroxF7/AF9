@@ -16,7 +16,7 @@ a massif of white terracotta beds with grass on every ledge.
 | Escarpment of the basin | 8 to 10 blocks, white over brown | 9 blocks, white over brown |
 | Floor of the basin | red-brown, low mounds, shrubs, cacti | coarse dirt, terracotta, grass, mounds up to 4 blocks, shrubs, cacti on red sand |
 | Plants | flat acacias, dense grass, white flowers | acacias (Dynamic Trees), grass on about 56 % of the ground, oxeye daisies and azure bluets in drifts |
-| Grey boulders | groups of square stones, 1 to 4 high | the same, about two groups in three chunks |
+| Grey boulders | groups of square stones, wider than high | the same, 1 to 3 high, about five groups in nine chunks |
 
 ## How it is made
 
@@ -36,7 +36,13 @@ Extra gold ore, mesa mineshafts, terracotta and red sand caves under it. It is i
 
 ## Numbers
 
-On three seeds the biome covers 0.6 to 3 % of the land (the Badlands had 0.5 to 3 %), in areas of up to 4.7 km². `NovigenHighlandsTest` holds the measures.
-Good views on the seed 5807981371709050635: see the pull request.
+On three seeds the biome covers 0.5 to 5.7 % of the land within 16,000 blocks (the Badlands had 0.5 to 3.1 %), in areas of up to 4.7 km², with 1 to 12 massifs.
+`NovigenHighlandsTest` holds the measures.
+
+Good views on the seed 5807981371709050635 (spectator mode):
+
+- `/tp @s 884 88 3384 129 -4`: the massif from the savanna.
+- `/tp @s 700 140 3010 -20 15`: the red basin in front, the thrown-up peak behind it.
+- `/tp @s 12236 117 -4588 159 0`: another massif.
 
 Existing worlds: chunks that were already made keep their Badlands. New chunks beside them get the new land, so use a new world.
