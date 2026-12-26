@@ -140,18 +140,21 @@ public final class NovigenIslands {
         }
     }
 
+    /** The maps are kept small: distances in parts of a block, the sand in parts of 1. */
+    static final float FINE = 16.0f, SOFT = 127.0f;
+
     /** The map of an island: a square of points {@link #STEP} blocks apart. */
     static final class Shape {
         int size;
         float x0, z0;
         /** Blocks from the shore line, negative at sea. */
-        float[] shore;
+        short[] shore;
         /** The same without its creases: how deep inland a place lies, for the long slopes. */
-        float[] broad;
+        short[] broad;
         /** 0 to 1: sand spits and the shores of sandy bays. */
-        float[] soft;
+        byte[] soft;
         /** Blocks from the middle of the nearest stream, or null on an island without one. */
-        float[] stream;
+        short[] stream;
         /** The streams, from the spring to the sea: x, z and half the width of each point. */
         List<float[][]> streams = new ArrayList<>();
         /** The tarn a stream comes from (x, z, radius), or null. */
@@ -193,8 +196,8 @@ public final class NovigenIslands {
     // ------------------------------------------------------------------ where they lie
 
     private static final Object NONE = new Object();
-    /** The maps kept at a time, in points: some 70 MB. */
-    private static final int KEPT_POINTS = 6_000_000;
+    /** The maps kept at a time, in points: at most some 110 MB, when far terrain shows dozens of islands at once. */
+    private static final int KEPT_POINTS = 16_000_000;
 
     private final long seed;
     private final Sea sea;
@@ -253,6 +256,7 @@ public final class NovigenIslands {
             float edge = wanted * EXTENT + SHELF + 4.0f, room = kind.cell - 2.0f * edge;
             int x = i * kind.cell + (int) (edge + room * unit(r)), z = j * kind.cell + (int) (edge + room * unit(mix(r)));
             float radius = Math.min(wanted, (openness(x, z, kind.strait) - kind.strait) / EXTENT);
+            while (radius >= kind.least && radius > best && !clear(x, z, radius * EXTENT, kind.strait * 0.5f)) radius *= 0.93f;
             if (radius < kind.least || radius <= best || !apart(size, x, z, radius * EXTENT + SHELF)) continue;
             best = radius;
             bx = x;
@@ -283,6 +287,17 @@ public final class NovigenIslands {
             inner = far;
         }
         return open;
+    }
+
+    /** Whether there is water of some width all along the rim of an island: the rings of {@link #openness} can miss a narrow cape. */
+    private boolean clear(int x, int z, float rim, float strait) {
+        int around = Math.max(24, Math.round(rim / 12.0f));
+        for (int k = 0; k < around; k++) {
+            double a = k * 2.0 * Math.PI / around;
+            int px = x + (int) Math.round(Math.cos(a) * rim), pz = z + (int) Math.round(Math.sin(a) * rim);
+            if (this.sea.coast(px, pz) > -strait || this.sea.taken(px, pz)) return false;
+        }
+        return true;
     }
 
     /** Whether no bigger island reaches into the surroundings of a new one. */
@@ -432,11 +447,18 @@ public final class NovigenIslands {
         return Math.max(0.0f, Math.min(1.0f, this.n.noise2(x, z) * 0.6f + 0.5f));
     }
 
-    private static float bilinear(float[] f, int size, float gx, float gz) {
+    private static float bilinear(short[] f, int size, float gx, float gz) {
         int i = Math.max(0, Math.min(size - 2, (int) gx)), j = Math.max(0, Math.min(size - 2, (int) gz));
         float u = Math.max(0.0f, Math.min(1.0f, gx - i)), v = Math.max(0.0f, Math.min(1.0f, gz - j));
         int at = j * size + i;
-        return (f[at] + (f[at + 1] - f[at]) * u) * (1.0f - v) + (f[at + size] + (f[at + size + 1] - f[at + size]) * u) * v;
+        return ((f[at] + (f[at + 1] - f[at]) * u) * (1.0f - v) + (f[at + size] + (f[at + size + 1] - f[at + size]) * u) * v) / FINE;
+    }
+
+    private static float bilinear(byte[] f, int size, float gx, float gz) {
+        int i = Math.max(0, Math.min(size - 2, (int) gx)), j = Math.max(0, Math.min(size - 2, (int) gz));
+        float u = Math.max(0.0f, Math.min(1.0f, gx - i)), v = Math.max(0.0f, Math.min(1.0f, gz - j));
+        int at = j * size + i;
+        return ((f[at] + (f[at + 1] - f[at]) * u) * (1.0f - v) + (f[at + size] + (f[at + size + 1] - f[at + size]) * u) * v) / SOFT;
     }
 
     private void compute(Site s, int wx, int wz, Ground g, NovigenIslandReliefs.Place p) {

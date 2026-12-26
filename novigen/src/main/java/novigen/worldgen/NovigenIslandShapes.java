@@ -70,7 +70,7 @@ final class NovigenIslandShapes {
         m.size = size;
         m.x0 = s.x - half * STEP;
         m.z0 = s.z - half * STEP;
-        m.soft = new float[size * size];
+        m.soft = new byte[size * size];
         float[] f = new float[size * size];
         float radius = s.radius, own = s.own, limit = NovigenIslands.EXTENT * radius;
         // the pieces are bent by three waves; a small island keeps the finer ones only as far as it has room for them
@@ -104,11 +104,12 @@ final class NovigenIslandShapes {
                     land = max(land, tongue, 0.015f);
                 }
                 f[at] = Math.min(land * radius, limit - far);
-                m.soft[at] = sand;
+                m.soft[at] = (byte) Math.round(sand * NovigenIslands.SOFT);
             }
         }
-        m.shore = distances(f, size);
-        m.broad = blurred(m.shore, size, Math.max(2, Math.min(9, Math.round(radius * 0.05f / STEP))));
+        float[] shore = distances(f, size);
+        m.shore = packed(shore);
+        m.broad = packed(blurred(shore, size, Math.max(2, Math.min(9, Math.round(radius * 0.05f / STEP)))));
         streams(s, m, r);
         return m;
     }
@@ -437,8 +438,8 @@ final class NovigenIslandShapes {
         float deep = 0.0f;
         for (int k = 0; k < 400; k++) {
             int at = r.nextInt(size) * size + r.nextInt(size);
-            if (m.broad[at] > deep) {
-                deep = m.broad[at];
+            if (m.broad[at] / NovigenIslands.FINE > deep) {
+                deep = m.broad[at] / NovigenIslands.FINE;
                 spring = at;
             }
         }
@@ -454,19 +455,33 @@ final class NovigenIslandShapes {
         if (main == null) return;
         m.streams.add(main);
         m.tarn = new float[] {sx, sz, 7.0f + 9.0f * (float) r.nextDouble()};
-        m.stream = new float[size * size];
-        for (int j = 0; j < size; j++) {
-            for (int i = 0; i < size; i++) {
-                float x = m.x0 + i * STEP, z = m.z0 + j * STEP, best = Float.MAX_VALUE;
-                for (int k = 0; k + 1 < main.length; k++) {
-                    float ax = main[k][0], az = main[k][1], bx = main[k + 1][0] - ax, bz = main[k + 1][1] - az;
-                    float t = Math.max(0.0f, Math.min(1.0f, ((x - ax) * bx + (z - az) * bz) / Math.max(1.0f, bx * bx + bz * bz)));
-                    float ox = x - ax - bx * t, oz = z - az - bz * t;
-                    best = Math.min(best, ox * ox + oz * oz);
+        // each piece of the stream reaches as far as its valley; beyond that the distance does not matter
+        float[] near = new float[size * size];
+        java.util.Arrays.fill(near, 500.0f * 500.0f);
+        for (int k = 0; k + 1 < main.length; k++) {
+            float ax = main[k][0], az = main[k][1], bx = main[k + 1][0] - ax, bz = main[k + 1][1] - az, length = Math.max(1.0f, bx * bx + bz * bz);
+            int i0 = Math.max(0, (int) ((Math.min(ax, ax + bx) - VALLEY - m.x0) / STEP)), i1 = Math.min(size - 1, (int) ((Math.max(ax, ax + bx) + VALLEY - m.x0) / STEP));
+            int j0 = Math.max(0, (int) ((Math.min(az, az + bz) - VALLEY - m.z0) / STEP)), j1 = Math.min(size - 1, (int) ((Math.max(az, az + bz) + VALLEY - m.z0) / STEP));
+            for (int j = j0; j <= j1; j++) {
+                for (int i = i0; i <= i1; i++) {
+                    float x = m.x0 + i * STEP, z = m.z0 + j * STEP, t = Math.max(0.0f, Math.min(1.0f, ((x - ax) * bx + (z - az) * bz) / length));
+                    float ox = x - ax - bx * t, oz = z - az - bz * t, d = ox * ox + oz * oz;
+                    if (d < near[j * size + i]) near[j * size + i] = d;
                 }
-                m.stream[j * size + i] = (float) Math.sqrt(best);
             }
         }
+        for (int at = 0; at < near.length; at++) near[at] = (float) Math.sqrt(near[at]);
+        m.stream = packed(near);
+    }
+
+    /** Farther from a stream nothing of its valley is left ({@link NovigenIslands}). */
+    private static final float VALLEY = 420.0f;
+
+    /** Distances in sixteenths of a block: half the memory. */
+    private static short[] packed(float[] f) {
+        short[] out = new short[f.length];
+        for (int at = 0; at < f.length; at++) out[at] = (short) Math.round(Math.max(-2047.0f, Math.min(2047.0f, f[at])) * NovigenIslands.FINE);
+        return out;
     }
 
     /** A winding way from a place to the coast and a little out to sea, or null when it leaves the land before. */
@@ -497,6 +512,6 @@ final class NovigenIslandShapes {
 
     private static float at(NovigenIslands.Shape m, double x, double z) {
         int i = (int) Math.round((x - m.x0) / STEP), j = (int) Math.round((z - m.z0) / STEP);
-        return i < 0 || j < 0 || i >= m.size || j >= m.size ? -999.0f : m.shore[j * m.size + i];
+        return i < 0 || j < 0 || i >= m.size || j >= m.size ? -999.0f : m.shore[j * m.size + i] / NovigenIslands.FINE;
     }
 }
