@@ -825,7 +825,7 @@ public final class NovigenTerrain {
             float inside = smooth(HIGHLAND_EDGE0, HIGHLAND_EDGE1, region);
             float room = inside <= 0.0f ? 0.0f : highlandRoom(noise, wx, wz, temp);
             if (room > 0.0f) {
-                landHeight = lerp(landHeight, seaLevel + NovigenHighlands.height(noise, wx, wz, region * room, coastEff, river.bank(), null), inside * room);
+                landHeight = lerp(landHeight, seaLevel + NovigenHighlands.height(noise, wx, wz, region, room, coastEff, river.bank(), null), inside * room);
             }
         }
 

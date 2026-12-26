@@ -613,15 +613,7 @@ static inline float nov_mountain_elevation(NP, int wxReal, int wzReal, float mou
     return m * (foot + (1.0f - foot) * shape) * rangeHeight * (1.0f - 0.78f * flat);
 }
 
-// ---- Highland Savanna region and mask (NovigenTerrain.highlandRegion, highlandRoom, highlandMask)
-
-static inline float nov_highland_region(NP, int wx, int wz) {
-    float cx = nov_warp_x(NA, wx, wz, 0.0022f, 160.0f);
-    float cz = nov_warp_z(NA, wx, wz, 0.0022f, 160.0f);
-    cx += NZ(wx * 0.018f + 19.0f, wz * 0.018f - 43.0f) * 28.0f;
-    cz += NZ(wx * 0.018f - 71.0f, wz * 0.018f + 91.0f) * 28.0f;
-    return NZ(cx / 1250.0f + 300.0f, cz / 1250.0f - 700.0f);
-}
+// ---- Highland Savanna mask (NovigenTerrain.highlandRoom, highlandMask); nov_highland_region is in terrain_parts.cl
 
 static inline float nov_highland_climate(float temp) {
     return nov_smooth(0.26f, 0.38f, temp);

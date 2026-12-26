@@ -286,7 +286,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (novigenBiomeSource.springsReach(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ(), 16, 16, getSeaLevel())) return groundAndRoof(chunkPos, regions);
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
-        if (regions.isEmpty() && !novigenBiomeSource.ownLandReaches(minX, minZ, 16, 16)) {
+        if (regions.isEmpty() && !novigenBiomeSource.ownLandReaches(minX, minZ, 16, 16) && !novigenBiomeSource.highlandReaches(minX, minZ)) {
             return null;
         }
         return groundAndRoof(chunkPos, regions);

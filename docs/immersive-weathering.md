@@ -18,6 +18,9 @@ The polar seas and the Arctic (`novigen:breakaway_ocean`, `arctic_serene`, `the_
 are laid there by Novigen itself, in the patches where they belong ([novigen-oceans.md](novigen-oceans.md)), so these biomes are not in `has_permafrost` or `has_silt`.
 The mod's thin ice only grows at night next to `minecraft:ice` and only turns into full ice beside packed ice, so it stays a rim round some floes and does not close the leads.
 
+The Highland Savanna (`novigen:highland_savanna`) counts as a savanna, but gets no earthen clay and no sandy dirt: the scattered patches made its calm ground look
+messy. `data/novigen/forge/biome_modifier/no_scattered_earth_highlands.json` removes the two features there ([novigen-highland-savanna.md](novigen-highland-savanna.md)).
+
 ## Tick cost
 Weathering is data driven (`data/immersive_weathering/block_growths/*.json`, 78 files, plus `fluid_generators`). Each growth runs on random,
 rain, clear-sky or lightning ticks of its owner blocks. The common config lists `block_growth_blacklist` to disable single growths by file
