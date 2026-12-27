@@ -144,7 +144,102 @@ class NovigenHighlandsTest {
         assertTrue(tallest >= 85, "the tallest one has " + tallest + " blocks");
     }
 
-    /** White beds with a few dark seams on the walls, grass on tops and ledges, red ground in the basins, and never a bare stone. */
+    /**
+     * Janne on the first version (2026-12-26): "this is far too rugged, and too many blocks just splattered around", and on the second, built of flat plates,
+     * that it had to be cleaned up and smoothed and not made square. The lines of a wall run on: few columns stand out of or back from the line of their neighbours, none is a
+     * lone pillar or pit, and a column is of the same ground (soil or rock) as the ones beside it. Then it was "just plain", so the walls got ribs and seams back.
+     */
+    @Test
+    void theWallsAreSmooth() {
+        source.initForSeed(SEED);
+        for (int[] at : new int[][] {{600, 3140}, {11_600, -8_400}}) {
+            int n = 220;
+            int[] h = new int[n * n];
+            boolean[] soil = new boolean[n * n];
+            IntStream.range(0, n).parallel().forEach(j -> {
+                BlockState[] states = new BlockState[HEIGHT];
+                for (int i = 0; i < n; i++) {
+                    int x = at[0] + i, z = at[1] + j, y = source.heightAt(x, z, SEA);
+                    Holder<Biome> biome = source.getBiomeAtBlock(x, z);
+                    if (!NovigenHighlands.is(biome)) continue;
+                    NovigenColumns.buildColumn(source, biome, x, z, MIN_Y, HEIGHT, SEA, states, null);
+                    BlockState top = states[y - MIN_Y];
+                    h[j * n + i] = y - SEA;
+                    soil[j * n + i] = top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.COARSE_DIRT) || top.is(Blocks.DIRT);
+                }
+            });
+            int columns = 0, kinks = 0, pillars = 0, lone = 0;
+            for (int j = 1; j < n - 1; j++) {
+                for (int i = 1; i < n - 1; i++) {
+                    int p = j * n + i, other = 0;
+                    if (h[p] < 30) continue;
+                    int up = 0, down = 0;
+                    for (int q : new int[] {p - 1, p + 1, p - n, p + n}) {
+                        if (h[q] < h[p]) up++;
+                        if (h[q] > h[p]) down++;
+                        if (soil[q] != soil[p]) other++;
+                    }
+                    columns++;
+                    if (Math.abs(2 * h[p] - h[p - 1] - h[p + 1]) >= 4 || Math.abs(2 * h[p] - h[p - n] - h[p + n]) >= 4) kinks++;
+                    if (up == 4 || down == 4) pillars++;
+                    if (other >= 3) lone++;
+                }
+            }
+            System.out.printf("HIGHLAND at %d %d: %d high columns, %.2f%% kinks, %.2f%% pillars and pits, %.2f%% of another ground than their neighbours%n", at[0], at[1], columns,
+                    100.0 * kinks / columns, 100.0 * pillars / columns, 100.0 * lone / columns);
+            assertTrue(columns > 10_000, "only " + columns + " high columns");
+            assertTrue(kinks < 0.10 * columns, kinks + " of " + columns + " columns break the line of a wall");
+            assertTrue(pillars < 0.002 * columns, pillars + " of " + columns + " columns stand alone");
+            assertTrue(lone < 0.008 * columns, lone + " of " + columns + " columns are of another ground than their neighbours");
+        }
+    }
+
+    /** The rock follows the land by half blocks. */
+    @Test
+    void theRockStepsByHalfABlock() {
+        assertEquals(0, NovigenHighlandsGround.halfStep(0.1f), "the ground is where the block ends");
+        assertEquals(1, NovigenHighlandsGround.halfStep(0.4f), "the ground is higher");
+        assertEquals(-1, NovigenHighlandsGround.halfStep(-0.4f), "the ground is lower");
+        assertEquals(0, NovigenHighlandsGround.halfStep(-4.0f), "the foundation of a structure");
+    }
+
+    /** The rocks are our prefabs in the stone of the massifs, and none of them stands twice within {@link NovigenHighlandRocks#APART} blocks, in any seed. */
+    @Test
+    void noRockStandsTwiceNearby() {
+        for (long seed : SEEDS) {
+            source.initForSeed(seed);
+            List<NovigenSandSweptRocks.Rock> rocks = new ArrayList<>();
+            for (int cx = -60; cx <= 60; cx++) {
+                for (int cz = -60; cz <= 60; cz++) {
+                    List<NovigenSandSweptRocks.Rock> group = NovigenHighlandRocks.rocksOfCell(source, NovigenSandSweptRocks.Built.NONE, seed, cx, cz, SEA);
+                    for (NovigenSandSweptRocks.Rock rock : group) {
+                        assertEquals(NovigenRockLook.HIGHLAND, rock.look());
+                        assertTrue(rock == group.get(0) || NovigenHighlandRocks.touch(group.get(0), rock), "a loose rock: " + rock);
+                    }
+                    rocks.addAll(group);
+                }
+            }
+            System.out.printf("HIGHLAND seed %d: %d rocks, %d kinds%n", seed, rocks.size(), rocks.stream().map(r -> r.prefab().name).distinct().count());
+            for (int i = 0; i < rocks.size(); i++) {
+                for (int k = 0; k < i; k++) {
+                    NovigenSandSweptRocks.Rock a = rocks.get(i), b = rocks.get(k);
+                    if (a.prefab() == b.prefab()) assertTrue(Math.hypot(a.x() - b.x(), a.z() - b.z()) >= NovigenHighlandRocks.APART, a + " and " + b);
+                }
+            }
+        }
+        source.initForSeed(SEED);
+    }
+
+    /** No grey stone is left on a rock of the Highland Savanna (Janne, 2026-12-26: "the grey boulders are to be removed"). */
+    @Test
+    void theRocksAreNotGrey() {
+        for (net.minecraft.world.level.block.Block grey : List.of(Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.COBBLED_DEEPSLATE, Blocks.DEEPSLATE_BRICKS)) {
+            String now = NovigenRockLook.HIGHLAND.dress(grey.defaultBlockState()).toString();
+            assertTrue(now.contains("terracotta"), grey + " became " + now);
+        }
+    }
+
+    /** White beds with dark seams on the walls, grass on tops and ledges, red ground in the basins, and never a bare stone. */
     @Test
     void theGroundIsThatOfThePicture() {
         source.initForSeed(SEED);
@@ -160,16 +255,17 @@ class NovigenHighlandsTest {
             if (y <= SEA) continue;
             NovigenHighlands.Ground g = NovigenHighlands.ground(source, source.getTerrainNoise(), x, z);
             tops.merge(name(states[y - MIN_Y]), 1, Integer::sum);
-            if (g.basin > 6.0f) basins.merge(name(states[y - MIN_Y]), 1, Integer::sum);
+            if (g.basin > NovigenHighlands.FLOOR) basins.merge(name(states[y - MIN_Y]), 1, Integer::sum);
             int low = Math.min(Math.min(source.heightAt(x - 1, z, SEA), source.heightAt(x + 1, z, SEA)), Math.min(source.heightAt(x, z - 1, SEA), source.heightAt(x, z + 1, SEA)));
-            if (g.in > 0.0f && y - low >= 4) {
-                for (int k = low + 1; k < y; k++) walls.merge(name(states[k - MIN_Y]), 1, Integer::sum);
+            if (g.in > 0.0f && y - low >= 2) {
+                for (int k = low; k < y; k++) walls.merge(name(states[k - MIN_Y]), 1, Integer::sum);
             }
             for (int k = low + 1; k <= y; k++) assertFalse(states[k - MIN_Y].is(Blocks.STONE), "bare stone at " + x + " " + k + " " + z);
         }
         System.out.println("HIGHLAND walls " + walls + ", tops " + tops + ", basins " + basins);
-        assertTrue(share(walls, "white_terracotta") > 0.70, "walls " + walls);
-        assertTrue(share(walls, "brown_terracotta") > 0.01 && share(walls, "brown_terracotta") < 0.20, "walls " + walls);
+        assertTrue(share(walls, "white_terracotta") > 0.60, "walls " + walls);
+        assertTrue(share(walls, "brown_terracotta") > 0.02 && share(walls, "brown_terracotta") < 0.20, "seams in the walls " + walls);
+        assertTrue(share(walls, "light_gray_terracotta") < 0.10, "walls " + walls);
         assertTrue(share(tops, "grass_block") > 0.75, "tops " + tops);
         assertTrue(share(basins, "terracotta") > 0.20 && share(basins, "grass_block") < 0.5, "basins " + basins);
     }
