@@ -291,7 +291,9 @@ class ColumnParityTest {
                                 BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, y, wz));
                                 if (built[y - MIN_Y].is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) carved++;
                                 // a chunk section holding nothing but air answers "air" for its cave air too, so air counts as air
-                                if (real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
+                                // the ice of the ice caverns is laid by a later decoration step that SeedGen does not run at this depth, so ice in a real chunk is not a cave mismatch
+                                boolean ice = real.is(net.minecraft.world.level.block.Blocks.PACKED_ICE) || real.is(net.minecraft.world.level.block.Blocks.BLUE_ICE);
+                                if (!ice && real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
                             }
                         }
                     }
@@ -405,3 +407,4 @@ class ColumnParityTest {
         assertTrue(badColumns > 0, "the measurement should see the old copy differ from the real chunks");
     }
 }
+

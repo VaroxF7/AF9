@@ -19,11 +19,12 @@ public class ContinentalNoise {
     /**
      * The sea in blocks between the coasts of two continents that the separation aims for. At least 1500 blocks must stay open between the
      * outermost islands of two continents (ContinentGapTest). The archipelago ({@code NovigenArchipelago}) lets land reach at most
-     * {@code OUTER_REACH} blocks out to sea from a coast and the ragged coast moves it out by 45 more at most places. The aim lies above
-     * 1500 because the coast distances are estimated from the local slope of the field. This only backs up the spacing of the continents
-     * ({@code NovigenConfig.minimumOceanWidth}), which does most of the work.
+     * {@code OUTER_REACH} blocks out to sea from a coast and the ragged coast moves it out by 45 more at most places. The aim lies well above
+     * 1500 because the coast distances are estimated from the local slope of the field and each coast draws back by a part of the shortfall only.
+     * It works together with the spacing of the continents ({@code NovigenConfig.minimumOceanWidth}) and the warp: a longer or weaker warp
+     * stretches the sea less. Measured on 23 seeds with the default settings, the next continent is 2480 blocks away on average, 1536 at least.
      */
-    public static final double MIN_CONTINENT_GAP = 1950D + 2D * (130D + 45D);
+    public static final double MIN_CONTINENT_GAP = 2550D + 2D * (130D + 45D);
     /** Most sea the small open-sea islands keep to a continent and to each other, so a wide ocean between continents still has islands in it. */
     private static final double MAX_ISLAND_CLEARANCE = 450D;
     /**
@@ -31,7 +32,7 @@ public class ContinentalNoise {
      * the measured slope runs to 100, and extrapolating it would claim a coast a few dozen blocks away and cut the continent in two.
      */
     private static final double MAX_FIELD_SLOPE = 4D;
-    private static final double WARP_SCALE = 3600D;
+    private static final double WARP_SCALE = 6400D;
     private static final double WARP_STRENGTH = 1800D;
     // Calibrated against preview-sized samples of the eight-round point field. This converts the second moment of
     // continent radii into approximate land coverage before overlapping continents begin to merge.

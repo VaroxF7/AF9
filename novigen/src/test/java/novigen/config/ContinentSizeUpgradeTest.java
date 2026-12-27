@@ -22,6 +22,7 @@ class ContinentSizeUpgradeTest {
         assertEquals(current(), ContinentSizeUpgrade.upgrade(file("2700.0", "2700.0", "100.0", "50.0", "0.4000000059604645")));
         assertEquals(current(), ContinentSizeUpgrade.upgrade(file("1350.0", "2200.0", "700.0", "450.0", "0.55")));
         assertEquals(current(), ContinentSizeUpgrade.upgrade(file("1350.0", "2200.0", "700.0", "450.0", "0.4000000059604645")));
+        assertEquals(current(), ContinentSizeUpgrade.upgrade(file("4500.0", "5700.0", "3000.0", "3000.0", "1.0")));
     }
 
     @Test
