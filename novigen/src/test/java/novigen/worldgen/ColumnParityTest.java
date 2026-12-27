@@ -291,7 +291,9 @@ class ColumnParityTest {
                                 BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, y, wz));
                                 if (built[y - MIN_Y].is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) carved++;
                                 // a chunk section holding nothing but air answers "air" for its cave air too, so air counts as air
-                                if (real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
+                                // the ice of the ice caverns is laid by a later decoration step that SeedGen does not run at this depth, so ice in a real chunk is not a cave mismatch
+                                boolean ice = real.is(net.minecraft.world.level.block.Blocks.PACKED_ICE) || real.is(net.minecraft.world.level.block.Blocks.BLUE_ICE);
+                                if (!ice && real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
                             }
                         }
                     }
@@ -300,6 +302,55 @@ class ColumnParityTest {
             System.out.println("PARITY caves: carved blocks compared " + carved + ", mismatching blocks " + bad);
             assertEquals(0, bad, "SeedGen caves differ from the caves of real chunks");
             assertTrue(carved > 100, "the sample should hold cave blocks, saw " + carved);
+        } finally {
+            NovigenConfig.generateCaves = before;
+        }
+    }
+
+    /**
+     * The massif of the Highland Savanna in the first screenshots Janne sent of it: the same caves in both, and no cave mouth in a wall (they stood in them as dark
+     * holes with other stone around them).
+     */
+    @Test
+    void theWallsOfTheHighlandSavannaAreWholeInBoth() {
+        boolean before = NovigenConfig.generateCaves;
+        NovigenConfig.generateCaves = true;
+        try {
+            long seed = 5807981371709050635L, bad = 0, walls = 0, holes = 0, carved = 0;
+            source.initForSeed(seed);
+            BlockState[] built = new BlockState[HEIGHT];
+            net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+            for (int cx = 38; cx <= 58; cx += 2) {
+                for (int cz = 194; cz <= 212; cz += 2) {
+                    ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
+                    generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+                    generator.buildSurface(seed, chunk);
+                    carve(chunk, seed, false);
+                    generator.carveMountainRivers(chunk);
+                    generator.clearFloatingLayers(chunk);
+                    for (int wx = cx << 4; wx < (cx << 4) + 16; wx++) {
+                        for (int wz = cz << 4; wz < (cz << 4) + 16; wz++) {
+                            int surface = NovigenColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
+                            for (int y = surface - NovigenCaveField.ENTRANCE_DEPTH; y < MIN_Y + HEIGHT; y++) {
+                                BlockState real = chunk.getBlockState(p.set(wx, y, wz));
+                                if (built[y - MIN_Y].is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) carved++;
+                                if (real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
+                            }
+                            if (!NovigenHighlands.is(source.getBiomeAtBlock(wx, wz))) continue;
+                            int low = Math.min(Math.min(source.heightAt(wx - 1, wz, SEA), source.heightAt(wx + 1, wz, SEA)), Math.min(source.heightAt(wx, wz - 1, SEA), source.heightAt(wx, wz + 1, SEA)));
+                            if (surface - low < 4) continue;
+                            for (int y = low + 1; y < surface; y++) {
+                                walls++;
+                                if (chunk.getBlockState(p.set(wx, y, wz)).isAir()) holes++;
+                            }
+                        }
+                    }
+                }
+            }
+            System.out.println("PARITY Highland Savanna: carved blocks compared " + carved + ", mismatching blocks " + bad + ", wall blocks " + walls + ", holes in them " + holes);
+            assertEquals(0, bad, "SeedGen caves differ from the caves of real chunks");
+            assertTrue(walls > 1_000, "too few walls: " + walls);
+            assertEquals(0, holes, "caves broke through the walls");
         } finally {
             NovigenConfig.generateCaves = before;
         }
@@ -356,3 +407,4 @@ class ColumnParityTest {
         assertTrue(badColumns > 0, "the measurement should see the old copy differ from the real chunks");
     }
 }
+

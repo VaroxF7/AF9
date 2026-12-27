@@ -1,7 +1,7 @@
 # Ribben caves and the Acidic Plain
 
-Ribben Lites is a red liquid that eats into the deep of the world where there has been volcanic heat. It shows in two places that belong together: the **Ribben caves**
-(`novigen:ribben_caves`) below the volcanic caves, and the **Acidic Plain** (`novigen:acidic_plain`), a lone island in the ocean with Ribben caves under it. Everything is written and drawn
+Ribben Lites is a red liquid that eats into the deep of the world. It shows in two places that belong together: the **Acidic Plain** (`novigen:acidic_plain`), a lone island in the
+ocean, and the **Ribben caves** (`novigen:ribben_caves`) below it, and only there (Janne, 2026-12-26; before, they also lay below the volcanic caves). Everything is written and drawn
 for Novigen; no code and no picture of another mod or of the game is copied. The concept pictures are `docs/pr-images/ribben-ref-*.jpg` and `acidic-plain-ref-*.jpg`.
 
 ## Blocks (`NovigenRibbenBlocks`, assets by `tools/gen_ribben_assets.py`, drawn in `tools/ribben_textures.py`)
@@ -24,27 +24,24 @@ A new cave gets a family of its own there, not a new colour of an old one. Block
 ### GregTech
 
 Electrolyzer (120 EU/t, 10 s): 1000 mB Ribben Lites to 1000 mB Destabilized Redstone (`thermal:redstone`, Thermal). It is in AF9 Core, `HandRecipes.ribbenLites`, and left out where Thermal or
-Novigen is missing.
+Novigen is missing. GregTech looks up every fluid input by the tag `forge:<fluid name>`, so the liquid needs `data/forge/tags/fluids/ribben_lites.json`; without it the recipe page shows an
+empty slot and no machine takes the liquid.
 
 ## The caves
 
-`NovigenBiomeSource.ribbenAt` is a pure function of seed and position:
-
-- below y -50 (it waves) wherever there are volcanic caves at y -42, just above;
-- higher up only a thin ring in the rock around the volcanic caves, below y -24;
-- everything below y -18 under an Acidic Plain.
-
-That is about 15 % of the ground below y -16. All of it lies deeper than the far terrain shows, so SeedGen has nothing to mirror.
+`NovigenBiomeSource.ribbenAt` is a pure function of seed and position: everything below y -18 (it waves) under the land of an Acidic Plain, from about 10 blocks inside its coast. Nowhere
+else, also not under the sea beside the island, and with `generateAcidicPlain` off there are none. All of it lies deeper than the far terrain shows, so SeedGen has nothing to mirror.
+`/locate biome novigen:ribben_caves` leads to the island. Below the volcanic caves are ordinary volcanic caves down to the bottom.
 
 `NovigenRibbenCaverns`:
 
-- **Halls** on a 208 block grid (60 % of the cells in the zone, every cell under an island): three to six round rooms on a bent line, 17 to 41 blocks high, a lake, terraces of crusted pools
+- **Halls**: one under the middle of every island, more on a 208 block grid where their middle lies 45 blocks or more inside the coast. Their walls follow the coast. Three to six round rooms on a bent line, 17 to 41 blocks high, a lake, terraces of crusted pools
   above it, and clusters of six-sided shards, up to 30 blocks long, that lean out of walls, floor and roof. Their heart is solid Ribben. `carve` hollows them with the other caves.
 - **Aquifers**: in the ordinary caves of the biome a level per 46 block cell (half of them dry), everything open below it is liquid. Lava inside the biome becomes Ribben Lites.
 - `fill` runs at decoration. Where the liquid would stand beside open air, a dam of corroded rock (crust at the surface) takes its place, so nothing flows and the result does not depend on
   which chunk came first. Geodes and the pieces of structures stay dry and are not overgrown (a check by piece; the box of a whole mineshaft would leave half a hall bare).
 
-- The big sulfur caverns lie over the same hot ground. A hall near one gets a roof that stays below the deepest basin of it (`UNDER_SULFUR`), and none of them is built under the island.
+- None of the big sulfur caverns is built under the island. A hall near one gets a roof that stays below the deepest basin of it (`UNDER_SULFUR`).
 
 `NovigenRibbenDressing` lays the rock, moss, plants and small shards. Floors stay empty between the patches. No light is above 9, so the red cave light works (`CaveAtmosphere`).
 
@@ -72,5 +69,5 @@ The far terrain uses the same column code. The GPU kernels do not know the islan
 
 ## Tests
 
-`NovigenRibbenTest`: limits of the halls, the same column in any order, the caves lie under the volcanic ones and never open into a sulfur cavern, an island on every seed and none at spawn, the island stands alone and fades into
+`NovigenRibbenTest`: limits of the halls, the same column in any order, a hall under the middle of every island, the caves lie only under the island and never open into a sulfur cavern, an island on every seed and none at spawn, the island stands alone and fades into
 the sea in steps, the switches. `ColumnParityTest.columnsOfTheAcidicPlainEqualTheColumnsSeedGenBuilds`: chunks of the island equal the far terrain block by block.

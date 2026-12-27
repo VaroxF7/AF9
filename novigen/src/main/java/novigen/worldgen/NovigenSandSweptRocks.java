@@ -44,7 +44,7 @@ final class NovigenSandSweptRocks {
     /** Kept for the entrances of the great caves that are to come (Janne, 2026-12-26): no arch stands on the land by itself. */
     static final String[] ENTRANCES = {"arch", "double_arch"};
     /** The desert rocks first, then what lies about below the mesas. */
-    private static final int DESERT_ROCKS = 29;
+    static final int DESERT_ROCKS = 29;
     static final String[] SMALL = Stream.concat(IntStream.rangeClosed(1, DESERT_ROCKS).mapToObj(i -> "desert_rock_" + i),
             Stream.of("rubble_1", "rubble_2", "rubble_3", "ledges_1", "ledges_2")).toArray(String[]::new);
 
@@ -366,7 +366,7 @@ final class NovigenSandSweptRocks {
         return out;
     }
 
-    /** The kind of the rocks on the sea islands' dunes in the cache of cells; 3 to 5 are those of {@link NovigenRockHills}. */
+    /** The kind of the rocks on the sea islands' dunes in the cache of cells; 3 to 5 are those of {@link NovigenRockHills}, 7 is {@link NovigenHighlandRocks}. */
     private static final int ISLAND = 6;
 
     /** The desert rocks of the sea islands that may touch the chunk. */
@@ -380,6 +380,7 @@ final class NovigenSandSweptRocks {
             case 1 -> midOfCell(biomes, built, seed, x, z, seaLevel);
             case 2 -> smallOfCell(biomes, built, seed, x, z, seaLevel);
             case ISLAND -> islandOfCell(biomes, built, seed, x, z, seaLevel);
+            case NovigenHighlandRocks.KIND -> NovigenHighlandRocks.rocksOfCell(biomes, built, seed, x, z, seaLevel);
             case NovigenRockHills.LANDMARKS -> NovigenRockHills.landmarkOfCell(biomes, built, seed, x, z, seaLevel);
             case NovigenRockHills.LEAD_IN -> NovigenRockHills.leadInOfCell(biomes, built, seed, x, z, seaLevel);
             default -> NovigenRockHills.tableOfCell(biomes, built, seed, x, z, seaLevel);

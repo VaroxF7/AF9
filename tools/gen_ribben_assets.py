@@ -195,6 +195,8 @@ def main():
                 write(p, {"replace": False, "values": []})
             add_to_tag(kind + '/' + tag, values)
     add_to_tag('blocks/mineable/hoe', ids('ribben_moss_block', 'ribben_moss_carpet', 'ribben_leaves', 'ember_leaves'))
+    # GregTech asks for the fluids of its recipes by the tag forge:<name>: without it the recipe is there but takes nothing
+    write(os.path.join(DATA, 'forge', 'tags', 'fluids', 'ribben_lites.json'), {"replace": False, "values": ["novigen:ribben_lites"]})
 
 
 if __name__ == '__main__':

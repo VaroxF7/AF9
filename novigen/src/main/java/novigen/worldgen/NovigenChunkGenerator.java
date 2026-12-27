@@ -286,7 +286,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         if (novigenBiomeSource.springsReach(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ(), 16, 16, getSeaLevel())) return groundAndRoof(chunkPos, regions);
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
-        if (regions.isEmpty() && !novigenBiomeSource.ownLandReaches(minX, minZ, 16, 16)) {
+        if (regions.isEmpty() && !novigenBiomeSource.ownLandReaches(minX, minZ, 16, 16) && !novigenBiomeSource.highlandReaches(minX, minZ)) {
             return null;
         }
         return groundAndRoof(chunkPos, regions);
@@ -1084,6 +1084,7 @@ public class NovigenChunkGenerator extends ChunkGenerator {
         // the rocks of the hills and the landmarks between them: before the biomes' own trees and plants, which then grow round them
         List<NovigenSnowCleanup.RockTop> rockTops = new ArrayList<>();
         if (!arctic) guarded(surfaceOnly, "NovigenRockHills.populate", () -> rockTops.addAll(NovigenRockHills.populate(level, chunk.getPos(), novigenBiomeSource, structureManager, sea0)));
+        if (ordinary) guarded(surfaceOnly, "NovigenHighlandRocks.populate", () -> NovigenHighlandRocks.populate(level, chunk.getPos(), novigenBiomeSource, structureManager, sea0));
         try {
             if (surfaceOnly) {
                 applyVanillaSurfaceFeatures(level, chunk, structureManager, lowestSeen);
@@ -1120,8 +1121,6 @@ public class NovigenChunkGenerator extends ChunkGenerator {
             guarded(surfaceOnly, "NovigenSandSwept.populateLandmarks", () -> NovigenSandSwept.populateLandmarks(level, chunkPos, novigenBiomeSource, structureManager, seaLevel));
             // Wisconsin Dells: river basins between banded sandstone walls with pillars in the water
             NovigenDells.populateLandmarks(level, chunkPos, novigenBiomeSource, seaLevel);
-            // Grey boulders of the Highland Savanna
-            NovigenHighlandsGround.populateBoulders(level, chunkPos, novigenBiomeSource, seaLevel);
 
             // The vents of the hot springs' geysers (their cones, pools and bands are part of the terrain)
             NovigenHotSprings.populateVents(level, chunkPos, novigenBiomeSource, seaLevel);

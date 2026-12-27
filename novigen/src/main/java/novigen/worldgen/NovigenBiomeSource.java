@@ -107,7 +107,7 @@ public class NovigenBiomeSource extends BiomeSource {
     private final Optional<Holder<Biome>> theArctic, arcticTundra;
     /** novigen:acidic_plain (the island of {@link NovigenAcidicPlain} and the red water at its shore) and the two oceans in which that red thins out. */
     private final Optional<Holder<Biome>> acidicPlain, acidicShallows, acidicDrift;
-    /** novigen:ribben_caves, below the volcanic caves and under the Acidic Plain, see {@link NovigenRibbenCaverns}. */
+    /** novigen:ribben_caves, only under the Acidic Plain, see {@link NovigenRibbenCaverns}. */
     private final Optional<Holder<Biome>> ribbenCaves;
     private final Optional<Holder<Biome>> dells;
     /** Novigen's own cave biomes (novigen:ice_caves, sand_caves, volcanic_caves, vibrant_caverns, sulfur_caves); empty only if a data file is missing, then those caves stay plain. */
@@ -1057,30 +1057,27 @@ public class NovigenBiomeSource extends BiomeSource {
         return climateNoise.noise3(x / 170.0f - 1300.0f, y / 56.0f, z / 170.0f + 770.0f) - threshold;
     }
 
-    /** Below this height (it waves by some blocks) the Ribben caves take the place of the volcanic caves. */
-    static final int RIBBEN_UNDER_VOLCANIC = -50;
-    /** All ground below that height is theirs where there are volcanic caves at this one, just above it. */
-    private static final int RIBBEN_ANCHOR = -42;
-    /** How far they reach out of the volcanic caves into the rock around, in mask noise units, and below which height. */
-    static final float RIBBEN_RING = 0.05f;
-    static final int RIBBEN_RING_TOP = -24;
-    /** Under the Acidic Plain all caves below this height are Ribben caves. */
+    /** Under the Acidic Plain all caves below this height (it waves by some blocks) are Ribben caves. */
     static final int RIBBEN_UNDER_ISLAND = -18;
+    /** How far inside the coast of the island they begin (it waves, too), so none lies under the sea. */
+    private static final float RIBBEN_FROM_COAST = 10.0f;
 
     /**
-     * Whether a position lies in the zone of the Ribben caves: the ground under the volcanic caves, a ring in the rock around them, where their heat has gone, and everything deep under
-     * an Acidic Plain. Pure function of position and seed; the halls ({@link NovigenRibbenCaverns}) are laid out in it and may reach a little beyond.
+     * Whether a position lies in the zone of the Ribben caves: everything deep under the land of an Acidic Plain, and nowhere else (Janne 2026-12-26). Pure function of position and
+     * seed; the halls ({@link NovigenRibbenCaverns}) are laid out in it.
      */
     boolean ribbenAt(int x, int y, int z) {
         if (!NovigenConfig.generateCaveBiomes || !NovigenConfig.generateRibbenCaves || ribbenCaves.isEmpty() || y > RIBBEN_UNDER_ISLAND + 6) return false;
-        ensureInitialized();
-        float wave = climateNoise.noise3(x / 34.0f + 640.0f, y / 24.0f, z / 34.0f - 210.0f) * 6.0f;
         NovigenAcidicPlain.Site island = acidicAt(x, z);
-        if (island != null && y < RIBBEN_UNDER_ISLAND + wave && acidicGround(island, x, z).inland > -40.0f + wave * 3.0f) return true;
-        if (y >= RIBBEN_RING_TOP + wave) return false;
-        if (y < RIBBEN_UNDER_VOLCANIC + wave) return volcanicMargin(x, RIBBEN_ANCHOR, z) > -RIBBEN_RING;
-        float margin = volcanicMargin(x, y, z);
-        return margin > -RIBBEN_RING && margin <= 0f;
+        if (island == null) return false;
+        float wave = climateNoise.noise3(x / 34.0f + 640.0f, y / 24.0f, z / 34.0f - 210.0f) * 6.0f;
+        return y < RIBBEN_UNDER_ISLAND + wave && acidicGround(island, x, z).inland > RIBBEN_FROM_COAST + wave;
+    }
+
+    /** How many blocks inside the coast of an Acidic Plain a column lies; far below 0 where there is none. */
+    float acidicInland(int x, int z) {
+        NovigenAcidicPlain.Site island = acidicAt(x, z);
+        return island == null ? -NovigenAcidicPlain.REACH : acidicGround(island, x, z).inland;
     }
 
     /** True when the sand caves under this column are red (red sandstone and terracotta, under the Highland Savanna and red deserts). */
@@ -1365,10 +1362,38 @@ public class NovigenBiomeSource extends BiomeSource {
         return hotSprings.isEmpty() ? Integer.MIN_VALUE : hotSprings().waterAt(wx, wz, seaLevel);
     }
 
-    /** {@link #caveRoof}, and under a hot spring at least as much rock as keeps its water in. */
+    /** {@link #caveRoof}, behind the walls of the Highland Savanna the whole wall, and under a hot spring at least as much rock as keeps its water in. */
     int wholeRoof(int wx, int wz, int groundY, List<StructureTerrainBlender.FootprintRegion> regions) {
-        int roof = caveRoof(wx, wz, groundY, regions);
+        int roof = Math.max(caveRoof(wx, wz, groundY, regions), wallRoof(wx, wz, groundY));
         return springsReach(wx, wz, 1, 1, CAVE_SEA_LEVEL) ? Math.max(roof, NovigenHotSprings.ROOF) : roof;
+    }
+
+    /** How thick the rock behind a wall of the Highland Savanna stays, and the highest wall a cave may still open in. */
+    private static final int WALL_ROCK = 4, LOW_WALL = 3;
+
+    /**
+     * How many blocks under the ground of a Highland Savanna column no cave may open: down past the foot of a wall that stands within {@link #WALL_ROCK} blocks, so
+     * the walls are whole and no cave shows as a dark hole in them. 0 away from walls, where a cave may come up through the grass as anywhere.
+     */
+    private int wallRoof(int wx, int wz, int groundY) {
+        if (NovigenTerrain.highlandMask(terrainNoise, wx, wz, climateAt(wx, wz)[0]) <= 0.3f) return 0;
+        int low = groundY;
+        for (int dx = -WALL_ROCK; dx <= WALL_ROCK; dx += 2) {
+            for (int dz = -WALL_ROCK; dz <= WALL_ROCK; dz += 2) low = Math.min(low, heightAt(wx + dx, wz + dz, CAVE_SEA_LEVEL));
+        }
+        return groundY - low > LOW_WALL ? groundY - low + 2 : 0;
+    }
+
+    /** Whether the Highland Savanna reaches into a chunk. Looks at nine places of it and a little beyond the edge of the region, which is far smoother than that. */
+    boolean highlandReaches(int x0, int z0) {
+        ensureInitialized();
+        for (int dx = 0; dx <= 16; dx += 8) {
+            for (int dz = 0; dz <= 16; dz += 8) {
+                if (NovigenTerrain.highlandRegion(terrainNoise, x0 + dx, z0 + dz) > NovigenTerrain.HIGHLAND_EDGE0
+                        && NovigenTerrain.highlandClimate(climateAt(x0 + dx, z0 + dz)[0]) > 0.0f) return true;
+            }
+        }
+        return false;
     }
 
     /** Whether a hot spring reaches into an area. */

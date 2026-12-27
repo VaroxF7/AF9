@@ -49,6 +49,7 @@ Janne (2026-12-26): "they are rocks, so where do they come from?" A rock is what
 | green biomes | mossy crags | as carved: grey with near-black hollows, moss and grass |
 | Emerald Mountains | mossy crags | grey rock of the range, dacite edges (no white chalk: single white blocks made the rocks look torn); snowy grey rocks from five blocks under the snow line, frozen ones from 45 blocks above it |
 | dunes | desert rocks, buttes, towers, tors, spires | warm limestone and sandstone, a little darker than the sand, packed mud in the hollows, dune sand on the ledges |
+| Highland Savanna | desert rocks and mossy crags, placed by `NovigenHighlandRocks`, never the same one twice within 204 blocks | white terracotta of the massifs, brown in the hollows, grass on the ledges |
 | Sand Swept Savanna | desert rocks, buttes, spires | as carved: granite, terracotta and a pale face |
 | snowy plains, taigas, groves, slopes | all | cold stone under snow, some of it frozen |
 | ice spikes, frozen and jagged peaks | all | cold stone frozen over, some of it under snow |
