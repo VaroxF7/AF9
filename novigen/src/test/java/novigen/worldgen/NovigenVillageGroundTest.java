@@ -124,7 +124,7 @@ class NovigenVillageGroundTest {
                 NovigenChunkGenerator.StructureGround ground = generator.structureGround(pos, regions);
                 for (int i = 0; i < 256; i++) {
                     assertEquals(villageFloor, ground.surface()[i], "the plateau holds every column at the village floor");
-                    assertEquals(StructureTerrainBlender.STRUCTURE_CAVE_ROOF, ground.roof()[i], "full rock roof under a village piece");
+                    assertTrue(ground.roof()[i] >= StructureTerrainBlender.STRUCTURE_CAVE_ROOF, "full rock roof under a village piece (a Highland Savanna wall may add more)");
                 }
 
                 // the old rule: caves measured from the natural height
@@ -164,3 +164,4 @@ class NovigenVillageGroundTest {
         return n;
     }
 }
+
