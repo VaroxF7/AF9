@@ -1,5 +1,8 @@
 package novigen.worldgen;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
@@ -41,51 +44,49 @@ class NovigenRibbenTest {
         return id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null));
     }
 
-    /** The halls lie under the big sulfur caverns of the same hot ground, with rock between them. */
-    @Test
-    void hallsStayUnderTheSulfurCaverns() {
-        NovigenConfig.generateSulfurCaves = true;
-        int pairs = 0, columns = 0, meet = 0;
-        for (long seed : SEEDS) {
-            source.initForSeed(seed);
-            for (int gx = -14; gx < 14; gx++) {
-                for (int gz = -14; gz < 14; gz++) {
-                    NovigenRibbenCaverns.Hall hall = NovigenRibbenCaverns.hallOf(source, gx, gz);
-                    if (hall == null || !NovigenSulfurCaverns.near(source, hall.x, hall.z, NovigenRibbenCaverns.REACH + NovigenSulfurSystem.REACH)) continue;
-                    pairs++;
-                    for (int dx = -112; dx <= 112; dx += 7) {
-                        for (int dz = -112; dz <= 112; dz += 7) {
-                            NovigenRibbenCaverns.Column c = hall.column(source.getTerrainNoise(), hall.x + dx, hall.z + dz);
-                            if (c == null || !c.open) continue;
-                            columns++;
-                            if (NovigenSulfurCaverns.contains(source, hall.x + dx, c.roof, hall.z + dz)) meet++;
-                        }
-                    }
-                }
+    /** The middles of the islands of a world, one entry per cell that has one. */
+    private static List<int[]> islands(long seed) {
+        source.initForSeed(seed);
+        List<int[]> found = new ArrayList<>();
+        for (int i = -3; i <= 3; i++) {
+            for (int j = -3; j <= 3; j++) {
+                int[] at = source.nearestAcidicPlain(i * NovigenAcidicPlain.CELL + 1, j * NovigenAcidicPlain.CELL + 1, 0);
+                if (at != null) found.add(at);
             }
         }
-        System.out.println("halls near sulfur caverns " + pairs + ", columns " + columns + ", meeting " + meet);
-        assertTrue(pairs > 20, "too few to tell: " + pairs);
-        assertEquals(0, meet, "columns of a hall that open into a sulfur cavern");
+        return found;
     }
 
+    /** The halls of one island. */
+    private static List<NovigenRibbenCaverns.Hall> halls(int[] island) {
+        List<NovigenRibbenCaverns.Hall> found = new ArrayList<>();
+        int gx = Math.floorDiv(island[0], NovigenRibbenCaverns.CELL), gz = Math.floorDiv(island[1], NovigenRibbenCaverns.CELL);
+        for (int i = gx - 4; i <= gx + 4; i++) {
+            for (int j = gz - 4; j <= gz + 4; j++) {
+                NovigenRibbenCaverns.Hall hall = NovigenRibbenCaverns.hallOf(source, i, j);
+                if (hall != null) found.add(hall);
+            }
+        }
+        return found;
+    }
+
+    /** Every island has a hall under its middle; no hall reaches out under the sea, into a sulfur cavern, or up into what the far terrain shows. */
     @Test
     void hallsKeepTheirLimits() {
-        int halls = 0, cells = 0, columns = 0, wet = 0, spill = 0, roofTooThin = 0, tooLow = 0, checks = 0, wrong = 0, open = 0, shards = 0;
+        int islands = 0, halls = 0, columns = 0, wet = 0, spill = 0, sea = 0, sulfur = 0, roofTooThin = 0, tooLow = 0, checks = 0, wrong = 0, open = 0, shards = 0;
+        NovigenConfig.generateSulfurCaves = true;
         for (long seed : SEEDS) {
-            source.initForSeed(seed);
-            for (int gx = -40; gx < 40; gx++) {
-                for (int gz = -40; gz < 40; gz++) {
-                    cells++;
-                    NovigenRibbenCaverns.Hall hall = NovigenRibbenCaverns.hallOf(source, gx, gz);
-                    if (hall == null) continue;
+            for (int[] at : islands(seed)) {
+                islands++;
+                List<NovigenRibbenCaverns.Hall> found = halls(at);
+                assertTrue(found.stream().anyMatch(h -> h.x == at[0] && h.z == at[1]), "no hall under the middle of the island at " + at[0] + " " + at[1] + ", seed " + seed);
+                for (NovigenRibbenCaverns.Hall hall : found) {
                     halls++;
-                    if (halls % 10 != 0) continue;
                     shards += hall.shards.size();
                     int edge = NovigenRibbenCaverns.REACH;
                     for (int d = -edge; d <= edge; d++) { // nothing of a hall may lie where the lookup no longer finds it
                         for (int side = -edge; side <= edge; side += 2 * edge) {
-                            if (hall.column(source.getTerrainNoise(), hall.x + d, hall.z + side) != null || hall.column(source.getTerrainNoise(), hall.x + side, hall.z + d) != null) spill++;
+                            if (hall.column(source, hall.x + d, hall.z + side) != null || hall.column(source, hall.x + side, hall.z + d) != null) spill++;
                         }
                     }
                     for (int x = hall.x - edge; x <= hall.x + edge; x += 5) {
@@ -93,6 +94,8 @@ class NovigenRibbenTest {
                             NovigenRibbenCaverns.Column c = NovigenRibbenCaverns.columnAt(source, x, z);
                             if (c == null || !c.open || c.roof <= c.floor) continue;
                             columns++;
+                            if (source.acidicInland(x, z) <= 0.0f) sea++;
+                            if (NovigenSulfurCaverns.contains(source, x, c.roof, z)) sulfur++;
                             if (c.wet(c.floor + 1)) wet++;
                             if (c.floor < -89) tooLow++;
                             if (c.roof > source.groundAt(x, z) - NovigenCaveField.ENTRANCE_DEPTH - 2) roofTooThin++;
@@ -106,9 +109,11 @@ class NovigenRibbenTest {
                 }
             }
         }
-        System.out.printf("RIBBEN halls %d in %d cells, looked at every 10th: %d columns, %d with liquid, mean height %.1f, %d shards; roof too thin %d, too low %d, cut off %d, wrong biome %d of %d%n",
-                halls, cells, columns, wet, open / (double) columns, shards, roofTooThin, tooLow, spill, wrong, checks);
-        assertTrue(halls > 60, "halls over 3 seeds: " + halls);
+        System.out.printf("RIBBEN %d halls under %d islands: %d columns, %d with liquid, mean height %.1f, %d shards; under the sea %d, in a sulfur cavern %d, roof too thin %d, too low %d, cut off %d, wrong biome %d of %d%n",
+                halls, islands, columns, wet, open / (double) columns, shards, sea, sulfur, roofTooThin, tooLow, spill, wrong, checks);
+        assertTrue(islands > 10, "islands over 3 seeds: " + islands);
+        assertEquals(0, sea, "columns of a hall under the sea");
+        assertEquals(0, sulfur, "columns of a hall that open into a sulfur cavern");
         assertEquals(0, spill, "columns of a hall outside its reach");
         assertEquals(0, tooLow);
         assertEquals(0, roofTooThin, "a hall reaches the zone the far terrain shows");
@@ -132,37 +137,37 @@ class NovigenRibbenTest {
         }
     }
 
-    /** The biome lies under the volcanic caves and under the island, nowhere near the surface, and does not swallow the underground. */
+    /** Janne 2026-12-26: Ribben caves only below the island. None anywhere else in the world, none under the sea beside it, none near the surface. */
     @Test
-    void theBiomeLiesBelowTheVolcanicCaves() {
-        int deep = 0, ribben = 0, volcanic = 0, volcanicColumns = 0, redBelow = 0;
+    void theBiomeLiesOnlyUnderTheIsland() {
+        int ribben = 0;
         for (long seed : SEEDS) {
             source.initForSeed(seed);
             for (int x = -12000; x < 12000; x += 487) {
                 for (int z = -12000; z < 12000; z += 491) {
-                    boolean hot = false, red = false;
+                    for (int y = -92; y <= 20; y += 8) if (at(x, y, z).equals("ribben_caves")) assertUnderTheIsland(x, y, z);
+                }
+            }
+            int[] middle = source.nearestAcidicPlain(0, 0, 3);
+            if (middle == null) continue;
+            for (int x = middle[0] - 600; x <= middle[0] + 600; x += 12) {
+                for (int z = middle[1] - 600; z <= middle[1] + 600; z += 12) {
                     for (int y = -92; y <= 20; y += 8) {
-                        String b = at(x, y, z);
-                        if (y < -16) deep++;
-                        if (b.equals("volcanic_caves")) {
-                            volcanic++;
-                            hot |= y == -44;
-                        }
-                        if (!b.equals("ribben_caves")) continue;
+                        if (!at(x, y, z).equals("ribben_caves")) continue;
                         ribben++;
-                        red |= y < -56;
-                        assertTrue(y <= 0, "Ribben caves at y " + y);
+                        assertUnderTheIsland(x, y, z);
                     }
-                    if (!hot) continue;
-                    volcanicColumns++;
-                    if (red) redBelow++;
                 }
             }
         }
-        double share = 100.0 * ribben / deep;
-        System.out.printf("RIBBEN share of the ground below -16: %.1f%%, cells %d (volcanic %d), under %d of %d volcanic columns%n", share, ribben, volcanic, redBelow, volcanicColumns);
-        assertTrue(share > 2.0 && share < 20.0, "share " + share);
-        assertTrue(redBelow * 100 > volcanicColumns * 85, "volcanic caves without red ones below: " + redBelow + " of " + volcanicColumns);
+        assertTrue(ribben > 1000, "hardly any Ribben caves under the islands: " + ribben);
+    }
+
+    private static void assertUnderTheIsland(int x, int y, int z) {
+        int bx = x >> 2 << 2, bz = z >> 2 << 2; // the biome of a cell of four blocks is that of its first one
+        assertEquals("acidic_plain", id(source.getBiomeAtBlock(bx, bz)), "the land over Ribben caves at " + x + " " + y + " " + z);
+        assertTrue(source.acidicInland(bx, bz) > 0.0f, "Ribben caves under the sea at " + x + " " + y + " " + z);
+        assertTrue(y <= 0, "Ribben caves at y " + y);
     }
 
     private static int[] island() {
@@ -274,5 +279,14 @@ class NovigenRibbenTest {
         source.initForSeed(1L);
         source.initForSeed(SEEDS[2]);
         assertNotNull(source.nearestAcidicPlain(0, 0, 3));
+    }
+
+    /** GregTech looks up the fluids of its recipes by the tag forge:<name>: without it the recipe for Ribben Lites takes nothing. */
+    @Test
+    void theLiquidHasTheTagGregTechAsksFor() throws java.io.IOException {
+        try (var in = NovigenRibbenTest.class.getResourceAsStream("/data/forge/tags/fluids/ribben_lites.json")) {
+            assertNotNull(in, "no tag forge:ribben_lites");
+            assertTrue(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).contains("\"novigen:ribben_lites\""), "the tag does not hold the liquid");
+        }
     }
 }

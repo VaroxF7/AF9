@@ -27,7 +27,7 @@ import novigen.NovigenRibbenBlocks;
 import novigen.util.NoiseGenerator;
 
 /**
- * The deep caves that Ribben Lites has eaten into the world, below the volcanic caves and under the Acidic Plain (biome {@code novigen:ribben_caves}, see
+ * The deep caves that Ribben Lites has eaten into the world under the Acidic Plain, and only there (biome {@code novigen:ribben_caves}, see
  * {@link NovigenBiomeSource#ribbenAt}): big halls with a red lake, terraces of crusted pools above it and huge leaning shards of crystal whose heart is the liquid itself, held
  * still; and in every other cave there pools of the liquid that fill whatever lies under their level, as the aquifers of the game do.
  *
@@ -40,14 +40,18 @@ public final class NovigenRibbenCaverns {
     private static final int JITTER = 32;
     /** Nothing of a hall lies farther from its middle than this. */
     static final int REACH = 116;
-    /** So many of the cells deep under volcanic land have a hall; under an Acidic Plain all have one. */
-    private static final float SHARE = 0.6f;
+    /** The open space of a hall starts this many blocks inside the coast of the island, and its roof comes down to that line over the second number of blocks. */
+    private static final float SHORE = 20.0f, SHORE_FADE = 45.0f;
+    /** The middle of a hall lies at least this far inside the coast. */
+    private static final float INLAND = 45.0f;
+    /** The hall under the middle of the island has this much room to the middle of the next one. */
+    private static final int APART = 150;
     /** Rock left over a hall, under the lowest ground above it: more than the far terrain looks into. */
     private static final int ROOF_MARGIN = NovigenCaveField.ENTRANCE_DEPTH + 8;
     /** The column field is at most this far below 0 in the rock close round a hall; there other caves are closed up to the level of the lake. */
     private static final float SHELL = -0.22f;
 
-    /** Up to here the lava of the volcanic caves runs into the biome; there it is Ribben Lites. */
+    /** Up to here lava runs into the biome from the caves around; there it is Ribben Lites. */
     private static final int LAVA_TOP = -24;
     /** The lowest floor of a hall, just under the lowest other cave. */
     private static final int LOWEST = -89;
@@ -166,23 +170,27 @@ public final class NovigenRibbenCaverns {
         }
 
         /** How far inside the hall a column lies: 0 at its wall, near 1 in the middle, negative in the rock. */
-        private float field(NoiseGenerator n, int wx, int wz) {
+        private float field(NovigenBiomeSource biomes, int wx, int wz) {
+            NoiseGenerator n = biomes.getTerrainNoise();
             float f = -1.0f;
             for (float[] l : this.lobes) {
                 float dx = wx - l[0], dz = wz - l[1], d = 1.0f - (float) Math.sqrt(dx * dx + dz * dz) / l[2];
                 f = f < -0.9f ? d : -NovigenTerrain.smin(-f, -d, 0.35f);
             }
             if (f < -0.6f) return f;
-            return f + 0.20f * n.noise2(wx / 25.0f + 91.0f, wz / 25.0f - 13.0f) + 0.08f * n.noise2(wx / 8.0f - 3.0f, wz / 8.0f + 55.0f);
+            f += 0.20f * n.noise2(wx / 25.0f + 91.0f, wz / 25.0f - 13.0f) + 0.08f * n.noise2(wx / 8.0f - 3.0f, wz / 8.0f + 55.0f);
+            if (f <= SHELL) return f;
+            // the wall follows the coast of the island: nothing of a hall lies under the sea
+            return NovigenTerrain.smin(f, (biomes.acidicInland(wx, wz) - SHORE) / SHORE_FADE, 0.2f);
         }
 
         /** The hall at a column, or null where it leaves the rock as it is. */
-        Column column(NoiseGenerator n, int wx, int wz) {
-            float f = field(n, wx, wz);
-            return f <= SHELL ? null : new Column(this, n, wx, wz, f);
+        Column column(NovigenBiomeSource biomes, int wx, int wz) {
+            float f = field(biomes, wx, wz);
+            return f <= SHELL ? null : new Column(this, biomes.getTerrainNoise(), wx, wz, f);
         }
 
-        private void grow(NoiseGenerator n) {
+        private void grow(NovigenBiomeSource biomes) {
             int clusters = 11 + (int) (unit(3) * 7.0f);
             for (int i = 0; i < clusters; i++) {
                 long h = NovigenIceSystem.hash(this.hash, i, 5, 11);
@@ -190,12 +198,12 @@ public final class NovigenRibbenCaverns {
                 float turn = NovigenIceSystem.unit(h, 1) * 6.2831853f, cos = (float) Math.cos(turn), sin = (float) Math.sin(turn), kind = NovigenIceSystem.unit(h, 2);
                 int far = 0;
                 if (kind < 0.40f) { // from the foot of the wall
-                    while (far < 90 && field(n, Math.round(lobe[0] + cos * far), Math.round(lobe[1] + sin * far)) > 0.10f) far += 2;
+                    while (far < 90 && field(biomes, Math.round(lobe[0] + cos * far), Math.round(lobe[1] + sin * far)) > 0.10f) far += 2;
                 } else {
                     far = Math.round(lobe[2] * 0.75f * (float) Math.sqrt(NovigenIceSystem.unit(h, 3)));
                 }
                 int ax = Math.round(lobe[0] + cos * far), az = Math.round(lobe[1] + sin * far);
-                Column c = column(n, ax, az);
+                Column c = column(biomes, ax, az);
                 if (c == null || c.roof - c.floor < 9) continue;
                 boolean hangs = kind > 0.72f;
                 float lean = kind < 0.40f ? 0.85f + 0.5f * NovigenIceSystem.unit(h, 4) : 0.15f + 0.6f * NovigenIceSystem.unit(h, 4);
@@ -280,6 +288,7 @@ public final class NovigenRibbenCaverns {
 
     /** The hall of a grid cell, or null. */
     static Hall hallOf(NovigenBiomeSource biomes, int gx, int gz) {
+        if (biomes.acidicAt(gx * CELL + CELL / 2, gz * CELL + CELL / 2) == null) return null; // no island near: nearly everywhere
         long seed = biomes.seedValue();
         ConcurrentHashMap<Long, Object> known = HALLS.get(seed);
         if (known == null) {
@@ -299,17 +308,24 @@ public final class NovigenRibbenCaverns {
     private static Hall build(NovigenBiomeSource biomes, long seed, int gx, int gz) {
         long h = NovigenIceSystem.hash(seed, gx, gz, 0x52424C);
         int x = gx * CELL + CELL / 2 + Math.round((NovigenIceSystem.unit(h, 40) * 2.0f - 1.0f) * JITTER), z = gz * CELL + CELL / 2 + Math.round((NovigenIceSystem.unit(h, 41) * 2.0f - 1.0f) * JITTER);
-        boolean island = biomes.inAcidicPlain(x, z);
-        if (NovigenIceSystem.unit(h, 44) > (island ? 1.0f : SHARE) || !island && !biomes.ribbenAt(x, -74, z)) return null;
+        NovigenAcidicPlain.Site island = biomes.acidicAt(gx * CELL + CELL / 2, gz * CELL + CELL / 2);
+        if (island == null) return null;
+        if (Math.floorDiv(island.x, CELL) == gx && Math.floorDiv(island.z, CELL) == gz) { // every island has a hall under its middle
+            x = island.x;
+            z = island.z;
+        } else if (island.distance(x, z) < APART) {
+            return null;
+        }
+        if (biomes.acidicInland(x, z) < INLAND) return null;
         // room under the lowest ground over it, sea floors included
         int ground = Integer.MAX_VALUE;
         for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) ground = Math.min(ground, biomes.groundAt(x + i * REACH / 4, z + j * REACH / 4));
-        int base = -83 + (int) (NovigenIceSystem.unit(h, 42) * (island ? 26.0f : 7.0f));
+        int base = -83 + (int) (NovigenIceSystem.unit(h, 42) * 26.0f);
         float high = Math.min(24.0f + 17.0f * NovigenIceSystem.unit(h, 43), ground - ROOF_MARGIN - base);
         if (NovigenSulfurCaverns.near(biomes, x, z, REACH + NovigenSulfurSystem.REACH)) high = Math.min(high, UNDER_SULFUR - base);
         if (high < 17.0f) return null;
         Hall hall = new Hall(x, z, base, high, h);
-        hall.grow(biomes.getTerrainNoise());
+        hall.grow(biomes);
         return hall;
     }
 
@@ -339,7 +355,7 @@ public final class NovigenRibbenCaverns {
         Column shell = null;
         for (Hall hall : around(biomes, Math.floorDiv(wx, CELL), Math.floorDiv(wz, CELL))) {
             if (!hall.covers(wx, wz)) continue;
-            Column c = hall.column(biomes.getTerrainNoise(), wx, wz);
+            Column c = hall.column(biomes, wx, wz);
             if (c == null) continue;
             if (c.open) return c;
             shell = c;
@@ -352,7 +368,7 @@ public final class NovigenRibbenCaverns {
         if (y > -10 || y < -96) return false;
         for (Hall hall : around(biomes, Math.floorDiv(x, CELL), Math.floorDiv(z, CELL))) {
             if (!hall.covers(x, z) || y < hall.base - 8 || y > hall.base + hall.high + 5) continue;
-            Column c = hall.column(biomes.getTerrainNoise(), x, z);
+            Column c = hall.column(biomes, x, z);
             if (c != null && (!c.open || y >= c.floor - 5 && y <= c.roof + 5)) return true;
         }
         return false;

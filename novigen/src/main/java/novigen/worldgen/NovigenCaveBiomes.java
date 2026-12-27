@@ -49,7 +49,7 @@ import novigen.util.NoiseGenerator;
  * <li><b>Sulfur Caves</b> (the caves of Minecraft 26.2, Cueva de Villa Luz, Kawah Ijen): thick, tilted beds of sulfur and cinnabar in the natural rock, crusts of sulfur
  * on the floors, small pools that give off gas, crystals and blue flames. The beds and the big terrace caverns are in {@link NovigenSulfurCaverns}.</li>
  * </ul>
- * The Ribben caves under the volcanic ones have their looks from {@link NovigenRibbenDressing}, their liquid and halls from {@link NovigenRibbenCaverns}.
+ * The Ribben caves under the Acidic Plain have their looks from {@link NovigenRibbenDressing}, their liquid and halls from {@link NovigenRibbenCaverns}.
  * Every other cave is dressed by {@link NovigenRockCaves}, and so are the vibrant caverns, wetter ({@link NovigenVibrantCaverns}); the lush, dripstone and deep dark caves of the game keep
  * their own looks.
  * Runs after the rock layers and before the formations and the cave slabs, which then work on the new materials. The materials are pure functions
