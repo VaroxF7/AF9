@@ -49,13 +49,59 @@ class NovigenSandSweptTest {
         List<NovigenSandSweptRocks.Rock> mesas = new java.util.ArrayList<>();
         for (int cx = -20; cx < 20; cx++) {
             for (int cz = -20; cz < 20; cz++) {
-                mesas.addAll(NovigenSandSweptRocks.mesasOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, cx, cz, 63));
+                NovigenSandSweptRocks.mesasOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, cx, cz, 63).stream().findFirst().ifPresent(mesas::add); // without the rocks at its foot
             }
         }
-        java.util.Map<String, Long> kinds = mesas.stream().collect(java.util.stream.Collectors.groupingBy(m -> m.prefab().name, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
+        java.util.Map<String, Long> kinds = mesas.stream().collect(java.util.stream.Collectors.groupingBy(m -> m.source() instanceof NovigenMountain ? "mountain" : m.prefab().name, java.util.TreeMap::new, java.util.stream.Collectors.counting()));
         System.out.println("MESA " + mesas.size() + " within 5 km: " + kinds);
         assertTrue(kinds.keySet().stream().filter(k -> k.contains("/large/")).count() >= 3, "the great mesas are all alike: " + kinds);
+        for (var kind : kinds.entrySet()) assertTrue(kind.getValue() <= mesas.size() * 0.4, "one of them is everywhere: " + kinds);
+        long own = mesas.stream().map(NovigenSandSweptRocks.Rock::source).filter(NovigenMountain.class::isInstance).distinct().count();
+        assertEquals(kinds.getOrDefault("mountain", 0L), own, "two mountains are the same");
+        assertTrue(own > 0, "no mountain: " + kinds);
         return mesas;
+    }
+
+    /** every rock of the savanna has another one against it (a great mesa may do without where there is no room) */
+    @Test
+    void noRockStandsAlone() {
+        int groups = 0, rocks = 0, alone = 0, great = 0;
+        for (int cx = -90; cx < 90; cx++) {
+            for (int cz = -90; cz < 90; cz++) {
+                for (int kind = 0; kind < 3; kind++) {
+                    if (kind == 0 && Math.max(Math.abs(cx), Math.abs(cz)) > 20 || kind == 1 && Math.max(Math.abs(cx), Math.abs(cz)) > 45) continue;
+                    List<NovigenSandSweptRocks.Rock> group = switch (kind) {
+                        case 0 -> NovigenSandSweptRocks.mesasOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, cx, cz, 63);
+                        case 1 -> NovigenSandSweptRocks.midOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, cx, cz, 63);
+                        default -> NovigenSandSweptRocks.smallOfCell(source, NovigenSandSweptRocks.Built.NONE, SEED, cx, cz, 63);
+                    };
+                    if (group.isEmpty()) continue;
+                    if (kind == 0) great++;
+                    if (kind == 0 && group.size() == 1) {
+                        alone++;
+                        continue;
+                    }
+                    groups++;
+                    rocks += group.size();
+                    int reach = kind == 0 ? NovigenSandSweptRocks.GREAT_GROUP : kind == 1 ? NovigenSandSweptRocks.GROUP : NovigenSandSweptRocks.SMALL_GROUP;
+                    touching(group, reach);
+                }
+            }
+        }
+        System.out.println("GROUP " + groups + " of " + rocks + " rocks, great ones alone " + alone + " of " + great);
+        assertTrue(groups > 40 && alone <= great * 0.1, "groups " + groups + ", great ones alone " + alone + " of " + great);
+    }
+
+    /** at least two rocks, each against another one of them, none farther out than the chunks look for it */
+    static void touching(List<NovigenSandSweptRocks.Rock> group, int reach) {
+        assertTrue(group.size() >= 2, "alone: " + group);
+        NovigenSandSweptRocks.Rock first = group.get(0);
+        for (NovigenSandSweptRocks.Rock rock : group) {
+            List<NovigenSandSweptRocks.Rock> others = new java.util.ArrayList<>(group);
+            others.remove(rock);
+            assertTrue(NovigenSandSweptRocks.shared(others, rock) > 0.0, "it touches no other: " + rock);
+            assertTrue(Math.max(Math.abs(rock.x() - first.x()), Math.abs(rock.z() - first.z())) + rock.reach() <= reach, "too far out: " + rock);
+        }
     }
 
     private static List<NovigenSandSweptRocks.Rock> near(int chunkX, int chunkZ) {
@@ -74,7 +120,9 @@ class NovigenSandSweptTest {
             try (var list = java.nio.file.Files.list(root.resolve(sizes[k]))) {
                 list.forEach(f -> files.add(f.getFileName().toString().replace(".schem", "")));
             }
-            assertEquals(new java.util.TreeSet<>(List.of(names[k])), files);
+            java.util.Set<String> known = new java.util.TreeSet<>(List.of(names[k]));
+            if (k == 1) known.addAll(List.of(NovigenSandSweptRocks.ENTRANCES)); // not on the land, kept for the caves
+            assertEquals(known, files);
             for (String name : names[k]) {
                 NovigenPrefab prefab = NovigenPrefab.load(sizes[k] + "/" + name);
                 assertTrue(prefab.reach() <= reach[k], prefab + " reaches too far");
@@ -82,6 +130,72 @@ class NovigenSandSweptTest {
                 assertTrue(prefab.ground > 0, prefab + " has no footing");
             }
         }
+    }
+
+    /** no rock is a tree: whatever is heavy stands on something about as broad. Only the window mesa stands on two legs. */
+    @Test
+    void noRockStandsOnAThinNeck() {
+        List<NovigenPrefab> rocks = new java.util.ArrayList<>();
+        for (String name : NovigenSandSweptRocks.LARGE) if (!name.contains("window")) rocks.add(NovigenPrefab.load("sand_swept/large/" + name));
+        for (String name : NovigenSandSweptRocks.MEDIUM) rocks.add(NovigenPrefab.load("sand_swept/medium/" + name));
+        for (String name : NovigenSandSweptRocks.SMALL) rocks.add(NovigenPrefab.load("sand_swept/small/" + name));
+        for (String name : NovigenRockHills.MOSSY) rocks.add(NovigenPrefab.load("mossy_rocks/" + name));
+        for (NovigenPrefab rock : rocks) assertTrue(neck(rock) >= 0.5, rock + " is top-heavy: " + neck(rock));
+    }
+
+    /** Janne: the rocks looked torn apart. On a slope every block of a rock stays beside its neighbour, and where the ground falls away the rock goes on down to it. */
+    @Test
+    void rocksStayInOnePieceOnASlope() {
+        List<NovigenPrefab> rocks = new java.util.ArrayList<>(List.of(NovigenMountain.of(1L).get(), NovigenMountain.of(2L).get()));
+        for (String name : NovigenSandSweptRocks.LARGE) rocks.add(NovigenPrefab.load("sand_swept/large/" + name));
+        for (String name : NovigenSandSweptRocks.MEDIUM) rocks.add(NovigenPrefab.load("sand_swept/medium/" + name));
+        for (String name : NovigenRockHills.MOSSY) rocks.add(NovigenPrefab.load("mossy_rocks/" + name));
+        BlockState[] flat = new BlockState[NovigenSandSweptRocks.MAX_HEIGHT], slope = new BlockState[flat.length];
+        int loose = 13; // nothing that only lies on the ground is as high as this
+        for (NovigenPrefab rock : rocks) {
+            int r = rock.reach(), seen = 0;
+            for (int x = -r; x <= r; x++) {
+                for (int z = -r; z <= r; z++) {
+                    java.util.Arrays.fill(flat, null);
+                    rock.column(0, x, z, 100, 100, flat);
+                    int joined = 1;
+                    while (joined < flat.length && flat[joined] != null && !NovigenPrefab.plant(flat[joined])) joined++;
+                    for (int surface : new int[] {92, 106}) {
+                        java.util.Arrays.fill(slope, null);
+                        rock.column(0, x, z, 100, surface, slope);
+                        for (int y = loose; y < flat.length; y++) {
+                            int i = 100 + y - surface;
+                            if (flat[y] == null || NovigenPrefab.plant(flat[y]) || i >= slope.length) continue;
+                            assertEquals(flat[y], slope[i], rock + " moves apart at " + x + "," + y + "," + z);
+                            seen++;
+                        }
+                        for (int i = 1; joined > loose && i <= 100 + loose - surface; i++) assertTrue(slope[i] != null, rock + " hangs over the slope at " + x + "," + i + "," + z);
+                    }
+                }
+            }
+            assertTrue(seen > 200, "only " + seen + " blocks of " + rock);
+        }
+    }
+
+    /** the smallest share a layer has of the broadest layer above it, for all that is more than a few blocks */
+    static double neck(NovigenPrefab prefab) {
+        int r = prefab.reach();
+        int[] area = new int[NovigenSandSweptRocks.MAX_HEIGHT];
+        BlockState[] column = new BlockState[area.length];
+        for (int x = -r; x <= r; x++) {
+            for (int z = -r; z <= r; z++) {
+                java.util.Arrays.fill(column, null);
+                prefab.column(0, x, z, 70, 70, column);
+                for (int i = 1; i < column.length; i++) if (column[i] != null && !NovigenPrefab.plant(column[i])) area[i]++;
+            }
+        }
+        double least = 1.0;
+        int above = 0;
+        for (int i = area.length - 1; i > 0; i--) {
+            if (above >= 40) least = Math.min(least, area[i] / (double) above);
+            above = Math.max(above, area[i]);
+        }
+        return least;
     }
 
     /** a turned prefab is the same rock: every way to set it covers the same columns with the same blocks, half blocks too (they make its smooth steps) */

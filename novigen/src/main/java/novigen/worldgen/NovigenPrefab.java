@@ -30,13 +30,10 @@ import novigen.block.HangingIceBlock;
  * <p>Read once and never changed, so all threads may use it. A prefab is asked for single columns ({@link #column}), which makes it the same whichever chunk is generated
  * first, and lets Noviux SeedGen build it too.</p>
  */
-final class NovigenPrefab {
+final class NovigenPrefab implements NovigenRockSource {
 
     /** Ways to set a prefab: four turns, each also mirrored. */
     static final int TURNS = 8;
-
-    /** Rock up to this high over the ground follows the ground up and down (the foot of a rock), rock from {@link #stiff} on stays where it is. */
-    private static final int SOFT = 3, MOST_STIFF = 18;
 
     final String name;
     final int width, height, length;
@@ -50,15 +47,18 @@ final class NovigenPrefab {
     private final AtomicReferenceArray<SoftReference<NovigenPrefab>> dressed = new AtomicReferenceArray<>(NovigenRockLook.values().length);
     /** the palette index of each block, column after column, from the lowest layer up */
     private final short[] cells;
-    /** of each column: the height above the ground of the rock that stands on the ground without a gap, or -1 */
-    private final short[] foot;
-    /** how high a column's foot has to be to stay where it is on uneven ground */
-    private final int stiff;
+    /**
+     * Of each column: the layers from {@code loose} to under {@code end} lie on the ground (sand, a small stone, plants) and follow it up and down; -1 if nothing does. They are
+     * parted from the rock in the ground below them by a gap. All other layers are the rock itself, which goes on below the ground and stays where it is, in one piece.
+     */
+    private final short[] loose, end;
+    /** of each column with something loose: the layer over the rock in the ground below it, 0 if there is none */
+    private final short[] root;
     /** of each column: the layer over its highest block, 0 if it is empty */
     private final short[] tops;
 
     /** @param cells the palette index of each block, column after column ({@code x * length + z}), from the lowest layer up */
-    private NovigenPrefab(String name, int width, int height, int length, int ground, BlockState[] plain, short[] cells) {
+    NovigenPrefab(String name, int width, int height, int length, int ground, BlockState[] plain, short[] cells) {
         this.name = name;
         this.width = width;
         this.height = height;
@@ -73,19 +73,27 @@ final class NovigenPrefab {
                 states[turn][i] = (turn >= 4 ? plain[i].mirror(Mirror.FRONT_BACK) : plain[i]).rotate(Rotation.values()[turn & 3]);
             }
         }
-        foot = new short[width * length];
+        loose = new short[width * length];
+        end = new short[width * length];
+        root = new short[width * length];
         tops = new short[width * length];
-        for (int c = 0; c < foot.length; c++) {
-            for (int y = height; y > 0 && tops[c] == 0; y--) if (states[0][cells[c * height + y - 1]] != null) tops[c] = (short) y;
-            int y = ground;
-            while (y < height && states[0][cells[c * height + y]] != null && !plant(states[0][cells[c * height + y]])) y++;
-            while (y < height && plant(states[0][cells[c * height + y]])) y++; // rock over a plant is an overhang, not part of the foot
-            foot[c] = (short) (y == ground ? -1 : y - ground);
+        for (int c = 0; c < tops.length; c++) {
+            for (int y = height; y > 0 && tops[c] == 0; y--) if (at(c, y - 1) != null) tops[c] = (short) y;
+            int low = Math.min(ground, height), y = ground;
+            while (low > 0 && at(c, low - 1) != null) low--;
+            while (y < height && at(c, y) != null && !plant(at(c, y))) y++;
+            while (y < height && plant(at(c, y))) y++; // rock over a plant is an overhang
+            boolean lies = low > 0 && low < y;
+            loose[c] = (short) (lies ? low : -1);
+            end[c] = (short) y;
+            for (int i = low; lies && i > 0 && root[c] == 0; i--) if (at(c, i - 1) != null) root[c] = (short) i;
         }
-        int most = 0;
-        for (short f : foot) most = Math.max(most, f);
-        stiff = Math.max(SOFT + 1, Math.min(MOST_STIFF, Math.round(most * 0.6f)));
         dropLoose();
+    }
+
+    /** The block of a column as the prefab was made, not turned; null: nothing. */
+    private BlockState at(int column, int y) {
+        return states[0][cells[column * height + y]];
     }
 
     private static NovigenPrefab read(String name, CompoundTag tag) {
@@ -132,15 +140,15 @@ final class NovigenPrefab {
     }
 
     /**
-     * Takes away overhanging blocks that are joined to the rest only by columns that follow the ground: on uneven ground those move away from under them. What is left
-     * hangs on columns that stay, so no rock floats wherever the prefab stands.
+     * Takes away overhanging blocks that are joined to the rest only by what lies loose on the ground: on uneven ground that moves away from under them. What is left
+     * hangs on the rock that stays, so nothing floats wherever the prefab stands.
      */
     private void dropLoose() {
         boolean[] held = new boolean[cells.length];
         IntArrayList open = new IntArrayList();
-        for (int c = 0; c < foot.length; c++) {
-            if (foot[c] < stiff) continue;
-            for (int y = ground; y < ground + foot[c]; y++) {
+        for (int c = 0; c < tops.length; c++) {
+            if (loose[c] >= 0) continue;
+            for (int y = ground; y < end[c]; y++) {
                 held[c * height + y] = true;
                 if (!plant(states[0][cells[c * height + y]])) open.add(c * height + y);
             }
@@ -154,8 +162,8 @@ final class NovigenPrefab {
             if (z > 0) hold(held, open, c - 1, y);
             if (z < length - 1) hold(held, open, c + 1, y);
         }
-        for (int c = 0; c < foot.length; c++) {
-            for (int y = ground + Math.max(0, foot[c]); y < tops[c]; y++) {
+        for (int c = 0; c < tops.length; c++) {
+            for (int y = end[c]; y < tops[c]; y++) {
                 if (!held[c * height + y]) cells[c * height + y] = 0;
             }
             // icicles whose rock went, and snow that lay on it
@@ -171,14 +179,14 @@ final class NovigenPrefab {
 
     private void hold(boolean[] held, IntArrayList open, int c, int y) {
         int at = c * height + y;
-        if (held[at] || y < ground + Math.max(0, foot[c]) || states[0][cells[at]] == null) return;
+        if (held[at] || y < end[c] || states[0][cells[at]] == null) return;
         held[at] = true;
         // a plant holds nothing
         if (!plant(states[0][cells[at]])) open.add(at);
     }
 
     /** The state a schematic names. Where Novigen's blocks are not registered (unit tests) the game's nearest stone stands in for them. */
-    private static BlockState state(String text) {
+    static BlockState state(String text) {
         try {
             return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
         } catch (CommandSyntaxException e) {
@@ -204,8 +212,13 @@ final class NovigenPrefab {
         }
     }
 
-    /** No block of the prefab lies farther than this from its middle, along x or z, however it is turned. */
-    int reach() {
+    @Override
+    public NovigenPrefab get() {
+        return this;
+    }
+
+    @Override
+    public int reach() {
         return Math.max(width, length) / 2 + 1;
     }
 
@@ -238,26 +251,12 @@ final class NovigenPrefab {
         int c = columnAt(turn, dx, dz);
         if (c < 0 || tops[c] == 0) return;
         BlockState[] turned = states[turn];
-        int start = c * height, lift = 0, standing = ground + Math.max(0, foot[c]);
-        if (foot[c] > 0) {
-            // the foot of the rock follows the ground, so its sand steps neither hang over a dip nor drown in a rise
-            float t = Math.max(0.0f, Math.min(1.0f, (stiff - foot[c]) / (float) (stiff - SOFT)));
-            lift = Math.round((surface - base) * t);
-            if (foot[c] + lift + base <= surface) standing = 0; // under the ground
-        } else {
-            standing = 0; // only an overhang: the ground under it is left alone
-        }
-        if (standing > 0) {
-            for (int i = 0; ; i++) {
-                int y = surface + i - base - lift + ground - 1;
-                if (y >= standing || i >= out.length) break;
-                put(out, i, turned[cells[start + Math.max(0, y)]]); // under its lowest layer the rock goes on down to the ground
-            }
-        }
-        for (int y = ground + Math.max(0, foot[c]); y < tops[c]; y++) {
-            int i = y - ground + 1 + base - surface;
-            if (i > 0 && i < out.length) put(out, i, turned[cells[start + y]]);
-        }
+        int start = c * height, up = ground - 1 + surface - base; // the layer that is at the height of the ground here
+        // the rock stays where it is, whatever the ground does: it comes out of a slope, and where the ground falls away more of it shows
+        for (int i = 0; i < Math.min(-up, out.length); i++) put(out, i, turned[cells[start]]); // under its lowest layer it goes on down
+        for (int y = Math.max(0, up); y < tops[c] && y - up < out.length; y++) if (loose[c] < 0 || y < loose[c] || y >= end[c]) put(out, y - up, turned[cells[start + y]]);
+        if (loose[c] < 0 || root[c] - 1 > up) return; // nothing lies here, or the rock below it comes out of the ground
+        for (int y = Math.max(0, ground - 1); y < end[c] && y - ground + 1 < out.length; y++) if (y >= loose[c]) put(out, y - ground + 1, turned[cells[start + y]]);
     }
 
     private static void put(BlockState[] out, int i, BlockState state) {
