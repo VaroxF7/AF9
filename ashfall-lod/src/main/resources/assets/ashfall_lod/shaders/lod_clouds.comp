@@ -1,0 +1,136 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : require
+
+#include "common_lod.glsl"
+
+// Ray-marched volumetric distant LOD clouds with Reverse-Z mountain occlusion and
+// Henyey-Greenstein sun forward-scattering.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 1) uniform sampler2D uFusedDepth;
+layout(rgba16f, set = 0, binding = 2) uniform image2D uColorTarget;
+
+float hash31(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+float noise3D(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash31(i + vec3(0, 0, 0));
+    float n100 = hash31(i + vec3(1, 0, 0));
+    float n010 = hash31(i + vec3(0, 1, 0));
+    float n110 = hash31(i + vec3(1, 1, 0));
+    float n001 = hash31(i + vec3(0, 0, 1));
+    float n101 = hash31(i + vec3(1, 0, 1));
+    float n011 = hash31(i + vec3(0, 1, 1));
+    float n111 = hash31(i + vec3(1, 1, 1));
+
+    float nx00 = mix(n000, n100, f.x);
+    float nx10 = mix(n010, n110, f.x);
+    float nx01 = mix(n001, n101, f.x);
+    float nx11 = mix(n011, n111, f.x);
+    return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+}
+
+float cloudDensity(vec3 pos, float baseY, float topY, float coverage, float time, float wind) {
+    float h = clamp((pos.y - baseY) / max(topY - baseY, 1.0), 0.0, 1.0);
+    float heightProfile = smoothstep(0.0, 0.25, h) * smoothstep(1.0, 0.65, h);
+    if (heightProfile <= 0.001) {
+        return 0.0;
+    }
+    vec3 p = pos * 0.0035 + vec3(time * wind * 0.02, 0.0, time * wind * 0.008);
+    float fbm = 0.55 * noise3D(p) + 0.30 * noise3D(p * 2.13) + 0.15 * noise3D(p * 4.41);
+    float d = smoothstep(1.0 - coverage, 1.0, fbm) * heightProfile;
+    return d;
+}
+
+float henyeyGreenstein(float cosTheta, float g) {
+    float g2 = g * g;
+    return (1.0 - g2) / (4.0 * 3.14159265 * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 0.001), 1.5));
+}
+
+void main() {
+    ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 dims = ivec2(uCam.viewportAndNearFar.xy);
+    if (px.x >= dims.x || px.y >= dims.y) {
+        return;
+    }
+
+    vec2 ndc = ((vec2(px) + 0.5) / vec2(dims)) * 2.0 - 1.0;
+    vec4 worldFar = uCam.invViewProj * vec4(ndc, 0.0001, 1.0);
+    worldFar.xyz /= worldFar.w;
+    vec3 rayO = uCam.cameraPosAndTime.xyz;
+    vec3 rayD = normalize(worldFar.xyz - rayO);
+
+    float baseY = uCam.cloudParams.x;
+    float topY = uCam.cloudParams.y;
+    float coverage = uCam.cloudParams.z;
+    float wind = uCam.cloudParams.w;
+
+    if (abs(rayD.y) < 1e-4) {
+        return;
+    }
+
+    float t0 = (baseY - rayO.y) / rayD.y;
+    float t1 = (topY - rayO.y) / rayD.y;
+    float tMin = max(min(t0, t1), 0.0);
+    float tMax = min(max(t0, t1), uCam.seamFadeParams.z);
+    if (tMax <= tMin) {
+        return;
+    }
+
+    // Reverse-Z depth occlusion against distant mountains
+    float sceneDepth = texelFetch(uFusedDepth, px, 0).r;
+    if (sceneDepth > 1e-6) {
+        vec4 sceneWorld = uCam.invViewProj * vec4(ndc, sceneDepth, 1.0);
+        sceneWorld.xyz /= sceneWorld.w;
+        float sceneDist = length(sceneWorld.xyz - rayO);
+        tMax = min(tMax, sceneDist);
+        if (tMax <= tMin) {
+            return;
+        }
+    }
+
+    const int STEPS = 16;
+    float dt = (tMax - tMin) / float(STEPS);
+    float jitter = bayer4x4(px) * dt;
+    vec3 sunDir = normalize(uCam.sunDirAndIntensity.xyz);
+    float phase = mix(henyeyGreenstein(dot(rayD, sunDir), 0.55), 0.25, 0.45);
+
+    float transmittance = 1.0;
+    vec3 lightAccum = vec3(0.0);
+
+    for (int i = 0; i < STEPS; i++) {
+        float t = tMin + jitter + float(i) * dt;
+        vec3 pos = rayO + rayD * t;
+        float dens = cloudDensity(pos, baseY, topY, coverage, uCam.cameraPosAndTime.w, wind);
+        if (dens > 0.002) {
+            // Single-step sun shadow sample
+            float sunDens = cloudDensity(pos + sunDir * 24.0, baseY, topY, coverage, uCam.cameraPosAndTime.w, wind);
+            float sunTrans = exp(-sunDens * 2.2);
+            vec3 sunColor = vec3(1.0, 0.96, 0.90) * uCam.sunDirAndIntensity.w * (0.4 + 1.4 * phase * sunTrans);
+            vec3 skyAmb = uCam.fogColorAndDensity.rgb * 0.65;
+            float stepAlpha = 1.0 - exp(-dens * dt * 0.025);
+            lightAccum += transmittance * (sunColor + skyAmb) * stepAlpha;
+            transmittance *= (1.0 - stepAlpha);
+            if (transmittance < 0.02) {
+                break;
+            }
+        }
+    }
+
+    if (transmittance < 0.999) {
+        // Distance fade near horizon
+        float distFade = 1.0 - smoothstep(uCam.seamFadeParams.z * 0.65, uCam.seamFadeParams.z, tMin);
+        float cloudAlpha = (1.0 - transmittance) * distFade;
+        vec4 dst = imageLoad(uColorTarget, px);
+        vec3 blended = dst.rgb * (1.0 - cloudAlpha) + lightAccum * distFade;
+        imageStore(uColorTarget, px, vec4(blended, dst.a));
+    }
+}

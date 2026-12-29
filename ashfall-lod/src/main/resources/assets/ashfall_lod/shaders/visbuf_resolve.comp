@@ -1,0 +1,169 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : require
+
+#include "common_lod.glsl"
+
+// Tier 2: Fused Single-Pass Compute Resolve for R32_UINT Visibility Buffer + D32F Reverse-Z.
+// Performs analytical ray-plane intersection UV + dUV/dx + dUV/dy, 8-tap Reverse-Z SSAO,
+// lighting, toroidal biome tints, 4-chunk seam fade, atmospheric fog, and reactive mask output.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(std430, set = 0, binding = 1) readonly buffer MeshletBuffer {
+    MeshletDesc meshlets[];
+};
+
+layout(std430, set = 0, binding = 2) readonly buffer QuadBuffer {
+    uvec2 packedQuads[];
+};
+
+layout(std430, set = 0, binding = 3) readonly buffer SectionMetaBuffer {
+    SectionMeta sections[];
+};
+
+layout(std430, set = 0, binding = 6) readonly buffer MaterialBuffer {
+    ModelMaterial materials[];
+};
+
+layout(set = 0, binding = 7) uniform sampler2D uBlockAtlas;
+layout(set = 0, binding = 8) uniform sampler2D uWaterTintMap;
+layout(set = 0, binding = 9) uniform sampler2D uFoliageTintMap;
+layout(set = 0, binding = 10) uniform usampler2D uVisBuffer;
+layout(set = 0, binding = 11) uniform sampler2D uDepthBuffer;
+
+layout(rgba16f, set = 0, binding = 12) writeonly uniform image2D uOutColor;
+layout(r8, set = 0, binding = 13) writeonly uniform image2D uOutReactive;
+
+vec3 reconstructRayDir(vec2 pixelCenter, vec2 invViewport) {
+    vec2 ndc = (pixelCenter * invViewport) * 2.0 - 1.0;
+    vec4 worldFar = uCam.invViewProj * vec4(ndc, 0.0001, 1.0);
+    worldFar.xyz /= worldFar.w;
+    return normalize(worldFar.xyz - uCam.cameraPosAndTime.xyz);
+}
+
+vec3 intersectPlane(vec3 rayOrigin, vec3 rayDir, vec3 planePoint, vec3 planeNormal) {
+    float denom = dot(rayDir, planeNormal);
+    float safeDenom = (abs(denom) < 1e-6) ? (denom >= 0.0 ? 1e-6 : -1e-6) : denom;
+    float t = dot(planePoint - rayOrigin, planeNormal) / safeDenom;
+    return rayOrigin + rayDir * max(t, 0.0);
+}
+
+vec2 projectPointToQuadUV(vec3 hitPos, vec3 originWorld, uint face, float invVoxelScale) {
+    vec3 rel = (hitPos - originWorld) * invVoxelScale;
+    if (face == 0u || face == 1u) {
+        return rel.xz;
+    } else if (face == 2u || face == 3u) {
+        return rel.xy;
+    } else {
+        return rel.zy;
+    }
+}
+
+float linearizeReverseZ(float depth) {
+    float nearP = uCam.viewportAndNearFar.z;
+    return nearP / max(depth, 1e-6);
+}
+
+// 8-tap Reverse-Z screen-space ambient occlusion
+float computeReverseZSSAO(ivec2 px, vec2 invViewport, float centerDepth) {
+    const vec2 offsets[8] = vec2[8](
+        vec2( 1.0,  0.0), vec2(-1.0,  0.0), vec2( 0.0,  1.0), vec2( 0.0, -1.0),
+        vec2( 0.7,  0.7), vec2(-0.7,  0.7), vec2( 0.7, -0.7), vec2(-0.7, -0.7)
+    );
+    float centerLin = linearizeReverseZ(centerDepth);
+    float radiusPx = clamp(24.0 / max(centerLin * 0.05, 1.0), 2.0, 10.0);
+    float occ = 0.0;
+    vec2 centerUv = (vec2(px) + 0.5) * invViewport;
+
+    for (int i = 0; i < 8; i++) {
+        vec2 sampleUv = clamp(centerUv + offsets[i] * radiusPx * invViewport, vec2(0.0), vec2(1.0));
+        float sampleDepth = textureLod(uDepthBuffer, sampleUv, 0.0).r;
+        float sampleLin = linearizeReverseZ(sampleDepth);
+        float delta = centerLin - sampleLin;
+        if (delta > 0.15 && delta < 8.0) {
+            occ += smoothstep(8.0, 0.15, delta);
+        }
+    }
+    return clamp(1.0 - (occ / 8.0) * 0.55, 0.45, 1.0);
+}
+
+void main() {
+    ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 dims = ivec2(uCam.viewportAndNearFar.xy);
+    if (px.x >= dims.x || px.y >= dims.y) {
+        return;
+    }
+
+    uint visId = texelFetch(uVisBuffer, px, 0).r;
+    if (visId == 0u) {
+        return; // Sky or vanilla pixel already resolved
+    }
+
+    uint meshletIdx = (visId >> 8u) - 1u;
+    uint quadLocalIdx = visId & 0xFFu;
+    MeshletDesc m = meshlets[meshletIdx];
+    SectionMeta sec = sections[m.meta.z];
+    UnpackedQuad q = unpackQuad(packedQuads[m.meta.x + quadLocalIdx]);
+
+    vec2 invViewport = 1.0 / vec2(dims);
+    vec3 rayO = uCam.cameraPosAndTime.xyz;
+    vec3 rayC = reconstructRayDir(vec2(px) + 0.5, invViewport);
+    vec3 rayX = reconstructRayDir(vec2(px) + vec2(1.5, 0.5), invViewport);
+    vec3 rayY = reconstructRayDir(vec2(px) + vec2(0.5, 1.5), invViewport);
+
+    float voxelScale = float(sec.originAndScale.w);
+    vec2 unusedUv;
+    vec3 planeP0 = computeQuadCornerWorld(q, 0u, sec.originAndScale.xyz, voxelScale, unusedUv);
+    vec3 normal = faceNormal(q.face);
+
+    // Analytical ray-plane intersection for pixel center and +X/+Y neighbors
+    vec3 hitC = intersectPlane(rayO, rayC, planeP0, normal);
+    vec3 hitX = intersectPlane(rayO, rayX, planeP0, normal);
+    vec3 hitY = intersectPlane(rayO, rayY, planeP0, normal);
+
+    // Smooth 4-chunk seam fade check
+    float seamAlpha = computeSeamFade(hitC);
+    if (seamAlpha < 0.999 && seamAlpha < bayer4x4(px)) {
+        return;
+    }
+
+    float invScale = 1.0 / max(voxelScale, 1.0);
+    vec3 quadOriginWorld = vec3(sec.originAndScale.xyz) + vec3(q.pos) * voxelScale;
+    vec2 uvC = projectPointToQuadUV(hitC, quadOriginWorld, q.face, invScale);
+    vec2 uvX = projectPointToQuadUV(hitX, quadOriginWorld, q.face, invScale);
+    vec2 uvY = projectPointToQuadUV(hitY, quadOriginWorld, q.face, invScale);
+
+    ModelMaterial mat = materials[q.modelId];
+    vec4 uvRect = mat.faceUvRects[min(q.face, 5u)];
+    vec2 atlasUv = uvRect.xy + fract(uvC) * uvRect.zw;
+    vec2 dUVdx = (uvX - uvC) * uvRect.zw;
+    vec2 dUVdy = (uvY - uvC) * uvRect.zw;
+
+    vec4 texel = textureGrad(uBlockAtlas, atlasUv, dUVdx, dUVdy);
+    uint matFlags = uint(mat.tintAndFlags.w + 0.5);
+
+    vec3 tint = mat.tintAndFlags.rgb;
+    if ((matFlags & 1u) != 0u) {
+        tint *= sampleToroidalTint(uWaterTintMap, hitC);
+    } else if ((matFlags & 2u) != 0u) {
+        tint *= sampleToroidalTint(uFoliageTintMap, hitC);
+    }
+
+    float depth = texelFetch(uDepthBuffer, px, 0).r;
+    float ssao = computeReverseZSSAO(px, invViewport, depth);
+
+    float blockL = float(q.blockLight) / 15.0;
+    float skyL = float(q.skyLight) / 15.0;
+    float ndotl = max(dot(normal, normalize(uCam.sunDirAndIntensity.xyz)), 0.0);
+    float light = max(blockL * 0.95, skyL * (0.45 + 0.55 * ndotl * uCam.sunDirAndIntensity.w) * ssao);
+    light = max(light, 0.08);
+    if ((matFlags & 8u) != 0u || q.renderLayer == 3u) {
+        light = 1.0;
+    }
+
+    vec3 shaded = applyAtmosphericFog(texel.rgb * tint * light, hitC);
+    float reactive = (q.renderLayer == 2u) ? 0.85 : ((q.renderLayer == 1u) ? 0.45 : 0.0);
+
+    imageStore(uOutColor, px, vec4(shaded, 1.0));
+    imageStore(uOutReactive, px, vec4(reactive, 0.0, 0.0, 0.0));
+}

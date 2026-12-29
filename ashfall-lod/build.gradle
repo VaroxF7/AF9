@@ -1,0 +1,118 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'NeoForged'
+        url = 'https://maven.neoforged.net/releases'
+    }
+    maven {
+        name = 'Minecraft Libraries'
+        url = 'https://libraries.minecraft.net'
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'ashfall.lod.backend', System.getProperty('ashfall.lod.backend', 'auto')
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+def osName = System.getProperty('os.name').toLowerCase()
+def osArch = System.getProperty('os.arch').toLowerCase()
+def lwjglNatives = osName.contains('win')
+        ? (osArch.contains('aarch64') || osArch.contains('arm64') ? 'natives-windows-arm64' : 'natives-windows')
+        : (osName.contains('mac')
+            ? (osArch.contains('aarch64') || osArch.contains('arm64') ? 'natives-macos-arm64' : 'natives-macos')
+            : (osArch.contains('aarch64') || osArch.contains('arm64') ? 'natives-linux-arm64' : 'natives-linux'))
+
+dependencies {
+    // Pure-Java + JNI persistent storage (RocksDB + ZSTD)
+    implementation "org.rocksdb:rocksdbjni:${rocksdb_version}"
+    implementation "com.github.luben:zstd-jni:${zstd_version}"
+
+    compileOnly "org.jetbrains:annotations:${jetbrains_annotations_version}"
+
+    // Note: Minecraft 26.4.1 + NeoForge 26.4.1.7-beta already provide
+    // org.lwjgl:lwjgl-vulkan, lwjgl-vma, lwjgl-shaderc (3.4.3-mojang) on compileClasspath.
+    // Never jar-in-jar bundle LWJGL; expose 3.4.3-mojang + platform natives to JUnit tests for
+    // build-time SPIR-V shader validation via org.lwjgl.util.shaderc.Shaderc.
+    def mojangLwjgl = '3.4.3-mojang'
+    testRuntimeOnly "org.lwjgl:lwjgl:${mojangLwjgl}"
+    testRuntimeOnly "org.lwjgl:lwjgl:${mojangLwjgl}:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-vulkan:${mojangLwjgl}"
+    testRuntimeOnly "org.lwjgl:lwjgl-vma:${mojangLwjgl}"
+    testRuntimeOnly "org.lwjgl:lwjgl-vma:${mojangLwjgl}:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${mojangLwjgl}"
+    testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${mojangLwjgl}:${lwjglNatives}"
+
+    testImplementation platform("org.junit:junit-bom:${junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
