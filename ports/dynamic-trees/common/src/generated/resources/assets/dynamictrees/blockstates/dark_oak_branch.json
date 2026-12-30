@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:branch",
+      "family": "dynamictrees:dark_oak",
+      "textures": {
+        "bark": "minecraft:block/dark_oak_log",
+        "rings": "minecraft:block/dark_oak_log_top"
+      }
+    }
+  }
+}

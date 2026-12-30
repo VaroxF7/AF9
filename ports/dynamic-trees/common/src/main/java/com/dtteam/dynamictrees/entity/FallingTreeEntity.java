@@ -1,0 +1,504 @@
+package com.dtteam.dynamictrees.entity;
+
+import com.dtteam.dynamictrees.DynamicTrees;
+import com.dtteam.dynamictrees.api.network.BranchDestructionData;
+import com.dtteam.dynamictrees.api.voxmap.BlockPosBounds;
+import com.dtteam.dynamictrees.block.branch.TrunkShellBlock;
+import com.dtteam.dynamictrees.config.DTConfigs;
+import com.dtteam.dynamictrees.data.components.VoxelDataComponent;
+import com.dtteam.dynamictrees.entity.animation.AnimationHandler;
+import com.dtteam.dynamictrees.entity.animation.AnimationHandlers;
+import com.dtteam.dynamictrees.entity.animation.DataAnimationHandler;
+import com.dtteam.dynamictrees.model.entity.FallingTreeEntityModelTrackerCache;
+import com.dtteam.dynamictrees.model.entity.ModelTracker;
+import com.dtteam.dynamictrees.platform.Services;
+import com.dtteam.dynamictrees.registry.DTRegistries;
+import com.dtteam.dynamictrees.tree.species.Species;
+import com.dtteam.dynamictrees.utility.CoordUtils;
+import com.google.common.collect.Iterables;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.apache.logging.log4j.LogManager;
+import oshi.util.tuples.Pair;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+
+/**
+ * @author ferreusveritas
+ */
+public class FallingTreeEntity extends Entity implements ModelTracker {
+
+    public enum DestroyType {
+        VOID,
+        HARVEST,
+        EXPLODE,
+        FIRE,
+        ROOT
+    }
+
+    public static final EntityDataAccessor<VoxelDataComponent> voxelDataParameter = SynchedEntityData.defineId(FallingTreeEntity.class, DTRegistries.VOXEL_DATA_ENTITY_SERIALIZER.get());
+
+    //Not needed in client
+    protected List<ItemStack> payload = new ArrayList<>(0);
+    protected float volume = 0;
+    protected boolean hasLeaves = false;
+
+    //Needed in client and server
+    protected BranchDestructionData destroyData = new BranchDestructionData();
+    protected Vec3 geomCenter = Vec3.ZERO;
+    protected Vec3 massCenter = Vec3.ZERO;
+    protected AABB normalBB = new AABB(BlockPos.ZERO);
+    protected AABB cullingNormalBB = new AABB(BlockPos.ZERO);
+    protected boolean clientBuilt = false;
+    protected boolean firstUpdate = true;
+    public boolean landed = false;
+    public DestroyType destroyType = DestroyType.HARVEST;
+    public boolean onFire = false;
+    protected AABB cullingBB;
+
+    public static AnimationHandler AnimHandlerFall = AnimationHandlers.falloverAnimationHandler;
+    public static AnimationHandler AnimHandlerDrop = AnimationHandlers.defaultAnimationHandler;
+    public static AnimationHandler AnimHandlerBurn = AnimationHandlers.defaultAnimationHandler;
+    public static AnimationHandler AnimHandlerFling = AnimationHandlers.defaultAnimationHandler;
+    public static AnimationHandler AnimHandlerBlast = AnimationHandlers.blastAnimationHandler;
+
+    public AnimationHandler currentAnimationHandler = AnimationHandlers.voidAnimationHandler;
+    public DataAnimationHandler dataAnimationHandler = null;
+
+
+    public FallingTreeEntity(EntityType<? extends FallingTreeEntity> type, Level level) {
+        super(type, level);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float v) {
+        return false;
+    }
+
+    public boolean isClientBuilt() {
+        return clientBuilt;
+    }
+
+    /**
+     * This is only run by the server to set up the object data
+     */
+    public void setData(BranchDestructionData destroyData, List<ItemStack> payload, DestroyType destroyType) {
+        this.destroyData = destroyData;
+        if (destroyData.getNumBranches() == 0) { //If the entity contains no branches there's no reason to create it at all
+            DynamicTrees.LOG.error("Warning: Tried to create a EntityFallingTree with no branch blocks. This shouldn't be possible.");
+            //new Exception().printStackTrace();
+            this.remove(RemovalReason.DISCARDED);
+            return;
+        }
+        BlockPos basePos = destroyData.basePos;
+        this.payload = payload;
+        this.destroyType = destroyType;
+        this.onFire = destroyType == DestroyType.FIRE;
+
+        //these variables are used for the falling tree sound
+        this.volume = destroyData.woodVolume.getVolume();
+        this.hasLeaves = destroyData.getNumLeaves() > 0;
+
+        this.setPosRaw(basePos.getX() + 0.5, basePos.getY(), basePos.getZ() + 0.5);
+
+        int numBlocks = destroyData.getNumBranches();
+        geomCenter = new Vec3(0, 0, 0);
+        double totalMass = 0;
+
+        //Calculate center of geometry, center of mass and bounding box, remap to relative coordinates
+        for (int index = 0; index < destroyData.getNumBranches(); index++) {
+            BlockPos relPos = destroyData.getBranchRelPos(index);
+
+            int radius = destroyData.getBranchRadius(index);
+            float mass = (radius * radius * 64) / 4096f;//Assume full height cuboids for simplicity
+            totalMass += mass;
+
+            Vec3 relVec = new Vec3(relPos.getX(), relPos.getY(), relPos.getZ());
+            geomCenter = geomCenter.add(relVec);
+            massCenter = massCenter.add(relVec.scale(mass));
+        }
+
+        geomCenter = geomCenter.scale(1.0 / numBlocks);
+        massCenter = massCenter.scale(1.0 / totalMass);
+
+        setVoxelData(buildVoxelData(destroyData));
+
+    }
+
+    public VoxelDataComponent buildVoxelData(BranchDestructionData destroyData) {
+        return new VoxelDataComponent(destroyData, geomCenter, massCenter, destroyType, onFire, volume, hasLeaves);
+    }
+
+    public void setupFromComponent(VoxelDataComponent voxelData) {
+        destroyData = voxelData.destroyData();
+        if (destroyData.getNumBranches() == 0) {
+            remove(RemovalReason.DISCARDED);
+        }
+        destroyType = voxelData.destroyType();
+        geomCenter = voxelData.geomCenter();
+        massCenter = voxelData.massCenter();
+
+        this.setBoundingBox(this.buildAABBFromDestroyData(this.destroyData).move(this.getX(), this.getY(), this.getZ()));
+        this.cullingBB = this.cullingNormalBB.move(this.getX(), this.getY(), this.getZ());
+
+        volume = voxelData.volume();
+        hasLeaves = voxelData.hasLeaves();
+
+        onFire = voxelData.onFire();
+    }
+
+    public void buildClient() {
+
+        VoxelDataComponent tag = getVoxelData();
+
+        if (tag != null && tag.destroyData() != null) {
+            setupFromComponent(tag);
+            clientBuilt = true;
+        } else {
+            //System.out.println("Error: No species tag has been set");
+            LogManager.getLogger().error("Error: Could not setup client for Falling Tree Entity {}",this.uuid);
+        }
+
+        BlockPosBounds renderBounds = new BlockPosBounds(destroyData.cutPos);
+
+        cleanupShellBlocks(destroyData);
+
+        if (Minecraft.getInstance().level != null) {
+            Minecraft.getInstance().level.setSectionRangeDirty(
+                    renderBounds.getMin().getX() >> 4, renderBounds.getMin().getY() >> 4, renderBounds.getMin().getZ() >> 4,
+                    renderBounds.getMax().getX() >> 4, renderBounds.getMax().getY() >> 4, renderBounds.getMax().getZ() >> 4
+            );
+        }
+    }
+
+    protected void cleanupShellBlocks(BranchDestructionData destroyData) {
+        BlockPos cutPos = destroyData.cutPos;
+        for (int i = 0; i < destroyData.getNumBranches(); i++) {
+            if (destroyData.getBranchRadius(i) > 8) {
+                BlockPos pos = destroyData.getBranchRelPos(i).offset(cutPos);
+                for (CoordUtils.Surround dir : CoordUtils.Surround.values()) {
+                    BlockPos dPos = pos.offset(dir.getOffset());
+                    if (level().getBlockState(dPos).getBlock() instanceof TrunkShellBlock) {
+                        level().removeBlock(dPos, false);
+                    }
+                }
+            }
+        }
+    }
+
+    public AABB buildAABBFromDestroyData(BranchDestructionData destroyData) {
+
+        normalBB = new AABB(BlockPos.ZERO);
+
+        for (BlockPos relPos : destroyData.getPositions(BranchDestructionData.PosType.BRANCHES, false)) {
+            normalBB = normalBB.minmax(new AABB(relPos));
+        }
+        if (destroyData.species.leavesAreSolid()){
+            for (BlockPos relPos : destroyData.getPositions(BranchDestructionData.PosType.LEAVES, false)) {
+                normalBB = normalBB.minmax(new AABB(relPos));
+            }
+        }
+
+        //Adjust the bounding box to account for the tree falling over
+        double height = normalBB.maxY - normalBB.minY;
+        double width = Mth.absMax(normalBB.maxX - normalBB.minX, normalBB.maxZ - normalBB.minZ);
+        double grow = Math.max(0, height - (width / 2)) + 2;
+        cullingNormalBB = normalBB.inflate(grow + 4, 4, grow + 4);
+
+        return normalBB;
+    }
+
+    @Override
+    protected AABB makeBoundingBox(Vec3 position) {
+        return this.cullingBB;
+    }
+
+    public BranchDestructionData getDestroyData() {
+        return destroyData;
+    }
+
+    public List<ItemStack> getPayload() {
+        return payload;
+    }
+
+    public Vec3 getGeomCenter() {
+        return geomCenter;
+    }
+
+    public Vec3 getMassCenter() {
+        return massCenter;
+    }
+
+    public float getVolume() {
+        return volume;
+    }
+
+    public boolean hasLeaves() {
+        return hasLeaves;
+    }
+
+    public Species getSpecies() {
+        return destroyData.species;
+    }
+
+    @Override
+    public void setPos(double x, double y, double z) {
+        //This comes to the client as a packet from the server. But it doesn't set up the bounding box correctly
+        this.setPosRaw(x, y, z);
+        //This function is called by the Entity constructor during which normAABB hasn't yet been assigned.
+        this.setBoundingBox(this.normalBB != null ? this.normalBB.move(x, y, z) : new AABB(BlockPos.ZERO));
+        this.cullingBB = cullingNormalBB != null ? cullingNormalBB.move(x, y, z) : new AABB(BlockPos.ZERO);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (this.level().isClientSide() && !this.clientBuilt) {
+            this.buildClient();
+            if (!isAlive()) {
+                return;
+            }
+        }
+
+        if (!this.level().isClientSide() && this.firstUpdate) {
+            this.updateNeighbors();
+        }
+
+        this.handleMotion();
+
+        this.setBoundingBox(this.normalBB.move(this.getX(), this.getY(), this.getZ()));
+        this.cullingBB = cullingNormalBB.move(this.getX(), this.getY(), this.getZ());
+
+        if (this.shouldDie()) {
+            this.dropPayLoad();
+            this.remove(RemovalReason.KILLED);
+            this.modelCleanup();
+        }
+
+        this.firstUpdate = false;
+    }
+
+    /**
+     * This is run server side to update all of the neighbors
+     */
+    protected void updateNeighbors() {
+        HashSet<BlockPos> destroyed = new HashSet<>();
+        HashSet<Pair<BlockPos, Direction>> toUpdate = new HashSet<>();
+
+        //Gather a set of all the block positions that were recently destroyed
+        Iterables.concat(destroyData.getPositions(BranchDestructionData.PosType.BRANCHES), destroyData.getPositions(BranchDestructionData.PosType.LEAVES)).forEach(destroyed::add);
+
+        //Gather a list of all the non-destroyed blocks surrounding each destroyed block
+        for (BlockPos d : destroyed) {
+            for (Direction dir : Direction.values()) {
+                BlockPos dPos = d.relative(dir);
+                if (!destroyed.contains(dPos)) {
+                    toUpdate.add(new Pair<>(dPos, dir));
+                }
+            }
+        }
+
+        //Update each of the blocks that need to be updated
+        toUpdate.forEach(pos -> level().neighborChanged(pos.getA(), Blocks.AIR, Orientation.fromIndex(pos.getB().ordinal())));
+    }
+
+    protected AnimationHandler selectAnimationHandler() {
+        return DTConfigs.SERVER.enableFallingTrees.get() ? destroyData.species.selectAnimationHandler(this) : AnimationHandlers.voidAnimationHandler;
+    }
+
+    public AnimationHandler defaultAnimationHandler() {
+        if (destroyType == DestroyType.VOID || destroyType == DestroyType.ROOT) {
+            return AnimationHandlers.voidAnimationHandler;
+        }
+
+        if (destroyType == DestroyType.EXPLODE) {
+            return AnimHandlerBlast;
+        }
+
+        if (destroyType == DestroyType.FIRE) {
+            return AnimHandlerBurn;
+        }
+
+        if (getDestroyData().cutDir == Direction.DOWN) {
+            if (getMassCenter().y >= 1.0) {
+                return AnimHandlerFall;
+            } else {
+                return AnimHandlerFling;
+            }
+        }
+
+        return AnimHandlerDrop;
+    }
+
+    @Override
+    public void modelCleanup() {
+        if (level().isClientSide()){
+            FallingTreeEntityModelTrackerCache.cleanupModels(level(), this);
+        }
+    }
+
+    public void handleMotion() {
+        if (firstUpdate) {
+            currentAnimationHandler = selectAnimationHandler();
+            currentAnimationHandler.initMotion(this);
+        } else {
+            currentAnimationHandler.handleMotion(this);
+        }
+    }
+
+    public void dropPayLoad() {
+        if (!level().isClientSide()) {
+            currentAnimationHandler.dropPayload(this);
+        }
+    }
+
+    public boolean shouldDie() {
+        return tickCount > 20 && currentAnimationHandler.shouldDie(this); //Give the entity 20 ticks to receive it's data from the server.
+    }
+
+    @Override
+    public boolean shouldRender(double x, double y, double z) {
+        return currentAnimationHandler.shouldRender(this, x, y, z);
+    }
+
+    /**
+     * Same style payload droppers that have always existed in Dynamic Trees.
+     * <p>
+     * Drops wood materials at the cut position Leaves drops fall from their original location
+     *
+     * @param entity The {@link FallingTreeEntity} object.
+     */
+    public static void standardDropLogsPayload(FallingTreeEntity entity) {
+        Level level = entity.level();
+        if (!level.isClientSide()) {
+            BlockPos cutPos = entity.getDestroyData().cutPos;
+            entity.getPayload().forEach(i -> spawnItemAsEntity(level, cutPos, i));
+        }
+    }
+
+    public static void standardDropLeavesPayLoad(FallingTreeEntity entity) {
+        Level level = entity.level();
+        if (!level.isClientSide()) {
+            BlockPos cutPos = entity.getDestroyData().cutPos;
+            entity.getDestroyData().leavesDrops.forEach(bis -> Block.popResource(level, cutPos.offset(bis.pos()), bis.stack()));
+        }
+    }
+
+    /**
+     * Same as Block.spawnAsEntity only this arrests the entityItem's random motion. Useful for CC turtles to pick up
+     * the loot.
+     */
+    public static void spawnItemAsEntity(Level level, BlockPos pos, ItemStack stack) {
+        if (level.isClientSide() || level.getServer() == null
+                || !level.getServer().getGameRules().get(GameRules.BLOCK_DROPS)
+                || Services.MISC.isLevelRestoringBlockSnapshots(level)) // do not drop items while restoring block states, prevents item dupes
+            return;
+
+        ItemEntity itemEntity = new ItemEntity(level, (double) pos.getX() + 0.5F, (double) pos.getY() + 0.5F, (double) pos.getZ() + 0.5F, stack);
+        itemEntity.setDeltaMovement(0, 0, 0);
+        itemEntity.setDefaultPickUpDelay();
+        level.addFreshEntity(itemEntity);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(voxelDataParameter, new VoxelDataComponent());
+    }
+
+    //This is shipped off to the clients
+    public void setVoxelData(VoxelDataComponent voxelData) {
+        this.setBoundingBox(this.buildAABBFromDestroyData(this.destroyData).move(this.getX(), this.getY(), this.getZ()));
+        this.cullingBB = this.cullingNormalBB.move(this.getX(), this.getY(), this.getZ());
+
+        getEntityData().set(voxelDataParameter, voxelData);
+    }
+
+    public VoxelDataComponent getVoxelData() {
+        return getEntityData().get(voxelDataParameter);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput valueInput) {
+//        CompoundTag vox = (CompoundTag) compound.get("vox");
+//        setupFromNBT(vox);
+//        setVoxelData(vox);
+//
+//        if (compound.contains("payload")) {
+//            final ListTag nbtList = (ListTag) compound.get("payload");
+//
+//            for (Tag tag : Objects.requireNonNull(nbtList)) {
+//                if (tag instanceof CompoundTag compTag) {
+//                    ItemStack.parse(level().registryAccess(),compTag).ifPresent(t->this.payload.add(t)); ;
+//                }
+//            }
+//        }
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput valueOutput) {
+//        compound.put("vox", getVoxelData());
+//
+//        if (!payload.isEmpty()) {
+//            ListTag list = new ListTag();
+//
+//            for (ItemStack stack : payload) {
+//                list.add(stack.save(level().registryAccess(), compound));
+//            }
+//
+//            compound.put("payload", list);
+//        }
+    }
+
+    public static FallingTreeEntity dropTree(Level level, BranchDestructionData destroyData, List<ItemStack> woodDropList, DestroyType destroyType) {
+        //Spawn the appropriate item entities into the level
+        if (level instanceof ServerLevel serverLevel) {// Only spawn entities server side
+
+            FallingTreeEntity entity = DTRegistries.FALLING_TREE.get().create(serverLevel, EntitySpawnReason.NATURAL);
+            if (entity == null) return null;
+            entity.setData(destroyData, woodDropList, destroyType);
+            if (entity.isAlive()) {
+                level.addFreshEntity(entity);
+            }
+            return entity;
+        }
+
+        return null;
+}
+
+
+    private float unboundXRot;
+
+    @Override
+    public void setXRot(float xRot) {
+        unboundXRot = xRot;
+        super.setXRot(xRot);
+    }
+
+    @Override
+    public float getXRot() {
+        return unboundXRot;
+    }
+}

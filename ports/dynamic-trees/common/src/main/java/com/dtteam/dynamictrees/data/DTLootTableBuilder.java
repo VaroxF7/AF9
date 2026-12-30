@@ -1,0 +1,240 @@
+package com.dtteam.dynamictrees.data;
+
+import com.dtteam.dynamictrees.loot.DTLootParameterSets;
+import com.dtteam.dynamictrees.loot.condition.SeasonalSeedDropChance;
+import com.dtteam.dynamictrees.loot.condition.VoluntarySeedDropChance;
+import com.dtteam.dynamictrees.loot.entry.SeedItemLootPoolEntry;
+import com.dtteam.dynamictrees.loot.function.MultiplyByLogsCount;
+import com.dtteam.dynamictrees.loot.function.MultiplyBySticksCount;
+import com.dtteam.dynamictrees.loot.function.MultiplyByTotalVolume;
+import com.dtteam.dynamictrees.utility.ItemUtils;
+import net.minecraft.advancements.predicates.*;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.predicates.DataComponentPredicates;
+import net.minecraft.core.component.predicates.EnchantmentsPredicate;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.storage.loot.IntLimit;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
+import net.minecraft.world.level.storage.loot.entries.UniformContainerBase;
+import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
+import net.minecraft.world.level.storage.loot.functions.ApplyExplosionDecay;
+import net.minecraft.world.level.storage.loot.functions.LimitCount;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.predicates.*;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+
+import java.util.List;
+
+public class DTLootTableBuilder {
+
+    private static LootItemCondition.Builder hasSilkTouch(HolderLookup.Provider registries) {
+        return MatchTool.toolMatches(
+                ItemPredicate.Builder.item().withComponents(DataComponentMatchers.Builder.components().partial(
+                        DataComponentPredicates.ENCHANTMENTS,
+                        EnchantmentsPredicate.enchantments(List.of(new EnchantmentPredicate(
+                                registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH),
+                                MinMaxBounds.Ints.atLeast(1)
+                        )))
+                ).build())
+        );
+    }
+
+    private static LootItemCondition.Builder hasNoShearsOrSilkTouch(HolderLookup.Provider registries){
+        return hasShearsOrSilkTouch(registries).invert();
+    }
+
+    private static LootItemCondition.Builder hasShearsOrSilkTouch(HolderLookup.Provider registries){
+        HolderLookup<Item> items = registries.lookupOrThrow(Registries.ITEM);
+        LootItemCondition.Builder hasShears = MatchTool.toolMatches(ItemPredicate.Builder.item().of(items, Items.SHEARS));
+        return hasShears.or(hasSilkTouch(registries));
+    }
+
+    protected static LootTable.Builder createSelfDropDispatchTable(Block block, LootItemCondition.Builder conditionBuilder, LootPoolEntryContainer.Builder<?> alternativeBuilder) {
+        return LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(LootItem.lootTableItem(block).when(conditionBuilder).otherwise(alternativeBuilder)));
+    }
+
+    public static LootTable.Builder createLeavesBlockDrops(Block primitiveLeavesBlock, float[] seedChances, Item stickItem, HolderLookup.Provider registries) {
+        return createSelfDropDispatchTable(
+                primitiveLeavesBlock,
+                hasShearsOrSilkTouch(registries),
+                SeedItemLootPoolEntry.lootTableSeedItem()
+                        .when(ExplosionCondition.survivesExplosion())
+                        .when(BonusLevelTableCondition.bonusLevelFlatChance(ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), seedChances))
+                        .when(SeasonalSeedDropChance.seasonalSeedDropChance())
+        ).withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).when(hasNoShearsOrSilkTouch(registries))
+                        .add(LootItem.lootTableItem(stickItem)
+                                .apply(SetItemCountFunction.setCount(
+                                        ContextIntProviders.between(1, 2)
+                                ))
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                                .when(BonusLevelTableCondition.bonusLevelFlatChance(ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), 0.02F,
+                                        0.022222223F, 0.025F, 0.033333335F, 0.1F)))
+        ).setParamSet(DTLootParameterSets.LEAVES_BLOCK);
+    }
+
+    public static LootTable.Builder createPalmLeavesBlockDrops(Block primitiveLeavesBlock, float[] seedChances, HolderLookup.Provider registries) {
+        return createSelfDropDispatchTable(
+                primitiveLeavesBlock,
+                hasShearsOrSilkTouch(registries),
+                SeedItemLootPoolEntry.lootTableSeedItem()
+                        .when(ExplosionCondition.survivesExplosion())
+                        .when(BonusLevelTableCondition.bonusLevelFlatChance(ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), seedChances))
+                        .when(SeasonalSeedDropChance.seasonalSeedDropChance())
+        ).setParamSet(DTLootParameterSets.LEAVES_BLOCK);
+    }
+
+    public static LootTable.Builder createWartBlockDrops(Block primitiveWartBlock, HolderLookup.Provider registries) {
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
+                        .add(LootItem.lootTableItem(primitiveWartBlock))
+                        .when(ExplosionCondition.survivesExplosion())
+        );
+    }
+
+    public static LootTable.Builder createLeavesDrops(float[] seedChances, ContextKeySet parameterSet, HolderLookup.Provider registries) {
+        return createLeavesDrops(seedChances, parameterSet, Items.STICK, registries);
+    }
+    public static LootTable.Builder createLeavesDrops(float[] seedChances, ContextKeySet parameterSet, Item stickItem, HolderLookup.Provider registries) {
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        SeedItemLootPoolEntry.lootTableSeedItem()
+                                .when(ExplosionCondition.survivesExplosion())
+                                .when(BonusLevelTableCondition.bonusLevelFlatChance(ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), seedChances))
+                                .when(SeasonalSeedDropChance.seasonalSeedDropChance())
+                )
+        ).withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        LootItem.lootTableItem(Items.STICK)
+                                .apply(SetItemCountFunction.setCount(
+                                        ContextIntProviders.between(1, 2)
+                                ))
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                                .when(BonusLevelTableCondition.bonusLevelFlatChance(
+                                        ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), 0.02F, 0.022222223F, 0.025F, 0.033333335F, 0.1F
+                                ))
+                )
+        ).setParamSet(parameterSet);
+    }
+
+    public static LootTable.Builder createPalmLeavesDrops(float[] seedChances, ContextKeySet parameterSet, HolderLookup.Provider registries) {
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        SeedItemLootPoolEntry.lootTableSeedItem()
+                                .when(ExplosionCondition.survivesExplosion())
+                                .when(BonusLevelTableCondition.bonusLevelFlatChance(ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), seedChances))
+                                .when(SeasonalSeedDropChance.seasonalSeedDropChance())
+                )
+        ).setParamSet(parameterSet);
+    }
+
+    public static LootTable.Builder createWartDrops(Block primitiveWartBlock, HolderLookup.Provider registries) {
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
+                        .add(LootItem.lootTableItem(primitiveWartBlock))
+                        .when(ExplosionCondition.survivesExplosion())
+                        .when(BonusLevelTableCondition.bonusLevelFlatChance(
+                                ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), 0.1F, 0.1333333F, 0.1666666F, 0.2F
+                        ))
+        );
+    }
+
+    public static LootTable.Builder createVoluntaryDrops(Item seedItem, HolderLookup.Provider registries) {
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        LootItem.lootTableItem(seedItem)
+                                .when(VoluntarySeedDropChance.voluntarySeedDropChance())
+                )
+        ).setParamSet(DTLootParameterSets.VOLUNTARY);
+    }
+
+    public static LootTable.Builder createBranchDrops(Block primitiveLogBlock, Item stickItem, HolderLookup.Provider registries) {
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        LootItem.lootTableItem(primitiveLogBlock)
+                                .apply(MultiplyByLogsCount.multiplyByLogsCount())
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                )
+        ).withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        LootItem.lootTableItem(stickItem)
+                                .apply(MultiplyBySticksCount.multiplyBySticksCount())
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                )
+        ).setParamSet(DTLootParameterSets.BRANCHES);
+    }
+
+    public static LootTable.Builder createFruitPodDrops(Block fruitBlock, Item fruitItem, IntegerProperty ageProperty, int matureAge, int count, HolderLookup.Provider registries) {
+        return createFruitPodDrops(fruitBlock, fruitItem, ageProperty, matureAge, count, count, registries);
+    }
+    public static LootTable.Builder createFruitPodDrops(Block fruitBlock, Item fruitItem, IntegerProperty ageProperty, int matureAge, int countMin, int countMax, HolderLookup.Provider registries) {
+        Holder<ContextIntProvider> numberProvider = (countMin == countMax) ?
+                ContextIntProviders.exactly(countMax) :
+                ContextIntProviders.between(countMin, countMax);
+        UniformContainerBase.Builder<?> itemBuilder = LootItem.lootTableItem(fruitItem);
+        if (!(countMin == countMax && countMax == 1)){
+            itemBuilder.apply(SetItemCountFunction.setCount(numberProvider));
+            if (countMin < 0)
+                itemBuilder.apply(LimitCount.limitCount(IntLimit.lowerBound(0)));
+        }
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        itemBuilder
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                                .when(MatchBlock.blockMatches(
+                                        registries.lookupOrThrow(Registries.BLOCK),
+                                        fruitBlock,
+                                        StatePropertiesPredicate.Builder.properties()
+                                                .hasProperty(ageProperty, matureAge)))
+                )
+        ).setParamSet(LootContextParamSets.BLOCK);
+    }
+
+    public static LootTable.Builder createCreakingHeartDrops(Block primitiveLogBlock, Item resinItem, int minResin, int maxResin, HolderLookup.Provider registries) {
+        return createSelfDropDispatchTable(
+                primitiveLogBlock,
+                hasSilkTouch(registries),
+                LootItem.lootTableItem(resinItem)
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(minResin, maxResin)))
+                        .apply(ApplyBonusCount.addUniformBonusCount(ItemUtils.getEnchantment(Enchantments.FORTUNE, registries)))
+                        .apply(LimitCount.limitCount(IntLimit.upperBound(9)))
+                        .apply(MultiplyByTotalVolume.multiplyByTotalVolume())
+                        .apply(ApplyExplosionDecay.explosionDecay()))
+                .setParamSet(DTLootParameterSets.BRANCHES);
+    }
+
+    public static LootTable.Builder createResinBranchDrops(Block primitiveLogBlock, Item stickItem, Item resinItem, int minResin, int maxResin,  HolderLookup.Provider registries) {
+        return LootTable.lootTable().withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        LootItem.lootTableItem(primitiveLogBlock)
+                                .apply(MultiplyByLogsCount.multiplyByLogsCount())
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                )
+        ).withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.between(minResin, maxResin)).add(
+                        LootItem.lootTableItem(resinItem)
+                                .apply(MultiplyByTotalVolume.multiplyByTotalVolume())
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                )
+        ).withPool(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
+                        LootItem.lootTableItem(stickItem)
+                                .apply(MultiplyBySticksCount.multiplyBySticksCount())
+                                .apply(ApplyExplosionDecay.explosionDecay())
+                )
+        ).setParamSet(DTLootParameterSets.BRANCHES);
+    }
+
+}

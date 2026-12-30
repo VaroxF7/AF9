@@ -1,0 +1,39 @@
+{
+  "only_if_loaded": "dynamictreesplus",
+  "type": "dynamictreesplus:mushroom",
+  "family": "dynamictreesplus:mushroom",
+  "tapering": 0,
+  "signal_energy": 16,
+  "growth_rate": 1,
+  "soil_longevity": 4,
+  "growth_logic_kit": {
+    "name": "dynamictreesplus:straight",
+    "properties": {
+      "height_variation": 10,
+      "chance_to_age": 0.1
+    }
+  },
+  "generate_seed": true,
+  "generate_sapling": true,
+  "cap_properties": "dtbop:toadstool",
+  "mushroom_shape_kit": {
+    "name": "dynamictreesplus:bell",
+    "properties": {
+      "max_age_curve_factor": 4,
+      "min_age_curve_factor": 4,
+      "max_cap_age": 5
+    }
+  },
+  "primitive_sapling": "biomesoplenty:toadstool",
+  "sapling_shape": "dtbop:toadstool",
+  "model_overrides": {
+    "sapling": "dtbop:block/smartmodel/mushroom_long"
+  },
+  "acceptable_soils": ["fungus_like"],
+  "features" : [
+    "bottom_flare"
+  ],
+  "lang_overrides": {
+    "seed": "Toadstool Cap"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "dynamictreesplus:block/smart_model/pillar_cactus",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "bottom": "minecraft:block/cactus_bottom",
+    "side": "minecraft:block/cactus_side",
+    "top": "minecraft:block/cactus_top"
+  }
+}

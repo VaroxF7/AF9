@@ -1,0 +1,98 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev'
+}
+//mod_version = "${mod_version}${neoVersionAppend}"
+version = mod_version
+
+neoForge {
+    version = neoforge_version
+    // Automatically enable neoforge AccessTransformers if the file exists
+    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+    def mainResources = project(":common").file("src/main/resources")
+    def genResources = project(":common").file("src/generated/resources")
+    runs {
+        configureEach {
+            systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
+            ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
+        }
+        client {
+            client()
+            gameDirectory = this.mkdir(this.file("runs/client"))
+        }
+        data {
+            clientData()
+            gameDirectory = this.mkdir(this.file("runs/data"))
+            // DataGen can be run by - "./gradlew :neoforge:runData" in Terminal.
+            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
+            programArguments.addAll '--all',
+                    '--mod', project.mod_id,
+                    '--existing', mainResources.getAbsolutePath(),
+                    '--output', genResources.getAbsolutePath()
+        }
+        server {
+            server()
+            this.file("runs/server").createParentDirectories()
+            gameDirectory = this.mkdir(this.file("runs/server"))
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+    repositories {
+        maven {
+            name "CurseForge"
+            url "https://cursemaven.com"
+            content {
+                includeGroup "curse.maven"
+            }
+        }
+        maven {
+            name "Modrinth"
+            url "https://api.modrinth.com/maven"
+            content {
+                includeGroup "maven.modrinth"
+            }
+        }
+        flatDir {
+            dir 'libs'
+        }
+    }
+    dependencies {
+        implementation "maven.modrinth:jade:TGzBmrcQ"
+        implementation "maven.modrinth:jei:dxwMsmOi"
+
+        implementation "maven.modrinth:glitchcore:ImBkxukA"
+        implementation "maven.modrinth:serene-seasons:KMIZM9uv"
+        compileOnly "maven.modrinth:ecliptic-seasons:WI4JAIRH"
+
+        //runtimeOnly "curse.maven:patchouli-306770:6164617"
+        //runtimeOnly "curse.maven:spark-361579:7815877"
+    }
+}
+
+sourceSets.main.resources { srcDir project(':common').file('src/generated/resources') }
+
+// Implement mcgradleconventions loader attribute
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
+    configurations.named("$variant") {
+        attributes {
+            attribute(loaderAttribute, 'neoforge')
+        }
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].each { variant ->
+        configurations.named("$variant") {
+            attributes {
+                attribute(loaderAttribute, 'neoforge')
+            }
+        }
+    }
+}
