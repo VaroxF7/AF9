@@ -13,7 +13,8 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
 
 ## 2. Build & Verification Rules
 - **Always build & run tests before committing Java mod changes**:
-  - Run `.\gradlew.bat build --no-daemon` in the modified subproject (`novigen/`, `noviux/`, `af9-core/`, `gtceu-fork/`).
+  - For **Ashfall 26.4.1 NeoForge** subprojects (`ashfall-terrain/`, `ashfall-seasons/`, `ashfall-quests/`, `ashfall-lod/`, `ashfall-upscale/`, and Wave-2 `ashfall-core/`, `ashfall-gtceu/`): run `.\gradlew.bat test` / `.\gradlew.bat build --no-daemon` inside the modified subproject.
+  - For **legacy 1.20.1 Forge** subprojects (`novigen/`, `noviux/`, `af9-core/`, `gtceu-fork/`): run `.\gradlew.bat build --no-daemon` in the modified subproject.
   - Never report a build or test as passing unless it was executed after the final edit.
 - **Auto-deploy built jars to the active CurseForge test instance**:
   - Copy the newly built mod `.jar` from `build/libs/` into the active CurseForge instance's `mods/` folder (e.g., `C:\Users\mihae\curseforge\minecraft\Instances\Noviux LOD Test\mods\` or `Novigen 1.20.1\mods\`) and remove the superseded older jar of the same mod to avoid duplicates.
@@ -21,6 +22,14 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
   - When the user reports a crash or modpack error, immediately inspect the instance's `logs/latest.log` and newest file in `crash-reports/`.
 
 ## 3. Build Environment (Windows)
+### Ashfall 26.4.1 NeoForge (Primary Migration Target)
+- **Single source of truth**: `brand.properties` (brand tokens & mod IDs) and `gradle/libs.versions.toml` (verified coordinates; see `docs/mc26.4-toolchain-report.md`).
+- **Pinned toolchain**: Minecraft `26.4.1` (`[26.4,26.5)`), NeoForge `26.4.1.7-beta` (FML `13.0.5`, `loaderVersion = "[13,)"`), ModDevGradle `net.neoforged.moddev` `2.0.152`, Gradle Wrapper `9.9.4`, Java `25`, LWJGL `3.4.3`.
+- **JDK 25 Toolchain**: Auto-provisioned without elevation by `org.gradle.toolchains.foojay-resolver-convention` `1.0.0` in `settings.gradle` (downloads Eclipse Temurin 25 into `%USERPROFILE%\.gradle\jdks\`). For optional system-wide install (requires UAC): `winget install --id EclipseAdoptium.Temurin.25.JDK -e`.
+- **MC 26.4.1 LWJGL rule**: Vanilla MC `26.4.1` already ships `org.lwjgl:*:3.4.3-mojang` (`lwjgl-vulkan`, `lwjgl-vma`, `lwjgl-shaderc`, `lwjgl-spvc`, `lwjgl-sdl`) at runtime. Do **not** jar-in-jar bundle LWJGL; use Maven Central `3.4.3` only for `compileOnly`/`testImplementation`.
+- **Unobfuscated NeoForge rules**: Use `META-INF/neoforge.mods.toml`, Mojang unobfuscated names, zero legacy Forge `mods.toml`, zero SRG names, and zero mixin refmaps.
+
+### Legacy 1.20.1 Forge Subprojects
 - **JDK 17 (`JAVA_HOME`)**: `C:\Program Files\Eclipse Adoptium\jdk-17.0.21.9-hotspot`
 - **Java 21 Toolchain (required by NeoGradle `createMinecraftArtifacts` in `noviux/`)**:
   - Pass `-Porg.gradle.java.installations.paths=C:\Users\mihae\curseforge\minecraft\Install\runtime\java-runtime-delta\windows-x64\java-runtime-delta`
@@ -28,10 +37,19 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
   - Pass `-PembeddiumJar="<instance>\mods\embeddium-0.3.31+mc1.20.1.jar"` and `-PneovisJar="<instance>\mods\neovis-mc1.20.1-1.8.0.1-neovis.2.jar"`.
 
 ## 4. Subprojects & Restrictions
-- `novigen/` — Novigen, the pack's only terrain generator (1.20.1 Forge; derived from GT:NH 2.9 Realistic World Gen 2). Formerly called RWG2/rwg2.
-- `noviux/` — Voxy + SeedGen Forge 1.20.1 port (**private repo only**: see `noviux/README-PRIVATE-ONLY.md`; do not copy or redistribute `noviux/` source into public repositories).
-- `af9-core/` — Core modpack mod.
-- `gtceu-fork/` — GregTech CEu fork.
+### Ashfall 26.4.1 NeoForge Subprojects (`com.ashfall.*`)
+- `ashfall-terrain/` (`ashfall_terrain`) — Worldgen & Clean-Room Hydrology (port of `novigen`; **clean-room rule**: never copy ARR Streams Reflowing code).
+- `ashfall-seasons/` (`ashfall_seasons`) — Standalone data-driven seasons addon/plugin.
+- `ashfall-quests/` (`ashfall_quests`) — Clean-room quests & teams (**clean-room rule**: never copy ARR FTB Quests/Teams code).
+- `ashfall-lod/` (`ashfall_lod`) — Clean-room native Vulkan 1.2+ LOD engine (**clean-room rule**: never copy ARR code or shaders from `noviux/` / Voxy / SeedGen).
+- `ashfall-upscale/` (`ashfall_upscale`) — Unified Vulkan FSR 3.1/4 + DLSS SR upscaler HAL via Java 25 FFM.
+- `ashfall-core/` (`ashfall`, planned Wave 2) & `ashfall-gtceu/` (`ashfall_gtceu`, planned Wave 2) — Ports of `af9-core` and `gtceu-fork`.
+
+### Legacy 1.20.1 Forge Subprojects
+- `novigen/` — Novigen, the 1.20.1 pack's terrain generator (1.20.1 Forge; derived from GT:NH 2.9 Realistic World Gen 2). Formerly called RWG2/rwg2.
+- `noviux/` — Voxy + SeedGen Forge 1.20.1 port (**private repo only**: see `noviux/README-PRIVATE-ONLY.md`; do not copy or redistribute `noviux/` source into public repositories or into `ashfall-lod/`).
+- `af9-core/` — Legacy 1.20.1 core modpack mod.
+- `gtceu-fork/` — Legacy 1.20.1 GregTech CEu fork.
 
 ## 5. Project knowledge vault (Obsidian)
 - Project knowledge lives in the Obsidian vault at `/mnt/project-files/obsidian-vault/` (shared project folder, not in this repo). Copy on Janne's PC: `C:\Users\Arnik\Documents\GitHub\AF9-Vault`.
