@@ -31,11 +31,6 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
             UpscalerManager.get().selectActiveBackend();
         };
 
-        Set<UpscaleConfig.BackendPreference> allowedBackends = EnumSet.allOf(UpscaleConfig.BackendPreference.class);
-        if (!UpscalerManager.get().isDlssVisible()) {
-            allowedBackends.remove(UpscaleConfig.BackendPreference.DLSS);
-        }
-
         builder.registerOwnModOptions()
                 .setName("Ashfall Upscale")
                 .setVersion("0.1.0")
@@ -46,9 +41,15 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
                         .addOptionGroup(builder.createOptionGroup()
                                 .setName(Component.literal("Vulkan Upscaler"))
                                 .addOption(builder.createEnumOption(id("upscale.backend"), UpscaleConfig.BackendPreference.class)
-                                        .setName(Component.literal("Upscaler Backend"))
-                                        .setTooltip(Component.literal("Selects AMD FidelityFX (FSR 4 ML / 3.1), NVIDIA Streamline (DLSS on RTX), Pure Vulkan Fallback, or Native Off."))
-                                        .setAllowedValues(allowedBackends)
+                                        .setName(Component.literal("Backend"))
+                                        .setTooltip(Component.literal("Selects AMD FidelityFX (FSR 4 ML / 3.1), NVIDIA Streamline (DLSS on RTX; requires Streamline DLLs in natives/), Vulkan Fallback, or Off."))
+                                        .setAllowedValuesProvider(state -> {
+                                            Set<UpscaleConfig.BackendPreference> allowed = EnumSet.allOf(UpscaleConfig.BackendPreference.class);
+                                            if (!UpscalerManager.get().isDlssVisible()) {
+                                                allowed.remove(UpscaleConfig.BackendPreference.DLSS);
+                                            }
+                                            return allowed;
+                                        })
                                         .setElementNameProvider(v -> Component.literal(v.label()))
                                         .setDefaultValue(UpscaleConfig.BackendPreference.AUTO)
                                         .setImpact(OptionImpact.HIGH)

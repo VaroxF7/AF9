@@ -9,11 +9,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class UpscaleConfig {
 
     public enum BackendPreference {
-        AUTO("Auto (Best Available)"),
-        FSR("AMD FidelityFX (FSR 4 / 3.1)"),
-        DLSS("NVIDIA Streamline (DLSS)"),
-        FALLBACK("Pure Vulkan Fallback"),
-        OFF("Off (Native Resolution)");
+        AUTO("Auto"),
+        FSR("FSR 4 / 3.1"),
+        DLSS("DLSS"),
+        FALLBACK("Vulkan Fallback"),
+        OFF("Off");
 
         private final String label;
 

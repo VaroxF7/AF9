@@ -279,7 +279,9 @@ public final class UpscalerManager implements AutoCloseable {
     }
 
     public boolean isDlssVisible() {
-        return dlssSupported || StreamlineVulkanBootstrap.get().isDlssVisibleOnCurrentGpu();
+        return dlssSupported
+                || StreamlineVulkanBootstrap.get().isDlssVisibleOnCurrentGpu()
+                || (deviceHandles != null && deviceHandles.isNvidia());
     }
 
     public boolean isFfxSupported() {

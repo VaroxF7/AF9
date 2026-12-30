@@ -84,7 +84,16 @@ public final class WatershedGraph {
      */
     public static WatershedTile getOrBuildTile(long seed, int tileX, int tileZ, int seaLevel) {
         SeedCache cache = SEED_CACHES.computeIfAbsent(seed, SeedCache::new);
-        return cache.getOrCompute(tileX, tileZ, seaLevel);
+        return cache.getOrCompute(tileX, tileZ, seaLevel, null);
+    }
+
+    /**
+     * Retrieves or deterministically builds the immutable 512x512 {@link WatershedTile} for {@code (tileX, tileZ)}
+     * using the live world generator's exact {@link HeightSampler} (including biome flatness and world preset mode).
+     */
+    public static WatershedTile getOrBuildTile(long seed, int tileX, int tileZ, int seaLevel, HeightSampler heightSampler) {
+        SeedCache cache = SEED_CACHES.computeIfAbsent(seed, SeedCache::new);
+        return cache.getOrCompute(tileX, tileZ, seaLevel, heightSampler);
     }
 
     /**
@@ -105,8 +114,9 @@ public final class WatershedGraph {
         final long seed;
         final NoiseGenerator terrainNoise;
         final ContinentalNoise continents;
-        /** Lock-free read table backed by synchronized LRU eviction order. */
+        /** Lock-free read table backed by synchronized LRU eviction order and single-flight deduplication. */
         final ConcurrentHashMap<Long, WatershedTile> fastMap = new ConcurrentHashMap<>();
+        final ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<WatershedTile>> inFlight = new ConcurrentHashMap<>();
         final LinkedHashMap<Long, WatershedTile> lru = new LinkedHashMap<>(MAX_TILES_PER_SEED + 1, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<Long, WatershedTile> eldest) {
@@ -124,27 +134,42 @@ public final class WatershedGraph {
             this.continents = new ContinentalNoise(seed);
         }
 
-        WatershedTile getOrCompute(int tileX, int tileZ, int seaLevel) {
-            long key = packTileKey(tileX, tileZ, seaLevel);
+        WatershedTile getOrCompute(int tileX, int tileZ, int seaLevel, HeightSampler customSampler) {
+            long key = packTileKey(tileX, tileZ, seaLevel, customSampler != null);
             WatershedTile existing = fastMap.get(key);
             if (existing != null) {
                 return existing;
             }
-            WatershedTile built = computeTile(seed, tileX, tileZ, seaLevel,
-                    (wx, wz) -> AshfallTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel));
-            WatershedTile winner = fastMap.putIfAbsent(key, built);
-            WatershedTile result = winner != null ? winner : built;
-            synchronized (lru) {
-                lru.put(key, result);
+            java.util.concurrent.CompletableFuture<WatershedTile> own = new java.util.concurrent.CompletableFuture<>();
+            java.util.concurrent.CompletableFuture<WatershedTile> prior = inFlight.putIfAbsent(key, own);
+            if (prior != null) {
+                return prior.join();
             }
-            return result;
+            try {
+                HeightSampler effective = customSampler != null
+                        ? customSampler
+                        : (wx, wz) -> AshfallTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel);
+                WatershedTile built = computeTile(seed, tileX, tileZ, seaLevel, effective);
+                fastMap.put(key, built);
+                synchronized (lru) {
+                    lru.put(key, built);
+                }
+                own.complete(built);
+                return built;
+            } catch (Throwable t) {
+                own.completeExceptionally(t);
+                throw t;
+            } finally {
+                inFlight.remove(key, own);
+            }
         }
 
-        private static long packTileKey(int tileX, int tileZ, int seaLevel) {
-            long a = (tileX & 0x3FFFFFFL);
-            long b = (tileZ & 0x3FFFFFFL);
+        private static long packTileKey(int tileX, int tileZ, int seaLevel, boolean customHeightMode) {
+            long a = (tileX & 0x1FFFFFFL);
+            long b = (tileZ & 0x1FFFFFFL);
             long s = (seaLevel & 0xFFFL);
-            return (s << 52) | (a << 26) | b;
+            long m = customHeightMode ? 1L : 0L;
+            return (m << 62) | (s << 50) | (a << 25) | b;
         }
     }
 

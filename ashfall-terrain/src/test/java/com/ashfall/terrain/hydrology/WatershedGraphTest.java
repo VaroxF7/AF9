@@ -203,4 +203,25 @@ class WatershedGraphTest {
         assertTrue(col.get(94).isAir());
         assertTrue(col.get(95).isAir());
     }
+
+    @Test
+    void hydrologyCarverNeverBuildsFloatingSkyAqueductAboveTerrainSurface() {
+        int minY = -64;
+        int height = 256;
+        int maxY = minY + height - 1;
+        BlockState[] states = new BlockState[height];
+        java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
+        AshfallColumns.ArrayColumn col = new AshfallColumns.ArrayColumn(states, minY);
+        int meadowSurfaceY = 68;
+        AshfallColumns.fillTerrain(col, 10, 20, meadowSurfaceY, minY, 63);
+
+        // Simulate a mismatched/flooded sample 40 blocks above the actual terrain surface
+        HydrologySample floatingRiver = new HydrologySample(
+                HydrologyKind.RIVER, 112, 110, (byte) 4, 0.0f, 1.0f, 120.0f, false);
+        HydrologyCarver.carveColumn(col, floatingRiver, meadowSurfaceY, minY, maxY, 63);
+
+        for (int y = meadowSurfaceY + 1; y <= maxY; y++) {
+            assertTrue(col.get(y).isAir(), "Expected air at y=" + y + " above surface, found " + col.get(y));
+        }
+    }
 }

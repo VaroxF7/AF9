@@ -663,7 +663,8 @@ public class AshfallChunkGenerator extends ChunkGenerator {
         ChunkPos chunkPos = chunk.getPos();
         int centerX = chunkPos.getMiddleBlockX();
         int centerZ = chunkPos.getMiddleBlockZ();
-        StructureStart emptyStart = null;
+        Map<Structure, StructureStart> kept = new java.util.HashMap<>(starts);
+        boolean modified = false;
 
         for (Map.Entry<Structure, StructureStart> entry : List.copyOf(starts.entrySet())) {
             Structure structure = entry.getKey();
@@ -685,13 +686,15 @@ public class AshfallChunkGenerator extends ChunkGenerator {
                     || id.getPath().contains("mansion"));
 
             if (isMineshaft && !AshfallConfig.generateMineshafts) {
-                chunk.setStartForStructure(structure, new StructureStart(structure, chunkPos, 0, new PiecesContainer(List.of())));
+                kept.remove(structure);
+                modified = true;
                 continue;
             }
 
             if (isVillage) {
                 if (!AshfallConfig.generateVillages || !isFlatDryGroundForVillage(centerX, centerZ, seaLevel)) {
-                    chunk.setStartForStructure(structure, new StructureStart(structure, chunkPos, 0, new PiecesContainer(List.of())));
+                    kept.remove(structure);
+                    modified = true;
                     logRejected(id, chunkPos, "village site (water, coast or steep ground)");
                 } else {
                     levelVillage(start);
@@ -700,15 +703,21 @@ public class AshfallChunkGenerator extends ChunkGenerator {
                 if (!isSuitableGroundForOutpost(centerX, centerZ, seaLevel)
                         || !StructureTerrainBlender.areOutpostPiecesGrounded(
                                 start, (x, z) -> computeHeight(x, z, seaLevel), seaLevel)) {
-                    chunk.setStartForStructure(structure, new StructureStart(structure, chunkPos, 0, new PiecesContainer(List.of())));
+                    kept.remove(structure);
+                    modified = true;
                     logRejected(id, chunkPos, "outpost site (water, coast or steep ground)");
                 }
             } else if (isMansion) {
                 if (!isSuitableGroundForMansion(start, seaLevel)) {
-                    chunk.setStartForStructure(structure, new StructureStart(structure, chunkPos, 0, new PiecesContainer(List.of())));
+                    kept.remove(structure);
+                    modified = true;
                     logRejected(id, chunkPos, "mansion site (water, coast or steep ground)");
                 }
             }
+        }
+
+        if (modified) {
+            chunk.setAllStarts(kept);
         }
     }
 

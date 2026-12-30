@@ -37,12 +37,13 @@ public final class HydrologyCarver {
         int minZ = chunkPos.getMinBlockZ();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-        // Pre-fetch tile for the chunk's origin (chunks are 16x16 and align cleanly inside 512x512 macro-tiles)
+        // Pre-fetch tile for the chunk's origin using the live chunk generator's exact heightfield
         WatershedGraph.WatershedTile tile = WatershedGraph.getOrBuildTile(
                 seed,
                 Math.floorDiv(minX, WatershedGraph.TILE_SIZE),
                 Math.floorDiv(minZ, WatershedGraph.TILE_SIZE),
-                seaLevel);
+                seaLevel,
+                heightAt::height);
 
         for (int lx = 0; lx < 16; lx++) {
             int wx = minX + lx;
@@ -69,9 +70,33 @@ public final class HydrologyCarver {
             int minY,
             int maxY,
             int seaLevel) {
-        if (!sample.hasWater()) return;
-        int waterTop = Math.min(maxY - 2, Math.max(seaLevel, sample.waterSurfaceY()));
-        int bed = Math.max(minY + 6, Math.min(waterTop - 1, sample.bedY()));
+        if (!sample.hasWater() || surfaceY <= seaLevel) return;
+
+        int waterTop;
+        int bed;
+        if (sample.kind() == HydrologyKind.ALPINE_LAKE) {
+            // Alpine lakes fill enclosed terrain bowls directly resting on surfaceY; never float in mid-air
+            if (sample.waterSurfaceY() > surfaceY + 5 || sample.waterSurfaceY() <= surfaceY) {
+                return;
+            }
+            waterTop = Math.min(maxY - 2, Math.max(seaLevel + 1, sample.waterSurfaceY()));
+            bed = Math.max(minY + 6, Math.min(surfaceY, Math.min(waterTop - 1, sample.bedY())));
+        } else {
+            // Streams, rivers, and waterfalls MUST be incised into solid terrain (never elevated above surfaceY!)
+            if (sample.waterSurfaceY() > surfaceY + 3) {
+                return;
+            }
+            int depth = sample.kind() == HydrologyKind.RIVER ? 2 : 1;
+            waterTop = Math.min(maxY - 2, Math.min(surfaceY, Math.max(seaLevel, sample.waterSurfaceY())));
+            if (waterTop <= seaLevel) {
+                return;
+            }
+            int desiredBed = Math.min(waterTop - depth, sample.bedY());
+            bed = Math.max(minY + 6, Math.min(surfaceY - 1, desiredBed));
+            if (bed >= waterTop) {
+                bed = waterTop - 1;
+            }
+        }
 
         // 1. Seal channel bed against underlying caves so streams never drain into voids
         BlockState bedMat = switch (sample.kind()) {
