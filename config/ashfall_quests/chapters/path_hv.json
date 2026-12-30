@@ -1,0 +1,385 @@
+{
+  "id": "78AA5E1AB44CC41B",
+  "filename": "path_hv",
+  "group": "1DA67E79B40AB130",
+  "order_index": 42,
+  "title": "{ashfall.quest.path.hv.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.hv.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:hv_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "353ABAF2C5E2AE02",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.hv.intro.title}",
+      "subtitle": "{ashfall.quest.path.hv.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hv_machine_hull"
+      },
+      "dependencies": [
+        "41EFDEF5E08F34C3"
+      ],
+      "tasks": [
+        {
+          "id": "0703AD356E980B72",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5CBAC4E89EDFB068",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "616039532E6CBC08",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.hull.title}",
+      "subtitle": "{ashfall.quest.path.hv.hull.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.hull.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hv_machine_hull"
+      },
+      "dependencies": [
+        "353ABAF2C5E2AE02"
+      ],
+      "tasks": [
+        {
+          "id": "0DEFAFA8FFC758F9",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hv_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2528446CA08698F1",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4B600A7EE2D1532C",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.arm.title}",
+      "subtitle": "{ashfall.quest.path.hv.arm.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.arm.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hv_robot_arm"
+      },
+      "dependencies": [
+        "616039532E6CBC08"
+      ],
+      "tasks": [
+        {
+          "id": "04CC7646A7F0DDCA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hv_robot_arm"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "141DEB9E36FC95E6",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5B0A83EE4D170560",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.wafer.title}",
+      "subtitle": "{ashfall.quest.path.hv.wafer.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.wafer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:phosphorus_wafer"
+      },
+      "dependencies": [
+        "353ABAF2C5E2AE02"
+      ],
+      "tasks": [
+        {
+          "id": "3D16A75CCFBBF4B3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:phosphorus_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "133A0D554C41DD4F",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "0EADBC9B622BE475",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.asic.title}",
+      "subtitle": "{ashfall.quest.path.hv.asic.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.asic.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:asic_chip"
+      },
+      "dependencies": [
+        "5B0A83EE4D170560"
+      ],
+      "tasks": [
+        {
+          "id": "028B67FEEAA8FC67",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:asic_chip"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3642325BACA2FB0F",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5E3E880BF12F75B9",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.ac.title}",
+      "subtitle": "{ashfall.quest.path.hv.ac.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.ac.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hv_air_conditioning_hatch"
+      },
+      "dependencies": [
+        "616039532E6CBC08"
+      ],
+      "tasks": [
+        {
+          "id": "108E939FBF8F23EB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hv_air_conditioning_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "469146D2391758BB",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "668F49A7166ACE45",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.board.title}",
+      "subtitle": "{ashfall.quest.path.hv.board.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.board.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:plastic_printed_circuit_board"
+      },
+      "dependencies": [
+        "616039532E6CBC08"
+      ],
+      "tasks": [
+        {
+          "id": "0D6E3F06A5D844AB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:plastic_printed_circuit_board"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4A257B0654FE3761",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4594178E4167503D",
+      "x": 3.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.regolith.title}",
+      "subtitle": "{ashfall.quest.path.hv.regolith.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.regolith.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:oil_regolith"
+      },
+      "dependencies": [
+        "353ABAF2C5E2AE02"
+      ],
+      "tasks": [
+        {
+          "id": "6A9E3176E7AAE1A6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:oil_regolith"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "53B52AF9C89FAD42",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "14F4234B73547926",
+      "x": 6.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.fuel_rod.title}",
+      "subtitle": "{ashfall.quest.path.hv.fuel_rod.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.fuel_rod.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_fuel_rod"
+      },
+      "dependencies": [
+        "4B600A7EE2D1532C"
+      ],
+      "tasks": [
+        {
+          "id": "4C2CAB97B82C7B95",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_fuel_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "34D9715E01CAFB7E",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4D57AEE34D974EAB",
+      "x": 9.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.hv.pgm.title}",
+      "subtitle": "{ashfall.quest.path.hv.pgm.subtitle}",
+      "description": [
+        "{ashfall.quest.path.hv.pgm.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:platinum_ingot"
+      },
+      "dependencies": [
+        "616039532E6CBC08"
+      ],
+      "tasks": [
+        {
+          "id": "75D48ECFF41C0E2B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:platinum_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0FA39AD949810FFE",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

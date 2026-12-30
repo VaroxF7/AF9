@@ -1,0 +1,1652 @@
+{
+  "id": "60A9BBC993EB2FD2",
+  "filename": "ultra_high_voltage",
+  "group": "1DA67E79B40AB130",
+  "order_index": 11,
+  "title": "{atm9.chapters.35.title}",
+  "subtitle": [],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:wetware_processor_mainframe"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "2EA74A823D55D472",
+      "x": -5.25,
+      "y": 7.5,
+      "size": 1.5,
+      "shape": "diamond",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.mainFrame}",
+      "description": [
+        "I know it seems odd that we Finished off the last section and started this section with just the Supercomputer. But there is a reason for that.",
+        "",
+        "There were components that are needed for the Wetware Processor Mainframe, which will be covered in this section. "
+      ],
+      "tasks": [
+        {
+          "id": "393B796BC1144684",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:wetware_processor_computer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "138C41B0779E8FD9",
+          "type": "xp",
+          "xp": 1000
+        }
+      ]
+    },
+    {
+      "id": "7AE6AF0B5D3390E7",
+      "x": 8.0,
+      "y": 4.0,
+      "size": 2.0,
+      "shape": "heart",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.craftingCosmos}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.starForge.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:star_forge"
+      },
+      "dependencies": [
+        "3D89F65537D7CA1E",
+        "2555BA914C466B5C",
+        "702CE73E39E4D4BD"
+      ],
+      "tasks": [
+        {
+          "id": "618354EF9636D820",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:star_forge"
+          },
+          "count": 1
+        },
+        {
+          "id": "454F7D74D75CD02E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "mekanism:supercharged_coil"
+          },
+          "count": 6
+        },
+        {
+          "id": "73DEF8CD08315211",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:superconducting_coil"
+          },
+          "count": 38
+        },
+        {
+          "id": "333856BA249BF370",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:trinium_coil_block"
+          },
+          "count": 64
+        },
+        {
+          "id": "5B999D1E4E018709",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:atomic_casing"
+          },
+          "count": 225
+        },
+        {
+          "id": "084BFE437F0F086D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "connectedglass:clear_glass_black"
+          },
+          "count": 224
+        },
+        {
+          "id": "34D497643849738F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "allthetweaks:atm_star_block"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1B8BCAA279AE6AF3",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "8781463007120195614"
+        }
+      ]
+    },
+    {
+      "id": "39CD35C91F07258C",
+      "x": 1.8000000000000007,
+      "y": -2.6999999999999993,
+      "size": 1.6,
+      "shape": "gear",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.megaFusionReactor}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.megaFusionReactor.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.megaFusionReactor.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mega_fusion_reactor"
+      },
+      "dependencies": [
+        "3D89F65537D7CA1E",
+        "2555BA914C466B5C",
+        "054D2D3C20C2D32F",
+        "6786C701B7C4980B"
+      ],
+      "tasks": [
+        {
+          "id": "6B99152931C28CF4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mega_fusion_reactor"
+          },
+          "count": 1
+        },
+        {
+          "id": "38001A0BC813A12F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "mekanism:supercharged_coil"
+          },
+          "count": 32
+        },
+        {
+          "id": "15645CCCFD36B3FD",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fusion_glass"
+          },
+          "count": 20
+        },
+        {
+          "id": "1DF6ABF3DEA03113",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fusion_casing_mk3"
+          },
+          "count": 208
+        },
+        {
+          "id": "1CEE1CF49EB683A2",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fusion_coil"
+          },
+          "count": 88
+        },
+        {
+          "id": "2F1FE1A604A2BF82",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tritanium_coil_block"
+          },
+          "count": 64
+        },
+        {
+          "id": "2952CCEFEE9245AB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:atomic_casing"
+          },
+          "count": 169
+        },
+        {
+          "id": "11920FFB5235E181",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:heatproof_machine_casing"
+          },
+          "count": 40
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3F44AB57C50B81A8",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "8781463007120195614"
+        },
+        {
+          "id": "221E07FA30C8438B",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "6E18951E41103391",
+      "x": -1.5,
+      "y": 0.29999999999999893,
+      "size": 1.5,
+      "shape": "diamond",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.mk3}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.fusionReactorMk3.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.fusionReactorMk3.2}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.fusionReactorMk3.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:uv_fusion_reactor"
+      },
+      "dependencies": [
+        "2B8E66760514BE77",
+        "054D2D3C20C2D32F"
+      ],
+      "tasks": [
+        {
+          "id": "1786D0D015C3884C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uv_fusion_reactor"
+          },
+          "count": 1
+        },
+        {
+          "id": "272F201D0A7BA036",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fusion_casing_mk3"
+          },
+          "count": 120
+        },
+        {
+          "id": "4700909D84885E86",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fusion_coil"
+          },
+          "count": 4
+        },
+        {
+          "id": "7FC436C406CF454A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fusion_glass"
+          },
+          "count": 99
+        }
+      ],
+      "rewards": [
+        {
+          "id": "689AC54A19B9EE50",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "0CBF5A49066468DD",
+      "x": -0.20000000000000004,
+      "y": 3.4000000000000004,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.needThis}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.uvCircuitAssembler}"
+      ],
+      "dependencies": [
+        "054D2D3C20C2D32F",
+        "702CE73E39E4D4BD"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "3C9575096E4E44E0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uv_circuit_assembler"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7D7A9F44A20C359E",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "5561EB1E3DD77EC5",
+      "x": -2.5,
+      "y": 1.8000000000000007,
+      "size": 1.5,
+      "shape": "gear",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.uhvTop}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.uhvEnergyHatch.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.uhvEnergyHatch.2}"
+      ],
+      "dependencies": [
+        "054D2D3C20C2D32F",
+        "337B492F974628A4",
+        "702CE73E39E4D4BD"
+      ],
+      "tasks": [
+        {
+          "id": "3009E94D530487D4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uhv_energy_input_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2B3038B536DADF24",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "0DB92C70D04725BE",
+      "x": 5.5,
+      "y": 0.3000000000000007,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.duracell}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.ultimateBattery.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.ultimateBattery.2}"
+      ],
+      "dependencies": [
+        "454F2BF7F2E25D83",
+        "054D2D3C20C2D32F",
+        "3D89F65537D7CA1E"
+      ],
+      "tasks": [
+        {
+          "id": "5103FF4986087F40",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:max_battery"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6D073546ECACAEB6",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "44EE336BC265D21C",
+      "x": -5.5,
+      "y": 6.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.tritaniumCoils}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.monsterCoils.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.monsterCoils.2}"
+      ],
+      "dependencies": [
+        "2EA74A823D55D472"
+      ],
+      "tasks": [
+        {
+          "id": "204D0E0D57E23E89",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tritanium_coil_block"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "48D1C1DAECEAAB94",
+          "type": "random",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "3D89F65537D7CA1E",
+      "x": 5.5,
+      "y": -1.6999999999999993,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.lastFieldGenerator}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.uvFieldGenerator.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.uvFieldGenerator.2}"
+      ],
+      "dependencies": [
+        "6786C701B7C4980B"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "26F1CE1C23672A2A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uv_field_generator"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "379BAF8D63EAA251",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "337B492F974628A4",
+      "x": -4.0,
+      "y": 1.3000000000000007,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.wheresMachines}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.uhvHull.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.uhvHull.2}"
+      ],
+      "dependencies": [
+        "695E846B663EC185"
+      ],
+      "tasks": [
+        {
+          "id": "10FC27F148761FA1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uhv_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2504A95AFC702921",
+          "type": "item",
+          "item": "gtceu:uhv_machine_hull",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "702CE73E39E4D4BD",
+      "x": -5.5,
+      "y": 4.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.complicatedThings}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.complexIngot.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.complexIngot.2}"
+      ],
+      "dependencies": [
+        "44EE336BC265D21C",
+        "695E846B663EC185"
+      ],
+      "tasks": [
+        {
+          "id": "2EDA6683F4114183",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ruthenium_trinium_americium_neutronate_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1ED0731892366C24",
+          "type": "item",
+          "item": "gtceu:ruthenium_trinium_americium_neutronate_ingot",
+          "count": 4,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "30954ADF34DB05A7",
+      "x": 0.5,
+      "y": 6.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.complexAlloy}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.complexAlloy.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.complexAlloy.2}"
+      ],
+      "dependencies": [
+        "44EE336BC265D21C"
+      ],
+      "hide_dependent_lines": true,
+      "tasks": [
+        {
+          "id": "20552163E8FFCF03",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:enriched_naquadah_trinium_europium_duranide_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "09A65B9DDFB8CFF3",
+          "type": "item",
+          "item": "gtceu:enriched_naquadah_trinium_europium_duranide_ingot",
+          "count": 8,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "625B5E3CDDAECFFD",
+      "x": -6.5,
+      "y": 4.0,
+      "size": 1.0,
+      "shape": "gear",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.massiveEBF}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.massiveEBF.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.massiveEBF.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mega_blast_furnace"
+      },
+      "dependencies": [
+        "702CE73E39E4D4BD"
+      ],
+      "tasks": [
+        {
+          "id": "66D7D97C3FAA17D4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mega_blast_furnace"
+          },
+          "count": 1
+        },
+        {
+          "id": "0F5FC4C9058975BD",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_alloy_frame"
+          },
+          "count": 132
+        },
+        {
+          "id": "7541ECC2507CE71C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tungstensteel_firebox_casing"
+          },
+          "count": 28
+        },
+        {
+          "id": "11597D8C8B61CF67",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:extreme_engine_intake_casing"
+          },
+          "count": 40
+        },
+        {
+          "id": "06C01CB26C01E667",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.uhv.task.massiveEBF}",
+          "matcher": {
+            "kind": "or",
+            "matchers": [
+              {
+                "kind": "item",
+                "item": "gtceu:cupronickel_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:kanthal_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:nichrome_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:rtm_alloy_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:hssg_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:naquadah_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:trinium_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:tritanium_coil_block"
+              }
+            ]
+          },
+          "count": 96
+        },
+        {
+          "id": "7B2A32F3AA195AB7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tungstensteel_pipe_casing"
+          },
+          "count": 72
+        },
+        {
+          "id": "17C7595ADF6B7BAB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:heat_vent"
+          },
+          "count": 20
+        },
+        {
+          "id": "727FA76459DBE141",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:high_temperature_smelting_casing"
+          },
+          "count": 382
+        },
+        {
+          "id": "30BE3BCD9E872FB8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:robust_machine_casing"
+          },
+          "count": 88
+        }
+      ],
+      "rewards": [
+        {
+          "id": "72E4BA4940848225",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "8781463007120195614"
+        }
+      ]
+    },
+    {
+      "id": "67AA17BCDE37DFAB",
+      "x": -6.0,
+      "y": 5.0,
+      "size": 1.0,
+      "shape": "gear",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.bulkBlastChiller}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.bulkBlastChiller.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.bulkBlastChiller.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mega_vacuum_freezer"
+      },
+      "dependencies": [
+        "702CE73E39E4D4BD"
+      ],
+      "tasks": [
+        {
+          "id": "28EEC6756486D379",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mega_vacuum_freezer"
+          },
+          "count": 1
+        },
+        {
+          "id": "1237C1C3D4F81E76",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tungstensteel_pipe_casing"
+          },
+          "count": 74
+        },
+        {
+          "id": "33A1A44710F78A0D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:heat_vent"
+          },
+          "count": 26
+        },
+        {
+          "id": "21CC962B100848B4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tempered_glass"
+          },
+          "count": 9
+        },
+        {
+          "id": "613FCC5D29BA60B8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:clean_machine_casing"
+          },
+          "count": 36
+        },
+        {
+          "id": "068B1FF9F58C3C18",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:frostproof_machine_casing"
+          },
+          "count": 154
+        }
+      ],
+      "rewards": [
+        {
+          "id": "23F4A6D4A8E87215",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "8781463007120195614"
+        }
+      ]
+    },
+    {
+      "id": "2B8E66760514BE77",
+      "x": 0.5,
+      "y": -0.6999999999999993,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.uvSuperconductorCrafting}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.uvSuperconductor.2}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.uvSuperconductor.3}"
+      ],
+      "dependencies": [
+        "30954ADF34DB05A7"
+      ],
+      "tasks": [
+        {
+          "id": "6C4C914784FB64DC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:enriched_naquadah_trinium_europium_duranide_single_wire"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "46ACF990FF292361",
+          "type": "item",
+          "item": "gtceu:enriched_naquadah_trinium_europium_duranide_single_wire",
+          "count": 8,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "454F2BF7F2E25D83",
+      "x": 4.5,
+      "y": -0.6999999999999993,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.compexEnergy}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.uvSuperconductorCrafting.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.uvSuperconductorCrafting.2}"
+      ],
+      "tasks": [
+        {
+          "id": "0B711F2A4A5DCE95",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:energy_cluster"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "35C2A7CABA21D940",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "2555BA914C466B5C",
+      "x": 8.0,
+      "y": -2.6999999999999993,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.bestCasing}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.compexEnergy}"
+      ],
+      "dependencies": [
+        "3D40D91D7D948714"
+      ],
+      "tasks": [
+        {
+          "id": "3DF016CBFB16E05C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:atomic_casing"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5C723C9FAE82468A",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "3D40D91D7D948714",
+      "x": 9.0,
+      "y": -1.5,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.dishesPlating}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.bestCasing}"
+      ],
+      "dependencies": [
+        "7F5DAB3EDB6E9592"
+      ],
+      "tasks": [
+        {
+          "id": "5137EB9F0E75A746",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:trinaquadalloy_plate"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3893B82B1CA8161B",
+          "type": "item",
+          "item": "gtceu:trinaquadalloy_plate",
+          "count": 4,
+          "random_bonus": 4
+        }
+      ]
+    },
+    {
+      "id": "7F5DAB3EDB6E9592",
+      "x": 9.0,
+      "y": -0.5,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.coolingAlloys}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.dishesPlating.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.dishesPlating.2}"
+      ],
+      "dependencies": [
+        "0CF6D11016BAF3D0"
+      ],
+      "tasks": [
+        {
+          "id": "74258E10C48FAA93",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:trinaquadalloy_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7A29C802031CEB87",
+          "type": "item",
+          "item": "gtceu:trinaquadalloy_ingot",
+          "count": 4,
+          "random_bonus": 4
+        }
+      ]
+    },
+    {
+      "id": "0CF6D11016BAF3D0",
+      "x": 9.0,
+      "y": 0.5,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.complexNaquadah}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.coolingAlloys}"
+      ],
+      "tasks": [
+        {
+          "id": "747C0465749AAB2C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:molten_trinaquadalloy_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7BB30A393756D2D3",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:trinaquadalloy"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "0A1BACA070EB5264",
+      "x": 1.799999999999999,
+      "y": -6.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.starMatter}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.gigawatts.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.gigawatts.2}"
+      ],
+      "dependencies": [
+        "1FEB1ECDDDD8AD0E",
+        "418E02FFE241A734",
+        "79E29CFE2399AE96",
+        "5074BBBCE86D058E"
+      ],
+      "tasks": [
+        {
+          "id": "5D4E3E64BF2AF1FE",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:star_matter_plasma_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "381F47984205C92E",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        },
+        {
+          "id": "3A692A70D38C3533",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:star_matter_plasma"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1FEB1ECDDDD8AD0E",
+      "x": 0.7999999999999989,
+      "y": -5.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.all}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.starMatter}"
+      ],
+      "tasks": [
+        {
+          "id": "3E9D00BCF9710B1B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iron_plasma_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "45C6CD8552FBD30E",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:iron_plasma"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "418E02FFE241A734",
+      "x": 1.799999999999999,
+      "y": -5.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.the}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.all}"
+      ],
+      "dependencies": [
+        "2C9DDB3AAA30E02A"
+      ],
+      "tasks": [
+        {
+          "id": "06BCA11DE67C5D89",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:helium_plasma_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3437B1764F2C8CB3",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:helium_plasma"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "79E29CFE2399AE96",
+      "x": 2.8000000000000007,
+      "y": -5.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.plasma}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.the}"
+      ],
+      "tasks": [
+        {
+          "id": "1E765ED0D810792E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:oxygen_plasma_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "49A3DC24BAC9CCED",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:oxygen_plasma"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2C9DDB3AAA30E02A",
+      "x": 1.799999999999999,
+      "y": -4.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.startNow}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.plasma.1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.plasma.2}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.plasma.3}"
+      ],
+      "dependencies": [
+        "39CD35C91F07258C"
+      ],
+      "tasks": [
+        {
+          "id": "6F07606E3F7BE160",
+          "type": "checkmark",
+          "title": "{atm9.quest.gregtech.uhv.jumpStart}"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1DC2112E52BF01A3",
+          "type": "xp",
+          "xp": 1000
+        }
+      ]
+    },
+    {
+      "id": "054D2D3C20C2D32F",
+      "x": 4.25,
+      "y": 0.8000000000000007,
+      "size": 1.75,
+      "shape": "gear",
+      "subtitle": "{ashfall.quest.uhv.mainframe.subtitle}",
+      "description": [
+        "{ashfall.quest.uhv.mainframe.1}",
+        "",
+        "{ashfall.quest.uhv.mainframe.2}",
+        "",
+        "{ashfall.quest.uhv.mainframe.3}"
+      ],
+      "dependencies": [
+        "2B8E66760514BE77"
+      ],
+      "tasks": [
+        {
+          "id": "61316E46DA048A55",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:wetware_processor_mainframe"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "10481F8A04D25540",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "8781463007120195614"
+        }
+      ]
+    },
+    {
+      "id": "695E846B663EC185",
+      "x": -5.449999999999999,
+      "y": 0.775,
+      "size": 1.75,
+      "shape": "gear",
+      "subtitle": "{atm9.quest.gregtech.zpm.subt.superNeutronium}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.neutronium}"
+      ],
+      "dependencies": [
+        "6E18951E41103391"
+      ],
+      "tasks": [
+        {
+          "id": "273FC653514D8BC2",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:neutronium_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0C7A433FBA240813",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:neutronium"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "142D12B41C36D68A",
+      "x": -5.5,
+      "y": -1.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uv.subt.ultimateVoltage.18}",
+      "description": [
+        "{atm9.quest.gregtech.uv.desc.ultimateVoltage.29}",
+        "",
+        "{atm9.quest.gregtech.uv.desc.ultimateVoltage.30}",
+        "",
+        "{ashfall.quest.litho.gtNeutroniumBoule}"
+      ],
+      "dependencies": [
+        "695E846B663EC185",
+        "12D0EFDF809F3DBD"
+      ],
+      "tasks": [
+        {
+          "id": "0EB38073B9196667",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:neutronium_boule"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "473AF9906EB7EF01",
+          "type": "item",
+          "item": "gtceu:neutronium_boule",
+          "count": 3,
+          "random_bonus": 3
+        }
+      ]
+    },
+    {
+      "id": "0F3DF502872A308E",
+      "x": -4.5,
+      "y": -1.6999999999999997,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uv.subt.slices}",
+      "description": [
+        "{atm9.quest.gregtech.uv.desc.neutroniumWafers}"
+      ],
+      "dependencies": [
+        "142D12B41C36D68A"
+      ],
+      "tasks": [
+        {
+          "id": "21548670852833ED",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:neutronium_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "38517B0FE2A644DA",
+          "type": "item",
+          "item": "gtceu:neutronium_wafer",
+          "count": 4,
+          "random_bonus": 4
+        },
+        {
+          "id": "2A962A16171EB051",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "5F3BF06A1DA8AB8D",
+      "x": -3.5,
+      "y": -2.3999999999999995,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uv.subt.ultimateVoltage.17}",
+      "description": [
+        "{ashfall.quest.uv.hasoc}"
+      ],
+      "dependencies": [
+        "0F3DF502872A308E",
+        "37C6FB7A87A3E12F"
+      ],
+      "tasks": [
+        {
+          "id": "74999972610FD53F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:highly_advanced_soc_wafer"
+          },
+          "count": 1
+        },
+        {
+          "id": "281D91661FEA0BB2",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:highly_advanced_soc_reticle"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3212B54A2EE954FA",
+          "type": "item",
+          "item": "gtceu:highly_advanced_soc_wafer",
+          "count": 4,
+          "random_bonus": 4
+        }
+      ]
+    },
+    {
+      "id": "3F3F70FEEE8AFEEA",
+      "x": -2.5,
+      "y": -3.099999999999999,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.uv.desc.ultimateVoltage.27}"
+      ],
+      "dependencies": [
+        "5F3BF06A1DA8AB8D"
+      ],
+      "tasks": [
+        {
+          "id": "530BBDE31298E519",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:highly_advanced_soc"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0D40ED5B4CD77D3F",
+          "type": "item",
+          "item": "gtceu:highly_advanced_soc",
+          "count": 4,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "6786C701B7C4980B",
+      "x": -1.5,
+      "y": -1.6999999999999993,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.uv.subt.gravityStars}",
+      "description": [
+        "{atm9.quest.gregtech.uv.desc.gravistarImportance.1}"
+      ],
+      "dependencies": [
+        "695E846B663EC185"
+      ],
+      "tasks": [
+        {
+          "id": "6B219FCE15079A27",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:gravi_star"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "556BE291ABBFB5A8",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "341947171990021391"
+        }
+      ]
+    },
+    {
+      "id": "5074BBBCE86D058E",
+      "x": 1.799999999999999,
+      "y": -7.0,
+      "size": 1.0,
+      "description": [
+        ""
+      ],
+      "tasks": [
+        {
+          "id": "4169613D6343A843",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nitrogen_plasma_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0B2326152AE29F28",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:nitrogen_plasma"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7CF668319F4B5E11",
+      "x": -6.0,
+      "y": 3.0,
+      "size": 1.0,
+      "shape": "gear",
+      "subtitle": "{atm9.quest.gregtech.uhv.subt.hrmbs}",
+      "description": [
+        "{atm9.quest.gregtech.uhv.desc.hrmbs1}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.hrmbs2}",
+        "",
+        "{atm9.quest.gregtech.uhv.desc.hrmbs2}"
+      ],
+      "dependencies": [
+        "702CE73E39E4D4BD"
+      ],
+      "tasks": [
+        {
+          "id": "52F1AB970B486A4E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:highly_reactive_molten_blast_smeltery"
+          },
+          "count": 1
+        },
+        {
+          "id": "4AD9DD539F8A28B1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:neutronium_frame"
+          },
+          "count": 19
+        },
+        {
+          "id": "70FEAFC4CF000485",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fusion_coil"
+          },
+          "count": 4
+        },
+        {
+          "id": "1263D25A795C537C",
+          "type": "item",
+          "matcher": {
+            "kind": "or",
+            "matchers": [
+              {
+                "kind": "item",
+                "item": "gtceu:rtm_alloy_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:hssg_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:naquadah_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:cupronickel_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:kanthal_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:nichrome_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:trinium_coil_block"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:tritanium_coil_block"
+              }
+            ]
+          },
+          "count": 28
+        },
+        {
+          "id": "233A5D090F270DA1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:heat_vent"
+          },
+          "count": 12
+        },
+        {
+          "id": "6308BE64244B426D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:high_temperature_smelting_casing"
+          },
+          "count": 57
+        },
+        {
+          "id": "2B890A1B8D010AD6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:robust_machine_casing"
+          },
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "quest_links": [
+    {
+      "id": "023AA15A74476B63",
+      "linked_quest": "23C7AC818504BEB9",
+      "x": -9.0,
+      "y": 8.0
+    },
+    {
+      "id": "6D293EEC6475D9C2",
+      "linked_quest": "75590392393A5E38",
+      "x": -7.0,
+      "y": 8.0
+    }
+  ]
+}

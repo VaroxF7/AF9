@@ -1,0 +1,348 @@
+{
+  "id": "4311361218BDEBC8",
+  "filename": "path_mv",
+  "group": "1DA67E79B40AB130",
+  "order_index": 41,
+  "title": "{ashfall.quest.path.mv.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.mv.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:mv_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "27D7FA4227FB5C6E",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.mv.intro.title}",
+      "subtitle": "{ashfall.quest.path.mv.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_machine_hull"
+      },
+      "dependencies": [
+        "55DB5626611A5810"
+      ],
+      "tasks": [
+        {
+          "id": "656804E2316BF839",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "51A18479030A8789",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "7781CE4500782F91",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.good_circuit.title}",
+      "subtitle": "{ashfall.quest.path.mv.good_circuit.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.good_circuit.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:good_electronic_circuit"
+      },
+      "dependencies": [
+        "27D7FA4227FB5C6E"
+      ],
+      "tasks": [
+        {
+          "id": "149F8578FFAE9DE4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:good_electronic_circuit"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "00D98AE910EF08B8",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "449BC201FA903D04",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.hull.title}",
+      "subtitle": "{ashfall.quest.path.mv.hull.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.hull.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_machine_hull"
+      },
+      "dependencies": [
+        "27D7FA4227FB5C6E"
+      ],
+      "tasks": [
+        {
+          "id": "5358E5469CFD6391",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "01ED77EA0C71C66C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5C0924E4ABD098BA",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.orb.title}",
+      "subtitle": "{ashfall.quest.path.mv.orb.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.orb.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:energizing_orb_mk2"
+      },
+      "dependencies": [
+        "7781CE4500782F91"
+      ],
+      "tasks": [
+        {
+          "id": "7F7856B6F18B3330",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:energizing_orb_mk2"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0A601B9289C566B9",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "01545D5BBF4B257D",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.reactor.title}",
+      "subtitle": "{ashfall.quest.path.mv.reactor.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.reactor.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_chemical_reactor"
+      },
+      "dependencies": [
+        "449BC201FA903D04"
+      ],
+      "tasks": [
+        {
+          "id": "3127F205A49DBAD5",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_chemical_reactor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "43ED5F2C0AC27F73",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "3B7ABD22A99510CB",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.wafer.title}",
+      "subtitle": "{ashfall.quest.path.mv.wafer.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.wafer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:silicon_wafer"
+      },
+      "dependencies": [
+        "01545D5BBF4B257D"
+      ],
+      "tasks": [
+        {
+          "id": "3D3C6F5AE0E69FFA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:silicon_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "214A067AF26FA7E8",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "73DA343BE985F19E",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.coater.title}",
+      "subtitle": "{ashfall.quest.path.mv.coater.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.coater.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:wafer_coater"
+      },
+      "dependencies": [
+        "3B7ABD22A99510CB"
+      ],
+      "tasks": [
+        {
+          "id": "3063EDFB3B95FC48",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:wafer_coater"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5892DFFAEA097BD9",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "41EFDEF5E08F34C3",
+      "x": 3.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.line.title}",
+      "subtitle": "{ashfall.quest.path.mv.line.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.line.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:photolithography_line"
+      },
+      "dependencies": [
+        "73DA343BE985F19E"
+      ],
+      "tasks": [
+        {
+          "id": "1DAC290A83EE6890",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:photolithography_line"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7D5AB2FA87D0A002",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "538916931C4AABE5",
+      "x": 6.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.mv.cwu.title}",
+      "subtitle": "{ashfall.quest.path.mv.cwu.subtitle}",
+      "description": [
+        "{ashfall.quest.path.mv.cwu.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:lv_cwu_server"
+      },
+      "dependencies": [
+        "5C0924E4ABD098BA"
+      ],
+      "tasks": [
+        {
+          "id": "4535D83B3C4EC4EC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:lv_cwu_server"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "40F8E436A2F99A4C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

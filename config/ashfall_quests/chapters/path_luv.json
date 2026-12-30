@@ -1,0 +1,237 @@
+{
+  "id": "55AE21156F45A834",
+  "filename": "path_luv",
+  "group": "1DA67E79B40AB130",
+  "order_index": 45,
+  "title": "{ashfall.quest.path.luv.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.luv.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:luv_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "6CFB8E86A8859B32",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.luv.intro.title}",
+      "subtitle": "{ashfall.quest.path.luv.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.luv.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:luv_machine_hull"
+      },
+      "dependencies": [
+        "6F2492A74A8F75ED"
+      ],
+      "tasks": [
+        {
+          "id": "70E9523C5FED4369",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3FB0BED1994762C4",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "1215EC307A42D57D",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.luv.hull.title}",
+      "subtitle": "{ashfall.quest.path.luv.hull.subtitle}",
+      "description": [
+        "{ashfall.quest.path.luv.hull.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:luv_machine_hull"
+      },
+      "dependencies": [
+        "6CFB8E86A8859B32"
+      ],
+      "tasks": [
+        {
+          "id": "37FCD0C9E7FE9EFD",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:luv_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "56FF9BF9CF524331",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "3E818ACBBC6CE694",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.luv.wafer.title}",
+      "subtitle": "{ashfall.quest.path.luv.wafer.subtitle}",
+      "description": [
+        "{ashfall.quest.path.luv.wafer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:naquadria_wafer"
+      },
+      "dependencies": [
+        "1215EC307A42D57D"
+      ],
+      "tasks": [
+        {
+          "id": "16354C1E77B44E71",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:naquadria_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3CFACADFA97A1971",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "651037B418AB7578",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.luv.vpu.title}",
+      "subtitle": "{ashfall.quest.path.luv.vpu.subtitle}",
+      "description": [
+        "{ashfall.quest.path.luv.vpu.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:vpu_chip"
+      },
+      "dependencies": [
+        "3E818ACBBC6CE694"
+      ],
+      "tasks": [
+        {
+          "id": "282E19ED41E4539E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:vpu_chip"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7DB701BEA8D62078",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "63394FFA7644E947",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.luv.wireless.title}",
+      "subtitle": "{ashfall.quest.path.luv.wireless.subtitle}",
+      "description": [
+        "{ashfall.quest.path.luv.wireless.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:luv_wireless_energy_receiver"
+      },
+      "dependencies": [
+        "651037B418AB7578"
+      ],
+      "tasks": [
+        {
+          "id": "60C35B345FBBCC54",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:luv_wireless_energy_receiver"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3A988F2559676A4B",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "125CE1894B85883C",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.luv.neutronium_sat.title}",
+      "subtitle": "{ashfall.quest.path.luv.neutronium_sat.subtitle}",
+      "description": [
+        "{ashfall.quest.path.luv.neutronium_sat.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:planetary_satellite"
+      },
+      "dependencies": [
+        "1215EC307A42D57D"
+      ],
+      "tasks": [
+        {
+          "id": "5D58F4FD0AB040E7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:planetary_satellite"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "68A381A129DA27CE",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

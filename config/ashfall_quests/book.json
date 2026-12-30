@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "title": "Ashfall Quest Book",
+  "default_quest_shape": "circle",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "chapter_groups": [
+    {
+      "id": "1DA67E79B40AB130",
+      "title": "Ashfall Technology",
+      "order_index": 0
+    },
+    {
+      "id": "1AC60211DE7427FC",
+      "title": "Applied Energistics 2",
+      "order_index": 1
+    }
+  ],
+  "chapters": [
+    "applied_energistics_2",
+    "chemical_lines",
+    "medium_voltage",
+    "high_voltage",
+    "extreme_voltage",
+    "insane_voltage",
+    "ludicrous_voltage",
+    "ultimate_voltage",
+    "zero_point_module",
+    "ultra_high_voltage",
+    "circuits",
+    "asteroid_fission",
+    "photolithography",
+    "oil",
+    "platinum_group",
+    "space_elevator",
+    "staged_assembly",
+    "content",
+    "void_miner",
+    "fusion_power",
+    "polymer_works",
+    "alloy_works",
+    "rare_earth_works",
+    "naquadah_works",
+    "etchants_refrigerants",
+    "path_lv",
+    "path_mv",
+    "path_hv",
+    "path_ev",
+    "path_iv",
+    "path_luv",
+    "path_zpm",
+    "path_uv",
+    "path_uhv",
+    "path_xps",
+    "path_nvm"
+  ],
+  "reward_tables": [
+    "1818042308417101752",
+    "341947171990021391",
+    "5304546381530089504",
+    "5732951907492768982",
+    "5871764666515020368",
+    "6202000790833671070",
+    "7041264405549027492",
+    "7083859357644513434",
+    "727499692191347770",
+    "822291801189586703",
+    "8781463007120195614"
+  ],
+  "migration_stats": {
+    "chapters": 36,
+    "quests": 1443,
+    "quest_links": 44,
+    "images": 12,
+    "tasks": 1780,
+    "rewards": 1387,
+    "task_types": {
+      "advancement": 1,
+      "checkmark": 87,
+      "custom": 2,
+      "dimension": 1,
+      "fluid": 286,
+      "item": 1403
+    },
+    "reward_types": {
+      "item": 231,
+      "loot": 166,
+      "random": 66,
+      "xp": 924
+    },
+    "external_dependencies_archived": 2
+  }
+}

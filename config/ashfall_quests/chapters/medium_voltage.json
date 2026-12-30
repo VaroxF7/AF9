@@ -1,0 +1,1354 @@
+{
+  "id": "574AC3A76DC03364",
+  "filename": "medium_voltage",
+  "group": "1DA67E79B40AB130",
+  "order_index": 4,
+  "title": "{atm9.chapters.28.title}",
+  "subtitle": [],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:good_electronic_circuit"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "262AE37765B139BE",
+      "x": -7.5,
+      "y": 0.5,
+      "size": 1.5,
+      "shape": "none",
+      "subtitle": "{atm9.quest.gregtech.mv.subt.welcomeMV}",
+      "description": [
+        "{atm9.quest.gregtech.mv.desc.overclocking.1}",
+        "",
+        "{atm9.quest.gregtech.mv.desc.overclocking.2}"
+      ],
+      "icon_scale": 1.5,
+      "tasks": [
+        {
+          "id": "7DECEDB572639CFF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:good_electronic_circuit"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "73FAB82D3EDC2227",
+          "type": "item",
+          "item": "gtceu:basic_electronic_circuit",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "6A82827978D3483B",
+      "x": -8.5,
+      "y": 4.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.mv.subt.moreOxygen}",
+      "description": [
+        "{atm9.quest.gregtech.mv.desc.polyethylene.1}",
+        "",
+        "{atm9.quest.gregtech.mv.desc.polyethylene.2}",
+        "",
+        "{atm9.quest.gregtech.mv.desc.polyethylene.3}",
+        "",
+        "{atm9.quest.gregtech.mv.desc.polyethylene.4}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:polyethylene_bucket"
+      },
+      "dependencies": [
+        "5E90EF7FF530C477"
+      ],
+      "tasks": [
+        {
+          "id": "6A3EF1D7987AA6BB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polyethylene_bucket"
+          },
+          "count": 1
+        },
+        {
+          "id": "1B1EECE3300F0680",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polyethylene_plate"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0E430B94CAD6455B",
+          "type": "item",
+          "item": "gtceu:ethylene_bucket",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "5E90EF7FF530C477",
+      "x": -8.5,
+      "y": 3.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.mv.desc.ethylene.1}",
+        "",
+        "{atm9.quest.gregtech.mv.desc.ethylene.2}"
+      ],
+      "dependencies": [
+        "579A41570D610B07"
+      ],
+      "tasks": [
+        {
+          "id": "1D9C137DC559E76F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ethylene_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2A6A82A57A3FBD42",
+          "type": "item",
+          "item": "gtceu:sulfuric_acid_bucket",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "579A41570D610B07",
+      "x": -8.5,
+      "y": 1.5,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.mv.subt.labCoat.1}",
+      "description": [
+        "{atm9.quest.gregtech.mv.desc.arcFurnaceUsage.1}",
+        "",
+        "{atm9.quest.gregtech.mv.desc.arcFurnaceUsage.2}"
+      ],
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "tasks": [
+        {
+          "id": "3165B02F2BFFEDDA",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.mv.chemicalReactor.1}",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_chemical_reactor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7C10D5F463B33C47",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "7083859357644513434"
+        }
+      ]
+    },
+    {
+      "id": "7963008B930D84BB",
+      "x": -6.0,
+      "y": 0.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.mv.desc.chromiumDustAcquisition.1}",
+        "",
+        "{atm9.quest.gregtech.mv.desc.chromiumDustAcquisition.2}"
+      ],
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "tasks": [
+        {
+          "id": "0AEB920BEAD1C447",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_electrolyzer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5DF8C2DC3E30CD77",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "7083859357644513434"
+        }
+      ]
+    },
+    {
+      "id": "4D4F16777168DE9A",
+      "x": -7.5,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "6A82827978D3483B",
+        "6E35A6C37BAC17D4",
+        "2889D5FCD150AF64",
+        "455837E7AC55415B",
+        "412010740F2B823B"
+      ],
+      "tasks": [
+        {
+          "id": "1305954131EFEBDB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:photolithography_line"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6E35A6C37BAC17D4",
+      "x": -7.5,
+      "y": 3.5,
+      "size": 1.0,
+      "dependencies": [
+        "73B8A2C975807197"
+      ],
+      "tasks": [
+        {
+          "id": "7455F3A137CB6FB0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:extreme_clean_dry_air_bucket"
+          },
+          "count": 1
+        },
+        {
+          "id": "70FA1F96D5E2DA9D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tmah_developer_bucket"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "73B8A2C975807197",
+      "x": -7.5,
+      "y": 2.0,
+      "size": 1.0,
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "tasks": [
+        {
+          "id": "4C27A693CC33AC3A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_distillery"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2889D5FCD150AF64",
+      "x": -9.0,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "7AF0E19DE2C31982"
+      ],
+      "tasks": [
+        {
+          "id": "5F84FD9C5B6542F8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_energy_input_hatch"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7AF0E19DE2C31982",
+      "x": -10.0,
+      "y": 4.0,
+      "size": 1.0,
+      "dependencies": [
+        "7860C30DC385B8AF"
+      ],
+      "tasks": [
+        {
+          "id": "0A259BB54B95BDE7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_voltage_coil"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7860C30DC385B8AF",
+      "x": -10.0,
+      "y": 0.5,
+      "size": 1.0,
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "tasks": [
+        {
+          "id": "12B06B3412AAB4A4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:aluminium_wire_spool"
+          },
+          "count": 1
+        },
+        {
+          "id": "76F3E503319BDCDB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_wiremill"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6D250E51BB08BA6B",
+      "x": -5.0,
+      "y": 0.5,
+      "size": 1.0,
+      "dependencies": [
+        "7963008B930D84BB"
+      ],
+      "tasks": [
+        {
+          "id": "1CD22C8B404B3EBF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:vanadium_steel_buzz_saw_blade"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "49ECDFF0412E661F",
+      "x": -6.0,
+      "y": 2.0,
+      "size": 1.0,
+      "dependencies": [
+        "6D250E51BB08BA6B"
+      ],
+      "tasks": [
+        {
+          "id": "60C35C29D935E669",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_cutter"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6807D1FEBB3E14FC",
+      "x": -6.0,
+      "y": -1.5,
+      "size": 1.0,
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "tasks": [
+        {
+          "id": "7D13B5551C32D8FA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_chemical_bath"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "21A3978657BD94F1",
+      "x": -5.0,
+      "y": -1.5,
+      "size": 1.0,
+      "dependencies": [
+        "6807D1FEBB3E14FC"
+      ],
+      "tasks": [
+        {
+          "id": "71C6811125964A16",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:kanthal_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "5C9185651D9BFDE7",
+      "x": -5.5,
+      "y": 3.0,
+      "size": 1.0,
+      "dependencies": [
+        "19729B600F6ACB92"
+      ],
+      "tasks": [
+        {
+          "id": "08E69B6F89A644EC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:silicon_boule"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "19729B600F6ACB92",
+      "x": -5.0,
+      "y": 1.5,
+      "size": 1.0,
+      "dependencies": [
+        "1631B37E16DB5138"
+      ],
+      "tasks": [
+        {
+          "id": "76572E0C864314EF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polysilicon_dust"
+          },
+          "count": 1
+        },
+        {
+          "id": "5C3F05B48A53E694",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polysilicon_bucket"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "114CCBF54B244F98",
+      "x": -3.0,
+      "y": 0.0,
+      "size": 2.0,
+      "shape": "none",
+      "icon_scale": 1.5,
+      "dependencies": [
+        "3C76480FA7F373E5",
+        "674D89CCFDD3A9A2"
+      ],
+      "hide_lock_icon": true,
+      "tasks": [
+        {
+          "id": "09C3940151F68961",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:tier_1_rocket"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "455837E7AC55415B",
+      "x": -6.5,
+      "y": 3.0,
+      "size": 1.0,
+      "subtitle": "Wear your Gloves!",
+      "dependencies": [
+        "5C9185651D9BFDE7",
+        "49ECDFF0412E661F"
+      ],
+      "tasks": [
+        {
+          "id": "0F27D81A9BC97EAC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:silicon_wafer"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "3C76480FA7F373E5",
+      "x": -3.5,
+      "y": -1.5,
+      "size": 1.0,
+      "dependencies": [
+        "21A3978657BD94F1",
+        "659EBF6435F1665E"
+      ],
+      "tasks": [
+        {
+          "id": "03EF6CA7D4DA9C72",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:stainless_steel_ingot"
+          },
+          "count": 1
+        },
+        {
+          "id": "0A7FD10AEB987789",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:stainless_steel_dust"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "659EBF6435F1665E",
+      "x": -5.0,
+      "y": -0.5,
+      "size": 1.0,
+      "dependencies": [
+        "7963008B930D84BB"
+      ],
+      "tasks": [
+        {
+          "id": "47B15DE6650EBA93",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:chromium_dust"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1631B37E16DB5138",
+      "x": -4.0,
+      "y": 1.5,
+      "size": 1.0,
+      "dependencies": [
+        "114CCBF54B244F98"
+      ],
+      "tasks": [
+        {
+          "id": "2E843214885517E7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:moon_sand"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "09D5237FF4EDF588",
+      "x": -6.0,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "4D4F16777168DE9A"
+      ],
+      "tasks": [
+        {
+          "id": "21A2D686618E54C3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ram_wafer"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1CB892B4A98428B0",
+      "x": -6.0,
+      "y": 4.0,
+      "size": 1.0,
+      "dependencies": [
+        "4D4F16777168DE9A"
+      ],
+      "tasks": [
+        {
+          "id": "4FCA4898F087A292",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:cpu_wafer"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6900D40F078423EC",
+      "x": -6.0,
+      "y": 6.0,
+      "size": 1.0,
+      "dependencies": [
+        "4D4F16777168DE9A"
+      ],
+      "tasks": [
+        {
+          "id": "461F178836523CBF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ilc_wafer"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "44C1B07BB47EDAD8",
+      "x": -5.0,
+      "y": 4.0,
+      "size": 1.0,
+      "dependencies": [
+        "1CB892B4A98428B0"
+      ],
+      "tasks": [
+        {
+          "id": "2B271595C7FE7064",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:cpu_chip"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "55CF0A819AA34957",
+      "x": -4.0,
+      "y": 4.0,
+      "size": 1.0,
+      "dependencies": [
+        "44C1B07BB47EDAD8",
+        "49922A8E4C971661"
+      ],
+      "tasks": [
+        {
+          "id": "4494BF82B1AE5876",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:microchip_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "4B35EF7F953F6379",
+      "x": -2.5,
+      "y": 4.0,
+      "size": 1.0,
+      "dependencies": [
+        "55CF0A819AA34957",
+        "214D30A899D9DF0B",
+        "27CF67C3B7ACA59E",
+        "5EF23A29CB494FD3"
+      ],
+      "tasks": [
+        {
+          "id": "57D53DF10FCE688E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:cell_component_1k"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "214D30A899D9DF0B",
+      "x": -4.0,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "09D5237FF4EDF588"
+      ],
+      "tasks": [
+        {
+          "id": "5271285574BC852D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ram_chip"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "79428EB420BE453D",
+      "x": -4.5,
+      "y": 6.0,
+      "size": 1.0,
+      "dependencies": [
+        "6900D40F078423EC"
+      ],
+      "tasks": [
+        {
+          "id": "52C38CB25E14AA27",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ilc_chip"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "0570534BBC52A2E8",
+      "x": -1.5,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "none",
+      "icon_scale": 1.5,
+      "dependencies": [
+        "79428EB420BE453D",
+        "214D30A899D9DF0B"
+      ],
+      "hide_lock_icon": true,
+      "tasks": [
+        {
+          "id": "7381EA5B4BF19834",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_integrated_circuit"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "60E7CC1B329ED13D",
+      "x": -7.5,
+      "y": -1.875,
+      "size": 1.0,
+      "dependencies": [
+        "06A652645BB5D34F"
+      ],
+      "tasks": [
+        {
+          "id": "48CA3D8AA0A1AE65",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:raw_tranquillite"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "06A652645BB5D34F",
+      "x": -7.5,
+      "y": -3.375,
+      "size": 1.3,
+      "shape": "none",
+      "icon_scale": 1.5,
+      "dependencies": [
+        "568930180C3179F1",
+        "262AE37765B139BE"
+      ],
+      "hide_lock_icon": true,
+      "tasks": [
+        {
+          "id": "7A648AC64DC85C10",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:void_miner"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "568930180C3179F1",
+      "x": -6.5,
+      "y": -2.875,
+      "size": 0.75,
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "744AD5B11722F9E5",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:drilling_fluid_bucket"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2A69ABE02A0296C9",
+      "x": -7.5,
+      "y": -0.875,
+      "size": 1.0,
+      "dependencies": [
+        "60E7CC1B329ED13D",
+        "262AE37765B139BE"
+      ],
+      "tasks": [
+        {
+          "id": "59721BA87E84DB87",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:aluminium_tranquillite_ingot"
+          },
+          "count": 1
+        },
+        {
+          "id": "13F877D27A653948",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:aluminium_tranquillite_dust"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6A91631FE075B729",
+      "x": -4.0,
+      "y": 3.0,
+      "size": 1.0,
+      "dependencies": [
+        "49544E902A739373",
+        "55CF0A819AA34957",
+        "49922A8E4C971661"
+      ],
+      "tasks": [
+        {
+          "id": "09CCE69C911615E2",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:micro_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "49544E902A739373",
+      "x": -3.0,
+      "y": 1.5,
+      "size": 1.0,
+      "dependencies": [
+        "7860C30DC385B8AF"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "08F2EBD236BF3090",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:aluminium_tranquillite_wire_spool"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "76D721F4A7BB64B6",
+      "x": 0.5,
+      "y": 1.5,
+      "size": 1.0,
+      "dependencies": [
+        "037EA3FDE0E3B06A"
+      ],
+      "tasks": [
+        {
+          "id": "39A0AC734D810B54",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fine_certus_filament_wire"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "52A0143716C19FAE",
+      "x": 0.5,
+      "y": 0.0,
+      "size": 1.0,
+      "dependencies": [
+        "114CCBF54B244F98",
+        "1DA63E4391902EF0"
+      ],
+      "tasks": [
+        {
+          "id": "37073A54643DCF36",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:raw_certus_quartz"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "037EA3FDE0E3B06A",
+      "x": 1.5,
+      "y": 1.0,
+      "size": 1.0,
+      "dependencies": [
+        "52A0143716C19FAE"
+      ],
+      "tasks": [
+        {
+          "id": "0C8C2233D1669DF1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:certus_quartz_crystal"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "27CF67C3B7ACA59E",
+      "x": -2.5,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "3C36A7BCB612FF87",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:liquid_resonating_fluix_bucket"
+          },
+          "count": 1
+        },
+        {
+          "id": "4945C0B8827DC41F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:fluix_crystal"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "674D89CCFDD3A9A2",
+      "x": -2.5,
+      "y": -1.5,
+      "size": 1.0,
+      "dependencies": [
+        "3C76480FA7F373E5"
+      ],
+      "tasks": [
+        {
+          "id": "75449F4579E2CEDD",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:launch_pad"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "5EF23A29CB494FD3",
+      "x": -1.5,
+      "y": 3.0,
+      "size": 1.0,
+      "dependencies": [
+        "1247FF4CB8B9F7BD",
+        "19BB7247D9E8C9AC"
+      ],
+      "tasks": [
+        {
+          "id": "01268A43CC0D287A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:logic_processor"
+          },
+          "count": 1
+        },
+        {
+          "id": "13A14580A973D74B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:calculation_processor"
+          },
+          "count": 1
+        },
+        {
+          "id": "396A45F2721814F3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:engineering_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1247FF4CB8B9F7BD",
+      "x": -0.5,
+      "y": 3.0,
+      "size": 1.0,
+      "dependencies": [
+        "455837E7AC55415B"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "1696E87F3196AC85",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:printed_silicon"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "19BB7247D9E8C9AC",
+      "x": -1.5,
+      "y": 2.0,
+      "size": 1.0,
+      "dependencies": [
+        "49922A8E4C971661"
+      ],
+      "tasks": [
+        {
+          "id": "2DAA643CC73B14EB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:printed_calculation_processor"
+          },
+          "count": 1
+        },
+        {
+          "id": "6126B816231AAEAE",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:printed_engineering_processor"
+          },
+          "count": 1
+        },
+        {
+          "id": "771108E92C431747",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:printed_logic_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "02332F71337C76FE",
+      "x": -1.5,
+      "y": 4.0,
+      "size": 1.0,
+      "dependencies": [
+        "27CF67C3B7ACA59E",
+        "5EF23A29CB494FD3",
+        "0570534BBC52A2E8",
+        "2A031625B613B85E"
+      ],
+      "tasks": [
+        {
+          "id": "336ADBB3DD3B113D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ae2:controller"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2A031625B613B85E",
+      "x": -0.5,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "27CF67C3B7ACA59E",
+        "6754A207936CD44C"
+      ],
+      "tasks": [
+        {
+          "id": "79B4E6AEF401B1B6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:me_assembler"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2B8D8CE5840C6A56",
+      "x": -7.5,
+      "y": 7.5,
+      "size": 1.0,
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "55213AD8D0144591",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_laser_engraver"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1333ECC3C71FEF0A",
+      "x": 0.5,
+      "y": 4.0,
+      "size": 1.0,
+      "dependencies": [
+        "02332F71337C76FE"
+      ],
+      "tasks": [
+        {
+          "id": "2B15B7731F755FA4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:me_input_hatch"
+          },
+          "count": 1
+        },
+        {
+          "id": "5067E523AF1D8287",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:me_input_bus"
+          },
+          "count": 1
+        },
+        {
+          "id": "20696BCB219F0F46",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:me_output_hatch"
+          },
+          "count": 1
+        },
+        {
+          "id": "613E40A4C9545746",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:me_output_bus"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "49922A8E4C971661",
+      "x": -3.0,
+      "y": 3.0,
+      "size": 1.0,
+      "dependencies": [
+        "262AE37765B139BE"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "4A322A74E39D6D02",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:plastic_printed_circuit_board"
+          },
+          "count": 1
+        },
+        {
+          "id": "3E8262A25396BECA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:plastic_circuit_board"
+          },
+          "count": 1
+        },
+        {
+          "id": "1EC5D0EE05BAA401",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:silicon_carbide_substrate"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6754A207936CD44C",
+      "x": 1.5,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "037EA3FDE0E3B06A"
+      ],
+      "tasks": [
+        {
+          "id": "54A055AB6CCD9A1D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:liquid_certus_quartz_bucket"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1DA63E4391902EF0",
+      "x": 1.5,
+      "y": 0.0,
+      "size": 1.0,
+      "tasks": [
+        {
+          "id": "2CE958054B202E3A",
+          "type": "custom",
+          "title": "crop",
+          "custom_key": "crop",
+          "max_progress": 1
+        }
+      ]
+    }
+  ],
+  "quest_links": [
+    {
+      "id": "20C983DD7C84496D",
+      "linked_quest": "240C1BFF666269E2",
+      "x": -15.0,
+      "y": 6.5
+    },
+    {
+      "id": "47A4A751A7AAE1FE",
+      "linked_quest": "412010740F2B823B",
+      "x": -7.5,
+      "y": 6.5
+    },
+    {
+      "id": "41065F44B16E952F",
+      "linked_quest": "3588AD6ACFF346F1",
+      "x": -15.0,
+      "y": 8.0
+    },
+    {
+      "id": "35142F7A50D2C719",
+      "linked_quest": "51A5F6CE614BD186",
+      "x": -13.5,
+      "y": 5.0
+    },
+    {
+      "id": "11970F9DA6CA7247",
+      "linked_quest": "20D20F14D2F5D916",
+      "x": -13.5,
+      "y": 6.5
+    },
+    {
+      "id": "6B68560CDC3C4B06",
+      "linked_quest": "75865FF47260C1E7",
+      "x": -13.5,
+      "y": 8.0
+    },
+    {
+      "id": "2E810402CB2168DD",
+      "linked_quest": "5655F19FA33BD62B",
+      "x": -15.0,
+      "y": 5.0
+    }
+  ]
+}

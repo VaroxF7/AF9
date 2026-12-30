@@ -1,0 +1,631 @@
+{
+  "id": "28784D3B1B86B02C",
+  "filename": "polymer_works",
+  "group": "1DA67E79B40AB130",
+  "order_index": 22,
+  "title": "{ashfall.quest.polymer.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.polymer.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:kevlar_bucket"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "475235AC1B06A726",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.polymer.intro.title}",
+      "subtitle": "{ashfall.quest.polymer.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.intro.1}",
+        "",
+        "{ashfall.quest.polymer.intro.2}",
+        "",
+        "{ashfall.quest.polymer.intro.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:kevlar_bucket"
+      },
+      "tasks": [
+        {
+          "id": "0C9F3E9F04F2E9C2",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7123D1E74A52CE0B",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "37EF1BC885B0870B",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.cyclohexanone.title}",
+      "subtitle": "{ashfall.quest.polymer.cyclohexanone.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.cyclohexanone.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:cyclohexanone_bucket"
+      },
+      "dependencies": [
+        "475235AC1B06A726"
+      ],
+      "tasks": [
+        {
+          "id": "3105A1291F21F956",
+          "type": "fluid",
+          "fluid": "gtceu:cyclohexanone",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6AA5A3CCE64BE493",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "3AF5C1CFA32D4A57",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.adipic.title}",
+      "subtitle": "{ashfall.quest.polymer.adipic.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.adipic.1}",
+        "",
+        "{ashfall.quest.polymer.adipic.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:adipic_acid_dust"
+      },
+      "dependencies": [
+        "37EF1BC885B0870B"
+      ],
+      "tasks": [
+        {
+          "id": "0F9C5359F421243E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:adipic_acid_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "038592C288CAC2C8",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "313EF40ACE9A682D",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.adiponitrile.title}",
+      "subtitle": "{ashfall.quest.polymer.adiponitrile.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.adiponitrile.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:adiponitrile_bucket"
+      },
+      "dependencies": [
+        "3AF5C1CFA32D4A57"
+      ],
+      "tasks": [
+        {
+          "id": "47277AAD6EDD7B97",
+          "type": "fluid",
+          "fluid": "gtceu:adiponitrile",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6A1F204F6B813FED",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "02249235BE56F270",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.hmda.title}",
+      "subtitle": "{ashfall.quest.polymer.hmda.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.hmda.1}",
+        "",
+        "{ashfall.quest.polymer.hmda.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hexamethylenediamine_dust"
+      },
+      "dependencies": [
+        "313EF40ACE9A682D"
+      ],
+      "tasks": [
+        {
+          "id": "468D820BDC44183D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hexamethylenediamine_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "51C5F68BCB0B93EE",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "1CA4491565B662FE",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.salt.title}",
+      "subtitle": "{ashfall.quest.polymer.salt.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.salt.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:nylon_salt_dust"
+      },
+      "dependencies": [
+        "02249235BE56F270"
+      ],
+      "tasks": [
+        {
+          "id": "6F3252DE31135B59",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nylon_salt_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "35D53E9E89572B0B",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "249F24EECA285F6E",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.nylon.title}",
+      "subtitle": "{ashfall.quest.polymer.nylon.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.nylon.1}",
+        "",
+        "{ashfall.quest.polymer.nylon.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:nylon_6_6_bucket"
+      },
+      "dependencies": [
+        "1CA4491565B662FE"
+      ],
+      "tasks": [
+        {
+          "id": "4C85C410E16A2340",
+          "type": "fluid",
+          "fluid": "gtceu:nylon_6_6",
+          "amount": 288
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0ADF36AAB03303C7",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "0131B1C55F9031E9",
+      "x": 3.0,
+      "y": 4.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.xylene.title}",
+      "subtitle": "{ashfall.quest.polymer.xylene.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.xylene.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:para_xylene_bucket"
+      },
+      "dependencies": [
+        "475235AC1B06A726"
+      ],
+      "tasks": [
+        {
+          "id": "4567D3594CB7843A",
+          "type": "fluid",
+          "fluid": "gtceu:para_xylene",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1AC5A666647420AD",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "609BA7678F8B5C6B",
+      "x": 6.0,
+      "y": 4.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.terephthalic.title}",
+      "subtitle": "{ashfall.quest.polymer.terephthalic.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.terephthalic.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:terephthalic_acid_dust"
+      },
+      "dependencies": [
+        "0131B1C55F9031E9"
+      ],
+      "tasks": [
+        {
+          "id": "3FAA29FB3865B65B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:terephthalic_acid_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1C4756A931EFE23A",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "25DCE56F6F80CFE8",
+      "x": 9.0,
+      "y": 4.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.tpc.title}",
+      "subtitle": "{ashfall.quest.polymer.tpc.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.tpc.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:terephthaloyl_chloride_dust"
+      },
+      "dependencies": [
+        "609BA7678F8B5C6B"
+      ],
+      "tasks": [
+        {
+          "id": "3BDAA19DE7FC0CDD",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:terephthaloyl_chloride_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4EE1CF33A0FD46AC",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "74C205954A755B0C",
+      "x": 3.0,
+      "y": 7.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.chloronitro.title}",
+      "subtitle": "{ashfall.quest.polymer.chloronitro.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.chloronitro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:chloronitrobenzene_bucket"
+      },
+      "dependencies": [
+        "475235AC1B06A726"
+      ],
+      "tasks": [
+        {
+          "id": "57D59410734E086A",
+          "type": "fluid",
+          "fluid": "gtceu:chloronitrobenzene",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "54C4601728377862",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "36E6C0F1B7B5BD72",
+      "x": 6.0,
+      "y": 7.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.nitroaniline.title}",
+      "subtitle": "{ashfall.quest.polymer.nitroaniline.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.nitroaniline.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:para_nitroaniline_dust"
+      },
+      "dependencies": [
+        "74C205954A755B0C"
+      ],
+      "tasks": [
+        {
+          "id": "067D3EA767B7CFE7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:para_nitroaniline_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0244946D6AB8D7B7",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5DDBD8C7D4A2AD25",
+      "x": 9.0,
+      "y": 7.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.ppd.title}",
+      "subtitle": "{ashfall.quest.polymer.ppd.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.ppd.1}",
+        "",
+        "{ashfall.quest.polymer.ppd.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:para_phenylenediamine_dust"
+      },
+      "dependencies": [
+        "36E6C0F1B7B5BD72"
+      ],
+      "tasks": [
+        {
+          "id": "0C1EE3B2659DA0E0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:para_phenylenediamine_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2A383E2F257D69A1",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "0174131B3A3A7374",
+      "x": 3.0,
+      "y": 10.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.methylamine.title}",
+      "subtitle": "{ashfall.quest.polymer.methylamine.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.methylamine.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:methylamine_bucket"
+      },
+      "dependencies": [
+        "475235AC1B06A726"
+      ],
+      "tasks": [
+        {
+          "id": "052CFFA452C0F97E",
+          "type": "fluid",
+          "fluid": "gtceu:methylamine",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6BC4DADCCFD1B20C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "6BF004FD775D5654",
+      "x": 3.0,
+      "y": 13.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.gbl.title}",
+      "subtitle": "{ashfall.quest.polymer.gbl.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.gbl.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:gamma_butyrolactone_bucket"
+      },
+      "dependencies": [
+        "475235AC1B06A726"
+      ],
+      "tasks": [
+        {
+          "id": "66D9A8FDBA0FD16A",
+          "type": "fluid",
+          "fluid": "gtceu:gamma_butyrolactone",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2E9FE8AAC11C4E61",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "7761FBE11A72F6CD",
+      "x": 6.0,
+      "y": 11.5,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.nmp.title}",
+      "subtitle": "{ashfall.quest.polymer.nmp.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.nmp.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:n_methyl_2_pyrrolidone_bucket"
+      },
+      "dependencies": [
+        "0174131B3A3A7374",
+        "6BF004FD775D5654"
+      ],
+      "tasks": [
+        {
+          "id": "0390AE07F7463635",
+          "type": "fluid",
+          "fluid": "gtceu:n_methyl_2_pyrrolidone",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4880648EAA04C60D",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "7A8117692D170210",
+      "x": 12.0,
+      "y": 7.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.polymer.kevlar.title}",
+      "subtitle": "{ashfall.quest.polymer.kevlar.subtitle}",
+      "description": [
+        "{ashfall.quest.polymer.kevlar.1}",
+        "",
+        "{ashfall.quest.polymer.kevlar.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:kevlar_bucket"
+      },
+      "dependencies": [
+        "25DCE56F6F80CFE8",
+        "5DDBD8C7D4A2AD25",
+        "7761FBE11A72F6CD"
+      ],
+      "tasks": [
+        {
+          "id": "746C057C64FA6AC2",
+          "type": "fluid",
+          "fluid": "gtceu:kevlar",
+          "amount": 288
+        }
+      ],
+      "rewards": [
+        {
+          "id": "44FE5747EC4ECEEF",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

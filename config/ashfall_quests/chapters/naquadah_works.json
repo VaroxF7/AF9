@@ -1,0 +1,233 @@
+{
+  "id": "1746A827A2EF3C9E",
+  "filename": "naquadah_works",
+  "group": "1DA67E79B40AB130",
+  "order_index": 25,
+  "title": "{ashfall.quest.naq.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.naq.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:naquadah_dust"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "7C83920A07DD5C75",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.naq.intro.title}",
+      "subtitle": "{ashfall.quest.naq.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.naq.intro.1}",
+        "",
+        "{ashfall.quest.naq.intro.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naquadah_dust"
+      },
+      "tasks": [
+        {
+          "id": "2B94503D418B91EF",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4F4791F23B6E8D21",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "00435696409F3538",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.naq.star.title}",
+      "subtitle": "{ashfall.quest.naq.star.subtitle}",
+      "description": [
+        "{ashfall.quest.naq.star.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "minecraft:nether_star"
+      },
+      "dependencies": [
+        "7C83920A07DD5C75"
+      ],
+      "tasks": [
+        {
+          "id": "7188808708AF9FCA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "minecraft:nether_star"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7161B4B64F1E28F7",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "014E66C8BEA270A0",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.naq.shard.title}",
+      "subtitle": "{ashfall.quest.naq.shard.subtitle}",
+      "description": [
+        "{ashfall.quest.naq.shard.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:nether_star_shard"
+      },
+      "dependencies": [
+        "00435696409F3538"
+      ],
+      "tasks": [
+        {
+          "id": "64C0AD7DF842D835",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:nether_star_shard"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5A5B89CADA9F6B9C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5E67A59909B1BBB6",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.naq.extractor.title}",
+      "subtitle": "{ashfall.quest.naq.extractor.subtitle}",
+      "description": [
+        "{ashfall.quest.naq.extractor.1}",
+        "",
+        "{ashfall.quest.naq.extractor.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naquadah_extractor"
+      },
+      "dependencies": [
+        "014E66C8BEA270A0"
+      ],
+      "tasks": [
+        {
+          "id": "347354D98B532B63",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_extractor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1779A86E63EF890F",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "097BE5544CD2F087",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.naq.naquadah.title}",
+      "subtitle": "{ashfall.quest.naq.naquadah.subtitle}",
+      "description": [
+        "{ashfall.quest.naq.naquadah.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naquadah_dust"
+      },
+      "dependencies": [
+        "5E67A59909B1BBB6"
+      ],
+      "tasks": [
+        {
+          "id": "26AF23EBD3ADF831",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "34BDD407F5082C4B",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "39E84210B24788A0",
+      "x": 9.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.naq.others.title}",
+      "subtitle": "{ashfall.quest.naq.others.subtitle}",
+      "description": [
+        "{ashfall.quest.naq.others.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naquadah_dust"
+      },
+      "dependencies": [
+        "7C83920A07DD5C75"
+      ],
+      "tasks": [
+        {
+          "id": "62CA69ADF71BEAFA",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "640B1A900E3B5B0C",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

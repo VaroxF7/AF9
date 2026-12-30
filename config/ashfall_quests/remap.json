@@ -1,0 +1,19 @@
+{
+  "namespace_remaps": {
+    "af9": "ashfall"
+  },
+  "lang_key_prefix_remaps": {
+    "af9.": "ashfall."
+  },
+  "exact_id_remaps": {},
+  "default_chapter_groups": {
+    "1DA67E79B40AB130": {
+      "title": "Ashfall Technology",
+      "order_index": 0
+    },
+    "1AC60211DE7427FC": {
+      "title": "Applied Energistics 2",
+      "order_index": 1
+    }
+  }
+}

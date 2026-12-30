@@ -1,0 +1,274 @@
+{
+  "id": "66949B3B9BED65FC",
+  "filename": "path_zpm",
+  "group": "1DA67E79B40AB130",
+  "order_index": 46,
+  "title": "{ashfall.quest.path.zpm.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.zpm.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:zpm_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "06CDB8166721BC47",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.zpm.intro.title}",
+      "subtitle": "{ashfall.quest.path.zpm.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.zpm.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:zpm_machine_hull"
+      },
+      "dependencies": [
+        "63394FFA7644E947"
+      ],
+      "tasks": [
+        {
+          "id": "3362EBA884AD8F23",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "063C695DEBF62EFA",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "4DDA5CA64084AB82",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.zpm.hull.title}",
+      "subtitle": "{ashfall.quest.path.zpm.hull.subtitle}",
+      "description": [
+        "{ashfall.quest.path.zpm.hull.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:zpm_machine_hull"
+      },
+      "dependencies": [
+        "06CDB8166721BC47"
+      ],
+      "tasks": [
+        {
+          "id": "6B29B42FBD97EDB2",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:zpm_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7C8E3581CC56829C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "7E300F643E8A354C",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.zpm.pu241.title}",
+      "subtitle": "{ashfall.quest.path.zpm.pu241.subtitle}",
+      "description": [
+        "{ashfall.quest.path.zpm.pu241.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:plutonium_241_dust"
+      },
+      "dependencies": [
+        "06CDB8166721BC47"
+      ],
+      "tasks": [
+        {
+          "id": "254C8DC7383C83D1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:plutonium_241_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6A7B5D52114634D7",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5563D2543A6DBBC7",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.zpm.fusion.title}",
+      "subtitle": "{ashfall.quest.path.zpm.fusion.subtitle}",
+      "description": [
+        "{ashfall.quest.path.zpm.fusion.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:luv_fusion_reactor"
+      },
+      "dependencies": [
+        "7E300F643E8A354C"
+      ],
+      "tasks": [
+        {
+          "id": "5831F5512166A3E1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:luv_fusion_reactor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2EEC365A3A790BEE",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "0A83F1FBD0B8368E",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.zpm.orbital.title}",
+      "subtitle": "{ashfall.quest.path.zpm.orbital.subtitle}",
+      "description": [
+        "{ashfall.quest.path.zpm.orbital.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:orbital_lithography_station"
+      },
+      "dependencies": [
+        "4DDA5CA64084AB82"
+      ],
+      "tasks": [
+        {
+          "id": "2BACEE1A94BC925F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:orbital_lithography_station"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5071D9FF6C5BC202",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "7940F8E9EC25891A",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.zpm.wafer.title}",
+      "subtitle": "{ashfall.quest.path.zpm.wafer.subtitle}",
+      "description": [
+        "{ashfall.quest.path.zpm.wafer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:neutronium_wafer"
+      },
+      "dependencies": [
+        "0A83F1FBD0B8368E"
+      ],
+      "tasks": [
+        {
+          "id": "5171A3F82C57CB3C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:neutronium_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4BE8BDEE4CFC9CD6",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "25099BA271DCCE95",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.zpm.tpu.title}",
+      "subtitle": "{ashfall.quest.path.zpm.tpu.subtitle}",
+      "description": [
+        "{ashfall.quest.path.zpm.tpu.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:tpu_chip"
+      },
+      "dependencies": [
+        "7940F8E9EC25891A"
+      ],
+      "tasks": [
+        {
+          "id": "45941A09B532D43D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:tpu_chip"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4D7FA123FB41D0E1",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}
