@@ -165,4 +165,106 @@ class QualityAndPipelineTest {
         }
         assertEquals(UpscaleConfig.BackendPreference.DLSS, UpscaleConfig.BackendPreference.FSR.next(true));
     }
+
+    // --- Mock matching ashfall-lod's Optional-returning LodDepthProviderRegistry contract ---
+    public record MockDepthSnapshot(
+            long fusedDepthVkImage,
+            long fusedDepthVkImageView,
+            int depthVkFormat,
+            int depthVkImageLayout,
+            long lodReactiveMaskVkImage,
+            long lodReactiveMaskVkImageView,
+            int width,
+            int height,
+            float nearPlane,
+            float farPlane,
+            boolean reverseZ,
+            float[] currViewProj,
+            float[] currInvViewProj,
+            float[] prevViewProj,
+            float jitterOffsetX,
+            float jitterOffsetY,
+            long renderCompleteTimelineSemaphore,
+            long renderCompleteTimelineValue,
+            long frameIndex
+    ) {}
+
+    public interface MockLodDepthProvider {
+        MockDepthSnapshot captureFrameDepth();
+        void setCameraJitter(float jitterPixelsX, float jitterPixelsY, int renderWidth, int renderHeight);
+        void setRenderTargetOverride(long cImg, long cView, long dImg, long dView, int w, int h);
+    }
+
+    public static final class MockLodDepthProviderRegistry {
+        static MockLodDepthProvider active;
+
+        public static java.util.Optional<MockLodDepthProvider> get() {
+            return java.util.Optional.ofNullable(active);
+        }
+    }
+
+    @Test
+    void lodDepthBridgeDiscoversOptionalReturningRegistryViaMethodHandles() {
+        float[] capturedJitter = new float[2];
+        int[] capturedOverride = new int[2];
+        MockLodDepthProviderRegistry.active = new MockLodDepthProvider() {
+            @Override
+            public MockDepthSnapshot captureFrameDepth() {
+                return new MockDepthSnapshot(
+                        0xD001L, 0xD002L, 126, 5, 0xE001L, 0xE002L,
+                        3412, 960, 0.05f, 16384.0f, true,
+                        new float[16], new float[16], new float[16],
+                        0.125f, -0.25f, 0xF001L, 77L, 99L
+                );
+            }
+
+            @Override
+            public void setCameraJitter(float jx, float jy, int rw, int rh) {
+                capturedJitter[0] = jx;
+                capturedJitter[1] = jy;
+            }
+
+            @Override
+            public void setRenderTargetOverride(long cImg, long cView, long dImg, long dView, int w, int h) {
+                capturedOverride[0] = w;
+                capturedOverride[1] = h;
+            }
+        };
+
+        try {
+            LodDepthBridge bridge = new LodDepthBridge(
+                    MockLodDepthProviderRegistry.class.getName(),
+                    MockLodDepthProvider.class.getName()
+            );
+            assertTrue(bridge.isAvailable(), "Bridge must discover Optional-returning registry");
+
+            var optSnap = bridge.captureFrameDepth();
+            assertTrue(optSnap.isPresent());
+            var snap = optSnap.get();
+            assertEquals(0xD001L, snap.fusedDepthVkImage());
+            assertEquals(0xE001L, snap.lodReactiveMaskVkImage());
+            assertEquals(3412, snap.width());
+            assertEquals(960, snap.height());
+            assertTrue(snap.reverseZ());
+            assertEquals(77L, snap.renderCompleteTimelineValue());
+            assertEquals(99L, snap.frameIndex());
+
+            bridge.setCameraJitter(0.25f, -0.125f, 3412, 960);
+            assertEquals(0.25f, capturedJitter[0], 1e-6f);
+            assertEquals(-0.125f, capturedJitter[1], 1e-6f);
+
+            bridge.setRenderTargetOverride(0x1L, 0x2L, 0x3L, 0x4L, 3412, 960);
+            assertArrayEquals(new int[]{3412, 960}, capturedOverride);
+
+            bridge.clearRenderTargetOverride();
+            assertArrayEquals(new int[]{0, 0}, capturedOverride);
+
+            // Empty Optional cleanly reports unavailable
+            MockLodDepthProviderRegistry.active = null;
+            assertFalse(bridge.isAvailable());
+            assertTrue(bridge.captureFrameDepth().isEmpty());
+        } finally {
+            MockLodDepthProviderRegistry.active = null;
+        }
+    }
 }

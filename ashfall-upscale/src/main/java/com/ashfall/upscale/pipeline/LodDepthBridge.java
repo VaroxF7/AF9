@@ -64,6 +64,8 @@ public final class LodDepthBridge {
         );
     }
 
+    private final String registryClassName;
+    private final String providerClassName;
     private volatile DirectHook directHook;
     private volatile boolean discoveryAttempted = false;
     private MethodHandle registryGetHandle;
@@ -71,6 +73,16 @@ public final class LodDepthBridge {
     private MethodHandle setCameraJitterHandle;
     private MethodHandle setRenderTargetOverrideHandle;
     private SnapshotExtractor snapshotExtractor;
+
+    public LodDepthBridge() {
+        this(REGISTRY_CLASS, PROVIDER_CLASS);
+    }
+
+    /** Package-private constructor allowing unit tests to exercise reflective MethodHandle discovery. */
+    LodDepthBridge(String registryClassName, String providerClassName) {
+        this.registryClassName = registryClassName;
+        this.providerClassName = providerClassName;
+    }
 
     public void setDirectHook(DirectHook directHook) {
         this.directHook = directHook;
@@ -95,6 +107,9 @@ public final class LodDepthBridge {
         }
         try {
             Object rawSnapshot = captureFrameDepthHandle.invoke(provider);
+            if (rawSnapshot instanceof Optional<?> opt) {
+                rawSnapshot = opt.orElse(null);
+            }
             if (rawSnapshot == null) {
                 return Optional.empty();
             }
@@ -161,7 +176,11 @@ public final class LodDepthBridge {
             return null;
         }
         try {
-            return registryGetHandle.invoke();
+            Object raw = registryGetHandle.invoke();
+            if (raw instanceof Optional<?> opt) {
+                return opt.orElse(null);
+            }
+            return raw;
         } catch (Throwable ignored) {
             return null;
         }
@@ -178,16 +197,13 @@ public final class LodDepthBridge {
             discoveryAttempted = true;
             try {
                 ClassLoader loader = LodDepthBridge.class.getClassLoader();
-                Class<?> registryClass = Class.forName(REGISTRY_CLASS, false, loader);
-                Class<?> providerClass = Class.forName(PROVIDER_CLASS, false, loader);
+                Class<?> registryClass = Class.forName(registryClassName, false, loader);
+                Class<?> providerClass = Class.forName(providerClassName, false, loader);
                 MethodHandles.Lookup lookup = MethodHandles.publicLookup();
 
-                registryGetHandle = lookup.findStatic(registryClass, "get", MethodType.methodType(providerClass));
-                captureFrameDepthHandle = lookup.findVirtual(
-                        providerClass,
-                        "captureFrameDepth",
-                        MethodType.methodType(providerClass.getMethod("captureFrameDepth").getReturnType())
-                );
+                // Supports both Optional<LodDepthProvider> (ashfall-lod actual signature) and direct LodDepthProvider
+                registryGetHandle = lookup.unreflect(registryClass.getMethod("get"));
+                captureFrameDepthHandle = lookup.unreflect(providerClass.getMethod("captureFrameDepth"));
                 setCameraJitterHandle = lookup.findVirtual(
                         providerClass,
                         "setCameraJitter",
