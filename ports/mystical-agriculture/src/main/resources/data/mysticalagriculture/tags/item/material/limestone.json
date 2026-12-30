@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "chisel:limestone_raw",
+      "required": false
+    },
+    {
+      "id": "create:limestone",
+      "required": false
+    }
+  ]
+}
