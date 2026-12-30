@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/granite_bricks_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/granite_bricks_slab_top"
+    },
+    "type=double": {
+      "model": "ashfall_terrain:block/granite_bricks"
+    }
+  }
+}

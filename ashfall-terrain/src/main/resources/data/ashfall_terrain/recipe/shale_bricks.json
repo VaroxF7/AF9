@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": "ashfall_terrain:shale_smooth"
+  },
+  "result": {
+    "id": "ashfall_terrain:shale_bricks",
+    "count": 4
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/chalk_cobble_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/chalk_cobble_slab_top"
+    },
+    "type=double": {
+      "model": "ashfall_terrain:block/chalk_cobble"
+    }
+  }
+}

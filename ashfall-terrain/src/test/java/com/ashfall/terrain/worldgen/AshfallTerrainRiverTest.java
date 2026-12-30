@@ -1,0 +1,153 @@
+package com.ashfall.terrain.worldgen;
+
+import org.junit.jupiter.api.Test;
+import com.ashfall.terrain.util.ContinentalNoise;
+import com.ashfall.terrain.util.NoiseGenerator;
+import com.ashfall.terrain.util.OpenSimplexNoise;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class AshfallTerrainRiverTest {
+
+    @Test
+    void riverChannelHasReasonableCoverageAcrossSeeds() {
+        long[] seeds = { 12345L, -987654321L, 424242L };
+        for (long seed : seeds) {
+            NoiseGenerator noise = new OpenSimplexNoise(seed);
+            int total = 0;
+            int riverSamples = 0;
+            for (int x = -2000; x <= 2000; x += 25) {
+                for (int z = -2000; z <= 2000; z += 25) {
+                    total++;
+                    if (AshfallTerrain.riverChannel(noise, x, z) > 0.5f) {
+                        riverSamples++;
+                    }
+                }
+            }
+            double fraction = (double) riverSamples / total;
+            assertTrue(
+                    fraction >= 0.005 && fraction <= 0.10,
+                    "Expected river coverage in [0.5%, 10%] for seed " + seed + ", got " + (fraction * 100.0) + "%");
+        }
+    }
+
+    @Test
+    void riversTunnelUnderTallMountainsInsteadOfSplittingPeaks() {
+        NoiseGenerator noise = new OpenSimplexNoise(20260401L);
+        ContinentalNoise continents = new ContinentalNoise(20260401L);
+        int seaLevel = 63;
+        int minY = -64;
+        int height = 384;
+        int surfaceRiverPoints = 0;
+        int undergroundTunnelColumns = 0;
+        int pillarBlocksSeen = 0;
+
+        net.minecraft.SharedConstants.tryDetectVersion();
+        TestBootstrap.bootStrap();
+        net.minecraft.world.level.block.state.BlockState[] colStates = new net.minecraft.world.level.block.state.BlockState[height];
+
+        for (int x = -4000; x <= 4000; x += 6) {
+            for (int z = -4000; z <= 4000; z += 6) {
+                float channel = AshfallTerrain.riverChannel(noise, x, z);
+                float mMask = AshfallTerrain.mountainMask(noise, x, z);
+                if (channel > 0.5f) {
+                    surfaceRiverPoints++;
+                    assertTrue(
+                            mMask <= 0.22f,
+                            "Surface river biome must go underground under mountain at (" + x + ", " + z + "), mask=" + mMask);
+                }
+
+                if (mMask >= 0.30f && AshfallTerrain.mountainRiverDistance(noise, x, z) < 0.85f) {
+                    int surfaceY = AshfallTerrain.computeHeight(noise, continents, x, z, seaLevel);
+                    if (surfaceY >= seaLevel + 32) {
+                        java.util.Arrays.fill(colStates, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                        AshfallColumns.ArrayColumn col = new AshfallColumns.ArrayColumn(colStates, minY);
+                        AshfallColumns.fillTerrain(col, x, z, surfaceY, minY, seaLevel);
+                        AshfallColumns.carveMountainRiver(col, noise, x, z, surfaceY, seaLevel);
+
+                        boolean hasTunnelAir = false;
+                        boolean hasTunnelWater = false;
+                        boolean hasSolidRoof = !col.get(surfaceY).isAir();
+                        int solidInCave = 0;
+                        for (int y = seaLevel + 1; y <= seaLevel + 10; y++) {
+                            if (col.get(y).isAir()) hasTunnelAir = true;
+                            else if (col.get(y).is(net.minecraft.world.level.block.Blocks.STONE)) solidInCave++;
+                        }
+                        if (col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER)) {
+                            hasTunnelWater = true;
+                        }
+                        if (hasTunnelAir && hasTunnelWater && hasSolidRoof) {
+                            undergroundTunnelColumns++;
+                        } else if (!hasTunnelAir && solidInCave == 10 && hasSolidRoof && AshfallTerrain.riverBlockDistance(noise, x, z) >= 4.8f) {
+                            // Column inside a natural stone support pillar
+                            pillarBlocksSeen++;
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(surfaceRiverPoints > 20, "Expected surface river points, found " + surfaceRiverPoints);
+        assertTrue(undergroundTunnelColumns > 10, "Expected subterranean mountain river tunnels under peaks, found " + undergroundTunnelColumns);
+        assertTrue(pillarBlocksSeen > 0, "Expected natural stone support pillars inside mountain river caverns, found " + pillarBlocksSeen);
+
+        // Verify river centerlines entering mountains never hit a dry barrier/dam (water at seaLevel and >= 6 blocks headroom above)
+        int checkedCenterlineInMountains = 0;
+        for (int x = -4000; x <= 4000; x += 8) {
+            for (int z = -4000; z <= 4000; z += 8) {
+                if (AshfallTerrain.riverBlockDistance(noise, x, z) >= 2.0f) continue;
+                float mMask = AshfallTerrain.mountainMask(noise, x, z);
+                if (mMask < 0.14f) continue;
+                int surfaceY = AshfallTerrain.computeHeight(noise, continents, x, z, seaLevel);
+                if (surfaceY <= seaLevel) continue;
+                checkedCenterlineInMountains++;
+                java.util.Arrays.fill(colStates, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                AshfallColumns.ArrayColumn col = new AshfallColumns.ArrayColumn(colStates, minY);
+                AshfallColumns.fillTerrain(col, x, z, surfaceY, minY, seaLevel);
+                AshfallColumns.carveMountainRiver(col, noise, x, z, surfaceY, seaLevel);
+                assertTrue(col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER),
+                        "River centerline entering mountain must stay water at seaLevel at (" + x + ", " + z + "), surfaceY=" + surfaceY + ", mMask=" + mMask);
+                for (int y = seaLevel + 1; y <= seaLevel + 6; y++) {
+                    assertTrue(col.get(y).isAir(),
+                            "River centerline entering mountain must stay unobstructed at y=" + y + " (" + x + ", " + z + "), surfaceY=" + surfaceY);
+                }
+            }
+        }
+        assertTrue(checkedCenterlineInMountains > 10, "Expected centerline points entering mountains, found " + checkedCenterlineInMountains);
+    }
+
+    @Test
+    void riverBanksHaveSmoothValleySlopes() {
+        long seed = 777777L;
+        NoiseGenerator noise = new OpenSimplexNoise(seed);
+        ContinentalNoise continents = new ContinentalNoise(seed);
+        int seaLevel = 63;
+
+        int maxRiverAdjacentStep = 0;
+        int checkedRiverBanks = 0;
+        String worstInfo = "";
+
+        for (int x = -1500; x <= 1500; x += 12) {
+            for (int z = -1500; z <= 1500; z += 12) {
+                float channel = AshfallTerrain.riverChannel(noise, x, z);
+                if (channel > 0.05f) {
+                    if (AshfallTerrain.effectiveCoast(noise, continents.getValue(x, z), x, z) < 2.0f) continue;
+                    checkedRiverBanks++;
+                    int hCenter = AshfallTerrain.computeHeight(noise, continents, x, z, seaLevel);
+                    int hRight = AshfallTerrain.computeHeight(noise, continents, x + 1, z, seaLevel);
+                    int hDown = AshfallTerrain.computeHeight(noise, continents, x, z + 1, seaLevel);
+                    int step = Math.max(Math.abs(hCenter - hRight), Math.abs(hCenter - hDown));
+                    if (step > maxRiverAdjacentStep) {
+                        maxRiverAdjacentStep = step;
+                        worstInfo = "at (" + x + "," + z + ") h=" + hCenter + " hR=" + hRight + " hD=" + hDown;
+                    }
+                }
+            }
+        }
+
+        assertTrue(checkedRiverBanks > 50, "Expected sufficient river/bank samples, found " + checkedRiverBanks);
+        assertTrue(
+                maxRiverAdjacentStep <= 10, // rivers are now up to 8 deep, so a bank can step a little more
+                "Expected smooth per-block height transitions in/around rivers (<= 10), got " + maxRiverAdjacentStep + " " + worstInfo);
+    }
+}

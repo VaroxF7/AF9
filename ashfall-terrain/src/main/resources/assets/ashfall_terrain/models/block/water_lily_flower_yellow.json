@@ -1,0 +1,7 @@
+{
+  "parent": "ashfall_terrain:block/floating_pad_flower",
+  "textures": {
+    "pad": "ashfall_terrain:block/water_lily",
+    "flower": "ashfall_terrain:block/water_lily_flower_yellow"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "ashfall_terrain:block/tall_eelgrass_bottom"
+    },
+    "half=upper": {
+      "model": "ashfall_terrain:block/tall_eelgrass_top"
+    }
+  }
+}
