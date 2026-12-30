@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/dolomite_bricks",
+    "top": "ashfall_terrain:block/dolomite_bricks",
+    "side": "ashfall_terrain:block/dolomite_bricks"
+  }
+}

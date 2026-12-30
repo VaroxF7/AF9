@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "ashfall_terrain:block/chalk_bricks"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "ashfall_terrain:block/cattail_bottom"
+    },
+    "half=upper": {
+      "model": "ashfall_terrain:block/cattail_top"
+    }
+  }
+}
