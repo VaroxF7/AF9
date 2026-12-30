@@ -8,6 +8,7 @@ import com.dtteam.dynamictrees.tree.species.Species;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -41,8 +42,8 @@ public class DestroyerNode extends FindEndsNode {
             if (player != null && accessor instanceof Level level) {
                 BlockEntity te = accessor.getBlockEntity(pos);
                 Services.INTERACTION.blockDestroyByPlayer(state, level, pos, player, false, level.getFluidState(pos));
-                if (level instanceof ServerLevel serverLevel) {
-                    state.getBlock().playerDestroy(serverLevel, player, pos, state, te, player.getMainHandItem());
+                if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                    state.getBlock().playerDestroy(serverLevel, serverPlayer, pos, state, te, player.getMainHandItem());
                 }
             } else accessor.setBlock(pos, Blocks.AIR.defaultBlockState(), 0);
         }

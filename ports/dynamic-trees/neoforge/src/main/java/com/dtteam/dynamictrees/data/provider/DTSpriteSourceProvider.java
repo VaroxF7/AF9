@@ -20,7 +20,7 @@ public class DTSpriteSourceProvider extends SpriteSourceProvider {
 
     public DTSpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, String modId,
                                   Registry<?>... registries) {
-        super(output, lookupProvider, modId);
+        super(output, lookupProvider);
         this.modId = modId;
         this.registries = ImmutableList.copyOf(castToFamilyRegistries(registries));
     }

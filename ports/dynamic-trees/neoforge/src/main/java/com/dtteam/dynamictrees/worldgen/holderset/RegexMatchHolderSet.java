@@ -1,6 +1,7 @@
 package com.dtteam.dynamictrees.worldgen.holderset;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -17,9 +18,15 @@ import java.util.stream.Stream;
 
 public abstract class RegexMatchHolderSet<T> extends StreamBackedHolderSet<T> implements ICustomHolderSet<T> {
 
+    @SuppressWarnings("unchecked")
     protected static <T> MapCodec<? extends ICustomHolderSet<T>> mapCodec(ResourceKey<? extends Registry<T>> registryKey, BiFunction<HolderLookup.RegistryLookup<T>, String, RegexMatchHolderSet<T>> factory) {
         return RecordCodecBuilder.<RegexMatchHolderSet<T>>mapCodec(builder -> builder.group(
-                RegistryOps.retrieveRegistryLookup(registryKey).forGetter(RegexMatchHolderSet::registryLookup),
+                RegistryOps.<HolderLookup.RegistryLookup<T>, RegexMatchHolderSet<T>>retrieveRegistryContext(ops ->
+                        ops.getter(registryKey)
+                                .filter(g -> g instanceof HolderLookup.RegistryLookup<?>)
+                                .map(g -> DataResult.success((HolderLookup.RegistryLookup<T>) g))
+                                .orElseGet(() -> DataResult.error(() -> "Missing registry lookup: " + registryKey.identifier()))
+                ),
                 Codec.STRING.fieldOf("regex").forGetter(RegexMatchHolderSet::regex)
         ).apply(builder, factory));
     }
@@ -57,7 +64,7 @@ public abstract class RegexMatchHolderSet<T> extends StreamBackedHolderSet<T> im
 
     @Override
     public boolean canSerializeIn(HolderOwner<T> owner) {
-        return this.registryLookup.canSerializeIn(owner);
+        return true;
     }
 
     /**

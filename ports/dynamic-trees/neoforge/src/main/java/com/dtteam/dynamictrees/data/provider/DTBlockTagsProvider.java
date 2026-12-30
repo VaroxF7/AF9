@@ -19,8 +19,11 @@ import java.util.concurrent.CompletableFuture;
  * @author Harley O'Connor
  */
 public class DTBlockTagsProvider extends BlockTagsProvider {
+    private final String modId;
+
     public DTBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, String modid) {
-        super(output, lookupProvider, modid);
+        super(output, lookupProvider);
+        this.modId = modid;
     }
 
     @Override
@@ -37,14 +40,14 @@ public class DTBlockTagsProvider extends BlockTagsProvider {
                 .addTag(DTBlockTags.FUNGUS_BRANCHES);
 
         this.tag(DTBlockTags.FOLIAGE)
-                .add(Blocks.SHORT_GRASS)
-                .add(Blocks.TALL_GRASS)
-                .add(Blocks.FERN)
-                .add(Blocks.LILY_PAD)
-                .add(Blocks.PINK_PETALS)
-                .add(Blocks.BROWN_MUSHROOM)
-                .add(Blocks.RED_MUSHROOM)
-                .add(Blocks.MOSS_CARPET)
+                .add(Blocks.SHORT_GRASS.builtInRegistryHolder().key())
+                .add(Blocks.TALL_GRASS.builtInRegistryHolder().key())
+                .add(Blocks.FERN.builtInRegistryHolder().key())
+                .add(Blocks.LILY_PAD.builtInRegistryHolder().key())
+                .add(Blocks.PINK_PETALS.builtInRegistryHolder().key())
+                .add(Blocks.BROWN_MUSHROOM.builtInRegistryHolder().key())
+                .add(Blocks.RED_MUSHROOM.builtInRegistryHolder().key())
+                .add(Blocks.MOSS_CARPET.builtInRegistryHolder().key())
                 .addTag(BlockTags.FLOWERS)
                 .addTag(BlockTags.REPLACEABLE_BY_TREES);
 
@@ -56,18 +59,16 @@ public class DTBlockTagsProvider extends BlockTagsProvider {
                 .addTag(DTBlockTags.FUNGUS_CAPS);
 
         this.tag(BlockTags.FLOWER_POTS)
-                .add(DTRegistries.POTTED_SAPLING.get());
+                .add(DTRegistries.POTTED_SAPLING.get().builtInRegistryHolder().key());
 
         Species.REGISTRY.get(DynamicTrees.WARPED).getSapling().ifPresent(sapling ->
-                this.tag(BlockTags.HOGLIN_REPELLENTS).add(sapling));
+                this.tag(BlockTags.HOGLIN_REPELLENTS).add(sapling.builtInRegistryHolder().key()));
 
         this.tag(BlockTags.LEAVES)
                 .addTag(DTBlockTags.LEAVES);
 
         this.tag(BlockTags.LOGS)
-                .addTag(DTBlockTags.BRANCHES);
-
-        this.tag(BlockTags.LOGS_THAT_BURN)
+                .addTag(DTBlockTags.BRANCHES)
                 .addTag(DTBlockTags.BRANCHES_THAT_BURN)
                 .addTag(DTBlockTags.STRIPPED_BRANCHES_THAT_BURN);
 

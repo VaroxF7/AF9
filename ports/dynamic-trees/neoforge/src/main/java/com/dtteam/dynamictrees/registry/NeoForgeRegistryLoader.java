@@ -8,10 +8,8 @@ import com.dtteam.dynamictrees.worldgen.holderset.IncludesExcludesHolderSet;
 import com.dtteam.dynamictrees.worldgen.holderset.NameRegexMatchHolderSet;
 import com.dtteam.dynamictrees.worldgen.holderset.TagsRegexMatchHolderSet;
 import com.google.common.base.Suppliers;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -32,9 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
-import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProviderType;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
-import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
@@ -55,13 +51,13 @@ public class NeoForgeRegistryLoader extends RegistryLoader {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, DynamicTrees.MOD_ID);
-    public static final DeferredRegister<PlacementModifierType<?>> PLACEMENT_MODIFIER_TYPES = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, DynamicTrees.MOD_ID);
-    public static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, DynamicTrees.MOD_ID);
+    public static final DeferredRegister<MapCodec<? extends PlacementModifier>> PLACEMENT_MODIFIER_TYPES = DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, DynamicTrees.MOD_ID);
+    public static final DeferredRegister<MapCodec<? extends Feature>> FEATURES = DeferredRegister.create(Registries.FEATURE_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, DynamicTrees.MOD_ID);
-    public static final DeferredRegister<BlockStateProviderType<?>> BLOCK_STATE_PROVIDER_TYPES = DeferredRegister.create(Registries.BLOCK_STATE_PROVIDER_TYPE, DynamicTrees.MOD_ID);
+    public static final DeferredRegister<MapCodec<? extends BlockStateProvider>> BLOCK_STATE_PROVIDER_TYPES = DeferredRegister.create(Registries.BLOCK_STATE_PROVIDER_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<StructurePoolElementType<?>> STRUCTURE_POOL_ELEMENT_TYPES = DeferredRegister.create(Registries.STRUCTURE_POOL_ELEMENT, DynamicTrees.MOD_ID);
     public static final DeferredRegister<DataComponentType<?>> DATA_COMPONENT_TYPES = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DynamicTrees.MOD_ID);
-    public static final DeferredRegister<ArgumentTypeInfo<?, ?>> ARGUMENT_TYPES = DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, DynamicTrees.MOD_ID);
+    public static final DeferredRegister<SerializableArgument.Type<?>> ARGUMENT_TYPES = DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<MapCodec<? extends LootItemCondition>> LOOT_CONDITION_TYPES = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<MapCodec<? extends LootPoolEntryContainer>> LOOT_POOL_ENTRY_TYPES = DeferredRegister.create(Registries.LOOT_POOL_ENTRY_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<MapCodec<? extends LootItemFunction>> LOOT_FUNCTION_TYPES = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, DynamicTrees.MOD_ID);
@@ -123,7 +119,7 @@ public class NeoForgeRegistryLoader extends RegistryLoader {
     @Override
     public <T extends Entity> Supplier<EntityType<T>> registerEntity(String name, EntityType.Builder<T> builder, boolean isTree) {
         if (isTree)
-            builder.setShouldReceiveVelocityUpdates(true).setTrackingRange(512).setUpdateInterval(Integer.MAX_VALUE);
+            builder.clientTrackingRange(512).updateInterval(Integer.MAX_VALUE);
         return ENTITY_TYPES.register(name, () -> builder.build(ResourceKey.create(ENTITY_TYPES.getRegistryKey(), DynamicTrees.location(name))));
     }
 
@@ -149,8 +145,8 @@ public class NeoForgeRegistryLoader extends RegistryLoader {
     }
 
     @Override
-    public <A extends ArgumentType<?>, T extends ArgumentTypeInfo.Template<A>, I extends ArgumentTypeInfo<A, T>> Supplier<I> registerCommandArgumentType (String name, Class<A> infoClass, I argumentTypeInfo){
-        return ARGUMENT_TYPES.register(name, () -> ArgumentTypeInfos.registerByClass(infoClass, argumentTypeInfo));
+    public <A extends SerializableArgument<?>> Supplier<SerializableArgument.Type<A>> registerCommandArgumentType(String name, SerializableArgument.Type<A> argumentTypeInfo) {
+        return ARGUMENT_TYPES.register(name, () -> argumentTypeInfo);
     }
 
     @Override
@@ -173,18 +169,18 @@ public class NeoForgeRegistryLoader extends RegistryLoader {
     ///////////////////////////////////////////
 
     @Override
-    public <T extends PlacementModifier> Supplier<PlacementModifierType<T>> registerPlacementModifierType (String name, Supplier<PlacementModifierType<T>> supplier){
-        return PLACEMENT_MODIFIER_TYPES.register(name, supplier);
+    public <T extends PlacementModifier> Supplier<MapCodec<T>> registerPlacementModifierType(String name, MapCodec<T> codec) {
+        return PLACEMENT_MODIFIER_TYPES.register(name, () -> codec);
     }
 
     @Override
-    public <T extends Feature<?>> Supplier<T> registerFeature (String name, Supplier<T> supplier){
-        return FEATURES.register(name, supplier);
+    public <T extends Feature> Supplier<MapCodec<T>> registerFeature(String name, MapCodec<T> codec) {
+        return FEATURES.register(name, () -> codec);
     }
 
     @Override
-    public <T extends BlockStateProvider> Supplier<BlockStateProviderType<T>> registerBlockStateProviderType (String name, Supplier<BlockStateProviderType<T>> supplier){
-        return BLOCK_STATE_PROVIDER_TYPES.register(name, supplier);
+    public <T extends BlockStateProvider> Supplier<MapCodec<T>> registerBlockStateProviderType(String name, MapCodec<T> codec) {
+        return BLOCK_STATE_PROVIDER_TYPES.register(name, () -> codec);
     }
 
     @Override

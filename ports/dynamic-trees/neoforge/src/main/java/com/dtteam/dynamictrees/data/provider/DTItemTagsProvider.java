@@ -15,8 +15,11 @@ import java.util.concurrent.CompletableFuture;
  * @author Harley O'Connor
  */
 public class DTItemTagsProvider extends ItemTagsProvider {
+    private final String modId;
+
     public DTItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, String modId) {
-        super(output, lookupProvider, modId);
+        super(output, lookupProvider);
+        this.modId = modId;
     }
 
     @Override

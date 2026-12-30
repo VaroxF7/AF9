@@ -6,6 +6,7 @@ import com.dtteam.dynamictrees.registry.NeoForgeRegistryLoader;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
@@ -27,12 +28,10 @@ public class AddDynamicTreesBiomeModifier implements BiomeModifier {
     private Optional<Registry<PlacedFeature>> featureRegistry;
 
     @Override
-    public void modify(Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
+    public void modify(RegistryAccess registries, Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
         if (phase == Phase.ADD && DTConfigs.SERVER.worldGen.get()) {
             BiomeGenerationSettingsBuilder generationSettings = builder.getGenerationSettings();
-            net.minecraft.server.MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-            if (server == null) return;
-            featureRegistry = server.registryAccess().lookup(Registries.PLACED_FEATURE);
+            featureRegistry = registries.lookup(Registries.PLACED_FEATURE);
 
             addFeature(generationSettings, DTRegistries.CAVE_ROOTED_TREE_PLACED_FEATURE);
             addFeature(generationSettings, DTRegistries.DYNAMIC_TREE_PLACED_FEATURE);

@@ -18,7 +18,7 @@ import net.minecraft.resources.Identifier;
 public class DTDefaultModelProvider extends ModelProvider implements DTDataProvider {
 
     public DTDefaultModelProvider(PackOutput output) {
-        super(output, DynamicTrees.MOD_ID);
+        super(output);
     }
 
     @Override

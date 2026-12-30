@@ -3,6 +3,7 @@ package com.dtteam.dynamictrees.platform;
 import com.dtteam.dynamictrees.item.Seed;
 import com.dtteam.dynamictrees.platform.services.IInteractionHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -15,7 +16,7 @@ public class NeoForgeInteractionHelper implements IInteractionHelper {
 
     @Override
     public boolean canToolAxeStrip(ItemStack stack) {
-        return stack.canPerformAction(ItemAbilities.AXE_STRIP);
+        return stack.is(ItemTags.AXES);
     }
 
     /**

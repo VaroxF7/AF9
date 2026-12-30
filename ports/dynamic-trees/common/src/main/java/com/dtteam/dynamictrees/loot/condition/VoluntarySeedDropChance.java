@@ -6,8 +6,12 @@ import com.dtteam.dynamictrees.registry.DTRegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+
+import java.util.Set;
 
 /**
  * @author Harley O'Connor
@@ -26,8 +30,17 @@ public final class VoluntarySeedDropChance implements LootItemCondition.ContextU
     }
 
     @Override
-    public MapCodec<? extends LootItemCondition> codec() {
+    public MapCodec<VoluntarySeedDropChance> codec() {
         return CODEC;
+    }
+
+    @Override
+    public Set<ContextKey<?>> requiredContextParams() {
+        return Set.of(DTLootContextParams.SEASONAL_SEED_DROP_FACTOR);
+    }
+
+    @Override
+    public void validate(ValidationContext context) {
     }
 
     //    @Override

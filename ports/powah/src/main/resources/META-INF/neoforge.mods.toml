@@ -16,7 +16,7 @@ Various ways to generate, store and transmit FE power.
 [[dependencies.powah]]
     modId="neoforge"
     type="REQUIRED"
-    versionRange="[26.4.1.0-beta,)"
+    versionRange="[26.4.0.0-beta,)"
     ordering="NONE"
     side="BOTH"
 

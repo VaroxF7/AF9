@@ -19,10 +19,12 @@ import java.util.List;
  */
 public class DTModelProvider extends ModelProvider implements DTDataProvider {
 
+    private final String modId;
     private final List<Registry<?>> registries;
 
     public DTModelProvider(PackOutput output, String modId, Collection<Registry<?>> registries) {
-        super(output, modId);
+        super(output);
+        this.modId = modId;
         this.registries = ImmutableList.copyOf(registries);
     }
 

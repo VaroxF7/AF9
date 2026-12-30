@@ -25,7 +25,7 @@ public class SereneSeasonsProvider implements SeasonProvider {
 
     @Override
     public boolean shouldSnowMelt(Level level, BlockPos pos) {
-        if (ModConfig.seasons.generateSnowAndIce && seasonValue < SeasonHelper.WINTER_START) {
+        if (seasonValue < SeasonHelper.WINTER_START) {
             return level.getBiome(pos).value().warmEnoughToRain(pos, level.getSeaLevel());
         }
         return false;

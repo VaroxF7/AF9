@@ -17,7 +17,7 @@ public class DTLangProvider extends LanguageProvider implements DTDataProvider.L
     private final List<Registry<?>> registries;
 
     public DTLangProvider(PackOutput gen, String modId, Collection<Registry<?>> registries) {
-        super(gen, modId, "en_us");
+        super(gen, "en_us");
         this.modId = modId;
         this.registries = ImmutableList.copyOf(registries);
     }

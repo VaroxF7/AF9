@@ -21,7 +21,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
+import net.neoforged.neoforge.event.brewing.PotionBrewEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -150,9 +150,27 @@ public class CommonGameEventHandler {
     ///////////////////////////////////////////
 
     @SubscribeEvent
-    public static void registerBrewingRecipes(final RegisterBrewingRecipesEvent event) {
-        DendroPotionRecipeHandler.getAllDendroRecipes().forEach(
-                recipe -> event.getBuilder().addRecipe(recipe));
+    public static void onPotionBrewPre(final PotionBrewEvent.Pre event) {
+        var ingredient = event.getItem(3);
+        if (ingredient.isEmpty()) return;
+        boolean brewed = false;
+        for (int slot = 0; slot < 3; slot++) {
+            var input = event.getItem(slot);
+            if (input.isEmpty()) continue;
+            for (var recipe : DendroPotionRecipeHandler.getAllDendroRecipes()) {
+                var out = recipe.getOutput(input, ingredient);
+                if (!out.isEmpty()) {
+                    event.setItem(slot, out);
+                    brewed = true;
+                    break;
+                }
+            }
+        }
+        if (brewed) {
+            ingredient.shrink(1);
+            event.setItem(3, ingredient);
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
