@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "ashfall_terrain:block/marble_cobble",
+    "top": "ashfall_terrain:block/marble_cobble",
+    "side": "ashfall_terrain:block/marble_cobble"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "ashfall_terrain:block/chert_smooth",
+    "top": "ashfall_terrain:block/chert_smooth",
+    "side": "ashfall_terrain:block/chert_smooth"
+  }
+}

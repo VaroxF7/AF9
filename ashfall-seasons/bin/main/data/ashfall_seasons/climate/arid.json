@@ -1,0 +1,21 @@
+{
+  "id": "ashfall_seasons:arid",
+  "biomes": [
+    "minecraft:desert",
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands",
+    "minecraft:savanna",
+    "minecraft:windswept_savanna"
+  ],
+  "winterTempDelta": -0.15,
+  "summerTempDelta": 0.35,
+  "winterSnowlineDrop": 8.0,
+  "summerSnowlineRise": 40.0,
+  "springCropMultiplier": 1.00,
+  "summerCropMultiplier": 0.75,
+  "autumnCropMultiplier": 1.00,
+  "winterCropMultiplier": 0.95,
+  "autumnFoliageRgb": 12427336,
+  "winterFoliageRgb": 10786128
+}

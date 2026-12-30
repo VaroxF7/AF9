@@ -1,0 +1,21 @@
+{
+  "id": "ashfall_seasons:alpine",
+  "biomes": [
+    "ashfall_terrain:emerald_mountains",
+    "minecraft:jagged_peaks",
+    "minecraft:stony_peaks",
+    "minecraft:windswept_hills",
+    "minecraft:frozen_peaks",
+    "minecraft:snowy_slopes"
+  ],
+  "winterTempDelta": -0.60,
+  "summerTempDelta": 0.15,
+  "winterSnowlineDrop": 64.0,
+  "summerSnowlineRise": 20.0,
+  "springCropMultiplier": 0.85,
+  "summerCropMultiplier": 1.00,
+  "autumnCropMultiplier": 0.65,
+  "winterCropMultiplier": 0.10,
+  "autumnFoliageRgb": 11573056,
+  "winterFoliageRgb": 10070454
+}

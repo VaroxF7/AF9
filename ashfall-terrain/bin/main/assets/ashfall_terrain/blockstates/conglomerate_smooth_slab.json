@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/conglomerate_smooth_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/conglomerate_smooth_slab_top"
+    },
+    "type=double": {
+      "model": "ashfall_terrain:block/conglomerate_smooth"
+    }
+  }
+}
