@@ -1,0 +1,28 @@
+[versions]
+java = "25"
+minecraft = "26.4.1"
+neoForge = "26.4.1.7-beta"
+loader = "[13,)"
+modDevGradle = "2.0.152"
+lombok = "9.8.3"
+
+jetbrains-annotations = "26.1.0"
+renderNurse = "0.0.12"
+mixin = "0.8.7"
+evalEx = "3.6.0"
+mcdevAnnotations = "2.0.0"
+junit = "5.14.5"
+
+[libraries]
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+minecraftForge = { module = "net.neoforged:neoforge", version.ref = "neoForge" }
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+renderNurse = { module = "net.neoforged:render-nurse", version.ref = "renderNurse" }
+mixin = { module = "org.spongepowered:mixin", version.ref = "mixin" }
+evalEx = { module = "com.ezylang:EvalEx", version.ref = "evalEx" }
+mcdevAnnotations = { module = "com.demonwav.mcdev:annotations", version.ref = "mcdevAnnotations" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+
+[plugins]
+modDevGradle = { id = "net.neoforged.moddev", version.ref = "modDevGradle" }
+lombok = { id = "io.freefair.lombok", version.ref = "lombok" }

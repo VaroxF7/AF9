@@ -1,0 +1,32 @@
+[versions]
+# Recipe viewers
+jei = "32.5.0.18"
+
+# Curios
+curios = "18.0.0-beta.2+26.4"
+
+# Rendering & Optimizations
+sodium = "mc26.4-0.9.4-neoforge" # modrinth maven
+iris = "1.12.5+26.4.1-neoforge" # modrinth maven
+
+# Performance metrics & testing
+jade = "26.4.3+neoforge" # modrinth maven
+
+[libraries]
+# Recipe viewers
+jei-common-api = { module = "mezz.jei:jei-26.4.1-common-api", version.ref = "jei" }
+jei-forge-api = { module = "mezz.jei:jei-26.4.1-neoforge-api", version.ref = "jei" }
+jei-forge-impl = { module = "mezz.jei:jei-26.4.1-neoforge", version.ref = "jei" }
+
+# Curios
+curios = { module = "top.theillusivec4.curios:curios-neoforge", version.ref = "curios" }
+
+# Rendering & Optimizations
+sodium = { module = "maven.modrinth:sodium", version.ref = "sodium" }
+iris = { module = "maven.modrinth:iris", version.ref = "iris" }
+
+# Performance metrics & testing
+jade = { module = "maven.modrinth:jade", version.ref = "jade" }
+
+[bundles]
+jei = ["jei-common-api", "jei-forge-api", "jei-forge-impl"]
