@@ -1,0 +1,92 @@
+#version 460
+
+// Clean-room Ashfall Upscale Pure-Vulkan Spatial Fallback (Edge-Aware Lanczos-2 Upscale)
+// Used when neither AMD FidelityFX native DLL/SO nor NVIDIA Streamline is available
+// (e.g. macOS/MoltenVK or offline development).
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D uInputColor;
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D uOutputColor;
+
+layout(push_constant) uniform FallbackUpscaleParams {
+    uvec2 renderSize;
+    uvec2 displaySize;
+    vec2 jitterOffset;
+} pc;
+
+float luma(vec3 c) {
+    return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+// Fast smooth Lanczos-2 approximation without trig instructions
+float lanczos2Weight(float d2, float lobe) {
+    float x = clamp(d2, 0.0, 4.0);
+    float a = 0.25 * x - 1.0;
+    float b = lobe * x - 1.0;
+    return (a * a) * (b * b);
+}
+
+void main() {
+    uvec2 dstPixel = gl_GlobalInvocationID.xy;
+    if (dstPixel.x >= pc.displaySize.x || dstPixel.y >= pc.displaySize.y) {
+        return;
+    }
+
+    vec2 scale = vec2(pc.renderSize) / vec2(pc.displaySize);
+    vec2 srcPos = (vec2(dstPixel) + 0.5) * scale - 0.5;
+    ivec2 base = ivec2(floor(srcPos));
+    vec2 frac = srcPos - vec2(base);
+    ivec2 maxCoord = ivec2(pc.renderSize) - ivec2(1);
+
+    // 4-tap center footprint for gradient & anti-ringing clamp
+    vec3 c00 = texelFetch(uInputColor, clamp(base + ivec2(0, 0), ivec2(0), maxCoord), 0).rgb;
+    vec3 c10 = texelFetch(uInputColor, clamp(base + ivec2(1, 0), ivec2(0), maxCoord), 0).rgb;
+    vec3 c01 = texelFetch(uInputColor, clamp(base + ivec2(0, 1), ivec2(0), maxCoord), 0).rgb;
+    vec3 c11 = texelFetch(uInputColor, clamp(base + ivec2(1, 1), ivec2(0), maxCoord), 0).rgb;
+
+    vec3 minColor = min(min(c00, c10), min(c01, c11));
+    vec3 maxColor = max(max(c00, c10), max(c01, c11));
+
+    // Estimate local edge direction & strength from luma gradient
+    float l00 = luma(c00);
+    float l10 = luma(c10);
+    float l01 = luma(c01);
+    float l11 = luma(c11);
+    vec2 grad = vec2((l10 - l00) + (l11 - l01), (l01 - l00) + (l11 - l10)) * 0.5;
+    float gradMag = length(grad);
+    vec2 edgeDir = (gradMag > 1e-4) ? (vec2(-grad.y, grad.x) / gradMag) : vec2(1.0, 0.0);
+    float aniso = clamp(gradMag * 4.0, 0.0, 1.0);
+    float lobe = mix(0.5, 0.35, aniso);
+
+    // 12-tap cross-footprint directional Lanczos-2 accumulation
+    const ivec2 offsets[12] = ivec2[12](
+        ivec2( 0, -1), ivec2( 1, -1),
+        ivec2(-1,  0), ivec2( 0,  0), ivec2( 1,  0), ivec2( 2,  0),
+        ivec2(-1,  1), ivec2( 0,  1), ivec2( 1,  1), ivec2( 2,  1),
+        ivec2( 0,  2), ivec2( 1,  2)
+    );
+
+    vec3 accum = vec3(0.0);
+    float weightSum = 0.0;
+    vec2 perpDir = vec2(-edgeDir.y, edgeDir.x);
+
+    for (int i = 0; i < 12; ++i) {
+        ivec2 tapCoord = clamp(base + offsets[i], ivec2(0), maxCoord);
+        vec3 tapColor = texelFetch(uInputColor, tapCoord, 0).rgb;
+        vec2 d = vec2(offsets[i]) - frac;
+        // Stretch kernel slightly along detected edge, tighten across edge
+        float along = dot(d, edgeDir) * mix(1.0, 0.75, aniso);
+        float across = dot(d, perpDir) * mix(1.0, 1.35, aniso);
+        float d2 = along * along + across * across;
+        float w = lanczos2Weight(d2, lobe);
+        accum += tapColor * w;
+        weightSum += w;
+    }
+
+    vec3 upscaled = (weightSum > 1e-5) ? (accum / weightSum) : mix(mix(c00, c10, frac.x), mix(c01, c11, frac.x), frac.y);
+    // Anti-ringing neighborhood clamp
+    upscaled = clamp(upscaled, minColor, maxColor);
+
+    imageStore(uOutputColor, ivec2(dstPixel), vec4(upscaled, 1.0));
+}
