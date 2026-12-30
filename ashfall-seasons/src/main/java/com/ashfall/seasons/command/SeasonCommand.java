@@ -8,6 +8,7 @@ import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
 import com.ashfall.seasons.api.SeasonState;
@@ -44,7 +45,7 @@ public final class SeasonCommand {
                             return 1;
                         }))
                 .then(Commands.literal("set")
-                        .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                        .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                         .then(Commands.argument("subseason", StringArgument.word())
                                 .executes(ctx -> {
                                     String raw = StringArgument.getString(ctx, "subseason");
@@ -62,7 +63,7 @@ public final class SeasonCommand {
                                     return 1;
                                 })))
                 .then(Commands.literal("advance")
-                        .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                        .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                         .then(Commands.argument("days", IntegerArgument.integer(1, 3650))
                                 .executes(ctx -> {
                                     int days = IntegerArgument.getInteger(ctx, "days");
