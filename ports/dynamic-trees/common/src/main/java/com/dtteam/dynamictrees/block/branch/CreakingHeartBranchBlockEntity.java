@@ -12,6 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.CreakingHeartBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -24,15 +25,18 @@ import java.util.Optional;
 
 public class CreakingHeartBranchBlockEntity extends CreakingHeartBlockEntity {
 
+    private boolean initialized;
+
     public CreakingHeartBranchBlockEntity(BlockPos worldPosition, BlockState blockState) {
         //We pass the creaking heart as a dummy to clear the check, but it's not saved.
         super(worldPosition, Blocks.CREAKING_HEART.defaultBlockState());
-        modifyType();
+        this.initialized = true;
         modifyBlockState(blockState);
     }
 
-    protected void modifyType(){
-        this.type = DTRegistries.CREAKING_HEART_BLOCK_ENTITY.get();
+    @Override
+    public BlockEntityType<?> getType() {
+        return this.initialized ? DTRegistries.CREAKING_HEART_BLOCK_ENTITY.get() : super.getType();
     }
 
     private void modifyBlockState(BlockState blockState) {
