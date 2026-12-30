@@ -1,0 +1,49 @@
+modLoader="javafml"
+loaderVersion="[13,)"
+issueTrackerURL="https://github.com/Technici4n/Powah/issues"
+license="LGPLv3"
+
+[[mods]]
+modId="powah"
+version="0.0.0"
+displayName="Powah"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected"
+authors="owmii,Technici4n,shartte"
+description='''
+Various ways to generate, store and transmit FE power.
+'''
+
+[[dependencies.powah]]
+    modId="neoforge"
+    type="REQUIRED"
+    versionRange="[26.4.0.0-beta,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.powah]]
+    modId="minecraft"
+    type="REQUIRED"
+    versionRange="[26.4,26.5)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.powah]]
+    modId="cloth_config"
+    type="REQUIRED"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.powah]]
+    modId="guideme"
+    type="REQUIRED"
+    versionRange="[26.3.7-alpha,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.powah]]
+    modId="jei"
+    type="OPTIONAL"
+    versionRange="[31.17.0.109,)"
+    ordering="NONE"
+    side="CLIENT"

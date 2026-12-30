@@ -1,0 +1,27 @@
+{
+    "family": "birch",
+    "tapering": 0.1,
+    "signal_energy": 14.0,
+    "up_probability": 4,
+    "lowest_branch_height": 4,
+    "growth_rate": 1.25,
+    "leaves_properties": "birch",
+    "preferred_climate" : "temperate",
+    "climate_tolerance": 0.5,
+    "primitive_sapling": "birch_sapling",
+    "features" : [
+        {
+            "name": "mushroom_rot",
+            "properties": {
+                "_comment": "An alternate mushroom chance of 2 means that a brown mushroom will always be generated.",
+                "alternate_mushroom_chance": 2
+            }
+        },
+        "rot_soil",
+        "bee_nest",
+        "leaf_litter"
+    ],
+    "lang_overrides": {
+        "seed": "Birch Catkin"
+    }
+}

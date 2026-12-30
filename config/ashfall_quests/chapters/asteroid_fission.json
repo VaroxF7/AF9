@@ -1,0 +1,1907 @@
+{
+  "id": "723D005691F3F573",
+  "filename": "asteroid_fission",
+  "group": "1DA67E79B40AB130",
+  "order_index": 14,
+  "title": "{ashfall.quest.fx.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.fx.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "bigreactors:basic_reactorcontroller"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "37CA1C9FEECE96C4",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.fx.intro.title}",
+      "subtitle": "{ashfall.quest.fx.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.intro.1}",
+        "",
+        "{ashfall.quest.fx.intro.2}",
+        "",
+        "{ashfall.quest.fx.intro.3}",
+        "",
+        "{ashfall.quest.fx.intro.4}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "bigreactors:basic_reactorcontroller"
+      },
+      "tasks": [
+        {
+          "id": "67E173827C7AA485",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6D798937374BEED7",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "0E4F3F552705CD69",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.rocketParts.title}",
+      "subtitle": "{ashfall.quest.fx.rocketParts.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.rocketParts.1}",
+        "",
+        "{ashfall.quest.fx.rocketParts.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:nasa_workbench"
+      },
+      "dependencies": [
+        "37CA1C9FEECE96C4"
+      ],
+      "tasks": [
+        {
+          "id": "00E872E55A9778B7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:nasa_workbench"
+          },
+          "count": 1
+        },
+        {
+          "id": "133E8B491611E907",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:launch_pad"
+          },
+          "count": 1
+        },
+        {
+          "id": "27E45FF963E923F0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:rocket_nose_cone"
+          },
+          "count": 1
+        },
+        {
+          "id": "7DFBCAA53FB88EA0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:rocket_fin"
+          },
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2F508B88EE65207A",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "6092F361A16F97FB",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.engineTank.title}",
+      "subtitle": "{ashfall.quest.fx.engineTank.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.engineTank.1}",
+        "",
+        "{ashfall.quest.fx.engineTank.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:steel_engine"
+      },
+      "dependencies": [
+        "0E4F3F552705CD69"
+      ],
+      "tasks": [
+        {
+          "id": "321D68EFB8E18627",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:steel_engine"
+          },
+          "count": 1
+        },
+        {
+          "id": "7ED82B938070FF7B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:steel_tank"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "02B8132AB660667C",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "39C59CAE19EF1DAE",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.rocket1.title}",
+      "subtitle": "{ashfall.quest.fx.rocket1.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.rocket1.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:tier_1_rocket"
+      },
+      "dependencies": [
+        "6092F361A16F97FB"
+      ],
+      "tasks": [
+        {
+          "id": "5EBF7B5A896D53D4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:tier_1_rocket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6FFA3D067ED1D8A7",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "4062A22A6E51F461",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.rocket2.title}",
+      "subtitle": "{ashfall.quest.fx.rocket2.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.rocket2.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:tier_2_rocket"
+      },
+      "dependencies": [
+        "39C59CAE19EF1DAE"
+      ],
+      "tasks": [
+        {
+          "id": "5E8F09E3CF9A535E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:tier_2_rocket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "60A3DABC20B54493",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "355E57399C7CB35C",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.tea.title}",
+      "subtitle": "{ashfall.quest.fx.tea.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.tea.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_chemical_reactor"
+      },
+      "dependencies": [
+        "37CA1C9FEECE96C4"
+      ],
+      "tasks": [
+        {
+          "id": "6EB339040B688F55",
+          "type": "fluid",
+          "fluid": "gtceu:triethylaluminium",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "56385AACA8AC58CD",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "47D0FFA3E008C78F",
+      "x": 6.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.fuel.title}",
+      "subtitle": "{ashfall.quest.fx.fuel.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.fuel.1}",
+        "",
+        "{ashfall.quest.fx.fuel.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_chemical_reactor"
+      },
+      "dependencies": [
+        "355E57399C7CB35C"
+      ],
+      "tasks": [
+        {
+          "id": "25E0B4319F79CEE8",
+          "type": "fluid",
+          "fluid": "gtceu:aluminised_hydrolox",
+          "amount": 3000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "26FE5D43B05C4E3D",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "41DCF00E396CDF61",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.field.title}",
+      "subtitle": "{ashfall.quest.fx.field.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.field.1}",
+        "",
+        "{ashfall.quest.fx.field.2}",
+        "",
+        "{ashfall.quest.fx.field.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:tier_2_rocket"
+      },
+      "dependencies": [
+        "4062A22A6E51F461",
+        "47D0FFA3E008C78F"
+      ],
+      "tasks": [
+        {
+          "id": "2CEB837F427C8FFF",
+          "type": "dimension",
+          "dimension": "ashfall:asteroid_field"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "69645FE1BECC5CFA",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "0F7A799F0E512B1E",
+      "x": 15.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.station.title}",
+      "subtitle": "{ashfall.quest.fx.station.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.station.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:titanium_plate"
+      },
+      "dependencies": [
+        "41DCF00E396CDF61"
+      ],
+      "tasks": [
+        {
+          "id": "18450D85508E1308",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "64CD9BD895260DD1",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "4DD2ADAA3056B119",
+      "x": 15.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.hazmat.title}",
+      "subtitle": "{ashfall.quest.fx.hazmat.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.hazmat.1}",
+        "",
+        "{ashfall.quest.fx.hazmat.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hazmat_chestpiece"
+      },
+      "dependencies": [
+        "41DCF00E396CDF61"
+      ],
+      "tasks": [
+        {
+          "id": "568A35368490C0BE",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hazmat_headpiece"
+          },
+          "count": 1
+        },
+        {
+          "id": "2D748A20DE9B383E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hazmat_chestpiece"
+          },
+          "count": 1
+        },
+        {
+          "id": "52674261E23E2E5B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hazmat_leggings"
+          },
+          "count": 1
+        },
+        {
+          "id": "4BB455DE4F7D399D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hazmat_boots"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0B2C6F2171FFD759",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "2955C0C69ED722D4",
+      "x": 18.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.radiationHints.title}",
+      "subtitle": "{ashfall.quest.fx.radiationHints.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.radiationHints.1}",
+        "",
+        "{ashfall.quest.fx.radiationHints.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hazmat_headpiece"
+      },
+      "dependencies": [
+        "4DD2ADAA3056B119"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "6550075302B41EFB",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2BD70458ED0D192B",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "30A0F880AD2F42B9",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.ore.title}",
+      "subtitle": "{ashfall.quest.fx.ore.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.ore.1}",
+        "",
+        "{ashfall.quest.fx.ore.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:raw_brannerite"
+      },
+      "dependencies": [
+        "41DCF00E396CDF61"
+      ],
+      "tasks": [
+        {
+          "id": "28C44295046CA432",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:raw_brannerite"
+          },
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7489E1FE83829558",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "2FA825A3F1BD9E40",
+      "x": 21.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.oreDust.title}",
+      "subtitle": "{ashfall.quest.fx.oreDust.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.oreDust.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:brannerite_dust"
+      },
+      "dependencies": [
+        "30A0F880AD2F42B9"
+      ],
+      "tasks": [
+        {
+          "id": "01A2345B3D3B26A1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:brannerite_dust"
+          },
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5381560FA7C623E2",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "5FE18F945E728969",
+      "x": 21.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.leach.title}",
+      "subtitle": "{ashfall.quest.fx.leach.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.leach.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_chemical_reactor"
+      },
+      "dependencies": [
+        "2FA825A3F1BD9E40"
+      ],
+      "tasks": [
+        {
+          "id": "47B8F3B5151A67E2",
+          "type": "fluid",
+          "fluid": "gtceu:uranyl_sulfate_solution",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3D9AB466BBC5700B",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "798420D4763A616C",
+      "x": 21.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.yellowcake.title}",
+      "subtitle": "{ashfall.quest.fx.yellowcake.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.yellowcake.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:yellowcake_dust"
+      },
+      "dependencies": [
+        "5FE18F945E728969"
+      ],
+      "tasks": [
+        {
+          "id": "155E5F9B9E288FC8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:yellowcake_dust"
+          },
+          "count": 6
+        }
+      ],
+      "rewards": [
+        {
+          "id": "77A5378F3E88EEE8",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "26869AED43F923D9",
+      "x": 24.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.uf6.title}",
+      "subtitle": "{ashfall.quest.fx.uf6.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.uf6.1}",
+        "",
+        "{ashfall.quest.fx.uf6.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_chemical_reactor"
+      },
+      "dependencies": [
+        "798420D4763A616C"
+      ],
+      "tasks": [
+        {
+          "id": "5AD79902535A51F6",
+          "type": "fluid",
+          "fluid": "gtceu:uranium_hexafluoride",
+          "amount": 1000
+        },
+        {
+          "id": "0C29509966C988D6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uranium_dust"
+          },
+          "count": 16
+        },
+        {
+          "id": "63F31D4C7F2CB34F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tiny_uranium_235_dust"
+          },
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1CE0A061F20674A2",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "7EF8EFCDD9A99B6F",
+      "x": 27.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.pellets.title}",
+      "subtitle": "{ashfall.quest.fx.pellets.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.pellets.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_fuel_pellet"
+      },
+      "dependencies": [
+        "26869AED43F923D9"
+      ],
+      "tasks": [
+        {
+          "id": "0A38B982F124F07E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_fuel_pellet"
+          },
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1A17FBD450F5595B",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "461EDD76B238AAFE",
+      "x": 27.0,
+      "y": 9.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.zirconium.title}",
+      "subtitle": "{ashfall.quest.fx.zirconium.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.zirconium.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:zirconium_ingot"
+      },
+      "dependencies": [
+        "26869AED43F923D9"
+      ],
+      "tasks": [
+        {
+          "id": "092E85284FBD4403",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:zirconium_ingot"
+          },
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7BDEEE7123FAAEFC",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "3B4F21F7F51897B8",
+      "x": 30.0,
+      "y": 6.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.rod.title}",
+      "subtitle": "{ashfall.quest.fx.rod.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.rod.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_fuel_rod"
+      },
+      "dependencies": [
+        "7EF8EFCDD9A99B6F",
+        "461EDD76B238AAFE"
+      ],
+      "tasks": [
+        {
+          "id": "1513F861535BFBF1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_fuel_rod"
+          },
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "id": "299462E1368A7BA9",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "16D7A64CE82A800F",
+      "x": 33.0,
+      "y": 6.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.fx.reactor.title}",
+      "subtitle": "{ashfall.quest.fx.reactor.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.reactor.1}",
+        "",
+        "{ashfall.quest.fx.reactor.2}",
+        "",
+        "{ashfall.quest.fx.reactor.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "bigreactors:basic_reactorcontroller"
+      },
+      "dependencies": [
+        "3B4F21F7F51897B8"
+      ],
+      "tasks": [
+        {
+          "id": "199FCD32E0559523",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "bigreactors:basic_reactorcontroller"
+          },
+          "count": 1
+        },
+        {
+          "id": "0BBF19B575737F03",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "bigreactors:basic_reactorcasing"
+          },
+          "count": 40
+        },
+        {
+          "id": "2DB8EA925EF425C0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "bigreactors:basic_reactorfuelrod"
+          },
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5318206D2145267C",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "4BD64327DED2295D",
+      "x": 33.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.coolant.title}",
+      "subtitle": "{ashfall.quest.fx.coolant.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.coolant.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "minecraft:water_bucket"
+      },
+      "dependencies": [
+        "16D7A64CE82A800F"
+      ],
+      "tasks": [
+        {
+          "id": "6B37AA53B12197D6",
+          "type": "fluid",
+          "fluid": "gtceu:distilled_water",
+          "amount": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "096228A42630722F",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "226D9DFA1DBF3540",
+      "x": 36.0,
+      "y": 6.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.steam.title}",
+      "subtitle": "{ashfall.quest.fx.steam.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.steam.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "bigreactors:basic_reactorcontroller"
+      },
+      "dependencies": [
+        "16D7A64CE82A800F"
+      ],
+      "tasks": [
+        {
+          "id": "59367F60007E17F6",
+          "type": "fluid",
+          "fluid": "gtceu:supercritical_steam",
+          "amount": 10000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6017B42C7744D10B",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "6C5EB71A6F018C8C",
+      "x": 39.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.turbines.title}",
+      "subtitle": "{ashfall.quest.fx.turbines.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.turbines.1}",
+        "",
+        "{ashfall.quest.fx.turbines.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:steam_large_turbine"
+      },
+      "dependencies": [
+        "226D9DFA1DBF3540"
+      ],
+      "tasks": [
+        {
+          "id": "222894467AFCC082",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:steam_large_turbine"
+          },
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "id": "13C548D880EB93F5",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "09430017A0E5698E",
+      "x": 39.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.extremeReactors.title}",
+      "subtitle": "{ashfall.quest.fx.extremeReactors.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.extremeReactors.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:steam_large_turbine"
+      },
+      "dependencies": [
+        "226D9DFA1DBF3540"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "4B072AED8B68F03B",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2AC1ADAF53516536",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "64C5FB226AC6C713",
+      "x": 36.0,
+      "y": 9.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.spentRod.title}",
+      "subtitle": "{ashfall.quest.fx.spentRod.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.spentRod.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_spent_fuel_rod"
+      },
+      "dependencies": [
+        "16D7A64CE82A800F"
+      ],
+      "tasks": [
+        {
+          "id": "210BB71132A9F167",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_spent_fuel_rod"
+          },
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5ED00869511E4BF5",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "53F82EDDDFB6E5A8",
+      "x": 33.0,
+      "y": 9.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.decladding.title}",
+      "subtitle": "{ashfall.quest.fx.decladding.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.decladding.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:irradiated_fuel_dust"
+      },
+      "dependencies": [
+        "64C5FB226AC6C713"
+      ],
+      "tasks": [
+        {
+          "id": "15CABFF7013B48BD",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:irradiated_fuel_dust"
+          },
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7B4150A1F5629F7E",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "5CC72995FC2D1B71",
+      "x": 30.0,
+      "y": 9.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.dissolve.title}",
+      "subtitle": "{ashfall.quest.fx.dissolve.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.dissolve.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hv_chemical_reactor"
+      },
+      "dependencies": [
+        "53F82EDDDFB6E5A8"
+      ],
+      "tasks": [
+        {
+          "id": "1948888E85A7E2BE",
+          "type": "fluid",
+          "fluid": "gtceu:spent_fuel_solution",
+          "amount": 3000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "57718376FFE8C9F0",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "14CA60DE34A76AB4",
+      "x": 30.0,
+      "y": 12.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.plutonium.title}",
+      "subtitle": "{ashfall.quest.fx.plutonium.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.plutonium.1}",
+        "",
+        "{ashfall.quest.fx.plutonium.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:plutonium_dust"
+      },
+      "dependencies": [
+        "5CC72995FC2D1B71"
+      ],
+      "tasks": [
+        {
+          "id": "565140C5DEE1C632",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:plutonium_dust"
+          },
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "id": "12503768E94B2179",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "21B2C3D4E5F60719",
+      "x": 27.0,
+      "y": 12.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.mox.title}",
+      "subtitle": "{ashfall.quest.fx.mox.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.mox.1}",
+        "",
+        "{ashfall.quest.fx.mox.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_mox_rod"
+      },
+      "dependencies": [
+        "14CA60DE34A76AB4"
+      ],
+      "tasks": [
+        {
+          "id": "21B2C3D4E5F6DCBA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_mox_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "21B2C3D4E5F6ABCD",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "03D4E5F60718293A",
+      "x": 24.0,
+      "y": 12.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.breeder.title}",
+      "subtitle": "{ashfall.quest.fx.breeder.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.breeder.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_blanket_assembly"
+      },
+      "dependencies": [
+        "21B2C3D4E5F60719"
+      ],
+      "tasks": [
+        {
+          "id": "03D4E5F60718FEDC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_spent_blanket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "03D4E5F60718CDEF",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "12C3D4E5F6071829",
+      "x": 33.0,
+      "y": 10.5,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.thorium.title}",
+      "subtitle": "{ashfall.quest.fx.thorium.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.thorium.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_thorium_rod"
+      },
+      "dependencies": [
+        "53F82EDDDFB6E5A8"
+      ],
+      "tasks": [
+        {
+          "id": "12C3D4E5F6EDCBA0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_thorium_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "12C3D4E5F607BCDE",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "20C3D4E5F6071829",
+      "x": 27.0,
+      "y": 4.5,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.heu.title}",
+      "subtitle": "{ashfall.quest.fx.heu.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.heu.1}",
+        "",
+        "{ashfall.quest.fx.heu.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_heu_rod"
+      },
+      "dependencies": [
+        "7EF8EFCDD9A99B6F"
+      ],
+      "tasks": [
+        {
+          "id": "20C3D4E5F6EDCBA0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_heu_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "20C3D4E5F607BCDE",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "23D4E5F60718293A",
+      "x": 39.0,
+      "y": 12.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.lep.title}",
+      "subtitle": "{ashfall.quest.fx.lep.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.lep.1}",
+        "",
+        "{ashfall.quest.fx.lep.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_lep_rod"
+      },
+      "dependencies": [
+        "7821752F8FFF2B89"
+      ],
+      "tasks": [
+        {
+          "id": "23D4E5F60718FEDC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_lep_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "23D4E5F60718CDEF",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "24E5F60718293ABB",
+      "x": 39.0,
+      "y": 9.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.hep.title}",
+      "subtitle": "{ashfall.quest.fx.hep.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.hep.1}",
+        "",
+        "{ashfall.quest.fx.hep.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_hep_rod"
+      },
+      "dependencies": [
+        "23D4E5F60718293A"
+      ],
+      "tasks": [
+        {
+          "id": "24E5F60718DCCBAA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_hep_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "24E5F60718BCDEFA",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "14E5F60718293ABB",
+      "x": 31.5,
+      "y": 7.5,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.offgas.title}",
+      "subtitle": "{ashfall.quest.fx.offgas.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.offgas.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:xenon_bucket"
+      },
+      "dependencies": [
+        "5CC72995FC2D1B71"
+      ],
+      "tasks": [
+        {
+          "id": "14E5F60718DCCBAA",
+          "type": "fluid",
+          "fluid": "gtceu:krypton",
+          "amount": 1000
+        },
+        {
+          "id": "14E5F60718ECCBAA",
+          "type": "fluid",
+          "fluid": "gtceu:xenon",
+          "amount": 500
+        }
+      ],
+      "rewards": [
+        {
+          "id": "14E5F60718BCDEFA",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "15F60718293ABBCC",
+      "x": 24.0,
+      "y": 9.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.vitrification.title}",
+      "subtitle": "{ashfall.quest.fx.vitrification.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.vitrification.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:vitrified_waste_dust"
+      },
+      "dependencies": [
+        "21B2C3D4E5F60719"
+      ],
+      "tasks": [
+        {
+          "id": "15F60718293ADCEF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:vitrified_waste_dust"
+          },
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "id": "15F60718293ACDEF",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "7821752F8FFF2B89",
+      "x": 33.0,
+      "y": 12.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.pu241.title}",
+      "subtitle": "{ashfall.quest.fx.pu241.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.pu241.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:plutonium_241_dust"
+      },
+      "dependencies": [
+        "14CA60DE34A76AB4"
+      ],
+      "tasks": [
+        {
+          "id": "713BA676BA8C8F34",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:plutonium_241_dust"
+          },
+          "count": 6
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4005B7538E7BED03",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "23827C3D9504C194",
+      "x": 36.0,
+      "y": 12.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.fx.mk1.title}",
+      "subtitle": "{ashfall.quest.fx.mk1.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.mk1.1}",
+        "",
+        "{ashfall.quest.fx.mk1.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:luv_fusion_reactor"
+      },
+      "dependencies": [
+        "7821752F8FFF2B89",
+        "226D9DFA1DBF3540"
+      ],
+      "tasks": [
+        {
+          "id": "1D985718B32FD1FC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:luv_fusion_reactor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1B9913DD3D3A2BE3",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "468BE0195890E9E3",
+      "x": 12.0,
+      "y": 3.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.rocket3.title}",
+      "subtitle": "{ashfall.quest.fx.rocket3.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.rocket3.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:tier_3_rocket"
+      },
+      "dependencies": [
+        "4062A22A6E51F461"
+      ],
+      "tasks": [
+        {
+          "id": "70B8839F6200A44E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:tier_3_rocket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5217F914FCAD32D0",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "6F22B51906899429",
+      "x": 12.0,
+      "y": 6.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.fx.rocket4.title}",
+      "subtitle": "{ashfall.quest.fx.rocket4.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.rocket4.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:tier_4_rocket"
+      },
+      "dependencies": [
+        "468BE0195890E9E3"
+      ],
+      "tasks": [
+        {
+          "id": "7F8888B50659C46E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:tier_4_rocket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "177862D9F2D1F1D5",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "5F40330398874549",
+      "x": 9.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.rover.title}",
+      "subtitle": "{ashfall.quest.fx.rover.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.rover.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ad_astra:tier_1_rover"
+      },
+      "dependencies": [
+        "39C59CAE19EF1DAE"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "0D4FBE879F60AA61",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:tier_1_rover"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4206FF1144AE9906",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "10126067E6684224",
+      "x": 42.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.moderator.title}",
+      "subtitle": "{ashfall.quest.fx.moderator.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.moderator.1}",
+        "",
+        "{ashfall.quest.fx.moderator.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:graphite_moderator"
+      },
+      "dependencies": [
+        "6C5EB71A6F018C8C"
+      ],
+      "tasks": [
+        {
+          "id": "223B85BB6FED56F6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:graphite_moderator"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4C67AE9A05731A70",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "579FBE624D0BFF23",
+      "x": 42.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.flibe.title}",
+      "subtitle": "{ashfall.quest.fx.flibe.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.flibe.1}",
+        "",
+        "{ashfall.quest.fx.flibe.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:beryllium_fluoride_dust"
+      },
+      "dependencies": [
+        "6C5EB71A6F018C8C"
+      ],
+      "tasks": [
+        {
+          "id": "01FE9A3AC69CE317",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:beryllium_fluoride_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6539F6B6B2B86DA3",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "5E560BBB81B3BBB3",
+      "x": 45.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.exchanger.title}",
+      "subtitle": "{ashfall.quest.fx.exchanger.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.exchanger.1}",
+        "",
+        "{ashfall.quest.fx.exchanger.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:heat_exchanger"
+      },
+      "dependencies": [
+        "10126067E6684224",
+        "579FBE624D0BFF23"
+      ],
+      "tasks": [
+        {
+          "id": "48C3DF00DA961E9E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:heat_exchanger"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "69AA30AEEFCC3811",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "032DFF566321C1AD",
+      "x": 48.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.np.title}",
+      "subtitle": "{ashfall.quest.fx.np.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.np.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_np_rod"
+      },
+      "dependencies": [
+        "5E560BBB81B3BBB3"
+      ],
+      "tasks": [
+        {
+          "id": "02DC00F3C9B39A52",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_np_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4FA0310FCE219A54",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "4BB5C3C5A42C9F99",
+      "x": 51.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.am.title}",
+      "subtitle": "{ashfall.quest.fx.am.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.am.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_am_rod"
+      },
+      "dependencies": [
+        "032DFF566321C1AD"
+      ],
+      "tasks": [
+        {
+          "id": "785E6DEE09518C87",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_am_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "64B7E30E4C3466C6",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "7C977DBF5DC91E61",
+      "x": 54.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.cm.title}",
+      "subtitle": "{ashfall.quest.fx.cm.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.cm.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_cm_rod"
+      },
+      "dependencies": [
+        "4BB5C3C5A42C9F99"
+      ],
+      "tasks": [
+        {
+          "id": "776C1146828D10FA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_cm_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0A652FBFAFC8FA51",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "51E179DDBDFB68B3",
+      "x": 57.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.fx.cf.title}",
+      "subtitle": "{ashfall.quest.fx.cf.subtitle}",
+      "description": [
+        "{ashfall.quest.fx.cf.1}",
+        "",
+        "{ashfall.quest.fx.cf.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:fx_cf_rod"
+      },
+      "dependencies": [
+        "7C977DBF5DC91E61"
+      ],
+      "tasks": [
+        {
+          "id": "3203AE98BE51B00C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:fx_cf_rod"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2C6D6B31DD2D9A21",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

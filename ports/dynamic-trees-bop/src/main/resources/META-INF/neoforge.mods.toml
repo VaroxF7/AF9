@@ -1,0 +1,48 @@
+modLoader="javafml"
+loaderVersion="[13,)"
+license="MIT"
+
+[[mods]]
+modId="dtbop"
+version="${file.jarVersion}"
+displayName="Dynamic Trees for Biomes O' Plenty"
+credits="ferreusveritas, Nyfaria, ISNing, Groupix05"
+authors="mangoose, Max Hyper"
+description='''
+Compatibility Mod between Dynamic Trees and Biomes O' Plenty
+'''
+
+[[dependencies.dtbop]]
+    modId="neoforge"
+    type="required"
+    versionRange="[26.4.0.0-beta,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.dtbop]]
+    modId="minecraft"
+    type="required"
+    versionRange="[26.4,26.5)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.dtbop]]
+    modId="dynamictrees"
+    type="required"
+    versionRange="[1.5.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.dtbop]]
+    modId="dynamictreesplus"
+    type="optional"
+    versionRange="[1.2.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.dtbop]]
+    modId="biomesoplenty"
+    type="required"
+    versionRange="[26.0.0,)"
+    ordering="AFTER"
+    side="BOTH"

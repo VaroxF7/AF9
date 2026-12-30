@@ -1,0 +1,80 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = mod_version
+group = mod_group_id
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+    maven { url = "https://api.modrinth.com/maven" }
+    maven { url = "https://cursemaven.com" }
+    maven { url = "https://harleyoconnor.com/maven" }
+}
+
+base {
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    def at = file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.from(at.absolutePath)
+    }
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+def cfMods = file('C:/Users/mihae/curseforge/minecraft/Instances/Ashfall 26.4.1/mods')
+
+dependencies {
+    implementation "com.dtteam.dynamictrees:dynamictrees-neoforge-${project.minecraft_version}:${project.dynamicTreesVersion}"
+    compileOnly "com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${project.minecraft_version}:${project.dynamicTreesPlusVersion}"
+
+    compileOnly files(
+            new File(cfMods, 'BiomesOPlenty-neoforge-26.4-26.3.0.0.31.jar'),
+            new File(cfMods, 'TerraBlender-neoforge-26.4-26.3.0.0.10.jar'),
+            new File(cfMods, 'GlitchCore-neoforge-26.4-26.3.0.0.6.jar')
+    )
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        filter { line ->
+            line.replace('${file.jarVersion}', project.version.toString())
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}

@@ -1,0 +1,321 @@
+package com.ashfall.terrain.worldgen;
+
+import com.ashfall.terrain.config.AshfallConfig;
+import com.ashfall.terrain.util.NoiseGenerator;
+
+/**
+ * Procedural mountain-range heightfield inspired by alpine massifs, glacial spires &amp; cirques,
+ * pyramidal arêtes, stepped escarpment plateaus, and asymmetric fault-scarp ridges.
+ *
+ * <p>Every range is uniquely shaped by multi-scale domain warping and regional geological style
+ * noise blended with local climate so different biomes favor different mountain forms without
+ * ever repeating a fixed template.
+ */
+public final class AshfallMountains {
+
+    private AshfallMountains() {}
+
+    public enum Archetype {
+        ALPINE_MASSIF,
+        GLACIAL_SPIRES,
+        PYRAMIDAL_ARETES,
+        ESCARPMENT_MESA,
+        FAULT_SCARP
+    }
+
+    private static float smooth(float edge0, float edge1, float x) {
+        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    private static float lerp(float a, float b, float t) {
+        return a + (b - a) * t;
+    }
+
+    private static float clamp01(float x) {
+        return Math.max(0.0f, Math.min(1.0f, x));
+    }
+
+    private static float ridged(NoiseGenerator n, float x, float z) {
+        // rounded |v| (hyperbola): the crest is a smooth cap, not a knife edge, so ridges keep a believable width
+        float v = n.noise2(x, z);
+        return 1.0f - (float) Math.sqrt(v * v + 0.0144f) + 0.04f;
+    }
+
+    /**
+     * 0..1 mountain-range envelope shared with {@link AshfallBiomeSource} and {@link AshfallTerrain}.
+     * Uses warped multi-scale ridged noise so ranges meander organically with wide foothill aprons.
+     */
+    public static float mountainMask(NoiseGenerator n, int wx, int wz) {
+        // the Tectonic and Terralith styles (AshfallTectonics.style) have bigger massifs: every length of the blob is scaled, the coverage is not
+        float k = AshfallConfig.tectonicTerrain ? AshfallTectonics.massifScale() : 1.0f;
+        float wx1 = wx + n.noise2(wx * 0.00095f / k + 311.0f, wz * 0.00095f / k - 197.0f) * 180.0f * k;
+        float wz1 = wz + n.noise2(wx * 0.00095f / k - 523.0f, wz * 0.00095f / k + 743.0f) * 180.0f * k;
+        if (AshfallConfig.tectonicTerrain) {
+            // ragged outline: a second, tighter warp and lobes, so a massif has arms, bays and spurs and not the smooth oval of one blob
+            wx1 += n.noise2(wx / (170.0f * k) + 53.0f, wz / (170.0f * k) - 29.0f) * 75.0f * k;
+            wz1 += n.noise2(wx / (170.0f * k) - 97.0f, wz / (170.0f * k) + 61.0f) * 75.0f * k;
+        }
+        // Isolated massifs, never continuous regions: blobs of a few hundred blocks (the biggest allowed is about 500 across)
+        // surrounded by plenty of lowland. Only the strongest peaks of this noise rise at all.
+        float blob = n.noise2(wx1 / (480.0f * k) + 41.0f, wz1 / (480.0f * k) - 83.0f) * 0.74f + n.noise2(wx1 / (200.0f * k) - 9.0f, wz1 / (200.0f * k) + 61.0f) * 0.26f;
+        if (AshfallConfig.tectonicTerrain) {
+            blob += n.noise2(wx1 / (95.0f * k) - 301.0f, wz1 / (95.0f * k) + 17.0f) * 0.11f;
+        }
+        if (AshfallConfig.tectonicTerrain) {
+            // the Emerald region (cold or not, the biome decides) is the biggest of the ranges: its footprint grows where the region noise is high
+            float eg = smooth(0.0f, 0.30f, emeraldRegion(n, wx, wz));
+            return smooth(0.40f - 0.07f * eg, 0.62f - 0.05f * eg, blob);
+        }
+        return smooth(0.40f, 0.62f, blob);
+    }
+
+    /**
+     * Emerald Mountains region noise (-1..1), a few hundred blocks per cell so a whole massif is either emerald or not. Shared by the biome
+     * source (which turns it into the biome) and the terrain (which turns it into the taller, rounder shape), so both always agree.
+     */
+    public static float emeraldRegion(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 950.0f + 233.0f, wz / 950.0f - 417.0f);
+    }
+
+    /** True where the biome source places the cold, high Emerald Mountains instead of jagged peaks (a cold climate and the region noise high enough). */
+    public static boolean isEmeraldMountains(NoiseGenerator n, int wx, int wz, double temp) {
+        return temp < -0.12 && emeraldRegion(n, wx, wz) > 0.10f;
+    }
+
+    /**
+     * 0..1 weight of the Emerald Mountains shape, fading in smoothly with the region noise and the cold, so the terrain changes shape
+     * gradually across the edge of the region (never a step) and the foothills of an emerald range look like any other foothills.
+     */
+    static float emeraldWeight(NoiseGenerator n, int wx, int wz, double temp) {
+        return smooth(0.0f, 0.28f, emeraldRegion(n, wx, wz)) * smooth(-0.08f, -0.22f, (float) temp);
+    }
+
+    /**
+     * Selects the dominant local geological archetype based on regional style noise and climate.
+     * Used by surface painting to match rock/snow behavior to the mountain type.
+     */
+    public static Archetype dominantArchetype(NoiseGenerator n, int wx, int wz, double temp, double rain) {
+        float style = n.noise2(wx / 1400.0f + 19.0f, wz / 1400.0f - 73.0f);
+        if (temp < -0.22) {
+            return style > -0.15f ? Archetype.GLACIAL_SPIRES : Archetype.PYRAMIDAL_ARETES;
+        }
+        if (temp > 0.32 && rain < 0.05) {
+            return style > 0.10f ? Archetype.ESCARPMENT_MESA : Archetype.FAULT_SCARP;
+        }
+        if (style < -0.35f) {
+            return Archetype.FAULT_SCARP;
+        }
+        if (style < 0.05f) {
+            return Archetype.ALPINE_MASSIF;
+        }
+        if (style < 0.45f) {
+            return Archetype.PYRAMIDAL_ARETES;
+        }
+        return rain < 0.0 ? Archetype.ESCARPMENT_MESA : Archetype.GLACIAL_SPIRES;
+    }
+
+
+    /**
+     * Erosion-style relief in 0..1: ridged multifractal where each octave is damped by the slope accumulated from the
+     * coarser octaves (the trick behind "erosion noise"), so steep flanks stay smooth and clean while ridgelines
+     * and spurs get the fine jagged detail. Gives long branching ridges and drainage-like valleys, not blobs.
+     * Pure function of (noise, x, z) so SeedGen and the real chunks agree.
+     */
+    static float erodedRelief(NoiseGenerator n, float x, float z) {
+        float sum = 0.0f;
+        float norm = 0.0f;
+        float amp = 0.5f;
+        float freq = 1.0f / 330.0f;
+        float gxAcc = 0.0f;
+        float gzAcc = 0.0f;
+        float ox = 0.0f;
+        float oz = 0.0f;
+        for (int o = 0; o < 5; o++) {
+            float px = x * freq + ox;
+            float pz = z * freq + oz;
+            float v = ridged(n, px, pz);
+            float e = 0.07f;
+            float gx = (ridged(n, px + e, pz) - ridged(n, px - e, pz)) / (2.0f * e);
+            float gz = (ridged(n, px, pz + e) - ridged(n, px, pz - e)) / (2.0f * e);
+            gxAcc += gx * amp;
+            gzAcc += gz * amp;
+            float damp = 1.0f / (1.0f + 1.6f * (gxAcc * gxAcc + gzAcc * gzAcc));
+            sum += amp * v * v * damp;
+            norm += amp;
+            freq *= 2.07f;
+            amp *= 0.52f;
+            ox += 17.3f;
+            oz -= 11.9f;
+        }
+        return clamp01(sum / norm * 1.55f);
+    }
+
+    /**
+     * 0..1 summit field: a few hundred blocks across, where several separate summits rise along the ridge lines.
+     * Smooth (rounded ridged noise squared), so the peaks are tall and clearly separate but never needle spikes.
+     */
+    static float peakField(NoiseGenerator n, float x, float z) {
+        float a = ridged(n, x / 140.0f + 301.0f, z / 140.0f - 157.0f);
+        float b = ridged(n, x / 71.0f - 43.0f, z / 71.0f + 229.0f);
+        float p = clamp01(a * 0.72f + b * 0.28f);
+        return smooth(0.45f, 0.95f, p * p);
+    }
+
+    /** 0..1: narrow V-shaped gorge creases cut down through the range, the way streams cut their valleys. */
+    static float gorgeCrease(NoiseGenerator n, float x, float z) {
+        float wx = x + n.noise2(x / 210.0f + 5.0f, z / 210.0f - 9.0f) * 70.0f;
+        float wz = z + n.noise2(x / 210.0f - 31.0f, z / 210.0f + 17.0f) * 70.0f;
+        float v = n.noise2(wx / 150.0f + 77.0f, wz / 150.0f - 41.0f);
+        float a = (float) Math.sqrt(v * v + 0.0064f) - 0.08f; // rounded bottom, no slot canyons
+        return 1.0f - smooth(0.0f, 0.30f, a);
+    }
+
+    /**
+     * Computes additional mountain elevation above the rolling base terrain.
+     */
+    public static float mountainElevation(
+            NoiseGenerator n,
+            int wxReal,
+            int wzReal,
+            float mountains,
+            float flat,
+            double temp,
+            double rain
+    ) {
+        if (mountains <= 0.0f) {
+            return 0.0f;
+        }
+
+        // The ranges are wider: the shape is sampled at the position divided by WIDEN, so every length of it (ridges, valleys, summits, the
+        // warps) grows by that factor in both directions while the heights stay as they are. The mask (massif footprint) grows with it, see
+        // AshfallTectonics.massifScale; the Emerald region noise stays in real coordinates, it is what the biome source reads.
+        final float widen = AshfallConfig.tectonicTerrain ? AshfallTectonics.WIDEN : 1.0f;
+        final float wx = wxReal / widen, wz = wzReal / widen;
+
+        // Multi-scale domain warp unique to each range
+        float fx = wx + n.noise2(wx * 0.0014f + 713.0f, wz * 0.0014f - 291.0f) * 135.0f;
+        float fz = wz + n.noise2(wx * 0.0014f - 1337.0f, wz * 0.0014f + 4021.0f) * 135.0f;
+        float gx = fx + n.noise2(wx * 0.0055f + 97.0f, wz * 0.0055f + 211.0f) * 28.0f;
+        float gz = fz + n.noise2(wx * 0.0055f - 313.0f, wz * 0.0055f - 89.0f) * 28.0f;
+
+        // Core ridged octaves
+        float r1 = ridged(n, fx / 195.0f, fz / 195.0f);
+        float r2 = ridged(n, gx / 88.0f + 55.0f, gz / 88.0f - 23.0f);
+        float r3 = ridged(n, gx / 38.0f - 7.0f, gz / 38.0f + 19.0f);
+        float flutes = ridged(n, gx / 17.0f + 131.0f, gz / 17.0f - 67.0f);
+
+        // Erosion gullies radiating down flanks
+        float gully = Math.abs(n.noise2(gx / 28.0f + 401.0f, gz / 28.0f - 277.0f));
+        float gullyCarve = (1.0f - smooth(0.0f, 0.35f, gully)) * 0.18f;
+
+        // 1. Alpine Massif: strong central crest + buttresses + carved gullies
+        float alpineShape = (r1 * r1 * 0.56f + r2 * r2 * 0.28f * (0.35f + r1) + r3 * r3 * 0.11f + flutes * 0.05f);
+        alpineShape = Math.max(0.0f, alpineShape - gullyCarve * (1.0f - r1 * 0.5f));
+
+        // 2. Glacial Spires & Cirque: towering fluted vertical spires + high snow cirque bowls
+        float spirePeak = (float) Math.pow(clamp01(r1 * 0.68f + r2 * 0.32f), 1.95)
+                + flutes * flutes * 0.13f * smooth(0.35f, 0.85f, r1);
+        float cirqueRaw = clamp01(0.5f + 0.5f * n.noise2(fx / 150.0f - 210.0f, fz / 150.0f + 330.0f));
+        float cirqueBowl = smooth(0.52f, 0.88f, cirqueRaw) * smooth(0.25f, 0.70f, mountains) * (1.0f - r1 * 0.55f);
+        float spireShape = Math.max(0.12f, spirePeak - cirqueBowl * 0.38f);
+
+        // 3. Pyramidal Horn & Aretes: sharp intersecting ridge spines
+        float arete = Math.min(r1, r2) * 0.55f + (r1 * r2) * 0.45f;
+        float hornShape = (float) Math.pow(clamp01(arete * 0.78f + r3 * 0.22f), 1.35)
+                + flutes * 0.06f - gullyCarve * 0.65f;
+        hornShape = Math.max(0.0f, hornShape);
+
+        // 4. Escarpment & Mesa Massif: stepped/flat-topped rock walls with fluted cliffs
+        float rawMesa = clamp01(r1 * 0.65f + r2 * 0.25f + r3 * 0.10f);
+        float mesaSteps = 3.5f;
+        float scaledMesa = rawMesa * mesaSteps;
+        float floorMesa = (float) Math.floor(scaledMesa);
+        float fracMesa = scaledMesa - floorMesa;
+        float steppedMesa = (floorMesa + smooth(0.18f, 0.52f, fracMesa)) / mesaSteps;
+        float mesaShape = lerp(rawMesa, steppedMesa, 0.72f) + flutes * 0.05f * (1.0f - fracMesa);
+
+        // 5. Fault Scarp Ridge: asymmetric back-slope vs sheer jagged drop-off
+        float dirAngle = n.noise2(wx / 1100.0f + 88.0f, wz / 1100.0f - 44.0f) * 3.14159f;
+        float dx = (float) Math.cos(dirAngle);
+        float dz = (float) Math.sin(dirAngle);
+        float asym = n.noise2((fx + dx * 28.0f) / 180.0f, (fz + dz * 28.0f) / 180.0f)
+                - n.noise2((fx - dx * 28.0f) / 180.0f, (fz - dz * 28.0f) / 180.0f);
+        float scarpDrop = smooth(-0.10f, 0.35f, asym);
+        float faultShape = lerp(alpineShape * 0.75f, Math.max(0.0f, r1 * 0.70f + r2 * 0.22f - scarpDrop * 0.48f), 0.85f)
+                + flutes * 0.07f * scarpDrop;
+
+        // Blend archetypes smoothly by regional style noise and climate
+        float style = clamp01(0.5f + 0.5f * n.noise2(wx / 1400.0f + 19.0f, wz / 1400.0f - 73.0f));
+        float coldBias = smooth(-0.05f, -0.40f, (float) temp);
+        float aridBias = smooth(0.15f, 0.50f, (float) temp) * (1.0f - smooth(-0.10f, 0.25f, (float) rain));
+
+        float tempBlend = lerp(alpineShape, hornShape, smooth(0.20f, 0.60f, style));
+        tempBlend = lerp(tempBlend, faultShape, smooth(0.65f, 0.92f, style));
+        float coldBlend = lerp(hornShape, spireShape, 0.65f + 0.35f * style);
+        // Hot desert ranges are volcanic: broad cone massifs with a collapsed crater rim near the summit
+        float cone = (float) Math.pow(clamp01(r1 * 0.62f + r2 * 0.38f), 1.7);
+        float rim = 0.74f;
+        float volcanicShape = cone > rim ? Math.max(0.30f, rim - (cone - rim) * 1.5f) : cone;
+        float aridBlend = lerp(volcanicShape, lerp(mesaShape, faultShape, smooth(0.45f, 0.85f, style)), 0.25f);
+
+        float shape = lerp(tempBlend, coldBlend, coldBias);
+        shape = lerp(shape, aridBlend, aridBias);
+
+        // Northern alpine character (Conquest-style): erosion-damped ridge networks with V gorges cut into them.
+        // Replaces most of the archetype blob shape; the archetypes keep a share so spires/mesas still show up.
+        float eroded = erodedRelief(n, fx, fz);
+        // Tall multi-peak ranges: valleys stay broad and low, crests are pushed up into several distinct summits
+        // (rugged ridge networks like the big alpine ranges in other terrain mods, written from scratch here).
+        float peaks = peakField(n, fx, fz);
+        float body = (float) Math.pow(eroded, 1.25f);
+        eroded = clamp01(body * (0.80f + 0.55f * peaks) + 0.22f * peaks * smooth(0.30f, 0.75f, eroded));
+        float crease = gorgeCrease(n, fx, fz) * smooth(0.12f, 0.55f, mountains);
+        float northern = clamp01(eroded) - crease * (0.04f + 0.12f * (1.0f - eroded));
+        shape = lerp(shape, Math.max(0.0f, northern), 0.90f * (1.0f - aridBias));
+
+        // Minecraft 1.18+ style shaping (AshfallTectonics): long folded ridge and valley lines with rough crests replace most of the archetype
+        // shapes, which read as made. The hot volcanic and mesa ranges keep their own shape, the Emerald Mountains below still blend on top.
+        float tectonicEnvelope = 1.0f;
+        if (AshfallConfig.tectonicTerrain) {
+            float tectonic = AshfallTectonics.mountainShape(n, fx, fz, mountains);
+            float share = 0.85f * (1.0f - 0.7f * aridBias);
+            shape = lerp(shape, tectonic * 0.85f + clamp01(eroded) * 0.15f, share);
+            // outer slopes follow the ridges: the envelope shrinks along the valleys, never at the core of the range (mountains near 1)
+            tectonicEnvelope = 1.0f - 0.7f * (1.0f - mountains) * (1.0f - AshfallTectonics.crestAgreement(n, fx, fz));
+        }
+
+        // Emerald Mountains (cold high mountain class): tall, broad, rounded green massifs. Fewer gorges and no fluted needles than the
+        // other cold shapes, wide shoulders that climb steadily to several big summits, and the crests lifted above the usual range height.
+        // The mountain mask and the m^1.18 ramp below still build the range up from foothills, so nothing here can spike at a coast or edge.
+        float emerald = emeraldWeight(n, wxReal, wzReal, temp);
+        if (emerald > 0.0f) {
+            // rounded: the damped body, squared-off so the lower flanks stay gentle, and the summits only a modest lift on top
+            float shoulders = lerp(clamp01(eroded), smooth(0.0f, 1.0f, clamp01(eroded)), 0.35f); // a touch of S-curve: gentle foot, steady climb, rounded crown
+            float domes = clamp01(shoulders * (0.80f + 0.20f * peaks) + 0.05f * peaks * peaks);
+            float emeraldShape = Math.max(0.0f, domes - crease * 0.25f * (1.0f - domes));
+            shape = lerp(shape, emeraldShape, 0.88f * emerald);
+        }
+
+        // Tall, monumental mountain relief (65..145 blocks above foothills)
+        float rangeHeight = 128.0f + (n.noise2(wx / 680.0f - 4.0f, wz / 680.0f + 8.0f) * 0.5f + 0.5f) * 92.0f;
+        rangeHeight *= 1.0f + 0.12f * emerald;
+        if (AshfallConfig.tectonicTerrain) rangeHeight *= AshfallTectonics.rangeScale();
+        float m = (float) Math.pow(mountains * tectonicEnvelope, 1.18);
+        // the foot of the shape: with the tectonic shaping the valleys between the crests drop close to the foothills (the range outline follows
+        // the ridge lines and not just the mask), otherwise they stay a fifth of the range height up
+        float foot = AshfallConfig.tectonicTerrain ? 0.07f : 0.20f;
+        return m * (foot + (1.0f - foot) * shape) * rangeHeight * (1.0f - 0.78f * flat);
+    }
+
+    /**
+     * 0..1 hint for snow/scree accumulation in gullies and glacial cirques.
+     */
+    public static float cirqueOrGullyFactor(NoiseGenerator n, int wx, int wz) {
+        float fx = wx + n.noise2(wx * 0.0014f + 713.0f, wz * 0.0014f - 291.0f) * 135.0f;
+        float fz = wz + n.noise2(wx * 0.0014f - 1337.0f, wz * 0.0014f + 4021.0f) * 135.0f;
+        float cirqueRaw = clamp01(0.5f + 0.5f * n.noise2(fx / 150.0f - 210.0f, fz / 150.0f + 330.0f));
+        float gully = 1.0f - smooth(0.0f, 0.30f, Math.abs(n.noise2(fx / 28.0f + 401.0f, fz / 28.0f - 277.0f)));
+        return clamp01(smooth(0.50f, 0.85f, cirqueRaw) * 0.65f + gully * 0.55f);
+    }
+}

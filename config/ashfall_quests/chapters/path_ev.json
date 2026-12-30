@@ -1,0 +1,311 @@
+{
+  "id": "593BC9B1D313BFED",
+  "filename": "path_ev",
+  "group": "1DA67E79B40AB130",
+  "order_index": 43,
+  "title": "{ashfall.quest.path.ev.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.ev.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:ev_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "0E519A388BA4478D",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.ev.intro.title}",
+      "subtitle": "{ashfall.quest.path.ev.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ev_machine_hull"
+      },
+      "dependencies": [
+        "5B0A83EE4D170560"
+      ],
+      "tasks": [
+        {
+          "id": "0EB515D996613ACB",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4C6D908AF1CBE459",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "1F853A2E0E51010F",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.ev.hull.title}",
+      "subtitle": "{ashfall.quest.path.ev.hull.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.hull.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ev_machine_hull"
+      },
+      "dependencies": [
+        "0E519A388BA4478D"
+      ],
+      "tasks": [
+        {
+          "id": "240C2305C612245C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ev_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "24B5FF321E5E6DBC",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "6AFD730820B02303",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.ev.wafer.title}",
+      "subtitle": "{ashfall.quest.path.ev.wafer.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.wafer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naquadah_wafer"
+      },
+      "dependencies": [
+        "0E519A388BA4478D"
+      ],
+      "tasks": [
+        {
+          "id": "753032C8A4884248",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7D97BF933DDB4466",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "3BC9B496CF0A656A",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.ev.naquadah.title}",
+      "subtitle": "{ashfall.quest.path.ev.naquadah.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.naquadah.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naquadah_dust"
+      },
+      "dependencies": [
+        "1F853A2E0E51010F"
+      ],
+      "tasks": [
+        {
+          "id": "11A817BB327BB316",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "67B9435830E664D7",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "3DE24F414A5BD46B",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.ev.cryostat.title}",
+      "subtitle": "{ashfall.quest.path.ev.cryostat.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.cryostat.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:supercooling_cryostat"
+      },
+      "dependencies": [
+        "1F853A2E0E51010F"
+      ],
+      "tasks": [
+        {
+          "id": "6050C338AC804C0E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:supercooling_cryostat"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "23C14AD0FB0D2C6C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "42E840FCD8E1A390",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.ev.rocket.title}",
+      "subtitle": "{ashfall.quest.path.ev.rocket.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.rocket.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:rocket_cone_tier_2"
+      },
+      "dependencies": [
+        "6AFD730820B02303"
+      ],
+      "tasks": [
+        {
+          "id": "55087996AAFB96AA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:rocket_cone_tier_2"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4EF69D6360F1BF9E",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4870E2F072DA51BB",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.ev.implosion.title}",
+      "subtitle": "{ashfall.quest.path.ev.implosion.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.implosion.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:large_electric_implosion_compressor"
+      },
+      "dependencies": [
+        "3BC9B496CF0A656A"
+      ],
+      "tasks": [
+        {
+          "id": "270B0CCBF42DF17D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:large_electric_implosion_compressor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0BA09B4EF2CF0AC3",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4AAC0DA8E2A47AE1",
+      "x": 3.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.ev.polymers.title}",
+      "subtitle": "{ashfall.quest.path.ev.polymers.subtitle}",
+      "description": [
+        "{ashfall.quest.path.ev.polymers.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:nylon_6_6_bucket"
+      },
+      "dependencies": [
+        "1F853A2E0E51010F"
+      ],
+      "tasks": [
+        {
+          "id": "4A62864ECBA06E1D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nylon_6_6_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "06D7E17EF47992D1",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

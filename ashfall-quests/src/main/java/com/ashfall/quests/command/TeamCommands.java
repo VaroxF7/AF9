@@ -1,0 +1,146 @@
+package com.ashfall.quests.command;
+
+import com.ashfall.quests.neoforge.AshfallQuestsServerRuntime;
+import com.ashfall.quests.team.QuestTeam;
+import com.ashfall.quests.team.TeamColor;
+import com.ashfall.quests.team.TeamRegistry;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Brigadier command tree implementing {@code /team create|invite|accept|leave|kick|list|color}
+ * and {@code /ashfall_quests reload}.
+ */
+public final class TeamCommands {
+
+    private static final SuggestionProvider<CommandSourceStack> COLOR_SUGGESTIONS =
+            new SuggestLiteralString(java.util.Arrays.stream(TeamColor.values()).map(TeamColor::id).toList()).toBrigadier();
+
+    private TeamCommands() {
+    }
+
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("team")
+                .then(Commands.literal("create")
+                        .then(Commands.argument("name", StringArgument.greedyString())
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    String name = StringArgument.getString(ctx, "name");
+                                    TeamRegistry reg = AshfallQuestsServerRuntime.teams();
+                                    var res = reg.createParty(player.getUUID(), player.getGameProfile().name(), name);
+                                    return reply(ctx.getSource(), res.success(), res.message());
+                                })))
+                .then(Commands.literal("invite")
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> {
+                                    ServerPlayer actor = ctx.getSource().getPlayerOrException();
+                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                                    TeamRegistry reg = AshfallQuestsServerRuntime.teams();
+                                    var res = reg.invite(actor.getUUID(), target.getUUID());
+                                    if (res.success() && res.value() != null) {
+                                        target.sendSystemMessage(Component.literal(
+                                                "[Ashfall Quests] " + actor.getGameProfile().name()
+                                                        + " invited you to team '" + res.value().name()
+                                                        + "'. Run /team accept " + res.value().name()));
+                                    }
+                                    return reply(ctx.getSource(), res.success(), res.message());
+                                })))
+                .then(Commands.literal("accept")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            var res = AshfallQuestsServerRuntime.teams()
+                                    .acceptInvite(player.getUUID(), player.getGameProfile().name(), null);
+                            return reply(ctx.getSource(), res.success(), res.message());
+                        })
+                        .then(Commands.argument("team", StringArgument.greedyString())
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    String teamName = StringArgument.getString(ctx, "team");
+                                    var res = AshfallQuestsServerRuntime.teams()
+                                            .acceptInvite(player.getUUID(), player.getGameProfile().name(), teamName);
+                                    return reply(ctx.getSource(), res.success(), res.message());
+                                })))
+                .then(Commands.literal("leave")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            var res = AshfallQuestsServerRuntime.teams()
+                                    .leave(player.getUUID(), player.getGameProfile().name());
+                            return reply(ctx.getSource(), res.success(), res.message());
+                        }))
+                .then(Commands.literal("kick")
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> {
+                                    ServerPlayer actor = ctx.getSource().getPlayerOrException();
+                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                                    var res = AshfallQuestsServerRuntime.teams()
+                                            .kick(actor.getUUID(), target.getUUID(), target.getGameProfile().name());
+                                    if (res.success()) {
+                                        target.sendSystemMessage(Component.literal(
+                                                "[Ashfall Quests] You were removed from your team."));
+                                    }
+                                    return reply(ctx.getSource(), res.success(), res.message());
+                                })))
+                .then(Commands.literal("list")
+                        .executes(ctx -> {
+                            List<QuestTeam> teams = AshfallQuestsServerRuntime.teams().listAllTeams();
+                            if (teams.isEmpty()) {
+                                ctx.getSource().sendSuccess(() -> Component.literal("[Ashfall Quests] No teams registered."), false);
+                                return 1;
+                            }
+                            ctx.getSource().sendSuccess(() -> Component.literal("[Ashfall Quests] Teams (" + teams.size() + "):"), false);
+                            for (QuestTeam t : teams) {
+                                String kind = t.isParty() ? "Party" : "Solo";
+                                ctx.getSource().sendSuccess(() -> Component.literal(
+                                        " - " + t.name() + " [" + kind + ", color=" + t.color().id()
+                                                + ", members=" + t.members().size() + "]"), false);
+                            }
+                            return teams.size();
+                        }))
+                .then(Commands.literal("color")
+                        .then(Commands.argument("color", StringArgument.word())
+                                .suggests(COLOR_SUGGESTIONS)
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                    String raw = StringArgument.getString(ctx, "color");
+                                    TeamColor color = TeamColor.byId(raw).orElse(null);
+                                    if (color == null) {
+                                        ctx.getSource().sendFailure(Component.literal("Unknown color '" + raw + "'."));
+                                        return 0;
+                                    }
+                                    var res = AshfallQuestsServerRuntime.teams().setColor(player.getUUID(), color);
+                                    return reply(ctx.getSource(), res.success(), res.message());
+                                })))
+        );
+
+        dispatcher.register(Commands.literal("ashfall_quests")
+                .then(Commands.literal("reload")
+                        .executes(ctx -> {
+                            int chapters = AshfallQuestsServerRuntime.reloadBookFromConfig();
+                            ctx.getSource().sendSuccess(
+                                    () -> Component.literal("[Ashfall Quests] Reloaded " + chapters + " chapters from config/ashfall_quests/."),
+                                    true
+                            );
+                            return 1;
+                        }))
+        );
+    }
+
+    private static int reply(CommandSourceStack src, boolean ok, String msg) {
+        if (ok) {
+            src.sendSuccess(() -> Component.literal("[Ashfall Quests] " + msg), false);
+            return 1;
+        }
+        src.sendFailure(Component.literal("[Ashfall Quests] " + msg));
+        return 0;
+    }
+}

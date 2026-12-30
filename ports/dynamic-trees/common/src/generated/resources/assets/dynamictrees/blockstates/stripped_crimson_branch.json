@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:branch",
+      "family": "dynamictrees:crimson",
+      "textures": {
+        "bark": "minecraft:block/stripped_crimson_stem",
+        "rings": "minecraft:block/stripped_crimson_stem_top"
+      }
+    }
+  }
+}

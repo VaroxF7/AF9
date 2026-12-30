@@ -1,0 +1,67 @@
+#version 460
+
+// Clean-room Ashfall Upscale Contrast-Adaptive Sharpening (RCAS-style 5-tap pass)
+// Preserves local dynamic range without clipping highlights or introducing haloing.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D uInputColor;
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D uOutputColor;
+
+layout(push_constant) uniform RcasParams {
+    uvec2 displaySize;
+    float sharpness; // [0.0 .. 1.0], 0 = bypass, 1 = strongest contrast-adaptive sharpening
+    float _pad;
+} pc;
+
+float luma(vec3 c) {
+    return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+void main() {
+    uvec2 pixel = gl_GlobalInvocationID.xy;
+    if (pixel.x >= pc.displaySize.x || pixel.y >= pc.displaySize.y) {
+        return;
+    }
+
+    ivec2 coord = ivec2(pixel);
+    ivec2 maxCoord = ivec2(pc.displaySize) - ivec2(1);
+
+    vec4 centerSample = texelFetch(uInputColor, coord, 0);
+    if (pc.sharpness <= 0.001) {
+        imageStore(uOutputColor, coord, centerSample);
+        return;
+    }
+
+    vec3 c = centerSample.rgb;
+    vec3 n = texelFetch(uInputColor, clamp(coord + ivec2( 0, -1), ivec2(0), maxCoord), 0).rgb;
+    vec3 s = texelFetch(uInputColor, clamp(coord + ivec2( 0,  1), ivec2(0), maxCoord), 0).rgb;
+    vec3 w = texelFetch(uInputColor, clamp(coord + ivec2(-1,  0), ivec2(0), maxCoord), 0).rgb;
+    vec3 e = texelFetch(uInputColor, clamp(coord + ivec2( 1,  0), ivec2(0), maxCoord), 0).rgb;
+
+    float lc = luma(c);
+    float ln = luma(n);
+    float ls = luma(s);
+    float lw = luma(w);
+    float le = luma(e);
+
+    float minL = min(min(ln, ls), min(lw, le));
+    float maxL = max(max(ln, ls), max(lw, le));
+
+    // Local noise suppression & contrast-adaptive weight limit
+    float range = max(maxL - minL, 1e-4);
+    float peakWeight = mix(0.0, 0.22, clamp(pc.sharpness, 0.0, 1.0));
+    float limitLow = minL / max(4.0 * maxL, 1e-4);
+    float limitHigh = (1.0 - maxL) / max(4.0 * (1.0 - minL), 1e-4);
+    float weight = -clamp(min(min(limitLow, limitHigh), peakWeight), 0.0, peakWeight);
+    // Reduce sharpening on already extreme high-contrast single-pixel noise
+    weight *= smoothstep(0.0, 0.05, range);
+
+    vec3 sharpened = (c + weight * (n + s + w + e)) / (1.0 + 4.0 * weight);
+    // Clamp within slight margin of neighborhood to avoid negative/NaN values
+    vec3 minC = min(c, min(min(n, s), min(w, e)));
+    vec3 maxC = max(c, max(max(n, s), max(w, e)));
+    sharpened = clamp(sharpened, max(vec3(0.0), minC * 0.9), maxC * 1.1 + 0.01);
+
+    imageStore(uOutputColor, coord, vec4(sharpened, centerSample.a));
+}

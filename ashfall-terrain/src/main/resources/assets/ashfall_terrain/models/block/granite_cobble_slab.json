@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/granite_cobble",
+    "top": "ashfall_terrain:block/granite_cobble",
+    "side": "ashfall_terrain:block/granite_cobble"
+  }
+}

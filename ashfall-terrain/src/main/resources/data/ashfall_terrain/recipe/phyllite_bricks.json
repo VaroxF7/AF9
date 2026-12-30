@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": "ashfall_terrain:phyllite_smooth"
+  },
+  "result": {
+    "id": "ashfall_terrain:phyllite_bricks",
+    "count": 4
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:block/smartmodel/large_mushroom_round",
+  "textures": {
+    "cap": "dynamictrees:block/mega_crimson_cap",
+    "stem": "dynamictrees:block/mega_crimson_cap"
+  }
+}

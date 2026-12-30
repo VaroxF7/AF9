@@ -1,0 +1,1606 @@
+{
+  "id": "560EF4C38DEACA03",
+  "filename": "circuits",
+  "group": "1DA67E79B40AB130",
+  "order_index": 13,
+  "title": "{atm9.chapters.37.title}",
+  "subtitle": [],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:max_battery",
+    "components": {
+      "Charge": 9223372036854775807
+    }
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "67C9D2712EA1F637",
+      "x": -4.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.ulvTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "0FC66405B9208574",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ulv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "35A014F1B4506CCA",
+      "x": -3.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.lvTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "00578428C2997F33",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:lv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "68B46D9369D9809B",
+      "x": -2.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.mvTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "05A3B1FD9924D4F1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "288DFEBCEFC6EEC6",
+      "x": -1.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.hvTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "25FD45A2C8EF9157",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "423B9571668C3953",
+      "x": 0.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.evTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "0A3DCB4AD3723536",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ev_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "44454B2637069C9F",
+      "x": 1.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.ivTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "61F5E8CF3007D7DF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "19B70E2F329AED83",
+      "x": 2.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.luvTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "677F6463BA3B1C57",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:luv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "204D670BDAB0496A",
+      "x": 3.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.zpmTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "7F2217B9D3E2FB96",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:zpm_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1828A4A9FE5EE87F",
+      "x": 4.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.uvTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "351D916C6D504942",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7E8C36302FDD93C8",
+      "x": 5.0,
+      "y": -7.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.uhvTier}",
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "69AE710C299A7754",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uhv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "370457654E99F06E",
+      "x": -4.0,
+      "y": -6.5,
+      "size": 1.0,
+      "dependencies": [
+        "41C8E2F5A6B7D309"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "266D346A7661240C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:vacuum_tube"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "41C8E2F5A6B7D309",
+      "x": -4.0,
+      "y": -5.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "52D9F3A6B7C8E410",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:glass_tube"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "63E0A4B7C8D9F521",
+      "x": -3.0,
+      "y": -5.5,
+      "size": 1.0,
+      "dependencies": [
+        "370457654E99F06E"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "70F1B5C8D9E0A632",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "create:electron_tube"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "3054C2EE03C6A808",
+      "x": -3.5,
+      "y": -3.5,
+      "size": 1.0,
+      "dependencies": [
+        "237F09283F60E319"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "57256C4A1C4B9A92",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nand_chip"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "43FF6706DA734CCB",
+      "x": -3.0,
+      "y": -6.5,
+      "size": 1.0,
+      "dependencies": [
+        "63E0A4B7C8D9F521"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "43E7B13CC7CF2D55",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:basic_electronic_circuit"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "74841E82E82522BC",
+      "x": -2.0,
+      "y": -5.5,
+      "size": 1.0,
+      "dependencies": [
+        "43FF6706DA734CCB"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "1610E0BD144606B9",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:good_electronic_circuit"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "237F09283F60E319",
+      "x": -2.5,
+      "y": -4.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "18E6C0E2F1CAB6FB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:basic_integrated_circuit"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7D563D47D0A9FE64",
+      "x": -1.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "237F09283F60E319"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "4C785A1C3EE06C88",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_integrated_circuit"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "0A73BB97755CFC45",
+      "x": 0.5,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "7D563D47D0A9FE64"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "156D59C67732F155",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:microchip_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "4B40D39B0CEC9D85",
+      "x": 2.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "0A73BB97755CFC45"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "37F01316CD043FF5",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:micro_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "0B0A1657FAB2F27F",
+      "x": 3.5,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "4B40D39B0CEC9D85"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "6600B262526220E4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:micro_processor_computer"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "35FF52379AC802F8",
+      "x": 5.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "0B0A1657FAB2F27F"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "0F78C211E200CDAE",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:micro_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7F4B8E279A9B042A",
+      "x": 6.5,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "35FF52379AC802F8"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "69F4602F644528C7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6FCDB6DC3116410C",
+      "x": 8.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "7F4B8E279A9B042A"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "449E286FAE4B7C4C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor_computer"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6EF00359D597EA15",
+      "x": 9.5,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "6FCDB6DC3116410C"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "2C7A195E6D332091",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "3C31FA990D387437",
+      "x": 11.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "6EF00359D597EA15"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "736FFE305F69BE59",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:quantum_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "73D0E6F7A59B873F",
+      "x": 14.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "050D424EA03F1642"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "34341D545F7FD49D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:crystal_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "233FEC2426765665",
+      "x": 15.5,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "73D0E6F7A59B873F"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "03D7ED864ADBCC99",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:crystal_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "507F0902EE5E1F53",
+      "x": 17.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "233FEC2426765665"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "11A07BC0B1166C2E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:wetware_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "620E6D375642DCC6",
+      "x": 18.5,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "507F0902EE5E1F53"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "77DAE0F918CC4D69",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:wetware_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "61A2B3C4D5E60718",
+      "x": 20.0,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "620E6D375642DCC6"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "61A2B3C4D5E6071A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:xps_processor"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "305696A8BCB74EB0",
+      "x": -5.0,
+      "y": -5.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.lowVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:lv_machine_hull"
+      },
+      "tasks": [
+        {
+          "id": "275B8F5632BFF89A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:basic_electronic_circuit"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "55328778D7078E24",
+      "x": -5.0,
+      "y": -4.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.mediumVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_machine_hull"
+      },
+      "tasks": [
+        {
+          "id": "4624DD134711376F",
+          "type": "item",
+          "icon": {
+            "type": "item",
+            "item": "gtceu:good_electronic_circuit"
+          },
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_machine_hull"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "41752862D7B29F80",
+      "x": -5.0,
+      "y": -3.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.highVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hv_machine_hull"
+      },
+      "tasks": [
+        {
+          "id": "585CB0E673D06E18",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_integrated_circuit"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "560D95D4C404A164",
+      "x": -5.0,
+      "y": -2.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.extremeVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ev_machine_hull"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "689FFDF13C2B0B46",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:micro_processor_computer"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "58F378384CEFCEF2",
+      "x": -5.0,
+      "y": -1.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.insaneVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:iv_machine_hull"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "6C0998ACE20654A7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:micro_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7A22F294077F6520",
+      "x": -5.0,
+      "y": -0.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.ludicrousVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:luv_machine_hull"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "4E25CCE778755753",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "09C7343DCCD5157E",
+      "x": -5.0,
+      "y": 0.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.zeroPointModuleAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:zpm_machine_hull"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "19F80003BE37DAEF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:quantum_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "0416C489903BCFFF",
+      "x": -5.0,
+      "y": 1.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.ultimateVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:uv_machine_hull"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "2A88438324065C64",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:crystal_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "49E5EB071E740C87",
+      "x": -5.0,
+      "y": 2.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.ultraHighVoltageAge}",
+      "icon": {
+        "type": "item",
+        "item": "gtceu:uhv_machine_hull"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "714E6FAD60BAC742",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:wetware_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "65E6F708192A3B4C",
+      "x": -5.0,
+      "y": 3.5,
+      "size": 1.0,
+      "title": "{ashfall.quest.circuits.xpsAge}",
+      "icon": {
+        "type": "item",
+        "item": "ashfall:xps_processor"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "65E6F708192A3B5C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:xps_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "66F708192A3B4C5D",
+      "x": -5.0,
+      "y": 4.5,
+      "size": 1.0,
+      "title": "{ashfall.quest.circuits.nvmAge}",
+      "icon": {
+        "type": "item",
+        "item": "ashfall:nvm_processor"
+      },
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "66F708192A3B4C6D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:nvm_processor_mainframe"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "56D15505F80043D8",
+      "x": -4.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "47BA825EA97ECE84",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:wrought_iron_ingot"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7C7B1FAA523F19F2",
+      "x": -4.0,
+      "y": 4.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "0E28075B4E87FE2E",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.circuits.bronzeIngot}",
+          "icon": {
+            "type": "item",
+            "item": "alltheores:bronze_ingot"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:ingots/bronze"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1EB73508673AD0EC",
+      "x": -3.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "740E35A5781E43A7",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.circuits.steelIngot}",
+          "icon": {
+            "type": "item",
+            "item": "alltheores:steel_ingot"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:ingots/steel"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "3A837FB9E8BE00D3",
+      "x": -2.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "15DC25BCFCE78DE2",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.circuits.aluminiumIngot}",
+          "icon": {
+            "type": "item",
+            "item": "gtceu:aluminium_ingot"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:ingots/aluminum"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2442DF6C3D81962E",
+      "x": -2.0,
+      "y": 4.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "1CC0983CB7DBE526",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.circuits.galliumIngot}",
+          "icon": {
+            "type": "item",
+            "item": "gtceu:gallium_ingot"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:ingots/gallium"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "787E4ADFB77F5766",
+      "x": -2.0,
+      "y": 5.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "720978F39AA618C6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:cupronickel_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "725250A1C6A1CA5A",
+      "x": -3.0,
+      "y": 6.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "34B88D742105A68C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:lv_sodium_battery"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "475AEFDB5F1A1E14",
+      "x": -2.0,
+      "y": 6.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "59E34DB346D0188E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_sodium_battery"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "569B2585CA9E8C5F",
+      "x": -1.0,
+      "y": 6.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "7BEB4A258BB8C759",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.circuits.hvBattery}",
+          "matcher": {
+            "kind": "or",
+            "matchers": [
+              {
+                "kind": "item",
+                "item": "gtceu:energy_crystal"
+              },
+              {
+                "kind": "item",
+                "item": "gtceu:hv_sodium_battery"
+              }
+            ]
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "53C2CC669C4AFD50",
+      "x": -1.0,
+      "y": 5.5,
+      "size": 1.0,
+      "dependencies": [
+        "787E4ADFB77F5766"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "59A039053AB7E8A3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:kanthal_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "67ACFC4FB22FC85C",
+      "x": 0.0,
+      "y": 5.5,
+      "size": 1.0,
+      "dependencies": [
+        "53C2CC669C4AFD50"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "0AFDD145E16F443F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nichrome_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "3F591BADFF8585FE",
+      "x": 1.0,
+      "y": 5.5,
+      "size": 1.0,
+      "dependencies": [
+        "67ACFC4FB22FC85C"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "3371F13082C01141",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:rtm_alloy_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "6EA6824479C8F61A",
+      "x": 2.0,
+      "y": 5.5,
+      "size": 1.0,
+      "dependencies": [
+        "3F591BADFF8585FE"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "5EC64D6A271D48EE",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hssg_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "30F662E3FBB5C20F",
+      "x": 3.0,
+      "y": 5.5,
+      "size": 1.0,
+      "dependencies": [
+        "6EA6824479C8F61A"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "138209C493410D49",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "5ECB2E614051CC8F",
+      "x": 4.0,
+      "y": 5.5,
+      "size": 1.0,
+      "dependencies": [
+        "30F662E3FBB5C20F"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "3A435ACB914B9050",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:trinium_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "07A4F8681CCBD0B6",
+      "x": 5.0,
+      "y": 5.5,
+      "size": 1.0,
+      "dependencies": [
+        "5ECB2E614051CC8F"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "004CAF4EA2CAD754",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tritanium_coil_block"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7F06F3B30451DFEC",
+      "x": 0.0,
+      "y": 6.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "4C19BE1F6BE4376B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:lapotron_crystal"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "08DE4AABDFBB304A",
+      "x": 1.0,
+      "y": 6.5,
+      "size": 1.0,
+      "dependencies": [
+        "7F06F3B30451DFEC"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "16D398FF3C5A3774",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:lapotronic_energy_orb"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "05CA2C1068B49DD7",
+      "x": 2.0,
+      "y": 6.5,
+      "size": 1.0,
+      "dependencies": [
+        "08DE4AABDFBB304A"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "5B0DE680ED5DA77C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:lapotronic_energy_orb_cluster"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "5A8B03FAA0B75BA4",
+      "x": 5.0,
+      "y": 6.5,
+      "size": 1.0,
+      "dependencies": [
+        "283528F3A6FAB5FC"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "1AEA96E7FC587592",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:max_battery"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2441D37240E87818",
+      "x": 3.0,
+      "y": 6.5,
+      "size": 1.0,
+      "dependencies": [
+        "05CA2C1068B49DD7"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "4359AF6297455DF6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:energy_module"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "283528F3A6FAB5FC",
+      "x": 4.0,
+      "y": 6.5,
+      "size": 1.0,
+      "dependencies": [
+        "2441D37240E87818"
+      ],
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "2D4A510F5C8CA52F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:energy_cluster"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "2C3815F9194AC1D5",
+      "x": -1.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "1ABDFF521F7303A8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:stainless_steel_ingot"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "168510D25E3A0E88",
+      "x": 0.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "0B298C73448F3DA6",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.ev.titaniumIngot}",
+          "icon": {
+            "type": "item",
+            "item": "gtceu:titanium_ingot"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:ingots/titanium"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "31F55263F748A65F",
+      "x": 0.0,
+      "y": 4.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "282B4264413EFB2D",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.ev.platinumIngot}",
+          "icon": {
+            "type": "item",
+            "item": "alltheores:platinum_ingot"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:ingots/platinum"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "3E392C5BDB907F23",
+      "x": 1.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "43C2BBEC648D64FA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tungsten_steel_ingot"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "7FDCD92EC9F916BE",
+      "x": 2.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "340279EB93DFB48A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:rhodium_plated_palladium_ingot"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "4A012874313141DC",
+      "x": 3.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "796EA04E4CC866A4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_alloy_ingot"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "26E0BBE6C184CFEC",
+      "x": 4.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "27625A6D550DAC67",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:darmstadtium_ingot"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "3173C8C998E6FD34",
+      "x": 5.0,
+      "y": 3.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "250BD4D4E44C0AA8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:neutronium_ingot"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "41B376AFE2564807",
+      "x": 1.0,
+      "y": 4.5,
+      "size": 1.0,
+      "disable_toast": true,
+      "tasks": [
+        {
+          "id": "2D9B8AF6C76D9CEA",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.iv.tungstenIngot}",
+          "icon": {
+            "type": "item",
+            "item": "gtceu:tungsten_ingot"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:ingots/tungsten"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "4B7E8D7D89977348",
+      "x": -5.0,
+      "y": -7.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.circuits.desc.voltageTierColumn}",
+        "",
+        "{atm9.quest.gregtech.circuits.desc.voltageTierRow}",
+        "",
+        "{atm9.quest.gregtech.circuits.desc.extraInfo}",
+        "",
+        "{ashfall.quest.circuits.metals}"
+      ],
+      "tasks": [
+        {
+          "id": "47D34EA29A06AACD",
+          "type": "checkmark",
+          "title": "{atm9.quest.gregtech.circuits.understandingThisPage}"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "782D1FEC526B76B6",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "51A567FB870F026E",
+      "x": -5.0,
+      "y": -6.5,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.circuits.steamAge}",
+      "tasks": [
+        {
+          "id": "1DFBD8CE51BA2410",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:bronze_machine_casing"
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "050D424EA03F1642",
+      "x": 12.5,
+      "y": -4.5,
+      "size": 1.0,
+      "dependencies": [
+        "3C31FA990D387437"
+      ],
+      "tasks": [
+        {
+          "id": "6F3F91001E6770D1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:quantum_processor_computer"
+          },
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

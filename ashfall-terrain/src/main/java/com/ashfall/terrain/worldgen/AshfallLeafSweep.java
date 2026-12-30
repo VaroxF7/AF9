@@ -1,0 +1,146 @@
+package com.ashfall.terrain.worldgen;
+
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/**
+ * Last decoration pass: removes leaf blocks that hang in the air with no branch, trunk or ground to hold them.
+ * <p>
+ * Those orphans come from several places: a later feature (ruins, boulders, fallen logs, caves) clearing a trunk
+ * but not its crown, Dynamic Trees growth that stopped or was clipped at a chunk edge, and trees whose trunk was
+ * cut by a neighbouring chunk. Dynamic Trees only drops such leaves when they are ticked, which never happens for
+ * far chunks, so they stay visible as green blocks floating over water and on top of other canopies.
+ * <p>
+ * A group (touching leaves of one kind plus the trunks and branches they touch) is kept only when it reaches solid
+ * ground (hedges and bushes sit on it, trees stand on it). A crown on a trunk that no longer reaches the ground is
+ * removed with it. Leaves of a different kind do not hold a group, so a spruce top lying on a cherry canopy is removed. Groups that reach the edge of the world-gen region
+ * are kept, because their support may lie in a chunk that cannot be read yet.
+ */
+final class AshfallLeafSweep {
+
+    private static final int MARGIN = 8;
+    private static final int MAX_GROUP = 700;
+    private static final int[][] DIRS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+    private AshfallLeafSweep() {}
+
+    static void sweep(WorldGenLevel level, ChunkPos chunkPos) {
+        int minX = chunkPos.getMinBlockX() - MARGIN;
+        int maxX = chunkPos.getMaxBlockX() + MARGIN;
+        int minZ = chunkPos.getMinBlockZ() - MARGIN;
+        int maxZ = chunkPos.getMaxBlockZ() + MARGIN;
+        int minY = level.getMinY();
+        int maxY = level.getMaxY();
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
+        LongOpenHashSet seen = new LongOpenHashSet();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                int floor = Math.max(minY, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z));
+                int top = Math.min(maxY, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) + 1);
+                for (int y = floor; y < top; y++) {
+                    pos.set(x, y, z);
+                    BlockState s = level.getBlockState(pos);
+                    if (!s.is(BlockTags.LEAVES) || seen.contains(pos.asLong())) continue;
+                    LongArrayList group = new LongArrayList();
+                    if (!isSupported(level, chunkPos, pos, s.getBlock(), seen, group, nb, minY, maxY)) {
+                        removeAll(level, group, nb);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Flood fills the group around {@code start}: leaves of the same kind plus every trunk or branch block they touch (and
+     * the trunk and branch blocks touching those). True when the group touches the ground (solid non-leaf, non-wood block,
+     * which includes Dynamic Trees rooty soil) or the edge of the readable region. A crown still attached to a trunk
+     * that itself hangs in the air is therefore removed together with it.
+     */
+    private static boolean isSupported(
+            WorldGenLevel level, ChunkPos center, BlockPos start, Block leafBlock,
+            LongOpenHashSet seen, LongArrayList group, BlockPos.MutableBlockPos nb, int minY, int maxY
+    ) {
+        boolean supported = false;
+        LongArrayList queue = new LongArrayList();
+        long first = start.asLong();
+        seen.add(first);
+        queue.add(first);
+        group.add(first);
+        for (int head = 0; head < queue.size(); head++) {
+            long cur = queue.getLong(head);
+            int cx = BlockPos.getX(cur);
+            int cy = BlockPos.getY(cur);
+            int cz = BlockPos.getZ(cur);
+            for (int[] d : DIRS) {
+                int nx = cx + d[0];
+                int ny = cy + d[1];
+                int nz = cz + d[2];
+                if (ny < minY || ny >= maxY) continue;
+                if (!inRegion(center, nx, nz)) {
+                    supported = true; // support may be in a chunk we cannot read yet
+                    continue;
+                }
+                nb.set(nx, ny, nz);
+                BlockState s = level.getBlockState(nb);
+                boolean take;
+                if (s.is(BlockTags.LEAVES)) {
+                    take = s.getBlock() == leafBlock;
+                } else if (isWood(s)) {
+                    take = true;
+                } else {
+                    if (isGround(s)) supported = true;
+                    take = false;
+                }
+                if (take) {
+                    long l = nb.asLong();
+                    if (seen.add(l)) {
+                        queue.add(l);
+                        group.add(l);
+                    }
+                }
+            }
+            if (group.size() > MAX_GROUP) {
+                return true; // a canopy this big is a real tree
+            }
+        }
+        return supported;
+    }
+
+    /** Logs and Dynamic Trees branches (including thick-trunk shells). */
+    private static boolean isWood(BlockState s) {
+        if (s.is(BlockTags.LOGS)) return true;
+        String cls = s.getBlock().getClass().getName();
+        return cls.contains("BranchBlock") || cls.contains("TrunkShell");
+    }
+
+    /** Solid block that can hold a tree up: terrain, rocks, rooty soil. Not air, fluids, plants, leaves or wood. */
+    private static boolean isGround(BlockState s) {
+        if (s.isAir() || !s.getFluidState().isEmpty()) return false;
+        return s.isSolid() && !s.canBeReplaced();
+    }
+
+    private static void removeAll(WorldGenLevel level, LongArrayList group, BlockPos.MutableBlockPos pos) {
+        for (int i = 0; i < group.size(); i++) {
+            pos.set(group.getLong(i));
+            BlockState s = level.getBlockState(pos);
+            if (!s.is(BlockTags.LEAVES) && !isWood(s)) continue;
+            level.setBlock(pos, s.getFluidState().isEmpty() ? Blocks.AIR.defaultBlockState() : s.getFluidState().createLegacyBlock(), 2);
+            AshfallSnowCleanup.clearAbove(level, pos);//the snow the freeze pass put on this crown
+        }
+    }
+
+    private static boolean inRegion(ChunkPos center, int x, int z) {
+        return Math.abs((x >> 4) - center.x()) <= 1 && Math.abs((z >> 4) - center.z()) <= 1;
+    }
+}

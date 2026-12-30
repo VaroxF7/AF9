@@ -1,0 +1,18 @@
+{
+  "season.ashfall_seasons.spring": "Spring",
+  "season.ashfall_seasons.summer": "Summer",
+  "season.ashfall_seasons.autumn": "Autumn",
+  "season.ashfall_seasons.winter": "Winter",
+  "subseason.ashfall_seasons.early_spring": "Early Spring",
+  "subseason.ashfall_seasons.mid_spring": "Mid Spring",
+  "subseason.ashfall_seasons.late_spring": "Late Spring",
+  "subseason.ashfall_seasons.early_summer": "Early Summer",
+  "subseason.ashfall_seasons.mid_summer": "Mid Summer",
+  "subseason.ashfall_seasons.late_summer": "Late Summer",
+  "subseason.ashfall_seasons.early_autumn": "Early Autumn",
+  "subseason.ashfall_seasons.mid_autumn": "Mid Autumn",
+  "subseason.ashfall_seasons.late_autumn": "Late Autumn",
+  "subseason.ashfall_seasons.early_winter": "Early Winter",
+  "subseason.ashfall_seasons.mid_winter": "Mid Winter",
+  "subseason.ashfall_seasons.late_winter": "Late Winter"
+}

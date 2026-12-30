@@ -1,0 +1,23 @@
+{
+  "family": "dtbop:mahogany",
+  "generate_seed": true,
+  "generate_sapling": true,
+  "tapering": 0.15,
+  "signal_energy": 16.0,
+  "up_probability": 2,
+  "lowest_branch_height": 7,
+  "growth_rate": 0.9,
+  "growth_logic_kit": "dtbop:mahogany",
+  "leaves_properties": "dtbop:mahogany",
+  "environment_factors" : {
+    "cold": 0.15,
+    "dry": 0.20,
+    "hot": 1.1,
+    "wet": 1.1
+  },
+  "perfect_biomes": { "types": [ "jungle", "overworld" ] },
+  "primitive_sapling": "biomesoplenty:mahogany_sapling",
+  "lang_overrides": {
+    "seed": "Mahogany Pod"
+  }
+}

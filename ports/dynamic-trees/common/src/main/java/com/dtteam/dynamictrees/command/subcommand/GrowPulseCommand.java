@@ -1,0 +1,53 @@
+package com.dtteam.dynamictrees.command.subcommand;
+
+import com.dtteam.dynamictrees.command.CommandConstants;
+import com.dtteam.dynamictrees.command.CommandHelper;
+import com.dtteam.dynamictrees.tree.TreeHelper;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+
+import java.util.Collection;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+public final class GrowPulseCommand extends SubCommand {
+
+    @Override
+    protected String getName() {
+        return CommandConstants.GROW_PULSE;
+    }
+
+    @Override
+    protected PermissionCheck getPermissionLevel() {
+        return new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER);
+    }
+
+    private static final String NUMBER = "number";
+    private static final Collection<String> NUMBER_SUGGESTIONS = Stream.of(1, 4, 8, 16, 32, 64).map(String::valueOf).collect(Collectors.toList());
+
+    @Override
+    public ArgumentBuilder<CommandSourceStack, ?> registerArgument() {
+        return blockPosArgument().executes(context -> executesSuccess(() -> this.sendGrowPulse(context.getSource(), rootPosArgument(context), 1)))
+                .then(Commands.argument(NUMBER, IntegerArgument.integer(1)).suggests(SuggestLiteralString.suggestLiteral("1", "4", "8", "16", "32", "64"))
+                        .executes(context -> executesSuccess(() -> this.sendGrowPulse(context.getSource(), rootPosArgument(context), intArgument(context, NUMBER)))));
+    }
+
+    private void sendGrowPulse(final CommandSourceStack source, final BlockPos rootPos, final int number) {
+        for (int i = 0; i < number; i++) {
+            TreeHelper.growPulse(source.getLevel(), rootPos);
+        }
+
+        sendSuccessAndLog(source, Component.translatable("commands.dynamictrees.success.grow_pulse",
+                CommandHelper.colour(String.valueOf(number), ChatFormatting.AQUA),
+                CommandHelper.posComponent(rootPos, ChatFormatting.AQUA)));
+    }
+
+}

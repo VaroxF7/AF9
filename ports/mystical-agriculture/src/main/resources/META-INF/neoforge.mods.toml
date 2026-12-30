@@ -1,0 +1,34 @@
+license="MIT"
+
+[[mods]]
+    issueTrackerURL="https://github.com/BlakeBr0/MysticalAgriculture/issues"
+    modId="mysticalagriculture"
+    version="${mod_version}"
+    displayName="Mystical Agriculture"
+    updateJSONURL="https://api.blakesmods.com/v2/mods/mysticalagriculture/26.1/updates"
+    displayURL="https://blakesmods.com/mystical-agriculture"
+    # logoFile="examplemod.png"
+    authors="BlakeBr0"
+    credits="Mark719, xun468, Cavemanrockx"
+    description='''
+    Grow all your resources!
+    '''
+
+    [[dependencies.mysticalagriculture]]
+        modId="neoforge"
+        type="required"
+        versionRange="[26.4.1.0-beta,)"
+        ordering="NONE"
+        side="BOTH"
+    [[dependencies.mysticalagriculture]]
+        modId="minecraft"
+        type="required"
+        versionRange="[26.4,26.5)"
+        ordering="NONE"
+        side="BOTH"
+    [[dependencies.mysticalagriculture]]
+        modId="cucumber"
+        type="required"
+        versionRange="[${cucumber_version},)"
+        ordering="NONE"
+        side="BOTH"

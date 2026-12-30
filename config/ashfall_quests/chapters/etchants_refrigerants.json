@@ -1,0 +1,620 @@
+{
+  "id": "717C63883FEC9EE2",
+  "filename": "etchants_refrigerants",
+  "group": "1DA67E79B40AB130",
+  "order_index": 26,
+  "title": "{ashfall.quest.refr.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.refr.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:redstone_tri_p_toluenesulfonate_bucket"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "60CD8D50B60D4A25",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.refr.intro.title}",
+      "subtitle": "{ashfall.quest.refr.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.intro.1}",
+        "",
+        "{ashfall.quest.refr.intro.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:redstone_tri_p_toluenesulfonate_bucket"
+      },
+      "tasks": [
+        {
+          "id": "7D05D9A647FDC8B6",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "30CC70AC36A392C1",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "4DB4FF7B931C4DD4",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.nitrate.title}",
+      "subtitle": "{ashfall.quest.refr.nitrate.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.nitrate.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:redstone_nitrate_dust"
+      },
+      "dependencies": [
+        "60CD8D50B60D4A25"
+      ],
+      "tasks": [
+        {
+          "id": "2F49AECA0705000E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:redstone_nitrate_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "72B41EDC5B380BE1",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "02B39ED02A338A8F",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.chloride.title}",
+      "subtitle": "{ashfall.quest.refr.chloride.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.chloride.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:redstone_chloride_bucket"
+      },
+      "dependencies": [
+        "4DB4FF7B931C4DD4"
+      ],
+      "tasks": [
+        {
+          "id": "0C37FE868B281F5D",
+          "type": "fluid",
+          "fluid": "gtceu:redstone_chloride",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4A0763B348D43411",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "09AF4BE5ED7FDEAB",
+      "x": 6.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.nitric.title}",
+      "subtitle": "{ashfall.quest.refr.nitric.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.nitric.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:nitric_acid_bucket"
+      },
+      "dependencies": [
+        "02B39ED02A338A8F"
+      ],
+      "tasks": [
+        {
+          "id": "2B3E31C10B2D36AA",
+          "type": "fluid",
+          "fluid": "gtceu:nitric_acid",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6F6A163BAD8713C9",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "22062AF50F3DCF39",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.ptsa.title}",
+      "subtitle": "{ashfall.quest.refr.ptsa.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.ptsa.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:p_toluenesulfonic_acid_bucket"
+      },
+      "dependencies": [
+        "60CD8D50B60D4A25"
+      ],
+      "tasks": [
+        {
+          "id": "3BF138ABF69921F3",
+          "type": "fluid",
+          "fluid": "gtceu:p_toluenesulfonic_acid",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1F8AB02C0AFB0931",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "48B97A5E91E2C77E",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.etchant.title}",
+      "subtitle": "{ashfall.quest.refr.etchant.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.etchant.1}",
+        "",
+        "{ashfall.quest.refr.etchant.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:redstone_tri_p_toluenesulfonate_bucket"
+      },
+      "dependencies": [
+        "02B39ED02A338A8F",
+        "22062AF50F3DCF39"
+      ],
+      "tasks": [
+        {
+          "id": "6A7DAE55211F00DB",
+          "type": "fluid",
+          "fluid": "gtceu:redstone_tri_p_toluenesulfonate",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "743D26F0542227E7",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "490329C420A7B584",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.boards.title}",
+      "subtitle": "{ashfall.quest.refr.boards.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.boards.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:plastic_printed_circuit_board"
+      },
+      "dependencies": [
+        "48B97A5E91E2C77E"
+      ],
+      "tasks": [
+        {
+          "id": "117AD66B8DBA3B8C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:plastic_printed_circuit_board"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7B70FD8552CF251F",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "4AA8C710B92DB5F5",
+      "x": 3.0,
+      "y": 7.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.sbcl5.title}",
+      "subtitle": "{ashfall.quest.refr.sbcl5.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.sbcl5.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:antimony_pentachloride_bucket"
+      },
+      "dependencies": [
+        "60CD8D50B60D4A25"
+      ],
+      "tasks": [
+        {
+          "id": "2CD02AC3E69A2F60",
+          "type": "fluid",
+          "fluid": "gtceu:antimony_pentachloride",
+          "amount": 2000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7660CD88F451A876",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "675413A48BA229AD",
+      "x": 6.0,
+      "y": 7.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.r22.title}",
+      "subtitle": "{ashfall.quest.refr.r22.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.r22.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:chlorodifluoromethane_bucket"
+      },
+      "dependencies": [
+        "4AA8C710B92DB5F5"
+      ],
+      "tasks": [
+        {
+          "id": "2DD0FF745F2063C0",
+          "type": "fluid",
+          "fluid": "gtceu:chlorodifluoromethane",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5E95DAC208A687D0",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "168F2E9D0C0250E4",
+      "x": 3.0,
+      "y": 10.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.tetrachloroethane.title}",
+      "subtitle": "{ashfall.quest.refr.tetrachloroethane.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.tetrachloroethane.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:tetrachloroethane_bucket"
+      },
+      "dependencies": [
+        "60CD8D50B60D4A25"
+      ],
+      "tasks": [
+        {
+          "id": "5CE30C6D00654364",
+          "type": "fluid",
+          "fluid": "gtceu:tetrachloroethane",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "524FD93290555768",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "45F861369257E07F",
+      "x": 6.0,
+      "y": 10.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.tce.title}",
+      "subtitle": "{ashfall.quest.refr.tce.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.tce.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:trichloroethylene_bucket"
+      },
+      "dependencies": [
+        "168F2E9D0C0250E4"
+      ],
+      "tasks": [
+        {
+          "id": "502570838E820484",
+          "type": "fluid",
+          "fluid": "gtceu:trichloroethylene",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "56E8D6265D92D73C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5B270C1FA2D177A1",
+      "x": 9.0,
+      "y": 10.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.hcfc133a.title}",
+      "subtitle": "{ashfall.quest.refr.hcfc133a.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.hcfc133a.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:chlorotrifluoroethane_bucket"
+      },
+      "dependencies": [
+        "45F861369257E07F"
+      ],
+      "tasks": [
+        {
+          "id": "025AF5B8B4B28F72",
+          "type": "fluid",
+          "fluid": "gtceu:chlorotrifluoroethane",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6CCEE3CDC63756E3",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "3CB8D9BE641E50E8",
+      "x": 12.0,
+      "y": 10.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.r134a.title}",
+      "subtitle": "{ashfall.quest.refr.r134a.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.r134a.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:tetrafluoroethane_bucket"
+      },
+      "dependencies": [
+        "5B270C1FA2D177A1"
+      ],
+      "tasks": [
+        {
+          "id": "66EC8D949ACF19A3",
+          "type": "fluid",
+          "fluid": "gtceu:tetrafluoroethane",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1C061EF6276C5D9D",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "0D63A49E57ECAC89",
+      "x": 3.0,
+      "y": 13.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.hatch_mv.title}",
+      "subtitle": "{ashfall.quest.refr.hatch_mv.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.hatch_mv.1}",
+        "",
+        "{ashfall.quest.refr.hatch_mv.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_air_conditioning_hatch"
+      },
+      "dependencies": [
+        "60CD8D50B60D4A25"
+      ],
+      "tasks": [
+        {
+          "id": "698C96621C478BC3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_air_conditioning_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "65BA801DF09DD4B3",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "31DD459A46432C04",
+      "x": 6.0,
+      "y": 13.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.hatch_hv.title}",
+      "subtitle": "{ashfall.quest.refr.hatch_hv.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.hatch_hv.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hv_air_conditioning_hatch"
+      },
+      "dependencies": [
+        "0D63A49E57ECAC89"
+      ],
+      "tasks": [
+        {
+          "id": "2F25FE9C910D6BA1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hv_air_conditioning_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4CE93400D68370DD",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "19ECF30E1D2AAFDC",
+      "x": 9.0,
+      "y": 13.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.hatch_ev.title}",
+      "subtitle": "{ashfall.quest.refr.hatch_ev.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.hatch_ev.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ev_air_conditioning_hatch"
+      },
+      "dependencies": [
+        "31DD459A46432C04",
+        "675413A48BA229AD"
+      ],
+      "tasks": [
+        {
+          "id": "18174EAF12B94260",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ev_air_conditioning_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3F4C312A6FF5F3AD",
+          "type": "xp",
+          "xp": 75
+        }
+      ]
+    },
+    {
+      "id": "032916AC58B87CF3",
+      "x": 12.0,
+      "y": 13.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.refr.hatch_iv.title}",
+      "subtitle": "{ashfall.quest.refr.hatch_iv.subtitle}",
+      "description": [
+        "{ashfall.quest.refr.hatch_iv.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:iv_air_conditioning_hatch"
+      },
+      "dependencies": [
+        "19ECF30E1D2AAFDC",
+        "3CB8D9BE641E50E8"
+      ],
+      "tasks": [
+        {
+          "id": "1826DEC4AB62C19C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_air_conditioning_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7154BAB1541AE9EA",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

@@ -1,0 +1,889 @@
+{
+  "id": "6CBB74B8CC4BCBF0",
+  "filename": "space_elevator",
+  "group": "1DA67E79B40AB130",
+  "order_index": 17,
+  "title": "{ashfall.quest.se.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.se.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:space_elevator"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "0BE620319ECC5BD5",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.se.intro.title}",
+      "subtitle": "{ashfall.quest.se.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.se.intro.1}",
+        "",
+        "{ashfall.quest.se.intro.2}",
+        "",
+        "{ashfall.quest.se.intro.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:space_elevator"
+      },
+      "tasks": [
+        {
+          "id": "372C43BC014CA8DB",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3B80182D37796B3F",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "6759B9F740085D3F",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.hydrogen.title}",
+      "subtitle": "{ashfall.quest.se.hydrogen.subtitle}",
+      "description": [
+        "{ashfall.quest.se.hydrogen.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:hydrogen_bucket"
+      },
+      "dependencies": [
+        "0BE620319ECC5BD5"
+      ],
+      "tasks": [
+        {
+          "id": "5BEA4AC3FCBA97DA",
+          "type": "fluid",
+          "fluid": "gtceu:hydrogen",
+          "amount": 64000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "26085E639A4F79E3",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "567458278204F5DE",
+      "x": 6.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.coolant.title}",
+      "subtitle": "{ashfall.quest.se.coolant.subtitle}",
+      "description": [
+        "{ashfall.quest.se.coolant.1}",
+        "",
+        "{ashfall.quest.se.coolant.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:supercooled_hydrogen_bucket"
+      },
+      "dependencies": [
+        "6759B9F740085D3F"
+      ],
+      "tasks": [
+        {
+          "id": "2BEE45E89601700D",
+          "type": "fluid",
+          "fluid": "gtceu:supercooled_hydrogen",
+          "amount": 50000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1E2EF172D3B80A02",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "3708EE923BC0D8D1",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.blocks.title}",
+      "subtitle": "{ashfall.quest.se.blocks.subtitle}",
+      "description": [
+        "{ashfall.quest.se.blocks.1}",
+        "",
+        "{ashfall.quest.se.blocks.2}",
+        "",
+        "{ashfall.quest.se.blocks.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_elevator_base_casing"
+      },
+      "dependencies": [
+        "0BE620319ECC5BD5"
+      ],
+      "tasks": [
+        {
+          "id": "5B221AE3DF0BAC47",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_elevator_base_casing"
+          },
+          "count": 1
+        },
+        {
+          "id": "100669740ED80365",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:stress_proof_casing"
+          },
+          "count": 1
+        },
+        {
+          "id": "73D6551EB6E7B574",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_elevator_internal_structure"
+          },
+          "count": 1
+        },
+        {
+          "id": "5AE147F796AECA9B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_elevator_cable"
+          },
+          "count": 1
+        },
+        {
+          "id": "5B996A89E59648F1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:ultra_high_strength_concrete_floor"
+          },
+          "count": 1
+        },
+        {
+          "id": "4DDC893ED0E47365",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:neutronium_frame"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0CD4D4FC94E48635",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "5D0E9FF38F756040",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.motors.title}",
+      "subtitle": "{ashfall.quest.se.motors.subtitle}",
+      "description": [
+        "{ashfall.quest.se.motors.1}",
+        "",
+        "{ashfall.quest.se.motors.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_elevator_motor_mk1"
+      },
+      "dependencies": [
+        "3708EE923BC0D8D1"
+      ],
+      "tasks": [
+        {
+          "id": "14118A851DD5FA40",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_elevator_motor_mk1"
+          },
+          "count": 88
+        }
+      ],
+      "rewards": [
+        {
+          "id": "758463E8AC49E7F5",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "789C6D30633057C6",
+      "x": 3.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.power.title}",
+      "subtitle": "{ashfall.quest.se.power.subtitle}",
+      "description": [
+        "{ashfall.quest.se.power.1}",
+        "",
+        "{ashfall.quest.se.power.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:zpm_energy_input_hatch"
+      },
+      "dependencies": [
+        "0BE620319ECC5BD5"
+      ],
+      "tasks": [
+        {
+          "id": "0CC2618E88B12A8F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:zpm_energy_input_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "35698756D6815C43",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "16521CDE00E625A5",
+      "x": 6.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.drone1.title}",
+      "subtitle": "{ashfall.quest.se.drone1.subtitle}",
+      "description": [
+        "{ashfall.quest.se.drone1.1}",
+        "",
+        "{ashfall.quest.se.drone1.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_mining_drone_mk1"
+      },
+      "dependencies": [
+        "0BE620319ECC5BD5"
+      ],
+      "tasks": [
+        {
+          "id": "104D4E40B36A34CA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_mining_drone_mk1"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "709ABD28165A3150",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "6899E431B966F3DA",
+      "x": 9.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.module1.title}",
+      "subtitle": "{ashfall.quest.se.module1.subtitle}",
+      "description": [
+        "{ashfall.quest.se.module1.1}",
+        "",
+        "{ashfall.quest.se.module1.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:space_mining_module_mk1"
+      },
+      "dependencies": [
+        "3708EE923BC0D8D1"
+      ],
+      "tasks": [
+        {
+          "id": "5C90224E52DA2B9B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:space_mining_module_mk1"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3F121EBA72BA0C87",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "296AC913435ABD15",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.se.elevator.title}",
+      "subtitle": "{ashfall.quest.se.elevator.subtitle}",
+      "description": [
+        "{ashfall.quest.se.elevator.1}",
+        "",
+        "{ashfall.quest.se.elevator.2}",
+        "",
+        "{ashfall.quest.se.elevator.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:space_elevator"
+      },
+      "dependencies": [
+        "3708EE923BC0D8D1",
+        "789C6D30633057C6",
+        "5D0E9FF38F756040"
+      ],
+      "tasks": [
+        {
+          "id": "6EB6A95E9A9B7F36",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:space_elevator"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2AD98D24F30AE33A",
+          "type": "xp",
+          "xp": 300
+        }
+      ]
+    },
+    {
+      "id": "6263A5340994A5FD",
+      "x": 9.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.platform.title}",
+      "subtitle": "{ashfall.quest.se.platform.subtitle}",
+      "description": [
+        "{ashfall.quest.se.platform.1}",
+        "",
+        "{ashfall.quest.se.platform.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_elevator_cable"
+      },
+      "dependencies": [
+        "296AC913435ABD15"
+      ],
+      "tasks": [
+        {
+          "id": "6AE0E89CD1E6AD7F",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6B52712293BA6253",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "6D4CA38C921AFC5F",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.run.title}",
+      "subtitle": "{ashfall.quest.se.run.subtitle}",
+      "description": [
+        "{ashfall.quest.se.run.1}",
+        "",
+        "{ashfall.quest.se.run.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "minecraft:raw_iron"
+      },
+      "dependencies": [
+        "296AC913435ABD15",
+        "16521CDE00E625A5",
+        "6759B9F740085D3F",
+        "567458278204F5DE",
+        "6899E431B966F3DA"
+      ],
+      "tasks": [
+        {
+          "id": "69D8C79109220F0F",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "21AFE0E04438A39A",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "4E0DDFCE0735C9C9",
+      "x": 12.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.liquid.title}",
+      "subtitle": "{ashfall.quest.se.liquid.subtitle}",
+      "description": [
+        "{ashfall.quest.se.liquid.1}",
+        "",
+        "{ashfall.quest.se.liquid.2}",
+        "",
+        "{ashfall.quest.se.liquid.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "minecraft:lava_bucket"
+      },
+      "dependencies": [
+        "6D4CA38C921AFC5F"
+      ],
+      "tasks": [
+        {
+          "id": "7506782156BE1D97",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "00A1A5F1EBF87ED6",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "7DAEB2A7F796D019",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.drone2.title}",
+      "subtitle": "{ashfall.quest.se.drone2.subtitle}",
+      "description": [
+        "{ashfall.quest.se.drone2.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_mining_drone_mk2"
+      },
+      "dependencies": [
+        "6D4CA38C921AFC5F"
+      ],
+      "tasks": [
+        {
+          "id": "3931F0495BC65799",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_mining_drone_mk2"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "15322D7C7DFE2B90",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "4A6C2B0DE92CC881",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.drone3.title}",
+      "subtitle": "{ashfall.quest.se.drone3.subtitle}",
+      "description": [
+        "{ashfall.quest.se.drone3.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_mining_drone_mk3"
+      },
+      "dependencies": [
+        "7DAEB2A7F796D019"
+      ],
+      "tasks": [
+        {
+          "id": "176E449242ABABD0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_mining_drone_mk3"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7E143E2B0DD942DD",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "45465D7D3255F823",
+      "x": 21.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.drone4.title}",
+      "subtitle": "{ashfall.quest.se.drone4.subtitle}",
+      "description": [
+        "{ashfall.quest.se.drone4.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_mining_drone_mk4"
+      },
+      "dependencies": [
+        "4A6C2B0DE92CC881"
+      ],
+      "tasks": [
+        {
+          "id": "68BED813172D3373",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_mining_drone_mk4"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0B9577B06E39CEB2",
+          "type": "xp",
+          "xp": 300
+        }
+      ]
+    },
+    {
+      "id": "0ECB74448C406DA1",
+      "x": 24.0,
+      "y": 0.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.se.exotic.title}",
+      "subtitle": "{ashfall.quest.se.exotic.subtitle}",
+      "description": [
+        "{ashfall.quest.se.exotic.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:raw_brannerite"
+      },
+      "dependencies": [
+        "45465D7D3255F823"
+      ],
+      "tasks": [
+        {
+          "id": "736CE7EC49A5B788",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:raw_brannerite"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2A5284094B61048B",
+          "type": "xp",
+          "xp": 300
+        }
+      ]
+    },
+    {
+      "id": "4ECE0E5EC897CE71",
+      "x": 12.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.motors2.title}",
+      "subtitle": "{ashfall.quest.se.motors2.subtitle}",
+      "description": [
+        "{ashfall.quest.se.motors2.1}",
+        "",
+        "{ashfall.quest.se.motors2.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_elevator_motor_mk2"
+      },
+      "dependencies": [
+        "6D4CA38C921AFC5F"
+      ],
+      "tasks": [
+        {
+          "id": "47E34CD35EEC054A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_elevator_motor_mk2"
+          },
+          "count": 88
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5F3A6BB4C176FEAF",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "1F64A663255C46EB",
+      "x": 15.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.module2.title}",
+      "subtitle": "{ashfall.quest.se.module2.subtitle}",
+      "description": [
+        "{ashfall.quest.se.module2.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:space_mining_module_mk2"
+      },
+      "dependencies": [
+        "4ECE0E5EC897CE71"
+      ],
+      "tasks": [
+        {
+          "id": "68AB48F9B81507A1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:space_mining_module_mk2"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7D4BC859D3DB6B7F",
+          "type": "xp",
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "id": "6C3A505CE6F25C87",
+      "x": 18.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.motors3.title}",
+      "subtitle": "{ashfall.quest.se.motors3.subtitle}",
+      "description": [
+        "{ashfall.quest.se.motors3.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_elevator_motor_mk3"
+      },
+      "dependencies": [
+        "4ECE0E5EC897CE71"
+      ],
+      "tasks": [
+        {
+          "id": "3E403C07B5CE238A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_elevator_motor_mk3"
+          },
+          "count": 88
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4CF6CDEAAC9CFB8C",
+          "type": "xp",
+          "xp": 250
+        }
+      ]
+    },
+    {
+      "id": "2FCCC57F8F4A6F0D",
+      "x": 21.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.module3.title}",
+      "subtitle": "{ashfall.quest.se.module3.subtitle}",
+      "description": [
+        "{ashfall.quest.se.module3.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:space_mining_module_mk3"
+      },
+      "dependencies": [
+        "6C3A505CE6F25C87"
+      ],
+      "tasks": [
+        {
+          "id": "5A3EF56BDB989C69",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:space_mining_module_mk3"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4111537FD1834D6E",
+          "type": "xp",
+          "xp": 300
+        }
+      ]
+    },
+    {
+      "id": "11607EFBFEF57878",
+      "x": 18.0,
+      "y": 6.0,
+      "size": 2.0,
+      "shape": "hexagon",
+      "title": "{ashfall.quest.se.extended.title}",
+      "subtitle": "{ashfall.quest.se.extended.subtitle}",
+      "description": [
+        "{ashfall.quest.se.extended.1}",
+        "",
+        "{ashfall.quest.se.extended.2}",
+        "",
+        "{ashfall.quest.se.extended.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:ultra_high_strength_concrete_floor"
+      },
+      "dependencies": [
+        "6C3A505CE6F25C87"
+      ],
+      "tasks": [
+        {
+          "id": "46EE13BCE213D87E",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7B8C434EBDD5B0C6",
+          "type": "xp",
+          "xp": 300
+        }
+      ]
+    },
+    {
+      "id": "44887627368593CB",
+      "x": 21.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.se.motors5.title}",
+      "subtitle": "{ashfall.quest.se.motors5.subtitle}",
+      "description": [
+        "{ashfall.quest.se.motors5.1}",
+        "",
+        "{ashfall.quest.se.motors5.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_elevator_motor_mk5"
+      },
+      "dependencies": [
+        "11607EFBFEF57878"
+      ],
+      "tasks": [
+        {
+          "id": "4D9EB3FCF6CC996E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_elevator_motor_mk5"
+          },
+          "count": 88
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6159B0BE40262E7A",
+          "type": "xp",
+          "xp": 400
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

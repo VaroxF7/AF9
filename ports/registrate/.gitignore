@@ -1,0 +1,34 @@
+/download
+/eclipseBin
+/logs
+
+## gradle
+/.gradle
+/build
+
+## ForgeGradle
+/run
+/runs
+/*.launch
+
+## eclipse
+/eclipse
+/.metadata
+/.classpath
+/.project
+/bin
+
+## intellij
+/out
+/.idea
+/.eclipse
+/*.iml
+/*.ipr
+/*.iws
+/atlassian-ide-plugin.xml
+
+## gedit
+*~
+/revapi-standalone-0.11.5-standalone/
+
+runs/

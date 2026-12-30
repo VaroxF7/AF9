@@ -1,0 +1,61 @@
+# Ashfall Minecraft 26.4.1 NeoForge Shared Version Catalog
+# Verified against live Mojang manifest, NeoForged Maven, Maven Central, and Gradle Plugin Portal (2026-12-29).
+# See docs/mc26.4-toolchain-report.md for verification details and ecosystem status.
+
+[versions]
+minecraft = "26.4.1"
+neoforge = "26.4.1.7-beta"
+neoform = "26.4.1-1"
+fml = "13.0.5"
+moddevgradle = "2.0.152"
+foojay = "1.0.0"
+gradle = "9.9.4"
+java = "25"
+
+# Graphics & Vulkan (Note: MC 26.4.1 runtime already ships 3.4.3-mojang; use Maven Central 3.4.3 only for compileOnly/test)
+lwjgl = "3.4.3"
+
+# Storage, compression, annotations & testing
+rocksdb = "11.14.0"
+zstd = "1.6.0-3"
+lz4 = "1.8.1"
+jetbrains-annotations = "26.1.0"
+junit = "5.14.5"
+
+# Verified 26.4.x NeoForge ecosystem APIs
+jei = "32.5.0.18"
+curios = "18.0.0-beta.2+26.4"
+
+[libraries]
+# LWJGL 3.4.3 (for pure-Java tests, build-time SPIR-V compilation, or compileOnly outside MC runtime)
+lwjgl-bom = { group = "org.lwjgl", name = "lwjgl-bom", version.ref = "lwjgl" }
+lwjgl-core = { group = "org.lwjgl", name = "lwjgl", version.ref = "lwjgl" }
+lwjgl-vulkan = { group = "org.lwjgl", name = "lwjgl-vulkan", version.ref = "lwjgl" }
+lwjgl-vma = { group = "org.lwjgl", name = "lwjgl-vma", version.ref = "lwjgl" }
+lwjgl-shaderc = { group = "org.lwjgl", name = "lwjgl-shaderc", version.ref = "lwjgl" }
+
+# LOD persistence & compression
+rocksdbjni = { group = "org.rocksdb", name = "rocksdbjni", version.ref = "rocksdb" }
+zstd-jni = { group = "com.github.luben", name = "zstd-jni", version.ref = "zstd" }
+lz4-java = { group = "org.lz4", name = "lz4-java", version.ref = "lz4" }
+
+# Nullability annotations
+jetbrains-annotations = { group = "org.jetbrains", name = "annotations", version.ref = "jetbrains-annotations" }
+
+# Testing (JUnit 5.14.5 aligns with NeoForge junit-fml 13.0.5)
+junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+junit-fml = { group = "net.neoforged.fancymodloader", name = "junit-fml", version.ref = "fml" }
+
+# Ecosystem mod APIs (repos: maven.blamejared.com, maven.theillusivec4.top)
+jei-api = { group = "mezz.jei", name = "jei-26.4.1-neoforge-api", version.ref = "jei" }
+curios-neoforge = { group = "top.theillusivec4.curios", name = "curios-neoforge", version.ref = "curios" }
+
+[bundles]
+lwjgl-vk-dev = ["lwjgl-core", "lwjgl-vulkan", "lwjgl-vma", "lwjgl-shaderc"]
+lod-storage = ["rocksdbjni", "zstd-jni", "lz4-java"]
+
+[plugins]
+neoforged-moddev = { id = "net.neoforged.moddev", version.ref = "moddevgradle" }
+foojay-resolver = { id = "org.gradle.toolchains.foojay-resolver-convention", version.ref = "foojay" }

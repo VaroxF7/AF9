@@ -1,0 +1,31 @@
+dependencies {
+    compileOnly(libs.jetbrains.annotations)
+    compileOnly(libs.mcdevAnnotations)
+
+    testImplementation 'org.hamcrest:hamcrest:2.2'
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Math Parser
+    jarJar(implementation(libs.evalEx.get()))
+
+    // Recipe Viewers (JEI 32.5 for MC 26.4.1; EMI/REI have no 26.4 release)
+    compileOnly(forge.bundles.jei)
+
+    // Optional dependencies
+    compileOnly(variantOf(forge.curios) { classifier("api") })
+    compileOnly(forge.sodium)
+
+    // Standard runtime mods //
+    localRuntime(forge.curios)
+    localRuntime(forge.jade)
+    localRuntime(forge.jei.forge.impl)
+
+    // Client-only runtime mods //
+    clientLocalRuntime(forge.sodium)
+    clientLocalRuntime(forge.iris)
+    renderNurseCfg(libs.renderNurse)
+
+    // Runtime mods for the testing environment //
+    testRuntimeOnly(forge.curios)
+}

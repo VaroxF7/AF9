@@ -1,0 +1,6 @@
+{
+  "name": "Agents",
+  "sortnum": 3,
+  "description": "These entries document the brewing recipes for the agents.",
+  "icon": "dynamictrees:dendro_potion"
+}

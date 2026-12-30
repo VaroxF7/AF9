@@ -1,0 +1,256 @@
+import com.diffplug.spotless.FormatterFunc
+import com.diffplug.spotless.FormatterStep
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+    id 'me.shedaniel.unified-publishing'
+    id 'com.diffplug.spotless'
+    id 'maven-publish'
+}
+
+apply plugin: "me.shedaniel.unified-publishing"
+
+dependencies {
+    implementation "me.shedaniel.cloth:cloth-config-neoforge:${project.cloth_config_version}"
+
+    compileOnly "org.appliedenergistics:guideme:${project.guideme_version}:api"
+    runtimeOnly "org.appliedenergistics:guideme:${project.guideme_version}"
+
+    // compile against provided APIs
+    compileOnly "mezz.jei:jei-${project.jei_minecraft_version}-neoforge-api:${project.jei_version}"
+
+    if (project.runtime_itemlist_mod == "jei") {
+        runtimeOnly "mezz.jei:jei-${project.jei_minecraft_version}-neoforge:${project.jei_version}"
+    } else if (project.runtime_itemlist_mod == "none") {
+        // none
+    } else {
+        throw new GradleException("Unknown setting for project.runtime_itemlist_mod=${project.runtime_itemlist_mod}. Supported: jei and none")
+    }
+
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${project.curios_version}:api"
+
+    testImplementation platform("org.junit:junit-bom:5.14.5")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testImplementation "net.neoforged:testframework:${project.neoforge_version}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+base {
+    archivesName = project.archives_base_name
+}
+
+def envVersion = System.getenv("POWAH_VERSION")
+version = envVersion ? (envVersion.startsWith("v") ? envVersion.substring(1) : envVersion) : project.mod_version
+group = project.maven_group
+
+java {
+    withSourcesJar()
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.compilerArgs += ["-Xmaxerrs", "9999"]
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+jar {
+    from('guidebook') {
+        into 'assets/powah/guides/powah/book'
+    }
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir "src/generated/resources"
+        }
+    }
+}
+
+final projectVersion = project.version.toString()
+processResources {
+    inputs.property "version", projectVersion
+
+    filesMatching("META-INF/neoforge.mods.toml") {
+        filter { line ->
+            line.replace 'version="0.0.0"', "version=\"$projectVersion\""
+        }
+    }
+}
+
+neoForge {
+    enable {
+        version = project.neoforge_version
+        // Disable recompilation if the "CI" environment variable is set to true. It is automatically set by GitHub Actions.
+        disableRecompilation = System.getenv("CI") == "true"
+    }
+    addModdingDependenciesTo(sourceSets.test)
+    mods {
+        powah {
+            modSourceSets = [sourceSets.main]
+        }
+    }
+    unitTest {
+        enable()
+        testedMod = mods.powah
+    }
+    runs {
+        client {
+            client()
+            systemProperty('guideme.powah.book.sources', file('guidebook').absolutePath)
+        }
+        gametestWorld {
+            client()
+            programArguments = ["--quickPlaySingleplayer", "GametestWorld"]
+            systemProperty('guideme.powah.book.sources', file('guidebook').absolutePath)
+        }
+        server {
+            server()
+        }
+        data {
+            clientData()
+            programArguments = ['--mod', 'powah',
+                                '--all',
+                                '--output', file('src/generated/resources/').absolutePath,
+                                '--existing', file('src/main/resources').absolutePath]
+        }
+    }
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            artifactId = rootProject.archives_base_name
+            from components.java
+        }
+    }
+
+    // See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+    repositories {
+        // Add repositories to publish to here.
+    }
+}
+
+if (project.version != "0.0.0") {
+    def loader = "neoforge"
+    def curseforgeGameVersion = project.minecraft_version
+    if (curseforgeGameVersion.contains("-snapshot") || curseforgeGameVersion.contains("-pre") || curseforgeGameVersion.contains("-rc")) {
+        curseforgeGameVersion = curseforgeGameVersion.split("-")[0] + "-snapshot";
+    }
+    unifiedPublishing {
+        project {
+            gameVersions = [project.minecraft_version]
+            gameLoaders = [loader]
+            version = project.version + "-" + loader
+
+            def releaseChannel = "release"
+            def changes = System.getenv("CHANGELOG") ?: "No changelog provided?"
+            if (project.version.toLowerCase().contains("alpha")) {
+                releaseChannel = "alpha"
+                changes = "THIS IS AN ALPHA RELEASE, MAKE A BACKUP BEFORE INSTALLING AND FREQUENTLY WHILE PLAYING, AND PLEASE REPORT ANY ISSUE YOU MAY FIND ON THE ISSUE TRACKER.\n\n" + changes
+            } else if (project.version.toLowerCase().contains("beta")) {
+                releaseChannel = "beta"
+                changes = "This is a beta release. It is expected to be mostly stable, but in any case please report any issue you may find.\n\n" + changes
+            }
+
+            releaseType = releaseChannel
+            changelog = changes
+            displayName = String.format("[%s %s] v%s", loader.toUpperCase(), project.minecraft_version, project.version)
+
+            mainPublication jar // Declares the publicated jar
+
+            relations {
+                depends {
+                    curseforge = "cloth-config"
+                    modrinth = "cloth-config"
+                }
+                depends {
+                    curseforge = "guideme"
+                    modrinth = "guideme"
+                }
+            }
+
+            var cfToken = System.getenv("CF_TOKEN")
+            if (cfToken != null) {
+                curseforge {
+                    token = cfToken
+                    id = "633483" // Required, must be a string, ID of CurseForge project
+                    // CurseForge now requires the environment(s) to be set; unified-publishing 0.1.14+ maps these to environment tags
+                    gameVersions = [curseforgeGameVersion, "Client", "Server"]
+                }
+            }
+
+            var mrToken = System.getenv("MODRINTH_TOKEN")
+            if (mrToken != null) {
+                modrinth {
+                    token = mrToken
+                    id = "KZO4S4DO" // Required, must be a string, ID of Modrinth project
+                }
+            }
+        }
+    }
+}
+
+spotless {
+    format 'misc', {
+        target '*.gradle', '*.md', '.gitignore'
+
+        trimTrailingWhitespace()
+        indentWithSpaces()
+        endWithNewline()
+    }
+    java {
+        target '**/*.java'
+        importOrder()
+
+        removeUnusedImports()
+
+        eclipse().configFile('eclipse-format.xml')
+
+        indentWithSpaces()
+        endWithNewline()
+        // TODO: Enforce license header one day
+        //licenseHeaderFile 'license_header.java'
+    }
+    format 'json', {
+        target '**/lang/*.json'
+        addStep(JsonOrderStep.create())
+    }
+}
+
+final class JsonOrderStep {
+    private JsonOrderStep() {}
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().setLenient().setPrettyPrinting().create();
+
+    static FormatterStep create() {
+        return FormatterStep.create(
+                'jsonOrderStep',
+                new State(),
+                {
+                    new FormatterFunc() {
+                        String apply(String input) {
+                            TreeMap<String, Object> jsonMap = GSON.fromJson(input, TreeMap.class);
+                            String sortedJson = GSON.toJson(jsonMap);
+                            String prettyPrinted = sortedJson.replace('  "', '    "').replace('\\u0027', '\'');
+                            return prettyPrinted;
+                        }
+                    }
+                },
+        );
+    }
+
+    private static final class State implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        private final int formatVersion = 1;
+    }
+}

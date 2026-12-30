@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/floating_pad",
+  "textures": {
+    "pad": "ashfall_terrain:block/duckweed"
+  }
+}

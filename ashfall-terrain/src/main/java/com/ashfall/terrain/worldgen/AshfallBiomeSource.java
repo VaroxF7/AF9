@@ -1,0 +1,1224 @@
+package com.ashfall.terrain.worldgen;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.slf4j.Logger;
+
+import com.ashfall.terrain.config.AshfallConfig;
+import com.ashfall.terrain.util.CellNoise;
+import com.ashfall.terrain.util.ContinentalNoise;
+import com.ashfall.terrain.util.NoiseGenerator;
+import com.ashfall.terrain.util.OpenSimplexNoise;
+import com.ashfall.terrain.util.PerlinNoise;
+
+/**
+ * 1.20.1 BiomeSource implementing Novigen's continental distance field, islands,
+ * volcanoes, and biome placement mapped to vanilla 1.20.1 and Biomes O' Plenty biomes.
+ */
+public class AshfallBiomeSource extends BiomeSource {
+
+    public static final MapCodec<AshfallBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            RegistryOps.retrieveGetter(Registries.BIOME),
+            Codec.BOOL.optionalFieldOf("continental", true).forGetter(s -> s.continental)
+    ).apply(instance, AshfallBiomeSource::new));
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private final HolderGetter<Biome> biomeRegistry;
+    private final Set<ResourceKey<Biome>> availableBiomeKeys;
+    private final boolean continental;
+
+    // Resolved vanilla biome holders
+    private final Holder<Biome> ocean;
+    private final Holder<Biome> deepOcean;
+    private final Holder<Biome> frozenOcean;
+    private final Holder<Biome> warmOcean;
+    private final Holder<Biome> lukewarmOcean;
+    private final Holder<Biome> coldOcean;
+    private final Holder<Biome> deepLukewarmOcean;
+    private final Holder<Biome> deepColdOcean;
+    private final Holder<Biome> deepFrozenOcean;
+    private final Holder<Biome> beach;
+    private final Holder<Biome> snowyBeach;
+    private final Holder<Biome> stonyShore;
+    private final Holder<Biome> river;
+    private final Holder<Biome> frozenRiver;
+
+    private final Holder<Biome> snowyPlains;
+    private final Holder<Biome> iceSpikes;
+    private final Holder<Biome> snowyTaiga;
+    private final Holder<Biome> taiga;
+    private final Holder<Biome> oldGrowthPineTaiga;
+    private final Holder<Biome> plains;
+    private final Holder<Biome> sunflowerPlains;
+    private final Holder<Biome> meadow;
+    private final Holder<Biome> forest;
+    private final Holder<Biome> birchForest;
+    private final Holder<Biome> darkForest;
+    private final Holder<Biome> savanna;
+    private final Holder<Biome> windsweptSavanna;
+    private final Holder<Biome> desert;
+    private final Holder<Biome> badlands;
+    private final Holder<Biome> erodedBadlands;
+    private final Holder<Biome> woodedBadlands;
+    private final Holder<Biome> jungle;
+    private final Holder<Biome> sparseJungle;
+    private final Holder<Biome> swamp;
+    private final Holder<Biome> mangroveSwamp;
+    private final Holder<Biome> jaggedPeaks;
+    /** ashfall_terrain:emerald_mountains, the cold high mountain biome (empty only if the data file is missing, then jagged peaks stand in). */
+    private final Optional<Holder<Biome>> emeraldMountains;
+    private final Holder<Biome> stonyPeaks;
+    private final Holder<Biome> windsweptHills;
+
+    // Optional Biomes O' Plenty holders (empty if BOP is not installed)
+    private final Optional<Holder<Biome>> bopVolcano;
+    private final Optional<Holder<Biome>> bopVolcanicPlains;
+    private final Optional<Holder<Biome>> bopDuneBeach;
+    private final Optional<Holder<Biome>> bopGravelBeach;
+
+    private final List<Holder<Biome>> bopSnowBiomes;
+    private final List<Holder<Biome>> bopColdBiomes;
+    private final List<Holder<Biome>> bopMountainBiomes;
+    private final List<Holder<Biome>> bopTemperateBiomes;
+    private final List<Holder<Biome>> bopSwampBiomes;
+    private final List<Holder<Biome>> bopHotWetBiomes;
+    private final List<Holder<Biome>> bopSavannaBiomes;
+    private final List<Holder<Biome>> bopAridBiomes;
+
+    // Optional Terralith pools (empty if Terralith is not installed)
+    private final List<Holder<Biome>> terraSnow;
+    private final List<Holder<Biome>> terraCold;
+    private final List<Holder<Biome>> terraMountain;
+    private final List<Holder<Biome>> terraTemperate;
+    private final List<Holder<Biome>> terraSwamp;
+    private final List<Holder<Biome>> terraHotWet;
+    private final List<Holder<Biome>> terraSavanna;
+    private final List<Holder<Biome>> terraArid;
+    private final List<Holder<Biome>> terraVolcanic;
+
+    // BOP + Terralith pools, precomputed
+    private final List<Holder<Biome>> snowBoth;
+    private final List<Holder<Biome>> coldBoth;
+    private final List<Holder<Biome>> mountainBoth;
+    private final List<Holder<Biome>> temperateBoth;
+    private final List<Holder<Biome>> swampBoth;
+    private final List<Holder<Biome>> hotWetBoth;
+    private final List<Holder<Biome>> savannaBoth;
+    private final List<Holder<Biome>> aridBoth;
+
+    private final Holder<Biome> lushCaves;
+    private final Holder<Biome> dripstoneCaves;
+    private final Holder<Biome> deepDark;
+    private final List<Holder<Biome>> terraCaves;
+
+    private final List<Holder<Biome>> allBiomes;
+
+    private volatile long activeSeed = Long.MIN_VALUE;
+    private volatile ContinentalNoise continents;
+    private volatile NoiseGenerator terrainNoise;
+    private volatile NoiseGenerator climateNoise;
+    private volatile CellNoise biomeCell;
+
+    public AshfallBiomeSource(HolderGetter<Biome> biomeRegistry, boolean continental) {
+        this.biomeRegistry = biomeRegistry;
+        this.availableBiomeKeys = new HashSet<>();
+        if (biomeRegistry instanceof HolderLookup.RegistryLookup<Biome> lookup) {
+            lookup.listElementIds().forEach(this.availableBiomeKeys::add);
+        }
+        this.continental = continental;
+
+        this.ocean = get(Biomes.OCEAN);
+        this.deepOcean = get(Biomes.DEEP_OCEAN);
+        this.frozenOcean = get(Biomes.FROZEN_OCEAN);
+        this.warmOcean = get(Biomes.WARM_OCEAN);
+        this.lukewarmOcean = get(Biomes.LUKEWARM_OCEAN);
+        this.coldOcean = get(Biomes.COLD_OCEAN);
+        this.deepLukewarmOcean = get(Biomes.DEEP_LUKEWARM_OCEAN);
+        this.deepColdOcean = get(Biomes.DEEP_COLD_OCEAN);
+        this.deepFrozenOcean = get(Biomes.DEEP_FROZEN_OCEAN);
+        this.beach = get(Biomes.BEACH);
+        this.snowyBeach = get(Biomes.SNOWY_BEACH);
+        this.stonyShore = get(Biomes.STONY_SHORE);
+        this.river = get(Biomes.RIVER);
+        this.frozenRiver = get(Biomes.FROZEN_RIVER);
+
+        this.snowyPlains = get(Biomes.SNOWY_PLAINS);
+        this.iceSpikes = get(Biomes.ICE_SPIKES);
+        this.snowyTaiga = get(Biomes.SNOWY_TAIGA);
+        this.taiga = get(Biomes.TAIGA);
+        this.oldGrowthPineTaiga = get(Biomes.OLD_GROWTH_PINE_TAIGA);
+        this.plains = get(Biomes.PLAINS);
+        this.sunflowerPlains = get(Biomes.SUNFLOWER_PLAINS);
+        this.meadow = get(Biomes.MEADOW);
+        this.forest = get(Biomes.FOREST);
+        this.birchForest = get(Biomes.BIRCH_FOREST);
+        this.darkForest = get(Biomes.DARK_FOREST);
+        this.savanna = get(Biomes.SAVANNA);
+        this.windsweptSavanna = get(Biomes.WINDSWEPT_SAVANNA);
+        this.desert = get(Biomes.DESERT);
+        this.badlands = get(Biomes.BADLANDS);
+        this.erodedBadlands = get(Biomes.ERODED_BADLANDS);
+        this.woodedBadlands = get(Biomes.WOODED_BADLANDS);
+        this.jungle = get(Biomes.JUNGLE);
+        this.sparseJungle = get(Biomes.SPARSE_JUNGLE);
+        this.swamp = get(Biomes.SWAMP);
+        this.mangroveSwamp = get(Biomes.MANGROVE_SWAMP);
+        this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
+        this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
+        this.stonyPeaks = get(Biomes.STONY_PEAKS);
+        this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
+
+        this.bopVolcano = getBop("volcano");
+        this.bopVolcanicPlains = getBop("volcanic_plains");
+        this.bopDuneBeach = getBop("dune_beach");
+        this.bopGravelBeach = getBop("gravel_beach");
+
+        // Vanilla biomes are part of every pool (with their own climate in BIOME_CLIMATE), so snowy taiga, taiga, plains, forests, swamp, savanna and
+        // desert come up in proportion with the mod biomes instead of only as the fallback when a pool is empty.
+        this.bopSnowBiomes = concat(concat(List.of(snowyTaiga, snowyPlains, iceSpikes), collectBop(
+                "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
+                "snowblossom_grove", "wintry_origin_valley", "auroral_garden")),
+                collectEnv("snowy_pine_barrens", "snowy_old_growth_pine_barrens"));
+        this.bopColdBiomes = concat(concat(List.of(taiga, oldGrowthPineTaiga), collectBop(
+                "coniferous_forest", "fir_clearing", "tundra",
+                "muskeg", "bog", "highland", "moor", "maple_woods", "redwood_forest")),
+                collectEnv("pine_barrens", "old_growth_pine_barrens", "pine_slopes"));
+        this.bopMountainBiomes = concat(collectBop(
+                "crag", "jade_cliffs", "highland"),
+                collectEnv("pine_slopes"));
+        this.bopTemperateBiomes = concat(concat(List.of(plains, sunflowerPlains, forest, birchForest, darkForest, meadow, get(Biomes.FLOWER_FOREST)), collectBop(
+                "aspen_glade", "field", "forested_field", "grassland", "lavender_field",
+                "mystic_grove", "old_growth_woodland", "orchard", "origin_valley",
+                "pasture", "prairie", "pumpkin_patch", "seasonal_forest", "woodland",
+                "ominous_woods", "dead_forest", "old_growth_dead_forest", "jacaranda_glade", "undergrowth")),
+                collectEnv("blossom_woods", "blossom_valleys"));
+        this.bopSwampBiomes = concat(concat(List.of(swamp), collectBop(
+                "bayou", "marsh", "wetland", "floodplain")),
+                collectEnv("marsh"));
+        // Jungle, bamboo jungle and mangrove swamp are part of the hot wet pool (they are the base of it, BOP's rainforests come on top)
+        this.bopHotWetBiomes = concat(collectBop(
+                "rainforest", "rocky_rainforest", "tropics", "overgrown_greens", "fungal_jungle"),
+                List.of(jungle, jungle, sparseJungle, get(Biomes.BAMBOO_JUNGLE), mangroveSwamp));
+        this.bopSavannaBiomes = concat(List.of(savanna, windsweptSavanna), collectBop(
+                "lush_savanna", "mediterranean_forest", "dryland", "prairie", "grassland",
+                "shrubland", "scrubland", "rocky_shrubland"));
+        this.bopAridBiomes = concat(List.of(desert), collectBop(
+                "lush_desert", "wasteland", "wasteland_steppe"));
+
+        this.terraSnow = collectMod("terralith", "glacial_chasm", "ice_marsh", "frozen_cliffs", "wintry_forest",
+                "wintry_lowlands", "siberian_grove", "siberian_taiga", "snowy_maple_forest", "snowy_shield",
+                "snowy_cherry_grove");
+        this.terraCold = collectMod("terralith", "birch_taiga", "alpine_grove", "alpine_highlands",
+                "shield", "shield_clearing", "valley_clearing", "highlands", "forested_highlands",
+                "temperate_highlands", "steppe");
+        this.terraMountain = collectMod("terralith", "emerald_peaks", "painted_mountains", "scarlet_mountains",
+                "stony_spires", "windswept_spires", "haze_mountain", "granite_cliffs", "basalt_cliffs", "white_cliffs",
+                "yosemite_cliffs", "amethyst_canyon", "rocky_mountains", "mountain_steppe", "gravel_beach");
+        this.terraTemperate = collectMod("terralith", "blooming_valley", "blooming_plateau", "lavender_forest",
+                "lavender_valley", "lush_valley", "sakura_grove", "sakura_valley", "moonlight_grove",
+                "moonlight_valley", "yosemite_lowlands", "forested_highlands", "cloud_forest");
+        this.terraSwamp = collectMod("terralith", "orchid_swamp");
+        this.terraHotWet = collectMod("terralith", "amethyst_rainforest", "tropical_jungle", "rocky_jungle",
+                "jungle_mountains");
+        this.terraSavanna = collectMod("terralith", "ashen_savanna", "fractured_savanna", "savanna_slopes",
+                "arid_highlands", "savanna_badlands");
+        this.terraArid = collectMod("terralith", "ancient_sands", "gravel_desert", "desert_canyon", "desert_spires",
+                "lush_desert", "red_oasis", "desert_oasis", "sandstone_valley", "bryce_canyon", "warped_mesa",
+                "white_mesa");
+        this.terraVolcanic = collectMod("terralith", "yellowstone", "volcanic_peaks");
+
+        List<Holder<Biome>> snowList = new ArrayList<>(concat(bopSnowBiomes, terraSnow));
+        List<Holder<Biome>> coldList = new ArrayList<>(concat(bopColdBiomes, terraCold));
+        List<Holder<Biome>> mountainList = new ArrayList<>(concat(bopMountainBiomes, terraMountain));
+        List<Holder<Biome>> temperateList = new ArrayList<>(concat(bopTemperateBiomes, terraTemperate));
+        List<Holder<Biome>> swampList = new ArrayList<>(concat(bopSwampBiomes, terraSwamp));
+        List<Holder<Biome>> hotWetList = new ArrayList<>(concat(bopHotWetBiomes, terraHotWet));
+        List<Holder<Biome>> savannaList = new ArrayList<>(concat(bopSavannaBiomes, terraSavanna));
+        List<Holder<Biome>> aridList = new ArrayList<>(concat(bopAridBiomes, terraArid));
+        List<Holder<Biome>> volcanicList = new ArrayList<>(terraVolcanic);
+
+        this.lushCaves = get(Biomes.LUSH_CAVES);
+        this.dripstoneCaves = get(Biomes.DRIPSTONE_CAVES);
+        this.deepDark = get(Biomes.DEEP_DARK);
+        this.terraCaves = collectMod("terralith", "cave/andesite_caves", "cave/diorite_caves", "cave/granite_caves",
+                "cave/tuff_caves", "cave/desert_caves", "cave/fungal_caves", "cave/ice_caves", "cave/crystal_caves",
+                "cave/thermal_caves", "cave/underground_jungle", "cave/infested_caves", "cave/frostfire_caves");
+
+        Set<Holder<Biome>> unique = new LinkedHashSet<>(List.of(
+                ocean, deepOcean, frozenOcean, warmOcean, lukewarmOcean, coldOcean,
+                deepLukewarmOcean, deepColdOcean, deepFrozenOcean, beach, snowyBeach, stonyShore, river, frozenRiver,
+                snowyPlains, iceSpikes, snowyTaiga, taiga, oldGrowthPineTaiga,
+                plains, sunflowerPlains, meadow, forest, birchForest, darkForest,
+                savanna, windsweptSavanna, desert, badlands, erodedBadlands, woodedBadlands,
+                jungle, sparseJungle, swamp, mangroveSwamp,
+                jaggedPeaks, stonyPeaks, windsweptHills
+        ));
+        bopVolcano.ifPresent(unique::add);
+        bopVolcanicPlains.ifPresent(unique::add);
+        bopDuneBeach.ifPresent(unique::add);
+        bopGravelBeach.ifPresent(unique::add);
+        unique.addAll(snowList);
+        unique.addAll(coldList);
+        unique.addAll(mountainList);
+        unique.addAll(temperateList);
+        unique.addAll(swampList);
+        unique.addAll(hotWetList);
+        unique.addAll(savannaList);
+        unique.addAll(aridList);
+        unique.addAll(volcanicList);
+        unique.add(lushCaves);
+        unique.add(dripstoneCaves);
+        unique.add(deepDark);
+        unique.addAll(terraCaves);
+        emeraldMountains.ifPresent(unique::add);
+
+        // Auto-discover any other overworld surface biomes from installed terrain/biome mods
+        // (e.g. Tectonic, Regions Unexplored, Oh The Biomes We've Gone, William Wythers', datapacks).
+        // NOTE: Do NOT use BiomeTags here because AshfallBiomeSource is constructed during LevelStem
+        // Codec decoding on the server before datapack tags are bound, whereas ClientWorldgen binds
+        // tags beforehand. Using only path + climate properties guarantees 100% server/client parity.
+        if (biomeRegistry instanceof HolderLookup.RegistryLookup<Biome> lookup) {
+            lookup.listElements()
+                    .sorted(java.util.Comparator.comparing(h -> h.key().identifier().toString()))
+                    .forEach(holder -> {
+                if (!holder.isBound() || unique.contains(holder)) {
+                    return;
+                }
+                Identifier loc = holder.key().identifier();
+                if (EXCLUDED_BIOMES.contains(loc.toString())) {
+                    return;
+                }
+                String ns = loc.getNamespace();
+                if ("minecraft".equals(ns) || "biomesoplenty".equals(ns) || "terralith".equals(ns) || "environmental".equals(ns)) {
+                    return;
+                }
+                if (OTHER_DIMENSION_NAMESPACES.contains(ns)) {
+                    return;
+                }
+                String path = loc.getPath();
+                if (path.contains("placeholder") || path.contains("marker") || path.contains("spatial")) {
+                    return;
+                }
+                if (path.contains("ocean") || path.contains("river") || path.contains("beach") || path.contains("shore")
+                        || path.contains("cave") || path.contains("caverns") || path.contains("deep_dark")
+                        || path.contains("dripstone") || path.contains("void") || path.contains("abyss")
+                        || path.contains("underdark") || path.contains("subterranean")
+                        || path.contains("nether") || path.contains("_end") || path.contains("end_")
+                        || path.contains("basalt_deltas") || path.contains("crimson") || path.contains("warped")
+                        || path.contains("soul_sand")) {
+                    return;
+                }
+                unique.add(holder);
+                float temp = holder.value().getBaseTemperature();
+                float rain = holder.value().getModifiedClimateSettings().downfall();
+                if (path.contains("volcan") || path.contains("caldera") || path.contains("magma")) {
+                    volcanicList.add(holder);
+                } else if (path.contains("peak") || path.contains("crag") || path.contains("cliff")
+                        || path.contains("spire") || path.contains("mountain") || path.contains("ridge")) {
+                    if (temp < 0.15f) {
+                        snowList.add(holder);
+                    } else {
+                        mountainList.add(holder);
+                    }
+                } else if (path.contains("desert") || path.contains("dune") || path.contains("badlands")
+                        || path.contains("mesa") || path.contains("canyon") || path.contains("wasteland")
+                        || path.contains("oasis") || path.contains("arid") || (temp >= 1.5f && rain < 0.25f)) {
+                    aridList.add(holder);
+                } else if (path.contains("jungle") || path.contains("rainforest") || path.contains("tropic")
+                        || path.contains("bamboo") || (temp >= 0.95f && rain >= 0.7f)) {
+                    hotWetList.add(holder);
+                } else if (path.contains("savanna") || path.contains("outback") || path.contains("baobab")
+                        || path.contains("steppe") || path.contains("chaparral") || (temp >= 1.0f && rain < 0.5f)) {
+                    savannaList.add(holder);
+                } else if (path.contains("swamp") || path.contains("marsh") || path.contains("bog")
+                        || path.contains("bayou") || path.contains("fen") || path.contains("mire")
+                        || path.contains("wetland") || path.contains("mangrove") || path.contains("floodplain")) {
+                    swampList.add(holder);
+                } else if (temp < 0.15f || path.contains("snow") || path.contains("frozen") || path.contains("ice")
+                        || path.contains("glacial") || path.contains("tundra") || path.contains("wintry")
+                        || path.contains("arctic") || path.contains("frost")) {
+                    snowList.add(holder);
+                } else if (temp < 0.45f || path.contains("taiga") || path.contains("pine") || path.contains("spruce")
+                        || path.contains("alpine") || path.contains("boreal") || path.contains("redwood")
+                        || path.contains("fir") || path.contains("conifer") || path.contains("cold")) {
+                    coldList.add(holder);
+                } else {
+                    temperateList.add(holder);
+                }
+            });
+        }
+
+        this.snowBoth = List.copyOf(snowList);
+        this.coldBoth = List.copyOf(coldList);
+        this.mountainBoth = List.copyOf(mountainList);
+        this.temperateBoth = List.copyOf(temperateList);
+        this.swampBoth = List.copyOf(swampList);
+        this.hotWetBoth = List.copyOf(hotWetList);
+        this.savannaBoth = List.copyOf(savannaList);
+        this.aridBoth = List.copyOf(aridList);
+        this.allBiomes = List.copyOf(unique);
+        LOGGER.info("Novigen biome source built on thread '{}': {}", Thread.currentThread().getName(), describe());
+    }
+
+    /**
+     * A short digest of everything the biome and height placement depends on besides the seed: which biomes each climate pool holds and in which order,
+     * and the settings that steer the placement. Two biome sources with the same digest place the same biome and the same flatness at every block.
+     * The real world and Noviux SeedGen log it when they build their source; if the two differ, the far LODs cannot match.
+     */
+    public String fingerprint() {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(poolText().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return String.format("%08x", crc.getValue());
+    }
+
+    private String poolText() {
+        StringBuilder sb = new StringBuilder();
+        appendPool(sb, "snow", snowBoth);
+        appendPool(sb, "cold", coldBoth);
+        appendPool(sb, "mountain", mountainBoth);
+        appendPool(sb, "temperate", temperateBoth);
+        appendPool(sb, "swamp", swampBoth);
+        appendPool(sb, "hotwet", hotWetBoth);
+        appendPool(sb, "savanna", savannaBoth);
+        appendPool(sb, "arid", aridBoth);
+        appendPool(sb, "bopSnow", bopSnowBiomes);
+        appendPool(sb, "bopCold", bopColdBiomes);
+        appendPool(sb, "bopMountain", bopMountainBiomes);
+        appendPool(sb, "bopTemperate", bopTemperateBiomes);
+        appendPool(sb, "bopSwamp", bopSwampBiomes);
+        appendPool(sb, "bopHotWet", bopHotWetBiomes);
+        appendPool(sb, "bopSavanna", bopSavannaBiomes);
+        appendPool(sb, "bopArid", bopAridBiomes);
+        appendPool(sb, "terraSnow", terraSnow);
+        appendPool(sb, "terraCold", terraCold);
+        appendPool(sb, "terraMountain", terraMountain);
+        appendPool(sb, "terraTemperate", terraTemperate);
+        appendPool(sb, "terraSwamp", terraSwamp);
+        appendPool(sb, "terraHotWet", terraHotWet);
+        appendPool(sb, "terraSavanna", terraSavanna);
+        appendPool(sb, "terraArid", terraArid);
+        appendPool(sb, "terraVolcanic", terraVolcanic);
+        appendPool(sb, "caves", terraCaves);
+        sb.append("bop=").append(bopVolcano.isPresent()).append(bopVolcanicPlains.isPresent()).append(bopDuneBeach.isPresent()).append(bopGravelBeach.isPresent());
+        sb.append(";continental=").append(continental);
+        sb.append(";useBop=").append(AshfallConfig.enableBiomesOPlentyIntegration).append(";useTerra=").append(AshfallConfig.enableTerralithIntegration);
+        sb.append(";size=").append(AshfallConfig.biomeSizeMultiplier).append(";offsets=").append(AshfallConfig.biomeOffsetX).append(',').append(AshfallConfig.biomeOffsetZ)
+                .append(',').append(AshfallConfig.landmassOffsetX).append(',').append(AshfallConfig.landmassOffsetZ);
+        return sb.toString();
+    }
+
+    private static void appendPool(StringBuilder sb, String name, List<Holder<Biome>> pool) {
+        sb.append(name).append('[');
+        for (Holder<Biome> h : pool) {
+            sb.append(h.unwrapKey().map(k -> k.identifier().toString()).orElse("?")).append(',');
+        }
+        sb.append("];");
+    }
+
+    /** one line for the log: the digest and how many biomes each pool holds */
+    public String describe() {
+        return "fingerprint " + fingerprint() + ", " + allBiomes.size() + " biomes (snow " + snowBoth.size() + ", cold " + coldBoth.size()
+                + ", mountain " + mountainBoth.size() + ", temperate " + temperateBoth.size() + ", swamp " + swampBoth.size()
+                + ", hot/wet " + hotWetBoth.size() + ", savanna " + savannaBoth.size() + ", arid " + aridBoth.size()
+                + ", terralith " + (terraSnow.size() + terraCold.size() + terraMountain.size() + terraTemperate.size() + terraSwamp.size() + terraHotWet.size()
+                + terraSavanna.size() + terraArid.size() + terraVolcanic.size()) + ", biomesoplenty " + (bopSnowBiomes.size() + bopColdBiomes.size()
+                + bopMountainBiomes.size() + bopTemperateBiomes.size() + bopSwampBiomes.size() + bopHotWetBiomes.size() + bopSavannaBiomes.size()
+                + bopAridBiomes.size()) + ", registry " + availableBiomeKeys.size() + ", continental " + continental + ")";
+    }
+
+    private Holder<Biome> get(ResourceKey<Biome> key) {
+        return biomeRegistry.getOrThrow(key);
+    }
+
+    private Optional<Holder<Biome>> getBop(String id) {
+        return getMod("biomesoplenty", id);
+    }
+
+    /** Biomes the pack does not want Novigen to place (Janne's removal list); add ids as "namespace:path". */
+    /**
+     * Mods whose biomes belong to their own dimensions (planets, Twilight Forest, Aether, Undergarden, Alfheim, stargate worlds, AF9's
+     * space dimensions, ...) or are internal placeholders. They must never join the overworld pool: besides generating Venus or Twilight
+     * Forest terrain on the overworld, the feature order of this generator is computed over every possible biome, and some of these lists
+     * order the same features differently (ad_astra:infernal_venus_barrens vs ad_astra:mercury_deltas), which crashes world generation
+     * with "Feature order cycle found".
+     */
+    private static final Set<String> OTHER_DIMENSION_NAMESPACES = Set.of(
+            "ad_astra", "ae2", "aether", "deep_aether", "af9", "allthemodium", "blue_skies", "blueprint", "bloodmagic",
+            "deeperdarker", "lionfishapi", "mythicbotany", "nullscape", "sgjourney", "terrablender", "twilightforest",
+            "undergarden", "voidscape", "evilcraft", "mahoutsukai", "the_bumblezone", "rftoolsdim", "javd", "beyond_earth");
+
+    private static final Set<String> EXCLUDED_BIOMES = Set.of(
+            "biomesoplenty:origin_valley",
+            "biomesoplenty:bayou",
+            "biomesoplenty:lush_savanna",
+            "biomesoplenty:undergrowth",
+            // volcanoes were removed from the pack (Janne, 2026-11-18): no volcano biome, cone or surface anywhere
+            "biomesoplenty:volcano",
+            "biomesoplenty:volcanic_plains");
+
+    private Optional<Holder<Biome>> getMod(String namespace, String id) {
+        if (EXCLUDED_BIOMES.contains(namespace + ":" + id)) {
+            return Optional.empty();
+        }
+        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(namespace, id));
+        if (availableBiomeKeys.isEmpty()) {
+            // The registry handed to us at world-load time is a plain HolderGetter that cannot be listed, which used to
+            // leave every BOP pool empty (log: "biomesoplenty 0, registry 0"). BOP is a required dependency, so resolve
+            // its biomes by their known ids instead; unbound holders are fine, they bind when the registry freezes.
+            if ((("biomesoplenty".equals(namespace) && KNOWN_BOP_BIOMES.contains(id))
+                    || ("environmental".equals(namespace) && KNOWN_ENVIRONMENTAL_BIOMES.contains(id)))
+                    && net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(namespace)) {
+                return biomeRegistry.get(key).map(ref -> ref);
+            }
+            return Optional.empty();
+        }
+        if (!availableBiomeKeys.contains(key)) {
+            return Optional.empty();
+        }
+        return biomeRegistry.get(key).filter(Holder.Reference::isBound).map(ref -> ref);
+    }
+
+    /** every biome id in Biomes O' Plenty 26.4 (a list of names, not BOP content), used when the registry cannot be listed */
+    private static final Set<String> KNOWN_BOP_BIOMES = Set.of(
+            "auroral_garden", "bayou", "bog", "cold_desert", "coniferous_forest", "crag", "dead_forest",
+            "dryland", "dune_beach", "field", "fir_clearing", "floodplain", "forested_field", "fungal_jungle",
+            "gravel_beach", "highland", "jade_cliffs", "lavender_field", "lush_desert", "lush_savanna",
+            "maple_woods", "marsh", "mediterranean_forest", "moor", "muskeg", "mystic_grove", "old_growth_dead_forest",
+            "old_growth_woodland", "ominous_woods", "orchard", "origin_valley", "overgrown_greens", "pasture", "prairie",
+            "pumpkin_patch", "rainforest", "redwood_forest", "rocky_rainforest", "rocky_shrubland", "scrubland",
+            "seasonal_forest", "shrubland", "snowblossom_grove", "snowy_coniferous_forest", "snowy_fir_clearing",
+            "snowy_maple_woods", "tropics", "tundra", "undergrowth", "volcanic_plains", "volcano", "wasteland",
+            "wasteland_steppe", "wetland", "wintry_origin_valley", "woodland");
+
+    /** every biome id in Environmental 4.1.x (Abnormals; names only, no content), used when the registry cannot be listed */
+    private static final Set<String> KNOWN_ENVIRONMENTAL_BIOMES = Set.of(
+            "marsh", "blossom_woods", "blossom_valleys", "pine_barrens", "snowy_pine_barrens",
+            "old_growth_pine_barrens", "snowy_old_growth_pine_barrens", "pine_slopes");
+
+    /** Environmental biomes appear twice in a pool, which doubles their share of the climate pick (modest boost). */
+    private List<Holder<Biome>> collectEnv(String... ids) {
+        List<Holder<Biome>> once = collectMod("environmental", ids);
+        List<Holder<Biome>> twice = new ArrayList<>(once);
+        twice.addAll(once);
+        return List.copyOf(twice);
+    }
+
+    private List<Holder<Biome>> collectMod(String namespace, String... ids) {
+        List<Holder<Biome>> list = new ArrayList<>();
+        for (String id : ids) {
+            getMod(namespace, id).ifPresent(list::add);
+        }
+        return List.copyOf(list);
+    }
+
+    private static List<Holder<Biome>> concat(List<Holder<Biome>> a, List<Holder<Biome>> b) {
+        List<Holder<Biome>> list = new ArrayList<>(a);
+        for (Holder<Biome> h : b) {
+            if (!list.contains(h) || Collections.frequency(b, h) > 1) list.add(h);
+        }
+        return List.copyOf(list);
+    }
+
+    /** Picks the biome pool for a climate band, honouring the BOP and Terralith toggles. */
+    private static List<Holder<Biome>> pool(boolean bop, boolean terra, List<Holder<Biome>> bopList,
+            List<Holder<Biome>> terraList, List<Holder<Biome>> both) {
+        if (bop && terra) return both;
+        if (bop) return bopList;
+        if (terra) return terraList;
+        return List.of();
+    }
+
+    private List<Holder<Biome>> collectBop(String... ids) {
+        List<Holder<Biome>> list = new ArrayList<>();
+        for (String id : ids) {
+            getBop(id).ifPresent(list::add);
+        }
+        return List.copyOf(list);
+    }
+
+    public boolean isContinental() {
+        return continental;
+    }
+
+    public void initForSeed(long seed) {
+        if (this.activeSeed == seed && this.continents != null) {
+            return;
+        }
+        synchronized (this) {
+            if (this.activeSeed == seed && this.continents != null) {
+                return;
+            }
+            this.continents = continental ? new ContinentalNoise(seed) : null;
+            this.terrainNoise = new OpenSimplexNoise(seed ^ 0x9E3779B97F4A7C15L);
+            this.climateNoise = new PerlinNoise(seed ^ 0xBF58476D1CE4E5B9L);
+            this.biomeCell = new CellNoise(seed ^ 0x94D049BB133111EBL, (short) 0);
+            // Minimum biome size: the cell points sit within 0.3 of their cell centre, so two neighbouring points are at least 0.4 cells
+            // apart. A cell is 190 * size blocks, so at the default 4x no cell is narrower than about 300 blocks (19 chunks); no maximum.
+            this.biomeCell.setJitter(0.3);
+            this.flatCache.clear();
+            this.surfaceCache.clear();
+            this.activeSeed = seed;
+            this.memoGeneration++;
+        }
+    }
+
+    private void ensureInitialized() {
+        if (this.terrainNoise == null) {
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            long seed = server != null && server.overworld() != null ? server.overworld().getSeed() : 0L;
+            initForSeed(seed);
+        }
+    }
+
+    public ContinentalNoise getContinents() {
+        ensureInitialized();
+        return continents;
+    }
+
+    /** The seed the biome source is set up for (call {@link #initForSeed} first). */
+    public long seed() {
+        ensureInitialized();
+        return this.activeSeed;
+    }
+
+    /** The world seed the noise was set up with (what the Caves and Cliffs aquifer cells hash). */
+    public long seedValue() {
+        ensureInitialized();
+        return activeSeed;
+    }
+
+    public NoiseGenerator getTerrainNoise() {
+        ensureInitialized();
+        return terrainNoise;
+    }
+
+    public CellNoise getBiomeCell() {
+        ensureInitialized();
+        return biomeCell;
+    }
+
+    @Override
+    protected MapCodec<? extends BiomeSource> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected Stream<Holder<Biome>> collectPossibleBiomes() {
+        return allBiomes.stream();
+    }
+
+    @Override
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
+        return (quartX, quartY, quartZ) -> getNoiseBiome(quartX, quartY, quartZ, sampler);
+    }
+
+    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
+        ensureInitialized();
+        int blockX = quartX << 2;
+        int blockZ = quartZ << 2;
+        Holder<Biome> cave = caveBiomeAt(blockX, quartY << 2, blockZ);
+        if (cave != null) return cave;
+        return getBiomeAtBlock(blockX, blockZ);
+    }
+
+    private static final int CAVE_SEA_LEVEL = 63;
+    /**
+     * Cave biome shares, set from the measured noise distribution over the underground the rule covers (CaveBiomeShareTest): |n| above 0.12 is about
+     * 28% each for lush and dripstone caves (vanilla 1.18+ has them common, not rare patches); the rest of the mid underground stays plain caves.
+     * Before, 0.22 gave about 10% each.
+     */
+    private static final float CAVE_BIOME_THRESHOLD = 0.12f;
+    /**
+     * About half of the deep underground (below y=-16) is deep dark, as in vanilla where it fills most of the depth in large regions; it starts at
+     * y=-16 so an ancient city, which is placed at y=-27, finds its biome. Before, 0.18 gave about 13%.
+     */
+    private static final float CAVE_DEEP_DARK_THRESHOLD = 0.0f;
+    private static final int CAVE_DEEP_DARK_MAX_Y = -16;
+    /** cave biomes start this far below the local surface (sea floor included), so the surface biome keeps its own top layer */
+    private static final int CAVE_SURFACE_MARGIN = 16;
+    private final java.util.concurrent.ConcurrentHashMap<Long, Integer> surfaceCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private int surfaceAt(int blockX, int blockZ) {
+        long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
+        Integer cached = surfaceCache.get(key);
+        if (cached != null) return cached;
+        int h = AshfallTerrain.computeHeight(terrainNoise, continents, blockX, blockZ, CAVE_SEA_LEVEL, 0.0f);
+        if (surfaceCache.size() > 300_000) surfaceCache.clear();
+        surfaceCache.put(key, h);
+        return h;
+    }
+
+    /**
+     * Underground biomes (lush caves, dripstone caves, deep dark, Terralith caves) in 3D noise volumes at least {@link #CAVE_SURFACE_MARGIN} blocks
+     * below the local surface or sea floor, so their features (moss, azalea, dripstone, sculk, Immersive Weathering's lush-cave moss and loam)
+     * generate and the biome itself (F3, music, mob spawns, ancient cities) is the cave biome there, as in vanilla 1.18+.
+     * Returns null when the position is not in a cave biome.
+     */
+    public Holder<Biome> caveBiomeAt(int blockX, int blockY, int blockZ) {
+        if (blockY > 50) return null;
+        ensureInitialized();
+        int surf = surfaceAt(blockX, blockZ);
+        //under oceans, rivers, lakes and low land too (they were skipped before: about 40% of all columns had no cave biomes at all)
+        if (blockY > surf - CAVE_SURFACE_MARGIN) return null;
+        float n = climateNoise.noise3(blockX / 110.0f + 71.0f, blockY / 52.0f, blockZ / 110.0f - 33.0f);
+        if (blockY < CAVE_DEEP_DARK_MAX_Y) {
+            float d = climateNoise.noise3(blockX / 90.0f - 400.0f, blockY / 30.0f, blockZ / 90.0f + 150.0f);
+            if (d > CAVE_DEEP_DARK_THRESHOLD) return deepDark;
+        }
+        if (AshfallConfig.enableTerralithIntegration && !terraCaves.isEmpty()) {
+            float m = climateNoise.noise3(blockX / 120.0f + 900.0f, blockY / 60.0f, blockZ / 120.0f - 600.0f);
+            if (m > 0.52f) {
+                return pickFrom(terraCaves, clamp01((climateNoise.noise3(blockX / 200.0f, 0.5f, blockZ / 200.0f) + 1.0) * 0.5));
+            }
+        }
+        if (n > CAVE_BIOME_THRESHOLD) return lushCaves;
+        if (n < -CAVE_BIOME_THRESHOLD) return dripstoneCaves;
+        return null;
+    }
+
+    /**
+     * The climate the biome selection uses at a block: {temperature, rain, warped x, warped z}, each roughly in -1..1
+     * (temperature below about -0.4 is snow, above about 0.3 is hot). Public so surface rules (river beds and banks)
+     * follow exactly the climate the biomes follow.
+     */
+    public double[] climateAt(int blockX, int blockZ) {
+        ensureInitialized();
+        Memo m = this.memo();
+        long key = Memo.key(blockX, blockZ);
+        int slot = Memo.slot(blockX, blockZ);
+        if (m.cKeys[slot] == key) return m.cVals[slot];
+        double[] climate = computeClimate(blockX, blockZ);
+        m.cKeys[slot] = key;
+        m.cVals[slot] = climate;
+        return climate;
+    }
+
+    /**
+     * Per-thread memo of the two expensive pure functions of a column ({@link #climateAt} and the raw height). One column asks for its own height and
+     * the four to sixteen around it (slope, snow and rock rules), and the next column asks for most of the same ones again, so without this every
+     * height was computed about 5 to 20 times. A hit returns exactly what the computation returns (both are pure functions of position and seed), so
+     * nothing changes in the output. Direct mapped, so it never grows, and thread local, so there is no locking.
+     */
+    private static final class Memo {
+        static final int BITS = 15;
+        static final int SIZE = 1 << BITS;
+        static final long EMPTY = Long.MIN_VALUE + 1;
+
+        int generation = -1;
+        int sea;
+        final long[] hKeys = new long[SIZE];
+        final int[] hVals = new int[SIZE];
+        final long[] cKeys = new long[SIZE];
+        final double[][] cVals = new double[SIZE][];
+
+        static long key(int x, int z) {
+            return ((long) x << 32) | (z & 0xFFFFFFFFL);
+        }
+
+        static int slot(int x, int z) {
+            int h = x * 0x9E3779B1 + z * 0x85EBCA6B;
+            h ^= h >>> 15;
+            h *= 0x2C1B3C6D;
+            h ^= h >>> 13;
+            return h & (SIZE - 1);
+        }
+
+        void reset(int generation, int sea) {
+            this.generation = generation;
+            this.sea = sea;
+            java.util.Arrays.fill(hKeys, EMPTY);
+            java.util.Arrays.fill(cKeys, EMPTY);
+            java.util.Arrays.fill(cVals, null);
+        }
+    }
+
+    private volatile int memoGeneration;
+    private final ThreadLocal<Memo> memos = ThreadLocal.withInitial(Memo::new);
+
+    private Memo memo() {
+        Memo m = this.memos.get();
+        if (m.generation != this.memoGeneration) m.reset(this.memoGeneration, m.sea);
+        return m;
+    }
+
+    /**
+     * {@link AshfallTerrain#computeHeight} with the inputs the generator gives it (the biome layer's flatness and climate), memoised per thread.
+     * The returned climate arrays of {@link #climateAt} are shared through the same memo: callers must not modify them.
+     */
+    public int heightAt(int wx, int wz, int seaLevel) {
+        ensureInitialized();
+        Memo m = this.memo();
+        if (m.sea != seaLevel) m.reset(this.memoGeneration, seaLevel);
+        long key = Memo.key(wx, wz);
+        int slot = Memo.slot(wx, wz);
+        if (m.hKeys[slot] == key) return m.hVals[slot];
+        double[] climate = climateAt(wx, wz);
+        int h = AshfallTerrain.computeHeight(terrainNoise, continents, wx, wz, seaLevel, flatness(wx, wz), lowland(wx, wz), flooded(wx, wz), climate[0], climate[1]);
+        m.hKeys[slot] = key;
+        m.hVals[slot] = h;
+        return h;
+    }
+
+    /**
+     * The noise the climate is made of only reaches about -0.5..0.55 in temperature and -0.7..0.7 in rain, but every threshold and every biome's own
+     * climate (the tables below, the bands -0.40, -0.15, 0.14, 0.38) is written for the full -1..1 range. Measured with the unstretched values: only
+     * 1% of the map was hot (temp >= 0.38) and 0.5% snowy, so jungle, desert, snowy taiga and the like almost never appeared. Stretching spreads the
+     * climate over the range the tables expect.
+     */
+    private static final double TEMP_STRETCH = 1.6;
+    private static final double RAIN_STRETCH = 1.5;
+
+    private double[] computeClimate(int blockX, int blockZ) {
+        double bx = blockX + AshfallConfig.biomeOffsetX;
+        double bz = blockZ + AshfallConfig.biomeOffsetZ;
+
+        double scale = Math.max(0.25, AshfallConfig.biomeSizeMultiplier);
+        // Gentle domain warp + subtle edge dither so biome boundaries meander without folding temperature bands
+        double warpMacroX = climateNoise.noise2((float) (bx / (520.0 * scale) + 17.3), (float) (bz / (520.0 * scale) - 41.7)) * (75.0 * scale);
+        double warpMacroZ = climateNoise.noise2((float) (bx / (520.0 * scale) - 89.1), (float) (bz / (520.0 * scale) + 63.2)) * (75.0 * scale);
+        double warpMicroX = climateNoise.noise2((float) (bx / 64.0 + 301.0), (float) (bz / 64.0 - 117.0)) * 10.0;
+        double warpMicroZ = climateNoise.noise2((float) (bx / 64.0 - 219.0), (float) (bz / 64.0 + 409.0)) * 10.0;
+        double wbx = bx + warpMacroX + warpMicroX;
+        double wbz = bz + warpMacroZ + warpMicroZ;
+
+        double tempMacro = climateNoise.noise2((float) (wbx / (1250.0 * scale)), (float) (wbz / (1250.0 * scale)));
+        double tempMid = climateNoise.noise2((float) ((wbx + 713.0) / (460.0 * scale)), (float) ((wbz - 391.0) / (460.0 * scale)));
+        // No fine dither on the climate: it flipped the biome back and forth over a few blocks at every band edge and made specks
+        // far smaller than the minimum biome size. The 64 block micro warp above still makes the borders meander.
+        double temp = (tempMacro * 0.78 + tempMid * 0.22) * TEMP_STRETCH;
+        double rain = climateNoise.noise2((float) ((wbx + 12345.0) / (850.0 * scale)), (float) ((wbz - 54321.0) / (850.0 * scale))) * RAIN_STRETCH;
+        return new double[] {temp, rain, wbx, wbz};
+    }
+
+    public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
+        ensureInitialized();
+        boolean useBop = AshfallConfig.enableBiomesOPlentyIntegration;
+        boolean useTerra = AshfallConfig.enableTerralithIntegration;
+        List<Holder<Biome>> aridPool = pool(useBop, useTerra, bopAridBiomes, terraArid, aridBoth);
+        List<Holder<Biome>> savannaPool = pool(useBop, useTerra, bopSavannaBiomes, terraSavanna, savannaBoth);
+        List<Holder<Biome>> hotWetPool = pool(useBop, useTerra, bopHotWetBiomes, terraHotWet, hotWetBoth);
+        List<Holder<Biome>> swampPool = pool(useBop, useTerra, bopSwampBiomes, terraSwamp, swampBoth);
+        List<Holder<Biome>> temperatePool = pool(useBop, useTerra, bopTemperateBiomes, terraTemperate, temperateBoth);
+        List<Holder<Biome>> coldPool = pool(useBop, useTerra, bopColdBiomes, terraCold, coldBoth);
+        List<Holder<Biome>> snowPool = pool(useBop, useTerra, bopSnowBiomes, terraSnow, snowBoth);
+        List<Holder<Biome>> mountainPool = pool(useBop, useTerra, bopMountainBiomes, terraMountain, mountainBoth);
+        double[] climate = climateAt(blockX, blockZ);
+        double scale = Math.max(0.25, AshfallConfig.biomeSizeMultiplier);
+        double wbx = climate[2];
+        double wbz = climate[3];
+        double temp = climate[0];
+        double rain = climate[1];
+        // the cell noise returns -1..1 (it used to be clamped, which made half of all cells 0 and the first biome of every pool far too common)
+        double detail = clamp01((biomeCell.noise(wbx / (190.0 * scale), wbz / (190.0 * scale), 1.0) + 1.0) * 0.5);
+        double subDetail = clamp01((climateNoise.noise2((float) (wbx / (170.0 * scale)), (float) (wbz / (170.0 * scale))) + 1.0) * 0.5);
+
+        float coastForMountains = Float.MAX_VALUE;
+        if (continental && continents != null) {
+            int lx = blockX + AshfallConfig.landmassOffsetX;
+            int lz = blockZ + AshfallConfig.landmassOffsetZ;
+            float coastDist = AshfallTerrain.effectiveCoast(terrainNoise, AshfallTerrain.continentValue(continents, lx, lz), blockX, blockZ);
+            coastForMountains = coastDist;
+            if (coastDist < 0.0f) {
+                // The edge between ocean and deep ocean is a feathered band, not a line: fine noise moves the comparison by up to ~40 blocks, so the
+                // two biomes (and their seagrass, kelp and colours) mix over some tens of blocks instead of a straight cut
+                float feather = terrainNoise.noise2(blockX / 13.0f + 17.0f, blockZ / 13.0f - 53.0f) * 26.0f
+                        + terrainNoise.noise2(blockX / 5.0f - 9.0f, blockZ / 5.0f + 31.0f) * 10.0f
+                        + terrainNoise.noise2(blockX / 37.0f + 3.0f, blockZ / 37.0f - 11.0f) * 14.0f;
+                if (coastDist + feather < -AshfallTerrain.shallowOceanWidth(terrainNoise, blockX, blockZ)) {
+                    if (temp < -0.40) return deepFrozenOcean;
+                    if (temp < -0.1) return deepColdOcean;
+                    return temp > 0.1 ? deepLukewarmOcean : deepOcean;
+                }
+                if (temp < -0.40) return frozenOcean;
+                if (temp < -0.1) return coldOcean;
+                if (temp > 0.3) return warmOcean;
+                return temp > 0.1 ? lukewarmOcean : ocean;
+            }
+
+            // Mangrove coasts: in warm climates, along stretches of coast picked by slow noise, a narrow beach at the water and then a mangrove
+            // swamp inland (ocean, coastline, mangrove, then the land biome). The mangrove biome is a low wetland, so the ground stays low there.
+            if (temp >= 0.2 && coastDist < 300.0f && !AshfallTerrain.stonyShore(terrainNoise, blockX, blockZ)
+                    && climateNoise.noise2((float) (blockX / 800.0 + 211.0), (float) (blockZ / 800.0 - 97.0)) > -0.4f) {
+                if (coastDist < 20.0f) return beach;
+                return mangroveSwamp;
+            }
+
+            if (coastDist < Math.max(28.0f, Math.min(150.0f, AshfallTerrain.beachWidth(terrainNoise, blockX, blockZ) * 0.8f))) {
+                if (temp < -0.35) return snowyBeach;
+                if (AshfallTerrain.stonyShore(terrainNoise, blockX, blockZ)) {
+                    return useBop && bopGravelBeach.isPresent() && subDetail > 0.4 ? bopGravelBeach.get() : stonyShore;
+                }
+                if (detail > 0.85) {
+                    return useBop && bopGravelBeach.isPresent() && subDetail > 0.4 ? bopGravelBeach.get() : stonyShore;
+                }
+                if (useBop && bopDuneBeach.isPresent() && subDetail > 0.55) {
+                    return bopDuneBeach.get();
+                }
+                return beach;
+            }
+        }
+
+        // Narrow rivers (never inside mountain ranges, see AshfallTerrain.riverChannel)
+        if (continental && AshfallTerrain.riverChannel(terrainNoise, blockX, blockZ) > 0.5f) {
+            return temp < -0.38 ? frozenRiver : river;
+        }
+
+        // Canyon regions (terracotta mesas cut by gorges), restricted to warm/hot climates
+        // (the climate gate is part of the mask, so the terrain and the surface paint follow the same rule)
+        float canyon = continental ? AshfallTerrain.canyonMask(terrainNoise, blockX, blockZ, temp) : 0.0f;
+        if (canyon > 0.3f) {
+            if (detail > 0.82) return erodedBadlands;
+            return rain > 0.05 ? woodedBadlands : badlands;
+        }
+
+        // Mountain ridges from AshfallMountains. Every column the terrain lifts into a massif gets a mountain biome (no gaps of plains or
+        // swamp on a peak); in the foothills around it the ground is rolling, so flat wetland biomes and hill-only biomes are decided by it too.
+        float ridge = AshfallTerrain.mountainMask(terrainNoise, blockX, blockZ) * AshfallTerrain.coastFade(coastForMountains);
+        boolean hilly = ridge > 0.10f;
+        // rolling country (the terrain's roughness mask): hill-only biomes (moor, rocky shrubland...) may stand here too, not only in the ranges
+        boolean rolling = hilly || terrainNoise.noise2(blockX / 900.0f + 17.0f, blockZ / 900.0f - 91.0f) > 0.15f;
+        if (ridge > 0.30f) {
+            AshfallMountains.Archetype arch = AshfallMountains.dominantArchetype(terrainNoise, blockX, blockZ, temp, rain);
+            // Emerald Mountains: the cold high mountain class (same noise and cold gate as the terrain shape, see AshfallMountains.emeraldWeight)
+            if (emeraldMountains.isPresent() && AshfallMountains.isEmeraldMountains(terrainNoise, blockX, blockZ, temp)) {
+                return emeraldMountains.get();
+            }
+            if (!mountainPool.isEmpty() && subDetail > 0.35 && temp >= -0.22 && anyFits(mountainPool, temp, rain)) {
+                return pickByClimate(mountainPool, temp, rain, detail, true);
+            }
+            // hot ranges: dry ones are bare rock, wet ones are jungle ridges, in between savanna cliffs (never a temperate crag in a desert)
+            if (temp >= 0.38) {
+                if (rain > 0.35) return detail > 0.5 ? sparseJungle : jungle;
+                if (rain > -0.05) return windsweptSavanna;
+                return stonyPeaks;
+            }
+            // jagged (snowy) peaks only in cold climates; a glacial-spire shape in a warm climate must not put snow biomes next to desert
+            if (temp < -0.22) {
+                return jaggedPeaks;
+            }
+            if (arch == AshfallMountains.Archetype.PYRAMIDAL_ARETES || arch == AshfallMountains.Archetype.ESCARPMENT_MESA) {
+                return stonyPeaks;
+            }
+            return detail > 0.55 ? stonyPeaks : windsweptHills;
+        }
+
+        // Snow / Polar (temp < -0.40)
+        if (temp < -0.40) {
+            if (!snowPool.isEmpty() && subDetail > 0.30) {
+                return pickByClimate(snowPool, temp, rain, detail, rolling);
+            }
+            if (detail > 0.78) return iceSpikes;
+            if (rain > 0.1) return snowyTaiga;
+            return snowyPlains;
+        }
+
+        // Cold / Boreal (-0.40 .. -0.15)
+        if (temp < -0.15) {
+            if (!coldPool.isEmpty() && subDetail > 0.25) {
+                return pickByClimate(coldPool, temp, rain, detail, rolling);
+            }
+            if (rain > 0.25) return oldGrowthPineTaiga;
+            if (rain > -0.15) return taiga;
+            return detail > 0.5 ? meadow : plains;
+        }
+
+        // Cool / Temperate (-0.15 .. 0.14)
+        if (temp < 0.14) {
+            if (rain > 0.37 && !hilly) {
+                if (!swampPool.isEmpty() && subDetail > 0.25) {
+                    return pickByClimate(swampPool, temp, rain, detail, false);
+                }
+                return swamp;
+            }
+            if (!temperatePool.isEmpty() && subDetail > 0.22) {
+                return pickByClimate(temperatePool, temp, rain, detail, rolling);
+            }
+            if (rain > 0.37) return darkForest; // wet foothills: forest, not swamp
+            if (rain > 0.15) {
+                if (detail > 0.68) return darkForest;
+                return detail > 0.35 ? birchForest : forest;
+            }
+            return detail > 0.7 ? sunflowerPlains : plains;
+        }
+
+        // Warm transition band (0.14 .. 0.38): bridges Temperate -> Hot without sudden jumps
+        if (temp < 0.38) {
+            if (temp > 0.18 && rain > 0.1 && !hilly && !hotWetPool.isEmpty() && subDetail > 0.1) {
+                return pickByClimate(hotWetPool, temp, rain, detail, false);
+            }
+            if (rain > 0.38) {
+                return detail > 0.55 ? sparseJungle : forest;
+            }
+            if (rain > -0.05) {
+                if (temp > 0.26 && !savannaPool.isEmpty() && subDetail > 0.45) {
+                    return pickByClimate(savannaPool, temp, rain, detail, rolling);
+                }
+                if (!temperatePool.isEmpty() && subDetail > 0.35) {
+                    return pickByClimate(temperatePool, temp, rain, detail, rolling);
+                }
+                return detail > 0.55 ? sunflowerPlains : (detail > 0.25 ? forest : plains);
+            }
+            if (temp > 0.28) {
+                if (!savannaPool.isEmpty() && subDetail > 0.25) {
+                    return pickByClimate(savannaPool, temp, rain, detail, rolling);
+                }
+                return detail > 0.60 ? savanna : sunflowerPlains;
+            }
+            return detail > 0.5 ? sunflowerPlains : plains;
+        }
+
+        // Hot (>= 0.38)
+        if (rain > 0.1) {
+            if (!hotWetPool.isEmpty() && subDetail > 0.1) {
+                return pickByClimate(hotWetPool, temp, rain, detail, rolling);
+            }
+            return detail > 0.6 && !hilly ? mangroveSwamp : (detail > 0.25 ? jungle : sparseJungle);
+        }
+
+        // Hot / Savanna
+        if (rain > -0.05) {
+            if (!savannaPool.isEmpty() && subDetail > 0.25) {
+                return pickByClimate(savannaPool, temp, rain, detail, rolling);
+            }
+            return detail > 0.72 || hilly ? windsweptSavanna : savanna;
+        }
+
+        // Hot / Arid
+        if (!aridPool.isEmpty() && subDetail > 0.30) {
+            return pickByClimate(aridPool, temp, rain, detail, rolling);
+        }
+        // badlands only on the edge of a canyon region (where the terrain turns into mesas); elsewhere the dry ground is sand
+        if (detail > 0.68 && canyon > 0.12f) {
+            return detail > 0.84 ? erodedBadlands : badlands;
+        }
+        return desert;
+    }
+
+    private static final int FLAT_GRID = 32;
+    private static final Set<String> FLAT_IDS = Set.of(
+            "minecraft:plains", "minecraft:sunflower_plains", "minecraft:savanna", "minecraft:desert",
+            "minecraft:swamp", "minecraft:meadow", "minecraft:snowy_plains", "minecraft:beach",
+            "terralith:shrubland", "terralith:hot_shrubland", "terralith:cold_shrubland", "terralith:brushland",
+            "terralith:steppe", "terralith:valley_clearing", "terralith:shield_clearing", "terralith:lavender_valley",
+            "terralith:sakura_valley", "terralith:moonlight_valley", "terralith:lush_valley",
+            "terralith:blooming_valley", "terralith:ashen_savanna", "terralith:desert_oasis",
+            "terralith:sandstone_valley", "terralith:ancient_sands", "terralith:gravel_desert",
+            "terralith:yosemite_lowlands", "terralith:wintry_lowlands", "terralith:ice_marsh",
+            "terralith:orchid_swamp", "terralith:lush_desert", "terralith:red_oasis");
+    private final java.util.concurrent.ConcurrentHashMap<Long, Byte> flatCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean isFlatBiome(Holder<Biome> b) {
+        return b.unwrapKey().map(k -> {
+            String full = k.identifier().toString();
+            if (FLAT_IDS.contains(full)) return true;
+            String p = k.identifier().getPath();
+            if (p.contains("mountain") || p.contains("peak") || p.contains("cliff") || p.contains("hill")
+                    || p.contains("ridge") || p.contains("highland") || p.contains("crag") || p.contains("slopes")) {
+                return false;
+            }
+            return p.contains("plains") || p.contains("meadow") || p.contains("valley") || p.contains("clearing")
+                    || p.contains("steppe") || p.contains("prairie") || p.contains("marsh") || p.contains("swamp")
+                    || p.contains("lowlands") || p.contains("basin") || p.contains("oasis") || p.contains("flat")
+                    || p.contains("wetland") || p.contains("floodplain") || p.contains("bog") || p.contains("muskeg")
+                    || p.contains("pasture") || p.contains("grassland") || p.contains("field") || p.contains("tundra")
+                    || p.contains("fen") || p.contains("mire") || p.contains("mangrove");
+        }).orElse(false);
+    }
+
+    /** Wetland biomes: they lie just above the water table instead of on the broad swell of the land. */
+    private static boolean isLowBiome(Holder<Biome> b) {
+        return b.unwrapKey().map(k -> {
+            String p = k.identifier().getPath();
+            return p.contains("swamp") || p.contains("marsh") || p.contains("wetland") || p.contains("floodplain")
+                    || p.contains("bog") || p.contains("muskeg") || p.contains("bayou") || p.contains("mire")
+                    || p.contains("fen") || p.contains("mangrove");
+        }).orElse(false);
+    }
+
+    /** bit 0: flat biome, bit 1: wetland biome, at one grid point */
+    private byte terrainClassAtGrid(int gx, int gz) {
+        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        Byte cached = flatCache.get(key);
+        if (cached != null) return cached;
+        Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
+        boolean low = isLowBiome(b);
+        boolean mangrove = b.unwrapKey().map(k -> k.identifier().getPath().contains("mangrove")).orElse(false);
+        byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0));
+        if (flatCache.size() > 400_000) flatCache.clear();
+        flatCache.put(key, f);
+        return f;
+    }
+
+    private float bilinearClass(int wx, int wz, int bit) {
+        int gx = Math.floorDiv(wx, FLAT_GRID);
+        int gz = Math.floorDiv(wz, FLAT_GRID);
+        float fx = (wx - gx * FLAT_GRID) / (float) FLAT_GRID;
+        float fz = (wz - gz * FLAT_GRID) / (float) FLAT_GRID;
+        fx = fx * fx * (3.0f - 2.0f * fx);
+        fz = fz * fz * (3.0f - 2.0f * fz);
+        float a = (terrainClassAtGrid(gx, gz) & bit) != 0 ? 1.0f : 0.0f;
+        float b = (terrainClassAtGrid(gx + 1, gz) & bit) != 0 ? 1.0f : 0.0f;
+        float c = (terrainClassAtGrid(gx, gz + 1) & bit) != 0 ? 1.0f : 0.0f;
+        float d = (terrainClassAtGrid(gx + 1, gz + 1) & bit) != 0 ? 1.0f : 0.0f;
+        return (a + (b - a) * fx) * (1.0f - fz) + (c + (d - c) * fx) * fz;
+    }
+
+    /**
+     * 0..1 flatness requested by the biome layer: bilinear over a coarse biome grid, so flat biomes (plains, meadows, marshes, valleys and so on)
+     * fade into Novigen's rolling terrain instead of forming a hard edge.
+     */
+    public float flatness(int wx, int wz) {
+        return bilinearClass(wx, wz, 1);
+    }
+
+    /** 0..1 how much the biome layer wants the ground low (swamps, marshes, floodplains), blended like {@link #flatness}. */
+    public float lowland(int wx, int wz) {
+        return bilinearClass(wx, wz, 2);
+    }
+
+    /** 0..1 how much the biome layer wants the ground flooded (mangrove swamps: shallow water over mud, with mud banks), blended like {@link #flatness}. */
+    public float flooded(int wx, int wz) {
+        return bilinearClass(wx, wz, 4);
+    }
+
+    /** Temperature the biome layer uses at a block (same value {@link #climateAt} feeds the biome selection, so terrain shape and snow follow the biomes). */
+    public double getClimateTemp(int blockX, int blockZ) {
+        return climateAt(blockX, blockZ)[0];
+    }
+
+    public double getClimateRain(int blockX, int blockZ) {
+        return climateAt(blockX, blockZ)[1];
+    }
+
+    /**
+     * Where each Biomes O' Plenty biome belongs on the climate axes the placement uses: {temperature, rain}, both roughly in -1..1 like
+     * {@link #climateAt} (below -0.40 snow, -0.40..-0.15 cold, -0.15..0.14 cool, 0.14..0.38 warm, above that hot). Biomes missing here
+     * (other mods) are treated as fitting anywhere in the pool they were sorted into.
+     */
+    private static final java.util.Map<String, float[]> BIOME_CLIMATE = new java.util.HashMap<>();
+    private static void clim(String id, float temp, float rain) {
+        BIOME_CLIMATE.put("biomesoplenty:" + id, new float[] {temp, rain});
+    }
+    static {
+        clim("snowy_coniferous_forest", -0.60f, 0.30f); clim("snowy_fir_clearing", -0.60f, 0.10f);
+        clim("snowy_maple_woods", -0.55f, 0.20f); clim("snowblossom_grove", -0.65f, 0.30f);
+        clim("wintry_origin_valley", -0.60f, 0.10f); clim("auroral_garden", -0.70f, 0.10f);
+        clim("coniferous_forest", -0.28f, 0.30f); clim("fir_clearing", -0.28f, 0.00f);
+        clim("tundra", -0.35f, -0.20f); clim("muskeg", -0.30f, 0.50f); clim("bog", -0.22f, 0.55f);
+        clim("highland", -0.20f, -0.10f); clim("moor", -0.22f, 0.20f); clim("maple_woods", -0.18f, 0.30f);
+        clim("redwood_forest", -0.15f, 0.40f); clim("crag", -0.10f, 0.00f); clim("jade_cliffs", 0.10f, 0.10f);
+        clim("aspen_glade", -0.05f, 0.20f); clim("field", 0.00f, 0.00f); clim("forested_field", 0.00f, 0.20f);
+        clim("grassland", 0.05f, -0.10f); clim("prairie", 0.12f, -0.10f); clim("lavender_field", 0.10f, 0.00f);
+        clim("mystic_grove", 0.00f, 0.30f); clim("old_growth_woodland", 0.00f, 0.35f); clim("orchard", 0.05f, 0.15f);
+        clim("pasture", 0.00f, -0.05f); clim("pumpkin_patch", 0.05f, 0.10f); clim("seasonal_forest", 0.00f, 0.20f);
+        clim("woodland", 0.00f, 0.15f); clim("ominous_woods", -0.05f, 0.30f); clim("dead_forest", 0.05f, -0.10f);
+        clim("old_growth_dead_forest", 0.05f, 0.00f); clim("jacaranda_glade", 0.10f, 0.20f); clim("undergrowth", 0.08f, 0.40f);
+        clim("marsh", 0.10f, 0.60f); clim("wetland", 0.05f, 0.60f); clim("floodplain", 0.10f, 0.60f);
+        // The climate rarely gets hotter than 0.54 (about 1% of the map is above 0.38), so the vanilla jungles sit in the warm band
+        BIOME_CLIMATE.put("minecraft:jungle", new float[] {0.36f, 0.45f}); BIOME_CLIMATE.put("minecraft:sparse_jungle", new float[] {0.30f, 0.30f});
+        BIOME_CLIMATE.put("minecraft:bamboo_jungle", new float[] {0.40f, 0.60f}); BIOME_CLIMATE.put("minecraft:mangrove_swamp", new float[] {0.30f, 0.70f});
+        String[][] vanilla = {{"snowy_taiga", "-0.55", "0.20"}, {"snowy_plains", "-0.60", "-0.10"}, {"ice_spikes", "-0.70", "0.00"}, {"taiga", "-0.30", "0.20"},
+                {"old_growth_pine_taiga", "-0.30", "0.40"}, {"plains", "0.00", "-0.20"}, {"sunflower_plains", "0.05", "-0.20"}, {"forest", "0.00", "0.20"},
+                {"birch_forest", "-0.05", "0.25"}, {"dark_forest", "0.00", "0.45"}, {"meadow", "-0.10", "0.00"}, {"flower_forest", "0.05", "0.30"},
+                {"swamp", "0.10", "0.60"}, {"savanna", "0.50", "-0.20"}, {"windswept_savanna", "0.45", "-0.30"}, {"desert", "0.60", "-0.50"}};
+        for (String[] v : vanilla) BIOME_CLIMATE.put("minecraft:" + v[0], new float[] {Float.parseFloat(v[1]), Float.parseFloat(v[2])});
+        clim("rainforest", 0.50f, 0.60f); clim("rocky_rainforest", 0.50f, 0.50f); clim("tropics", 0.65f, 0.70f);
+        clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
+        clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
+        clim("scrubland", 0.35f, -0.15f); clim("rocky_shrubland", 0.38f, -0.15f);
+        clim("lush_desert", 0.55f, -0.30f); clim("wasteland", 0.65f, -0.50f); clim("wasteland_steppe", 0.55f, -0.40f);
+    }
+
+    private static final float PICK_TEMP_WINDOW = 0.22f;
+    private static final float PICK_RAIN_WINDOW = 0.60f;
+
+    /** Biomes that only make sense on rolling or rocky ground: kept out of flat country, allowed in the foothills and ranges. */
+    private static final Set<String> HILL_ONLY = Set.of(
+            "biomesoplenty:highland", "biomesoplenty:moor", "biomesoplenty:crag", "biomesoplenty:jade_cliffs",
+            "biomesoplenty:rocky_rainforest", "biomesoplenty:rocky_shrubland", "environmental:pine_slopes");
+
+    private static boolean hillOnly(Holder<Biome> h) {
+        return h.unwrapKey().map(k -> HILL_ONLY.contains(k.identifier().toString())).orElse(false);
+    }
+
+    private static boolean fitsClimate(Holder<Biome> h, double temp, double rain, boolean hilly) {
+        if (!hilly && hillOnly(h)) return false;
+        float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.identifier().toString())).orElse(null);
+        return c == null || (Math.abs(c[0] - temp) <= PICK_TEMP_WINDOW && Math.abs(c[1] - rain) <= PICK_RAIN_WINDOW);
+    }
+
+    private static boolean anyFits(List<Holder<Biome>> pool, double temp, double rain) {
+        for (Holder<Biome> h : pool) {
+            if (fitsClimate(h, temp, rain, true)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Picks from a pool only among the biomes whose own temperature (and rain) matches the local climate, so snowy biomes sit at the cold
+     * end and desert biomes at the hot end with a gradual run of in-between biomes. Hill-only biomes (highland, moor, crag...) are left out
+     * unless the ground here is hilly. If none fits, the closest one wins.
+     */
+    private static Holder<Biome> pickByClimate(List<Holder<Biome>> pool, double temp, double rain, double t, boolean hilly) {
+        int fit = 0;
+        for (Holder<Biome> h : pool) {
+            if (fitsClimate(h, temp, rain, hilly)) fit++;
+        }
+        if (fit == 0) {
+            Holder<Biome> best = null;
+            double bestD = Double.MAX_VALUE;
+            for (Holder<Biome> h : pool) {
+                if (!hilly && hillOnly(h)) continue;
+                float[] c = h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.identifier().toString())).orElse(null);
+                double d = c == null ? 0.0 : Math.abs(c[0] - temp) + 0.3 * Math.abs(c[1] - rain);
+                if (d < bestD) {
+                    bestD = d;
+                    best = h;
+                }
+            }
+            return best != null ? best : pool.get(0);
+        }
+        int want = Math.min(fit - 1, Math.max(0, (int) Math.floor(t * fit)));
+        for (Holder<Biome> h : pool) {
+            if (fitsClimate(h, temp, rain, hilly) && want-- == 0) return h;
+        }
+        return pool.get(0);
+    }
+
+    private static Holder<Biome> pickFrom(List<Holder<Biome>> pool, double t) {
+        int idx = Math.min(pool.size() - 1, Math.max(0, (int) Math.floor(t * pool.size())));
+        return pool.get(idx);
+    }
+
+    private static double clamp01(double v) {
+        return Math.max(0.0, Math.min(0.999999, v));
+    }
+}

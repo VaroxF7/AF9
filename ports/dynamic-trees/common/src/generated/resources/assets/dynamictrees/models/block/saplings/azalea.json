@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:block/smartmodel/sapling",
+  "textures": {
+    "leaves": "minecraft:block/azalea_leaves",
+    "log": "minecraft:block/oak_log"
+  }
+}

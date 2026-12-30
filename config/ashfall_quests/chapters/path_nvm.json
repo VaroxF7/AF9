@@ -1,0 +1,200 @@
+{
+  "id": "5D2EEECA13B4EA65",
+  "filename": "path_nvm",
+  "group": "1DA67E79B40AB130",
+  "order_index": 50,
+  "title": "{ashfall.quest.path.nvm.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.nvm.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "ashfall:nvm_processor"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "5129A56D9FDE3885",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.nvm.intro.title}",
+      "subtitle": "{ashfall.quest.path.nvm.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.nvm.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:nvm_processor"
+      },
+      "dependencies": [
+        "0D9040135B154EAB"
+      ],
+      "tasks": [
+        {
+          "id": "3C3F3696DA582ADA",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6107F0E42A3D53E7",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "00748E1986EC9BA0",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.nvm.memristor.title}",
+      "subtitle": "{ashfall.quest.path.nvm.memristor.subtitle}",
+      "description": [
+        "{ashfall.quest.path.nvm.memristor.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:memristor_wafer"
+      },
+      "dependencies": [
+        "5129A56D9FDE3885"
+      ],
+      "tasks": [
+        {
+          "id": "1D4E9A2C835BB578",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:memristor_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1D6C0550976F55DE",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4A16FE3613595817",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.nvm.qdot.title}",
+      "subtitle": "{ashfall.quest.path.nvm.qdot.subtitle}",
+      "description": [
+        "{ashfall.quest.path.nvm.qdot.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:quantum_dot_ic_wafer"
+      },
+      "dependencies": [
+        "00748E1986EC9BA0"
+      ],
+      "tasks": [
+        {
+          "id": "195D480C5A292947",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:quantum_dot_ic_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "724983E790A2314D",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "2CEDB236F9A941BF",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.nvm.nvm.title}",
+      "subtitle": "{ashfall.quest.path.nvm.nvm.subtitle}",
+      "description": [
+        "{ashfall.quest.path.nvm.nvm.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:nvm_processor"
+      },
+      "dependencies": [
+        "4A16FE3613595817"
+      ],
+      "tasks": [
+        {
+          "id": "5C55823B501F7BAC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:nvm_processor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3CCB3BA59E22FD4C",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1DCDE6479097450F",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.nvm.nvm_mf.title}",
+      "subtitle": "{ashfall.quest.path.nvm.nvm_mf.subtitle}",
+      "description": [
+        "{ashfall.quest.path.nvm.nvm_mf.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:nvm_processor_mainframe"
+      },
+      "dependencies": [
+        "2CEDB236F9A941BF"
+      ],
+      "tasks": [
+        {
+          "id": "428A596CD2E438A8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:nvm_processor_mainframe"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "49E8AFAF72F228E8",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.blakebr0.cucumber.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ItemStackMixin",
+    "RecipeManagerMixin",
+    "ReloadableServerResourcesMixin"
+  ],
+  "client": [
+    "ModelBakeryMixin"
+  ],
+  "minVersion": "0.8",
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

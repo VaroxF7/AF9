@@ -1,0 +1,26 @@
+[
+  {
+    "__comment": "Cancel standard cactus features from the desert and badlands.",
+    "select": { "OR": [{"tag": "#minecraft:is_badlands"},{"tag": "#c:is_desert"}] },
+    "cancellers": {
+      "type": "dynamictreesplus:cactus",
+      "namespace": "minecraft"
+    }
+  },
+  {
+    "_comment": "Cancel regular mushroom generation from the mushroom fields biome.",
+    "select": { "name": "minecraft:mushroom_fields" },
+    "cancellers": {
+      "type": "dynamictreesplus:mushroom",
+      "namespace": "minecraft"
+    }
+  },
+  {
+    "_comment": "Cancel regular mushroom generation from dark forests.",
+    "select": { "name": "minecraft:dark_forest" },
+    "cancellers": {
+      "types": ["dynamictreesplus:mushroom", "tree"],
+      "namespace": "minecraft"
+    }
+  }
+]

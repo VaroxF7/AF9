@@ -1,0 +1,79 @@
+#version 460 core
+#extension GL_EXT_mesh_shader : require
+#extension GL_KHR_shader_subgroup_ballot : require
+#extension GL_GOOGLE_include_directive : require
+
+#include "common_lod.glsl"
+
+// Tier 1: VK_EXT_mesh_shader Task Shader — forced Wave32 on AMD RDNA 4 (RX 9070 XT) & NVIDIA RTX.
+// Evaluates 32 meshlets per workgroup: Sodium visible-section mask + Frustum + Normal Cone + Reverse-Z Hi-Z.
+
+layout(local_size_x = 32, local_size_y = 1, local_size_z = 1) in;
+
+layout(std430, set = 0, binding = 1) readonly buffer MeshletBuffer {
+    MeshletDesc meshlets[];
+};
+
+layout(std430, set = 0, binding = 3) readonly buffer SectionMetaBuffer {
+    SectionMeta sections[];
+};
+
+layout(std430, set = 0, binding = 4) readonly buffer SodiumVisibleMaskBuffer {
+    uint sodiumVisibleBits[];
+};
+
+layout(set = 0, binding = 5) uniform sampler2D uHiZPyramid;
+
+layout(push_constant) uniform TaskPushConstants {
+    uint totalMeshletCount;
+    uint hiZLevels;
+    uint sodiumMaskEnabled;
+    uint renderLayerFilter;
+} pc;
+
+struct TaskPayload {
+    uint visibleMeshlets[32];
+};
+
+taskPayloadSharedEXT TaskPayload payload;
+
+bool isSodiumChunkCoveringSection(SectionMeta sec) {
+    if (pc.sodiumMaskEnabled == 0u || sec.flagsAndMask.w > 0u) {
+        return false; // Only mask L0 sections completely covered by active Sodium vanilla chunks
+    }
+    uint bitIdx = sec.flagsAndMask.x;
+    uint word = sodiumVisibleBits[bitIdx >> 5u];
+    return ((word >> (bitIdx & 31u)) & 1u) != 0u;
+}
+
+void main() {
+    uint meshletIdx = gl_GlobalInvocationID.x;
+    bool visible = false;
+
+    if (meshletIdx < pc.totalMeshletCount) {
+        MeshletDesc m = meshlets[meshletIdx];
+        uint layer = uint(m.aabbMaxAndLayer.w + 0.5);
+        if (pc.renderLayerFilter == 0xFFFFFFFFu || layer == pc.renderLayerFilter) {
+            SectionMeta sec = sections[m.meta.z];
+            vec3 bmin = m.aabbMinAndLevel.xyz;
+            vec3 bmax = m.aabbMaxAndLayer.xyz;
+
+            bool maskedByVanilla = isSodiumChunkCoveringSection(sec);
+            bool inFrustum = !maskedByVanilla && isAabbInFrustum(bmin, bmax);
+            bool facing = inFrustum && !isConeBackfacing(bmin, bmax, m.normalCone);
+            bool notOccluded = facing && !isAabbOccludedHiZ(bmin, bmax, uHiZPyramid, pc.hiZLevels);
+            visible = notOccluded;
+        }
+    }
+
+    uvec4 ballot = subgroupBallot(visible);
+    uint visibleCount = subgroupBallotBitCount(ballot);
+    if (visible) {
+        uint outSlot = subgroupBallotExclusiveBitCount(ballot);
+        payload.visibleMeshlets[outSlot] = meshletIdx;
+    }
+
+    if (gl_LocalInvocationIndex == 0u) {
+        EmitMeshTasksEXT(visibleCount, 1u, 1u);
+    }
+}

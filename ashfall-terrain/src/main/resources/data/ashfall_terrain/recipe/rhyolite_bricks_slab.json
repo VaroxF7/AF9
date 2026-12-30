@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:rhyolite_bricks"
+  },
+  "result": {
+    "id": "ashfall_terrain:rhyolite_bricks_slab",
+    "count": 6
+  }
+}
