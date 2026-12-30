@@ -1,9 +1,9 @@
 package com.dtteam.dynamictrees.command.subcommand;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -31,7 +31,7 @@ public abstract class ChunkBasedCommand extends SubCommand {
     public ArgumentBuilder<CommandSourceStack, ?> registerArgument() {
         return blockPosArgument().executes(context -> executesSuccess(() -> this.processChunk(context.getSource(),
                         context.getSource().getLevel(), ChunkPos.containing(blockPosArgument(context)), DEFAULT_RADIUS)))
-                .then(Commands.argument(RADIUS, IntegerArgumentType.integer(1))
+                .then(Commands.argument(RADIUS, IntegerArgument.integer(1))
                         .executes(context -> executesSuccess(() -> this.processChunk(context.getSource(),
                                 context.getSource().getLevel(), ChunkPos.containing(blockPosArgument(context)), intArgument(context, RADIUS)))));
     }

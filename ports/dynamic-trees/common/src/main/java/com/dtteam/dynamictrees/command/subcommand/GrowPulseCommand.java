@@ -3,11 +3,11 @@ package com.dtteam.dynamictrees.command.subcommand;
 import com.dtteam.dynamictrees.command.CommandConstants;
 import com.dtteam.dynamictrees.command.CommandHelper;
 import com.dtteam.dynamictrees.tree.TreeHelper;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -36,7 +36,7 @@ public final class GrowPulseCommand extends SubCommand {
     @Override
     public ArgumentBuilder<CommandSourceStack, ?> registerArgument() {
         return blockPosArgument().executes(context -> executesSuccess(() -> this.sendGrowPulse(context.getSource(), rootPosArgument(context), 1)))
-                .then(Commands.argument(NUMBER, IntegerArgumentType.integer(1)).suggests(((context, builder) -> SuggestionContext.suggest(NUMBER_SUGGESTIONS, builder)))
+                .then(Commands.argument(NUMBER, IntegerArgument.integer(1)).suggests(((context, builder) -> SuggestionContext.suggest(NUMBER_SUGGESTIONS, builder)))
                         .executes(context -> executesSuccess(() -> this.sendGrowPulse(context.getSource(), rootPosArgument(context), intArgument(context, NUMBER)))));
     }
 

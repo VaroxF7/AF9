@@ -1,11 +1,11 @@
 package com.ashfall.seasons.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
@@ -45,9 +45,9 @@ public final class SeasonCommand {
                         }))
                 .then(Commands.literal("set")
                         .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                        .then(Commands.argument("subseason", StringArgumentType.word())
+                        .then(Commands.argument("subseason", StringArgument.word())
                                 .executes(ctx -> {
-                                    String raw = StringArgumentType.getString(ctx, "subseason");
+                                    String raw = StringArgument.getString(ctx, "subseason");
                                     SubSeason target = SubSeason.byId(raw);
                                     ServerLevel level = ctx.getSource().getLevel();
                                     long offset = SeasonCalendar.computeOffsetForSubSeason(
@@ -63,9 +63,9 @@ public final class SeasonCommand {
                                 })))
                 .then(Commands.literal("advance")
                         .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                        .then(Commands.argument("days", IntegerArgumentType.integer(1, 3650))
+                        .then(Commands.argument("days", IntegerArgument.integer(1, 3650))
                                 .executes(ctx -> {
-                                    int days = IntegerArgumentType.getInteger(ctx, "days");
+                                    int days = IntegerArgument.getInteger(ctx, "days");
                                     AshfallSeasonService.INSTANCE.addDays(days);
                                     ServerLevel level = ctx.getSource().getLevel();
                                     SeasonState next = AshfallSeasonService.INSTANCE.computeState(level.getOverworldClockTime());

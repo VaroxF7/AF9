@@ -7,9 +7,6 @@ import com.dtteam.dynamictrees.command.CommandHelper;
 import com.dtteam.dynamictrees.tree.TreeHelper;
 import com.dtteam.dynamictrees.tree.species.Species;
 import com.google.common.collect.Lists;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -20,7 +17,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Coordinates;
 import net.minecraft.core.BlockPos;
@@ -96,31 +96,31 @@ public abstract class SubCommand {
     }
 
     protected static RequiredArgumentBuilder<CommandSourceStack, Boolean> booleanArgument(final String name) {
-        return Commands.argument(name, BoolArgumentType.bool());
+        return Commands.argument(name, BooleanArgument.bool());
     }
 
     protected static boolean booleanArgument(final CommandContext<CommandSourceStack> context, final String name) {
-        return BoolArgumentType.getBool(context, name);
+        return BooleanArgument.getBool(context, name);
     }
 
     protected static RequiredArgumentBuilder<CommandSourceStack, Integer> intArgument(final String name) {
-        return Commands.argument(name, IntegerArgumentType.integer());
+        return Commands.argument(name, IntegerArgument.integer());
     }
 
     protected static int intArgument(final CommandContext<CommandSourceStack> context, final String name) {
-        return IntegerArgumentType.getInteger(context, name);
+        return IntegerArgument.getInteger(context, name);
     }
 
     protected static RequiredArgumentBuilder<CommandSourceStack, String> stringArgument(final String name) {
-        return Commands.argument(name, StringArgumentType.string());
+        return Commands.argument(name, StringArgument.string());
     }
 
     protected static RequiredArgumentBuilder<CommandSourceStack, String> stringArgument(final String name, final Collection<String> suggestions) {
-        return Commands.argument(name, StringArgumentType.string()).suggests(((context, builder) -> SuggestionContext.suggest(suggestions, builder)));
+        return Commands.argument(name, StringArgument.string()).suggests(((context, builder) -> SuggestionContext.suggest(suggestions, builder)));
     }
 
     protected static String stringArgument(final CommandContext<CommandSourceStack> context, final String name) {
-        return StringArgumentType.getString(context, name);
+        return StringArgument.getString(context, name);
     }
 
     protected static RequiredArgumentBuilder<CommandSourceStack, Coordinates> blockPosArgument() {

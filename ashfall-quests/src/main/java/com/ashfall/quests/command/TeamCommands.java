@@ -5,11 +5,11 @@ import com.ashfall.quests.team.QuestTeam;
 import com.ashfall.quests.team.TeamColor;
 import com.ashfall.quests.team.TeamRegistry;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -38,10 +38,10 @@ public final class TeamCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("team")
                 .then(Commands.literal("create")
-                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                        .then(Commands.argument("name", StringArgument.greedyString())
                                 .executes(ctx -> {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                    String name = StringArgumentType.getString(ctx, "name");
+                                    String name = StringArgument.getString(ctx, "name");
                                     TeamRegistry reg = AshfallQuestsServerRuntime.teams();
                                     var res = reg.createParty(player.getUUID(), player.getGameProfile().name(), name);
                                     return reply(ctx.getSource(), res.success(), res.message());
@@ -68,10 +68,10 @@ public final class TeamCommands {
                                     .acceptInvite(player.getUUID(), player.getGameProfile().name(), null);
                             return reply(ctx.getSource(), res.success(), res.message());
                         })
-                        .then(Commands.argument("team", StringArgumentType.greedyString())
+                        .then(Commands.argument("team", StringArgument.greedyString())
                                 .executes(ctx -> {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                    String teamName = StringArgumentType.getString(ctx, "team");
+                                    String teamName = StringArgument.getString(ctx, "team");
                                     var res = AshfallQuestsServerRuntime.teams()
                                             .acceptInvite(player.getUUID(), player.getGameProfile().name(), teamName);
                                     return reply(ctx.getSource(), res.success(), res.message());
@@ -113,11 +113,11 @@ public final class TeamCommands {
                             return teams.size();
                         }))
                 .then(Commands.literal("color")
-                        .then(Commands.argument("color", StringArgumentType.word())
+                        .then(Commands.argument("color", StringArgument.word())
                                 .suggests(COLOR_SUGGESTIONS)
                                 .executes(ctx -> {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                    String raw = StringArgumentType.getString(ctx, "color");
+                                    String raw = StringArgument.getString(ctx, "color");
                                     TeamColor color = TeamColor.byId(raw).orElse(null);
                                     if (color == null) {
                                         ctx.getSource().sendFailure(Component.literal("Unknown color '" + raw + "'."));

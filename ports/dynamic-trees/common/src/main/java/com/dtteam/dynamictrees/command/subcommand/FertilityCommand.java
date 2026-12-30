@@ -3,11 +3,11 @@ package com.dtteam.dynamictrees.command.subcommand;
 import com.dtteam.dynamictrees.command.CommandConstants;
 import com.dtteam.dynamictrees.command.CommandHelper;
 import com.dtteam.dynamictrees.tree.TreeHelper;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
@@ -39,7 +39,7 @@ public final class FertilityCommand extends SubCommand {
                         rootPosArgument(context), false)))
                 .then(booleanArgument(RAW).executes(context -> executesSuccess(() -> this.getFertility(context.getSource(),
                         rootPosArgument(context), booleanArgument(context, RAW)))))
-                .then(Commands.argument(FERTILITY, IntegerArgumentType.integer(0, 15)).suggests(FERTILITY_SUGGESTIONS)
+                .then(Commands.argument(FERTILITY, IntegerArgument.integer(0, 15)).suggests(FERTILITY_SUGGESTIONS)
                         .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER))) // Setting fertility requires higher permission level.
                         .executes(context -> executesSuccess(() -> this.setFertility(context.getSource(), rootPosArgument(context),
                                 intArgument(context, FERTILITY)))));

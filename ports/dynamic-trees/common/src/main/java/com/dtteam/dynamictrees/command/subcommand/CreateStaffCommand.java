@@ -8,11 +8,11 @@ import com.dtteam.dynamictrees.registry.DTRegistries;
 import com.dtteam.dynamictrees.tree.species.Species;
 import com.dtteam.dynamictrees.utility.ItemUtils;
 import com.dtteam.dynamictrees.worldgen.JoCode;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -58,12 +58,12 @@ public final class CreateStaffCommand extends SubCommand {
                                 .then(Commands.argument(COLOR, HexColorArgument.hex()).executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context),
                                                 speciesArgument(context), stringArgument(context, JO_CODE), HexColorArgument.getHexCode(context, COLOR), DEFAULT_READ_ONLY,
                                                 DEFAULT_MAX_USES))
-                                        .then(Commands.argument(READ_ONLY, BoolArgumentType.bool()).executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context),
+                                        .then(Commands.argument(READ_ONLY, BooleanArgument.bool()).executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context),
                                                         speciesArgument(context), stringArgument(context, JO_CODE), HexColorArgument.getHexCode(context, COLOR),
-                                                        BoolArgumentType.getBool(context, READ_ONLY), DEFAULT_MAX_USES))
+                                                        BooleanArgument.getBool(context, READ_ONLY), DEFAULT_MAX_USES))
                                                 .then(intArgument(MAX_USES).suggests(((context, builder) -> SuggestionContext.suggest(Stream.of(1, 3, 32, 64, 128).map(String::valueOf).collect(Collectors.toList()), builder)))
                                                         .executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context), speciesArgument(context),
-                                                                stringArgument(context, JO_CODE), HexColorArgument.getHexCode(context, COLOR), BoolArgumentType.getBool(context, READ_ONLY),
+                                                                stringArgument(context, JO_CODE), HexColorArgument.getHexCode(context, COLOR), BooleanArgument.getBool(context, READ_ONLY),
                                                                 intArgument(context, MAX_USES))))))));
     }
 
