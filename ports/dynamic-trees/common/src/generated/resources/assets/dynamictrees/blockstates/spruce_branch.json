@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:branch",
+      "family": "dynamictrees:spruce",
+      "textures": {
+        "bark": "minecraft:block/spruce_log",
+        "rings": "minecraft:block/spruce_log_top"
+      }
+    }
+  }
+}

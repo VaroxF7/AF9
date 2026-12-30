@@ -1,0 +1,689 @@
+package com.dtteam.dynamictrees.block.branch;
+
+import com.dtteam.dynamictrees.DynamicTrees;
+import com.dtteam.dynamictrees.api.cell.Cell;
+import com.dtteam.dynamictrees.api.cell.CellNull;
+import com.dtteam.dynamictrees.api.network.BranchDestructionData;
+import com.dtteam.dynamictrees.api.network.MapSignal;
+import com.dtteam.dynamictrees.api.treedata.TreePart;
+import com.dtteam.dynamictrees.block.leaves.LeavesProperties;
+import com.dtteam.dynamictrees.block.pod.OffsetablePodBlock;
+import com.dtteam.dynamictrees.block.soil.AerialRootsSoilProperties;
+import com.dtteam.dynamictrees.block.soil.SoilBlock;
+import com.dtteam.dynamictrees.config.DTConfigs;
+import com.dtteam.dynamictrees.entity.FallingTreeEntity;
+import com.dtteam.dynamictrees.loot.LootTableSupplier;
+import com.dtteam.dynamictrees.systems.GrowSignal;
+import com.dtteam.dynamictrees.systems.growthlogic.context.DirectionSelectionContext;
+import com.dtteam.dynamictrees.systems.nodemapper.NetVolumeNode;
+import com.dtteam.dynamictrees.systems.nodemapper.RootsDestroyerNode;
+import com.dtteam.dynamictrees.systems.nodemapper.SpeciesNode;
+import com.dtteam.dynamictrees.systems.nodemapper.StateNode;
+import com.dtteam.dynamictrees.tree.TreeHelper;
+import com.dtteam.dynamictrees.tree.family.AerialRootsFamily;
+import com.dtteam.dynamictrees.tree.species.AerialRootsSpecies;
+import com.dtteam.dynamictrees.tree.species.Species;
+import com.dtteam.dynamictrees.utility.EntityUtils;
+import com.dtteam.dynamictrees.utility.ItemUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.ReloadableServerRegistries;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.*;
+import java.util.function.Function;
+
+public class BasicRootsBlock extends BranchBlock implements SimpleWaterloggedBlock {
+    public static final String NAME_SUFFIX = "_roots";
+
+    public static final IntegerProperty RADIUS = IntegerProperty.create("radius", 1, 8);
+    public static final EnumProperty<Layer> LAYER = EnumProperty.create("layer", Layer.class);
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+
+    public enum Layer implements StringRepresentable {
+        EXPOSED (AerialRootsFamily::getPrimitiveRoots),
+        FILLED (AerialRootsFamily::getPrimitiveFilledRoots),
+        COVERED (AerialRootsFamily::getPrimitiveCoveredRoots);
+        final Function<AerialRootsFamily, Optional<Block>> primitiveFunc;
+        Layer(Function<AerialRootsFamily, Optional<Block>> primitiveFunc){
+            this.primitiveFunc = primitiveFunc;
+        }
+        @Override public @NotNull String getSerializedName() {
+            return toString().toLowerCase(Locale.ENGLISH);
+        }
+
+        public Optional<Block> getPrimitive (AerialRootsFamily family){
+            return primitiveFunc.apply(family);
+        }
+    }
+
+    private int flammability = 5; // Mimic vanilla logs
+    private int fireSpreadSpeed = 5; // Mimic vanilla logs
+
+    public BasicRootsBlock(Identifier name, BlockBehaviour.Properties properties) {
+        super(name, properties);
+        registerDefaultState(defaultBlockState().setValue(RADIUS, 4).setValue(WATERLOGGED, false).setValue(LAYER, Layer.EXPOSED));
+        rootLootTableSupplier = new LootTableSupplier("trees/roots/", name);
+    }
+
+    public static boolean isFullBlock (BlockState state){
+        return state.hasProperty(LAYER) && state.getValue(LAYER) == Layer.COVERED;
+    }
+
+    public AerialRootsFamily getAerialFamily() {
+        return (AerialRootsFamily) super.getFamily();
+    }
+
+    /** NeoForge override */
+    @SuppressWarnings("unused")
+    public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        int radius = getRadius(level.getBlockState(pos));
+        return (fireSpreadSpeed * radius) / 8;
+    }
+
+    /** NeoForge override */
+    @SuppressWarnings("unused")
+    public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return flammability;
+    }
+
+    @Override
+    public BranchBlock setFlammability(int flammability) {
+        this.flammability = flammability;
+        return this;
+    }
+
+    @Override
+    public BranchBlock setFireSpreadSpeed(int fireSpreadSpeed) {
+        this.fireSpreadSpeed = fireSpreadSpeed;
+        return this;
+    }
+
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(RADIUS, LAYER, WATERLOGGED);
+    }
+
+    @Override
+    public Cell getHydrationCell(BlockGetter level, BlockPos pos, BlockState state, Direction dir, LeavesProperties leavesProperties) {
+        return CellNull.NULL_CELL;
+    }
+
+    @Override
+    public int probabilityForBlock(BlockState state, BlockGetter level, BlockPos pos, BranchBlock from) {
+        return 10;
+    }
+
+    @Override
+    public int getRadiusForConnection(BlockState state, BlockGetter level, BlockPos pos, BranchBlock from, Direction side, int fromRadius) {
+        return getRadius(state);
+    }
+
+    @Override
+    public int getRadius(BlockState state) {
+        return isSameTree(state) && state.hasProperty(RADIUS) ? state.getValue(RADIUS) : 0;
+    }
+
+    protected int getMaxSignalDepth() {
+        return getAerialFamily().getMaxSignalDepth();
+    }
+
+    @Override
+    public int branchSupport(BlockState state, BlockGetter level, BranchBlock branch, BlockPos pos, Direction dir, int radius) {
+        if (branch instanceof BasicRootsBlock)
+            return isSameTree(branch) ? BasicBranchBlock.setSupport(1, 0) : 0;
+        return 0;
+    }
+
+    @Override
+    public int setRadius(LevelAccessor level, BlockPos pos, int radius, @org.jetbrains.annotations.Nullable Direction originDir, int flags) {
+        destroyMode = DynamicTrees.DestroyMode.SET_RADIUS;
+        BlockState currentState = level.getBlockState(pos);
+        boolean replacingWater = currentState.getFluidState() == Fluids.WATER.getSource();
+        boolean replacingGround = getAerialFamily().isAcceptableSoilForRootSystem(currentState);
+        boolean setWaterlogged = replacingWater && !replacingGround;
+        boolean isFullBlock = radius >= 8;
+        Layer layer;
+        if (currentState.hasProperty(LAYER)){
+            layer = currentState.getValue(LAYER);
+            if (layer == Layer.COVERED && isFullBlock){
+                layer = Layer.FILLED;
+            }
+        } else layer = replacingGround ? Layer.COVERED : Layer.EXPOSED;
+        level.setBlock(pos, getStateForRadius(radius)
+                        .setValue(LAYER, layer)
+                        .setValue(WATERLOGGED, setWaterlogged),
+                flags);
+        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        return radius;
+    }
+
+    @Override
+    public BlockState getStateForRadius(int radius) {
+        return defaultBlockState().setValue(RADIUS, radius);
+    }
+
+    @Override
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        if (isFullBlock(state) && getAerialFamily().getPrimitiveCoveredRoots().isPresent()){
+            return new ItemStack(getAerialFamily().getPrimitiveCoveredRoots().get());
+        }
+        return this.getAerialFamily().getRootsItem().map(ItemStack::new).orElse(ItemStack.EMPTY);
+    }
+
+    //////////////////////////////
+    // SOUNDS
+    //////////////////////////////
+
+    @Override
+    protected Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) {
+        Optional<Block> primitive = state.getValue(LAYER).getPrimitive(getAerialFamily());
+        return primitive.flatMap(block -> block.defaultBlockState().getSounds())
+                .or(() -> super.getSounds(state));
+    }
+
+    //////////////////////////////
+    // WATER LOGGING
+    //////////////////////////////
+
+    @Override
+    public FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
+        if (state.getValue(WATERLOGGED)) {
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+        return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+    }
+
+    @Override
+    public boolean canPlaceLiquid(@org.jspecify.annotations.Nullable LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState) {
+        return !isFullBlock(state)
+                && !state.getValue(BlockStateProperties.WATERLOGGED)
+                && fluidState.getType() == Fluids.WATER;
+    }
+
+    @Override
+    public boolean placeLiquid(LevelAccessor pLevel, BlockPos pPos, BlockState pState, FluidState pFluidState) {
+        if (canPlaceLiquid(null, pLevel, pPos, pState, pFluidState)) {
+            if (!pLevel.isClientSide()) {
+                washRoots(pLevel, pPos, pState);
+                pLevel.scheduleTick(pPos, pFluidState.getType(), pFluidState.getType().getTickDelay(pLevel));
+            }
+
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    protected void washRoots(LevelAccessor pLevel, BlockPos pPos, BlockState pState) {
+        pLevel.setBlock(pPos, pState.setValue(BlockStateProperties.WATERLOGGED, true).setValue(LAYER, Layer.EXPOSED), 3);
+    }
+
+    //////////////////////////////
+    // DROPS
+    //////////////////////////////
+
+    private final LootTableSupplier rootLootTableSupplier;
+
+    public Identifier getLootTableName() {
+        return rootLootTableSupplier.getName();
+    }
+
+    @Override
+    public LootTable getLootTable(ReloadableServerRegistries.Holder lootTables, Species species) {
+        return rootLootTableSupplier.get(lootTables, species);
+    }
+
+    public Optional<Block> getPrimitiveLog() {
+        return getAerialFamily().getPrimitiveRoots();
+    }
+
+    //////////////////////////////
+    // INTERACTION
+    //////////////////////////////
+
+    protected boolean canPlace(Player player, Level level, BlockPos clickedPos, BlockState pState) {
+        CollisionContext collisioncontext = player == null ? CollisionContext.empty() : CollisionContext.of(player);
+        return pState.canSurvive(level, clickedPos) && level.isUnobstructed(pState, clickedPos, collisioncontext);
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (!isFullBlock(state)) {
+            Layer layer = Layer.COVERED;
+            if (state.getValue(RADIUS) >= 8){
+                if (state.getValue(LAYER) == Layer.EXPOSED)
+                    layer = Layer.FILLED;
+                else layer = null;
+            }
+            if (layer != null){
+                Block coverBlock = getAerialFamily().getPrimitiveCoveredRoots().orElse(null);
+                if (coverBlock != null && stack.getItem() == coverBlock.asItem()){
+                    BlockState newState = coveredRootsState(state, layer);
+                    if (canPlace(player, level, pos, newState)){
+                        level.setBlock(pos, newState, 3);
+                        if (!player.isCreative()) stack.shrink(1);
+                        coverBlock.defaultBlockState().getSounds(level).placeSound()
+                                .ifPresent(sound -> level.playSound(null, pos, sound.value(), SoundSource.BLOCKS, 1f, 0.8f));
+                        return InteractionResult.SUCCESS;
+                    }
+                }
+            }
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+    }
+
+    protected BlockState coveredRootsState(BlockState state, Layer layer) {
+        return state.setValue(LAYER, layer).setValue(WATERLOGGED, false);
+    }
+
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack toolStack, boolean willHarvest, FluidState fluid) {
+        if (isFullBlock(state)){
+            level.setBlock(pos, state.setValue(LAYER, Layer.FILLED), level.isClientSide() ? 11 : 3);
+            this.spawnDestroyParticles(level, pos, state);
+            level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+            Block primitive = state.getValue(LAYER).getPrimitive(getAerialFamily()).orElse(null);
+            if (!player.isCreative() && primitive != null) dropResources(primitive.defaultBlockState(), level, pos);
+            return false;
+        }
+
+        if (!level.isClientSide()){
+            //If the root block is directly above just drop the tree now.
+            if (level.getBlockState(pos.above()).getBlock() instanceof AerialRootsSoilProperties.RootSoilBlock aerialSoil){
+                aerialSoil.dropWholeTree(level, pos.above(), player, FallingTreeEntity.DestroyType.HARVEST);
+                return false;
+            }
+            //Find the root node and schedule a tick, this will allow check structural stability.
+            final SpeciesNode speciesNode = new SpeciesNode();
+            final MapSignal signal = analyse(state, level, pos, null, new MapSignal(speciesNode));
+            if (signal.foundRoot){
+                level.scheduleTick(signal.root, level.getBlockState(signal.root).getBlock(), 2);
+            }
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, toolStack, willHarvest, fluid);
+    }
+
+    @Override
+    public void futureBreak(BlockState state, Level level, BlockPos cutPos, LivingEntity entity) {
+        // Tries to get the face being pounded on.
+        final Direction toolDir = EntityUtils.getHitDirection(entity);
+        // Play and render block break sound and particles (must be done before block is broken).
+        if (!level.isClientSide())
+            level.levelEvent(null, 2001, cutPos, getId(state));
+
+        // Do the actual destruction.
+        final BranchDestructionData destroyData = this.destroyBranchFromNode(level, cutPos, toolDir, false, entity);
+
+        // Get all the wood drops.
+        final ItemStack heldItem = entity.getMainHandItem();
+        final int fortune = ItemUtils.getEnchantmentLevel(Enchantments.FORTUNE, heldItem, level.registryAccess());
+        final float fortuneFactor = 1.0f + 0.25f * fortune;
+        final NetVolumeNode.Volume woodVolume = destroyData.woodVolume; // The amount of wood calculated from the body of the tree network.
+        woodVolume.multiplyVolume(fortuneFactor);
+        final List<ItemStack> woodItems = destroyData.species.getBranchesDrops(level, woodVolume, heldItem);
+
+        // Drop the FallingTreeEntity into the level.
+        FallingTreeEntity.dropTree(level, destroyData, woodItems, FallingTreeEntity.DestroyType.HARVEST);
+
+        // Damage the axe by a prescribed amount.
+        this.damageAxe(entity, heldItem, this.getRadius(state), woodVolume, true);
+    }
+
+    @Override
+    public BranchDestructionData destroyBranchFromNode(Level level, BlockPos cutPos, Direction toolDir, boolean wholeTree, @Nullable final LivingEntity entity) {
+        final BlockState blockState = level.getBlockState(cutPos);
+        final SpeciesNode speciesNode = new SpeciesNode();
+        final MapSignal signal = analyse(blockState, level, cutPos, null, new MapSignal(speciesNode)); // Analyze entire tree network to find root node and species.
+        final Species species = speciesNode.getSpecies(); // Get the species from the root node.
+
+        // Analyze only part of the tree beyond the break point and map out the extended block states.
+        // We can't destroy the branches during this step since we need accurate extended block states that include connections.
+        StateNode stateMapper = new StateNode(cutPos);
+        this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(stateMapper));
+
+        // Analyze only part of the tree beyond the break point and calculate its volume, then destroy the branches.
+        final NetVolumeNode volumeSum = new NetVolumeNode();
+        final RootsDestroyerNode destroyer = new RootsDestroyerNode(getAerialFamily());
+        destroyMode = DynamicTrees.DestroyMode.HARVEST;
+        this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
+        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+
+        // Calculate main trunk height.
+        int trunkHeight = 1;
+        for (BlockPos iter = new BlockPos(0, 1, 0); stateMapper.getBranchConnectionMap().containsKey(iter); iter = iter.above()) {
+            trunkHeight++;
+        }
+
+        Direction cutDir = signal.localRootDir;
+        if (cutDir == null) {
+            cutDir = Direction.UP;
+        }
+
+        BlockPos lowestBlock = stateMapper.getBranchConnectionMap().keySet().stream().min(Comparator.comparingInt(Vec3i::getY)).orElse(BlockPos.ZERO);
+        final BlockPos.MutableBlockPos basePos = cutPos.mutable();
+        for (int i = 0; i>lowestBlock.getY(); i--) {
+            if (!level.getBlockState(basePos.move(0, -1, 0).below()).canBeReplaced()){
+                break;
+            }
+        }
+
+        BlockState soilState = getCachedSoilState(level, cutPos.offset(cutDir.getUnitVec3i()), true);
+
+        return new BranchDestructionData(species, stateMapper.getBranchConnectionMap(), new HashMap<>(), new ArrayList<>(), destroyer.getEnds(), volumeSum.getVolume(), cutPos, basePos, cutDir, toolDir, trunkHeight, soilState);
+    }
+
+    @Override
+    public float getHardness(BlockState state, BlockGetter level, BlockPos pos) {
+        if (isFullBlock(state)) return getAerialFamily().getPrimitiveCoveredRoots().orElse(Blocks.AIR).defaultDestroyTime();
+        final int radius = this.getRadius(level.getBlockState(pos));
+        final double hardness = this.getAerialFamily().getPrimitiveLog().orElse(Blocks.AIR).defaultBlockState()
+                .getDestroySpeed(level, pos) * DTConfigs.SERVER.treeHardnessMultiplier.get() * (radius * radius) / 64.0f * 8.0f;
+        return (float) Math.min(hardness, DTConfigs.SERVER.maxTreeHardness.get());
+    }
+
+    //This is the state that will replace the root when the tree is felled.
+    @Override
+    public BlockState getStateForDecay(BlockState state, LevelAccessor level, BlockPos pos) {
+        boolean waterlogged = state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED);
+        Layer layer = state.hasProperty(BasicRootsBlock.LAYER) ? state.getValue(BasicRootsBlock.LAYER) : Layer.EXPOSED;
+        Block primitive = (layer == Layer.COVERED && layer.getPrimitive(getAerialFamily()).isPresent()) ? layer.getPrimitive(getAerialFamily()).get() : Blocks.AIR;
+        return waterlogged ? Blocks.WATER.defaultBlockState() : primitive.defaultBlockState();
+    }
+
+    //This allows for the correct tool to be used in the root covering (shovel instead of axe, for example).
+    @Override
+    public float getDestroyProgress(BlockState pState, Player pPlayer, BlockGetter pLevel, BlockPos pPos) {
+        Optional<Block> covered = getAerialFamily().getPrimitiveCoveredRoots();
+        if (pState.hasProperty(LAYER) && pState.getValue(LAYER) == Layer.COVERED && covered.isPresent()){
+            return covered.get().defaultBlockState().getDestroyProgress(pPlayer, pLevel, pPos);
+        }
+        return super.getDestroyProgress(pState, pPlayer, pLevel, pPos);
+    }
+
+    //////////////////////////////
+    // ROT
+    //////////////////////////////
+
+    @Override
+    public boolean checkForRot(LevelAccessor level, BlockPos pos, Species species, int fertility, int radius, RandomSource rand, float chance, boolean rapid) {
+
+        if (!rapid && (chance == 0.0f || rand.nextFloat() > chance)) {
+            return false;//Bail out if not in rapid mode and the postRot chance fails
+        }
+
+        //Grounded roots do not rot
+        if (isFullBlock(level.getBlockState(pos))) return false;
+
+        // Rooty dirt below the block counts as a branch in this instance
+        // Rooty dirt below for saplings counts as 2 neighbors if the soil is not infertile
+        int neigh = 0;// High Nybble is count of branches, Low Nybble is any reinforcing treepart(including branches)
+
+        for (Direction dir : Direction.values()) {
+            BlockPos deltaPos = pos.relative(dir);
+            BlockState deltaBlockState = level.getBlockState(deltaPos);
+            neigh += TreeHelper.getTreePart(deltaBlockState).branchSupport(deltaBlockState, level, this, deltaPos, dir, radius);
+            if (getBranchSupport(neigh) >= 2) {// Need two branch neighbors
+                return false;// We've proven that this branch is reinforced so there is no need to continue
+            }
+        }
+
+        boolean didRot = species.rot(level, pos, neigh & 0x0F, radius, fertility, rand, true, false); // Unreinforced branches are destroyed.
+
+        if (rapid && didRot) {// Speedily postRot back dead branches if this block rotted
+            for (Direction dir : Direction.values()) {// The logic here is that if this block rotted then
+                BlockPos neighPos = pos.relative(dir);// the neighbors might be rotted too.
+                BlockState neighState = level.getBlockState(neighPos);
+                if (isSameTree(neighState)) { // Only check blocks logs that are the same as this one
+                    this.checkForRot(level, neighPos, species, fertility, getRadius(neighState), rand, 1.0f, true);
+                }
+            }
+        }
+
+        return didRot;
+    }
+
+    //////////////////////////////
+    // SHAPE
+    //////////////////////////////
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (isFullBlock(state)) {
+            return Shapes.block();
+        }
+        return super.getShape(state, level, pos, context);
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) {
+        if (isFullBlock(pState)) {
+            VoxelShape fullShape = Shapes.block();
+            if (getAerialFamily().getPrimitiveCoveredRoots().isPresent())
+                fullShape = getAerialFamily().getPrimitiveCoveredRoots().get().defaultBlockState().getCollisionShape(pLevel, pPos, pContext);
+            return fullShape;
+        }
+        return super.getCollisionShape(pState, pLevel, pPos, pContext);
+    }
+
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state) {
+        if (isTransparent(state)){
+            return Shapes.empty();
+        }
+        return super.getOcclusionShape(state);
+    }
+
+    @Override
+    public VoxelShape getVisualShape(BlockState pState, BlockGetter pReader, BlockPos pPos, CollisionContext pContext) {
+        if (isTransparent(pState)){
+            return Shapes.empty();
+        }
+        return super.getVisualShape(pState, pReader, pPos, pContext);
+    }
+
+    public static boolean isTransparent (BlockState state){
+        return state.getBlock() instanceof BasicRootsBlock
+                && state.getValue(LAYER) == Layer.EXPOSED;
+    }
+
+    //////////////////////////////
+    // GROWTH
+    //////////////////////////////
+
+    private boolean canGrowInto(Level level, BlockPos pos){
+        BlockState state = level.getBlockState(pos);
+        boolean isFree = getAerialFamily().isAcceptableSoilForRootSystem(state) || state.canBeReplaced();
+        return isFree || state.getBlock() instanceof BasicRootsBlock;
+    }
+
+    private boolean isNextToSoil(Level level, BlockPos pos, Direction originDir) {
+        for (Direction dir : Direction.values()) {
+            if (!dir.equals(originDir)) {
+                if (TreeHelper.isRooty(level.getBlockState(pos.relative(dir)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public GrowSignal growIntoAir(Level level, BlockPos pos, GrowSignal signal, int fromRadius, boolean fromGround) {
+        if (isNextToBranch(level, pos, signal.dir.getOpposite()) || isNextToSoil(level, pos, signal.dir.getOpposite())) {
+            signal.success = false;
+            return signal;
+        }
+        int supportExtraThickness =
+                //(getAerialFamily().isAcceptableSoilForRootSystem(level.getBlockState(pos)) && !fromGround) ? getAerialFamily().getSupportedRootThicknessExtra() :
+                0;
+        int radius = getAerialFamily().getPrimaryRootThickness() + supportExtraThickness;
+        setRadius(level, pos, radius, null);
+        signal.radius = getAerialFamily().getSecondaryRootThickness() + supportExtraThickness;
+        signal.success = true;
+
+        return signal;
+    }
+
+    @Override
+    public GrowSignal growSignal(Level level, BlockPos pos, GrowSignal signal) {
+        // This is always placed at the beginning of every growSignal function
+        if (!signal.step()) {
+            return signal;
+        }
+
+        final BlockState currBlockState = level.getBlockState(pos);
+        final Species species = signal.getSpecies();
+        //Family must be "mangrove" for trees to have roots
+        if (!(species instanceof AerialRootsSpecies speciesMangrove)) return signal;
+
+        final Direction originDir = signal.dir.getOpposite();// Direction this signal originated from
+        Direction targetDir = speciesMangrove.getRootsGrowthLogicKit().selectNewDirection( // This must be cached on the stack for proper recursion
+                new DirectionSelectionContext(level, pos, species, this, signal)
+        );
+
+        signal.doTurn(targetDir);
+        {
+            final BlockPos deltaPos = pos.relative(targetDir);
+            final BlockState deltaState = level.getBlockState(deltaPos);
+
+            // Pass grow signal to next block in path
+            final TreePart treepart = TreeHelper.getTreePart(deltaState);
+            if (treepart != TreeHelper.NULL_TREE_PART) {
+                signal = treepart.growSignal(level, deltaPos, signal);// Recurse
+            } else if (canGrowInto(level, deltaPos)) {
+                signal = growIntoAir(level, deltaPos, signal, getRadius(currBlockState), isFullBlock(currBlockState));
+            }
+        }
+
+        // Calculate Branch Thickness based on neighboring branches
+        float areaAccum = signal.radius * signal.radius;// Start by accumulating the branch we just came from
+
+        boolean theresPods = false;
+        for (Direction dir : Direction.values()) {
+            if (!dir.equals(originDir) && !dir.equals(targetDir)) {// Don't count where the signal originated from or the branch we just came back from
+                BlockPos deltaPos = pos.relative(dir);
+
+                // If it is decided to implement a special block(like a squirrel hole, tree
+                // swing, rotting, burned or infested branch, etc) then this new block could be
+                // derived from BlockBranch and this works perfectly. Should even work with
+                // tileEntity blocks derived from BlockBranch.
+                BlockState blockState = level.getBlockState(deltaPos);
+                TreePart treepart = TreeHelper.getTreePart(blockState);
+                if (isSameTree(treepart)) {
+                    int branchRadius = treepart.getRadius(blockState);
+                    areaAccum += branchRadius * branchRadius;
+                }
+                if (blockState.getBlock() instanceof OffsetablePodBlock) theresPods = true;
+            }
+        }
+
+        //Only continue to set radii if the tree growth isn't choked out
+        if (!signal.choked) {
+            // Ensure that the roots are not thicker than the size of the aerial root block.  Also enforce species max thickness
+            int rootThickness = MAX_RADIUS;
+            BlockState rootState = level.getBlockState(signal.rootPos);
+            if (rootState.getBlock() instanceof AerialRootsSoilProperties.RootSoilBlock rootyRoot){
+                rootThickness = Math.min(rootyRoot.getRadius(rootState), MAX_RADIUS);
+            } else if (rootState.getBlock() instanceof SoilBlock rooty){
+                Direction dir = rooty.getTrunkDirection(level, signal.rootPos);
+                BlockPos treePos = signal.rootPos.relative(dir);
+                if (TreeHelper.isBranch(level.getBlockState(treePos)))
+                    rootThickness = TreeHelper.getRadius(level, treePos);
+            }
+            int maxRadius = Math.min(MAX_RADIUS, Math.min(species.getMaxBranchRadius(), rootThickness));
+
+            // The new branch should be the square root of all the sums of the areas of the branches coming into it.
+            // But it shouldn't be smaller than it's current size(prevents the instant slimming effect when chopping off branches)
+            signal.radius = Math.clamp((float) Math.sqrt(areaAccum) + speciesMangrove.getRootTapering(), getRadius(currBlockState), maxRadius);// WOW!
+            int targetRadius = (int) Math.floor(signal.radius);
+            //if the tree has pods then growth needs to cause updates, otherwise don't bother (for performance)
+            int flags = theresPods ? 3 : 2;
+            int setRad = setRadius(level, pos, targetRadius, originDir, flags);
+            if (setRad < targetRadius) { //We tried to set a radius but it didn't comply because something is in the way.
+                signal.choked = true; //If something is in the way then it means that the tree growth is choked
+            }
+        }
+
+        return signal;
+    }
+
+    @Override
+    public MapSignal analyse(BlockState blockState, LevelAccessor level, BlockPos pos, @org.jetbrains.annotations.Nullable Direction fromDir, MapSignal signal) {
+        // Note: fromDir will be null in the origin node
+
+        if (signal.overflow || (signal.trackVisited && signal.doTrackingVisited(pos))) {
+            return signal;
+        }
+
+        if (signal.depth++ < getMaxSignalDepth()) {// Prevents going too deep into large networks, or worse, being caught in a network loop
+            signal.run(blockState, level, pos, fromDir);// Run the inspectors of choice
+            for (Direction dir : Direction.values()) {// Spread signal in various directions
+                if (dir != fromDir) {// don't count where the signal originated from
+                    BlockPos deltaPos = pos.relative(dir);
+
+                    BlockState deltaState = level.getBlockState(deltaPos);
+                    TreePart treePart = TreeHelper.getTreePart(deltaState);
+
+                    if (treePart.shouldAnalyse(deltaState, level, deltaPos)) {
+                        signal = treePart.analyse(deltaState, level, deltaPos, dir.getOpposite(), signal);
+
+                        // This should only be true for the originating block when the root node is found
+                        if (signal.foundRoot && signal.localRootDir == null && fromDir == null) {
+                            signal.localRootDir = dir;
+                        }
+                    }
+                }
+            }
+            signal.returnRun(blockState, level, pos, fromDir);
+        } else {
+            BlockState state = level.getBlockState(pos);
+            if (signal.destroyLoopedNodes && state.getBlock() instanceof BranchBlock branch) {
+                branch.breakDeliberate(level, pos, DynamicTrees.DestroyMode.OVERFLOW);// Destroy one of the offending nodes
+            }
+            signal.overflow = true;
+        }
+        signal.depth--;
+
+        return signal;
+    }
+
+}

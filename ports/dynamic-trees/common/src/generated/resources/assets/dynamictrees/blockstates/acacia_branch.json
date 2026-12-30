@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:branch",
+      "family": "dynamictrees:acacia",
+      "textures": {
+        "bark": "minecraft:block/acacia_log",
+        "rings": "minecraft:block/acacia_log_top"
+      }
+    }
+  }
+}

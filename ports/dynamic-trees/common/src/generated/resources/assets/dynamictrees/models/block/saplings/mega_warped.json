@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:block/smartmodel/large_mushroom_flat",
+  "textures": {
+    "cap": "dynamictrees:block/mega_warped_cap",
+    "stem": "dynamictrees:block/mega_warped_cap"
+  }
+}

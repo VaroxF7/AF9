@@ -1,0 +1,166 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :buildSrc:extractPluginRequests UP-TO-DATE
+> Task :buildSrc:generatePluginAdapters UP-TO-DATE
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:compileGroovyPlugins UP-TO-DATE
+> Task :buildSrc:pluginDescriptors UP-TO-DATE
+> Task :buildSrc:processResources UP-TO-DATE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+
+> Configure project :common
+Credentials for maven not detected; it will be disabled.
+
+> Configure project :neoforge
+Credentials for maven not detected; it will be disabled.
+
+> Task :common:createMinecraftArtifacts UP-TO-DATE
+
+> Task :common:compileJava
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\branch\BranchBlock.java:252: Fehler: Symbol nicht gefunden
+    public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                            ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse BranchBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\branch\BranchBlock.java:264: Fehler: Symbol nicht gefunden
+    public boolean isBonemealSuccess(Level pLevel, RandomSource pRandom, BlockPos pPos, BlockState pState, BonemealSource source){
+                                                                                                           ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse BranchBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\branch\BranchBlock.java:269: Fehler: Symbol nicht gefunden
+    public void performBonemeal(ServerLevel pLevel, RandomSource pRandom, BlockPos pPos, BlockState pState, BonemealSource source){
+                                                                                                            ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse BranchBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\pod\PodBlock.java:199: Fehler: Symbol nicht gefunden
+    public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                            ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse PodBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\pod\PodBlock.java:204: Fehler: Symbol nicht gefunden
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                       ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse PodBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\pod\PodBlock.java:209: Fehler: Symbol nicht gefunden
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                        ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse PodBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\fruit\FruitBlock.java:193: Fehler: Symbol nicht gefunden
+    public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                            ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse FruitBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\fruit\FruitBlock.java:198: Fehler: Symbol nicht gefunden
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                       ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse FruitBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\fruit\FruitBlock.java:203: Fehler: Symbol nicht gefunden
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                        ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse FruitBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\sapling\DynamicSaplingBlock.java:112: Fehler: Symbol nicht gefunden
+    public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                            ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse DynamicSaplingBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\sapling\DynamicSaplingBlock.java:117: Fehler: Symbol nicht gefunden
+    public boolean isBonemealSuccess(@NotNull Level level, @NotNull RandomSource rand, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull BonemealSource source) {
+                                                                                                                                                  ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse DynamicSaplingBlock
+C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\sapling\DynamicSaplingBlock.java:122: Fehler: Symbol nicht gefunden
+    public void performBonemeal(@NotNull ServerLevel level, @NotNull RandomSource rand, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull BonemealSource source) {
+                                                                                                                                                   ^
+  Symbol: Klasse BonemealSource
+  Ort: Klasse DynamicSaplingBlock
+12 Fehler
+
+> Task :common:compileJava FAILED
+
+[Incubating] Problems report is available at: file:///C:/Users/mihae/.gemini/antigravity/worktrees/2df7b589-65eb-41c3-badf-ca28f1029b46/swarm-dynamictrees-19dc1dce/ports/dynamic-trees/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':common:compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\branch\BranchBlock.java:252: Fehler: Symbol nicht gefunden
+      public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                              ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse BranchBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\branch\BranchBlock.java:264: Fehler: Symbol nicht gefunden
+      public boolean isBonemealSuccess(Level pLevel, RandomSource pRandom, BlockPos pPos, BlockState pState, BonemealSource source){
+                                                                                                             ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse BranchBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\branch\BranchBlock.java:269: Fehler: Symbol nicht gefunden
+      public void performBonemeal(ServerLevel pLevel, RandomSource pRandom, BlockPos pPos, BlockState pState, BonemealSource source){
+                                                                                                              ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse BranchBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\pod\PodBlock.java:199: Fehler: Symbol nicht gefunden
+      public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                              ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse PodBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\pod\PodBlock.java:204: Fehler: Symbol nicht gefunden
+      public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                         ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse PodBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\pod\PodBlock.java:209: Fehler: Symbol nicht gefunden
+      public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                          ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse PodBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\fruit\FruitBlock.java:193: Fehler: Symbol nicht gefunden
+      public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                              ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse FruitBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\fruit\FruitBlock.java:198: Fehler: Symbol nicht gefunden
+      public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                         ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse FruitBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\fruit\FruitBlock.java:203: Fehler: Symbol nicht gefunden
+      public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+                                                                                                          ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse FruitBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\sapling\DynamicSaplingBlock.java:112: Fehler: Symbol nicht gefunden
+      public boolean isValidBonemealTarget(LevelReader levelReader, BlockPos blockPos, BlockState blockState, BonemealSource source) {
+                                                                                                              ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse DynamicSaplingBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\sapling\DynamicSaplingBlock.java:117: Fehler: Symbol nicht gefunden
+      public boolean isBonemealSuccess(@NotNull Level level, @NotNull RandomSource rand, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull BonemealSource source) {
+                                                                                                                                                    ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse DynamicSaplingBlock
+  C:\Users\mihae\.gemini\antigravity\worktrees\2df7b589-65eb-41c3-badf-ca28f1029b46\swarm-dynamictrees-19dc1dce\ports\dynamic-trees\common\src\main\java\com\dtteam\dynamictrees\block\sapling\DynamicSaplingBlock.java:122: Fehler: Symbol nicht gefunden
+      public void performBonemeal(@NotNull ServerLevel level, @NotNull RandomSource rand, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull BonemealSource source) {
+                                                                                                                                                     ^
+    Symbol: Klasse BonemealSource
+    Ort: Klasse DynamicSaplingBlock
+  12 Fehler
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 10s
+9 actionable tasks: 1 executed, 8 up-to-date

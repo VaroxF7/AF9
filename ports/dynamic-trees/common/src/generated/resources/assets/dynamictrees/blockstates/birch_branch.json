@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:branch",
+      "family": "dynamictrees:birch",
+      "textures": {
+        "bark": "minecraft:block/birch_log",
+        "rings": "minecraft:block/birch_log_top"
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "palm",
+  "generate_seed": true,
+  "generate_sapling": true,
+  "family": "dtbop:palm",
+  "tapering": 0.5,
+  "signal_energy": 7.0,
+  "growth_rate": 0.9,
+  "leaves_properties": "dtbop:palm",
+  "environment_factors" : {
+    "cold": 0.75,
+    "hot": 1.1,
+    "dry": 1.1
+  },
+  "transformable": false,
+  "perfect_biomes": { "name": "biomesoplenty:tropics" },
+  "primitive_sapling": "biomesoplenty:palm_sapling",
+  "acceptable_soils": ["dirt_like", "sand_like"]
+}

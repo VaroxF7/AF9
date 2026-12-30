@@ -1,0 +1,26 @@
+{
+  "family": "dtbop:fir",
+  "generate_seed": true,
+  "generate_sapling": true,
+  "tapering": 0.25,
+  "signal_energy": 7.0,
+  "up_probability": 4,
+  "lowest_branch_height": 3,
+  "growth_rate": 0.9,
+  "growth_logic_kit": "dtbop:small_conifer",
+  "leaves_properties": "dtbop:fir",
+  "environment_factors" : {
+    "hot": 0.50,
+    "dry": 0.25,
+    "wet": 0.75
+  },
+  "perfect_biomes": { "type": "coniferous" },
+  "primitive_sapling": "biomesoplenty:fir_sapling",
+  "mega_species": "dtbop:mega_fir",
+  "features" : [
+    "conifer_topper"
+  ],
+  "lang_overrides": {
+    "seed": "Fir Cone"
+  }
+}
