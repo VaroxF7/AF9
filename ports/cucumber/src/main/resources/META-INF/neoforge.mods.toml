@@ -1,0 +1,31 @@
+license="MIT"
+
+[[mods]]
+    issueTrackerURL="https://github.com/BlakeBr0/Cucumber/issues"
+    modId="cucumber"
+    version="${mod_version}"
+    # logoFile="examplemod.png"
+    displayURL="https://blakesmods.com/cucumber"
+    # credits="Thanks for this example mod goes to Java"
+    authors="BlakeBr0"
+    displayName="Cucumber Library"
+    updateJSONURL="https://api.blakesmods.com/v2/mods/cucumber/26.1/updates"
+    description='''
+    A library of shared code that all of my mods depend on.
+    '''
+
+    [[mixins]]
+        config="cucumber.mixins.json"
+
+    [[dependencies.cucumber]]
+        modId="neoforge"
+        type="required"
+        versionRange="[26.4.1.0-beta,)"
+        ordering="NONE"
+        side="BOTH"
+    [[dependencies.cucumber]]
+        modId="minecraft"
+        type="required"
+        versionRange="[26.4,26.5)"
+        ordering="NONE"
+        side="BOTH"

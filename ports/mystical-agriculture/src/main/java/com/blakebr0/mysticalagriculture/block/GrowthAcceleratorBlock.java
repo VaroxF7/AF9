@@ -1,0 +1,61 @@
+package com.blakebr0.mysticalagriculture.block;
+
+import com.blakebr0.cucumber.block.BaseBlock;
+import com.blakebr0.cucumber.iface.IHoverTextProvider;
+import com.blakebr0.mysticalagriculture.config.ModConfigs;
+import com.blakebr0.mysticalagriculture.lib.ModTooltips;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.function.Consumer;
+
+public class GrowthAcceleratorBlock extends BaseBlock implements IHoverTextProvider {
+    private final int range;
+    private final ChatFormatting textColor;
+
+    public GrowthAcceleratorBlock(Identifier id, int range, ChatFormatting textColor) {
+        super(id, BlockSoundSets.STONE, 5.0F, 8.0F, true);
+        this.range = range;
+        this.textColor = textColor;
+    }
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
+        level.scheduleTick(pos, this, getTickRate());
+    }
+
+    @Override
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        BlockPos.betweenClosedStream(pos.above(2), pos.offset(0, this.range + 2, 0))
+                .filter(aoePos -> level.getBlockState(aoePos).getBlock() instanceof BonemealableBlock)
+                .findFirst()
+                .ifPresent(aoePos -> level.getBlockState(aoePos).randomTick(level, aoePos, random));
+
+        level.scheduleTick(pos, this, getTickRate());
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+        var rangeNumber = Component.literal(String.valueOf(this.range)).withStyle(this.textColor);
+
+        builder.accept(ModTooltips.GROWTH_ACCELERATOR.toComponent());
+        builder.accept(ModTooltips.GROWTH_ACCELERATOR_RANGE.args(rangeNumber).toComponent());
+    }
+
+    private static int getTickRate() {
+        double variance = Math.random() * (1.1 - 0.9) + 0.9;
+        return (int) (ModConfigs.GROWTH_ACCELERATOR_COOLDOWN.get() * variance) * 20;
+    }
+}
