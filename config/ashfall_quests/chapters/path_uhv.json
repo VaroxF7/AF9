@@ -1,0 +1,274 @@
+{
+  "id": "42B9844892B26C1C",
+  "filename": "path_uhv",
+  "group": "1DA67E79B40AB130",
+  "order_index": 48,
+  "title": "{ashfall.quest.path.uhv.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.uhv.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:uhv_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "4A26993524408E96",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.uhv.intro.title}",
+      "subtitle": "{ashfall.quest.path.uhv.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uhv.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:uhv_machine_hull"
+      },
+      "dependencies": [
+        "0545EE74E74BAB8A"
+      ],
+      "tasks": [
+        {
+          "id": "5FB3974F8C04493B",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "33C52DF86B7664F1",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "5989DD89BFEC313E",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uhv.wafer7.title}",
+      "subtitle": "{ashfall.quest.path.uhv.wafer7.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uhv.wafer7.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:strange_matter_wafer"
+      },
+      "dependencies": [
+        "4A26993524408E96"
+      ],
+      "tasks": [
+        {
+          "id": "5EE91ADB38C0206B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:strange_matter_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1D58896123C2F0D0",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "7821006FC08AE414",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uhv.wafer1.title}",
+      "subtitle": "{ashfall.quest.path.uhv.wafer1.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uhv.wafer1.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:chromodynium_wafer"
+      },
+      "dependencies": [
+        "5989DD89BFEC313E"
+      ],
+      "tasks": [
+        {
+          "id": "3D710B9E8485C161",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:chromodynium_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "17BB49EBA2354544",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "6FE8AAAABE2CD9A2",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uhv.dtpf.title}",
+      "subtitle": "{ashfall.quest.path.uhv.dtpf.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uhv.dtpf.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:dtpf"
+      },
+      "dependencies": [
+        "4A26993524408E96"
+      ],
+      "tasks": [
+        {
+          "id": "79A309E396119FA4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:dtpf"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7BB70906D7FBFE32",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "79856B7E01417978",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uhv.hearth.title}",
+      "subtitle": "{ashfall.quest.path.uhv.hearth.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uhv.hearth.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:sanguinite_hearth_furnace"
+      },
+      "dependencies": [
+        "4A26993524408E96"
+      ],
+      "tasks": [
+        {
+          "id": "35B9E7729FDEE01E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:sanguinite_hearth_furnace"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0C9453ECCF0B7F4E",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "467473A188EEA504",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uhv.smps.title}",
+      "subtitle": "{ashfall.quest.path.uhv.smps.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uhv.smps.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:star_matter_plasma_steel_plate"
+      },
+      "dependencies": [
+        "6FE8AAAABE2CD9A2"
+      ],
+      "tasks": [
+        {
+          "id": "6E4886B47F082C49",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:star_matter_plasma_steel_plate"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "43A9B27154BB30D9",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "33CB5B65DE22740D",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uhv.triniar.title}",
+      "subtitle": "{ashfall.quest.path.uhv.triniar.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uhv.triniar.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:pulsium_ingot"
+      },
+      "dependencies": [
+        "6FE8AAAABE2CD9A2"
+      ],
+      "tasks": [
+        {
+          "id": "1BFA8211A414D9EA",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:pulsium_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5F0461543040267A",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

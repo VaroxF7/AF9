@@ -1,0 +1,238 @@
+{
+  "id": "18C9837731935343",
+  "filename": "path_xps",
+  "group": "1DA67E79B40AB130",
+  "order_index": 49,
+  "title": "{ashfall.quest.path.xps.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.xps.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "ashfall:xps_processor"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "4B95DAE7AF56BD71",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.xps.intro.title}",
+      "subtitle": "{ashfall.quest.path.xps.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.xps.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:xps_processor"
+      },
+      "dependencies": [
+        "7821006FC08AE414"
+      ],
+      "tasks": [
+        {
+          "id": "719AF287304A7A7A",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "25CF380FE5901389",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "581F5F05C2726183",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.xps.room.title}",
+      "subtitle": "{ashfall.quest.path.xps.room.subtitle}",
+      "description": [
+        "{ashfall.quest.path.xps.room.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:atmospheric_simulation_room"
+      },
+      "dependencies": [
+        "4B95DAE7AF56BD71"
+      ],
+      "tasks": [
+        {
+          "id": "055319816634478E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:atmospheric_simulation_room"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6C6019B61ACC6FE7",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "663E1F09723675E0",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.xps.photonic.title}",
+      "subtitle": "{ashfall.quest.path.xps.photonic.subtitle}",
+      "description": [
+        "{ashfall.quest.path.xps.photonic.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:photonic_ic_wafer"
+      },
+      "dependencies": [
+        "4B95DAE7AF56BD71"
+      ],
+      "tasks": [
+        {
+          "id": "651E78448693F956",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:photonic_ic_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6FAD152221EFEA39",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "14E8B5A253527947",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.xps.spin.title}",
+      "subtitle": "{ashfall.quest.path.xps.spin.subtitle}",
+      "description": [
+        "{ashfall.quest.path.xps.spin.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:spin_logic_wafer"
+      },
+      "dependencies": [
+        "663E1F09723675E0"
+      ],
+      "tasks": [
+        {
+          "id": "49E61FA1CE10A9C1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:spin_logic_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "73FD8656DFAA4970",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4E94C9E6EB7FA112",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.xps.xps.title}",
+      "subtitle": "{ashfall.quest.path.xps.xps.subtitle}",
+      "description": [
+        "{ashfall.quest.path.xps.xps.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:xps_processor"
+      },
+      "dependencies": [
+        "581F5F05C2726183",
+        "14E8B5A253527947"
+      ],
+      "tasks": [
+        {
+          "id": "337467B33ED41362",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:xps_processor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1D4DAD56EB078833",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "0D9040135B154EAB",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.xps.xps_mf.title}",
+      "subtitle": "{ashfall.quest.path.xps.xps_mf.subtitle}",
+      "description": [
+        "{ashfall.quest.path.xps.xps_mf.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:xps_processor_mainframe"
+      },
+      "dependencies": [
+        "4E94C9E6EB7FA112"
+      ],
+      "tasks": [
+        {
+          "id": "293EEDB11F8BA594",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:xps_processor_mainframe"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "21BD95AAD6130644",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

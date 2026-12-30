@@ -1,0 +1,389 @@
+{
+  "id": "68BBA4603FE1EF0C",
+  "filename": "void_miner",
+  "group": "1DA67E79B40AB130",
+  "order_index": 20,
+  "title": "{ashfall.quest.vm.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.vm.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:void_miner"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "2C56DB9B1465E2B9",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.vm.intro.title}",
+      "subtitle": "{ashfall.quest.vm.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.vm.intro.1}",
+        "",
+        "{ashfall.quest.vm.intro.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:void_miner"
+      },
+      "tasks": [
+        {
+          "id": "77DFCCE3B0D76741",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "364C8F6FDDEAD922",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "7DCAE35A2C3059C3",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.vm.miner.title}",
+      "subtitle": "{ashfall.quest.vm.miner.subtitle}",
+      "description": [
+        "{ashfall.quest.vm.miner.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:void_miner"
+      },
+      "dependencies": [
+        "2C56DB9B1465E2B9"
+      ],
+      "tasks": [
+        {
+          "id": "12EB0FBB2EF1AA05",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:void_miner"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1D52F143E095083D",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "22D8A2C2A0F18263",
+      "x": 6.75,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.vm.mk2.title}",
+      "subtitle": "{ashfall.quest.vm.mk2.subtitle}",
+      "description": [
+        "{ashfall.quest.vm.mk2.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:void_miner_mk2"
+      },
+      "dependencies": [
+        "7DCAE35A2C3059C3"
+      ],
+      "tasks": [
+        {
+          "id": "6E7CD77FB598638D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:void_miner_mk2"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "796A4B1A6080B82F",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "159CE979F18B8915",
+      "x": 10.5,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.vm.mk3.title}",
+      "subtitle": "{ashfall.quest.vm.mk3.subtitle}",
+      "description": [
+        "{ashfall.quest.vm.mk3.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:void_miner_mk3"
+      },
+      "dependencies": [
+        "22D8A2C2A0F18263"
+      ],
+      "tasks": [
+        {
+          "id": "054AA4DB65045780",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:void_miner_mk3"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "667E8E16287450D1",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "67FCFDFE631E20CF",
+      "x": 3.0,
+      "y": 1.5,
+      "size": 1.0,
+      "shape": "gear",
+      "title": "{ashfall.quest.dm.intro.title}",
+      "description": [
+        "{ashfall.quest.dm.intro.1}",
+        "",
+        "{ashfall.quest.dm.intro.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:drilling_fluid_bucket"
+      },
+      "dependencies": [
+        "7DCAE35A2C3059C3"
+      ],
+      "tasks": [
+        {
+          "id": "2AA068FD57A129A5",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "768488AAC875F605",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "7A79BBCCD089DCA6",
+      "x": 2.0,
+      "y": 3.0,
+      "size": 1.0,
+      "title": "{ashfall.quest.dm.water.title}",
+      "description": [
+        "{ashfall.quest.dm.water.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:softened_water"
+      },
+      "dependencies": [
+        "67FCFDFE631E20CF"
+      ],
+      "tasks": [
+        {
+          "id": "6911D945032508B6",
+          "type": "fluid",
+          "fluid": "gtceu:softened_water",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6761EA3632622CBF",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "01B63F59668FFF83",
+      "x": 2.0,
+      "y": 4.5,
+      "size": 1.0,
+      "title": "{ashfall.quest.dm.slurry.title}",
+      "description": [
+        "{ashfall.quest.dm.slurry.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:sodium_bentonite_slurry"
+      },
+      "dependencies": [
+        "7A79BBCCD089DCA6"
+      ],
+      "tasks": [
+        {
+          "id": "2D93F4FEF132D89D",
+          "type": "fluid",
+          "fluid": "gtceu:sodium_bentonite_slurry",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "67F6175388C60099",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "4AE6AED23428989B",
+      "x": 4.0,
+      "y": 3.0,
+      "size": 1.0,
+      "title": "{ashfall.quest.dm.chloroacetic.title}",
+      "description": [
+        "{ashfall.quest.dm.chloroacetic.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:chloroacetic_acid"
+      },
+      "dependencies": [
+        "67FCFDFE631E20CF"
+      ],
+      "tasks": [
+        {
+          "id": "2C647959850AAA6A",
+          "type": "fluid",
+          "fluid": "gtceu:chloroacetic_acid",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "20C10D5C26569708",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "56DC35082311DA92",
+      "x": 3.0,
+      "y": 4.5,
+      "size": 1.0,
+      "title": "{ashfall.quest.dm.alkali.title}",
+      "description": [
+        "{ashfall.quest.dm.alkali.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:alkali_cellulose"
+      },
+      "dependencies": [
+        "67FCFDFE631E20CF"
+      ],
+      "tasks": [
+        {
+          "id": "7679B68CD211553D",
+          "type": "fluid",
+          "fluid": "gtceu:alkali_cellulose",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "75BB6E4326C2E089",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "03F1D32E65D80022",
+      "x": 4.0,
+      "y": 6.0,
+      "size": 1.0,
+      "title": "{ashfall.quest.dm.cmc.title}",
+      "description": [
+        "{ashfall.quest.dm.cmc.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:cmc_solution"
+      },
+      "dependencies": [
+        "4AE6AED23428989B",
+        "56DC35082311DA92"
+      ],
+      "tasks": [
+        {
+          "id": "246C439FEF13955F",
+          "type": "fluid",
+          "fluid": "gtceu:cmc_solution",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6940D565C45BE278",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "4F9AFE5EFC616DAC",
+      "x": 2.0,
+      "y": 6.0,
+      "size": 1.0,
+      "title": "{ashfall.quest.dm.fluid.title}",
+      "description": [
+        "{ashfall.quest.dm.fluid.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:drilling_fluid"
+      },
+      "dependencies": [
+        "01B63F59668FFF83",
+        "03F1D32E65D80022"
+      ],
+      "tasks": [
+        {
+          "id": "572CA2A4B8DE1534",
+          "type": "fluid",
+          "fluid": "gtceu:drilling_fluid",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "04F6402CC6E5467A",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

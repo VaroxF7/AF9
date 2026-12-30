@@ -1,0 +1,311 @@
+{
+  "id": "0A1B3825269E2635",
+  "filename": "path_iv",
+  "group": "1DA67E79B40AB130",
+  "order_index": 44,
+  "title": "{ashfall.quest.path.iv.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.iv.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:iv_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "7FCEB82AAAA73B42",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.iv.intro.title}",
+      "subtitle": "{ashfall.quest.path.iv.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:iv_machine_hull"
+      },
+      "dependencies": [
+        "42E840FCD8E1A390"
+      ],
+      "tasks": [
+        {
+          "id": "4458CD5D8DB2EA2C",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "21A63ACC6A6717AE",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "5DD50C0560F3232B",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.iv.hull.title}",
+      "subtitle": "{ashfall.quest.path.iv.hull.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.hull.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:iv_machine_hull"
+      },
+      "dependencies": [
+        "7FCEB82AAAA73B42"
+      ],
+      "tasks": [
+        {
+          "id": "634395B9D8442B01",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0F726525B843D72A",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "25020EDD6DDADA19",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.iv.scanner.title}",
+      "subtitle": "{ashfall.quest.path.iv.scanner.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.scanner.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:photolithography_scanner"
+      },
+      "dependencies": [
+        "5DD50C0560F3232B"
+      ],
+      "tasks": [
+        {
+          "id": "573EB6197264C76B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:photolithography_scanner"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7AF2C920D7B3A013",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "6F2492A74A8F75ED",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.iv.wafer.title}",
+      "subtitle": "{ashfall.quest.path.iv.wafer.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.wafer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:trinium_wafer"
+      },
+      "dependencies": [
+        "25020EDD6DDADA19"
+      ],
+      "tasks": [
+        {
+          "id": "22519845D782ED28",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:trinium_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "020DD99950EF8032",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1C0B012A443BA6BE",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.iv.edram.title}",
+      "subtitle": "{ashfall.quest.path.iv.edram.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.edram.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:edram_chip"
+      },
+      "dependencies": [
+        "6F2492A74A8F75ED"
+      ],
+      "tasks": [
+        {
+          "id": "1F12655AD56FCFE7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:edram_chip"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "53B650B98554C32F",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1DBA0775C97ECE5E",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.iv.accelerator.title}",
+      "subtitle": "{ashfall.quest.path.iv.accelerator.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.accelerator.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:particle_accelerator"
+      },
+      "dependencies": [
+        "5DD50C0560F3232B"
+      ],
+      "tasks": [
+        {
+          "id": "00EA4085D82F72EB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:particle_accelerator"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6B4E437632D0CFD1",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4E558273D98B2420",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.iv.rocket3.title}",
+      "subtitle": "{ashfall.quest.path.iv.rocket3.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.rocket3.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:alumina_silicate_rocket_insulation"
+      },
+      "dependencies": [
+        "5DD50C0560F3232B"
+      ],
+      "tasks": [
+        {
+          "id": "507C28CB29268432",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:alumina_silicate_rocket_insulation"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3B0BBBC3BAC69439",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5B83560D07F40B45",
+      "x": 3.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.iv.hafnium.title}",
+      "subtitle": "{ashfall.quest.path.iv.hafnium.subtitle}",
+      "description": [
+        "{ashfall.quest.path.iv.hafnium.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:inconel_718_ingot"
+      },
+      "dependencies": [
+        "1DBA0775C97ECE5E"
+      ],
+      "tasks": [
+        {
+          "id": "755461300F8F0C9B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:inconel_718_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3FFC4131D4EEFBBE",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

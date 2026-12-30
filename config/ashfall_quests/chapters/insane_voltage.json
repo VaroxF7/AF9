@@ -1,0 +1,3043 @@
+{
+  "id": "00E59A3B38CB7EEA",
+  "filename": "insane_voltage",
+  "group": "1DA67E79B40AB130",
+  "order_index": 7,
+  "title": "{atm9.chapters.31.title}",
+  "subtitle": [],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:micro_processor_mainframe"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "64F77D41B2D057B8",
+      "x": -6.5,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "none",
+      "subtitle": "{atm9.quest.gregtech.iv.subt.diveDeep}",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.salsaIncident.1}\\n\\n{atm9.quest.gregtech.iv.desc.salsaIncident.2}",
+        "",
+        "{ashfall.quest.iv.mainframe}"
+      ],
+      "icon_scale": 1.5,
+      "tasks": [
+        {
+          "id": "6625077A99326B9D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:micro_processor_mainframe"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4A52F07AC21B87A7",
+          "type": "item",
+          "item": "gtceu:ram_chip",
+          "count": 16,
+          "random_bonus": 16
+        },
+        {
+          "id": "1113B413B2540E61",
+          "type": "item",
+          "item": "gtceu:smd_diode",
+          "count": 3,
+          "random_bonus": 3
+        },
+        {
+          "id": "437C2DC8C857BE2B",
+          "type": "item",
+          "item": "gtceu:smd_inductor",
+          "count": 3,
+          "random_bonus": 3
+        }
+      ]
+    },
+    {
+      "id": "2BE754C8D2C0C76E",
+      "x": 4.0,
+      "y": 0.7999999999999954,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.hvCircuits.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.hvCircuits.2}",
+        "",
+        "{ashfall.quest.iv.nanoProcessor}"
+      ],
+      "dependencies": [
+        "4993431DBE076E1B",
+        "239E32216382AA5D",
+        "1809493D8765E67A",
+        "2CC2E23077A0509F",
+        "46542F4A273E64EB",
+        "12D84337AEB56002",
+        "1896B90F5FD66AFA"
+      ],
+      "tasks": [
+        {
+          "id": "23FD670B4CA5374A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "27B451F27389D57B",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "19CD3E69746F2849",
+      "x": 7.0,
+      "y": 0.7999999999999954,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.evCircuits}"
+      ],
+      "dependencies": [
+        "4993431DBE076E1B",
+        "2BE754C8D2C0C76E",
+        "239E32216382AA5D",
+        "574019B5B7CA43E0"
+      ],
+      "tasks": [
+        {
+          "id": "1B983DA0344AF5F1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor_assembly"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0A8846449D3DD62C",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "592113082337004B",
+      "x": 10.0,
+      "y": 0.7999999999999954,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.ivCircuits}"
+      ],
+      "dependencies": [
+        "4993431DBE076E1B",
+        "19CD3E69746F2849",
+        "1A73520CB284217F",
+        "15A1D6D05A785919"
+      ],
+      "tasks": [
+        {
+          "id": "5C457C02EC77E036",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor_computer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5ADAACCEC401ECAA",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "2ACB94B77EF072EB",
+      "x": 9.999999999999998,
+      "y": 3.0,
+      "size": 1.5,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.luvAge}"
+      ],
+      "dependencies": [
+        "592113082337004B",
+        "4993431DBE076E1B"
+      ],
+      "tasks": [
+        {
+          "id": "7351298A63054CA3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_processor_mainframe"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1CD88B51F862BAF8",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "12905D5778274DEE",
+      "x": -6.5,
+      "y": 1.0,
+      "size": 1.0,
+      "shape": "none",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.tungstensteel.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.tungstensteel.2}"
+      ],
+      "icon_scale": 1.5,
+      "dependencies": [
+        "64F77D41B2D057B8"
+      ],
+      "hide_lock_icon": true,
+      "tasks": [
+        {
+          "id": "2FDC7161CD796F5B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tungsten_steel_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "042553192AA896F7",
+          "type": "item",
+          "item": "gtceu:tungsten_steel_ingot",
+          "count": 8,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "1D9194E89D14BA85",
+      "x": -0.5,
+      "y": -4.200000000000005,
+      "size": 1.25,
+      "shape": "gear",
+      "subtitle": "{atm9.quest.gregtech.iv.subt.pbi}",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.polybenzimidazole.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.polybenzimidazole.2}"
+      ],
+      "dependencies": [
+        "4AE3A2326EA07B7A",
+        "74D47A8DF93294E4"
+      ],
+      "hide_dependent_lines": true,
+      "tasks": [
+        {
+          "id": "02B34C5571D15E05",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polybenzimidazole_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7454CBA7D956781A",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:polybenzimidazole"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        },
+        {
+          "id": "765B73430C8BD292",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "4993431DBE076E1B",
+      "x": 7.0,
+      "y": 3.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.evCircuitAssembler.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.evCircuitAssembler.2}"
+      ],
+      "dependencies": [
+        "64F77D41B2D057B8",
+        "587B4048E0BCEB27"
+      ],
+      "tasks": [
+        {
+          "id": "52D651790115A82E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ev_circuit_assembler"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "241A825C518CA7D1",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "1809493D8765E67A",
+      "x": 5.5,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.updateCircuitRecipes.1}"
+      ],
+      "dependencies": [
+        "41EE8B40BA43DADE",
+        "1D9194E89D14BA85",
+        "6F0AD70D3748D8D2",
+        "45D9E32D75F5ACAE"
+      ],
+      "tasks": [
+        {
+          "id": "4AD1E09D72AD01E3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_smd_transistor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "092E25B584C9B2A5",
+          "type": "item",
+          "item": "gtceu:hssg_dust",
+          "count": 4,
+          "random_bonus": 4
+        },
+        {
+          "id": "4C5E99E3A5CF135D",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "2CC2E23077A0509F",
+      "x": 4.0,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.advancedSMDResistors.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.advancedSMDResistors.2}"
+      ],
+      "dependencies": [
+        "1D9194E89D14BA85",
+        "45D9E32D75F5ACAE"
+      ],
+      "tasks": [
+        {
+          "id": "3667F2D12BD686DD",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_smd_resistor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1559A17E6BEF564D",
+          "type": "item",
+          "item": "gtceu:graphene_dust",
+          "count": 4,
+          "random_bonus": 4
+        },
+        {
+          "id": "754E11897AC4D998",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "239E32216382AA5D",
+      "x": 7.0,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.unlockHV.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.unlockHV.2}"
+      ],
+      "dependencies": [
+        "1D9194E89D14BA85",
+        "45D9E32D75F5ACAE",
+        "599BABC83E76A711",
+        "1AB86FD8776634D0"
+      ],
+      "tasks": [
+        {
+          "id": "38023F3A53A1FFF3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_smd_capacitor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "261F7E2E3450A321",
+          "type": "item",
+          "item": "gtceu:hsss_dust",
+          "count": 6,
+          "random_bonus": 6
+        },
+        {
+          "id": "24F7EAB4EA5990C0",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "1A73520CB284217F",
+      "x": 10.0,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.lastAdvancedSMD.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.lastAdvancedSMD.2}"
+      ],
+      "dependencies": [
+        "1D9194E89D14BA85",
+        "7E7FAA72581D2186",
+        "4AA6D19469FB306F",
+        "45D9E32D75F5ACAE"
+      ],
+      "tasks": [
+        {
+          "id": "6971A717F3A6343E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_smd_diode"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4A67FAA8B49E8FDF",
+          "type": "item",
+          "item": "gtceu:niobium_titanium_dust",
+          "count": 4,
+          "random_bonus": 4
+        },
+        {
+          "id": "15067CF3E3F6062F",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "574019B5B7CA43E0",
+      "x": 8.5,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.advancedInductor.1}"
+      ],
+      "dependencies": [
+        "546F6933699B9BF3",
+        "4720F9EDF894330C",
+        "1D9194E89D14BA85",
+        "45D9E32D75F5ACAE",
+        "1AB86FD8776634D0"
+      ],
+      "tasks": [
+        {
+          "id": "227F895573C8DCA9",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:advanced_smd_inductor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "26CA1388FAD74DE1",
+          "type": "item",
+          "item": "gtceu:palladium_dust",
+          "count": 8,
+          "random_bonus": 8
+        },
+        {
+          "id": "377F61DFB3FDCCD7",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "546F6933699B9BF3",
+      "x": 8.5,
+      "y": -5.0,
+      "size": 1.0,
+      "shape": "square",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.palladiumOre.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.palladiumOre.2}"
+      ],
+      "tasks": [
+        {
+          "id": "64A8B8EDC7F58D0D",
+          "type": "item",
+          "title": "{atm9.quest.gregtech.iv.palladiumDust}",
+          "icon": {
+            "type": "item",
+            "item": "gtceu:palladium_dust"
+          },
+          "matcher": {
+            "kind": "tag",
+            "tag": "forge:dusts/palladium"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2990B163CA334434",
+          "type": "item",
+          "item": "gtceu:raw_palladium",
+          "count": 16,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "2CC82170BCE61940",
+      "x": -1.5,
+      "y": 4.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.checkEBF.1}",
+        "",
+        "{ashfall.quest.litho.gtPhosphorusBoule}"
+      ],
+      "dependencies": [
+        "64F77D41B2D057B8",
+        "09B6830E2F95ACA9"
+      ],
+      "tasks": [
+        {
+          "id": "7CFE79284D3FFB61",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:phosphorus_boule"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "59836EEDB97CB0A0",
+          "type": "item",
+          "item": "gtceu:arsenic_dust",
+          "count": 4,
+          "random_bonus": 6
+        },
+        {
+          "id": "123D68DC491E126E",
+          "type": "item",
+          "item": "gtceu:gallium_dust",
+          "count": 8,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "5F270891C953486E",
+      "x": -0.5,
+      "y": 4.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.moreWafers.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.moreWafers.2}",
+        "",
+        "{ashfall.quest.iv.phosphorus}"
+      ],
+      "dependencies": [
+        "2CC82170BCE61940"
+      ],
+      "tasks": [
+        {
+          "id": "03BCFA5724D80E16",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:phosphorus_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3487CEB26A6EE0B9",
+          "type": "item",
+          "item": "gtceu:phosphorus_wafer",
+          "count": 8,
+          "random_bonus": 4
+        }
+      ]
+    },
+    {
+      "id": "3CA2D15D1EC4D852",
+      "x": 0.5,
+      "y": 4.0,
+      "size": 1.0,
+      "title": "{atm9.quest.gregtech.iv.systemOnChip}",
+      "description": [
+        "{ashfall.quest.iv.soc}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.anotherLens.2}"
+      ],
+      "dependencies": [
+        "5F270891C953486E",
+        "4669A10F9AAFBF39"
+      ],
+      "tasks": [
+        {
+          "id": "1F338C035AC5855E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:soc_reticle"
+          },
+          "count": 1
+        },
+        {
+          "id": "5409F09E8903E29E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:yellow_glass_lens"
+          },
+          "count": 1
+        },
+        {
+          "id": "57C79A6CB61B5A7E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:soc_wafer"
+          },
+          "count": 1
+        },
+        {
+          "id": "6AB0EDD32811CF42",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:soc"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "00E8E0CE1D800A29",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "143BF8A4944C471D",
+      "x": 1.5,
+      "y": 4.0,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.iv.subt.cheaperThanEver}",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.cheapestLVCircuit.1}"
+      ],
+      "dependencies": [
+        "3CA2D15D1EC4D852",
+        "4993431DBE076E1B"
+      ],
+      "progression_mode": "flexible",
+      "tasks": [
+        {
+          "id": "12938981FF431405",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:microchip_processor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7FE9B479172D31D9",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "329916B2CB8342B2",
+      "x": 2.0,
+      "y": -3.700000000000001,
+      "size": 1.25,
+      "shape": "gear",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.finalPTFE.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.finalPTFE.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.finalPTFE.3}"
+      ],
+      "dependencies": [
+        "62F4355AE3E08FD9"
+      ],
+      "tasks": [
+        {
+          "id": "524E5BA2E040B028",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polytetrafluoroethylene_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "642AC2D4AF44CD23",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:polytetrafluoroethylene"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        },
+        {
+          "id": "226C5A86F8DC5DBB",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "599BABC83E76A711",
+      "x": 6.199999999999999,
+      "y": -2.8999999999999995,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.advancedSMDCapacitor.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.advancedSMDCapacitor.2}",
+        "",
+        "{\"clickEvent\": {\"action\": \"change_page\", \"value\": \"2EE52FD7129D3D87\"}, \"text\": \"How to: Rarest Metal Mixture\", \"color\": \"yellow\", \"hoverEvent\": { \"action\":\"show_text\", \"contents\": { \"text\":\"Click here to open the quest!\" } }}"
+      ],
+      "dependencies": [
+        "41EE8B40BA43DADE"
+      ],
+      "tasks": [
+        {
+          "id": "04CE037EB56DFF14",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hsss_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "138DF43E45BCBD66",
+          "type": "item",
+          "item": "alltheores:raw_iridium",
+          "count": 16,
+          "random_bonus": 16
+        },
+        {
+          "id": "5C2C7A388507B5C3",
+          "type": "item",
+          "item": "gtceu:hsss_dust",
+          "count": 12,
+          "random_bonus": 12
+        }
+      ]
+    },
+    {
+      "id": "41EE8B40BA43DADE",
+      "x": 5.5,
+      "y": -5.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.firstTierHSS.1}"
+      ],
+      "dependencies": [
+        "6517B8748E3A6831"
+      ],
+      "tasks": [
+        {
+          "id": "753FCEFC65478AE3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hssg_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6A763543C172EE2F",
+          "type": "item",
+          "item": "gtceu:raw_molybdenum",
+          "count": 16,
+          "random_bonus": 16
+        },
+        {
+          "id": "0781A410E8911398",
+          "type": "item",
+          "item": "gtceu:tungsten_steel_dust",
+          "count": 16,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "6517B8748E3A6831",
+      "x": 5.5,
+      "y": -6.5,
+      "size": 1.0,
+      "description": [
+        "[ \"You'll need \", { \"text\": \"Laminated Glass\", \"color\": \"green\", \"underlined\": \"true\", \"clickEvent\": { \"action\": \"change_page\", \"value\": \"0907800ED4793F96\" } }, \" to make this\" ]",
+        "",
+        "{atm9.quest.gregtech.iv.desc.makeHSSVariants.1}"
+      ],
+      "dependencies": [
+        "0907800ED4793F96",
+        "64F77D41B2D057B8"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "04E1415B59A1A150",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_mixer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "76037C8D92CC42FF",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "4AA6D19469FB306F",
+      "x": 11.3,
+      "y": -2.6000000000000014,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.oreProcessingNiobium.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.oreProcessingNiobium.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.oreProcessingNiobium.3}"
+      ],
+      "tasks": [
+        {
+          "id": "3C40CC44FAE84350",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:niobium_titanium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0337587DBD2054B7",
+          "type": "item",
+          "item": "gtceu:raw_tantalite",
+          "count": 16,
+          "random_bonus": 16
+        },
+        {
+          "id": "6C9F07642B8CB709",
+          "type": "item",
+          "item": "gtceu:raw_pyrochlore",
+          "count": 16,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "7E7FAA72581D2186",
+      "x": 10.0,
+      "y": -2.5999999999999996,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.mixIndiumGalliumPhosphorus.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.mixIndiumGalliumPhosphorus.2}"
+      ],
+      "dependencies": [
+        "17C2D1915C2D0B4C"
+      ],
+      "hide_dependent_lines": true,
+      "tasks": [
+        {
+          "id": "13EC865DB73C17C9",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:indium_gallium_phosphide_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2A637109039BCDE1",
+          "type": "item",
+          "item": "gtceu:indium_gallium_phosphide_dust",
+          "count": 6,
+          "random_bonus": 6
+        }
+      ]
+    },
+    {
+      "id": "17C2D1915C2D0B4C",
+      "x": 10.0,
+      "y": -3.6999999999999993,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.chemicalReactIndium.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.chemicalReactIndium.2}"
+      ],
+      "dependencies": [
+        "677B8753B7904E95"
+      ],
+      "tasks": [
+        {
+          "id": "2DF2279A961A2744",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:indium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "69609DC8E28B6F94",
+          "type": "item",
+          "item": "gtceu:indium_dust",
+          "count": 4,
+          "random_bonus": 4
+        }
+      ]
+    },
+    {
+      "id": "4720F9EDF894330C",
+      "x": 7.0,
+      "y": -5.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.highSpeedSteel.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.highSpeedSteel.2}"
+      ],
+      "dependencies": [
+        "41EE8B40BA43DADE"
+      ],
+      "tasks": [
+        {
+          "id": "4F79A05731E4FE40",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hsse_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "51FF1B9CA03B0275",
+          "type": "item",
+          "item": "gtceu:hsse_dust",
+          "count": 12,
+          "random_bonus": 12
+        }
+      ]
+    },
+    {
+      "id": "677B8753B7904E95",
+      "x": 10.0,
+      "y": -5.0,
+      "size": 1.0,
+      "shape": "square",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.purifiedSphaleriteGalena.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.purifiedSphaleriteGalena.2}"
+      ],
+      "tasks": [
+        {
+          "id": "50AC2C6F8B887369",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:indium_concentrate_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5F954A0EC859F3A3",
+          "type": "item",
+          "item": "gtceu:raw_sphalerite",
+          "count": 16,
+          "random_bonus": 16
+        },
+        {
+          "id": "3DD5E0AACAFE6DDA",
+          "type": "item",
+          "item": "gtceu:raw_galena",
+          "count": 16,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "62F4355AE3E08FD9",
+      "x": 2.0,
+      "y": -5.200000000000001,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.hydrofluoricAcid.1}"
+      ],
+      "dependencies": [
+        "07E750F8184C4362",
+        "1C19DD6B3E34012E"
+      ],
+      "tasks": [
+        {
+          "id": "6209FBB5F559FC96",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:tetrafluoroethylene_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7B90B13C8CD31B5A",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "1C19DD6B3E34012E",
+      "x": 3.0,
+      "y": -6.199999999999999,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.chloroform.1}"
+      ],
+      "tasks": [
+        {
+          "id": "66EB810BCE505C9F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:chloroform_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0B623B35DB9095E2",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "07E750F8184C4362",
+      "x": 2.0,
+      "y": -6.200000000000001,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.hydrofluoricAcid.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.hydrofluoricAcid.3}"
+      ],
+      "dependencies": [
+        "43EBA1D735267C85"
+      ],
+      "tasks": [
+        {
+          "id": "5EF03747135E0D8F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hydrofluoric_acid_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1BADDD52EB152112",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "43EBA1D735267C85",
+      "x": 2.0,
+      "y": -7.200000000000001,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.fluorineGas.1}"
+      ],
+      "tasks": [
+        {
+          "id": "682A3DC9CB37D399",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:fluorine_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2127226B7DCD7DB7",
+          "type": "item",
+          "item": "gtceu:raw_fluorite",
+          "count": 16,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "46542F4A273E64EB",
+      "x": 3.0,
+      "y": 0.7999999999999954,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.electrumFoil.1}"
+      ],
+      "dependencies": [
+        "62E7B8817D22678F"
+      ],
+      "tasks": [
+        {
+          "id": "5134D69523321A94",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:epoxy_printed_circuit_board"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "46B29861549EBC3B",
+          "type": "item",
+          "item": "gtceu:electrum_foil",
+          "count": 16,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "62E7B8817D22678F",
+      "x": 2.0,
+      "y": 0.7999999999999954,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.epoxyCircuitBoard.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.epoxyCircuitBoard.2}"
+      ],
+      "dependencies": [
+        "56B7CC072B8E9B48"
+      ],
+      "tasks": [
+        {
+          "id": "0FF97EF9CC8D0F44",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:epoxy_circuit_board"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1194D1487287AB33",
+          "type": "item",
+          "item": "gtceu:epoxy_plate",
+          "count": 3,
+          "random_bonus": 3
+        }
+      ]
+    },
+    {
+      "id": "56B7CC072B8E9B48",
+      "x": 1.0,
+      "y": 0.7999999999999954,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.epoxy.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.epoxy.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.epoxy.3}"
+      ],
+      "dependencies": [
+        "79E97623309DEF84",
+        "2A32CA82627E5FA7"
+      ],
+      "tasks": [
+        {
+          "id": "722CEDC6467CBF31",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:epoxy_plate"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6D06B3FF8E27033D",
+          "type": "item",
+          "item": "gtceu:sodium_hydroxide_dust",
+          "count": 12,
+          "random_bonus": 12
+        }
+      ]
+    },
+    {
+      "id": "79E97623309DEF84",
+      "x": 0.5,
+      "y": -0.20000000000000462,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.epoxy.4}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.epoxy.5}"
+      ],
+      "dependencies": [
+        "225F77308C834EA8",
+        "05F0FCBBEADA8489"
+      ],
+      "tasks": [
+        {
+          "id": "7D13ABA27E15B6A3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:bisphenol_a_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2747EA249191EA85",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "2A32CA82627E5FA7",
+      "x": 1.5,
+      "y": -0.20000000000000462,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.epichlorohydrin.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.epichlorohydrin.2}"
+      ],
+      "dependencies": [
+        "32E9B33C9D7981ED"
+      ],
+      "tasks": [
+        {
+          "id": "6E63FE29D8A9A884",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:epichlorohydrin_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6698F36A022322C2",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "32E9B33C9D7981ED",
+      "x": 2.0,
+      "y": -1.2000000000000046,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.glycerol.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.glycerol.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.glycerol.3}"
+      ],
+      "dependencies": [
+        "47871110028991D3"
+      ],
+      "tasks": [
+        {
+          "id": "4319527D23F45B63",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:glycerol_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "40E6CFF065A57E47",
+          "type": "item",
+          "item": "minecraft:tropical_fish",
+          "count": 32,
+          "random_bonus": 32
+        }
+      ]
+    },
+    {
+      "id": "47871110028991D3",
+      "x": 2.0,
+      "y": -2.200000000000001,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.chemicalReactorSetup.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.chemicalReactorSetup.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.chemicalReactorSetup.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:large_chemical_reactor"
+      },
+      "dependencies": [
+        "329916B2CB8342B2"
+      ],
+      "min_width": 300,
+      "tasks": [
+        {
+          "id": "74509DEDE480E6D3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:large_chemical_reactor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "686ED1EA06DFDE2D",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "225F77308C834EA8",
+      "x": -0.5,
+      "y": -0.7000000000000046,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.saltWaterElectrolyzing.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.saltWaterElectrolyzing.2}"
+      ],
+      "dependencies": [
+        "6AD5F24DA80B93A8"
+      ],
+      "tasks": [
+        {
+          "id": "4E39727CD1515BC8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:phenol_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "25070EA1DD56541C",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "05F0FCBBEADA8489",
+      "x": -0.5,
+      "y": 0.2999999999999954,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.acetone.1}"
+      ],
+      "dependencies": [
+        "646918F4D700749B"
+      ],
+      "tasks": [
+        {
+          "id": "58219164CA17C0ED",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:acetone_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "10DB38A855C00F8C",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "4AE3A2326EA07B7A",
+      "x": -0.5,
+      "y": -2.2000000000000046,
+      "size": 1.0,
+      "subtitle": "{atm9.quest.gregtech.iv.subt.polybenzimidazolePronunciation}",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.phenol.1}"
+      ],
+      "dependencies": [
+        "225F77308C834EA8",
+        "38BD153513DC2334"
+      ],
+      "tasks": [
+        {
+          "id": "07267D8026DD87B4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:diphenyl_isophthalate_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1BCFE363242C28DA",
+          "type": "item",
+          "item": "evilcraft:dark_tank",
+          "components": {
+            "Fluid": {
+              "Amount": 16000,
+              "FluidName": "gtceu:phenol"
+            },
+            "capacity": 16000
+          },
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "74D47A8DF93294E4",
+      "x": 0.7000000000000006,
+      "y": -3.3000000000000043,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.largeChemicalReactor.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.largeChemicalReactor.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.largeChemicalReactor.3}"
+      ],
+      "dependencies": [
+        "47871110028991D3",
+        "0D68FA968FD2BEF4"
+      ],
+      "min_width": 300,
+      "tasks": [
+        {
+          "id": "2F89534B88E0DF3F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:diaminobenzidine_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0B036AF2C512A810",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "0D68FA968FD2BEF4",
+      "x": 0.6999999999999997,
+      "y": -4.400000000000002,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.largeChemicalReactor.4}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.largeChemicalReactor.5}"
+      ],
+      "dependencies": [
+        "2483DD28AC6E7EA2"
+      ],
+      "tasks": [
+        {
+          "id": "12F0E44FF6E412B9",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:dichlorobenzidine_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5204075D54036125",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "2483DD28AC6E7EA2",
+      "x": 0.7000000000000002,
+      "y": -5.600000000000001,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.nitrochlorobenzene.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.nitrochlorobenzene.2}"
+      ],
+      "dependencies": [
+        "72DC025BC059DF96",
+        "6F8E6D84D31651D5"
+      ],
+      "tasks": [
+        {
+          "id": "4DAAE03F1A961070",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nitrochlorobenzene_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7BEAB6689E33EC52",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "72DC025BC059DF96",
+      "x": 0.6999999999999997,
+      "y": -6.800000000000001,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.nitrationMixture.1}"
+      ],
+      "dependencies": [
+        "39B625FA20EAA025"
+      ],
+      "tasks": [
+        {
+          "id": "70F5FC5B8C666064",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nitration_mixture_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1A0A4F758AA39803",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "39B625FA20EAA025",
+      "x": 0.6999999999999997,
+      "y": -8.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.ammonia.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.ammonia.2}"
+      ],
+      "tasks": [
+        {
+          "id": "68D0BF02B52C546A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nitric_acid_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "794F78C0C2915F25",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "6F8E6D84D31651D5",
+      "x": -0.5,
+      "y": -5.600000000000005,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.chlorobenzene.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.benzene.1}"
+      ],
+      "tasks": [
+        {
+          "id": "061565CB40A69AB3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:chlorobenzene_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0249677FD8FC36BD",
+          "type": "item",
+          "item": "gtceu:benzene_bucket",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "646918F4D700749B",
+      "x": -1.5,
+      "y": 0.30000000000000004,
+      "size": 1.0,
+      "description": [
+        "[ \"Some \", { \"text\": \"Acetic Acid\", \"underlined\": \"true\", \"color\": \"aqua\", \"clickEvent\": { \"action\": \"change_page\", \"value\": \"7E407CDBFD85E65F\" }, \"hoverEvent\": { \"action\":\"show_text\", \"contents\": { \"text\":\"Click here for the Acetic Acid quest\" } } }, \" and Calcite Dust in a \", { \"text\": \"Chemical Reactor\", \"color\":\"yellow\" }, \" will get you this\" ]"
+      ],
+      "dependencies": [
+        "7E407CDBFD85E65F"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "1A05D01D8AD64CFC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:dissolved_calcium_acetate_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0CDEE0ED9ACFE836",
+          "type": "item",
+          "item": "gtceu:raw_calcite",
+          "count": 8,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "6AD5F24DA80B93A8",
+      "x": -1.5,
+      "y": -0.7000000000000046,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.benzene.2}"
+      ],
+      "tasks": [
+        {
+          "id": "35D4D665BA3535F7",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:dichlorobenzene_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "166126D39E35DF1A",
+          "type": "item",
+          "item": "gtceu:benzene_bucket",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "12D84337AEB56002",
+      "x": 3.0,
+      "y": -0.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.solderingAlloy.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.solderingAlloy.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.solderingAlloy.3}"
+      ],
+      "dependencies": [
+        "6A86F8FB2B3A3425"
+      ],
+      "tasks": [
+        {
+          "id": "3BA1E80264EF114C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:soldering_alloy_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3CBCA6B1206AD6EE",
+          "type": "item",
+          "item": "gtceu:soldering_alloy_dust",
+          "count": 5,
+          "random_bonus": 5
+        }
+      ]
+    },
+    {
+      "id": "6A86F8FB2B3A3425",
+      "x": 3.0,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.antimonyProcessing.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.antimonyProcessing.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.antimonyProcessing.3}"
+      ],
+      "tasks": [
+        {
+          "id": "3F4D687187DC2893",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:antimony_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0FCE0E5A7C7D9469",
+          "type": "item",
+          "item": "gtceu:antimony_dust",
+          "count": 16,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "587B4048E0BCEB27",
+      "x": 6.5,
+      "y": 4.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.quantumEyes.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.quantumEyes.2}"
+      ],
+      "dependencies": [
+        "19BA973FECFA3B06"
+      ],
+      "tasks": [
+        {
+          "id": "411CD5BC3965C8DF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:quantum_eye"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5E94E1957ABD2CF7",
+          "type": "item",
+          "item": "minecraft:ender_eye",
+          "count": 1
+        },
+        {
+          "id": "73B592A0EFE989B7",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "19BA973FECFA3B06",
+      "x": 7.5,
+      "y": 4.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.radonGasAcquisition.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.radonGasAcquisition.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.radonGasAcquisition.3}"
+      ],
+      "min_width": 300,
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "08FD542F3DED5422",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:radon_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "04C6CC2C47B853A4",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "273DC98BA2785BD6",
+      "x": 2.5,
+      "y": 5.0,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.multiblockUpgrade.1}"
+      ],
+      "dependencies": [
+        "175B7F7D98D45208"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "105F1E2F7F3CE430",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ev_energy_input_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5517968C529A888F",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "2F1DF3971B75E63C",
+      "x": 2.5,
+      "y": 7.0,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{ashfall.quest.iv.ivHatch}"
+      ],
+      "dependencies": [
+        "4B16C957EADC183B"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "306674A64BA37598",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_energy_input_hatch"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "554BB706DA3D06A6",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "2BE364CCE684AD45",
+      "x": 3.5,
+      "y": 5.0,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.poweringMultiblocks.1}"
+      ],
+      "dependencies": [
+        "273DC98BA2785BD6"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "2EDF8035D4375117",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ev_energy_input_hatch_4a"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6C5CEAA5B106A9BC",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "653260450BEDB6AB",
+      "x": 3.5,
+      "y": 7.0,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.singleEnergyHatch.1}"
+      ],
+      "dependencies": [
+        "2F1DF3971B75E63C"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "55672931C894C132",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_energy_input_hatch_4a"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "423BAB711C8CA031",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "465F4502C4D5DCFE",
+      "x": -5.0,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.vanadiumGalliumDust.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.vanadiumGalliumDust.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.vanadiumGalliumDust.3}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.vanadiumGalliumDust.4}"
+      ],
+      "tasks": [
+        {
+          "id": "7B93FC8915128873",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:vanadium_gallium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "683127D56633C2C9",
+          "type": "item",
+          "item": "gtceu:gallium_dust",
+          "count": 8,
+          "random_bonus": 4
+        }
+      ]
+    },
+    {
+      "id": "4838AD09C9590D2F",
+      "x": 0.5,
+      "y": 5.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.basisPICWafers.1}",
+        "",
+        "{ashfall.quest.iv.mpic}"
+      ],
+      "dependencies": [
+        "5F270891C953486E",
+        "4669A10F9AAFBF39"
+      ],
+      "tasks": [
+        {
+          "id": "37417147A0F312A1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mpic_wafer"
+          },
+          "count": 1
+        },
+        {
+          "id": "695408A4678EB41C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:mpic_reticle"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5D5442A16257DFD6",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "5873949AB76FBF85",
+      "x": 1.5,
+      "y": 6.0,
+      "size": 1.0,
+      "dependencies": [
+        "64F77D41B2D057B8"
+      ],
+      "hide_dependency_lines": true,
+      "tasks": [
+        {
+          "id": "43BC5F4CF9C41D05",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ev_cutter"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "42B1F28669A2172B",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "175B7F7D98D45208",
+      "x": 1.5,
+      "y": 5.0,
+      "size": 1.0,
+      "dependencies": [
+        "4838AD09C9590D2F",
+        "5873949AB76FBF85"
+      ],
+      "tasks": [
+        {
+          "id": "26B441421818B730",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mpic_chip"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "75F11CAED241B7CA",
+          "type": "item",
+          "item": "gtceu:mpic_chip",
+          "count": 2,
+          "random_bonus": 2
+        }
+      ]
+    },
+    {
+      "id": "6F0AD70D3748D8D2",
+      "x": -4.0,
+      "y": -1.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.advancedSMDTransistors.1}"
+      ],
+      "dependencies": [
+        "465F4502C4D5DCFE"
+      ],
+      "hide_dependent_lines": true,
+      "tasks": [
+        {
+          "id": "41E7743A2A8A0476",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:vanadium_gallium_ingot"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "57DFE01303D76273",
+          "type": "item",
+          "item": "gtceu:vanadium_gallium_ingot",
+          "count": 5,
+          "random_bonus": 5
+        }
+      ]
+    },
+    {
+      "id": "4F8C6F49F9D7EE4D",
+      "x": 0.5,
+      "y": 7.0,
+      "size": 1.0,
+      "description": [
+        "{ashfall.quest.iv.hpic}"
+      ],
+      "dependencies": [
+        "4838AD09C9590D2F",
+        "03C756EB123CA953",
+        "7E7FAA72581D2186",
+        "6F0AD70D3748D8D2"
+      ],
+      "tasks": [
+        {
+          "id": "6F81ED6B43252DC6",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hpic_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3E575D413B2B7579",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "03C756EB123CA953",
+      "x": -0.5,
+      "y": 7.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.upgradingHPIC.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.upgradingHPIC.2}"
+      ],
+      "dependencies": [
+        "64F77D41B2D057B8"
+      ],
+      "tasks": [
+        {
+          "id": "783D93D534AFC84F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_chemical_reactor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3553FD26F2E02470",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "6D6AA1A0D8AB01DE",
+      "x": 1.5,
+      "y": 8.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.laminatedGlassMachine.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.laminatedGlassMachine.2}"
+      ],
+      "dependencies": [
+        "0907800ED4793F96"
+      ],
+      "tasks": [
+        {
+          "id": "657DC3B9C2057A7A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_cutter"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2C21FC6E62426E6E",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "0907800ED4793F96",
+      "x": 0.5,
+      "y": 8.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.laminatedGlassAchievement.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.laminatedGlassAchievement.2}"
+      ],
+      "dependencies": [
+        "2D3A6B7907FDB9B1"
+      ],
+      "tasks": [
+        {
+          "id": "24AEE48613787976",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:laminated_glass"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "048A0310B5446608",
+          "type": "item",
+          "item": "gtceu:laminated_glass",
+          "count": 3,
+          "random_bonus": 3
+        }
+      ]
+    },
+    {
+      "id": "2D3A6B7907FDB9B1",
+      "x": -0.5,
+      "y": 8.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.chemicalReactionLaminatedGlass.1}"
+      ],
+      "dependencies": [
+        "4C83B804A6AEB033",
+        "4EF3FD6C59413C49"
+      ],
+      "tasks": [
+        {
+          "id": "470744DC5229F216",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polyvinyl_butyral_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "143F393D3CEC9FF3",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "4EF3FD6C59413C49",
+      "x": -2.0,
+      "y": 7.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.polyvinylAcetateProduction.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.polyvinylAcetateProduction.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.polyvinylAcetateProduction.3}"
+      ],
+      "dependencies": [
+        "5C38DAD6BA43A7F1"
+      ],
+      "min_width": 300,
+      "tasks": [
+        {
+          "id": "751A81792263724C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:polyvinyl_acetate_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4512EA5EA6BDF96D",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "4C83B804A6AEB033",
+      "x": -2.0,
+      "y": 8.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.propeneProduction.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.propeneProduction.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.propeneProduction.3}"
+      ],
+      "tasks": [
+        {
+          "id": "1DFC03AF10A7050D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:butyraldehyde_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6354612EE7F9CC4B",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "5C38DAD6BA43A7F1",
+      "x": -3.0,
+      "y": 7.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.aceticAcidEnhancement.1}"
+      ],
+      "dependencies": [
+        "7E407CDBFD85E65F"
+      ],
+      "tasks": [
+        {
+          "id": "4A3A4DC6D4C4A556",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:vinyl_acetate_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "382E158E2107DADA",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "7E407CDBFD85E65F",
+      "x": -4.0,
+      "y": 7.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.aceticAcidProduction.1}"
+      ],
+      "tasks": [
+        {
+          "id": "47D630FAA125ACD5",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:acetic_acid_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5135899D8594558A",
+          "type": "xp",
+          "xp": 10
+        }
+      ]
+    },
+    {
+      "id": "15A1D6D05A785919",
+      "x": -0.5,
+      "y": 5.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.logicGates.1}",
+        "",
+        "{ashfall.quest.iv.nor}"
+      ],
+      "dependencies": [
+        "5F270891C953486E",
+        "4669A10F9AAFBF39"
+      ],
+      "hide_dependent_lines": true,
+      "tasks": [
+        {
+          "id": "610265C7A4A5EF5F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nor_memory_wafer"
+          },
+          "count": 1
+        },
+        {
+          "id": "65BE4C99BE10B33C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:nor_reticle"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "7D9864200223A08B",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "77AAC2F643E92A88",
+      "x": -1.5,
+      "y": 5.0,
+      "size": 1.0,
+      "description": [
+        "{ashfall.quest.iv.nand}"
+      ],
+      "dependencies": [
+        "5F270891C953486E",
+        "4669A10F9AAFBF39"
+      ],
+      "hide_dependent_lines": true,
+      "tasks": [
+        {
+          "id": "024376E20D2E1DA1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nand_memory_wafer"
+          },
+          "count": 1
+        },
+        {
+          "id": "187EBBDFD23265FC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:nand_reticle"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "06F533E1F4E6C6DD",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "4B16C957EADC183B",
+      "x": 1.5,
+      "y": 7.0,
+      "size": 1.0,
+      "dependencies": [
+        "4F8C6F49F9D7EE4D",
+        "6D6AA1A0D8AB01DE"
+      ],
+      "tasks": [
+        {
+          "id": "0558EEA3CB72F59F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hpic_chip"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "215390373F2BFC50",
+          "type": "item",
+          "item": "gtceu:hpic_chip",
+          "count": 1,
+          "random_bonus": 1
+        }
+      ]
+    },
+    {
+      "id": "1896B90F5FD66AFA",
+      "x": 3.0,
+      "y": 2.0,
+      "size": 1.0,
+      "description": [
+        "{ashfall.quest.iv.nanoCpu}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.nanoCpuWafer.2}"
+      ],
+      "dependencies": [
+        "13BAD4B9C69117C6",
+        "418DC14B94C9272A"
+      ],
+      "tasks": [
+        {
+          "id": "75671C8E193FB933",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:nano_cpu_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "23B211F5E5B530B7",
+          "type": "item",
+          "item": "gtceu:cpu_wafer",
+          "count": 2,
+          "random_bonus": 2
+        },
+        {
+          "id": "4140E59E9F9A5CBE",
+          "type": "item",
+          "item": "gtceu:carbon_fibers",
+          "count": 8,
+          "random_bonus": 8
+        }
+      ]
+    },
+    {
+      "id": "13BAD4B9C69117C6",
+      "x": 2.0,
+      "y": 2.0,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.rawCarbonFibers.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.rawCarbonFibers.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.rawCarbonFibers.3}"
+      ],
+      "dependencies": [
+        "56B7CC072B8E9B48"
+      ],
+      "tasks": [
+        {
+          "id": "3126CA0CD31A6EA2",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:carbon_fibers"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0D64031DC03EA6CD",
+          "type": "item",
+          "item": "gtceu:carbon_dust",
+          "count": 12,
+          "random_bonus": 12
+        }
+      ]
+    },
+    {
+      "id": "38BD153513DC2334",
+      "x": 0.7,
+      "y": -2.2,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.dimethylbenzene.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.dimethylbenzene.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.dimethylbenzene.3}"
+      ],
+      "dependencies": [
+        "47871110028991D3"
+      ],
+      "tasks": [
+        {
+          "id": "70C9A799B2294DAC",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:phthalic_acid_bucket"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3F9B95BA289B80CE",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "45D9E32D75F5ACAE",
+      "x": 4.0,
+      "y": -3.5,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.assemblerUpgrade.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.assemblerUpgrade.2}"
+      ],
+      "dependencies": [
+        "64F77D41B2D057B8"
+      ],
+      "hide_dependency_lines": true,
+      "hide_dependent_lines": true,
+      "tasks": [
+        {
+          "id": "3C372FDBEAEDA75B",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iv_assembler"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5ACB560F9E15C52F",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "1AB86FD8776634D0",
+      "x": 7.0,
+      "y": -3.4999999999999996,
+      "size": 1.0,
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.ebfCoilUpgrade.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.ebfCoilUpgrade.2}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.ebfCoilUpgrade.3}"
+      ],
+      "dependencies": [
+        "41EE8B40BA43DADE",
+        "45D9E32D75F5ACAE"
+      ],
+      "tasks": [
+        {
+          "id": "231B87784B7EC352",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:hssg_coil_block"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0FCE644F73F35583",
+          "type": "item",
+          "item": "gtceu:tungsten_dust",
+          "count": 16,
+          "random_bonus": 16
+        },
+        {
+          "id": "1DC9FB0667F710A0",
+          "type": "item",
+          "item": "gtceu:hssg_dust",
+          "count": 16,
+          "random_bonus": 16
+        },
+        {
+          "id": "47CD64F1B76FEC3C",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "2EE52FD7129D3D87",
+      "x": 4.5,
+      "y": -2.5,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.iridiumOre.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.iridiumOre.2}"
+      ],
+      "tasks": [
+        {
+          "id": "2AF36DE65F7CBA3C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:rarest_metal_mixture_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2BB47D5128FF5D50",
+          "type": "item",
+          "item": "gtceu:rarest_metal_mixture_dust",
+          "count": 8,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "7C9D8120B5C5BD9B",
+      "x": 3.0,
+      "y": -3.0,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.largeChemReactor.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.largeChemReactor.2}"
+      ],
+      "dependencies": [
+        "2EE52FD7129D3D87",
+        "47871110028991D3"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "35F58171ECC99A6A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iridium_metal_residue_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3B3D8C01C31D63D8",
+          "type": "item",
+          "item": "gtceu:iridium_metal_residue_dust",
+          "count": 8,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "6E6D9527AC093199",
+      "x": 3.0,
+      "y": -4.0,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.iridiumChloride.1}",
+        "",
+        "{atm9.quest.gregtech.iv.desc.iridiumChloride.2}"
+      ],
+      "dependencies": [
+        "7C9D8120B5C5BD9B"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "4671D5F7C6163DF9",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iridium_chloride_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "04637191A807D0C9",
+          "type": "item",
+          "item": "gtceu:iridium_chloride_dust",
+          "count": 8,
+          "random_bonus": 16
+        }
+      ]
+    },
+    {
+      "id": "02190383FEE793ED",
+      "x": 3.5,
+      "y": -4.5,
+      "size": 1.0,
+      "shape": "diamond",
+      "description": [
+        "{atm9.quest.gregtech.iv.desc.chemicalReaction.1}"
+      ],
+      "dependencies": [
+        "6E6D9527AC093199"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "id": "074663BA515D70DF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "alltheores:iridium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "73F219D4D8F72B5A",
+          "type": "item",
+          "item": "alltheores:iridium_dust",
+          "count": 8,
+          "random_bonus": 16
+        },
+        {
+          "id": "35A9005AF56D5554",
+          "type": "loot",
+          "exclude_from_claim_all": true,
+          "table_id": "6202000790833671070"
+        }
+      ]
+    },
+    {
+      "id": "122C64F1448C30BB",
+      "x": -8.0,
+      "y": 0.0,
+      "size": 1.0,
+      "dependencies": [
+        "12905D5778274DEE"
+      ],
+      "tasks": [
+        {
+          "id": "70C42896E7D178F5",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ad_astra:tier_3_rocket"
+          },
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "quest_links": [
+    {
+      "id": "26007DE4C633ED65",
+      "linked_quest": "46CAB00FF64D12DE",
+      "x": 6.0,
+      "y": 6.0
+    },
+    {
+      "id": "495874C5F26465B5",
+      "linked_quest": "1DB07C3B15CDDAAC",
+      "x": 6.0,
+      "y": 7.0
+    },
+    {
+      "id": "647BF9B7A2D56079",
+      "linked_quest": "252CAC018BD24ABB",
+      "x": -11.3,
+      "y": 10.0
+    }
+  ]
+}

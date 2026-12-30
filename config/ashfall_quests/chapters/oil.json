@@ -1,0 +1,743 @@
+{
+  "id": "4C18836EE0055796",
+  "filename": "oil",
+  "group": "1DA67E79B40AB130",
+  "order_index": 15,
+  "title": "{ashfall.quest.oil.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.oil.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "ashfall:oil_regolith"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "1767B52636068775",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.oil.intro.title}",
+      "subtitle": "{ashfall.quest.oil.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.intro.1}",
+        "",
+        "{ashfall.quest.oil.intro.2}",
+        "",
+        "{ashfall.quest.oil.intro.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:oil_regolith"
+      },
+      "tasks": [
+        {
+          "id": "7F99C79650333CA8",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4D44314E3498D66F",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "592BDEABA5391083",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.regolith.title}",
+      "subtitle": "{ashfall.quest.oil.regolith.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.regolith.1}",
+        "",
+        "{ashfall.quest.oil.regolith.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:oil_regolith"
+      },
+      "dependencies": [
+        "1767B52636068775"
+      ],
+      "tasks": [
+        {
+          "id": "4E00E712446BC0E1",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:oil_regolith"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "711AD5C23906E499",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "58094828CD11CC86",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.impure.title}",
+      "subtitle": "{ashfall.quest.oil.impure.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.impure.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:impure_oil_bucket"
+      },
+      "dependencies": [
+        "592BDEABA5391083"
+      ],
+      "tasks": [
+        {
+          "id": "42D4FF6E9E68C1FA",
+          "type": "fluid",
+          "fluid": "gtceu:impure_oil",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "3C12E30F23CB41D6",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "3FEDE0A2CBDBA0D9",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.shiny.title}",
+      "subtitle": "{ashfall.quest.oil.shiny.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.shiny.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:shiny_oil_bucket"
+      },
+      "dependencies": [
+        "58094828CD11CC86"
+      ],
+      "tasks": [
+        {
+          "id": "65F40C9C6F54A979",
+          "type": "fluid",
+          "fluid": "gtceu:shiny_oil",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1D60CA3A4515712B",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "32FFA2B6E8A7E849",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.oil.title}",
+      "subtitle": "{ashfall.quest.oil.oil.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.oil.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:oil_bucket"
+      },
+      "dependencies": [
+        "7D2E4A1C9B3F5086"
+      ],
+      "tasks": [
+        {
+          "id": "6AEF3DA06DCAFCD1",
+          "type": "fluid",
+          "fluid": "gtceu:oil",
+          "amount": 1000
+        },
+        {
+          "id": "25398BA16EDD2580",
+          "type": "fluid",
+          "fluid": "gtceu:oil_heavy",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "62E8FDBA90F05589",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "06D84603079A54A6",
+      "x": 3.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.bio.title}",
+      "subtitle": "{ashfall.quest.oil.bio.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.bio.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ethylene_bucket"
+      },
+      "dependencies": [
+        "1767B52636068775"
+      ],
+      "tasks": [
+        {
+          "id": "0DAF0B4AA4AFD228",
+          "type": "fluid",
+          "fluid": "gtceu:ethylene",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "70550B58987A8F65",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "50AEB65CE58DD7B3",
+      "x": 6.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.deposits.title}",
+      "subtitle": "{ashfall.quest.oil.deposits.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.deposits.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_fluid_drilling_rig"
+      },
+      "dependencies": [
+        "1767B52636068775"
+      ],
+      "tasks": [
+        {
+          "id": "43231735750B6EEB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_fluid_drilling_rig"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6D124B8B530A77B7",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "6CBDACA3C5AFA88D",
+      "x": 9.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.heavy.title}",
+      "subtitle": "{ashfall.quest.oil.heavy.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.heavy.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:heavy_water_bucket"
+      },
+      "dependencies": [
+        "50AEB65CE58DD7B3"
+      ],
+      "tasks": [
+        {
+          "id": "1278D66C58FF8FBD",
+          "type": "fluid",
+          "fluid": "gtceu:heavy_water",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5B03BCA06C7D71C2",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "7D2E4A1C9B3F5086",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.desalted.title}",
+      "subtitle": "{ashfall.quest.oil.desalted.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.desalted.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:desalted_oil_bucket"
+      },
+      "dependencies": [
+        "3FEDE0A2CBDBA0D9"
+      ],
+      "tasks": [
+        {
+          "id": "72D2E4A1C9B3F508",
+          "type": "fluid",
+          "fluid": "gtceu:desalted_oil",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "71D2E4A1C9B3F508",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "0E3F5B2D0A4C6197",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.cuts.title}",
+      "subtitle": "{ashfall.quest.oil.cuts.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.cuts.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naphtha_bucket"
+      },
+      "dependencies": [
+        "7D2E4A1C9B3F5086"
+      ],
+      "tasks": [
+        {
+          "id": "02E3F5B2D0A4C619",
+          "type": "fluid",
+          "fluid": "gtceu:refinery_gas",
+          "amount": 1000
+        },
+        {
+          "id": "02E3F5B2D0A4C61A",
+          "type": "fluid",
+          "fluid": "gtceu:naphtha",
+          "amount": 1000
+        },
+        {
+          "id": "02E3F5B2D0A4C61B",
+          "type": "fluid",
+          "fluid": "gtceu:diesel",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "01E3F5B2D0A4C619",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "4E9F1B8D6A0C2753",
+      "x": 21.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.shinydiesel.title}",
+      "subtitle": "{ashfall.quest.oil.shinydiesel.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.shinydiesel.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:shiny_diesel_bucket"
+      },
+      "dependencies": [
+        "0E3F5B2D0A4C6197"
+      ],
+      "tasks": [
+        {
+          "id": "42E9F1B8D6A0C275",
+          "type": "fluid",
+          "fluid": "gtceu:shiny_diesel",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "41E9F1B8D6A0C275",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "5FA02C9E7B1D3864",
+      "x": 24.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.ladder.title}",
+      "subtitle": "{ashfall.quest.oil.ladder.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.ladder.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mana_diesel_bucket"
+      },
+      "dependencies": [
+        "4E9F1B8D6A0C2753"
+      ],
+      "tasks": [
+        {
+          "id": "52FA02C9E7B1D386",
+          "type": "fluid",
+          "fluid": "gtceu:chloromethane_diesel",
+          "amount": 1000
+        },
+        {
+          "id": "52FA02C9E7B1D387",
+          "type": "fluid",
+          "fluid": "gtceu:mana_diesel",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "51FA02C9E7B1D386",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "3D8E0A7C5F9B1642",
+      "x": 15.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.salt.title}",
+      "subtitle": "{ashfall.quest.oil.salt.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.salt.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:salt_dust"
+      },
+      "dependencies": [
+        "7D2E4A1C9B3F5086"
+      ],
+      "tasks": [
+        {
+          "id": "32D8E0A7C5F9B164",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:salt_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "31D8E0A7C5F9B164",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "2C7D9F6B4E8A0531",
+      "x": 12.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.sulfur.title}",
+      "subtitle": "{ashfall.quest.oil.sulfur.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.sulfur.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:sulfur_dust"
+      },
+      "dependencies": [
+        "0E3F5B2D0A4C6197"
+      ],
+      "tasks": [
+        {
+          "id": "22C7D9F6B4E8A053",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:sulfur_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "21C7D9F6B4E8A053",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1F4A6C3E1B5D7208",
+      "x": 15.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.lubricant.title}",
+      "subtitle": "{ashfall.quest.oil.lubricant.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.lubricant.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:lubricant_bucket"
+      },
+      "dependencies": [
+        "0E3F5B2D0A4C6197"
+      ],
+      "tasks": [
+        {
+          "id": "12F4A6C3E1B5D720",
+          "type": "fluid",
+          "fluid": "gtceu:lubricant",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "11F4A6C3E1B5D720",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "6A5B7D4F2C6E8319",
+      "x": 18.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.asphalt.title}",
+      "subtitle": "{ashfall.quest.oil.asphalt.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.asphalt.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:asphalt_dust"
+      },
+      "dependencies": [
+        "0E3F5B2D0A4C6197"
+      ],
+      "tasks": [
+        {
+          "id": "62A5B7D4F2C6E831",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:asphalt_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "61A5B7D4F2C6E831",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1B6C8E5A3D7F9420",
+      "x": 21.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.coke.title}",
+      "subtitle": "{ashfall.quest.oil.coke.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.coke.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:coke_dust"
+      },
+      "dependencies": [
+        "6A5B7D4F2C6E8319"
+      ],
+      "tasks": [
+        {
+          "id": "12B6C8E5A3D7F942",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:coke_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "11B6C8E5A3D7F942",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "60A1B2C3D4E5F607",
+      "x": 18.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.splitter.title}",
+      "subtitle": "{ashfall.quest.oil.splitter.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.splitter.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:heavy_naphtha_bucket"
+      },
+      "dependencies": [
+        "0E3F5B2D0A4C6197"
+      ],
+      "tasks": [
+        {
+          "id": "61A1B2C3D4E5F608",
+          "type": "fluid",
+          "fluid": "gtceu:light_naphtha",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "62A1B2C3D4E5F609",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "63A1B2C3D4E5F60A",
+      "x": 21.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.reformer.title}",
+      "subtitle": "{ashfall.quest.oil.reformer.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.reformer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:reformate_bucket"
+      },
+      "dependencies": [
+        "60A1B2C3D4E5F607"
+      ],
+      "tasks": [
+        {
+          "id": "64A1B2C3D4E5F60B",
+          "type": "fluid",
+          "fluid": "gtceu:reformate",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "65A1B2C3D4E5F60C",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "66A1B2C3D4E5F60D",
+      "x": 24.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.oil.alkylation.title}",
+      "subtitle": "{ashfall.quest.oil.alkylation.subtitle}",
+      "description": [
+        "{ashfall.quest.oil.alkylation.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:alkylate_bucket"
+      },
+      "dependencies": [
+        "63A1B2C3D4E5F60A"
+      ],
+      "tasks": [
+        {
+          "id": "67A1B2C3D4E5F60E",
+          "type": "fluid",
+          "fluid": "gtceu:alkylate",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "60A1B2C3D4E5F60F",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

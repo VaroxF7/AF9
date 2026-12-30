@@ -1,0 +1,274 @@
+{
+  "id": "0B48426635035180",
+  "filename": "path_uv",
+  "group": "1DA67E79B40AB130",
+  "order_index": 47,
+  "title": "{ashfall.quest.path.uv.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.path.uv.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:uv_machine_hull"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "62EB53BB0959847F",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.path.uv.intro.title}",
+      "subtitle": "{ashfall.quest.path.uv.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uv.intro.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:uv_machine_hull"
+      },
+      "dependencies": [
+        "7940F8E9EC25891A"
+      ],
+      "tasks": [
+        {
+          "id": "5F306E1EF4199075",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6ECC7C92BB84D2B5",
+          "type": "xp",
+          "xp": 25
+        }
+      ]
+    },
+    {
+      "id": "06CA25A0E4980B65",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uv.hull.title}",
+      "subtitle": "{ashfall.quest.path.uv.hull.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uv.hull.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:uv_machine_hull"
+      },
+      "dependencies": [
+        "62EB53BB0959847F"
+      ],
+      "tasks": [
+        {
+          "id": "7431964FFCEC4AE8",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:uv_machine_hull"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5DB2023498ADEBDC",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "0545EE74E74BAB8A",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uv.elevator.title}",
+      "subtitle": "{ashfall.quest.path.uv.elevator.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uv.elevator.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:space_elevator"
+      },
+      "dependencies": [
+        "06CA25A0E4980B65"
+      ],
+      "tasks": [
+        {
+          "id": "33B77AF52F2D5590",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:space_elevator"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2A80DD75625B76B6",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1C9D705B9BDD4C1D",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uv.drone.title}",
+      "subtitle": "{ashfall.quest.path.uv.drone.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uv.drone.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:space_mining_drone_mk1"
+      },
+      "dependencies": [
+        "0545EE74E74BAB8A"
+      ],
+      "tasks": [
+        {
+          "id": "6874DF2E816A1EB3",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:space_mining_drone_mk1"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2B8A44FE3400EACE",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "71752AA29D6FC93E",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uv.pumping.title}",
+      "subtitle": "{ashfall.quest.path.uv.pumping.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uv.pumping.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:space_pumping_module"
+      },
+      "dependencies": [
+        "0545EE74E74BAB8A"
+      ],
+      "tasks": [
+        {
+          "id": "1590074D5E31E08E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:space_pumping_module"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "19879BB0AE1ACA48",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "5EE7FF98469760B6",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uv.wafer.title}",
+      "subtitle": "{ashfall.quest.path.uv.wafer.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uv.wafer.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:transmuted_neutronium_wafer"
+      },
+      "dependencies": [
+        "06CA25A0E4980B65"
+      ],
+      "tasks": [
+        {
+          "id": "04D8A4EDC50BE937",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:transmuted_neutronium_wafer"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1ECB0A74750BE168",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "0E8EE6E7E5B0D3B1",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.path.uv.extractor.title}",
+      "subtitle": "{ashfall.quest.path.uv.extractor.subtitle}",
+      "description": [
+        "{ashfall.quest.path.uv.extractor.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:naquadah_extractor"
+      },
+      "dependencies": [
+        "06CA25A0E4980B65"
+      ],
+      "tasks": [
+        {
+          "id": "0DC6CDB01C9AB43C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:naquadah_extractor"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "543B3CEC4BA33861",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

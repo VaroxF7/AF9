@@ -1,0 +1,243 @@
+{
+  "id": "51A6ED5AC1E015A9",
+  "filename": "staged_assembly",
+  "group": "1DA67E79B40AB130",
+  "order_index": 19,
+  "title": "{ashfall.quest.staged.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.staged.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:staged_assembly"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "62B7FE6BD2F126B0",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.staged.intro.title}",
+      "subtitle": "{ashfall.quest.staged.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.staged.intro.1}",
+        "",
+        "{ashfall.quest.staged.intro.2}",
+        "",
+        "{ashfall.quest.staged.intro.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:staged_assembly"
+      },
+      "tasks": [
+        {
+          "id": "73C8AF7CE3A237C1",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "14D9BA8DF4B348D2",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "25EAF90E5C459E3F",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.staged.controller.title}",
+      "subtitle": "{ashfall.quest.staged.controller.subtitle}",
+      "description": [
+        "{ashfall.quest.staged.controller.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:staged_assembly"
+      },
+      "dependencies": [
+        "62B7FE6BD2F126B0"
+      ],
+      "tasks": [
+        {
+          "id": "36FB01F6D56A0F4E",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:staged_assembly"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "47AC12A7E67B1A5D",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "58BD23B8F78C2B6E",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.staged.arm.title}",
+      "subtitle": "{ashfall.quest.staged.arm.subtitle}",
+      "description": [
+        "{ashfall.quest.staged.arm.1}",
+        "",
+        "{ashfall.quest.staged.arm.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:lv_robot_arm"
+      },
+      "dependencies": [
+        "25EAF90E5C459E3F"
+      ],
+      "tasks": [
+        {
+          "id": "69CE34C9A89D3C7F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:lv_robot_arm"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "10DF45DAB90E4D8A",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "21EA56EBC01F5E9B",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.staged.detector.title}",
+      "subtitle": "{ashfall.quest.staged.detector.subtitle}",
+      "description": [
+        "{ashfall.quest.staged.detector.1}",
+        "",
+        "{ashfall.quest.staged.detector.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "ashfall:staged_step_detector"
+      },
+      "dependencies": [
+        "58BD23B8F78C2B6E"
+      ],
+      "tasks": [
+        {
+          "id": "32FB67FCD12A6F0C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "ashfall:staged_step_detector"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "43AC78ADE23B701D",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "54BD89BEF34C812E",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.staged.automate.title}",
+      "subtitle": "{ashfall.quest.staged.automate.subtitle}",
+      "description": [
+        "{ashfall.quest.staged.automate.1}",
+        "",
+        "{ashfall.quest.staged.automate.2}",
+        "",
+        "{ashfall.quest.staged.automate.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "minecraft:comparator"
+      },
+      "dependencies": [
+        "21EA56EBC01F5E9B"
+      ],
+      "tasks": [
+        {
+          "id": "65CE90CFA45D923F",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "16DF01DAB56EA34A",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "27EA12EBC67FB45B",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.staged.conveyor.title}",
+      "subtitle": "{ashfall.quest.staged.conveyor.subtitle}",
+      "description": [
+        "{ashfall.quest.staged.conveyor.1}",
+        "",
+        "{ashfall.quest.staged.conveyor.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:mv_conveyor_module"
+      },
+      "dependencies": [
+        "54BD89BEF34C812E"
+      ],
+      "tasks": [
+        {
+          "id": "38FB23FCD78AC56C",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:mv_conveyor_module"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "49AC34ADE89BD67D",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}

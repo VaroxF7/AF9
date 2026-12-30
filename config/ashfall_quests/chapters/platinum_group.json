@@ -1,0 +1,830 @@
+{
+  "id": "41A57C4621885257",
+  "filename": "platinum_group",
+  "group": "1DA67E79B40AB130",
+  "order_index": 16,
+  "title": "{ashfall.quest.pgm.chapter.title}",
+  "subtitle": [
+    "{ashfall.quest.pgm.chapter.subtitle}"
+  ],
+  "icon": {
+    "type": "item",
+    "item": "gtceu:platinum_ingot"
+  },
+  "default_quest_shape": "",
+  "default_hide_dependency_lines": false,
+  "progression_mode": "flexible",
+  "quests": [
+    {
+      "id": "1721600171506F25",
+      "x": 0.0,
+      "y": 0.0,
+      "size": 2.5,
+      "shape": "gear",
+      "title": "{ashfall.quest.pgm.intro.title}",
+      "subtitle": "{ashfall.quest.pgm.intro.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.intro.1}",
+        "",
+        "{ashfall.quest.pgm.intro.2}",
+        "",
+        "{ashfall.quest.pgm.intro.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:platinum_dust"
+      },
+      "tasks": [
+        {
+          "id": "6DA6684221D72286",
+          "type": "checkmark"
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0282C120363FB94B",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "27C1E5EFD5AD7444",
+      "x": 3.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.ore.title}",
+      "subtitle": "{ashfall.quest.pgm.ore.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.ore.1}",
+        "",
+        "{ashfall.quest.pgm.ore.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:purified_cooperite_ore"
+      },
+      "dependencies": [
+        "1721600171506F25"
+      ],
+      "tasks": [
+        {
+          "id": "1AB329E11FCBA508",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:purified_cooperite_ore"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "055B0FFC48E7E3CA",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "4C6867B44F280084",
+      "x": 6.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.matte.title}",
+      "subtitle": "{ashfall.quest.pgm.matte.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.matte.1}",
+        "",
+        "{ashfall.quest.pgm.matte.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:pgm_matte_dust"
+      },
+      "dependencies": [
+        "27C1E5EFD5AD7444"
+      ],
+      "tasks": [
+        {
+          "id": "51872F1382605B42",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:pgm_matte_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "0685E1FEDB527507",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "37AD65FD89165EC9",
+      "x": 9.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.leach.title}",
+      "subtitle": "{ashfall.quest.pgm.leach.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.leach.1}",
+        "",
+        "{ashfall.quest.pgm.leach.2}",
+        "",
+        "{ashfall.quest.pgm.leach.3}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:pgm_leach_residue_dust"
+      },
+      "dependencies": [
+        "4C6867B44F280084"
+      ],
+      "tasks": [
+        {
+          "id": "1671E5E0BB6EE55D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:pgm_leach_residue_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "14EA21BA45CEDA61",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "0EA4F146F64A1271",
+      "x": 12.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.dissolve.title}",
+      "subtitle": "{ashfall.quest.pgm.dissolve.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.dissolve.1}",
+        "",
+        "{ashfall.quest.pgm.dissolve.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:platinum_group_chloride_liquor_bucket"
+      },
+      "dependencies": [
+        "37AD65FD89165EC9"
+      ],
+      "tasks": [
+        {
+          "id": "22EFD8B5AC1655DC",
+          "type": "fluid",
+          "fluid": "gtceu:platinum_group_chloride_liquor",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5D39D082073CB9EA",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "678C08636639493C",
+      "x": 15.0,
+      "y": -3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.gold.title}",
+      "subtitle": "{ashfall.quest.pgm.gold.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.gold.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "minecraft:gold_ingot"
+      },
+      "dependencies": [
+        "0EA4F146F64A1271"
+      ],
+      "tasks": [
+        {
+          "id": "2AB2419FD799BDC9",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:gold_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "4278F307C9367ED2",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "2EC365669EA3CD30",
+      "x": 15.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.ptsalt.title}",
+      "subtitle": "{ashfall.quest.pgm.ptsalt.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.ptsalt.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ammonium_hexachloroplatinate_dust"
+      },
+      "dependencies": [
+        "678C08636639493C"
+      ],
+      "tasks": [
+        {
+          "id": "74791FC5983AF4CF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ammonium_hexachloroplatinate_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1FC8BBBE3DF97810",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "542C9215DBE56C68",
+      "x": 18.0,
+      "y": 0.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.platinum.title}",
+      "subtitle": "{ashfall.quest.pgm.platinum.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.platinum.1}",
+        "",
+        "{ashfall.quest.pgm.platinum.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:platinum_ingot"
+      },
+      "dependencies": [
+        "2EC365669EA3CD30"
+      ],
+      "tasks": [
+        {
+          "id": "5ADE947305D15A49",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:platinum_dust"
+          },
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "id": "423F017FDCBD645D",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "59C74D249B84638B",
+      "x": 15.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.pdsalt.title}",
+      "subtitle": "{ashfall.quest.pgm.pdsalt.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.pdsalt.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:palladium_diammine_dichloride_dust"
+      },
+      "dependencies": [
+        "2EC365669EA3CD30"
+      ],
+      "tasks": [
+        {
+          "id": "1C9618F52FAAD1A4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:palladium_diammine_dichloride_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "43E91E9C75C0BCB0",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "426626530F5A5A28",
+      "x": 18.0,
+      "y": 3.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.palladium.title}",
+      "subtitle": "{ashfall.quest.pgm.palladium.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.palladium.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:palladium_ingot"
+      },
+      "dependencies": [
+        "59C74D249B84638B"
+      ],
+      "tasks": [
+        {
+          "id": "1BE28D21B0197A99",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:palladium_dust"
+          },
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "id": "201B0887A0C8C21B",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "79318C90BE11B415",
+      "x": 12.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.residue2.title}",
+      "subtitle": "{ashfall.quest.pgm.residue2.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.residue2.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:pgm_insoluble_residue_dust"
+      },
+      "dependencies": [
+        "0EA4F146F64A1271"
+      ],
+      "tasks": [
+        {
+          "id": "744E8C6169D2B392",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:pgm_insoluble_residue_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "13F18C28FC1B3560",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1A4330407B8D54B0",
+      "x": 15.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.fusion.title}",
+      "subtitle": "{ashfall.quest.pgm.fusion.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.fusion.1}",
+        "",
+        "{ashfall.quest.pgm.fusion.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:pgm_fusion_cake_dust"
+      },
+      "dependencies": [
+        "79318C90BE11B415"
+      ],
+      "tasks": [
+        {
+          "id": "56295FFEFCA01623",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:pgm_fusion_cake_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "666C98C553502493",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "1D62C55EE205D5F6",
+      "x": 18.0,
+      "y": 6.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.tetroxide.title}",
+      "subtitle": "{ashfall.quest.pgm.tetroxide.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.tetroxide.1}",
+        "",
+        "{ashfall.quest.pgm.tetroxide.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:osmium_tetroxide_dust"
+      },
+      "dependencies": [
+        "1A4330407B8D54B0"
+      ],
+      "tasks": [
+        {
+          "id": "724339B95D9F50CD",
+          "type": "fluid",
+          "fluid": "gtceu:platinum_group_tetroxide_vapour",
+          "amount": 1000
+        }
+      ],
+      "rewards": [
+        {
+          "id": "10D8B6C66532E07A",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "3F8D09BDEB86C690",
+      "x": 21.0,
+      "y": 4.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.ruthenium.title}",
+      "subtitle": "{ashfall.quest.pgm.ruthenium.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.ruthenium.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ruthenium_ingot"
+      },
+      "dependencies": [
+        "1D62C55EE205D5F6"
+      ],
+      "tasks": [
+        {
+          "id": "0E9ECCC1AB15F80D",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ruthenium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "341B818394AED49B",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "3C00EED6069DD601",
+      "x": 21.0,
+      "y": 8.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.osmium.title}",
+      "subtitle": "{ashfall.quest.pgm.osmium.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.osmium.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:osmium_ingot"
+      },
+      "dependencies": [
+        "1D62C55EE205D5F6"
+      ],
+      "tasks": [
+        {
+          "id": "5DB95F7D17947CC0",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:osmium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "37D1C0C20DBB1FA5",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "3D2F415644C2D6F1",
+      "x": 18.0,
+      "y": 10.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.oxide.title}",
+      "subtitle": "{ashfall.quest.pgm.oxide.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.oxide.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:rhodium_iridium_oxide_dust"
+      },
+      "dependencies": [
+        "1A4330407B8D54B0"
+      ],
+      "tasks": [
+        {
+          "id": "3BD5544DB378DDBE",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:rhodium_iridium_oxide_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "2AFCC22BE2600B45",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "3022EF93A0392A5C",
+      "x": 21.0,
+      "y": 11.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.iridium.title}",
+      "subtitle": "{ashfall.quest.pgm.iridium.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.iridium.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:iridium_ingot"
+      },
+      "dependencies": [
+        "3D2F415644C2D6F1"
+      ],
+      "tasks": [
+        {
+          "id": "7B1DDD9B99471F17",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iridium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "5F773A16D22E5FD0",
+          "type": "xp",
+          "xp": 100
+        }
+      ]
+    },
+    {
+      "id": "00DBD88999F26D9A",
+      "x": 24.0,
+      "y": 11.0,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.rhodium.title}",
+      "subtitle": "{ashfall.quest.pgm.rhodium.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.rhodium.1}",
+        "",
+        "{ashfall.quest.pgm.rhodium.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:rhodium_ingot"
+      },
+      "dependencies": [
+        "3022EF93A0392A5C"
+      ],
+      "tasks": [
+        {
+          "id": "260C105A076AD90A",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:rhodium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "1ADFC6500F3D86DD",
+          "type": "xp",
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "id": "5DDC44D339108FE4",
+      "x": 24.0,
+      "y": 1.5,
+      "size": 1.5,
+      "shape": "square",
+      "title": "{ashfall.quest.pgm.recycle.title}",
+      "subtitle": "{ashfall.quest.pgm.recycle.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.recycle.1}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:ammonium_chloride_dust"
+      },
+      "dependencies": [
+        "542C9215DBE56C68",
+        "426626530F5A5A28"
+      ],
+      "tasks": [
+        {
+          "id": "1D271BB354673E2F",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ammonium_chloride_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "6E10175993E433CD",
+          "type": "xp",
+          "xp": 50
+        }
+      ]
+    },
+    {
+      "id": "059E7C24A63D8F68",
+      "x": 27.0,
+      "y": 7.0,
+      "size": 2.0,
+      "shape": "gear",
+      "title": "{ashfall.quest.pgm.final.title}",
+      "subtitle": "{ashfall.quest.pgm.final.subtitle}",
+      "description": [
+        "{ashfall.quest.pgm.final.1}",
+        "",
+        "{ashfall.quest.pgm.final.2}"
+      ],
+      "icon": {
+        "type": "item",
+        "item": "gtceu:platinum_ingot"
+      },
+      "dependencies": [
+        "678C08636639493C",
+        "542C9215DBE56C68",
+        "426626530F5A5A28",
+        "3F8D09BDEB86C690",
+        "3C00EED6069DD601",
+        "00DBD88999F26D9A"
+      ],
+      "tasks": [
+        {
+          "id": "492661EC9C3037D4",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:gold_dust"
+          },
+          "count": 1
+        },
+        {
+          "id": "0ACC0F65C97133B5",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:platinum_dust"
+          },
+          "count": 1
+        },
+        {
+          "id": "141E79D59ECFA0D2",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:palladium_dust"
+          },
+          "count": 1
+        },
+        {
+          "id": "36480AC37DA2DB46",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:rhodium_dust"
+          },
+          "count": 1
+        },
+        {
+          "id": "65761E6C4B240EBF",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:ruthenium_dust"
+          },
+          "count": 1
+        },
+        {
+          "id": "0A82CD4FA96FEDA5",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:iridium_dust"
+          },
+          "count": 1
+        },
+        {
+          "id": "7AD8F975EBEBB6BB",
+          "type": "item",
+          "matcher": {
+            "kind": "item",
+            "item": "gtceu:osmium_dust"
+          },
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "id": "18FD1AA66EF3CE03",
+          "type": "xp",
+          "xp": 300
+        }
+      ]
+    }
+  ],
+  "quest_links": []
+}
