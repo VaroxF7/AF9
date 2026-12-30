@@ -32,3 +32,6 @@ type="optional"
 versionRange="*"
 ordering="AFTER"
 side="CLIENT"
+
+[modproperties.${mod_id}]
+"sodium:config_api_user" = "com.ashfall.upscale.ui.AshfallUpscaleSodiumConfig"

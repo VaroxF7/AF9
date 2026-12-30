@@ -20,6 +20,7 @@ java {
 repositories {
     mavenCentral()
     maven { url = 'https://maven.neoforged.net/releases' }
+    maven { url = 'https://maven.caffeinemc.net/releases' }
 }
 
 neoForge {
@@ -45,6 +46,7 @@ neoForge {
 
 dependencies {
     compileOnly "org.jetbrains:annotations:${jetbrains_annotations_version}"
+    compileOnly "net.caffeinemc:sodium-neoforge-mod:0.9.4+mc26.4"
 
     // MC 26.4.1 already ships LWJGL 3.4.3-mojang (lwjgl-vulkan, lwjgl-vma, lwjgl-shaderc + natives)
     // on the NeoForge classpath; do NOT jar-in-jar bundle LWJGL.

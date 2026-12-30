@@ -39,3 +39,6 @@ type="optional"
 versionRange="[0.1,)"
 ordering="BEFORE"
 side="CLIENT"
+
+[modproperties.${mod_id}]
+"sodium:config_api_user" = "com.ashfall.lod.client.sodium.AshfallLodSodiumConfig"

@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -41,6 +42,7 @@ public final class AshfallLodMod {
     private static final CopyOnWriteArrayList<ServerPlayer> activePlayers = new CopyOnWriteArrayList<>();
 
     public AshfallLodMod(IEventBus modEventBus) {
+        CONFIG.loadFrom(FMLPaths.CONFIGDIR.get().resolve("ashfall_lod.json"));
         modEventBus.addListener(this::onRegisterPayloads);
 
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
