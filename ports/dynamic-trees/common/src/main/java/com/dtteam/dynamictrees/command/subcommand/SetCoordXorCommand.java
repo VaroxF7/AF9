@@ -5,7 +5,7 @@ import com.dtteam.dynamictrees.utility.CoordUtils;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
@@ -28,7 +28,7 @@ public final class SetCoordXorCommand extends SubCommand {
 
     @Override
     public ArgumentBuilder<CommandSourceStack, ?> registerArgument() {
-        return intArgument(XOR).suggests(((context, builder) -> SuggestionContext.suggest(Collections.singletonList("0"), builder)))
+        return intArgument(XOR).suggests(SuggestLiteralString.suggestLiteral("0"))
                 .executes(context -> executesSuccess(() -> this.setXor(context.getSource(), intArgument(context, XOR))));
     }
 

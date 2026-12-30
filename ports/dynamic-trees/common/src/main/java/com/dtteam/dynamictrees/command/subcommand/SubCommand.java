@@ -16,7 +16,9 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
@@ -116,7 +118,7 @@ public abstract class SubCommand {
     }
 
     protected static RequiredArgumentBuilder<CommandSourceStack, String> stringArgument(final String name, final Collection<String> suggestions) {
-        return Commands.argument(name, StringArgument.string()).suggests(((context, builder) -> SuggestionContext.suggest(suggestions, builder)));
+        return Commands.argument(name, StringArgument.string()).suggests(new SuggestLiteralString(List.copyOf(suggestions)).toBrigadier());
     }
 
     protected static String stringArgument(final CommandContext<CommandSourceStack> context, final String name) {
@@ -155,8 +157,8 @@ public abstract class SubCommand {
 //        return identifierArgument(CommandConstants.SPECIES, TreeRegistry::getTransformableSpeciesLocations);
 //    }
 
-    protected static Species speciesArgument(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        final Identifier registryName = IdentifierArgument.getId(context, CommandConstants.SPECIES);
+    protected static Species speciesArgument(final CommandContext<?> context) throws CommandSyntaxException {
+        final Identifier registryName = context.getArgument(CommandConstants.SPECIES, Identifier.class);
         final Species species = Species.findSpecies(registryName);
 
         if (!species.isValid()) {
@@ -168,7 +170,7 @@ public abstract class SubCommand {
 
     protected static RequiredArgumentBuilder<CommandSourceStack, Identifier> identifierArgument(final String name, final Supplier<Collection<Identifier>> suggestionsSupplier) {
         return Commands.argument(name, IdentifierArgument.id())
-                .suggests((context, builder) -> SuggestionContext.suggestResource(suggestionsSupplier.get(), builder));
+                .suggests(SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggestResource(suggestionsSupplier.get(), builder)));
     }
 
     protected static Component aqua(final Object object) {

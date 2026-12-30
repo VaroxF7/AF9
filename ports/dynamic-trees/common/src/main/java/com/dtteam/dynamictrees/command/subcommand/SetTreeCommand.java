@@ -12,6 +12,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -43,7 +44,7 @@ public final class SetTreeCommand extends SubCommand {
                 .then(speciesArgument()//Already suggests
                         .executes(context -> this.setTree(context.getSource(), blockPosArgument(context), speciesArgument(context), DEFAULT_JO_CODE, DEFAULT_TURNS, DEFAULT_FERTILITY))
                         .then(stringArgument(JO_CODE)
-                                .suggests((context, builder) -> SuggestionContext.suggest(speciesArgument(context).getJoCodes().stream().map(JoCode::toString).collect(Collectors.toList()), builder))
+                                .suggests(SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest(speciesArgument(context).getJoCodes().stream().map(JoCode::toString).collect(Collectors.toList()), builder)))
                                 .executes(context -> this.setTree(context.getSource(), blockPosArgument(context), speciesArgument(context), stringArgument(context, JO_CODE), DEFAULT_TURNS, DEFAULT_FERTILITY))
                                 .then(intArgument(TURNS)
                                         //.suggests(TURNS_SUGGESTIONS)
@@ -52,7 +53,7 @@ public final class SetTreeCommand extends SubCommand {
                                                 .suggests(FERTILITY_SUGGESTIONS)
                                                 .executes(context -> this.setTree(context.getSource(), blockPosArgument(context), speciesArgument(context), stringArgument(context, JO_CODE), intArgument(context, TURNS), intArgument(context, FERTILITY)))))
                                 .then(stringArgument(ROOTS_JO_CODE)
-                                        .suggests(((context, builder) -> SuggestionContext.suggest(speciesArgument(context).getRootsJoCodes().stream().map(JoCode::toString).collect(Collectors.toList()), builder)))
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest(speciesArgument(context).getRootsJoCodes().stream().map(JoCode::toString).collect(Collectors.toList()), builder)))
                                         .executes(context -> this.setTreeWithRoots(context.getSource(), blockPosArgument(context), speciesArgument(context), stringArgument(context, JO_CODE), stringArgument(context, ROOTS_JO_CODE), DEFAULT_TURNS, DEFAULT_FERTILITY))
                                         .then(intArgument(TURNS)
                                                 .suggests(TURNS_SUGGESTIONS)

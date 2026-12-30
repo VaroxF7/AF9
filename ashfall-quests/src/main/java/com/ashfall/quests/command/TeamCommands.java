@@ -10,6 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -22,15 +23,8 @@ import java.util.Locale;
  */
 public final class TeamCommands {
 
-    private static final SuggestionProvider<CommandSourceStack> COLOR_SUGGESTIONS = (ctx, builder) -> {
-        String rem = builder.getRemaining().toLowerCase(Locale.ROOT);
-        for (TeamColor c : TeamColor.values()) {
-            if (c.id().startsWith(rem)) {
-                builder.suggest(c.id());
-            }
-        }
-        return builder.buildFuture();
-    };
+    private static final SuggestionProvider<CommandSourceStack> COLOR_SUGGESTIONS =
+            new SuggestLiteralString(java.util.Arrays.stream(TeamColor.values()).map(TeamColor::id).toList()).toBrigadier();
 
     private TeamCommands() {
     }

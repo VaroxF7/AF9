@@ -8,7 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IntegerArgument;
-import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
@@ -36,7 +36,7 @@ public final class GrowPulseCommand extends SubCommand {
     @Override
     public ArgumentBuilder<CommandSourceStack, ?> registerArgument() {
         return blockPosArgument().executes(context -> executesSuccess(() -> this.sendGrowPulse(context.getSource(), rootPosArgument(context), 1)))
-                .then(Commands.argument(NUMBER, IntegerArgument.integer(1)).suggests(((context, builder) -> SuggestionContext.suggest(NUMBER_SUGGESTIONS, builder)))
+                .then(Commands.argument(NUMBER, IntegerArgument.integer(1)).suggests(SuggestLiteralString.suggestLiteral("1", "4", "8", "16", "32", "64"))
                         .executes(context -> executesSuccess(() -> this.sendGrowPulse(context.getSource(), rootPosArgument(context), intArgument(context, NUMBER)))));
     }
 

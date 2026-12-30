@@ -13,7 +13,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
@@ -51,7 +53,7 @@ public final class CreateStaffCommand extends SubCommand {
         return blockPosArgument()
                 .then(speciesArgument().executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context), speciesArgument(context),
                                 DEFAULT_JO_CODE, DEFAULT_COLOUR, DEFAULT_READ_ONLY, DEFAULT_MAX_USES))
-                        .then(stringArgument(JO_CODE).suggests(((context, builder) -> SuggestionContext.suggest(speciesArgument(context).getJoCodes()
+                        .then(stringArgument(JO_CODE).suggests(SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest(speciesArgument(context).getJoCodes()
                                         .stream().map(JoCode::toString).collect(Collectors.toList()), builder)))
                                 .executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context), speciesArgument(context),
                                         stringArgument(context, JO_CODE), DEFAULT_COLOUR, DEFAULT_READ_ONLY, DEFAULT_MAX_USES))
@@ -61,7 +63,7 @@ public final class CreateStaffCommand extends SubCommand {
                                         .then(Commands.argument(READ_ONLY, BooleanArgument.bool()).executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context),
                                                         speciesArgument(context), stringArgument(context, JO_CODE), HexColorArgument.getHexCode(context, COLOR),
                                                         BooleanArgument.getBool(context, READ_ONLY), DEFAULT_MAX_USES))
-                                                .then(intArgument(MAX_USES).suggests(((context, builder) -> SuggestionContext.suggest(Stream.of(1, 3, 32, 64, 128).map(String::valueOf).collect(Collectors.toList()), builder)))
+                                                .then(intArgument(MAX_USES).suggests(SuggestLiteralString.suggestLiteral("1", "3", "32", "64", "128"))
                                                         .executes(context -> this.spawnStaff(context.getSource(), blockPosArgument(context), speciesArgument(context),
                                                                 stringArgument(context, JO_CODE), HexColorArgument.getHexCode(context, COLOR), BooleanArgument.getBool(context, READ_ONLY),
                                                                 intArgument(context, MAX_USES))))))));

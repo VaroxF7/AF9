@@ -2,10 +2,7 @@ package com.dtteam.dynamictrees.command;
 
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.suggestions.SuggestionContext;
-
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 
 public final class CommandConstants {
 
@@ -58,9 +55,9 @@ public final class CommandConstants {
     // Suggestions
     //////////////////////////////
 
-    public static final SuggestionProvider<CommandSourceStack> TURNS_SUGGESTIONS = (context, builder) ->
-            SuggestionContext.suggest(Stream.of(0, 1, 2).map(String::valueOf).collect(Collectors.toList()), builder);
-    public static final SuggestionProvider<CommandSourceStack> FERTILITY_SUGGESTIONS = (context, builder) ->
-            SuggestionContext.suggest(Stream.of(0, 7, 15).map(String::valueOf).collect(Collectors.toList()), builder);
+    public static final SuggestionProvider<CommandSourceStack> TURNS_SUGGESTIONS =
+            SuggestLiteralString.suggestLiteral("0", "1", "2");
+    public static final SuggestionProvider<CommandSourceStack> FERTILITY_SUGGESTIONS =
+            SuggestLiteralString.suggestLiteral("0", "7", "15");
 
 }
