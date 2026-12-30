@@ -1,0 +1,13 @@
+{
+  "ashfall_upscale.options.header": "Ashfall Upscaling (Vulkan)",
+  "ashfall_upscale.options.open": "Ashfall Upscaling Settings...",
+  "ashfall_upscale.screen.title": "Ashfall Vulkan Upscaler Settings",
+  "ashfall_upscale.option.backend": "Backend",
+  "ashfall_upscale.option.quality": "Quality Preset",
+  "ashfall_upscale.option.rcas_enabled": "RCAS Sharpening",
+  "ashfall_upscale.option.rcas_sharpness": "RCAS Sharpness",
+  "ashfall_upscale.option.reactive_mask": "Reactive Mask (Anti-Ghosting)",
+  "ashfall_upscale.option.entity_velocity": "Dynamic Entity Velocity",
+  "ashfall_upscale.option.hud_diagnostics": "HUD Diagnostics Overlay",
+  "ashfall_upscale.option.fsr_ml": "FSR 4 ML Driver Upgrade (RDNA 4)"
+}
