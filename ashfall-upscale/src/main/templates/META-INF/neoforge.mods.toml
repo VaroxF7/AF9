@@ -29,6 +29,6 @@ side="CLIENT"
 [[dependencies.${mod_id}]]
 modId="ashfall_lod"
 type="optional"
-versionRange="[0.1,)"
+versionRange="*"
 ordering="AFTER"
 side="CLIENT"
