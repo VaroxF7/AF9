@@ -71,15 +71,12 @@ neoForge {
     dependencies {
         implementation "com.dtteam.dynamictrees:dynamictrees-neoforge-${project.minecraft_version}:${project.neoforge_dynamic_trees_version}"
 
-        implementation "curse.maven:jade-324717:8326300"
-        implementation "curse.maven:jei-238222:7904641"
+        implementation "maven.modrinth:jade:TGzBmrcQ"
+        implementation "maven.modrinth:jei:dxwMsmOi"
 
-        implementation "curse.maven:glitchcore-955399:8109770"
-        implementation "maven.modrinth:serene-seasons:26.1.2.0.2"
-        compileOnly "curse.maven:ecliptic-seasons-1118306:8128745"
-
-        //runtimeOnly "curse.maven:patchouli-306770:6164617"
-        runtimeOnly "curse.maven:spark-361579:7815877"
+        implementation "maven.modrinth:glitchcore:ImBkxukA"
+        implementation "maven.modrinth:serene-seasons:KMIZM9uv"
+        compileOnly "maven.modrinth:ecliptic-seasons:WI4JAIRH"
     }
 }
 

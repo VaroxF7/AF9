@@ -1,52 +1,48 @@
 modLoader="javafml"
-loaderVersion="[1,)"
+loaderVersion="[13,)"
 license="MIT"
 
-[[mods]] #mandatory
-modId="dtbop" #mandatory
-version="${file.jarVersion}" #mandatory
-displayName="Dynamic Trees for Biomes o' Plenty" #mandatory
-updateJSONURL="https://github.com/DynamicTreesTeam/DynamicTreesVersionInfo/blob/master/Add-ons/BOP.json?raw=true" #optional
-displayURL="https://www.curseforge.com/minecraft/mc-mods/dtbop" #optional
-logoFile="" #optional
-credits="ferreusveritas, Nyfaria, ISNing, Groupix05" #optional
-authors="mangoose, Max Hyper" #optional
-
+[[mods]]
+modId="dtbop"
+version="${file.jarVersion}"
+displayName="Dynamic Trees for Biomes O' Plenty"
+credits="ferreusveritas, Nyfaria, ISNing, Groupix05"
+authors="mangoose, Max Hyper"
 description='''
-Compatibility Mod between Dynamic trees and Biomes o' plenty
+Compatibility Mod between Dynamic Trees and Biomes O' Plenty
 '''
 
-[[dependencies.dtbop]] #optional
+[[dependencies.dtbop]]
     modId="neoforge"
     type="required"
-    versionRange="[21.1.0,)"
+    versionRange="[26.4.0.0-beta,)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.dtbop]]
     modId="minecraft"
     type="required"
-    versionRange="[1.21.1]"
+    versionRange="[26.4,26.5)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.dtbop]]
     modId="dynamictrees"
     type="required"
-    versionRange="[1.5.0-BETA01,)"
+    versionRange="[1.5.0,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.dtbop]]
     modId="dynamictreesplus"
     type="optional"
-    versionRange="[1.2.0-BETA1,)"
+    versionRange="[1.2.0,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.dtbop]]
     modId="biomesoplenty"
     type="required"
-    versionRange="[21.1.0.7,)"
+    versionRange="[26.0.0,)"
     ordering="AFTER"
     side="BOTH"
