@@ -1,0 +1,45 @@
+#version 460 core
+
+// Conservative Reverse-Z Hi-Z Pyramid Downsampler.
+// In Reverse-Z (near = 1.0, far = 0.0), conservative occlusion uses min() across the 2x2 footprint.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D uSrcDepth;
+layout(r32f, set = 0, binding = 1) writeonly uniform image2D uDstMip;
+
+layout(push_constant) uniform HiZPushConstants {
+    ivec2 srcSize;
+    ivec2 dstSize;
+} pc;
+
+void main() {
+    ivec2 dstPx = ivec2(gl_GlobalInvocationID.xy);
+    if (dstPx.x >= pc.dstSize.x || dstPx.y >= pc.dstSize.y) {
+        return;
+    }
+
+    ivec2 base = dstPx * 2;
+    ivec2 maxCoord = pc.srcSize - ivec2(1);
+
+    float d00 = texelFetch(uSrcDepth, clamp(base + ivec2(0, 0), ivec2(0), maxCoord), 0).r;
+    float d10 = texelFetch(uSrcDepth, clamp(base + ivec2(1, 0), ivec2(0), maxCoord), 0).r;
+    float d01 = texelFetch(uSrcDepth, clamp(base + ivec2(0, 1), ivec2(0), maxCoord), 0).r;
+    float d11 = texelFetch(uSrcDepth, clamp(base + ivec2(1, 1), ivec2(0), maxCoord), 0).r;
+
+    float minDepth = min(min(d00, d10), min(d01, d11));
+
+    // Handle odd source dimensions conservatively by sampling extra border texels
+    if ((pc.srcSize.x & 1) != 0 && dstPx.x == pc.dstSize.x - 1) {
+        float d20 = texelFetch(uSrcDepth, clamp(base + ivec2(2, 0), ivec2(0), maxCoord), 0).r;
+        float d21 = texelFetch(uSrcDepth, clamp(base + ivec2(2, 1), ivec2(0), maxCoord), 0).r;
+        minDepth = min(minDepth, min(d20, d21));
+    }
+    if ((pc.srcSize.y & 1) != 0 && dstPx.y == pc.dstSize.y - 1) {
+        float d02 = texelFetch(uSrcDepth, clamp(base + ivec2(0, 2), ivec2(0), maxCoord), 0).r;
+        float d12 = texelFetch(uSrcDepth, clamp(base + ivec2(1, 2), ivec2(0), maxCoord), 0).r;
+        minDepth = min(minDepth, min(d02, d12));
+    }
+
+    imageStore(uDstMip, dstPx, vec4(minDepth, 0.0, 0.0, 0.0));
+}

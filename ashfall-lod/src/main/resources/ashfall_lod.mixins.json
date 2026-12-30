@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.ashfall.lod.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "VulkanFeatureSetsMixin",
+    "Blaze3DVulkanBackendMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
