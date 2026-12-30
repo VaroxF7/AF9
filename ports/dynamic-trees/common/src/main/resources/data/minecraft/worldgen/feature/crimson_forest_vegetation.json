@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "dynamictrees:replace_nylium_fungi",
+    "disabled": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": "minecraft:crimson_roots",
+          "weight": 87
+        },
+        {
+          "data": "minecraft:crimson_fungus",
+          "weight": 11
+        },
+        {
+          "data": "minecraft:warped_fungus",
+          "weight": 1
+        }
+      ]
+    },
+    "enabled": {
+      "type": "minecraft:weighted",
+      "entries": [
+        {
+          "data": "minecraft:crimson_roots",
+          "weight": 87
+        },
+        {
+          "data": "dynamictrees:crimson_sapling",
+          "weight": 11
+        },
+        {
+          "data": "dynamictrees:warped_sapling",
+          "weight": 1
+        }
+      ]
+    }
+  }
+}

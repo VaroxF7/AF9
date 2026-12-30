@@ -506,11 +506,11 @@ public class AshfallBiomeSource extends BiomeSource {
         return biomeRegistry.get(key).filter(Holder.Reference::isBound).map(ref -> ref);
     }
 
-    /** every biome id in Biomes O' Plenty 19.0.0.x (a list of names, not BOP content), used when the registry cannot be listed */
+    /** every biome id in Biomes O' Plenty 26.4 (a list of names, not BOP content), used when the registry cannot be listed */
     private static final Set<String> KNOWN_BOP_BIOMES = Set.of(
-            "aspen_glade", "auroral_garden", "bayou", "bog", "cold_desert", "coniferous_forest", "crag", "dead_forest",
-            "dryland", "dune_beach", "field", "fir_clearing", "floodplain", "forested_field", "fungal_jungle", "grassland",
-            "gravel_beach", "highland", "jacaranda_glade", "jade_cliffs", "lavender_field", "lush_desert", "lush_savanna",
+            "auroral_garden", "bayou", "bog", "cold_desert", "coniferous_forest", "crag", "dead_forest",
+            "dryland", "dune_beach", "field", "fir_clearing", "floodplain", "forested_field", "fungal_jungle",
+            "gravel_beach", "highland", "jade_cliffs", "lavender_field", "lush_desert", "lush_savanna",
             "maple_woods", "marsh", "mediterranean_forest", "moor", "muskeg", "mystic_grove", "old_growth_dead_forest",
             "old_growth_woodland", "ominous_woods", "orchard", "origin_valley", "overgrown_greens", "pasture", "prairie",
             "pumpkin_patch", "rainforest", "redwood_forest", "rocky_rainforest", "rocky_shrubland", "scrubland",

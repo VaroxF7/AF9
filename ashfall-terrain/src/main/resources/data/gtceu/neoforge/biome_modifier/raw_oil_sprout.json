@@ -1,1 +1,5 @@
-{"type":"neoforge:none"}
+{
+  "type": "neoforge:remove_features",
+  "biomes": [],
+  "features": []
+}
