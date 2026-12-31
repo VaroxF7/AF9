@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.pack;
 
+import net.minecraft.util.InclusiveRange;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.addon.AddonFinder;
 import com.gregtechceu.gtceu.api.addon.IGTAddon;
@@ -16,7 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.item.crafting.Recipe;
@@ -92,7 +93,7 @@ public class GTDynamicDataPack implements PackResources {
     public static void addRecipe(Identifier recipeId, Recipe<?> recipe, @Nullable AdvancementHolder advancement,
                                  HolderLookup.Provider registries) {
         DynamicOps<JsonElement> serializationContext = registries.createSerializationContext(JsonOps.INSTANCE);
-        JsonElement recipeJson = Recipe.CODEC
+        JsonElement recipeJson = Recipe.DIRECT_CODEC
                 .encodeStart(serializationContext, recipe)
                 .getOrThrow();
         addResource(RECIPE_ID_CONVERTER.idToFile(recipeId), recipeJson);
@@ -183,10 +184,10 @@ public class GTDynamicDataPack implements PackResources {
 
     @SuppressWarnings("unchecked")
     @Override
-    public @Nullable <T> T getMetadataSection(MetadataSectionSerializer<T> metaReader) {
-        if (metaReader == PackMetadataSection.TYPE) {
+    public @Nullable <T> T getMetadataSection(MetadataSectionType<T> metaReader) {
+        if (metaReader == PackMetadataSection.SERVER_TYPE) {
             return (T) new PackMetadataSection(Component.literal("GTCEu dynamic data"),
-                    SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA));
+                    new InclusiveRange<>(SharedConstants.getCurrentVersion().packVersion(PackType.SERVER_DATA)));
         }
         return null;
     }

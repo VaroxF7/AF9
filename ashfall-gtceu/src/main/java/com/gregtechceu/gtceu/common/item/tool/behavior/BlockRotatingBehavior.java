@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -43,7 +44,7 @@ import java.util.List;
 public class BlockRotatingBehavior implements IToolBehavior<BlockRotatingBehavior> {
 
     public static final BlockRotatingBehavior INSTANCE = new BlockRotatingBehavior();
-    public static final Codec<BlockRotatingBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<BlockRotatingBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, BlockRotatingBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected BlockRotatingBehavior() {}

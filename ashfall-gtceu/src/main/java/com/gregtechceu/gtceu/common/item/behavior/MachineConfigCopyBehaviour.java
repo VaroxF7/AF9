@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.item.behavior;
 
+import net.minecraft.client.Minecraft;
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.api.blockentity.ICopyable;
 import com.gregtechceu.gtceu.api.item.component.IAddInformation;
 import com.gregtechceu.gtceu.api.item.component.IInteractionItem;
@@ -10,7 +12,6 @@ import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
 import com.gregtechceu.gtceu.utils.GTTransferUtils;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -85,7 +86,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
 
                 ListTag itemsTag = new ListTag();
                 copyable.getItemsRequiredToPaste()
-                        .forEach(v -> itemsTag.add(v.save(context.getLevel().registryAccess())));
+                        .forEach(v -> itemsTag.add(StackNbt.save(context.getLevel().registryAccess(), v)));
                 configTag.put(ITEMS_TO_PASTE, itemsTag);
             } else {
                 stack.remove(GTDataComponents.DATA_COPY_TAG);
@@ -99,7 +100,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
             List<ItemStack> items = new ArrayList<>();
             configTag.getListOrEmpty(ITEMS_TO_PASTE).forEach(t -> {
                 if (t instanceof CompoundTag c)
-                    items.add(ItemStack.parse(context.getLevel().registryAccess(), c).orElse(ItemStack.EMPTY));
+                    items.add(StackNbt.parse(context.getLevel().registryAccess(), c).orElse(ItemStack.EMPTY));
             });
 
             if (!player.isCreative() && !GTTransferUtils.extractItemsFromPlayerInv(player, items, true)) {
@@ -201,7 +202,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
             List<ItemStack> items = new ArrayList<>();
             tag.getListOrEmpty(ITEMS_TO_PASTE).forEach(t -> {
                 if (t instanceof CompoundTag c)
-                    items.add(ItemStack.parse(context.level().registryAccess(), c).orElse(ItemStack.EMPTY));
+                    items.add(StackNbt.parse(context.level().registryAccess(), c).orElse(ItemStack.EMPTY));
             });
 
             if (items.isEmpty()) return;
@@ -223,7 +224,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
         tooltipComponents.add(Component.translatable("item.gtceu.behavior.memory_card.tooltip.paste").withStyle(ChatFormatting.GRAY));
         CustomData data = stack.get(GTDataComponents.DATA_COPY_TAG);
         if (data == null) return;
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             tooltipComponents.add(CommonComponents.EMPTY);
             addConfigTooltips(tooltipComponents, data.copyTag(), context);
         } else {

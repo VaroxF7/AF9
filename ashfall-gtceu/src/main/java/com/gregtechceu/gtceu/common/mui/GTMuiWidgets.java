@@ -72,7 +72,7 @@ public class GTMuiWidgets {
         for (var line : minecraft.font.getSplitter().splitLines(description, width,
                 Style.EMPTY)) {
             var wrapped = Component.empty();
-            line.visit((style, text) -> {
+            line.visitUnbounded((style, text) -> {
                 wrapped.append(Component.literal(text).withStyle(style));
                 return Optional.empty();
             }, Style.EMPTY);

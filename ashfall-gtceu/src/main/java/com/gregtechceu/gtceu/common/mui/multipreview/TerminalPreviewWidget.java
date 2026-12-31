@@ -800,7 +800,7 @@ public class TerminalPreviewWidget extends ParentWidget<TerminalPreviewWidget> {
 
         public static void closePanels(ModularGuiContext context) {
             var panelManager = context.getScreen().getPanelManager();
-            Minecraft.getInstance().tell(panelManager::closePanelsAndScreen);
+            Minecraft.getInstance().schedule(panelManager::closePanelsAndScreen);
         }
     }
 }

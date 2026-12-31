@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common.machine.electric;
 
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.util.ProblemReporter;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
@@ -85,9 +88,9 @@ public class HullMachine extends TieredPartMachine implements IMonitorComponent 
         public Tag serializeNBT(Object value, TransformerContext<Object> context) {
             if (GTCEu.Mods.isAE2Loaded() &&
                     context.currentValue() instanceof GridNodeHostTrait connectedBlockEntity) {
-                var compound = new CompoundTag();
-                connectedBlockEntity.getMainNode().saveToNBT(compound);
-                return compound;
+                var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, context.lookup());
+                connectedBlockEntity.getMainNode().serialize(output);
+                return output.buildResult();
             }
             return new CompoundTag();
         }
@@ -97,7 +100,8 @@ public class HullMachine extends TieredPartMachine implements IMonitorComponent 
             if (GTCEu.Mods.isAE2Loaded() &&
                     context.currentValue() instanceof GridNodeHostTrait connectedBlockEntity &&
                     tag instanceof CompoundTag c) {
-                connectedBlockEntity.getMainNode().loadFromNBT(c);
+                connectedBlockEntity.getMainNode()
+                        .deserialize(TagValueInput.create(ProblemReporter.DISCARDING, context.lookup(), c));
                 return context.currentValue();
             }
             return null;

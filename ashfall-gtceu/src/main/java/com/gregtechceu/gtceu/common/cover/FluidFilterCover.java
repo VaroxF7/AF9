@@ -135,7 +135,7 @@ public class FluidFilterCover extends CoverBehavior implements IMuiCover {
     public void copyConfig(CompoundTag tag) {
         tag.putInt("manualIO", getAllowFlow().ordinal());
         tag.putInt("filterMode", getFilterMode().ordinal());
-        tag.put("filter", attachItem.save(coverHolder.getLevel().registryAccess()));
+        tag.put("filter", StackNbt.save(coverHolder.getLevel().registryAccess(), attachItem));
     }
 
     @Override

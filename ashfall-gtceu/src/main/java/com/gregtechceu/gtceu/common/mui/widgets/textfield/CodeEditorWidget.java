@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.mui.widgets.textfield;
 
+import net.minecraft.network.chat.FontDescription;
 import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 
 import net.minecraft.util.Util;
@@ -103,7 +104,7 @@ public class CodeEditorWidget<T> extends TextEditorWidget<CodeEditorWidget<T>> {
     @Override
     protected void drawText(ModularGuiContext context, TextFieldTheme widgetTheme) {
         context.graphicsPose().pushMatrix();
-        context.graphicsPose().translate(-1, 3, 0);
+        context.graphicsPose().translate(-1, 3);
         this.renderer.draw(context.getGraphics(), getTextAsComponents());
         context.graphicsPose().popMatrix();
         getScrollArea().getScrollX().setScrollSize(Math.max(0, (int) (this.renderer.getLastWidth() + 0.5f)));
@@ -151,7 +152,7 @@ public class CodeEditorWidget<T> extends TextEditorWidget<CodeEditorWidget<T>> {
                     .map(token -> formatter.apply(token, context))
                     .map(Component::copy)
                     .reduce(Component.empty(), MutableComponent::append)
-                    .visit((style, s) -> {
+                    .visitUnbounded((style, s) -> {
                         List<MutableComponent> lines = Arrays.stream(s.split("\\n", -1))
                                 .map(line -> Component.literal(line).withStyle(style))
                                 .toList();
@@ -163,7 +164,7 @@ public class CodeEditorWidget<T> extends TextEditorWidget<CodeEditorWidget<T>> {
                         return Optional.empty();
                     }, Style.EMPTY);
             return output.stream()
-                    .map(c -> (Component) c.withStyle(style -> style.withFont(GTGuiTextures.MONOCRAFT_FONT))).toList();
+                    .map(c -> (Component) c.withStyle(style -> style.withFont(new FontDescription.Resource(GTGuiTextures.MONOCRAFT_FONT)))).toList();
         }
     }
 

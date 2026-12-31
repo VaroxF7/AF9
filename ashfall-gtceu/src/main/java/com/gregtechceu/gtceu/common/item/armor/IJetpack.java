@@ -129,7 +129,7 @@ public interface IJetpack {
 
         double deltaY = player.getDeltaMovement().y();
 
-        if ((!flightEnabled || !hover) && player.getY() < player.level().getMinBuildHeight() - 5) {
+        if ((!flightEnabled || !hover) && player.getY() < player.level().getMinY() - 5) {
             performEHover(stack, player);
         } else if (!flightEnabled) {
             return;

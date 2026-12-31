@@ -146,7 +146,7 @@ public class EntityDamageBehavior implements IToolBehavior<EntityDamageBehavior>
 
     private float getDamageBonus(@NotNull LivingEntity target) {
         for (var entry : Object2FloatMaps.fastIterable(getBonusList())) {
-            if (target.getType().is(entry.getKey())) {
+            if (entry.getKey().contains(target.getType().builtInRegistryHolder())) {
                 float f = entry.getFloatValue();
                 if (f > 0) return f;
             }

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.capability;
 
+import net.minecraft.resources.Identifier;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.HazardProperty;
@@ -14,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
@@ -72,7 +72,7 @@ public class EnvironmentalHazardSavedData extends GTSavedData {
         for (int i = 0; i < allHazardZones.size(); ++i) {
             CompoundTag zoneTag = allHazardZones.getCompoundOrEmpty(i);
 
-            ChunkPos source = new ChunkPos(zoneTag.getLongOr("pos", 0L));
+            ChunkPos source = ChunkPos.unpack(zoneTag.getLongOr("pos", 0L));
             HazardZone zone = HazardZone.deserializeNBT(serverLevel.registryAccess(), zoneTag);
             if (zone == null) {
                 continue;
@@ -286,7 +286,7 @@ public class EnvironmentalHazardSavedData extends GTSavedData {
         }
 
         public CompoundTag serializeNBT(CompoundTag zoneTag) {
-            zoneTag.put("source", NbtUtils.writeBlockPos(source));
+            zoneTag.store("source", BlockPos.CODEC, source);
             zoneTag.putFloat("strength", strength);
             zoneTag.putBoolean("can_spread", canSpread);
             zoneTag.putString("trigger", trigger.name());
@@ -296,13 +296,13 @@ public class EnvironmentalHazardSavedData extends GTSavedData {
         }
 
         public static @Nullable HazardZone deserializeNBT(HolderLookup.Provider lookup, CompoundTag zoneTag) {
-            BlockPos source = NbtUtils.readBlockPos(zoneTag, "source").orElse(null);
+            BlockPos source = zoneTag.read("source", BlockPos.CODEC).orElse(BlockPos.ZERO);
             float strength = zoneTag.getFloatOr("strength", 0f);
             boolean canSpread = zoneTag.getBooleanOr("can_spread", false);
             HazardProperty.HazardTrigger trigger = HazardProperty.HazardTrigger.ALL_TRIGGERS
-                    .get(zoneTag.getString("trigger"));
+                    .get(zoneTag.getStringOr("trigger", ""));
             ResourceKey<MedicalCondition> id = ResourceKey.create(GTRegistries.Keys.MEDICAL_CONDITION,
-                    GTCEu.id(zoneTag.getStringOr("condition", "")));
+                    Identifier.parse(zoneTag.getStringOr("condition", "")));
             return lookup.holder(id).map(medicalConditionReference -> new HazardZone(source, strength, canSpread,
                     trigger, medicalConditionReference.value())).orElse(null);
         }
@@ -321,7 +321,7 @@ public class EnvironmentalHazardSavedData extends GTSavedData {
             boolean canSpread = buf.readBoolean();
             HazardProperty.HazardTrigger trigger = HazardProperty.HazardTrigger.ALL_TRIGGERS.get(buf.readUtf());
             MedicalCondition condition = GTRegistries.MEDICAL_CONDITIONS
-                    .get(buf.readResourceKey(GTRegistries.Keys.MEDICAL_CONDITION));
+                    .getValueOrThrow(buf.readResourceKey(GTRegistries.Keys.MEDICAL_CONDITION));
             return new HazardZone(source, strength, canSpread, trigger, condition);
         }
     }

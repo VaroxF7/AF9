@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.entity;
 
+import net.minecraft.world.item.ItemStack;
 import com.gregtechceu.gtceu.common.data.GTEntityTypes;
 import com.gregtechceu.gtceu.common.data.GTItems;
 
@@ -24,11 +25,11 @@ public class DynamiteEntity extends ThrowableItemProjectile {
     }
 
     public DynamiteEntity(double x, double y, double z, Level worldIn) {
-        super(GTEntityTypes.DYNAMITE.get(), x, y, z, worldIn);
+        super(GTEntityTypes.DYNAMITE.get(), x, y, z, worldIn, new ItemStack(GTItems.DYNAMITE.get()));
     }
 
     public DynamiteEntity(LivingEntity throwerIn, Level worldIn) {
-        super(GTEntityTypes.DYNAMITE.get(), throwerIn, worldIn);
+        super(GTEntityTypes.DYNAMITE.get(), throwerIn, worldIn, new ItemStack(GTItems.DYNAMITE.get()));
     }
 
     @Override

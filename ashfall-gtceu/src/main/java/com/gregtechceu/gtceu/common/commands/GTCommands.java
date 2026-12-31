@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.commands;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import com.gregtechceu.gtceu.api.cosmetics.CapeRegistry;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
 import com.gregtechceu.gtceu.api.data.worldgen.ores.GeneratedVeinMetadata;
@@ -10,9 +11,9 @@ import com.gregtechceu.gtceu.common.network.packets.SPacketStartProspectionShare
 
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
@@ -43,10 +44,10 @@ import static net.minecraft.commands.Commands.*;
 public class GTCommands {
 
     public static final SuggestionProvider<CommandSourceStack> OWNED_CAPES = (ctx, builder) -> {
-        return SharedSuggestionProvider.suggestResource(findOwnedCapesFor(ctx), builder);
+        return SuggestionContext.suggestResource(findOwnedCapesFor(ctx), builder);
     };
     public static final SuggestionProvider<CommandSourceStack> NOT_OWNED_CAPES = (ctx, builder) -> {
-        return SharedSuggestionProvider.suggestResource(findNotOwnedCapesFor(ctx), builder);
+        return SuggestionContext.suggestResource(findNotOwnedCapesFor(ctx), builder);
     };
     public static final DynamicCommandExceptionType ERROR_NO_SUCH_CAPE = new DynamicCommandExceptionType(
             id -> Component.translatable("command.gtceu.cape.failure.does_not_exist", id));
@@ -60,15 +61,13 @@ public class GTCommands {
 
     private static final Dynamic2CommandExceptionType VEIN_PLACE_FAILURE = new Dynamic2CommandExceptionType(
             (id, sourcePos) -> Component.translatable("command.gtceu.place_vein.failure", id, sourcePos));
-    private static final DynamicCommandExceptionType ERROR_INVALID_VEIN = new DynamicCommandExceptionType(
-            id -> Component.translatableEscape("command.gtceu.place_vein.invalid", id));
 
     // spotless:off
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
         dispatcher.register(literal("gtceu")
                 .then(literal("place_vein")
-                        .requires(ctx -> ctx.hasPermission(LEVEL_ADMINS))
-                        .then(argument("vein", ResourceKeyArgument.key(GTRegistries.Keys.ORE_VEIN))
+                        .requires(hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+                        .then(argument("vein", ResourceArgument.resource(GTRegistries.Keys.ORE_VEIN))
                                 .executes(context -> {
                                     return GTCommands.placeVein(context, BlockPos.containing(context.getSource().getPosition()));
                                 })
@@ -78,7 +77,7 @@ public class GTCommands {
                                         }))))
                 .then(literal("cape")
                         .then(literal("give")
-                                .requires(ctx -> ctx.hasPermission(LEVEL_GAMEMASTERS))
+                                .requires(hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(argument("targets", EntityArgument.players())
                                         .then(argument("cape", IdentifierArgument.id())
                                                 .suggests(NOT_OWNED_CAPES)
@@ -93,7 +92,7 @@ public class GTCommands {
                                                     return giveCapes(ctx.getSource(), players, CapeRegistry.ALL_CAPES.keySet());
                                                 }))))
                         .then(literal("take")
-                                .requires(ctx -> ctx.hasPermission(LEVEL_GAMEMASTERS))
+                                .requires(hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(argument("targets", EntityArgument.players())
                                         .then(argument("cape", IdentifierArgument.id())
                                                 .suggests(OWNED_CAPES)
@@ -109,7 +108,7 @@ public class GTCommands {
                                                 }))))
                         .then(literal("use")
                                 .then(argument("target", EntityArgument.player())
-                                        .requires(ctx -> ctx.hasPermission(LEVEL_ADMINS))
+                                        .requires(hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
                                         .then(argument("cape", IdentifierArgument.id())
                                                 .suggests(OWNED_CAPES)
                                                 .executes(ctx -> {
@@ -275,8 +274,7 @@ public class GTCommands {
 
     private static int placeVein(CommandContext<CommandSourceStack> context,
                                  BlockPos sourcePos) throws CommandSyntaxException {
-        Holder.Reference<GTOreDefinition> vein = ResourceKeyArgument.resolveKey(context, "vein",
-                GTRegistries.Keys.ORE_VEIN, ERROR_INVALID_VEIN);
+        Holder.Reference<GTOreDefinition> vein = ResourceArgument.getResource(context, "vein", GTRegistries.Keys.ORE_VEIN);
         Identifier id = vein.key().identifier();
 
         ChunkPos chunkPos = ChunkPos.containing(sourcePos);
@@ -296,7 +294,7 @@ public class GTCommands {
             }
             for (ChunkPos pos : generated.get().getGeneratedChunks()) {
                 placer.placeVein(pos, random, access, generated.get(), AlwaysTrueTest.INSTANCE);
-                level.getChunk(pos.x(), pos.z()).setUnsaved(true);
+                level.getChunk(pos.x(), pos.z()).markUnsaved();
             }
             context.getSource().sendSuccess(() -> Component.translatable("command.gtceu.place_vein.success",
                     id.toString(), sourcePos.toString()), true);

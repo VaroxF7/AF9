@@ -73,7 +73,7 @@ public class AutoChargeItemModule extends TieredItemModule {
     public void onInventoryTick(ModuleContext moduleContext, Player player) {
         super.onInventoryTick(moduleContext, player);
         if (!isEnabled(moduleContext)) return;
-        MetaMachine machine = getLinkedMachine(player.getServer(), moduleContext);
+        MetaMachine machine = getLinkedMachine(player.level().getServer(), moduleContext);
         IElectricItem electricItem = GTCapabilityHelper.getElectricItem(moduleContext.getAppliedTo());
         if (electricItem == null) return;
         AutoChargeModuleData data = moduleContext.getData(AutoChargeModuleData.class);

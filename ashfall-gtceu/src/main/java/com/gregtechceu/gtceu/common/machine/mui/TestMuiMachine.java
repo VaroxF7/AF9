@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.machine.mui;
 
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.minecraft.world.entity.EntityTypes;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
@@ -184,7 +186,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
         DoubleSyncValue progressPercent = syncManager.getOrCreateSyncHandler("progressPercent", DoubleSyncValue.class, () ->
                 new DoubleSyncValue(() -> (this.progress / (double) this.duration)));
 
-        var babyFop = new Fox(EntityType.FOX, guiData.getLevel());
+        var babyFop = new Fox(EntityTypes.FOX, guiData.getLevel());
         babyFop.setAge(-1);
         panel.child(Flow.row()
                         .name("Tab row")
@@ -373,7 +375,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                                                         .width(30)
                                                                         .alwaysShowFull(false)
                                                                         .syncHandler(SyncHandlers
-                                                                                .fluidSlot(this.fluidTankPhantom)
+                                                                                .fluidSlot(this.fluidTankPhantom.asResource())
                                                                                 .phantom(true)))
                                                                 .child(Flow.col()
                                                                         .name("button and slots test 3")
@@ -423,9 +425,9 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                                                         index -> ItemSlot.create(index >= 2)
                                                                                 .slot(new ModularSlot(this.mixerItems.asResource(), index)
                                                                                         .slotGroup("mixer_items")
-                                                                                        .filter(stack -> !(stack.getCapability(
-                                                                                                        Capabilities.Item.ITEM)
-                                                                                                == null))))
+                                                                                        .filter(stack -> stack.getCapability(
+                                                                                                        Capabilities.Item.ITEM,
+                                                                                                        ItemAccess.forStack(stack)) != null)))
                                                                 .build().name("mixer inv")
                                                                 .disableSortButtons())
                                                         .child(Flow.row()

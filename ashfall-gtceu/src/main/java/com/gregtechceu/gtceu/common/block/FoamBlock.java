@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.block;
 
+import com.gregtechceu.gtceu.common.data.GTSoundEntries;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 
 import net.minecraft.core.BlockPos;
@@ -31,7 +32,7 @@ public class FoamBlock extends Block {
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (!stack.isEmpty() && stack.is(ItemTags.SAND)) {
             level.setBlockAndUpdate(pos, getPetrifiedBlock(state));
-            level.playSound(player, pos, SoundEvents.SAND_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(player, pos, GTSoundEntries.SAND_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
             if (!player.isCreative())
                 stack.shrink(1);
             return InteractionResult.SUCCESS;
@@ -42,7 +43,7 @@ public class FoamBlock extends Block {
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         super.randomTick(state, level, pos, random);
-        int lightLevel = (level.canSeeSky(pos) && level.isDay()) ? 16 : level.getRawBrightness(pos, 0);
+        int lightLevel = (level.canSeeSky(pos) && level.isBrightOutside()) ? 16 : level.getRawBrightness(pos, 0);
         if (random.nextInt(20 - lightLevel) == 0) {
             level.setBlockAndUpdate(pos, getPetrifiedBlock(state));
         }

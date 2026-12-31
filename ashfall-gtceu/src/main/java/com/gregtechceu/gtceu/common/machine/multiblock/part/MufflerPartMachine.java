@@ -31,9 +31,6 @@ import brachy.modularui.factory.PosGuiData;
 import brachy.modularui.screen.UISettings;
 import brachy.modularui.value.sync.PanelSyncManager;
 import brachy.modularui.widget.ParentWidget;
-import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
-import dev.ryanhcode.sable.companion.SableCompanion;
-import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import lombok.Getter;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.Nullable;
@@ -161,11 +158,7 @@ public class MufflerPartMachine extends TieredPartMachine implements IMuiMachine
             return;
         }
 
-        var center = pos.getCenter();
-
-        if (GTCEu.Mods.isSableLoaded()) {
-            center = SableUtils.transformPositionAndNormal(center, normal);
-        }
+        var center = Vec3.atCenterOf(pos);
 
         var offset = .75f;
         var xPos = (float) (center.x + normal.x * offset + (GTValues.RNG.nextFloat() - .5f) * .35f);
@@ -192,20 +185,6 @@ public class MufflerPartMachine extends TieredPartMachine implements IMuiMachine
                     s.getSlot().accessibility(false, true);
                     return s;
                 }).margin(10).center());
-    }
-
-    private static class SableUtils {
-
-        public static Vec3 transformPositionAndNormal(Vec3 pos, Vector3d normal) {
-            ClientSubLevelAccess clientSubLevelAccess = SableCompanion.INSTANCE.getContainingClient(pos);
-            if (clientSubLevelAccess != null) {
-                // if in a sublevel, we should transform our center and normal to match the sublevel's pose
-                clientSubLevelAccess.renderPose().transformNormal(normal);
-                return JOMLConversion
-                        .toMojang(clientSubLevelAccess.renderPose().transformPosition(JOMLConversion.toJOML(pos)));
-            }
-            return pos;
-        }
     }
 
     @Override

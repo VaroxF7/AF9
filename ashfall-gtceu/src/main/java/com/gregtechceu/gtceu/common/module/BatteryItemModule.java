@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.module;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.equipment.Equippable;
 import java.util.function.Function;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import com.gregtechceu.gtceu.api.item.armor.GTArmorProperties;
@@ -23,7 +25,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -117,11 +118,11 @@ public class BatteryItemModule extends CapabilityProviderItemModule<IElectricIte
     public void drawHUD(ModuleContext moduleContext, ArmorUtils.ModularHUD hud, GuiGraphicsExtractor graphics) {
         IElectricItem electricItem = GTCapabilityHelper.getElectricItem(moduleContext.getAppliedTo());
         if (electricItem == null) return;
-        Equipable equipable = Equipable.get(moduleContext.getAppliedTo());
+        Equippable equippable = moduleContext.getAppliedTo().get(DataComponents.EQUIPPABLE);
         Component displayName = moduleContext.getData().getModuleItem().getHoverName();
 
-        if (equipable != null) {
-            switch (equipable.getEquipmentSlot()) {
+        if (equippable != null) {
+            switch (equippable.slot()) {
                 case HEAD -> hud.newLine(Component.translatable("module.gtceu.battery.hud.helmet", displayName));
                 case CHEST -> hud.newLine(Component.translatable("module.gtceu.battery.hud.chestplate", displayName));
                 case LEGS -> hud.newLine(Component.translatable("module.gtceu.battery.hud.leggings", displayName));

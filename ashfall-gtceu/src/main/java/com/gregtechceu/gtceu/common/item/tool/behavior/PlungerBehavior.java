@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
 import com.gregtechceu.gtceu.api.item.component.IComponentCapability;
 import com.gregtechceu.gtceu.api.item.component.IInteractionItem;
@@ -35,7 +36,7 @@ import java.util.List;
 public class PlungerBehavior implements IToolBehavior<PlungerBehavior>, IComponentCapability, IInteractionItem {
 
     public static final PlungerBehavior INSTANCE = PlungerBehavior.create();
-    public static final Codec<PlungerBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<PlungerBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, PlungerBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected PlungerBehavior() {/**/}

@@ -88,7 +88,7 @@ public class GTMaterialItems {
                     .toList(),
             GTToolType.getTypes().values().stream().toList());
 
-    public static final Table<Material, ArmorType, ItemEntry<? extends ArmorItem>> ARMOR_ITEMS = ArrayTable.create(
+    public static final Table<Material, ArmorType, ItemEntry<? extends GTArmorItem>> ARMOR_ITEMS = ArrayTable.create(
             GTRegistries.MATERIALS.stream()
                     .filter(mat -> mat.hasProperty(PropertyKey.ARMOR))
                     .toList(),

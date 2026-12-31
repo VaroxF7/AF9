@@ -37,7 +37,7 @@ public final class PotionRecipes {
             // a reagent which is a potion itself can't be told apart from others of its kind
             if (brewing.getReagent().potions().isPresent() || brewing.getReagent().ingredient().isEmpty()) continue;
 
-            PotionContents output = brewing.getOutput().components().get(DataComponents.POTION_CONTENTS);
+            PotionContents output = brewing.getOutput().create().get(DataComponents.POTION_CONTENTS);
             if (output == null || output == PotionContents.EMPTY) continue;
             FluidStack toFluid = PotionFluidHelper.getFluidFromPotionContents(output, PotionFluidHelper.MB_PER_RECIPE);
 

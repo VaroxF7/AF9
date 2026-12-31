@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.api.item.tool.behavior.ToolBehaviorType;
@@ -28,7 +29,7 @@ import java.util.function.Function;
 public class ProspectingBehavior implements IToolBehavior<ProspectingBehavior> {
 
     public static final ProspectingBehavior INSTANCE = new ProspectingBehavior();
-    public static final Codec<ProspectingBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<ProspectingBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, ProspectingBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     @Override

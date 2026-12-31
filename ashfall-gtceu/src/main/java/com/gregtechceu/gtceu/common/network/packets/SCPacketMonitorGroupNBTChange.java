@@ -14,13 +14,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.util.LogicalSidedProvider;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Optional;
 
 public class SCPacketMonitorGroupNBTChange implements CustomPacketPayload {
 
@@ -53,15 +51,7 @@ public class SCPacketMonitorGroupNBTChange implements CustomPacketPayload {
     }
 
     public void execute(IPayloadContext context) {
-        Level level = LogicalSidedProvider.CLIENTWORLD.get(context.flow().getReceptionSide())
-                .or(() -> {
-                    if (context.player() instanceof ServerPlayer player) {
-                        return Optional.ofNullable(player).map(ServerPlayer::level);
-                    }
-                    return Optional.empty();
-                })
-                .orElse(null);
-        if (level == null) return;
+        Level level = context.player().level();
 
         MetaMachine machine = MetaMachine.getMachine(level, pos);
         if (machine instanceof CentralMonitorMachine centralMonitor) {

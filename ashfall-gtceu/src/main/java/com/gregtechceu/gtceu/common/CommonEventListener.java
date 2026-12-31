@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common;
 
+import com.gregtechceu.gtceu.api.recipe.GTRecipeAccess;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import java.util.List;
@@ -239,6 +241,11 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        event.sendRecipes(GTRecipeAccess.syncedTypes());
+    }
+
+    @SubscribeEvent
     public static void registerReloadListeners(AddServerReloadListenersEvent event) {
         event.addListener(GTCEu.id("post_registry"), PostRegistryListener.INSTANCE);
     }
@@ -432,7 +439,7 @@ public class CommonEventListener {
     @SubscribeEvent
     public static void onModuleMeleeHit(LivingDamageEvent.Post event) {
         if (event.getEntity().level().isClientSide() ||
-                event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0)
+                event.getInflictedDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION) <= 0)
             return;
         var source = event.getSource();
         if (!(source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK) ||

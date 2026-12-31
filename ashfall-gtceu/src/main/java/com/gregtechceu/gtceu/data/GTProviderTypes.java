@@ -11,11 +11,11 @@ import com.tterrag.registrate.providers.RegistrateTagsProvider;
 public class GTProviderTypes {
 
     // spotless:off
-    public static final ProviderType<RegistrateTagsProvider.IntrinsicImpl<Material>> MATERIAL_TAGS = ProviderType
-            .registerIntrinsicTag("tags/material", "materials", GTRegistries.Keys.MATERIAL, Material::getKey);
+    public static final ProviderType<RegistrateTagsProvider.Impl<Material>> MATERIAL_TAGS = ProviderType
+            .registerTag("tags/material", "materials", GTRegistries.Keys.MATERIAL);
 
-    public static final ProviderType<RegistrateTagsProvider.IntrinsicImpl<TagPrefix>> TAG_PREFIX_TAGS = ProviderType
-            .registerIntrinsicTag("tags/tag_prefix", "tag_prefixes", GTRegistries.Keys.TAG_PREFIX, TagPrefix::getKey);
+    public static final ProviderType<RegistrateTagsProvider.Impl<TagPrefix>> TAG_PREFIX_TAGS = ProviderType
+            .registerTag("tags/tag_prefix", "tag_prefixes", GTRegistries.Keys.TAG_PREFIX);
 
     // spotless:on
 }

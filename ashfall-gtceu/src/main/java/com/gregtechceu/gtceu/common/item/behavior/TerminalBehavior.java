@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.behavior;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.gregtechceu.gtceu.common.data.GTSoundTypes;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.item.component.IAddInformation;
@@ -196,7 +197,7 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
                                            TerminalPreviewWidget previewWidget) {
         MultiblockSchemaInfo schemaInfo = previewWidget.getMultiblockSchemaInfo();
 
-        PacketDistributor.sendToServer(
+        ClientPacketDistributor.sendToServer(
                 new CPacketTerminalSettings(hand, schemaInfo, previewWidget.isClearMulti(), previewWidget.isClearPreferences()));
     }
 

@@ -207,7 +207,7 @@ public final class CustomToolRecipes {
         for (ItemEntry<? extends Item> batteryItem : batteryItems.get(LV)) {
             VanillaRecipeHelper.addShapedEnergyTransferRecipe(provider, true, false, true,
                     "prospector_lv_" + batteryItem.getId().getPath(),
-                    Ingredient.of(batteryItem), GTItems.PROSPECTOR_LV.asStack(),
+                    Ingredient.of(batteryItem.get()), GTItems.PROSPECTOR_LV.asStack(),
                     "EPS", "CDC", "PBP",
                     'E', GTItems.EMITTER_LV.asStack(),
                     'P', new MaterialEntry(plate, GTMaterials.Steel),
@@ -218,7 +218,7 @@ public final class CustomToolRecipes {
 
             VanillaRecipeHelper.addShapedEnergyTransferRecipe(provider, true, false, true,
                     "lv_magnet_" + batteryItem.getId().getPath(),
-                    Ingredient.of(batteryItem), GTItems.ITEM_MAGNET_LV.asStack(),
+                    Ingredient.of(batteryItem.get()), GTItems.ITEM_MAGNET_LV.asStack(),
                     "MwM", "MBM", "CPC",
                     'M', new MaterialEntry(rod, GTMaterials.SteelMagnetic),
                     'P', new MaterialEntry(plate, GTMaterials.Steel),
@@ -229,7 +229,7 @@ public final class CustomToolRecipes {
         for (ItemEntry<? extends Item> batteryItem : batteryItems.get(MV)) {
             VanillaRecipeHelper.addShapedEnergyTransferRecipe(provider, true, false, true,
                     "portable_scanner_" + batteryItem.getId().getPath(),
-                    Ingredient.of(batteryItem), GTItems.PORTABLE_SCANNER.asStack(),
+                    Ingredient.of(batteryItem.get()), GTItems.PORTABLE_SCANNER.asStack(),
                     "EPS", "CDC", "PBP",
                     'E', GTItems.EMITTER_MV.asStack(),
                     'P', new MaterialEntry(plate, GTMaterials.Aluminium),
@@ -242,7 +242,7 @@ public final class CustomToolRecipes {
         for (ItemEntry<? extends Item> batteryItem : batteryItems.get(HV)) {
             VanillaRecipeHelper.addShapedEnergyTransferRecipe(provider, true, false, true,
                     "prospector_hv_" + batteryItem.getId().getPath(),
-                    Ingredient.of(batteryItem), GTItems.PROSPECTOR_HV.asStack(),
+                    Ingredient.of(batteryItem.get()), GTItems.PROSPECTOR_HV.asStack(),
                     "EPS", "CDC", "PBP",
                     'E', GTItems.EMITTER_HV.asStack(),
                     'P', new MaterialEntry(plate, GTMaterials.StainlessSteel),
@@ -253,7 +253,7 @@ public final class CustomToolRecipes {
 
             VanillaRecipeHelper.addShapedEnergyTransferRecipe(provider, true, false, true,
                     "hv_magnet_" + batteryItem.getId().getPath(),
-                    Ingredient.of(batteryItem), GTItems.ITEM_MAGNET_HV.asStack(),
+                    Ingredient.of(batteryItem.get()), GTItems.ITEM_MAGNET_HV.asStack(),
                     "MwM", "MBM", "CPC",
                     'M', new MaterialEntry(rod, GTMaterials.NeodymiumMagnetic),
                     'P', new MaterialEntry(plate, GTMaterials.StainlessSteel),
@@ -264,7 +264,7 @@ public final class CustomToolRecipes {
         for (ItemEntry<? extends Item> batteryItem : batteryItems.get(LuV)) {
             VanillaRecipeHelper.addShapedEnergyTransferRecipe(provider, true, false, true,
                     "prospector_luv_" + batteryItem.getId().getPath(),
-                    Ingredient.of(batteryItem), GTItems.PROSPECTOR_LuV.asStack(),
+                    Ingredient.of(batteryItem.get()), GTItems.PROSPECTOR_LuV.asStack(),
                     "EPS", "CDC", "PBP",
                     'E', GTItems.EMITTER_LuV.asStack(),
                     'P', new MaterialEntry(plate, GTMaterials.RhodiumPlatedPalladium),

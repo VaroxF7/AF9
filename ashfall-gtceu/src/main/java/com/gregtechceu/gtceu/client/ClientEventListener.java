@@ -1,12 +1,13 @@
 package com.gregtechceu.gtceu.client;
 
+import com.gregtechceu.gtceu.api.recipe.GTRecipeAccess;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.cosmetics.CapeRegistry;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
-import com.gregtechceu.gtceu.api.recipe.GTRecipe;
-import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.client.renderer.AABBHighlightRenderer;
 import com.gregtechceu.gtceu.client.renderer.BlockHighlightRenderer;
@@ -35,7 +36,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -250,13 +250,12 @@ public class ClientEventListener {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void recipesSynced(RecipesUpdatedEvent event) {
-        RecipeManager manager = event.getRecipeManager();
-        for (var category : GTRegistries.RECIPE_CATEGORIES) {
-            GTRecipeType type = category.getRecipeType();
-            for (GTRecipe recipe : type.getRecipesInCategory(category)) {
-                manager.byKey(recipe.id).ifPresent(holder -> recipe.setId(holder.id()));
-            }
-        }
+    public static void recipesSynced(RecipesReceivedEvent event) {
+        GTRecipeAccess.setClientRecipes(event.getRecipeMap(), Minecraft.getInstance().hasSingleplayerServer());
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        GTRecipeAccess.clearClientRecipes();
     }
 }

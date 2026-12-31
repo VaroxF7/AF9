@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.dynamic;
 
+import com.gregtechceu.gtceu.api.recipe.GTRecipeAccess;
 import com.gregtechceu.gtceu.data.recipe.misc.PotionRecipes;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.material.ItemMaterialData;
@@ -99,7 +100,7 @@ public final class DynamicRecipeHandler {
         accessor.gtceu$setRecipes(RecipeMap.createClient(List.copyOf(recipes.values())));
         accessor.gtceu$setLearnableRecipes(recipes.values().stream().filter(r -> !r.value().isSpecial()).toList());
 
-        addRecipesToLookup(recipeManager);
+        GTRecipeAccess.fillRecipeTypes(recipeManager.recipeMap());
         MinecraftServer server = GTCEu.getMinecraftServer();
         // this is a reload if there is a server already, otherwise it takes them when it starts
         if (server != null) addAdvancements(server.getAdvancements());
@@ -135,31 +136,8 @@ public final class DynamicRecipeHandler {
     }
 
     private static void dump(ResourceKey<Recipe<?>> id, Recipe<?> recipe, HolderLookup.Provider registries) {
-        JsonElement json = Recipe.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, registries), recipe)
+        JsonElement json = Recipe.DIRECT_CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, registries), recipe)
                 .getOrThrow();
         GTDynamicDataPack.addResource(GTDynamicDataPack.RECIPE_ID_CONVERTER.idToFile(id.identifier()), json);
-    }
-
-    @SuppressWarnings({ "unchecked", "rawtypes" })
-    private static void addRecipesToLookup(RecipeManager recipeManager) {
-        RecipeMap recipes = recipeManager.recipeMap();
-        for (RecipeType<?> t : BuiltInRegistries.RECIPE_TYPE) {
-            if (!(t instanceof GTRecipeType recipeType)) {
-                continue;
-            }
-            recipeType.beginStagingRecipes();
-
-            for (var entry : recipeType.getProxyRecipes().entrySet()) {
-                Collection<RecipeHolder<?>> proxied = (Collection) recipes.byType((RecipeType) entry.getKey());
-                if (proxied.isEmpty()) {
-                    continue;
-                }
-                RecipeManagerHandler.addProxyRecipesToLookup(proxied, recipeType, entry.getKey(), entry.getValue());
-            }
-
-            RecipeManagerHandler.addRecipesToLookup(recipes.byType(recipeType), recipeType);
-            recipeType.completeStagingRecipes();
-        }
-        MapIngredientPool.clear();
     }
 }

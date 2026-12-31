@@ -3,18 +3,12 @@ package com.gregtechceu.gtceu.common.item.behavior;
 import com.gregtechceu.gtceu.api.item.component.IInteractionItem;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BoneMealItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jetbrains.annotations.NotNull;
 
 public class FertilizerBehavior implements IInteractionItem {
 
@@ -44,24 +38,4 @@ public class FertilizerBehavior implements IInteractionItem {
         }
     }
 
-    @Override
-    public void onAttached(Item item) {
-        DispenserBlock.registerBehavior(item, new OptionalDispenseItemBehavior() {
-
-            @SuppressWarnings("deprecation")
-            @Override
-            protected @NotNull ItemStack execute(@NotNull BlockSource source, @NotNull ItemStack stack) {
-                this.setSuccess(true);
-                var level = source.level();
-                var blockpos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
-                if (!BoneMealItem.growCrop(stack, level, blockpos) &&
-                        !BoneMealItem.growWaterPlant(stack, level, blockpos, null)) {
-                    this.setSuccess(false);
-                } else if (!level.isClientSide()) {
-                    level.levelEvent(1505, blockpos, 0);
-                }
-                return stack;
-            }
-        });
-    }
 }

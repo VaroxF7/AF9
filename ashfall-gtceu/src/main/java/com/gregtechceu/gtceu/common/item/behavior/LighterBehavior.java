@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.behavior;
 
+import net.minecraft.util.Prediction;
 import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
 import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.component.IAbilityItem;
@@ -108,7 +109,7 @@ public class LighterBehavior implements IDurabilityBar, IInteractionItem, IAddIn
             if (classImplementsOnCaughtFire(block.getClass())) {
                 if (!consumeFuel(player, itemStack)) return InteractionResult.PASS;
 
-                state.onCaughtFire(level, pos, clickedFace, player);
+                state.onCaughtFire(level, pos, clickedFace, player, itemStack);
                 FluidState fluidState = level.getFluidState(pos);
                 level.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
                 return InteractionResult.SUCCESS;
@@ -139,7 +140,7 @@ public class LighterBehavior implements IDurabilityBar, IInteractionItem, IAddIn
                 if (level instanceof ServerLevel serverLevel) {
                     itemStack.hurtAndBreak(1, serverLevel, player, item -> {
                         if (player != null) {
-                            player.onEquippedItemBroken(item, LivingEntity.getSlotForHand(context.getHand()));
+                            player.onEquippedItemBroken(item, context.getHand().asEquipmentSlot());
                         }
                     });
                 }
@@ -210,7 +211,7 @@ public class LighterBehavior implements IDurabilityBar, IInteractionItem, IAddIn
                 stack.shrink(1);
                 ItemStack brokenStack = this.destroyItem.get();
                 if (!player.addItem(brokenStack)) {
-                    player.drop(brokenStack, true);
+                    player.drop(brokenStack, true, Prediction.PREDICTED);
                 }
             } else {
                 stack.set(DataComponents.DAMAGE, maxUses - usesLeft);

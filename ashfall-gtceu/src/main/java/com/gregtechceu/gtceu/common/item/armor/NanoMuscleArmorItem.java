@@ -19,7 +19,7 @@ public class NanoMuscleArmorItem extends ModularArmorItem {
 
     @Override
     public float getHeatResistance() {
-        return getType() == Type.CHESTPLATE ? 0.75f : 1.0f;
+        return getType() == ArmorType.CHESTPLATE ? 0.75f : 1.0f;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.api.item.tool.behavior.ToolBehaviorType;
 import com.gregtechceu.gtceu.common.data.GTToolBehaviors;
@@ -19,7 +20,7 @@ import java.util.List;
 public class DisableShieldBehavior implements IToolBehavior<DisableShieldBehavior> {
 
     public static final DisableShieldBehavior INSTANCE = new DisableShieldBehavior();
-    public static final Codec<DisableShieldBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<DisableShieldBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, DisableShieldBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected DisableShieldBehavior() {/**/}

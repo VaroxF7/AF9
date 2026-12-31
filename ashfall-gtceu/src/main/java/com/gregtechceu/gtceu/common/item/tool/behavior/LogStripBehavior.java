@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -30,7 +31,7 @@ import java.util.List;
 public class LogStripBehavior implements IToolBehavior<LogStripBehavior> {
 
     public static final LogStripBehavior INSTANCE = new LogStripBehavior();
-    public static final Codec<LogStripBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<LogStripBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, LogStripBehavior> STREAM_CODEC = StreamCodec
             .unit(INSTANCE);
 

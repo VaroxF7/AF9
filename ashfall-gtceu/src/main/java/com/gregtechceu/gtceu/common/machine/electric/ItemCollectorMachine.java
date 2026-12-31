@@ -194,7 +194,7 @@ public class ItemCollectorMachine extends TieredEnergyMachine
 
                 ItemStack remainder = fillOutput(stack);
                 if (remainder.isEmpty())
-                    itemEntity.kill();
+                    itemEntity.discard();
                 else if (stack.getCount() > remainder.getCount())
                     itemEntity.setItem(remainder);
             }

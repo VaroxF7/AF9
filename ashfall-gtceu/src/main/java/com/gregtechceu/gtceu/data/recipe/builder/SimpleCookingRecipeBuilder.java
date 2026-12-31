@@ -5,7 +5,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.ItemStackTemplate;
 import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
-import net.minecraft.core.component.predicates.DataComponentPredicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
@@ -67,10 +66,6 @@ public class SimpleCookingRecipeBuilder<T extends AbstractCookingRecipe> {
 
     public SimpleCookingRecipeBuilder<T> input(TagKey<Item> tag) {
         return input(GTIngredients.of(tag));
-    }
-
-    public SimpleCookingRecipeBuilder<T> input(TagKey<Item> tag, DataComponentPredicate components, boolean strict) {
-        return input(DataComponentIngredient.of(strict, components, GTIngredients.itemTag(tag)));
     }
 
     public SimpleCookingRecipeBuilder<T> input(ItemStack itemStack) {

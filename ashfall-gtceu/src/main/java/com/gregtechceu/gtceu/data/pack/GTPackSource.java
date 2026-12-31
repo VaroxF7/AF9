@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.data.pack;
 
+import net.minecraft.server.packs.PackMetadataResources;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
@@ -30,13 +32,13 @@ public class GTPackSource implements RepositorySource {
                 new Pack.ResourcesSupplier() {
 
                     @Override
-                    public PackResources openPrimary(PackLocationInfo info) {
+                    public PackMetadataResources openMetadata(PackLocationInfo info) {
                         return resources.apply(info);
                     }
 
                     @Override
-                    public PackResources openFull(PackLocationInfo info, Pack.Metadata p_325959_) {
-                        return openPrimary(info);
+                    public Stream<PackResources> openResources(PackLocationInfo info, Pack.Metadata metadata) {
+                        return Stream.of(resources.apply(info));
                     }
                 },
                 type,

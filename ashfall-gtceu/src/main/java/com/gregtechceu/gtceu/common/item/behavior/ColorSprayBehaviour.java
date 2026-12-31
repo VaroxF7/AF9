@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.common.item.behavior;
 
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import com.gregtechceu.gtceu.utils.GTUtil;
+import net.minecraft.world.level.material.MapColor;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.blockentity.IPaintable;
 import com.gregtechceu.gtceu.api.item.component.IAddInformation;
@@ -117,7 +121,7 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
         this.color = color;
         this.totalUses = totalUses;
         // default to a gray color if this.color is null (like for solvent spray)
-        int colorValue = this.color == null ? SOLVENT_COLOR : this.color.getTextColor();
+        int colorValue = this.color == null ? SOLVENT_COLOR : GTUtil.getDyeTextColor(this.color);
         this.durabilityBarColors = GradientUtil.getGradient(colorValue, 10);
     }
 
@@ -195,8 +199,8 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
                 return false;
             }
             paintable.setPaintingColor(IPaintable.UNPAINTED_COLOR);
-        } else if (paintable.getPaintingColor() != color.getMapColor().col) {
-            paintable.setPaintingColor(color.getMapColor().col);
+        } else if (paintable.getPaintingColor() != MapColor.DYE_TO_DEFAULT_COLOR.pick(color).col) {
+            paintable.setPaintingColor(MapColor.DYE_TO_DEFAULT_COLOR.pick(color).col);
         } else {
             return false;
         }
@@ -242,7 +246,7 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
             BlockPos pos = first.getBlockPos();
             recolorBlockNoState(SHULKER_BOX_MAP, color, level, pos, Blocks.SHULKER_BOX);
             if (level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity newShulker) {
-                newShulker.loadFromTag(tag, level.registryAccess());
+                newShulker.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
             }
         } else {
             return false;

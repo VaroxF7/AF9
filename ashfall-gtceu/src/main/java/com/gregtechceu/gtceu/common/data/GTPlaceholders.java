@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.common.data;
 
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionLevel;
+import com.gregtechceu.gtceu.utils.GTUtil;
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.*;
@@ -243,7 +247,7 @@ public class GTPlaceholders {
             public MultiLineComponent apply(PlaceholderContext ctx,
                                             List<MultiLineComponent> args) throws PlaceholderException {
                 PlaceholderUtils.checkArgs(args, 2);
-                ChatFormatting color = ChatFormatting.getByName(GTStringUtils.componentsToString(args.getFirst()));
+                ChatFormatting color = GTUtil.getFormattingByName(GTStringUtils.componentsToString(args.getFirst()));
                 if (color == null) throw new InvalidArgsException();
                 return new MultiLineComponent(args.get(1).stream().map(c -> c.withStyle(color)).toList());
             }
@@ -861,14 +865,13 @@ public class GTPlaceholders {
 
                 CommandSourceStack source = new CommandSourceStack(
                         customSource,
-                        ctx.pos() == null ? Vec3.ZERO : ctx.pos().getCenter(),
+                        ctx.pos() == null ? Vec3.ZERO : Vec3.atCenterOf(ctx.pos()),
                         Vec2.ZERO,
                         serverLevel,
-                        bindingData.permissionLevel(),
-                        displayName.getString(),
+                        LevelBasedPermissionSet.forLevel(PermissionLevel.byId(bindingData.permissionLevel())),
                         displayName,
-                        server,
-                        player);
+                        server);
+                if (player != null) source = source.withEntity(player);
                 server.getCommands().performPrefixedCommand(source, args.get(1).toString());
                 return output;
             }
@@ -1058,7 +1061,7 @@ public class GTPlaceholders {
                 return MultiLineComponent.empty().addGraphics(new GraphicsComponent(
                         x, y, x, y,
                         "module",
-                        (CompoundTag) stack.save(ctx.level().registryAccess())));
+                        StackNbt.save(ctx.level().registryAccess(), stack)));
             }
         });
         registerPlaceholder(new Placeholder("set_image") {

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.cover.detector;
 
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
 import com.gregtechceu.gtceu.api.cover.CoverDefinition;
 import com.gregtechceu.gtceu.api.cover.IMuiCover;
@@ -176,7 +177,7 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements IM
         tag.putInt("min", minValue);
         tag.putInt("max", maxValue);
         tag.putBoolean("latched", isLatched);
-        tag.put("filter", filterHandler.getFilterItem().save(coverHolder.getLevel().registryAccess()));
+        tag.put("filter", StackNbt.save(coverHolder.getLevel().registryAccess(), filterHandler.getFilterItem()));
     }
 
     @Override
@@ -184,7 +185,7 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements IM
         setMinValue(tag.getIntOr("min", 0));
         setMaxValue(tag.getIntOr("max", 0));
         setLatched(tag.getBooleanOr("latched", false));
-        filterHandler.setFilterItem(ItemStack.parse(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter"))
+        filterHandler.setFilterItem(StackNbt.parse(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter"))
                 .orElse(ItemStack.EMPTY));
         super.pasteConfig(player, tag);
     }

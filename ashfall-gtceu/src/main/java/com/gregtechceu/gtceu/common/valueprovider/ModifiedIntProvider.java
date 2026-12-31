@@ -20,7 +20,7 @@ public class ModifiedIntProvider {
             return ofNormal(uniform, modifier);
         }
         if (source instanceof BiasedToBottomInt biased) {
-            return BiasedToBottomInt.of(modifier.apply(biased.getMinValue()), modifier.apply(biased.getMaxValue()));
+            return BiasedToBottomInt.of(modifier.apply(biased.minInclusive()), modifier.apply(biased.maxInclusive()));
         }
         return new FlooredInt(
                 new AddedFloat(

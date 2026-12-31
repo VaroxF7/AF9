@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.model.builder;
 
+import java.util.LinkedHashMap;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.registry.registrate.provider.GTBlockstateProvider;
 import com.gregtechceu.gtceu.client.model.machine.MachineModelLoader;
@@ -316,7 +317,7 @@ public class MachineModelBuilder<T extends ModelBuilder<T>> extends CustomLoader
                                                      Property<?>... ignored) {
         Set<PartialState<T>> seen = new HashSet<>();
         for (MachineRenderState fullState : owner.getStateDefinition().getPossibleStates()) {
-            Map<Property<?>, Comparable<?>> propertyValues = Maps.newLinkedHashMap(fullState.getValues());
+            Map<Property<?>, Comparable<?>> propertyValues = valueMap(fullState);
             for (Property<?> p : ignored) {
                 propertyValues.remove(p);
             }
@@ -328,6 +329,12 @@ public class MachineModelBuilder<T extends ModelBuilder<T>> extends CustomLoader
         return this;
     }
 
+    private static Map<Property<?>, Comparable<?>> valueMap(MachineRenderState state) {
+        Map<Property<?>, Comparable<?>> values = new LinkedHashMap<>();
+        state.getValues().forEach(value -> values.put(value.property(), value.value()));
+        return values;
+    }
+
     // spotless:off
     public MachineModelBuilder<T> replaceForAllStates(BiFunction<MachineRenderState, ConfiguredModel[], ConfiguredModel[]> mapper) {
         return replaceForAllStatesExcept(mapper);
@@ -337,7 +344,7 @@ public class MachineModelBuilder<T extends ModelBuilder<T>> extends CustomLoader
                                                             Property<?>... ignored) {
         Set<PartialState<T>> seen = new HashSet<>();
         for (MachineRenderState fullState : owner.getStateDefinition().getPossibleStates()) {
-            Map<Property<?>, Comparable<?>> propertyValues = Maps.newLinkedHashMap(fullState.getValues());
+            Map<Property<?>, Comparable<?>> propertyValues = valueMap(fullState);
             for (Property<?> p : ignored) {
                 propertyValues.remove(p);
             }
@@ -652,7 +659,7 @@ public class MachineModelBuilder<T extends ModelBuilder<T>> extends CustomLoader
         protected boolean matchesState(MachineRenderState state, boolean useOr,
                                        Multimap<Property<?>, Comparable<?>> conditions,
                                        List<ConditionGroup> nestedConditionGroups) {
-            var stateValues = state.getValues();
+            var stateValues = valueMap(state);
             boolean matched = !useOr;
 
             if (!conditions.isEmpty()) {

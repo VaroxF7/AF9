@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.commands;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.HazardProperty;
 import com.gregtechceu.gtceu.api.data.medicalcondition.MedicalCondition;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
@@ -9,7 +10,7 @@ import com.gregtechceu.gtceu.common.capability.LocalizedHazardSavedData;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -21,7 +22,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
-import static com.gregtechceu.gtceu.common.commands.MedicalConditionCommands.ERROR_UNKNOWN_CONDITION;
 import static net.minecraft.commands.Commands.*;
 
 public class HazardCommands {
@@ -30,8 +30,8 @@ public class HazardCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
         dispatcher.register(
                 literal("environmental_hazard")
-                        .requires(source -> source.hasPermission(LEVEL_ADMINS))
-                        .then(argument("condition", ResourceKeyArgument.key(GTRegistries.Keys.MEDICAL_CONDITION))
+                        .requires(hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+                        .then(argument("condition", ResourceArgument.resource(GTRegistries.Keys.MEDICAL_CONDITION))
                                 .then(argument("can_spread", BoolArgumentType.bool())
                                         .then(argument("source", BlockPosArgument.blockPos())
                                                 .then(literal("chunk")
@@ -47,10 +47,10 @@ public class HazardCommands {
                                             BlockPos source = BlockPosArgument.getBlockPos(context, "source");
                                             return clearEnvironmentalHazard(context, source, null);
                                         })
-                                        .then(argument("condition", ResourceKeyArgument.key(GTRegistries.Keys.MEDICAL_CONDITION))
+                                        .then(argument("condition", ResourceArgument.resource(GTRegistries.Keys.MEDICAL_CONDITION))
                                                 .executes(context -> {
                                                     BlockPos source = BlockPosArgument.getBlockPos(context, "source");
-                                                    Holder<MedicalCondition> condition = ResourceKeyArgument.resolveKey(context, "condition", GTRegistries.Keys.MEDICAL_CONDITION, ERROR_UNKNOWN_CONDITION);
+                                                    Holder<MedicalCondition> condition = ResourceArgument.getResource(context, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
                                                     return clearEnvironmentalHazard(context, source, condition.value());
                                                 })))));
     }
@@ -61,8 +61,7 @@ public class HazardCommands {
 
         BlockPos source = BlockPosArgument.getBlockPos(context, "source");
         int strength = IntegerArgumentType.getInteger(context, "strength");
-        Holder<MedicalCondition> condition = ResourceKeyArgument.resolveKey(context, "condition",
-                GTRegistries.Keys.MEDICAL_CONDITION, ERROR_UNKNOWN_CONDITION);
+        Holder<MedicalCondition> condition = ResourceArgument.getResource(context, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
         boolean canSpread = BoolArgumentType.getBool(context, "can_spread");
 
         EnvironmentalHazardSavedData.getOrCreate(serverLevel)
@@ -77,8 +76,7 @@ public class HazardCommands {
         BlockPos from = BlockPosArgument.getBlockPos(context, "from");
         BlockPos to = BlockPosArgument.getBlockPos(context, "to");
 
-        Holder<MedicalCondition> condition = ResourceKeyArgument.resolveKey(context, "condition",
-                GTRegistries.Keys.MEDICAL_CONDITION, ERROR_UNKNOWN_CONDITION);
+        Holder<MedicalCondition> condition = ResourceArgument.getResource(context, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
         boolean canSpread = BoolArgumentType.getBool(context, "can_spread");
 
         LocalizedHazardSavedData.getOrCreate(serverLevel)

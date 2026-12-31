@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -32,7 +33,7 @@ import java.util.List;
 public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
 
     public static final WaxOffBehavior INSTANCE = new WaxOffBehavior();
-    public static final Codec<WaxOffBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<WaxOffBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, WaxOffBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected WaxOffBehavior() {/**/}

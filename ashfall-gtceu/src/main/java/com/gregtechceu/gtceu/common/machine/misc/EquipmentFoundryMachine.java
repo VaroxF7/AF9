@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.misc;
 
+import com.gregtechceu.gtceu.api.recipe.GTRecipeAccess;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.item.module.IModularItem;
@@ -84,8 +85,7 @@ public class EquipmentFoundryMachine extends MetaMachine implements IMuiMachine 
             return false;
         }
 
-        return getLevel().getRecipeManager()
-                .getAllRecipesFor(GTRecipeTypes.EQUIPMENT_FOUNDRY_RECIPES.get())
+        return GTRecipeAccess.byType(getLevel(), GTRecipeTypes.EQUIPMENT_FOUNDRY_RECIPES.get())
                 .stream().anyMatch(recipe -> recipe.value().matches(equipmentSlot.getStackInSlot(0), stack, slot));
     }
 
@@ -183,8 +183,7 @@ public class EquipmentFoundryMachine extends MetaMachine implements IMuiMachine 
         if (newModule.isEmpty()) return;
 
         var equipmentItem = equipmentSlot.getStackInSlot(0);
-        for (var recipe : getLevel().getRecipeManager()
-                .getAllRecipesFor(GTRecipeTypes.EQUIPMENT_FOUNDRY_RECIPES.get())) {
+        for (var recipe : GTRecipeAccess.byType(getLevel(), GTRecipeTypes.EQUIPMENT_FOUNDRY_RECIPES.get())) {
             if (recipe.value().matches(equipmentItem, newModule, slot)) {
                 recipe.value().applyToItem(equipmentItem, newModule, slot);
                 break;

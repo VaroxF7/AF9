@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item;
 
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -38,8 +39,8 @@ public class GTDyeItem extends Item implements SignApplicator {
     }
 
     @Override
-    public boolean tryApplyToSign(Level level, SignBlockEntity sign, boolean isFront, Player player) {
-        if (sign.updateText(text -> text.setColor(this.getDyeColor()), isFront)) {
+    public boolean tryApplyToSign(Level level, SignBlockEntity sign, SignTextSlot slot, ItemStack item, Player player) {
+        if (sign.updateText(text -> text.withColor(this.getDyeColor()), slot)) {
             level.playSound(null, sign.getBlockPos(), SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0f, 1.0f);
             return true;
         } else {

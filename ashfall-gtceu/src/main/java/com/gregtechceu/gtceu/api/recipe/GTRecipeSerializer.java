@@ -71,7 +71,7 @@ public final class GTRecipeSerializer {
     public static final StreamCodec<RegistryFriendlyByteBuf, GTRecipe> STREAM_CODEC = StreamCodec
             .of(GTRecipeSerializer::toNetwork, GTRecipeSerializer::fromNetwork);
     public static final StreamCodec<RegistryFriendlyByteBuf, GTRecipe> DATAPACK_SYNC_STREAM_CODEC = StreamCodec
-            .of(GTRecipeSerializer::toNetwork, GTRecipeSerializer::datapackSyncFromNetwork);
+            .of(GTRecipeSerializer::toNetwork, GTRecipeSerializer::fromNetwork);
     // spotless:on
 
     /** Every recipe type gets its own serializer instance, they all share the same codecs. */
@@ -173,23 +173,6 @@ public final class GTRecipeSerializer {
                 groupColor, keepSpoilingProgress);
     }
 
-    public static GTRecipe datapackSyncFromNetwork(@NotNull RegistryFriendlyByteBuf buf) {
-        GTRecipe recipe = fromNetwork(buf);
-
-        recipe.recipeType.addToCategoryMap(recipe.recipeCategory, recipe);
-
-        // a little special piece of code for loading all the research entries into the recipe type's list on the
-        // client.
-        ResearchCondition researchCondition = recipe.conditions.stream().filter(ResearchCondition.class::isInstance)
-                .findAny()
-                .map(ResearchCondition.class::cast).orElse(null);
-        if (researchCondition != null) {
-            for (ResearchData.ResearchEntry entry : researchCondition.data) {
-                recipe.recipeType.addDataStickEntry(entry.researchId(), recipe);
-            }
-        }
-        return recipe;
-    }
 
     public static void toNetwork(RegistryFriendlyByteBuf buf, @Nullable GTRecipe recipe) {
         buf.writeIdentifier(recipe.recipeType.id);

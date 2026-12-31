@@ -442,7 +442,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
         @Override
         public void encode(RegistryFriendlyByteBuf buffer, VirtualEntry u) {
-            buffer.writeNbt(u.serializeNBT(buffer.registries()));
+            buffer.writeNbt(u.serializeNBT(coverHolder.getLevel().registryAccess()));
         }
 
         @Override
@@ -452,7 +452,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             CompoundTag nbt = buffer.readNbt();
             if (nbt == null) return entry;
 
-            entry.deserializeNBT(buffer.registries(), nbt);
+            entry.deserializeNBT(coverHolder.getLevel().registryAccess(), nbt);
             return entry;
         }
 

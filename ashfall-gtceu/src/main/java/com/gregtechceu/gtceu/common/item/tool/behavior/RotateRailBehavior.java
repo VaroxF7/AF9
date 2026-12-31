@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -31,7 +32,7 @@ import java.util.List;
 public class RotateRailBehavior implements IToolBehavior<RotateRailBehavior> {
 
     public static final RotateRailBehavior INSTANCE = new RotateRailBehavior();
-    public static final Codec<RotateRailBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<RotateRailBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, RotateRailBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected RotateRailBehavior() {}

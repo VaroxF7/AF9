@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.behavior;
 
+import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
 import com.gregtechceu.gtceu.api.item.component.IInteractionItem;
@@ -29,7 +30,7 @@ public class DataItemBehavior implements IInteractionItem {
         if (player.isShiftKeyDown()) {
             ItemStack stack = player.getItemInHand(usedHand);
             int permissionLevel = 0;
-            while (player.hasPermissions(permissionLevel)) permissionLevel++;
+            while (permissionLevel < 4 && GTUtil.hasPermissionLevel(player, permissionLevel + 1)) permissionLevel++;
 
             stack.set(GTDataComponents.BINDING_DATA, new BindingData(permissionLevel, player.getUUID()));
             return InteractionResult.SUCCESS.heldItemTransformedTo(stack);

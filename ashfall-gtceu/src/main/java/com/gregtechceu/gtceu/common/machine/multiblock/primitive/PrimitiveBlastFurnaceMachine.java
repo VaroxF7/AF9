@@ -87,7 +87,7 @@ public class PrimitiveBlastFurnaceMachine extends PrimitiveWorkableMachine imple
     }
 
     public Set<BlockPos> saveOffsets() {
-        return Collections.singleton(new BlockPos(getFrontFacing().getOpposite().getUnitVec3i()));
+        return Collections.singleton(BlockPos.ZERO.relative(getFrontFacing().getOpposite()));
     }
 
     @Override

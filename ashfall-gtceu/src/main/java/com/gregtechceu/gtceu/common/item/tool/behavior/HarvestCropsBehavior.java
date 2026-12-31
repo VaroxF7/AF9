@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
@@ -34,7 +35,7 @@ import java.util.List;
 public class HarvestCropsBehavior implements IToolBehavior<HarvestCropsBehavior> {
 
     public static final HarvestCropsBehavior INSTANCE = new HarvestCropsBehavior();
-    public static final Codec<HarvestCropsBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<HarvestCropsBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, HarvestCropsBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected HarvestCropsBehavior() {/**/}
@@ -92,10 +93,10 @@ public class HarvestCropsBehavior implements IToolBehavior<HarvestCropsBehavior>
         BlockState blockState = level.getBlockState(pos);
         if (!(blockState.getBlock() instanceof CropBlock cropBlock)) return false;
 
-        ItemStack seed = blockState.getCloneItemStack(context.getHitResult().withPosition(pos), level, pos, player);
+        ItemStack seed = blockState.getCloneItemStack(pos, level, false, player);
         if (cropBlock.isMaxAge(blockState)) {
             if (!level.isClientSide()) {
-                var drops = Block.getDrops(blockState, (ServerLevel) level, pos, null);
+                var drops = Block.getDrops(blockState, (ServerLevel) level, pos, null, player, stack);
                 boolean removedSeed = false;
                 for (ItemStack drop : drops) {
                     if (!removedSeed && ItemStack.isSameItemSameComponents(drop, seed)) {

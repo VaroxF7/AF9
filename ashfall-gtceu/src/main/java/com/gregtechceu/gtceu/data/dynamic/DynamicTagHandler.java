@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.dynamic;
 
+import net.minecraft.references.BlockItemIds;
 import com.gregtechceu.gtceu.api.fluids.FluidBuilder;
 import net.minecraft.tags.FluidTags;
 import com.gregtechceu.gtceu.GTCEu;
@@ -136,10 +137,10 @@ public final class DynamicTagHandler {
                 }
                 for (FluidStorageKey key : FluidStorageKey.allKeys()) {
                     Fluid fluid = property.get(key);
-                    if (fluid == null || fluid.getBucket() == Items.AIR) {
+                    if (fluid == null || fluid.getBucket().equals(BlockItemIds.AIR.item())) {
                         continue;
                     }
-                    var entry = makeItemEntry(fluid.getBucket());
+                    var entry = makeItemEntry(BuiltInRegistries.ITEM.getValueOrThrow(fluid.getBucket()));
                     tags.computeIfAbsent(p2pFluidAttunementsTag, path -> new ArrayList<>()).add(entry);
                 }
             }

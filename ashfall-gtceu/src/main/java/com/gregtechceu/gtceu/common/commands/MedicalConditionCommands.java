@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.commands;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.data.medicalcondition.MedicalCondition;
 import com.gregtechceu.gtceu.api.data.medicalcondition.Symptom;
@@ -9,7 +10,7 @@ import com.gregtechceu.gtceu.common.capability.MedicalConditionTracker;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,8 +36,6 @@ public class MedicalConditionCommands {
             Component.translatable("command.gtceu.medical_condition.give.failed"));
     private static final SimpleCommandExceptionType ERROR_CLEAR_SPECIFIC_FAILED = new SimpleCommandExceptionType(
             Component.translatable("command.gtceu.medical_condition.clear.specific.failed"));
-    public static final DynamicCommandExceptionType ERROR_UNKNOWN_CONDITION = new DynamicCommandExceptionType(
-            id -> Component.translatable("argument.medical_condition.id.invalid", id));
 
     // spotless:off
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
@@ -47,7 +46,7 @@ public class MedicalConditionCommands {
                                     return queryMedicalConditions(ctx.getSource(), ctx.getSource().getPlayerOrException());
                                 })
                                 .then(argument("target", EntityArgument.player())
-                                        .requires(source -> source.hasPermission(LEVEL_GAMEMASTERS))
+                                        .requires(hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                         .executes(context -> {
                                             return queryMedicalConditions(context.getSource(), EntityArgument.getPlayer(context, "target"));
                                         }))
@@ -56,12 +55,12 @@ public class MedicalConditionCommands {
                                             return querySymptoms(ctx.getSource(), ctx.getSource().getPlayerOrException());
                                         })
                                         .then(argument("target", EntityArgument.player())
-                                                .requires(source -> source.hasPermission(LEVEL_GAMEMASTERS))
+                                                .requires(hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                                 .executes(context -> {
                                                     return querySymptoms(context.getSource(), EntityArgument.getPlayer(context, "target"));
                                                 }))))
                         .then(literal("clear")
-                                .requires(ctx -> ctx.hasPermission(LEVEL_GAMEMASTERS))
+                                .requires(hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .executes(ctx -> {
                                     return clearMedicalConditions(ctx.getSource(), Collections.singleton(ctx.getSource().getPlayerOrException()), null);
                                 })
@@ -69,24 +68,24 @@ public class MedicalConditionCommands {
                                         .executes(ctx -> {
                                             return clearMedicalConditions(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), null);
                                         })
-                                        .then(argument("condition", ResourceKeyArgument.key(GTRegistries.Keys.MEDICAL_CONDITION))
+                                        .then(argument("condition", ResourceArgument.resource(GTRegistries.Keys.MEDICAL_CONDITION))
                                                 .executes(ctx -> {
                                                     Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
-                                                    Holder<MedicalCondition> condition = ResourceKeyArgument.resolveKey(ctx, "condition", GTRegistries.Keys.MEDICAL_CONDITION, ERROR_UNKNOWN_CONDITION);
+                                                    Holder<MedicalCondition> condition = ResourceArgument.getResource(ctx, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
                                                     return clearMedicalConditions(ctx.getSource(), targets, condition.value());
                                                 }))))
                         .then(literal("apply")
-                                .requires(ctx -> ctx.hasPermission(LEVEL_GAMEMASTERS))
+                                .requires(hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .then(argument("targets", EntityArgument.players())
-                                        .then(argument("condition", ResourceKeyArgument.key(GTRegistries.Keys.MEDICAL_CONDITION))
+                                        .then(argument("condition", ResourceArgument.resource(GTRegistries.Keys.MEDICAL_CONDITION))
                                                 .executes(ctx -> {
-                                                    Holder<MedicalCondition> condition = ResourceKeyArgument.resolveKey(ctx, "condition", GTRegistries.Keys.MEDICAL_CONDITION, ERROR_UNKNOWN_CONDITION);
+                                                    Holder<MedicalCondition> condition = ResourceArgument.getResource(ctx, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
                                                     Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                                     return applyMedicalConditions(ctx.getSource(), players, condition.value(), 20);
                                                 })
                                                 .then(argument("progression", FloatArgumentType.floatArg())
                                                         .executes(ctx -> {
-                                                            Holder<MedicalCondition> condition = ResourceKeyArgument.resolveKey(ctx, "condition", GTRegistries.Keys.MEDICAL_CONDITION, ERROR_UNKNOWN_CONDITION);
+                                                            Holder<MedicalCondition> condition = ResourceArgument.getResource(ctx, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
                                                             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                                             float progression = FloatArgumentType.getFloat(ctx, "progression");
                                                             return applyMedicalConditions(ctx.getSource(), players, condition.value(), progression);

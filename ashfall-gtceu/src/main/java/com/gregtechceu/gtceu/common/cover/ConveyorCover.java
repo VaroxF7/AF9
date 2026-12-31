@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.cover;
 
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.IControllable;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
@@ -511,7 +512,7 @@ public class ConveyorCover extends CoverBehavior implements IIOCover, IMuiCover,
         tag.putInt("io", getIo().ordinal());
         tag.putInt("distributionMode", getDistributionMode().ordinal());
         tag.putInt("manualIO", getManualIOMode().ordinal());
-        tag.put("filter", filterHandler.getFilterItem().save(coverHolder.getLevel().registryAccess()));
+        tag.put("filter", StackNbt.save(coverHolder.getLevel().registryAccess(), filterHandler.getFilterItem()));
     }
 
     @Override
@@ -520,7 +521,7 @@ public class ConveyorCover extends CoverBehavior implements IIOCover, IMuiCover,
         setIo(IO.values()[tag.getIntOr("io", 0)]);
         setDistributionMode(DistributionMode.values()[tag.getIntOr("distributionMode", 0)]);
         setManualIOMode(ManualIOMode.values()[tag.getIntOr("manualIO", 0)]);
-        filterHandler.setFilterItem(ItemStack.parse(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter"))
+        filterHandler.setFilterItem(StackNbt.parse(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter"))
                 .orElse(ItemStack.EMPTY));
         super.pasteConfig(player, tag);
     }

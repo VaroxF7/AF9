@@ -124,7 +124,7 @@ public class CreativeFlightModule extends AttributeItemModule implements ITiered
 
     private static void applyFlightBoost(Player player, float multiplier) {
         var data = player.getPersistentData();
-        var boost = data.getCompound(FLIGHT_BOOST);
+        var boost = data.getCompoundOrEmpty(FLIGHT_BOOST);
         float current = player.getAbilities().getFlyingSpeed();
         if (!boost.contains("base") || Float.compare(current, boost.getFloatOr("applied", 0f)) != 0) {
             boost.putFloat("base", current);

@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.utils;
 
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.loading.FMLEnvironment;
 import com.gregtechceu.gtceu.client.util.RenderUtil;
 import com.gregtechceu.gtceu.api.fluids.GTFluid;
@@ -491,6 +494,20 @@ public class GTUtil {
      * The plain text color of a dye. This is the most saturated of the colors a dye has, which makes it the best one
      * to compare other colors with.
      */
+    /** {@return whether the player has the given operator permission level, from 0 (everyone) to 4 (server owner)} */
+    public static boolean hasPermissionLevel(Player player, int level) {
+        return level <= 0 || player.permissions()
+                .hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(level)));
+    }
+
+    /** {@return the format with the given name in any case, or null if there is none} */
+    public static @Nullable ChatFormatting getFormattingByName(String name) {
+        for (ChatFormatting formatting : ChatFormatting.values()) {
+            if (formatting.name().replace("_", "").equalsIgnoreCase(name.replace("_", ""))) return formatting;
+        }
+        return null;
+    }
+
     public static int getDyeTextColor(DyeColor color) {
         return switch (color) {
             case WHITE -> 0xFFFFFF;

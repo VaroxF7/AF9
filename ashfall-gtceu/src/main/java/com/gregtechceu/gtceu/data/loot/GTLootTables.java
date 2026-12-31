@@ -45,10 +45,10 @@ public class GTLootTables extends LootTableProvider {
     public static final ResourceKey<LootTable> STRONGHOLD_CROSSING_EXTRA = create("chests/extra/stronghold_crossing");
     public static final ResourceKey<LootTable> STRONGHOLD_CORRIDOR_EXTRA = create("chests/extra/stronghold_corridor");
 
-    public GTLootTables(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, Set.of(), List.of(
+    public GTLootTables() {
+        super(Set.of(), List.of(
                 new SubProviderEntry(ChestLoot::new, LootContextParamSets.CHEST)
-        ), registries);
+        ));
     }
 
     private static ResourceKey<LootTable> create(String name) {
@@ -59,13 +59,13 @@ public class GTLootTables extends LootTableProvider {
      * <h1>ALL FORMATTING IS INTENTIONAL! DO NOT CHANGE IT!!</h1>
      * @author screret
      */
-    public record ChestLoot(HolderLookup.Provider registries) implements LootTableSubProvider {
+    public record ChestLoot(Context provider) implements LootTableSubProvider {
 
         // Additional chest loot tables to inject. Note that all roll amounts are lower than in 1.12 because these
         // aren't added into the loot tables' existing pools (they're new pools).
         // That means we must take some care to avoid overfilling loot chests.
         @Override
-        public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> provider) {
+        public void run() {
             // Negative roll values are skipped, so most rolls' minimums are weighed toward 0. That's intentional and
             // is done to limit the amount of items added to chests.
 

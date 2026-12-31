@@ -1,6 +1,5 @@
 package com.gregtechceu.gtceu.common.mui.widgets;
 
-import com.gregtechceu.gtceu.client.renderer.GTRenderTypes;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
@@ -11,10 +10,8 @@ import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 import brachy.modularui.utils.MUIRenderTypes;
 import brachy.modularui.value.sync.DoubleSyncValue;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import org.joml.Matrix4f;
 
 @Accessors(chain = true)
 public class SteamDialWidget implements IDrawable {
@@ -37,7 +34,6 @@ public class SteamDialWidget implements IDrawable {
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         GuiGraphicsExtractor graphics = context.getGraphics();
-        Matrix4f pose = graphics.pose().last().pose();
 
         float halfH = height / 2.0f;
 
@@ -54,25 +50,27 @@ public class SteamDialWidget implements IDrawable {
         final float sinAngle = Mth.sin(-lastAngleF);
         final float cosAngle = Mth.cos(-lastAngleF);
 
+        // the four corners in winding order: tip, one side, back, other side
+        final float reach = Math.max(width, halfH);
         if (texture == null) {
-            VertexConsumer bufferBuilder = graphics.bufferSource().getBuffer(MUIRenderTypes.guiTriangleStrip());
-
-            bufferBuilder.addVertex(pose, x + width * cosAngle, y + width * sinAngle, 0.0f).setColor(color);
-            bufferBuilder.addVertex(pose, x + halfH * sinAngle, y - halfH * cosAngle, 0.0f).setColor(color);
-            bufferBuilder.addVertex(pose, x - halfH * sinAngle, y + halfH * cosAngle, 0.0f).setColor(color);
-            bufferBuilder.addVertex(pose, x - halfH * cosAngle, y - halfH * sinAngle, 0.0f).setColor(color);
+            MUIRenderTypes.submitColoredQuads(graphics, x - reach, y - reach, x + reach, y + reach, (buffer, pose) -> {
+                buffer.addVertexWith2DPose(pose, x + width * cosAngle, y + width * sinAngle).setColor(color);
+                buffer.addVertexWith2DPose(pose, x + halfH * sinAngle, y - halfH * cosAngle).setColor(color);
+                buffer.addVertexWith2DPose(pose, x - halfH * cosAngle, y - halfH * sinAngle).setColor(color);
+                buffer.addVertexWith2DPose(pose, x - halfH * sinAngle, y + halfH * cosAngle).setColor(color);
+            });
         } else {
-            VertexConsumer bufferBuilder = graphics.bufferSource()
-                    .getBuffer(GTRenderTypes.guiTriangleStrip(texture.location));
-
-            bufferBuilder.addVertex(pose, x + width * cosAngle, y + width * sinAngle, 0.0f).setUv(0.0f, 0.0f)
-                    .setColor(color);
-            bufferBuilder.addVertex(pose, x + halfH * sinAngle, y - halfH * cosAngle, 0.0f).setUv(1.0f, 0.0f)
-                    .setColor(color);
-            bufferBuilder.addVertex(pose, x - halfH * sinAngle, y + halfH * cosAngle, 0.0f).setUv(0.0f, 1.0f)
-                    .setColor(color);
-            bufferBuilder.addVertex(pose, x - halfH * cosAngle, y - halfH * sinAngle, 0.0f).setUv(1.0f, 1.0f)
-                    .setColor(color);
+            MUIRenderTypes.submitTexturedQuads(graphics, texture.location, x - reach, y - reach, x + reach, y + reach,
+                    (buffer, pose) -> {
+                        buffer.addVertexWith2DPose(pose, x + width * cosAngle, y + width * sinAngle)
+                                .setUv(0.0f, 0.0f).setColor(color);
+                        buffer.addVertexWith2DPose(pose, x + halfH * sinAngle, y - halfH * cosAngle)
+                                .setUv(1.0f, 0.0f).setColor(color);
+                        buffer.addVertexWith2DPose(pose, x - halfH * cosAngle, y - halfH * sinAngle)
+                                .setUv(1.0f, 1.0f).setColor(color);
+                        buffer.addVertexWith2DPose(pose, x - halfH * sinAngle, y + halfH * cosAngle)
+                                .setUv(0.0f, 1.0f).setColor(color);
+                    });
         }
     }
 }

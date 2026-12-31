@@ -86,23 +86,11 @@ public class FusionReactorMachine extends WorkableElectricMultiblockMachine impl
     public float delta = 0;
     public int lastColor = -1;
 
-    @Setter
-    @Nullable
-    protected BloomRenderTicket registeredBloomTicket = null;
-
     public FusionReactorMachine(BlockEntityCreationInfo info, int tier) {
         super(info);
         this.tier = tier;
         this.energyContainer = attachTrait(new NotifiableEnergyContainer(0, 0, 0, 0, 0));
         energyContainer.setCapabilityValidator(Objects::isNull);
-    }
-
-    // lazy to prevent loading on server
-    public BloomRenderTicket getRegisteredBloomTicket() {
-        if (registeredBloomTicket == null) {
-            registeredBloomTicket = BloomRenderTicket.INVALID;
-        }
-        return registeredBloomTicket;
     }
 
     //////////////////////////////////////

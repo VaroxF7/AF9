@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.storage;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.IControllable;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
@@ -99,7 +100,7 @@ public class QuantumTankMachine extends TieredMachine implements IControllable,
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         LargeFluidContent storage = componentInput.get(GTDataComponents.LARGE_FLUID_CONTENT);
         if (storage != null) {
@@ -333,12 +334,32 @@ public class QuantumTankMachine extends TieredMachine implements IControllable,
         }
     }
 
-    protected class FluidCacheTankWrapper implements IFluidTank {
+    protected class FluidCacheTankWrapper implements IFluidTank, IFluidHandler {
 
         private final FluidCache cache;
 
         public FluidCacheTankWrapper(FluidCache cache) {
             this.cache = cache;
+        }
+
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return getFluid();
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return getCapacity();
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return isFluidValid(stack);
         }
 
         @Override

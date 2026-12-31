@@ -12,11 +12,6 @@ public class GTLiquidBlock extends LiquidBlock {
     }
 
     @Override
-    public String getDescriptionId() {
-        return this.fluid.getDescriptionId();
-    }
-
-    @Override
     public MutableComponent getName() {
         return this.fluid.getDescription().copy();
     }

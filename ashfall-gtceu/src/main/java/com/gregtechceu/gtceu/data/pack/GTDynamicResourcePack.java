@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.data.pack;
 
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
+import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator;
+import net.minecraft.util.InclusiveRange;
 import com.google.gson.JsonObject;
 import com.gregtechceu.gtceu.data.model.state.*;
 import com.gregtechceu.gtceu.GTCEu;
@@ -16,7 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.resources.IoSupplier;
 import com.tterrag.registrate.providers.json.BlockModelBuilder;
@@ -148,12 +151,12 @@ public class GTDynamicResourcePack implements PackResources {
         addResource(loc, stateJson);
     }
 
-    public static void addBlockState(Identifier loc, Supplier<JsonElement> generator) {
-        addBlockState(loc, generator.get());
+    public static void addBlockState(Identifier loc, BlockModelDefinitionGenerator generator) {
+        addBlockState(loc, BlockStateModelDispatcher.CODEC.encodeStart(JsonOps.INSTANCE, generator.create()).getOrThrow());
     }
 
-    public static void addBlockState(BlockStateGenerator generator) {
-        addBlockState(BuiltInRegistries.BLOCK.getKey(generator.getBlock()), generator.get());
+    public static void addBlockState(BlockModelDefinitionGenerator generator) {
+        addBlockState(BuiltInRegistries.BLOCK.getKey(generator.block()), generator);
     }
 
     public static void addAtlasSpriteSource(Identifier atlasLoc, SpriteSource source) {
@@ -197,10 +200,10 @@ public class GTDynamicResourcePack implements PackResources {
 
     @SuppressWarnings("unchecked")
     @Override
-    public @Nullable <T> T getMetadataSection(MetadataSectionSerializer<T> metaReader) {
-        if (metaReader == PackMetadataSection.TYPE) {
+    public @Nullable <T> T getMetadataSection(MetadataSectionType<T> metaReader) {
+        if (metaReader == PackMetadataSection.CLIENT_TYPE) {
             return (T) new PackMetadataSection(Component.literal("GTCEu dynamic assets"),
-                    SharedConstants.getCurrentVersion().getPackVersion(PackType.CLIENT_RESOURCES));
+                    new InclusiveRange<>(SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES)));
         }
         return null;
     }

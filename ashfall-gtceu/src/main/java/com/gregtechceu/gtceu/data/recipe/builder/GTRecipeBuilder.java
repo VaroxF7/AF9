@@ -415,7 +415,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(TagKey<Item> tag, int amount) {
-        return inputItems(SizedIngredient.of(tag, amount));
+        return inputItems(new SizedIngredient(GTIngredients.of(tag), amount));
     }
 
     public GTRecipeBuilder inputItems(TagKey<Item> tag) {
@@ -841,7 +841,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder chancedInput(FluidStack stack, int chance) {
-        return chancedInput(SizedFluidIngredient.of(stack), chance);
+        return chancedInput(new SizedFluidIngredient(FluidIngredient.of(stack.getFluid()), stack.getAmount()), chance);
     }
 
     public GTRecipeBuilder chancedOutput(ItemStack stack, int chance) {
@@ -849,7 +849,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder chancedOutput(FluidStack stack, int chance) {
-        return chancedOutput(SizedFluidIngredient.of(stack), chance);
+        return chancedOutput(new SizedFluidIngredient(FluidIngredient.of(stack.getFluid()), stack.getAmount()), chance);
     }
 
     public GTRecipeBuilder chancedOutput(TagPrefix tag, Material mat, int chance) {
@@ -1656,7 +1656,7 @@ public class GTRecipeBuilder {
         return new GTRecipe(recipeType, id.withPrefix(recipeType.id.getPath() + "/"),
                 input, output, tickInput, tickOutput,
                 inputChanceLogic, outputChanceLogic, tickInputChanceLogic, tickOutputChanceLogic,
-                conditions, List.of(), data, duration,
+                conditions, data, duration,
                 recipeCategory == null ? recipeType.getCategory() : recipeCategory, -1,
                 keepSpoilingProgress);
     }

@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common.capability;
 
+import java.util.List;
+import java.util.HashSet;
+import net.minecraft.resources.Identifier;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -313,11 +316,7 @@ public class LocalizedHazardSavedData extends GTSavedData {
         }
 
         public CompoundTag serializeNBT(CompoundTag zoneTag, HolderLookup.Provider lookup) {
-            ListTag blocksTag = new ListTag();
-            blocks.stream()
-                    .map(NbtUtils::writeBlockPos)
-                    .forEach(blocksTag::add);
-            zoneTag.put("blocks", blocksTag);
+            zoneTag.store("blocks", BlockPos.CODEC.listOf(), List.copyOf(blocks));
             zoneTag.putBoolean("can_spread", canSpread);
             zoneTag.putString("trigger", trigger.name());
             zoneTag.putString("condition", condition.id.toString());
@@ -326,19 +325,13 @@ public class LocalizedHazardSavedData extends GTSavedData {
         }
 
         public static HazardZone deserializeNBT(CompoundTag zoneTag, HolderLookup.Provider lookup) {
-            Set<BlockPos> blocks = zoneTag.getListOrEmpty("blocks").stream()
-                    .map(IntArrayTag.class::cast)
-                    .map(tag -> {
-                        int[] aint = tag.getAsIntArray();
-                        return aint.length == 3 ? new BlockPos(aint[0], aint[1], aint[2]) : null;
-                    })
-                    .collect(Collectors.toSet());
+            Set<BlockPos> blocks = new HashSet<>(zoneTag.read("blocks", BlockPos.CODEC.listOf()).orElse(List.of()));
             boolean canSpread = zoneTag.getBooleanOr("can_spread", false);
             HazardProperty.HazardTrigger trigger = HazardProperty.HazardTrigger.ALL_TRIGGERS
-                    .get(zoneTag.getString("trigger"));
+                    .get(zoneTag.getStringOr("trigger", ""));
 
             ResourceKey<MedicalCondition> id = ResourceKey.create(GTRegistries.Keys.MEDICAL_CONDITION,
-                    GTCEu.id(zoneTag.getStringOr("condition", "")));
+                    Identifier.parse(zoneTag.getStringOr("condition", "")));
 
             return lookup.holder(id).map(medicalConditionReference -> new HazardZone(blocks, canSpread, trigger,
                     medicalConditionReference.value())).orElse(null);

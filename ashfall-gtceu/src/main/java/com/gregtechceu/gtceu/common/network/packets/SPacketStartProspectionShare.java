@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.network.packets;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.integration.map.ClientCacheManager;
 
@@ -69,7 +70,7 @@ public class SPacketStartProspectionShare implements CustomPacketPayload {
         public void run() {
             boolean first = true;
             for (ClientCacheManager.ProspectionInfo info : prospectionData) {
-                PacketDistributor.sendToServer(new SCPacketShareProspection(sender, receiver, info.cacheName, info.key,
+                ClientPacketDistributor.sendToServer(new SCPacketShareProspection(sender, receiver, info.cacheName, info.key,
                         info.isDimCache, info.dim, info.data, first));
                 first = false;
 

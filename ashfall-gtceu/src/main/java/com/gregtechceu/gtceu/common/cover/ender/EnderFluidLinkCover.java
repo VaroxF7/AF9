@@ -126,7 +126,7 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
     @Override
     public void copyConfig(CompoundTag tag) {
         super.copyConfig(tag);
-        tag.put("filter", filterHandler.getFilterItem().save(coverHolder.getLevel().registryAccess()));
+        tag.put("filter", StackNbt.save(coverHolder.getLevel().registryAccess(), filterHandler.getFilterItem()));
     }
 
     @Override

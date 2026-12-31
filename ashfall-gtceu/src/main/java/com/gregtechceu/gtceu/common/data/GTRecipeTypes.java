@@ -504,7 +504,7 @@ public class GTRecipeTypes {
             .setMaxIOSize(1, 6, 0, 0)
             .setEUIO(IO.IN)
             .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_SIFTER))
-            .setSound(new ExistingSoundEntry(SoundEvents.SAND_PLACE, SoundSource.BLOCKS))
+            .setSound(new ExistingSoundEntry(GTSoundEntries.SAND_PLACE, SoundSource.BLOCKS))
             .register();
 
     public static final GTRecipeTypeEntry THERMAL_CENTRIFUGE_RECIPES = REGISTRATE
@@ -672,7 +672,7 @@ public class GTRecipeTypes {
                                     .of(recipeBuilder.output.get(ItemRecipeCapability.CAP).getFirst().content())) :
                             null;
                     ItemStack outputItem = outputs == null || outputs.length == 0 ? ItemStack.EMPTY : outputs[0];
-                    if (input.ingredient().isEmpty()) return;
+                    if (input.ingredient().fluids().isEmpty()) return;
                     List<Content> contents = recipeBuilder.output.get(FluidRecipeCapability.CAP);
                     for (int i = 0; i < contents.size(); ++i) {
                         Content outputContent = contents.get(i);

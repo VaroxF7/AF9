@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.data;
 
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -7,6 +9,9 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import static com.gregtechceu.gtceu.common.registry.GTRegistration.REGISTRATE;
 
 public class GTSoundEntries {
+
+    /** Vanilla's sound for placing sand, which is only reachable through its block sound set. */
+    public static final SoundEvent SAND_PLACE = SoundEvents.SAND.placeSound().orElseThrow().value();
 
     // Machine Sounds
     public static final DeferredHolder<SoundEntry, SoundEntry> FORGE_HAMMER = REGISTRATE.sound("forge_hammer")

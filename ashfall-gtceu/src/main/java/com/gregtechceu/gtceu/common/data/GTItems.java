@@ -1,5 +1,13 @@
 package com.gregtechceu.gtceu.common.data;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
+import net.minecraft.core.cauldron.CauldronInteractions;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import com.gregtechceu.gtceu.GTCEu;
@@ -50,7 +58,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
 import com.tterrag.registrate.client.ItemColor;
 import com.tterrag.registrate.client.ItemModelHandlers;
-import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -73,7 +80,6 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
-import net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel;
 import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
 
 import com.google.common.base.Preconditions;
@@ -397,7 +403,7 @@ public class GTItems {
             public Component getItemName(ItemStack stack) {
                 Component prefix = FluidUtil.getFluidContained(stack).map(FluidStack::getHoverName)
                         .orElse(GTCommonComponents.EMPTY);
-                return Component.translatable(stack.getDescriptionId(), prefix);
+                return Component.translatable(stack.getItem().getDescriptionId(), prefix);
             }
         };
     }
@@ -1082,6 +1088,7 @@ public class GTItems {
 
     public static final ItemEntry<ComponentItem> DYNAMITE = REGISTRATE.item("dynamite", ComponentItem::new)
             .lang("Dynamite")
+            .properties(p -> p.dispensed(GTDispenseBehaviors.DYNAMITE))
             .onRegister(attach(new DynamiteBehaviour()))
             .tab(TOOL.getKey())
             .register();
@@ -1721,7 +1728,7 @@ public class GTItems {
                     "Filters §fItem§r I/O with §fItem Tags§r as §fCover§r.",
                     "Can be used as a §fConveyor Module§r and §fRobotic Arm§r upgrade."))
             .onRegister(attach(new FilterBehaviour<>(ItemStack.class,
-                    () -> new TagFilter<>(ItemStack::getItem, ItemStack::getTags),
+                    () -> new TagFilter<>(ItemStack::getItem, ItemStack::tags),
                     GTDataComponents.ITEM_TAG_FILTER), new CoverPlaceBehavior(GTCovers.ITEM_FILTER)))
             .onRegister(materialInfo(() -> new ItemMaterialInfo(new MaterialStack(GTMaterials.Zinc, GTValues.M * 2))))
             .register();
@@ -1754,7 +1761,7 @@ public class GTItems {
                     "Can be used as a §fElectric Pump§r and §fFluid Regulator§r upgrade."))
             .onRegister(attach(
                     new FilterBehaviour<>(FluidStack.class, () -> new TagFilter<>(FluidStack::getFluid,
-                            f -> f.getFluid().defaultFluidState().getTags()), GTDataComponents.FLUID_TAG_FILTER),
+                            FluidStack::tags), GTDataComponents.FLUID_TAG_FILTER),
                     new CoverPlaceBehavior(GTCovers.FLUID_FILTER)))
             .onRegister(materialInfo(() -> new ItemMaterialInfo(new MaterialStack(GTMaterials.Zinc, GTValues.M * 3 / 2))))
             .register();
@@ -2042,16 +2049,19 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<ComponentItem> PLANT_BALL = REGISTRATE.item("plant_ball", ComponentItem::new)
-            .dataMap(NeoForgeDataMaps.FURNACE_FUELS, new FurnaceFuel(75))
+            .properties(p -> p.component(DataComponents.COOKING_FUEL,
+                    new CookingFuel(new ResolvableInt.Constant(75), new ResolvableFloat.Constant(1.0F))))
             .register();
 
     public static final ItemEntry<ComponentItem> STICKY_RESIN = REGISTRATE.item("sticky_resin", ComponentItem::new)
             .lang("Sticky Resin")
-            .dataMap(NeoForgeDataMaps.FURNACE_FUELS, new FurnaceFuel(200))
+            .properties(p -> p.component(DataComponents.COOKING_FUEL,
+                    new CookingFuel(new ResolvableInt.Constant(200), new ResolvableFloat.Constant(1.0F))))
             .register();
 
     public static final ItemEntry<ComponentItem> BIO_CHAFF = REGISTRATE.item("bio_chaff", ComponentItem::new)
-            .dataMap(NeoForgeDataMaps.FURNACE_FUELS, new FurnaceFuel(200))
+            .properties(p -> p.component(DataComponents.COOKING_FUEL,
+                    new CookingFuel(new ResolvableInt.Constant(200), new ResolvableFloat.Constant(1.0F))))
             .register();
 
     public static final ItemEntry<Item> ENERGIUM_DUST = REGISTRATE.item("energium_dust", Item::new)
@@ -2100,7 +2110,7 @@ public class GTItems {
     // TODO add more medications for specific conditions & then remove them from paracetamol
     public static final ItemEntry<ComponentItem> PARACETAMOL_PILL = REGISTRATE.item("paracetamol_pill", ComponentItem::new)
             .lang("Paracetamol Pill")
-            .properties(p -> p.food(GTFoods.ANTIDOTE))
+            .properties(p -> p.food(GTFoods.ANTIDOTE.properties(), Consumable.builder().consumeSeconds(GTFoods.ANTIDOTE.seconds()).build()))
             .onRegister(attach(new AntidoteBehavior(10,
                     GTMedicalConditions.CHEMICAL_BURNS,
                     GTMedicalConditions.WEAK_POISON,
@@ -2112,7 +2122,7 @@ public class GTItems {
 
     public static final ItemEntry<ComponentItem> RAD_AWAY_PILL = REGISTRATE.item("rad_away_pill", ComponentItem::new)
             .lang("RadAway™ Pill")
-            .properties(p -> p.food(GTFoods.ANTIDOTE))
+            .properties(p -> p.food(GTFoods.ANTIDOTE.properties(), Consumable.builder().consumeSeconds(GTFoods.ANTIDOTE.seconds()).build()))
             .onRegister(attach(new AntidoteBehavior(50, GTMedicalConditions.CARCINOGEN)))
             .register();
 
@@ -2131,7 +2141,7 @@ public class GTItems {
                         .end();
             })
             .onRegister(modelPredicate(NanoSaberBehavior.OVERRIDE_KEY_LOCATION,
-                    () -> () -> (stack, level, entity, layer) -> NanoSaberBehavior.isItemActive(stack) ? 1.0f : 0.0f))
+                    stack -> NanoSaberBehavior.isItemActive(stack) ? 1.0f : 0.0f))
             .register();
 
     public static final ItemEntry<ComponentItem> PROSPECTOR_LV = REGISTRATE.item("prospector.lv", ComponentItem::new)
@@ -2518,6 +2528,7 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<ComponentItem> FERTILIZER = REGISTRATE.item("fertilizer", ComponentItem::new)
+            .properties(p -> p.dispensed(DispenseBehaviorIds.BONE_MEAL))
             .onRegister(attach(new FertilizerBehavior())).register();
 
     public static final ItemEntry<ComponentItem> BLACKLIGHT = REGISTRATE.item("blacklight", ComponentItem::new)
@@ -2525,23 +2536,30 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<BoatItem> RUBBER_BOAT = REGISTRATE
-            .item("rubber_boat", p -> new BoatItem(false, GTEnumProxies.RUBBER_BOAT_PROXY.getValue(), p))
+            .item("rubber_boat", BoatItem::new)
+            .properties(p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1)
+                    .spawns(GTEntityTypes.RUBBER_BOAT.get()).dispensed(DispenseBehaviorIds.BOAT))
             .lang("Rubber Boat")
             .register();
 
     public static final ItemEntry<BoatItem> TREATED_WOOD_BOAT = REGISTRATE
-            .item("treated_wood_boat", p -> new BoatItem(false, GTEnumProxies.TREATED_WOOD_BOAT_PROXY.getValue(), p))
+            .item("treated_wood_boat", BoatItem::new)
+            .properties(p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1)
+                    .spawns(GTEntityTypes.TREATED_WOOD_BOAT.get()).dispensed(DispenseBehaviorIds.BOAT))
             .lang("Treated Wood Boat")
             .register();
 
     public static final ItemEntry<BoatItem> RUBBER_CHEST_BOAT = REGISTRATE
-            .item("rubber_chest_boat", p -> new BoatItem(true, GTEnumProxies.RUBBER_BOAT_PROXY.getValue(), p))
+            .item("rubber_chest_boat", BoatItem::new)
+            .properties(p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1)
+                    .spawns(GTEntityTypes.RUBBER_CHEST_BOAT.get()).dispensed(DispenseBehaviorIds.BOAT))
             .lang("Rubber Boat with Chest")
             .register();
 
     public static final ItemEntry<BoatItem> TREATED_WOOD_CHEST_BOAT = REGISTRATE
-            .item("treated_wood_chest_boat",
-                    p -> new BoatItem(true, GTEnumProxies.TREATED_WOOD_BOAT_PROXY.getValue(), p))
+            .item("treated_wood_chest_boat", BoatItem::new)
+            .properties(p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1)
+                    .spawns(GTEntityTypes.TREATED_WOOD_CHEST_BOAT.get()).dispensed(DispenseBehaviorIds.BOAT))
             .lang("Treated Wood Boat with Chest")
             .register();
 
@@ -2645,7 +2663,7 @@ public class GTItems {
     public static <T extends Item> void cauldronInteraction(T item) {
         if (item instanceof TagPrefixItem tagPrefixItem &&
                 GTMaterialItems.purifyMap.containsKey(tagPrefixItem.tagPrefix.getRegistryHolder())) {
-            CauldronInteraction.WATER.map().put(item, (state, world, pos, player, hand, stack) -> {
+            CauldronInteractions.WATER.put(item, (state, world, pos, player, hand, stack) -> {
                 if (!world.isClientSide()) {
                     Item stackItem = stack.getItem();
                     if (stackItem instanceof TagPrefixItem prefixItem) {

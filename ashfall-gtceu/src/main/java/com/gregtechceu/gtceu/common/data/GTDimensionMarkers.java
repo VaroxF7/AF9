@@ -1,10 +1,10 @@
 package com.gregtechceu.gtceu.common.data;
 
+import com.tterrag.registrate.providers.json.ModelBuilder;
 import com.gregtechceu.gtceu.api.data.DimensionMarker;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
-import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -57,7 +57,7 @@ public class GTDimensionMarkers {
                         prov.modLoc("block/dim_markers/%s/east".formatted(name)),
                         prov.modLoc("block/dim_markers/%s/west".formatted(name)))
                         .texture("particle", "#north")
-                        .guiLight(BlockModel.GuiLight.FRONT)))
+                        .guiLight(ModelBuilder.GuiLight.FRONT)))
                 .simpleItem()
                 .register();
         MARKER_BLOCKS.put(dimension, entry);

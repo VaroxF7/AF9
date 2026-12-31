@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -31,7 +32,7 @@ import java.util.List;
 public class ScrapeBehavior implements IToolBehavior<ScrapeBehavior> {
 
     public static final ScrapeBehavior INSTANCE = new ScrapeBehavior();
-    public static final Codec<ScrapeBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<ScrapeBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, ScrapeBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected ScrapeBehavior() {/**/}

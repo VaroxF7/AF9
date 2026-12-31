@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.data.dynamic;
 
+import java.util.stream.Stream;
+import net.minecraft.data.loot.LootTableSubProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Holder;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -20,7 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.loot.IntRange;
+import net.minecraft.world.level.storage.loot.IntLimit;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -42,6 +47,26 @@ import java.util.function.BiFunction;
 @ApiStatus.Internal
 public final class DynamicLootHandler {
 
+    /** Lets vanilla's loot helpers look things up. We only build tables with them, so nothing is registered. */
+    private record RegistryContext(HolderLookup.Provider registries) implements LootTableSubProvider.Context {
+
+        @Override
+        public Holder.Reference<LootTable> accept(ResourceKey<LootTable> key, LootTable.Builder value) {
+            throw new UnsupportedOperationException("Loot tables are not registered through this context");
+        }
+
+        @Override
+        public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> key) {
+            return registries.lookupOrThrow(key);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> key) {
+            return ((HolderLookup.RegistryLookup<S>) registries.lookupOrThrow(key)).listElements();
+        }
+    }
+
     private DynamicLootHandler() {}
 
     public static void generateDynamicLoot(HolderLookup.Provider registries) {
@@ -51,7 +76,7 @@ public final class DynamicLootHandler {
     }
 
     private static void generateDynamicLoot0(final HolderLookup.Provider registries) {
-        final VanillaBlockLoot helpers = new VanillaBlockLoot(registries);
+        final VanillaBlockLoot helpers = new VanillaBlockLoot(new RegistryContext(registries));
         final DynamicOps<JsonElement> serializationContext = registries.createSerializationContext(JsonOps.INSTANCE);
 
         GTMaterialBlocks.MATERIAL_BLOCKS.rowMap().forEach((prefix, map) -> {
@@ -152,7 +177,7 @@ public final class DynamicLootHandler {
                     .when(helpers.doesNotHaveSilkTouch())
                     .apply(SetItemCountFunction.setCount(ContextIntProviders.between(0, 1)))
                     // .apply(ApplyBonusCount.addUniformBonusCount(fortune))
-                    .apply(LimitCount.limitCount(IntRange.range(0, 2)))
+                    .apply(LimitCount.limitCount(IntLimit.range(0, 2)))
                     .apply(ApplyExplosionDecay.explosionDecay()));
             isEmpty = false;
         }

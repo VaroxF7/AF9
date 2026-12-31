@@ -55,7 +55,7 @@ public class GTByteBufAdapters {
 
             @Override
             public T decode(FriendlyByteBuf buffer) {
-                return buffer.readJsonWithCodec(codec);
+                return buffer.readLenientJsonWithCodec(codec);
             }
 
             @Override

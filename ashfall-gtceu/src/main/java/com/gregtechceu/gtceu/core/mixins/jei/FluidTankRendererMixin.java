@@ -1,6 +1,6 @@
 package com.gregtechceu.gtceu.core.mixins.jei;
 
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
@@ -39,7 +39,7 @@ public class FluidTankRendererMixin {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x + width - 5, y);
         graphics.pose().scale(0.75f, 0.75f);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, GTCEu.id("textures/gui/fluid_overlay/flame.png"), 0, 0, 0, 0, 8, 8, 8, 8);
+        graphics.blit(GuiPipeline.TEXTURED, GTCEu.id("textures/gui/fluid_overlay/flame.png"), 0, 0, 0, 0, 8, 8, 8, 8);
         graphics.pose().popMatrix();
     }
 }

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.electric;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.IWorkable;
@@ -23,7 +24,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -191,13 +191,10 @@ public class FisherMachine extends TieredEnergyMachine
 
         drainEnergy(false);
         if (progress >= maxProgress) {
-            var lootTableRegistry = getLevel().registryAccess().lookupOrThrow(Registries.LOOT_TABLE);
-            LootTable lootTable = lootTableRegistry.getValue(BuiltInLootTables.FISHING);
-            if (!this.junkEnabled) {
-                lootTable = lootTableRegistry.getValue(BuiltInLootTables.FISHING_FISH);
-            }
+            LootTable lootTable = ((ServerLevel) getLevel()).getServer().reloadableRegistries()
+                    .getLootTable(junkEnabled ? BuiltInLootTables.FISHING : BuiltInLootTables.FISHING_FISH);
 
-            FishingHook simulatedHook = new FishingHook(EntityType.FISHING_BOBBER, getLevel()) {
+            FishingHook simulatedHook = new FishingHook(EntityTypes.FISHING_BOBBER, getLevel()) {
 
                 public boolean isOpenWaterFishing() {
                     return true;

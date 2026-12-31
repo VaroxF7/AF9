@@ -27,7 +27,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import com.tterrag.registrate.providers.json.ConfiguredModel;
 import com.tterrag.registrate.providers.json.ModelFile;
 import com.tterrag.registrate.providers.json.ModelProvider;
@@ -365,20 +364,20 @@ public class GTModels {
                     Identifier modelId = blockId.withPrefix("block/");
 
                     GTDynamicResourcePack.addBlockState(blockId,
-                            BlockModelGenerators.createSimpleBlock(fluidBlock, modelId));
+                            BlockModelGenerators.createSimpleBlock(fluidBlock, BlockModelGenerators.plainVariant(modelId)));
 
                     Identifier stillTexture = fluidEntry.getBuilder() == null ? null :
                             fluidEntry.getBuilder().still();
                     GTDynamicResourcePack.addBlockModel(modelId, () -> {
                         JsonObject root = new JsonObject();
 
-                        JsonObject textures = new JsonObject();
+                        JsonObject blockTextures = new JsonObject();
                         // noinspection ConstantValue
                         if (stillTexture != null) {
-                            textures.addProperty("particle", stillTexture.toString());
+                            blockTextures.addProperty("particle", stillTexture.toString());
                         }
 
-                        root.add("textures", textures);
+                        root.add("textures", blockTextures);
                         return root;
                     });
                 }

@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common;
 
+import com.gregtechceu.gtceu.common.data.GTDispenseBehaviors;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
+import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
 import net.neoforged.neoforge.transfer.fluid.BucketResourceHandler;
 import com.gregtechceu.gtceu.api.transfer.bridge.EnergyStorageAdapter;
 import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
@@ -96,7 +99,6 @@ import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.Capabilities.FluidHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.IntersectionIngredient;
@@ -105,9 +107,7 @@ import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidBucketWrapper;
 import net.neoforged.neoforge.fluids.crafting.*;
-import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -185,7 +185,8 @@ public class CommonProxy {
         GTPlacementModifiers.init(modBus);
         GTLootConditions.init(modBus);
         GTLootFunctions.init(modBus);
-        GTLootContextParamSets.init();
+        GTDispenseBehaviors.init(modBus);
+        GTLootContextParamSets.init(modBus);
         GTVeinGenerators.init(modBus);
         GTIndicatorGenerators.init(modBus);
         WaypointManager.init();
@@ -279,12 +280,12 @@ public class CommonProxy {
     }
 
     @SubscribeEvent
-    public static void registerDataPackRegistries(DataPackRegistryEvent.NewRegistry event) {
-        event.dataPackRegistry(GTRegistries.Keys.ORE_VEIN,
+    public static void registerDataPackRegistries(NewDatapackRegistryEvent event) {
+        event.worldRegistry(GTRegistries.Keys.ORE_VEIN,
                 GTOreDefinition.DIRECT_CODEC, GTOreDefinition.DIRECT_CODEC);
-        event.dataPackRegistry(GTRegistries.Keys.BEDROCK_FLUID,
+        event.worldRegistry(GTRegistries.Keys.BEDROCK_FLUID,
                 BedrockFluidDefinition.DIRECT_CODEC, BedrockFluidDefinition.DIRECT_CODEC);
-        event.dataPackRegistry(GTRegistries.Keys.BEDROCK_ORE,
+        event.worldRegistry(GTRegistries.Keys.BEDROCK_ORE,
                 BedrockOreDefinition.DIRECT_CODEC, BedrockOreDefinition.DIRECT_CODEC);
     }
 
@@ -469,12 +470,12 @@ public class CommonProxy {
 
     @SubscribeEvent
     public static void addValidBlocksToBETypes(BlockEntityTypeAddBlocksEvent event) {
-        event.modify(BlockEntityType.SIGN,
+        event.modify(BlockEntityTypes.SIGN,
                 GTBlocks.RUBBER_SIGN.get(),
                 GTBlocks.RUBBER_WALL_SIGN.get(),
                 GTBlocks.TREATED_WOOD_SIGN.get(),
                 GTBlocks.TREATED_WOOD_WALL_SIGN.get());
-        event.modify(BlockEntityType.HANGING_SIGN,
+        event.modify(BlockEntityTypes.HANGING_SIGN,
                 GTBlocks.RUBBER_HANGING_SIGN.get(),
                 GTBlocks.RUBBER_WALL_HANGING_SIGN.get(),
                 GTBlocks.TREATED_WOOD_HANGING_SIGN.get(),
@@ -537,7 +538,7 @@ public class CommonProxy {
         var key = event.getRegistryKey();
         boolean fluid = key.equals(Registries.FLUID);
         boolean item = key.equals(Registries.ITEM);
-        if (!fluid && !item && !key.equals(NeoForgeRegistries.Keys.FLUID_TYPES)) return;
+        if (!fluid && !item) return;
         for (String material : LEGACY_MOLTEN_MATERIALS) {
             String suffix = item ? "_bucket" : "";
             event.getRegistry().addAlias(GTCEu.id("molten_" + material + suffix), GTCEu.id(material + suffix));

@@ -307,7 +307,7 @@ public class WoodMachineRecipes {
                             .registerMaterialInfo(false, true, true, true, true, true, true, true, true, true)
                             .build());
         }
-        return entries;
+        return DEFAULT_ENTRIES;
     }
 
     public static void registerMaterialInfo() {

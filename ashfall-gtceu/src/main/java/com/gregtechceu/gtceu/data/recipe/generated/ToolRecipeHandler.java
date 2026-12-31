@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.recipe.generated;
 
+import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
@@ -409,7 +410,7 @@ public final class ToolRecipeHandler {
         ItemStack toolStack = ToolHelper.get(tool, material);
         if (toolStack.isEmpty()) return;
         for (var color : DyeColor.values()) {
-            toolStack.set(DataComponents.DYED_COLOR, new DyedItemColor(color.getTextColor(), false));
+            toolStack.set(DataComponents.DYED_COLOR, new DyedItemColor(GTUtil.getDyeTextColor(color)));
             Object[] recipeWithDye = ArrayUtils.addAll(recipe, 'D',
                     color.getTag());
 

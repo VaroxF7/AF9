@@ -184,10 +184,10 @@ public class GTDataComponents {
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<TagFilter<ItemStack, Item>>> ITEM_TAG_FILTER = DATA_COMPONENTS
             .registerComponentType("item_tag_filter",
-                    builder -> builder.persistent(TagFilter.codec(ItemStack::getItem, ItemStack::getTags)));
+                    builder -> builder.persistent(TagFilter.codec(ItemStack::getItem, ItemStack::tags)));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<TagFilter<FluidStack, Fluid>>> FLUID_TAG_FILTER = DATA_COMPONENTS
             .registerComponentType("fluid_tag_filter",
-                    builder -> builder.persistent(TagFilter.codec(FluidStack::getFluid, FluidStack::getTags)));
+                    builder -> builder.persistent(TagFilter.codec(FluidStack::getFluid, FluidStack::tags)));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CompositeFilter<ItemStack>>> COMPOSITE_ITEM_FILTER = DATA_COMPONENTS
             .registerComponentType("item_composite_filter",

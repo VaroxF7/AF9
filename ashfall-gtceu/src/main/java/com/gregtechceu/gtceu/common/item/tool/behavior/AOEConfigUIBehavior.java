@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolUIBehavior;
 import com.gregtechceu.gtceu.api.item.tool.behavior.ToolBehaviorType;
@@ -31,7 +32,7 @@ import static com.gregtechceu.gtceu.api.item.tool.ToolHelper.getAoEStateMutable;
 public class AOEConfigUIBehavior implements IToolUIBehavior<AOEConfigUIBehavior> {
 
     public static final AOEConfigUIBehavior INSTANCE = new AOEConfigUIBehavior();
-    public static final Codec<AOEConfigUIBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<AOEConfigUIBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, AOEConfigUIBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     @Override

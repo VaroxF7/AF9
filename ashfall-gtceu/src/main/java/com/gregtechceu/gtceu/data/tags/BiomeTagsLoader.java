@@ -1,6 +1,5 @@
 package com.gregtechceu.gtceu.data.tags;
 
-import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.minecraft.core.HolderLookup;
@@ -8,17 +7,14 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.BiomeTagsProvider;
 import net.minecraft.tags.BiomeTags;
 import net.neoforged.neoforge.common.Tags;
-import com.tterrag.registrate.providers.json.ExistingFileHelper;
 
-import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
 public class BiomeTagsLoader extends BiomeTagsProvider {
 
-    public BiomeTagsLoader(PackOutput arg, CompletableFuture<HolderLookup.Provider> completableFuture,
-                           @Nullable ExistingFileHelper existingFileHelper) {
-        super(arg, completableFuture, GTCEu.MOD_ID, existingFileHelper);
+    public BiomeTagsLoader(PackOutput arg, CompletableFuture<HolderLookup.Provider> completableFuture) {
+        super(arg, completableFuture);
     }
 
     @Override

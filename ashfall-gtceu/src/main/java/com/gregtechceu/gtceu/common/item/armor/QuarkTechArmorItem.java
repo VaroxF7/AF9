@@ -19,7 +19,7 @@ public class QuarkTechArmorItem extends ModularArmorItem {
 
     @Override
     public float getHeatResistance() {
-        return getType() == Type.CHESTPLATE ? 0.5f : 1.0f;
+        return getType() == ArmorType.CHESTPLATE ? 0.5f : 1.0f;
     }
 
     @Override

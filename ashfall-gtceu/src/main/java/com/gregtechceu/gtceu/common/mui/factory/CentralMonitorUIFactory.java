@@ -284,7 +284,6 @@ public class CentralMonitorUIFactory implements PanelFactory {
                                             groupSync.setValue(groups, true, false);
                                         }).allowC2S()))
                                 .child(new ItemSlot()
-                                        .slot(group.getItemStackHandler(), 0)
                                         .name("module_slot")
                                         .slot(new ModularSlot(group.getItemStackHandler().asResource(), 0)
                                                 .changeListener((item, amount, client, init) -> {

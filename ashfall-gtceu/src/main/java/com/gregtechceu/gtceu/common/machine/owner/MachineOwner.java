@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.owner;
 
+import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.config.ConfigHolder;
@@ -83,7 +84,7 @@ public abstract class MachineOwner {
 
     public static boolean canOpenOwnerMachine(Player player, MetaMachine machine) {
         if (!ConfigHolder.INSTANCE.machines.onlyOwnerGUI) return true;
-        if (player.hasPermissions(ConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
+        if (GTUtil.hasPermissionLevel(player, ConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
         var owner = machine.getOwner();
         if (owner == null) return true;
         return owner.isPlayerInTeam(player) || owner.isPlayerFriendly(player);
@@ -91,7 +92,7 @@ public abstract class MachineOwner {
 
     public static boolean canBreakOwnerMachine(Player player, MetaMachine machine) {
         if (!ConfigHolder.INSTANCE.machines.onlyOwnerBreak) return true;
-        if (player.hasPermissions(ConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
+        if (GTUtil.hasPermissionLevel(player, ConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
         var owner = machine.getOwner();
         if (owner == null) return true;
         return owner.isPlayerInTeam(player);

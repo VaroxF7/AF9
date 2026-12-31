@@ -55,7 +55,7 @@ public record ItemSpoilResult(ItemStack item, Optional<Holder<LootItemFunction>>
         LootItemFunction modifierFunc = modifier.get().value();
 
         Entity entity = context.entity();
-        Vec3 pos = entity != null ? entity.position() : context.pos().getCenter();
+        Vec3 pos = entity != null ? entity.position() : Vec3.atCenterOf(context.pos());
         BlockState blockState = entity == null ? serverLevel.getBlockState(context.pos()) : null;
         BlockEntity blockEntity = entity == null ? serverLevel.getBlockEntity(context.pos()) : null;
         LootParams lootParams = new LootParams.Builder(serverLevel)
@@ -63,7 +63,7 @@ public record ItemSpoilResult(ItemStack item, Optional<Holder<LootItemFunction>>
                 .withOptionalParameter(LootContextParams.THIS_ENTITY, entity)
                 .withOptionalParameter(LootContextParams.BLOCK_STATE, blockState)
                 .withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockEntity)
-                .create(GTLootContextParamSets.SPOILAGE);
+                .create(GTLootContextParamSets.SPOILAGE.get());
 
         LootContext lootContext = new LootContext.Builder(lootParams).create(Optional.empty());
         lootContext.pushVisitedElement(LootContext.createVisitedEntry(modifierFunc));

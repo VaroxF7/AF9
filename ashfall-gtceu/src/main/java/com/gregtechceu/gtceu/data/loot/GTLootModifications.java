@@ -1,7 +1,9 @@
 package com.gregtechceu.gtceu.data.loot;
 
-import com.gregtechceu.gtceu.GTCEu;
 
+import net.minecraft.world.level.storage.loot.predicates.AllOfCondition;
+import net.minecraft.core.Holder;
+import java.util.Optional;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
@@ -12,7 +14,6 @@ import net.neoforged.neoforge.common.data.GlobalLootModifierProvider;
 import net.neoforged.neoforge.common.loot.AddTableLootModifier;
 import net.neoforged.neoforge.common.loot.LootTableIdCondition;
 
-import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -20,10 +21,8 @@ import static com.gregtechceu.gtceu.common.loot.condition.GTConfigValueCondition
 
 public class GTLootModifications extends GlobalLootModifierProvider {
 
-    private static final LootItemCondition[] LOOT_CONFIG_ENABLED_CONDITION = { addLootConfigEnabled().build() };
-
     public GTLootModifications(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries, GTCEu.MOD_ID);
+        super(output, registries);
     }
 
     @Override
@@ -41,8 +40,9 @@ public class GTLootModifications extends GlobalLootModifierProvider {
 
     protected void addAddTableModifier(ResourceKey<LootTable> targetLootTableId,
                                        ResourceKey<LootTable> addedLootTableId) {
-        final LootItemCondition[] conditions = ArrayUtils.add(LOOT_CONFIG_ENABLED_CONDITION,
-                LootTableIdCondition.builder(targetLootTableId.identifier()).build());
-        add(addedLootTableId.identifier().getPath(), new AddTableLootModifier(conditions, addedLootTableId));
+        LootItemCondition condition = AllOfCondition.allOf(addLootConfigEnabled(),
+                LootTableIdCondition.builder(targetLootTableId.identifier())).build();
+        add(addedLootTableId.identifier().getPath(),
+                new AddTableLootModifier(Optional.of(Holder.direct(condition)), 0, addedLootTableId));
     }
 }

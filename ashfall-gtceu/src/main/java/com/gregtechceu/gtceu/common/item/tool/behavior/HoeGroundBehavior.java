@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -34,7 +35,7 @@ import java.util.List;
 public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
 
     public static final HoeGroundBehavior INSTANCE = new HoeGroundBehavior();
-    public static final Codec<HoeGroundBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<HoeGroundBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, HoeGroundBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected HoeGroundBehavior() {/**/}

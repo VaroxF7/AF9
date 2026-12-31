@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool;
 
+import net.minecraft.util.Prediction;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.block.OreBlock;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -81,7 +82,7 @@ public class ToolEventHandlers {
         }
         if (hand == null) {
             if (!player.addItem(brokenStack)) {
-                player.drop(brokenStack, true);
+                player.drop(brokenStack, true, Prediction.PREDICTED);
             }
         } else {
             player.setItemInHand(hand, brokenStack);
@@ -100,7 +101,7 @@ public class ToolEventHandlers {
         }
         ItemStack brokenStack = gtTool.getToolStats().getBrokenStack();
         if (!brokenStack.isEmpty()) {
-            itemFrame.interact(event.getEntity(), event.getHand());
+            itemFrame.interact(event.getEntity(), event.getHand(), event.getLocation());
 
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
@@ -47,7 +48,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
 
     public static final ToolModeSwitchBehavior INSTANCE = new ToolModeSwitchBehavior();
 
-    public static final Codec<ToolModeSwitchBehavior> CODEC = MapCodec.unit(INSTANCE);
+    public static final Codec<ToolModeSwitchBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, ToolModeSwitchBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected ToolModeSwitchBehavior() {}
