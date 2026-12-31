@@ -1,6 +1,7 @@
 package com.ashfall.lod.seedgen;
 
 import java.lang.management.ManagementFactory;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -139,6 +140,21 @@ public final class SeedSelfCheck {
         LOGGER.info("a fixed piece of work took {} us meanwhile; compare speeds only between runs where this is alike", machine[0] / machine[1] / 1000);
     }
 
+    /** Changes when any block does. */
+    private static int everything(ProtoChunk[] seed) {
+        int hash = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        Map<BlockState, Integer> hashes = new HashMap<>();
+        for (ProtoChunk chunk : seed) {
+            for (int y = chunk.getMinY(); y <= chunk.getMaxY(); y++) {
+                for (int i = 0; i < 256; i++) {
+                    hash = hash * 31 + hashes.computeIfAbsent(chunk.getBlockState(pos.set(i & 15, y, i >> 4)), state -> state.toString().hashCode());
+                }
+            }
+        }
+        return hash;
+    }
+
     /** Processor time of a fixed piece of work, since a shared test machine is not equally fast at all times. */
     private static long machineNanos() {
         long start = ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
@@ -166,7 +182,7 @@ public final class SeedSelfCheck {
     }
 
     private static void compare(ServerLevel level, String name, int[] tile, ProtoChunk[] seed, SeedLight light) {
-        LOGGER.info("{}: surface {}", name, Integer.toHexString(surface(seed)));
+        LOGGER.info("{}: surface {}, all blocks {}", name, Integer.toHexString(surface(seed)), Integer.toHexString(everything(seed)));
         long start = System.nanoTime();
         LevelChunk[] real = new LevelChunk[SIZE * SIZE];
         for (int i = 0; i < real.length; i++) {

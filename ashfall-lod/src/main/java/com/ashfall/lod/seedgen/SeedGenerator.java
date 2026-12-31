@@ -286,8 +286,8 @@ final class SeedGenerator {
                 }
             }
         }
-        String text = String.format(java.util.Locale.ROOT, "%.1f%% of %d chunks around you, %d built this session, %.0f chunks/s on %d threads",
-                100.0 * ready / Math.max(1, total), total * CHUNKS_PER_TILE, builtChunks, speed, now.threads);
+        String text = String.format(java.util.Locale.ROOT, "%.1f%% of %d chunks around you, %d built this session, %.0f chunks/s on %d thread%s",
+                100.0 * ready / Math.max(1, total), total * CHUNKS_PER_TILE, builtChunks, speed, now.threads, now.threads == 1 ? "" : "s");
         if (speed > 0) {
             long minutes = Math.round((total - ready) * CHUNKS_PER_TILE / speed / 60);
             text += ", about " + (minutes < 1 ? "a minute" : minutes + " min") + " left";
