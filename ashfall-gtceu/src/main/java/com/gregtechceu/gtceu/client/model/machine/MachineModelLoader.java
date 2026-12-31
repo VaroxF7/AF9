@@ -35,7 +35,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-public class MachineModelLoader implements UnbakedModelLoader<UnbakedMachineModel> {
+public class MachineModelLoader implements UnbakedModelLoader<UnbakedModel> {
 
     public static final MachineModelLoader INSTANCE = new MachineModelLoader();
     public static final Identifier ID = GTCEu.id("machine");
@@ -50,15 +50,17 @@ public class MachineModelLoader implements UnbakedModelLoader<UnbakedMachineMode
     private static final Splitter COMMA_SPLITTER = Splitter.on(',');
     private static final Splitter EQUAL_SPLITTER = Splitter.on('=').limit(2);
 
+    private static final UnbakedModel NO_MACHINE = new UnbakedModel() {};
+
     private MachineModelLoader() {}
 
     @SuppressWarnings("NullableProblems")
     @Override
-    public UnbakedMachineModel read(JsonObject json,
-                                              JsonDeserializationContext context) throws JsonParseException {
+    public UnbakedModel read(JsonObject json, JsonDeserializationContext context) throws JsonParseException {
         Identifier machineId = Identifier.parse(GsonHelper.getAsString(json, "machine"));
         MachineDefinition definition = GTRegistries.MACHINES.getValue(machineId);
-        if (definition == null) throw new JsonParseException("Unknown machine " + machineId);
+        // the model of a machine which the config leaves out, such as the high tiers. No block uses it.
+        if (definition == null) return NO_MACHINE;
 
         // load the inner models
         final Map<String, MultiVariantModel> variants = new HashMap<>();
