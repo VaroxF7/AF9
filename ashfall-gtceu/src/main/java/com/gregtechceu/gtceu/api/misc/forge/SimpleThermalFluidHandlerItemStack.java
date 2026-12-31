@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.item.component.ThermalFluidStats;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStackSimple;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidHandlerItemStackSimple;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;

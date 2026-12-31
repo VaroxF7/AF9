@@ -1,6 +1,6 @@
 package com.gregtechceu.gtceu.api.capability.compat;
 
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
 
 import lombok.RequiredArgsConstructor;
 

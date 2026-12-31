@@ -13,7 +13,7 @@ import com.gregtechceu.gtceu.common.machine.owner.PlayerOwner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -45,7 +45,7 @@ import java.util.Optional;
 
 public class AutoChargeItemModule extends TieredItemModule {
 
-    public AutoChargeItemModule(ResourceLocation id, int tier) {
+    public AutoChargeItemModule(Identifier id, int tier) {
         super(id, tier);
     }
 

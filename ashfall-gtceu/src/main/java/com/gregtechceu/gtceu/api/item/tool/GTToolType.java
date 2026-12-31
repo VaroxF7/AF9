@@ -13,7 +13,7 @@ import com.gregtechceu.gtceu.common.registry.GTRegistration;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -611,7 +611,7 @@ public class GTToolType {
     public final List<TagKey<Item>> craftingTags;
     public final List<TagKey<Block>> harvestTags;
     public final Set<ItemAbility> defaultAbilities;
-    public final ResourceLocation modelLocation;
+    public final Identifier modelLocation;
     public final Set<String> toolClassNames;
     public final Set<GTToolType> toolClasses;
     @Nullable
@@ -628,7 +628,7 @@ public class GTToolType {
                       Set<GTToolType> toolClasses, ToolConstructor constructor, IGTToolDefinition toolDefinition,
                       List<TagKey<Item>> itemTags, List<TagKey<Item>> matchTags, List<TagKey<Item>> craftingTags,
                       List<TagKey<Block>> harvestTags, Set<ItemAbility> defaultAbilities,
-                      Set<String> toolClassNames, ResourceLocation modelLocation,
+                      Set<String> toolClassNames, Identifier modelLocation,
                       @Nullable Holder<SoundEntry> soundEntry, boolean playSoundOnBlockDestroy,
                       int electricTier, long materialAmount) {
         this.name = name;
@@ -707,7 +707,7 @@ public class GTToolType {
         @Setter
         private ToolConstructor constructor = GTToolItem::new;
         @Setter
-        private ResourceLocation modelLocation;
+        private Identifier modelLocation;
         private Holder<SoundEntry> sound;
         private boolean playSoundOnBlockDestroy;
 

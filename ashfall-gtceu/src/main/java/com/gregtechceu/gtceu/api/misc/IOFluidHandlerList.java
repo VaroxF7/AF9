@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.transfer.fluid.FluidHandlerList;
 import com.gregtechceu.gtceu.api.transfer.fluid.IFluidHandlerModifiable;
 
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;

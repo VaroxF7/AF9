@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 import it.unimi.dsi.fastutil.chars.Char2ObjectMap;
 import it.unimi.dsi.fastutil.chars.Char2ObjectOpenHashMap;
@@ -171,7 +171,7 @@ public abstract class StructureHelper {
             if (!(currentState.getBlock() instanceof MetaMachineBlock machine)) {
                 continue;
             }
-            DirectionProperty rotationProperty = machine.getRotationState().property;
+            EnumProperty rotationProperty = machine.getRotationState().property;
             if (!currentState.hasProperty(rotationProperty)) continue;
 
             if (machine == controllerBlock) {

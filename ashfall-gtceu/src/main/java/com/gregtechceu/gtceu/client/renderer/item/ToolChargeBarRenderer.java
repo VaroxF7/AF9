@@ -5,10 +5,10 @@ import com.gregtechceu.gtceu.api.item.component.IDurabilityBar;
 import com.gregtechceu.gtceu.client.util.RenderUtil;
 import com.gregtechceu.gtceu.core.mixins.client.GuiGraphicsAccessor;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 
 import brachy.modularui.drawable.GuiDraw;
@@ -18,19 +18,19 @@ public final class ToolChargeBarRenderer {
 
     private static final int BAR_W = 12;
 
-    private static final int colorShadow = FastColor.ARGB32.color(255, 0, 0, 0);
-    private static final int colorBG = FastColor.ARGB32.color(255, 0x0E, 0x01, 0x16);
+    private static final int colorShadow = ARGB.ARGB32.color(255, 0, 0, 0);
+    private static final int colorBG = ARGB.ARGB32.color(255, 0x0E, 0x01, 0x16);
 
-    private static final int colorBarLeftEnergy = FastColor.ARGB32.color(255, 0, 101, 178);
-    private static final int colorBarRightEnergy = FastColor.ARGB32.color(255, 217, 238, 255);
+    private static final int colorBarLeftEnergy = ARGB.ARGB32.color(255, 0, 101, 178);
+    private static final int colorBarRightEnergy = ARGB.ARGB32.color(255, 217, 238, 255);
 
-    private static final int colorBarLeftDurability = FastColor.ARGB32.color(255, 20, 124, 0);
-    private static final int colorBarRightDurability = FastColor.ARGB32.color(255, 115, 255, 89);
+    private static final int colorBarLeftDurability = ARGB.ARGB32.color(255, 20, 124, 0);
+    private static final int colorBarRightDurability = ARGB.ARGB32.color(255, 115, 255, 89);
 
-    private static final int colorBarLeftDepleted = FastColor.ARGB32.color(255, 122, 0, 0);
-    private static final int colorBarRightDepleted = FastColor.ARGB32.color(255, 255, 27, 27);
+    private static final int colorBarLeftDepleted = ARGB.ARGB32.color(255, 122, 0, 0);
+    private static final int colorBarRightDepleted = ARGB.ARGB32.color(255, 255, 27, 27);
 
-    public static void render(GuiGraphics graphics, int level, int xPosition, int yPosition, int offset, boolean shadow,
+    public static void render(GuiGraphicsExtractor graphics, int level, int xPosition, int yPosition, int offset, boolean shadow,
                               int left, int right, boolean doDepletedColor) {
         if (doDepletedColor && level <= BAR_W / 4) {
             left = colorBarLeftDepleted;
@@ -47,7 +47,7 @@ public final class ToolChargeBarRenderer {
         ((GuiGraphicsAccessor) graphics).callFlushIfUnmanaged();
     }
 
-    public static boolean renderBarsTool(GuiGraphics graphics, IGTTool tool, ItemStack stack,
+    public static boolean renderBarsTool(GuiGraphicsExtractor graphics, IGTTool tool, ItemStack stack,
                                          int xPosition, int yPosition) {
         boolean rendered = false;
         if (!stack.has(DataComponents.UNBREAKABLE)) {
@@ -60,7 +60,7 @@ public final class ToolChargeBarRenderer {
         return rendered;
     }
 
-    public static boolean renderElectricBar(GuiGraphics graphics, long charge, long maxCharge, int xPosition,
+    public static boolean renderElectricBar(GuiGraphicsExtractor graphics, long charge, long maxCharge, int xPosition,
                                             int yPosition, boolean renderedDurability) {
         if (charge > 0 && maxCharge > 0) {
             int level = Math.round(charge * 13.0F / maxCharge);
@@ -71,7 +71,7 @@ public final class ToolChargeBarRenderer {
         return false;
     }
 
-    public static boolean renderDurabilityBar(GuiGraphics graphics, ItemStack stack, IDurabilityBar manager,
+    public static boolean renderDurabilityBar(GuiGraphicsExtractor graphics, ItemStack stack, IDurabilityBar manager,
                                               int xPosition, int yPosition) {
         float level = manager.getDurabilityForDisplay(stack);
         if (level <= 0.0f && !manager.showEmptyBar(stack)) return false;
@@ -85,7 +85,7 @@ public final class ToolChargeBarRenderer {
         return true;
     }
 
-    private static boolean renderDurabilityBar(GuiGraphics graphics, int level, int xPosition, int yPosition) {
+    private static boolean renderDurabilityBar(GuiGraphicsExtractor graphics, int level, int xPosition, int yPosition) {
         render(graphics, level, xPosition, yPosition, 0, true, colorBarLeftDurability, colorBarRightDurability, true);
         return true;
     }

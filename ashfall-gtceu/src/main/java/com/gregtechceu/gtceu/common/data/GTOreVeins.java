@@ -10,7 +10,7 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.valueproviders.ConstantInt;
@@ -125,7 +125,7 @@ public class GTOreVeins {
                 .orElse(0);
     }
 
-    public static ResourceKey<GTOreDefinition> create(ResourceLocation id) {
+    public static ResourceKey<GTOreDefinition> create(Identifier id) {
         var key = ResourceKey.create(GTRegistries.Keys.ORE_VEIN, id);
         ALL_KEYS.add(key);
         return key;

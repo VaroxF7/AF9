@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.ItemStackHandler;
 
 import lombok.*;
 import lombok.experimental.Accessors;

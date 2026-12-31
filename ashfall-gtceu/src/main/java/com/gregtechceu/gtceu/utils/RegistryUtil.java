@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.utils;
 
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Arrays;
 import java.util.List;
@@ -14,7 +14,7 @@ public class RegistryUtil {
     public static <T> List<ResourceKey<T>> resolveResourceKeys(ResourceKey<Registry<T>> registryKey,
                                                                String... locations) {
         return Arrays.stream(locations)
-                .map(location -> ResourceKey.create(registryKey, ResourceLocation.parse(location)))
+                .map(location -> ResourceKey.create(registryKey, Identifier.parse(location)))
                 .toList();
     }
 }

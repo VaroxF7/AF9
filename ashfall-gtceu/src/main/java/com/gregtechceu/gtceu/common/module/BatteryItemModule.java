@@ -16,9 +16,9 @@ import com.gregtechceu.gtceu.api.item.module.ui.ItemModuleSettingsBuilder;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 import com.gregtechceu.gtceu.utils.GTStringUtils;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Equipable;
@@ -35,7 +35,7 @@ import java.util.List;
 
 public class BatteryItemModule extends CapabilityProviderItemModule<IElectricItem> implements IHUDProviderItemModule {
 
-    public BatteryItemModule(ResourceLocation id) {
+    public BatteryItemModule(Identifier id) {
         super(id);
     }
 
@@ -102,7 +102,7 @@ public class BatteryItemModule extends CapabilityProviderItemModule<IElectricIte
     }
 
     @Override
-    public void drawHUD(ModuleContext moduleContext, ArmorUtils.ModularHUD hud, GuiGraphics graphics) {
+    public void drawHUD(ModuleContext moduleContext, ArmorUtils.ModularHUD hud, GuiGraphicsExtractor graphics) {
         IElectricItem electricItem = GTCapabilityHelper.getElectricItem(moduleContext.getAppliedTo());
         if (electricItem == null) return;
         Equipable equipable = Equipable.get(moduleContext.getAppliedTo());

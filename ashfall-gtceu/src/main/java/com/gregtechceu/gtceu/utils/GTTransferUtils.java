@@ -16,12 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler.FluidAction;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.ItemHandlerHelper;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;

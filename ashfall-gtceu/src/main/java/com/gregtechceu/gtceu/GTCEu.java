@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
@@ -32,9 +32,9 @@ import java.nio.file.Path;
 public class GTCEu {
 
     public static final String MOD_ID = "gtceu";
-    private static final ResourceLocation TEMPLATE_LOCATION = ResourceLocation.fromNamespaceAndPath(MOD_ID, "");
-    public static final Codec<ResourceLocation> GTCEU_ID = Codec.STRING.comapFlatMap(
-            str -> ResourceLocation.read(appendIdString(str)),
+    private static final Identifier TEMPLATE_LOCATION = Identifier.fromNamespaceAndPath(MOD_ID, "");
+    public static final Codec<Identifier> GTCEU_ID = Codec.STRING.comapFlatMap(
+            str -> Identifier.read(appendIdString(str)),
             s -> s.getNamespace().equals(MOD_ID) ? s.getPath() : s.toString());
 
     public static final String NAME = "GTCEu";
@@ -61,14 +61,14 @@ public class GTCEu {
         modBus.addListener(GTNetwork::registerPayloads);
     }
 
-    public static ResourceLocation id(String path) {
+    public static Identifier id(String path) {
         if (path.isBlank()) {
             return TEMPLATE_LOCATION;
         }
 
         int i = path.indexOf(':');
         if (i > 0) {
-            return ResourceLocation.tryParse(path);
+            return Identifier.tryParse(path);
         } else if (i == 0) {
             path = path.substring(i + 1);
         }

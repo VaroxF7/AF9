@@ -1,6 +1,6 @@
 package com.gregtechceu.gtceu.core.mixins;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,5 +12,5 @@ import java.util.Optional;
 public interface LootTableAccessor {
 
     @Accessor
-    Optional<ResourceLocation> getRandomSequence();
+    Optional<Identifier> getRandomSequence();
 }

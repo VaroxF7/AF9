@@ -23,7 +23,7 @@ import com.gregtechceu.gtceu.utils.lang.GTCustomTooltip;
 import net.minecraft.core.Direction;
 import net.minecraft.core.IdMapper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -60,7 +60,7 @@ public class MachineDefinition implements ItemLike {
     public static final IdMapper<MachineRenderState> RENDER_STATE_REGISTRY = new IdMapper<>(512);
 
     @Getter
-    private final ResourceLocation id;
+    private final Identifier id;
     private final DeferredHolder<Block, ? extends MetaMachineBlock> blockHolder;
     private final DeferredHolder<Item, ? extends MetaMachineItem> itemHolder;
     private final Supplier<BlockEntityType<? extends MetaMachine>> blockEntityTypeSupplier;
@@ -113,7 +113,7 @@ public class MachineDefinition implements ItemLike {
     private final MachineRenderState defaultRenderState;
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    public MachineDefinition(ResourceLocation id, Properties properties) {
+    public MachineDefinition(Identifier id, Properties properties) {
         this.id = id;
 
         this.rotationState = properties.rotationState();

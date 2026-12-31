@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.api.recipe.ShapedEnergyTransferRecipe;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +32,7 @@ public class ShapedEnergyTransferRecipeBuilder {
     @Setter
     protected ItemStack output = ItemStack.EMPTY;
     @Setter
-    protected ResourceLocation id;
+    protected Identifier id;
     @Setter
     protected String group = "";
     @Setter
@@ -45,7 +45,7 @@ public class ShapedEnergyTransferRecipeBuilder {
     private final List<String> rows = Lists.newArrayList();
     private final Map<Character, Ingredient> key = Maps.newLinkedHashMap();
 
-    public ShapedEnergyTransferRecipeBuilder(@Nullable ResourceLocation id) {
+    public ShapedEnergyTransferRecipeBuilder(@Nullable Identifier id) {
         this.id = id;
     }
 
@@ -94,7 +94,7 @@ public class ShapedEnergyTransferRecipeBuilder {
                 this.transferMaxCharge, this.output, false);
     }
 
-    protected ResourceLocation defaultId() {
+    protected Identifier defaultId() {
         return BuiltInRegistries.ITEM.getKey(output.getItem());
     }
 

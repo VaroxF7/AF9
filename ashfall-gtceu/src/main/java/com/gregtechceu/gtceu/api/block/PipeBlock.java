@@ -26,7 +26,6 @@ import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 import com.gregtechceu.gtceu.utils.GTMath;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +34,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -72,7 +71,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @SuppressWarnings("deprecation")
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType,
         WorldPipeNetType extends LevelPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>> extends Block
                                implements ManagedSyncEntityBlock, SimpleWaterloggedBlock {
@@ -315,7 +313,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
         }
     }
 
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         BlockEntity entity = level.getBlockEntity(pos);
 
@@ -324,7 +322,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             pipeBlockEntity = pbe;
         }
         if (pipeBlockEntity == null) {
-            return ItemInteractionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
         if (pipeBlockEntity.getFrameMaterial() == null && pipeType.getThickness() < 1) {
@@ -332,12 +330,12 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             if (frameBlock != null) {
                 pipeBlockEntity.setFrameMaterial(frameBlock.material);
                 if (!player.isCreative()) stack.shrink(1);
-                SoundType type = VanillaRecipeHelper.isMaterialWood(frameBlock.material) ? SoundType.WOOD :
-                        SoundType.METAL;
+                BlockSoundSet type = VanillaRecipeHelper.isMaterialWood(frameBlock.material) ? BlockSoundSet.WOOD :
+                        BlockSoundSet.METAL;
                 level.playSound(player, pos,
                         type.getPlaceSound(), SoundSource.BLOCKS,
                         (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
-                return ItemInteractionResult.sidedSuccess(player.level().isClientSide);
+                return InteractionResult.sidedSuccess(player.level().isClientSide);
             }
         }
 
@@ -352,7 +350,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
                     if (wasPlaced) {
                         pipeBlockEntity.setConnection(hit.getDirection(), true, false);
                     }
-                    return wasPlaced ? ItemInteractionResult.CONSUME : ItemInteractionResult.FAIL;
+                    return wasPlaced ? InteractionResult.CONSUME : InteractionResult.FAIL;
                 }
             }
         }
@@ -369,7 +367,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             }
             return MetaMachineBlock.getFromInteractionResult((result.getSecond()));
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

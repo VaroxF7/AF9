@@ -1,7 +1,7 @@
 package com.gregtechceu.gtceu.api.multiblock.error;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.serialization.MapCodec;
 
-public record PatternErrorType(ResourceLocation id, MapCodec<? extends PatternError> codec) {}
+public record PatternErrorType(Identifier id, MapCodec<? extends PatternError> codec) {}

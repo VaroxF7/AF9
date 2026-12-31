@@ -4,8 +4,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import net.minecraft.resources.Identifier;
+import com.gregtechceu.gtceu.api.transfer.handler.INBTSerializable;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
@@ -74,7 +74,7 @@ public class VirtualRegistryMap implements INBTSerializable<CompoundTag> {
     @Override
     public void deserializeNBT(HolderLookup.Provider registries, CompoundTag nbt) {
         for (String entryTypeString : nbt.getAllKeys()) {
-            ResourceLocation entryTypeLoc = ResourceLocation.tryParse(entryTypeString);
+            Identifier entryTypeLoc = Identifier.tryParse(entryTypeString);
             if (entryTypeLoc == null) continue;
             EntryTypes<?> type = EntryTypes.fromLocation(entryTypeLoc);
             if (type == null) continue;

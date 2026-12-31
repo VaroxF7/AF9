@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.api.item.module.ItemModule;
 import com.gregtechceu.gtceu.api.item.module.ModuleContext;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
@@ -13,7 +13,7 @@ import java.util.List;
 
 public class PPEModule extends ItemModule {
 
-    public PPEModule(ResourceLocation id) {
+    public PPEModule(Identifier id) {
         super(id);
     }
 

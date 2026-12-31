@@ -9,7 +9,7 @@ import com.gregtechceu.gtceu.api.misc.forge.ThermalFluidHandlerItemStack;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -17,8 +17,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandlerItem;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +26,7 @@ import java.util.List;
 
 public class FluidStorageModule extends CapabilityProviderItemModule<IFluidHandlerItem> {
 
-    public FluidStorageModule(ResourceLocation id) {
+    public FluidStorageModule(Identifier id) {
         super(id);
     }
 

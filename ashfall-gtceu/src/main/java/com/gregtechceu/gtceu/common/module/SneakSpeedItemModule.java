@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.api.item.module.ModuleContext;
 import com.gregtechceu.gtceu.api.item.module.TieredItemModule;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -16,7 +16,7 @@ public class SneakSpeedItemModule extends TieredItemModule {
 
     private final double sneakSpeedBonus;
 
-    public SneakSpeedItemModule(ResourceLocation id, int tier) {
+    public SneakSpeedItemModule(Identifier id, int tier) {
         super(id, tier);
         sneakSpeedBonus = tier >= GTValues.EV ? 0.7 : tier * 0.15;
     }

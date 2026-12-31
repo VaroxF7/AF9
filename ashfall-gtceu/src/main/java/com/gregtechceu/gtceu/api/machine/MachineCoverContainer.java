@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
 import brachy.modularui.drawable.UITexture;
 import lombok.Getter;

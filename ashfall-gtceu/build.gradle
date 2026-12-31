@@ -1,0 +1,187 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.152'
+    id 'io.freefair.lombok' version '9.8.3'
+}
+
+version = mod_version
+group = maven_group
+
+base {
+    archivesName = "ashfall_gtceu-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+lombok {
+    version = '1.18.44'
+}
+
+sourceSets {
+    // Resources made by the data generators (gradlew runData)
+    main.resources {
+        srcDir 'src/generated/resources'
+        exclude '.cache'
+    }
+    test {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+repositories {
+    exclusiveContent {
+        // built from ../ports with "gradlew publishToMavenLocal"
+        forRepository { mavenLocal() }
+        filter {
+            includeGroup('com.tterrag.registrate')
+            includeGroup('brachy.modularui')
+        }
+    }
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.blamejared.com' } }
+        filter { includeGroup('mezz.jei') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven/' } }
+        filter { includeGroup('maven.modrinth') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.theillusivec4.top/' } }
+        filter { includeGroup('top.theillusivec4.curios') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.squiddev.cc' } }
+        filter { includeGroup('cc.tweaked') }
+    }
+}
+
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    compileOnly 'org.jetbrains:annotations:26.1.0'
+    compileOnly 'com.demonwav.mcdev:annotations:2.0.0'
+
+    // Shipped inside the jar
+    jarJar(api("com.tterrag.registrate:Registrate:${registrate_version}"))
+    jarJar(api("brachy.modularui:modularui-mc${minecraft_version}:${modularui_version}"))
+    interfaceInjectionData("brachy.modularui:modularui-mc${minecraft_version}:${modularui_version}")
+    jarJar(api("maven.modrinth:configuration:${configuration_version}"))
+    compileOnly 'com.ezylang:EvalEx:3.6.0'
+
+    // Optional mods
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    compileOnly "maven.modrinth:ae2:${ae2_version}"
+    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-core-api:${cc_version}"
+    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${cc_version}"
+
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    localRuntime "maven.modrinth:jade:${jade_version}"
+    localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+
+    testImplementation "net.neoforged:testframework:${neo_version}"
+}
+
+neoForge {
+    version = neo_version
+
+    accessTransformers {
+        from 'src/main/resources/META-INF/accesstransformer.cfg'
+    }
+    validateAccessTransformers = true
+
+    interfaceInjectionData {
+        from 'injected_interfaces/interfaces.json'
+    }
+
+    addModdingDependenciesTo(sourceSets.test)
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        gtceu_tests {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.test)
+        }
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            gameDirectory = file('run/server')
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.test
+            gameDirectory = file('run/gametest')
+            environment('TEST', 'true')
+        }
+        data {
+            clientData()
+            gameDirectory = file('run/data')
+            programArguments.addAll('--mod', mod_id, '--all',
+                    '--output', file('src/generated/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath)
+        }
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            systemProperty 'joml.format', 'false'
+            jvmArgument '-ea:com.gregtechceu.gtceu...'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+}
+
+// Fills in the versions in neoforge.mods.toml
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_version            : mod_version,
+            mod_description        : mod_description,
+            mod_license            : mod_license,
+            mod_url                : mod_url,
+            mod_issue_tracker      : mod_issue_tracker,
+            minecraft_version_range: minecraft_version_range,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            configuration_version  : configuration_version.split('\\+')[0],
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-removal'
+    options.compilerArgs << '-Xmaxerrs' << '10000'
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = base.archivesName.get()
+            from components.java
+        }
+    }
+}

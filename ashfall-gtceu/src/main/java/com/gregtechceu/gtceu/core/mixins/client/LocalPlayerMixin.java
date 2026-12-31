@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.core.mixins.client;
 import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.Input;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;

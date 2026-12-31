@@ -12,7 +12,7 @@ import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -94,10 +94,10 @@ public class CoilBlock extends ActiveBlock {
         private final Holder<Material> material;
         @NotNull
         @Getter
-        private final ResourceLocation texture;
+        private final Identifier texture;
 
         CoilType(String name, int coilTemperature, int level, int energyDiscount, Holder<Material> material,
-                 ResourceLocation texture) {
+                 Identifier texture) {
             this.name = name;
             this.coilTemperature = coilTemperature;
             this.level = level;

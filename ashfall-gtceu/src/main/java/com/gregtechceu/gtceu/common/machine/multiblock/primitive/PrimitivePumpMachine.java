@@ -12,9 +12,8 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.level.biome.Biome.Precipitation;
-import net.neoforged.neoforge.fluids.FluidType;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import brachy.modularui.api.drawable.Text;
@@ -33,7 +32,6 @@ import java.util.List;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class PrimitivePumpMachine extends MultiblockControllerMachine implements IMuiMachine {
 
     private int biomeModifier = 0;

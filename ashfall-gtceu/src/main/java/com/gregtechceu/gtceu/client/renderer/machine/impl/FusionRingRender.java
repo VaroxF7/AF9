@@ -26,7 +26,7 @@ import com.mojang.serialization.MapCodec;
 import lombok.RequiredArgsConstructor;
 import org.lwjgl.opengl.GL11;
 
-import static net.minecraft.util.FastColor.ARGB32.*;
+import static net.minecraft.util.ARGB.ARGB32.*;
 
 public class FusionRingRender extends DynamicRender<FusionReactorMachine, FusionRingRender> {
 

@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.api.sound;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -24,13 +24,13 @@ import javax.annotation.Nullable;
 public abstract class SoundEntry {
 
     @Getter
-    protected ResourceLocation id;
+    protected Identifier id;
     @Getter
     protected @Nullable String subtitleKey;
     protected SoundSource category;
     protected int attenuationDistance;
 
-    public SoundEntry(ResourceLocation id, @Nullable String subtitleKey, SoundSource category, int attenuationDistance) {
+    public SoundEntry(Identifier id, @Nullable String subtitleKey, SoundSource category, int attenuationDistance) {
         this.id = id;
         this.subtitleKey = subtitleKey;
         this.category = category;

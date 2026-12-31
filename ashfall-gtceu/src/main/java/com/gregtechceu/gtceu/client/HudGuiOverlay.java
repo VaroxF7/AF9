@@ -13,7 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -30,7 +30,7 @@ import org.jetbrains.annotations.NotNull;
 public class HudGuiOverlay implements LayeredDraw.Layer {
 
     @Override
-    public void render(GuiGraphics guiGraphics, DeltaTracker tracker) {
+    public void render(GuiGraphicsExtractor guiGraphics, DeltaTracker tracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.isWindowActive() && mc.level != null &&
                 !mc.gui.getDebugOverlay().showDebugScreen() &&
@@ -90,7 +90,7 @@ public class HudGuiOverlay implements LayeredDraw.Layer {
     }
 
     private static void renderHUDMetaArmor(@NotNull ItemStack stack, ArmorUtils.ModularHUD hudStrings,
-                                           GuiGraphics guiGraphics) {
+                                           GuiGraphicsExtractor guiGraphics) {
         if (stack.getItem() instanceof ArmorComponentItem valueItem) {
             if (valueItem.getArmorLogic() instanceof IItemHUDProvider provider) {
                 IItemHUDProvider.tryDrawHud(provider, stack, hudStrings, guiGraphics);
@@ -108,7 +108,7 @@ public class HudGuiOverlay implements LayeredDraw.Layer {
     }
 
     private static void renderHUDMetaItem(@NotNull ItemStack stack, ArmorUtils.ModularHUD hudStrings,
-                                          GuiGraphics guiGraphics) {
+                                          GuiGraphicsExtractor guiGraphics) {
         if (stack.getItem() instanceof ArmorItem) return;
         if (stack.getItem() instanceof ComponentItem valueItem) {
             for (IItemComponent behaviour : valueItem.getComponents()) {

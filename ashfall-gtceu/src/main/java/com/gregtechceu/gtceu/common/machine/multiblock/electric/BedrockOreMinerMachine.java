@@ -18,10 +18,9 @@ import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import brachy.modularui.api.drawable.Text;
@@ -39,7 +38,6 @@ import java.util.List;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class BedrockOreMinerMachine extends WorkableElectricMultiblockMachine implements ITieredMachine {
 
     @Getter
@@ -156,7 +154,7 @@ public class BedrockOreMinerMachine extends WorkableElectricMultiblockMachine im
         };
     }
 
-    public static ResourceLocation getBaseTexture(int tier) {
+    public static Identifier getBaseTexture(int tier) {
         if (tier == GTValues.MV)
             return GTCEu.id("block/casings/solid/machine_casing_solid_steel");
         if (tier == GTValues.HV)

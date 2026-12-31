@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.data.recipe.builder.EquipmentFoundryRecipeBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -32,7 +32,7 @@ public class EquipmentFoundryRecipeHelper {
         return Ingredient.EMPTY;
     }
 
-    public static void addEquipmentFoundryRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addEquipmentFoundryRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                                  @NotNull Ingredient equipment,
                                                  Object[] ingredients, Holder<ItemModule>[] modules) {
         var builder = new EquipmentFoundryRecipeBuilder(regName).equipment(equipment);
@@ -46,7 +46,7 @@ public class EquipmentFoundryRecipeHelper {
         builder.save(provider);
     }
 
-    public static void addEquipmentFoundryRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addEquipmentFoundryRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                                  @NotNull Ingredient equipment,
                                                  @NotNull Object ingredient, @NotNull Holder<ItemModule> modifier) {
         var builder = new EquipmentFoundryRecipeBuilder(regName);

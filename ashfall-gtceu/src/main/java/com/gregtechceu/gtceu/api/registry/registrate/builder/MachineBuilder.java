@@ -33,10 +33,10 @@ import com.gregtechceu.gtceu.integration.kjs.helpers.GTKubeJSEventHooks;
 import com.gregtechceu.gtceu.utils.lang.GTCustomTooltip;
 
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -366,7 +366,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
         return getThis();
     }
 
-    public SELF simpleModel(ResourceLocation modelName) {
+    public SELF simpleModel(Identifier modelName) {
         return model(createBasicMachineModel(modelName));
     }
 
@@ -374,7 +374,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
         return simpleModel(getOwner().makeResourceLocation("block/machine/template/" + getName()));
     }
 
-    public SELF tieredHullModel(ResourceLocation model) {
+    public SELF tieredHullModel(Identifier model) {
         return model(createTieredHullMachineModel(model));
     }
 
@@ -384,7 +384,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
                 getOwner().makeResourceLocation("block/machine/part/" + name));
     }
 
-    public SELF overlayTieredHullModel(ResourceLocation overlayModel) {
+    public SELF overlayTieredHullModel(Identifier overlayModel) {
         return model(createOverlayTieredHullMachineModel(overlayModel));
     }
 
@@ -396,22 +396,22 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
                                             @Nullable String pipeOverlay,
                                             @Nullable String emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-        ResourceLocation overlayTex = getOwner().makeResourceLocation("block/overlay/machine/" + overlay);
-        ResourceLocation pipeOverlayTex = pipeOverlay == null ? null :
+        Identifier overlayTex = getOwner().makeResourceLocation("block/overlay/machine/" + overlay);
+        Identifier pipeOverlayTex = pipeOverlay == null ? null :
                 getOwner().makeResourceLocation("block/overlay/machine/" + pipeOverlay);
-        ResourceLocation emissiveOverlayTex = emissiveOverlay == null ? null :
+        Identifier emissiveOverlayTex = emissiveOverlay == null ? null :
                 getOwner().makeResourceLocation("block/overlay/machine/" + emissiveOverlay);
         return colorOverlayTieredHullModel(overlayTex, pipeOverlayTex, emissiveOverlayTex);
     }
 
-    public SELF colorOverlayTieredHullModel(ResourceLocation overlay) {
+    public SELF colorOverlayTieredHullModel(Identifier overlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
         return colorOverlayTieredHullModel(overlay, null, null);
     }
 
-    public SELF colorOverlayTieredHullModel(ResourceLocation overlay,
-                                            @Nullable ResourceLocation pipeOverlay,
-                                            @Nullable ResourceLocation emissiveOverlay) {
+    public SELF colorOverlayTieredHullModel(Identifier overlay,
+                                            @Nullable Identifier pipeOverlay,
+                                            @Nullable Identifier emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_PAINTED, false);
         return model(createColorOverlayTieredHullMachineModel(overlay, pipeOverlay, emissiveOverlay));
     }
@@ -422,7 +422,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
                 getOwner().makeResourceLocation("block/machine/part/" + name));
     }
 
-    public SELF overlaySteamHullModel(ResourceLocation overlayModel) {
+    public SELF overlaySteamHullModel(Identifier overlayModel) {
         modelProperty(GTMachineModelProperties.IS_STEEL_MACHINE, ConfigHolder.INSTANCE.machines.steelSteamMultiblocks);
         return model(createOverlaySteamHullMachineModel(overlayModel));
     }
@@ -435,65 +435,65 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
                                            @Nullable String pipeOverlay,
                                            @Nullable String emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-        ResourceLocation overlayTex = getOwner().makeResourceLocation("block/overlay/machine/" + overlay);
-        ResourceLocation pipeOverlayTex = pipeOverlay == null ? null :
+        Identifier overlayTex = getOwner().makeResourceLocation("block/overlay/machine/" + overlay);
+        Identifier pipeOverlayTex = pipeOverlay == null ? null :
                 getOwner().makeResourceLocation("block/overlay/machine/" + pipeOverlay);
-        ResourceLocation emissiveOverlayTex = emissiveOverlay == null ? null :
+        Identifier emissiveOverlayTex = emissiveOverlay == null ? null :
                 getOwner().makeResourceLocation("block/overlay/machine/" + emissiveOverlay);
         return colorOverlaySteamHullModel(overlayTex, pipeOverlayTex, emissiveOverlayTex);
     }
 
     public SELF colorOverlaySteamHullModel(String overlay,
-                                           @Nullable ResourceLocation pipeOverlay,
+                                           @Nullable Identifier pipeOverlay,
                                            @Nullable String emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-        ResourceLocation overlayTex = getOwner().makeResourceLocation(
+        Identifier overlayTex = getOwner().makeResourceLocation(
                 "block/overlay/machine/" + overlay);
-        ResourceLocation pipeOverlayTex = pipeOverlay == null ? null :
+        Identifier pipeOverlayTex = pipeOverlay == null ? null :
                 getOwner().makeResourceLocation(("block/overlay/machine/" + pipeOverlay));
-        ResourceLocation emissiveOverlayTex = emissiveOverlay == null ? null :
+        Identifier emissiveOverlayTex = emissiveOverlay == null ? null :
                 getOwner().makeResourceLocation(("block/overlay/machine/" + emissiveOverlay));
         return colorOverlaySteamHullModel(overlayTex, pipeOverlayTex, emissiveOverlayTex);
     }
 
-    public SELF colorOverlaySteamHullModel(ResourceLocation overlay) {
+    public SELF colorOverlaySteamHullModel(Identifier overlay) {
         return colorOverlaySteamHullModel(overlay, null, null);
     }
 
-    public SELF colorOverlaySteamHullModel(ResourceLocation overlay,
-                                           @Nullable ResourceLocation pipeOverlay,
-                                           @Nullable ResourceLocation emissiveOverlay) {
+    public SELF colorOverlaySteamHullModel(Identifier overlay,
+                                           @Nullable Identifier pipeOverlay,
+                                           @Nullable Identifier emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_PAINTED, false);
         return model(createColorOverlaySteamHullMachineModel(overlay, pipeOverlay, emissiveOverlay));
     }
 
-    public SELF workableTieredHullModel(ResourceLocation workableModel) {
+    public SELF workableTieredHullModel(Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, RecipeLogic.Status.IDLE);
         return model(createWorkableTieredHullMachineModel(workableModel));
     }
 
-    public SELF simpleGeneratorModel(ResourceLocation workableModel) {
+    public SELF simpleGeneratorModel(Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, RecipeLogic.Status.IDLE);
         return model(createSimpleGeneratorModel(workableModel));
     }
 
-    public SELF workableSteamHullModel(boolean isHighPressure, ResourceLocation workableModel) {
+    public SELF workableSteamHullModel(boolean isHighPressure, Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, RecipeLogic.Status.IDLE);
         return model(createWorkableSteamHullMachineModel(isHighPressure, workableModel));
     }
 
-    public SELF workableCasingModel(ResourceLocation baseCasing, ResourceLocation workableModel) {
+    public SELF workableCasingModel(Identifier baseCasing, Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, RecipeLogic.Status.IDLE);
         return model(createWorkableCasingMachineModel(baseCasing, workableModel));
     }
 
-    public SELF sidedOverlayCasingModel(ResourceLocation baseCasing,
-                                        ResourceLocation workableModel) {
+    public SELF sidedOverlayCasingModel(Identifier baseCasing,
+                                        Identifier workableModel) {
         return model(createSidedOverlayCasingMachineModel(baseCasing, workableModel));
     }
 
-    public SELF sidedWorkableCasingModel(ResourceLocation baseCasing,
-                                         ResourceLocation workableModel) {
+    public SELF sidedWorkableCasingModel(Identifier baseCasing,
+                                         Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, RecipeLogic.Status.IDLE);
         return model(createSidedWorkableCasingMachineModel(baseCasing, workableModel));
     }
@@ -531,7 +531,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
      * Should be called after {@link #tooltipLang(String...)} is called.
      */
     public SELF defaultTooltip() {
-        ResourceLocation id = getOwner().makeResourceLocation(getName());
+        Identifier id = getOwner().makeResourceLocation(getName());
         if (langTooltips.size() == 1) return tooltips(Component.translatable(id.toLanguageKey("machine", "tooltip")));
         List<Component> components = new ArrayList<>();
         for (int i = 0; i < langTooltips.size(); i++) {

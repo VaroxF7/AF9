@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.client.model.FaceLayer;
 import com.gregtechceu.gtceu.core.config.GTEarlyConfig;
 import com.gregtechceu.gtceu.core.mixins.GTMixinPlugin;
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 
 import static com.gregtechceu.gtceu.api.GTValues.MODID_EMBEDDIUM;
 import static com.gregtechceu.gtceu.api.GTValues.MODID_SODIUM;

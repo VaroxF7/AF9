@@ -17,7 +17,7 @@ import lombok.experimental.UtilityClass;
  * import static net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.*;
  * import static net.minecraft.world.level.storage.loot.providers.number.ConstantValue.*;
  * import static net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.*;
- * import static net.minecraft.world.level.storage.loot.providers.number.BinomialDistributionGenerator.*;
+ * import static net.minecraft.world.level.storage.loot.providers.number.ints.BinomialDistributionGenerator.*;
  * }</pre>
  */
 @UtilityClass

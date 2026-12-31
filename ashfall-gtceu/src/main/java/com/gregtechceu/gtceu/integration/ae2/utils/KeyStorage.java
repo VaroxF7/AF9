@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.integration.ae2.utils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import com.gregtechceu.gtceu.api.transfer.handler.INBTSerializable;
 
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;

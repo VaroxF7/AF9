@@ -5,18 +5,18 @@ import com.gregtechceu.gtceu.client.model.FaceLayer;
 import com.gregtechceu.gtceu.client.model.quad.StaticFaceBakery;
 import com.gregtechceu.gtceu.client.util.ModelEventHelper;
 
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -30,11 +30,11 @@ public class SimpleCoverRenderer implements ICoverRenderer {
     @OnlyIn(Dist.CLIENT)
     protected TextureAtlasSprite emissiveSprite = null;
 
-    public SimpleCoverRenderer(ResourceLocation texture) {
+    public SimpleCoverRenderer(Identifier texture) {
         this(texture, null);
     }
 
-    public SimpleCoverRenderer(ResourceLocation texture, ResourceLocation emissiveTexture) {
+    public SimpleCoverRenderer(Identifier texture, Identifier emissiveTexture) {
         ModelEventHelper.registerAtlasStitchedEventListener(false, InventoryMenu.BLOCK_ATLAS, event -> {
             var atlas = event.getAtlas();
 
@@ -42,7 +42,7 @@ public class SimpleCoverRenderer implements ICoverRenderer {
             if (emissiveTexture != null) {
                 emissiveSprite = atlas.getSprite(emissiveTexture);
             } else {
-                ResourceLocation emissiveTex = texture.withSuffix("_emissive");
+                Identifier emissiveTex = texture.withSuffix("_emissive");
                 if (atlas.getTextures().containsKey(emissiveTex)) {
                     emissiveSprite = atlas.getSprite(emissiveTex);
                 }

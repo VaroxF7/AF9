@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 
 import top.theillusivec4.curios.api.CuriosApi;
 

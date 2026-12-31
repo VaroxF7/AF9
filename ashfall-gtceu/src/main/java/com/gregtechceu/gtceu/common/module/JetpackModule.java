@@ -12,7 +12,7 @@ import com.gregtechceu.gtceu.common.item.armor.Jetpack;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,7 +26,7 @@ public class JetpackModule extends ArmorLogicItemModule implements ITieredItemMo
             1_000_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.INSTANCE.tools.voltageTierImpeller - 2)),
             ConfigHolder.INSTANCE.tools.voltageTierImpeller);
 
-    public JetpackModule(ResourceLocation id) {
+    public JetpackModule(Identifier id) {
         super(id);
     }
 

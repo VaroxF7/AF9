@@ -12,7 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
@@ -71,11 +71,11 @@ public class GTDynamicDataPack implements PackResources {
         CONTENTS.clearData();
     }
 
-    public static void addResource(ResourceLocation location, JsonElement obj) {
+    public static void addResource(Identifier location, JsonElement obj) {
         addResource(location, obj.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    public static void addResource(ResourceLocation location, byte[] data) {
+    public static void addResource(Identifier location, byte[] data) {
         if (ConfigHolder.INSTANCE.dev.dumpRecipes) {
             Path parent = GTCEu.GTCEU_FOLDER.resolve("dumped/data");
             writeJson(location, parent, data);
@@ -89,7 +89,7 @@ public class GTDynamicDataPack implements PackResources {
      * @see IGTAddon#addRecipes(RecipeOutput)
      */
     @Deprecated(since = "8.0.0", forRemoval = true)
-    public static void addRecipe(ResourceLocation recipeId, Recipe<?> recipe, @Nullable AdvancementHolder advancement,
+    public static void addRecipe(Identifier recipeId, Recipe<?> recipe, @Nullable AdvancementHolder advancement,
                                  HolderLookup.Provider registries) {
         DynamicOps<JsonElement> serializationContext = registries.createSerializationContext(JsonOps.INSTANCE);
         JsonElement recipeJson = Recipe.CODEC
@@ -106,7 +106,7 @@ public class GTDynamicDataPack implements PackResources {
         addAdvancement(advancement.id(), advancement.value(), serializationContext);
     }
 
-    public static void addAdvancement(ResourceLocation loc, Advancement advancement,
+    public static void addAdvancement(Identifier loc, Advancement advancement,
                                       DynamicOps<JsonElement> serializationContext) {
         JsonElement advancementJson = Advancement.CODEC
                 .encodeStart(serializationContext, advancement)
@@ -114,16 +114,16 @@ public class GTDynamicDataPack implements PackResources {
         addResource(ADVANCEMENT_ID_CONVERTER.idToFile(loc), advancementJson);
     }
 
-    public static void addLootTable(ResourceLocation lootTableId, LootTable table,
+    public static void addLootTable(Identifier lootTableId, LootTable table,
                                     HolderLookup.Provider registries) {
         addLootTable(lootTableId, table, registries.createSerializationContext(JsonOps.INSTANCE));
     }
 
-    public static void addLootTable(ResourceLocation lootTableId, LootTable table,
+    public static void addLootTable(Identifier lootTableId, LootTable table,
                                     DynamicOps<JsonElement> serializationContext) {
         JsonElement lootTableJson = LootTable.DIRECT_CODEC.encodeStart(serializationContext, table).getOrThrow();
 
-        ResourceLocation fileName = LOOT_TABLE_ID_CONVERTER.idToFile(lootTableId);
+        Identifier fileName = LOOT_TABLE_ID_CONVERTER.idToFile(lootTableId);
         if (CONTENTS.getResource(fileName) != null) {
             GTCEu.LOGGER.error("duplicate loot table: {}", lootTableId);
         }
@@ -138,7 +138,7 @@ public class GTDynamicDataPack implements PackResources {
      * @param json   the json to write.
      */
     @ApiStatus.Internal
-    public static void writeJson(ResourceLocation id, Path parent, byte[] json) {
+    public static void writeJson(Identifier id, Path parent, byte[] json) {
         try {
             Path file = parent.resolve(id.getNamespace()).resolve(id.getPath());
 
@@ -161,7 +161,7 @@ public class GTDynamicDataPack implements PackResources {
     }
 
     @Override
-    public @Nullable IoSupplier<InputStream> getResource(PackType type, ResourceLocation location) {
+    public @Nullable IoSupplier<InputStream> getResource(PackType type, Identifier location) {
         if (type == PackType.SERVER_DATA) {
             return CONTENTS.getResource(location);
         } else {

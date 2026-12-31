@@ -15,8 +15,8 @@ import com.gregtechceu.gtceu.common.blockentity.ItemPipeBlockEntity;
 
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.EmptyItemHandler;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;

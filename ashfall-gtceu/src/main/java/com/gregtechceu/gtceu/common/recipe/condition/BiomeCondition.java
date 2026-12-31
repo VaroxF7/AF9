@@ -10,7 +10,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
@@ -29,7 +29,7 @@ public class BiomeCondition extends RecipeCondition<BiomeCondition> {
     ).apply(instance, BiomeCondition::new));
 
     @Getter
-    private ResourceKey<Biome> biome = ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("dummy"));
+    private ResourceKey<Biome> biome = ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("dummy"));
     // spotless:on
 
     public BiomeCondition(boolean isReverse, ResourceKey<Biome> biome) {

@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import mezz.jei.library.render.FluidTankRenderer;
@@ -25,10 +25,10 @@ public class FluidTankRendererMixin {
     @Final
     private int height;
 
-    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Ljava/lang/Object;II)V",
+    @Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Ljava/lang/Object;II)V",
             at = @At("TAIL"),
             remap = false)
-    private void gtceu$drawFreezingIndicator(GuiGraphics graphics, Object ingredient, int x, int y, CallbackInfo ci) {
+    private void gtceu$drawFreezingIndicator(GuiGraphicsExtractor graphics, Object ingredient, int x, int y, CallbackInfo ci) {
         if (!(ingredient instanceof FluidStack stack) || stack.isEmpty() || width < 6 || height < 6) return;
         var fluid = stack.getFluid();
         var material = ChemicalHelper.getMaterial(fluid);

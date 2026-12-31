@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 
 import org.jetbrains.annotations.NotNull;
 

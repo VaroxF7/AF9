@@ -3,9 +3,9 @@ package com.gregtechceu.gtceu.common.item.behavior;
 import com.gregtechceu.gtceu.api.item.component.IRecipeRemainder;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler.FluidAction;
 
 public class ItemFluidContainer implements IRecipeRemainder {
 

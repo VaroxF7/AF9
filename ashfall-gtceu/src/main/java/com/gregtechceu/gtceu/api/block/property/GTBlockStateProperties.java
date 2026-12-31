@@ -2,13 +2,13 @@ package com.gregtechceu.gtceu.api.block.property;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 public class GTBlockStateProperties {
 
-    public static final DirectionProperty UPWARDS_FACING = DirectionProperty.create("upwards_facing");
-    public static final DirectionProperty NORTH_ONLY_FACING = DirectionProperty.create("facing", Direction.NORTH);
-    public static final DirectionProperty VERTICAL_FACING = DirectionProperty.create("facing",
+    public static final EnumProperty UPWARDS_FACING = EnumProperty.create("upwards_facing");
+    public static final EnumProperty NORTH_ONLY_FACING = EnumProperty.create("facing", Direction.NORTH);
+    public static final EnumProperty VERTICAL_FACING = EnumProperty.create("facing",
             Direction.Plane.VERTICAL);
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");

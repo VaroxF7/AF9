@@ -6,16 +6,16 @@ import com.gregtechceu.gtceu.api.item.module.ui.ItemModuleSettingsBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -33,9 +33,9 @@ import java.util.List;
 public abstract class ItemModule {
 
     @Getter
-    private final ResourceLocation id;
+    private final Identifier id;
 
-    public ItemModule(ResourceLocation id) {
+    public ItemModule(Identifier id) {
         this.id = id;
     }
 
@@ -170,9 +170,9 @@ public abstract class ItemModule {
     public void onTickRaw(ModuleContext moduleContext, @Nullable Entity entity, Level level,
                           @Nullable BlockPos pos) {}
 
-    public InteractionResultHolder<ItemStack> use(ModuleContext moduleContext, Level level, Player player,
+    public InteractionResult<ItemStack> use(ModuleContext moduleContext, Level level, Player player,
                                                   InteractionHand hand) {
-        return InteractionResultHolder.pass(player.getItemInHand(hand));
+        return InteractionResult.pass(player.getItemInHand(hand));
     }
 
     public InteractionResult useOn(ModuleContext moduleContext, UseOnContext context) {
@@ -196,7 +196,7 @@ public abstract class ItemModule {
     }
 
     // Allows a custom armour texture to be used.
-    public @Nullable ResourceLocation getArmorTexture(ModuleContext context, Entity entity, EquipmentSlot slot,
+    public @Nullable Identifier getArmorTexture(ModuleContext context, Entity entity, EquipmentSlot slot,
                                                       ArmorMaterial.Layer layer, boolean innerModel) {
         return null;
     }

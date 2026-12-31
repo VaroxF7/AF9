@@ -3,8 +3,8 @@ package com.gregtechceu.gtceu.api.transfer.item;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.CombinedInvWrapper;
 
 import org.jetbrains.annotations.NotNull;
 

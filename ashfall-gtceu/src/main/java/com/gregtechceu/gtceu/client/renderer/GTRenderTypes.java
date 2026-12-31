@@ -2,13 +2,13 @@ package com.gregtechceu.gtceu.client.renderer;
 
 import com.gregtechceu.gtceu.client.bloom.BloomShaderManager;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -126,7 +126,7 @@ public class GTRenderTypes extends RenderType {
                     .setOutputState(WEATHER_TARGET)
                     .setLayeringState(FACADE_LAYERING)
                     .createCompositeState(true));
-    private static final Function<ResourceLocation, RenderType> ENTITY_BLOOM = Util.memoize((texture) -> {
+    private static final Function<Identifier, RenderType> ENTITY_BLOOM = Util.memoize((texture) -> {
         return create("gtceu:entity_bloom",
                 DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
                 RenderType.TRANSIENT_BUFFER_SIZE, true, false,
@@ -159,7 +159,7 @@ public class GTRenderTypes extends RenderType {
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .createCompositeState(false));
 
-    private static final Function<ResourceLocation, RenderType> GUI_TEXTURE_TRIANGLE_STRIP = Util.memoize((texture) -> {
+    private static final Function<Identifier, RenderType> GUI_TEXTURE_TRIANGLE_STRIP = Util.memoize((texture) -> {
         return create("gui_texture_triangle_strip", DefaultVertexFormat.POSITION_TEX_COLOR,
                 VertexFormat.Mode.TRIANGLE_STRIP, 256, false, false,
                 RenderType.CompositeState.builder()
@@ -210,7 +210,7 @@ public class GTRenderTypes extends RenderType {
         return source;
     }
 
-    public static RenderType entityBloom(ResourceLocation location) {
+    public static RenderType entityBloom(Identifier location) {
         return ENTITY_BLOOM.apply(location);
     }
 
@@ -227,7 +227,7 @@ public class GTRenderTypes extends RenderType {
         return MONITOR;
     }
 
-    public static RenderType guiTriangleStrip(ResourceLocation texture) {
+    public static RenderType guiTriangleStrip(Identifier texture) {
         return GUI_TEXTURE_TRIANGLE_STRIP.apply(texture);
     }
 }

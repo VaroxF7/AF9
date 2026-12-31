@@ -20,12 +20,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +35,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
@@ -83,7 +83,7 @@ public abstract class LevelRendererMixin {
     @Expression("this.destructionProgress.long2ObjectEntrySet()")
     @Inject(method = "renderLevel", at = @At("MIXINEXTRAS:EXPRESSION"))
     private void renderLevel(DeltaTracker partialTick, boolean renderBlockOutline, Camera camera,
-                             GameRenderer gameRenderer, LightTexture lightTexture,
+                             GameRenderer gameRenderer, LightCoordsUtil lightTexture,
                              Matrix4f frustumMatrix, Matrix4f projectionMatrix,
                              CallbackInfo ci,
                              @Local(ordinal = 0) PoseStack poseStack) {
@@ -210,9 +210,9 @@ public abstract class LevelRendererMixin {
         VoxelShape blockShape = state.getShape(level, pos, CollisionContext.of(entity));
 
         if (renderColoredOutline) {
-            float red = FastColor.ARGB32.red(rgb) / 255f;
-            float green = FastColor.ARGB32.green(rgb) / 255f;
-            float blue = FastColor.ARGB32.blue(rgb) / 255f;
+            float red = ARGB.ARGB32.red(rgb) / 255f;
+            float green = ARGB.ARGB32.green(rgb) / 255f;
+            float blue = ARGB.ARGB32.blue(rgb) / 255f;
             renderShape(poseStack, consumer, blockShape,
                     pos.getX() - camX, pos.getY() - camY, pos.getZ() - camZ,
                     red, green, blue, 0.4f);

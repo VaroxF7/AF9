@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.client.model.machine.variant;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.model.SimpleModelState;
 
 import com.google.gson.*;
@@ -29,14 +29,14 @@ public record MultiVariantModel(List<VariantState> variants) implements UnbakedM
         }
     }
 
-    public @NotNull Collection<ResourceLocation> getDependencies() {
+    public @NotNull Collection<Identifier> getDependencies() {
         return this.variants.stream()
                 .map(VariantState::getModel)
                 .flatMap(either -> either.map(Stream::of, model -> model.getDependencies().stream()))
                 .collect(Collectors.toSet());
     }
 
-    public void resolveParents(@NotNull Function<ResourceLocation, UnbakedModel> resolver) {
+    public void resolveParents(@NotNull Function<Identifier, UnbakedModel> resolver) {
         this.variants.forEach((variant) -> {
             UnbakedModel model = variant.getModel().map(resolver, Function.identity());
             variant.setResolvedModel(model);

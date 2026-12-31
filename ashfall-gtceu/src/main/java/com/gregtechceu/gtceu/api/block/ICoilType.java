@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import net.minecraft.core.Holder;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.util.Lazy;
 
 import com.mojang.serialization.Codec;
@@ -74,9 +74,9 @@ public interface ICoilType {
     Holder<Material> getMaterial();
 
     /**
-     * @return the {@link ResourceLocation} defining the base texture of the coil
+     * @return the {@link Identifier} defining the base texture of the coil
      */
-    ResourceLocation getTexture();
+    Identifier getTexture();
 
     Lazy<ICoilType[]> ALL_COILS_TEMPERATURE_SORTED = Lazy.of(() -> GTCEuAPI.HEATING_COILS.keySet().stream()
             .sorted(Comparator.comparingInt(ICoilType::getCoilTemperature))

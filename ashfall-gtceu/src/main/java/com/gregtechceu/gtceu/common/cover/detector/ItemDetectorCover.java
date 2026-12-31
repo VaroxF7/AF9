@@ -7,7 +7,7 @@ import com.gregtechceu.gtceu.utils.GTTransferUtils;
 import com.gregtechceu.gtceu.utils.RedstoneUtil;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 
 import org.jetbrains.annotations.Nullable;
 

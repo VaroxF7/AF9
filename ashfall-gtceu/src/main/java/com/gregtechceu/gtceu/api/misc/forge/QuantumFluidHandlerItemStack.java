@@ -6,8 +6,8 @@ import com.gregtechceu.gtceu.utils.GTMath;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandlerItem;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;

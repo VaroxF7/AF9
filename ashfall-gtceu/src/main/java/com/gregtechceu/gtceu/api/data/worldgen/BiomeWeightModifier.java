@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.api.data.worldgen;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryCodecs;
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.registries.holdersets.OrHolderSet;

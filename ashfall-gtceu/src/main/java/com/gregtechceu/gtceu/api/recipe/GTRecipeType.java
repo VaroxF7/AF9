@@ -19,7 +19,7 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
@@ -44,7 +44,7 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     public GTRecipeSerializer serializer;
 
     @Getter
-    public final ResourceLocation id;
+    public final Identifier id;
     public final String group;
 
     public final Object2IntSortedMap<RecipeCapability<?>> maxInputs = new Object2IntAVLTreeMap<>(
@@ -83,7 +83,7 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     @Getter
     private final GTRecipeTypeUILayout uiLayout;
 
-    public GTRecipeType(ResourceLocation id, Properties properties) {
+    public GTRecipeType(Identifier id, Properties properties) {
         this.id = id;
         this.group = properties.group();
         this.category = GTRecipeCategory.registerDefault(this);
@@ -165,11 +165,11 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     // ***** Recipe Builder ******//
     //////////////////////////////////////
 
-    public GTRecipeBuilder recipeBuilder(ResourceLocation id) {
+    public GTRecipeBuilder recipeBuilder(Identifier id) {
         return recipeBuilder.copy(id);
     }
 
-    public GTRecipeBuilder recipeBuilder(ResourceLocation id, Object... append) {
+    public GTRecipeBuilder recipeBuilder(Identifier id, Object... append) {
         if (append.length > 0) {
             String toAppend = Arrays.stream(append)
                     .map(Object::toString)

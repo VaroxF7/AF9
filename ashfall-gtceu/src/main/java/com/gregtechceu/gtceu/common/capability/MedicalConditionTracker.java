@@ -23,7 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import com.gregtechceu.gtceu.api.transfer.handler.INBTSerializable;
 
 import it.unimi.dsi.fastutil.objects.*;
 import lombok.Getter;

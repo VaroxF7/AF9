@@ -8,9 +8,9 @@ import com.gregtechceu.gtceu.api.item.module.ModuleData;
 import com.gregtechceu.gtceu.utils.input.SyncedKeyMappings;
 import com.gregtechceu.gtceu.utils.lang.LangUtil;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,7 +28,7 @@ public class NightVisionModule extends ItemModule implements IHUDProviderItemMod
 
     private static final double ENERGY_PER_TICK = 0.25;
 
-    public NightVisionModule(ResourceLocation id) {
+    public NightVisionModule(Identifier id) {
         super(id);
     }
 
@@ -118,7 +118,7 @@ public class NightVisionModule extends ItemModule implements IHUDProviderItemMod
     }
 
     @Override
-    public void drawHUD(ModuleContext moduleContext, ArmorUtils.ModularHUD hud, GuiGraphics graphics) {
+    public void drawHUD(ModuleContext moduleContext, ArmorUtils.ModularHUD hud, GuiGraphicsExtractor graphics) {
         var data = moduleContext.getData(NightVisionModuleData.class);
         if (data.isNightVision()) {
             hud.newLine(Component.translatable("armor.gtceu.night_vision.enabled"));

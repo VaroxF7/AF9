@@ -1,7 +1,7 @@
 package com.gregtechceu.gtceu.core.mixins;
 
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -37,7 +37,7 @@ public interface BlockPropertiesAccessor {
     Function<BlockState, MapColor> getMapColor();
 
     @Accessor
-    SoundType getSoundType();
+    BlockSoundSet getSoundType();
 
     @Accessor
     float getFriction();

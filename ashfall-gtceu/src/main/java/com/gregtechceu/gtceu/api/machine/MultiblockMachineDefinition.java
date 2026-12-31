@@ -10,7 +10,7 @@ import com.gregtechceu.gtceu.utils.memoization.GTMemoizer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import com.mojang.serialization.Codec;
@@ -63,7 +63,7 @@ public class MultiblockMachineDefinition extends MachineDefinition {
     @Getter
     private final AdditionalDisplayWidgetProvider additionalDisplay;
 
-    public MultiblockMachineDefinition(ResourceLocation id, Properties properties) {
+    public MultiblockMachineDefinition(Identifier id, Properties properties) {
         super(id, properties);
         this.generator = properties.generator;
 

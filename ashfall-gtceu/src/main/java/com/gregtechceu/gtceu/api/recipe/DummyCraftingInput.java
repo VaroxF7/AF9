@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.api.recipe;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 
 import org.jetbrains.annotations.NotNull;
 

@@ -9,14 +9,14 @@ import com.gregtechceu.gtceu.api.item.module.ModuleContext;
 import com.gregtechceu.gtceu.common.item.armor.PowerlessJetpack;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import org.jetbrains.annotations.Nullable;
 
 public class LiquidFuelJetpackModule extends ArmorLogicItemModule implements ITieredItemModule {
 
-    public LiquidFuelJetpackModule(ResourceLocation id) {
+    public LiquidFuelJetpackModule(Identifier id) {
         super(id);
     }
 

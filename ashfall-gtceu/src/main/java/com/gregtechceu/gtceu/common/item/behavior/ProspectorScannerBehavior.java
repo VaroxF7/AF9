@@ -14,7 +14,7 @@ import com.gregtechceu.gtceu.config.ConfigHolder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -73,7 +73,7 @@ public class ProspectorScannerBehavior implements IItemUIHolder, IInteractionIte
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         ItemStack heldItem = player.getItemInHand(usedHand);
         if (player.isShiftKeyDown() && this.modes.length > 1) {
@@ -82,11 +82,11 @@ public class ProspectorScannerBehavior implements IItemUIHolder, IInteractionIte
                 ProspectorMode<?> mode = getMode(heldItem);
                 player.sendSystemMessage(Component.translatable(mode.unlocalizedName));
             }
-            return InteractionResultHolder.sidedSuccess(heldItem, level.isClientSide);
+            return InteractionResult.sidedSuccess(heldItem, level.isClientSide);
         }
         if (!player.isCreative() && !drainEnergy(item, true)) {
             player.sendSystemMessage(Component.translatable("item.gtceu.behavior.prospector.not_enough_energy"));
-            return InteractionResultHolder.sidedSuccess(heldItem, level.isClientSide);
+            return InteractionResult.sidedSuccess(heldItem, level.isClientSide);
         }
         return IItemUIHolder.super.use(item, level, player, usedHand);
     }

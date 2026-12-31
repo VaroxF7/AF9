@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.common.mui.widgets.textfield;
 
 import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;

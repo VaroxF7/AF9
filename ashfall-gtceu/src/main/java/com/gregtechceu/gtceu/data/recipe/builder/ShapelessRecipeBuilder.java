@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.data.recipe.builder;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,9 +26,9 @@ public class ShapelessRecipeBuilder {
 
     private ItemStack output = ItemStack.EMPTY;
     @Setter
-    protected ResourceLocation id;
+    protected Identifier id;
 
-    public ShapelessRecipeBuilder(ResourceLocation id) {
+    public ShapelessRecipeBuilder(Identifier id) {
         this.id = id;
     }
 

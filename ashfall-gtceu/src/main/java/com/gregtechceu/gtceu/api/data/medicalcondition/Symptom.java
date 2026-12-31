@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.common.capability.MedicalConditionTracker;
 import com.gregtechceu.gtceu.common.data.GTMobEffects;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
@@ -23,10 +23,10 @@ import java.util.StringJoiner;
 public class Symptom {
 
     // spotless:off
-    public static final ResourceLocation SYMPTOM_HEALTH_DEBUFF_ID = GTCEu.id("health_debuff");
-    public static final ResourceLocation SYMPTOM_MINING_FATIGUE_ID = GTCEu.id("attack_speed_debuff");
-    public static final ResourceLocation SYMPTOM_WEAKNESS_ID = GTCEu.id("weakness_debuff");
-    public static final ResourceLocation SYMPTOM_SLOWNESS_ID = GTCEu.id("slowness_debuff");
+    public static final Identifier SYMPTOM_HEALTH_DEBUFF_ID = GTCEu.id("health_debuff");
+    public static final Identifier SYMPTOM_MINING_FATIGUE_ID = GTCEu.id("attack_speed_debuff");
+    public static final Identifier SYMPTOM_WEAKNESS_ID = GTCEu.id("weakness_debuff");
+    public static final Identifier SYMPTOM_SLOWNESS_ID = GTCEu.id("slowness_debuff");
 
     public static final Symptom DEATH = new Symptom(defaultKey("death"), 1, 1.0f, 1.0f,
             (tracker, condition, configuredSymptom, baseSymptom, stage) -> {
@@ -150,7 +150,7 @@ public class Symptom {
      * @param id         AttributeModifier ID
      */
     public static Symptom ofAttributeModifier(String name, int defaultStages, float minThreshold, float maxThreshold,
-                                              float multiplier, Holder<Attribute> attribute, ResourceLocation id) {
+                                              float multiplier, Holder<Attribute> attribute, Identifier id) {
         return new Symptom(name, defaultStages, minThreshold, maxThreshold,
                 (tracker, condition, symptom, baseSymptom, stage) -> {
                     Player player = tracker.getPlayer();

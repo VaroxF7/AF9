@@ -17,8 +17,8 @@ import com.gregtechceu.gtceu.common.item.GTBucketItem;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
@@ -29,7 +29,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.FluidType;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import com.google.common.base.Preconditions;
 import com.tterrag.registrate.AbstractRegistrate;
@@ -87,11 +87,11 @@ public class FluidBuilder {
     @Getter
     @Setter(onMethod_ = @ApiStatus.Internal)
     @Nullable
-    private ResourceLocation still = null;
+    private Identifier still = null;
     @Getter
     @Setter(onMethod_ = @ApiStatus.Internal)
     @Nullable
-    private ResourceLocation flowing = null;
+    private Identifier flowing = null;
     @Getter
     private boolean hasCustomStill = false;
     @Getter
@@ -404,9 +404,9 @@ public class FluidBuilder {
 
         boolean usesSameTextureForStillAndFlowing = false;
         if (hasCustomStill) {
-            still = ResourceLocation.fromNamespaceAndPath(material.getModid(), "block/fluids/fluid." + name + "_still");
+            still = Identifier.fromNamespaceAndPath(material.getModid(), "block/fluids/fluid." + name + "_still");
             if (!GTUtil.resourceExists(MaterialIconType.TEXTURE_ID_CONVERTER.idToFile(still))) {
-                still = ResourceLocation.fromNamespaceAndPath(material.getModid(), "block/fluids/fluid." + name);
+                still = Identifier.fromNamespaceAndPath(material.getModid(), "block/fluids/fluid." + name);
                 usesSameTextureForStillAndFlowing = true;
             }
         } else {
@@ -418,7 +418,7 @@ public class FluidBuilder {
         }
 
         if (hasCustomFlowing) {
-            flowing = ResourceLocation.fromNamespaceAndPath(material.getModid(),
+            flowing = Identifier.fromNamespaceAndPath(material.getModid(),
                     "block/fluids/fluid." + name + "_flow");
 
             if (!GTUtil.resourceExists(MaterialIconType.TEXTURE_ID_CONVERTER.idToFile(flowing))) {

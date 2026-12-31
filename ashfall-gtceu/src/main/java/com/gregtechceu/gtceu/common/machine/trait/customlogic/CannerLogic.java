@@ -12,8 +12,8 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandlerItem;
 
 import com.mojang.datafixers.util.Pair;
 import org.jetbrains.annotations.Nullable;
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-import static net.neoforged.neoforge.fluids.capability.IFluidHandler.*;
+import static com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler.*;
 
 public enum CannerLogic implements GTRecipeType.ICustomRecipeLogic {
 

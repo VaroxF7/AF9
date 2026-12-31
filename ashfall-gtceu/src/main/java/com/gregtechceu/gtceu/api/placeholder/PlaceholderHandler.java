@@ -13,8 +13,7 @@ import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 import com.gregtechceu.gtceu.utils.lang.LangUtil;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.ResourceLocationException;
+import net.minecraft.IdentifierException;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.MutableComponent;
@@ -45,7 +44,6 @@ import java.util.*;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class PlaceholderHandler {
 
     private static final char ARG_SEPARATOR = ' ';
@@ -92,7 +90,7 @@ public class PlaceholderHandler {
         try {
             return ResourceKey.create(GTRegistries.Keys.PLACEHOLDER,
                     GTCEu.id(FormattingUtil.toLowerCaseUnderscore(placeholder)));
-        } catch (ResourceLocationException e) {
+        } catch (IdentifierException e) {
             return null;
         }
     }

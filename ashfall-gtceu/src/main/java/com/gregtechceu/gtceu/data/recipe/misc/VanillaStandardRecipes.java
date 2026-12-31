@@ -11,7 +11,7 @@ import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -521,17 +521,17 @@ public class VanillaStandardRecipes {
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L))
                     .outputItems(new ItemStack(
                             BuiltInRegistries.ITEM
-                                    .get(ResourceLocation.withDefaultNamespace(dyeName + "_concrete_powder")),
+                                    .get(Identifier.withDefaultNamespace(dyeName + "_concrete_powder")),
                             8))
                     .save(provider);
 
             CHEMICAL_BATH_RECIPES.recipeBuilder(dyeName + "_concrete").duration(20).EUt(VA[ULV])
                     .inputItems(new ItemStack(
                             BuiltInRegistries.ITEM
-                                    .get(ResourceLocation.withDefaultNamespace(dyeName + "_concrete_powder"))))
+                                    .get(Identifier.withDefaultNamespace(dyeName + "_concrete_powder"))))
                     .inputFluids(Water.getFluid(1000))
                     .outputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(dyeName + "_concrete"))))
+                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_concrete"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
@@ -541,7 +541,7 @@ public class VanillaStandardRecipes {
                         .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                         .outputItems(
                                 new ItemStack(BuiltInRegistries.ITEM
-                                        .get(ResourceLocation.withDefaultNamespace(dyeName + "_concrete"))))
+                                        .get(Identifier.withDefaultNamespace(dyeName + "_concrete"))))
                         .category(GTRecipeCategories.CHEM_DYES)
                         .save(provider);
             }
@@ -551,7 +551,7 @@ public class VanillaStandardRecipes {
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(
                             new ItemStack(BuiltInRegistries.ITEM
-                                    .get(ResourceLocation.withDefaultNamespace(dyeName + "_terracotta"))))
+                                    .get(Identifier.withDefaultNamespace(dyeName + "_terracotta"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
@@ -560,7 +560,7 @@ public class VanillaStandardRecipes {
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(
                             new ItemStack(BuiltInRegistries.ITEM
-                                    .get(ResourceLocation.withDefaultNamespace(dyeName + "_stained_glass"))))
+                                    .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
@@ -569,22 +569,22 @@ public class VanillaStandardRecipes {
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(new ItemStack(
                             BuiltInRegistries.ITEM
-                                    .get(ResourceLocation.withDefaultNamespace(dyeName + "_stained_glass_pane"))))
+                                    .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
             CUTTER_RECIPES.recipeBuilder("cut_" + dyeName + "_glass_to_pane").duration(20).EUt(VA[ULV])
                     .inputItems(BuiltInRegistries.ITEM
-                            .get(ResourceLocation.withDefaultNamespace(dyeName + "_stained_glass")), 3)
+                            .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass")), 3)
                     .outputItems(BuiltInRegistries.ITEM
-                            .get(ResourceLocation.withDefaultNamespace(dyeName + "_stained_glass_pane")), 8)
+                            .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane")), 8)
                     .save(provider);
 
             CHEMICAL_BATH_RECIPES.recipeBuilder("dye_candle_to_" + dyeName).duration(20).EUt(VA[ULV])
                     .inputItems(new ItemStack(Items.CANDLE))
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(dyeName + "_candle"))))
+                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_candle"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
@@ -593,7 +593,7 @@ public class VanillaStandardRecipes {
                         .inputItems(new ItemStack(Blocks.WHITE_WOOL))
                         .inputFluids(DYE_MATERIALS.get(color).getFluid(L))
                         .outputItems(new ItemStack(
-                                BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(dyeName + "_wool"))))
+                                BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_wool"))))
                         .category(GTRecipeCategories.CHEM_DYES)
                         .save(provider);
 
@@ -601,26 +601,26 @@ public class VanillaStandardRecipes {
                         .inputItems(new ItemStack(Blocks.WHITE_BED))
                         .inputFluids(DYE_MATERIALS.get(color).getFluid(L))
                         .outputItems(new ItemStack(
-                                BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(dyeName + "_bed"))))
+                                BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_bed"))))
                         .category(GTRecipeCategories.CHEM_DYES)
                         .save(provider);
             }
 
             CUTTER_RECIPES.recipeBuilder("cut_" + dyeName + "_wool_to_carpet").duration(20).EUt(VA[ULV])
                     .inputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(dyeName + "_wool")), 1))
+                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_wool")), 1))
                     .outputItems(
                             new ItemStack(BuiltInRegistries.ITEM
-                                    .get(ResourceLocation.withDefaultNamespace(dyeName + "_carpet")), 2))
+                                    .get(Identifier.withDefaultNamespace(dyeName + "_carpet")), 2))
                     .save(provider);
 
             ASSEMBLER_RECIPES.recipeBuilder(dyeName + "_banner").duration(20).EUt(VA[ULV])
                     .circuitMeta(6)
                     .inputItems(new ItemStack(Items.STICK))
                     .inputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(dyeName + "_wool")), 6))
+                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_wool")), 6))
                     .outputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(dyeName + "_banner"))))
+                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_banner"))))
                     .save(provider);
         }
 

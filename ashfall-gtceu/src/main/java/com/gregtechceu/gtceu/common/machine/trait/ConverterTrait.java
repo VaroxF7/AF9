@@ -11,7 +11,7 @@ import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.gregtechceu.gtceu.common.machine.electric.ConverterMachine;
 
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
 
 import lombok.Getter;
 

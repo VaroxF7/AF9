@@ -28,7 +28,6 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.OpticalDataHatchMach
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -42,7 +41,6 @@ import static com.gregtechceu.gtceu.common.data.models.GTMachineModels.*;
 import static com.gregtechceu.gtceu.common.registry.GTRegistration.REGISTRATE;
 
 @SuppressWarnings("unused")
-@MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class GTResearchMachines {
 

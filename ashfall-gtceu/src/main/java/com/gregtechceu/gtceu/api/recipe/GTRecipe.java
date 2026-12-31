@@ -11,7 +11,7 @@ import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -31,7 +31,7 @@ public class GTRecipe implements Recipe<RecipeInput> {
     public final GTRecipeType recipeType;
     @Getter
     @Setter
-    public ResourceLocation id;
+    public Identifier id;
     public final Map<RecipeCapability<?>, List<Content>> inputs;
     public final Map<RecipeCapability<?>, List<Content>> outputs;
     public final Map<RecipeCapability<?>, List<Content>> tickInputs;
@@ -145,7 +145,7 @@ public class GTRecipe implements Recipe<RecipeInput> {
      * Main constructor, used by {@link GTRecipeBuilder#build()}
      */
     public GTRecipe(GTRecipeType recipeType,
-                    @Nullable ResourceLocation id,
+                    @Nullable Identifier id,
                     Map<RecipeCapability<?>, List<Content>> inputs,
                     Map<RecipeCapability<?>, List<Content>> outputs,
                     Map<RecipeCapability<?>, List<Content>> tickInputs,
@@ -188,7 +188,7 @@ public class GTRecipe implements Recipe<RecipeInput> {
     }
 
     public GTRecipe(GTRecipeType recipeType,
-                    @Nullable ResourceLocation id,
+                    @Nullable Identifier id,
                     Map<RecipeCapability<?>, List<Content>> inputs,
                     Map<RecipeCapability<?>, List<Content>> outputs,
                     Map<RecipeCapability<?>, List<Content>> tickInputs,

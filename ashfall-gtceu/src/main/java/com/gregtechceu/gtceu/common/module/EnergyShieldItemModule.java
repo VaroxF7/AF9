@@ -9,7 +9,7 @@ import com.gregtechceu.gtceu.api.item.module.TieredItemModule;
 import com.gregtechceu.gtceu.api.item.module.ui.ItemModuleSettingsBuilder;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -43,7 +43,7 @@ public class EnergyShieldItemModule extends TieredItemModule {
         return new EnergyShieldModuleData(slot, module, moduleStack);
     }
 
-    public EnergyShieldItemModule(ResourceLocation id, int tier) {
+    public EnergyShieldItemModule(Identifier id, int tier) {
         super(id, tier);
     }
 

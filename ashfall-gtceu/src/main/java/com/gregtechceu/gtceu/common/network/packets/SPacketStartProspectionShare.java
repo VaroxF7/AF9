@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -26,7 +26,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class SPacketStartProspectionShare implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTCEu.id("share_prospection_start");
+    public static final Identifier ID = GTCEu.id("share_prospection_start");
     public static final CustomPacketPayload.Type<SPacketStartProspectionShare> TYPE = new CustomPacketPayload.Type<>(
             ID);
     public static final StreamCodec<FriendlyByteBuf, SPacketStartProspectionShare> CODEC = StreamCodec

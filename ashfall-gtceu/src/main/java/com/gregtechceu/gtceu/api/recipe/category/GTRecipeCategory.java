@@ -11,7 +11,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -33,7 +33,7 @@ public class GTRecipeCategory {
     @ApiStatus.Internal
     public static Map<ResourceKey<RecipeType<?>>, Supplier<ItemStack>> ICON_CACHE = new Object2ObjectOpenHashMap<>();
 
-    public final ResourceLocation id;
+    public final Identifier id;
     private final Supplier<GTRecipeType> recipeType;
     @Nullable
     @Setter
@@ -44,14 +44,14 @@ public class GTRecipeCategory {
     @Getter
     private final boolean isDefault;
 
-    private GTRecipeCategory(@NotNull ResourceLocation id, @NotNull Supplier<GTRecipeType> recipeType,
+    private GTRecipeCategory(@NotNull Identifier id, @NotNull Supplier<GTRecipeType> recipeType,
                              boolean isDefault) {
         this.recipeType = recipeType;
         this.id = id;
         this.isDefault = isDefault;
     }
 
-    public GTRecipeCategory(@NotNull ResourceLocation id, @NotNull Supplier<GTRecipeType> recipeType) {
+    public GTRecipeCategory(@NotNull Identifier id, @NotNull Supplier<GTRecipeType> recipeType) {
         this(id, recipeType, false);
     }
 

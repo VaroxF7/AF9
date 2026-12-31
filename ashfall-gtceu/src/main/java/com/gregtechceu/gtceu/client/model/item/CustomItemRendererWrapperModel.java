@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.generators.CustomLoaderBuilder;
@@ -39,7 +39,7 @@ import java.util.function.Function;
 // spotless:on
 public class CustomItemRendererWrapperModel implements IUnbakedGeometry<CustomItemRendererWrapperModel> {
 
-    public static final ResourceLocation ID = GTCEu.id("custom_item_renderer_wrapper");
+    public static final Identifier ID = GTCEu.id("custom_item_renderer_wrapper");
 
     private final BlockModel baseModel;
 
@@ -60,7 +60,7 @@ public class CustomItemRendererWrapperModel implements IUnbakedGeometry<CustomIt
     }
 
     @Override
-    public void resolveParents(Function<ResourceLocation, UnbakedModel> modelGetter, IGeometryBakingContext context) {
+    public void resolveParents(Function<Identifier, UnbakedModel> modelGetter, IGeometryBakingContext context) {
         baseModel.resolveParents(modelGetter);
     }
 

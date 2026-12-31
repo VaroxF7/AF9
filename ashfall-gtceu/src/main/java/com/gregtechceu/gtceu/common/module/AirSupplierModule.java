@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.api.item.module.ItemModule;
 import com.gregtechceu.gtceu.api.item.module.ModuleContext;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
@@ -16,7 +16,7 @@ public class AirSupplierModule extends ItemModule {
 
     private static final long ENERGY_PER_USE = 128;
 
-    public AirSupplierModule(ResourceLocation id) {
+    public AirSupplierModule(Identifier id) {
         super(id);
     }
 

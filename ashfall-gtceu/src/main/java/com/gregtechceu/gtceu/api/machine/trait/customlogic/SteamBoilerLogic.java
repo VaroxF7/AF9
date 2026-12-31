@@ -9,19 +9,19 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 import com.gregtechceu.gtceu.utils.memoization.GTMemoizer;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.common.util.ItemStackMap;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.CombinedInvWrapper;
 
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 public abstract class SteamBoilerLogic implements GTRecipeType.ICustomRecipeLogic {
 
     private static final Set<SteamBoilerLogic> ALL_BOILER_LOGICS = new HashSet<>();
-    private static final ResourceLocation EMPTY_MARKER_ID = GTCEu.id("invalid_recipe");
+    private static final Identifier EMPTY_MARKER_ID = GTCEu.id("invalid_recipe");
     private static final ItemStack EMPTY_MARKER_ITEM = Util.make(new ItemStack(Items.BARRIER), stack -> {
         stack.set(DataComponents.CUSTOM_NAME,
                 Component.literal("Invalid Recipe! Contact developers for help!"));
@@ -61,7 +61,7 @@ public abstract class SteamBoilerLogic implements GTRecipeType.ICustomRecipeLogi
     protected abstract int modifyBurnTime(int originalBurnTime);
 
     private GTRecipe makeRecipe(ItemStack input, int burnTime) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(input.getItem());
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(input.getItem());
         GTRecipe recipe = getRecipeType().recipeBuilder(GTCEu.id(itemId.toDebugFileName()))
                 .inputItems(input.copyWithCount(1))
                 .duration(modifyBurnTime(burnTime))

@@ -25,13 +25,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import com.gregtechceu.gtceu.api.transfer.handler.INBTSerializable;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.mojang.serialization.Codec;
@@ -163,7 +163,7 @@ public final class ValueTransformers {
         registerCodecTransformer(String.class, Codec.STRING, ByteBufCodecs.STRING_UTF8);
         registerCodecTransformer(UUID.class, UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
         registerCodecTransformer(CompoundTag.class, CompoundTag.CODEC, ByteBufCodecs.COMPOUND_TAG);
-        registerCodecTransformer(ResourceLocation.class, ResourceLocation.CODEC, ResourceLocation.STREAM_CODEC);
+        registerCodecTransformer(Identifier.class, Identifier.CODEC, Identifier.STREAM_CODEC);
 
         registerRegistryTransformer(Item.class, BuiltInRegistries.ITEM);
         registerCodecTransformer(ItemStack.class, ItemStack.OPTIONAL_CODEC, ItemStack.OPTIONAL_STREAM_CODEC);

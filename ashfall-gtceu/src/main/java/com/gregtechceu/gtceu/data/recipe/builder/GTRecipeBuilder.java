@@ -38,7 +38,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.Item;
@@ -90,7 +90,7 @@ public class GTRecipeBuilder {
     @NotNull
     public CompoundTag data = new CompoundTag();
     @Setter
-    public ResourceLocation id;
+    public Identifier id;
     @Setter
     public GTRecipeType recipeType;
     public int duration = 100;
@@ -119,7 +119,7 @@ public class GTRecipeBuilder {
     // temporary buffer for unresolved item stacks where decomp is found post recipe addition
     private List<MaterialStack> tempFluidStacks = new ArrayList<>();
 
-    public GTRecipeBuilder(ResourceLocation id, GTRecipeType recipeType) {
+    public GTRecipeBuilder(Identifier id, GTRecipeType recipeType) {
         this.id = id;
         this.recipeType = recipeType;
         this.recipeCategory = recipeType.getCategory();
@@ -143,7 +143,7 @@ public class GTRecipeBuilder {
         this.keepSpoilingProgress = toCopy.keepSpoilingProgress;
     }
 
-    public static GTRecipeBuilder of(ResourceLocation id, GTRecipeType recipeType) {
+    public static GTRecipeBuilder of(Identifier id, GTRecipeType recipeType) {
         return new GTRecipeBuilder(id, recipeType);
     }
 
@@ -155,7 +155,7 @@ public class GTRecipeBuilder {
         return copy(GTCEu.id(id));
     }
 
-    public GTRecipeBuilder copy(ResourceLocation id) {
+    public GTRecipeBuilder copy(Identifier id) {
         GTRecipeBuilder copy = new GTRecipeBuilder(id, this.recipeType);
         this.input.forEach((k, v) -> copy.input.put(k, new ArrayList<>(v)));
         this.output.forEach((k, v) -> copy.output.put(k, new ArrayList<>(v)));
@@ -1220,11 +1220,11 @@ public class GTRecipeBuilder {
         return addCondition(new CleanroomCondition(cleanroomType));
     }
 
-    public GTRecipeBuilder dimension(ResourceLocation dimension, boolean reverse) {
+    public GTRecipeBuilder dimension(Identifier dimension, boolean reverse) {
         return dimension(ResourceKey.create(Registries.DIMENSION, dimension), reverse);
     }
 
-    public GTRecipeBuilder dimension(ResourceLocation dimension) {
+    public GTRecipeBuilder dimension(Identifier dimension) {
         return dimension(dimension, false);
     }
 

@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.integration.recipeviewer.widgets;
 
 import com.gregtechceu.gtceu.client.renderer.CustomChunkRenderPassRegistry;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import brachy.modularui.drawable.SchemaRenderer;
 import brachy.modularui.drawable.schema.ISchema;

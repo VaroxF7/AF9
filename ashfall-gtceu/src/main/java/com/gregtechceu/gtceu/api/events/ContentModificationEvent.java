@@ -11,7 +11,7 @@ import com.gregtechceu.gtceu.api.registry.registrate.builder.TagPrefixBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.event.IModBusEvent;
 
@@ -29,14 +29,14 @@ public abstract class ContentModificationEvent<T> extends Event implements IModB
      * The ID of the content.
      */
     @Getter
-    private final ResourceLocation id;
+    private final Identifier id;
     /**
      * The registry it is being registered into.
      */
     @Getter
     private final ResourceKey<Registry<T>> registry;
 
-    protected ContentModificationEvent(ResourceLocation id, ResourceKey<Registry<T>> registry) {
+    protected ContentModificationEvent(Identifier id, ResourceKey<Registry<T>> registry) {
         this.id = id;
         this.registry = registry;
     }

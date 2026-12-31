@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.api.sync_system.data_transformers.ValueTransformer;
 
 import net.minecraft.nbt.*;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -35,7 +35,7 @@ public class GTRecipeTransformer implements ValueTransformer<GTRecipe> {
                     .decode(context.nbtOps(), context.nbtOps().getMap(Objects.requireNonNull(recipeTag)).getOrThrow())
                     .result().orElse(null);
             if (result != null) {
-                result.id = ResourceLocation.parse(compoundTag.getString("id"));
+                result.id = Identifier.parse(compoundTag.getString("id"));
                 result.ocLevel = compoundTag.getInt("ocLevel");
             }
         }

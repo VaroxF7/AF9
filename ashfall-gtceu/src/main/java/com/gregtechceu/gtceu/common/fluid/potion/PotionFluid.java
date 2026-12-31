@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.common.data.GTFluids;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -15,7 +15,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -61,7 +61,7 @@ public class PotionFluid extends BaseFlowingFluid {
          *
          * @param properties the general properties of the fluid type
          */
-        public PotionFluidType(Properties properties, ResourceLocation still, ResourceLocation flow) {
+        public PotionFluidType(Properties properties, Identifier still, Identifier flow) {
             super(properties);
         }
 

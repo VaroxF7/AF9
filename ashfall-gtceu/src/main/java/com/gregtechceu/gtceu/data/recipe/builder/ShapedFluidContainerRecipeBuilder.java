@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.api.recipe.ShapedFluidContainerRecipe;
 
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 
@@ -14,7 +14,7 @@ import java.util.Objects;
 
 public class ShapedFluidContainerRecipeBuilder extends ShapedRecipeBuilder {
 
-    public ShapedFluidContainerRecipeBuilder(@Nullable ResourceLocation id) {
+    public ShapedFluidContainerRecipeBuilder(@Nullable Identifier id) {
         super(id);
     }
 

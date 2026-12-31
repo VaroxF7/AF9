@@ -18,7 +18,7 @@ import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.*;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
@@ -42,7 +42,7 @@ public final class DynamicTagHandler {
 
     private DynamicTagHandler() {}
 
-    public static <T> void generateDynamicTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> parsedTags,
+    public static <T> void generateDynamicTags(Map<Identifier, List<TagLoader.EntryWithSource>> parsedTags,
                                                Registry<T> registry) {
         long startTime = System.currentTimeMillis();
 
@@ -62,7 +62,7 @@ public final class DynamicTagHandler {
                 System.currentTimeMillis() - startTime);
     }
 
-    private static void generateItemTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags) {
+    private static void generateItemTags(Map<Identifier, List<TagLoader.EntryWithSource>> tags) {
         ItemMaterialData.MATERIAL_ENTRY_ITEM_MAP.forEach((entry, itemLikes) -> {
             if (itemLikes.isEmpty()) return;
             Material material = entry.material();
@@ -84,8 +84,8 @@ public final class DynamicTagHandler {
                 OreProperty ore = material.getPropertyOrThrow(PropertyKey.ORE);
                 Material washedIn = ore.getWashedIn().first();
                 if (washedIn == null) return;
-                ResourceLocation generalTag = CustomTags.CHEM_BATH_WASHABLE.location();
-                ResourceLocation specificTag = generalTag.withSuffix("/" + washedIn.getName());
+                Identifier generalTag = CustomTags.CHEM_BATH_WASHABLE.location();
+                Identifier specificTag = generalTag.withSuffix("/" + washedIn.getName());
 
                 tags.computeIfAbsent(generalTag, path -> new ArrayList<>()).addAll(entries);
                 tags.computeIfAbsent(specificTag, path -> new ArrayList<>()).addAll(entries);
@@ -125,7 +125,7 @@ public final class DynamicTagHandler {
 
         if (GTCEu.Mods.isAE2Loaded()) {
             // If AE2 is loaded, add the Fluid P2P attunement tag to all the buckets
-            ResourceLocation p2pFluidAttunementsTag = ResourceLocation.fromNamespaceAndPath(GTValues.MODID_APPENG,
+            Identifier p2pFluidAttunementsTag = Identifier.fromNamespaceAndPath(GTValues.MODID_APPENG,
                     "p2p_attunements/fluid_p2p_tunnel");
             for (Material material : GTRegistries.MATERIALS) {
                 FluidProperty property = material.getProperty(PropertyKey.FLUID);
@@ -144,7 +144,7 @@ public final class DynamicTagHandler {
         }
     }
 
-    private static void generateBlockTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags) {
+    private static void generateBlockTags(Map<Identifier, List<TagLoader.EntryWithSource>> tags) {
         ItemMaterialData.MATERIAL_ENTRY_BLOCK_MAP.forEach((entry, blocks) -> {
             if (blocks.isEmpty()) return;
             Material material = entry.material();
@@ -215,7 +215,7 @@ public final class DynamicTagHandler {
         }
     }
 
-    private static void generateFluidTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags) {
+    private static void generateFluidTags(Map<Identifier, List<TagLoader.EntryWithSource>> tags) {
         for (Material material : GTRegistries.MATERIALS) {
             FluidProperty property = material.getProperty(PropertyKey.FLUID);
             if (property == null) {
@@ -230,8 +230,8 @@ public final class DynamicTagHandler {
 
                 TagLoader.EntryWithSource entry = makeFluidEntry(fluid);
 
-                ResourceLocation fluidIdTag = fluid.builtInRegistryHolder().key().location();
-                fluidIdTag = ResourceLocation.fromNamespaceAndPath("c", fluidIdTag.getPath());
+                Identifier fluidIdTag = fluid.builtInRegistryHolder().key().location();
+                fluidIdTag = Identifier.fromNamespaceAndPath("c", fluidIdTag.getPath());
                 tags.computeIfAbsent(fluidIdTag, path -> new ArrayList<>()).add(entry);
 
                 MaterialFluidState state;
@@ -271,7 +271,7 @@ public final class DynamicTagHandler {
         return makeElementEntry(fluid.builtInRegistryHolder().key().location());
     }
 
-    private static TagLoader.EntryWithSource makeElementEntry(ResourceLocation id) {
+    private static TagLoader.EntryWithSource makeElementEntry(Identifier id) {
         return new TagLoader.EntryWithSource(TagEntry.element(id), GTValues.CUSTOM_TAG_SOURCE);
     }
 

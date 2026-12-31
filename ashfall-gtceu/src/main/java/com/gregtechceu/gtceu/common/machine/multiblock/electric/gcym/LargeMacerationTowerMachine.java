@@ -10,8 +10,8 @@ import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.ItemHandlerHelper;
 
 import org.jetbrains.annotations.NotNull;
 

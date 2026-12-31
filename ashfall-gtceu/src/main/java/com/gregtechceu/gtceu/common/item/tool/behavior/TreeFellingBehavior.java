@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -63,16 +63,16 @@ public class TreeFellingBehavior implements IToolBehavior<TreeFellingBehavior> {
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> onItemRightClick(@NotNull Level level,
+    public @NotNull InteractionResult<ItemStack> onItemRightClick(@NotNull Level level,
                                                                         Player player, @NotNull InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (level.isClientSide || !player.isShiftKeyDown()) {
-            return InteractionResultHolder.pass(held);
+            return InteractionResult.pass(held);
         }
         ToolBehaviors component = ToolHelper.getBehaviorsComponent(held);
         component.withBehavior(new TreeFellingBehavior(!this.enabled));
         player.sendSystemMessage(Component.translatable("tool_behavior.gtceu.tree_felling").append(" - ")
                 .append(Component.translatable("common.gtceu." + (!enabled ? "enabled" : "disabled"))));
-        return InteractionResultHolder.success(held);
+        return InteractionResult.success(held);
     }
 }

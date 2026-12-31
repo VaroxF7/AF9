@@ -19,7 +19,7 @@ import com.gregtechceu.gtceu.integration.recipeviewer.jei.subtype.MaterialSubtyp
 import com.gregtechceu.gtceu.integration.recipeviewer.jei.subtype.PotionFluidSubtypeInterpreter;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import lombok.Getter;
@@ -43,7 +43,7 @@ public class GTJEIPlugin implements IModPlugin {
     private static IJeiRuntime runtime = null;
 
     @Override
-    public @NotNull ResourceLocation getPluginUid() {
+    public @NotNull Identifier getPluginUid() {
         return GTCEu.id("jei_plugin");
     }
 

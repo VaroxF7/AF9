@@ -28,7 +28,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
 
 import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.drawable.progress.ProgressDrawable;

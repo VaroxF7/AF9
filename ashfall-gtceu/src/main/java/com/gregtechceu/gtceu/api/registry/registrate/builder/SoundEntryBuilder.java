@@ -12,7 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
@@ -66,14 +66,14 @@ public class SoundEntryBuilder<P> extends AbstractBuilder<SoundEntry, SoundEntry
     protected @Nullable String subtitleLang = null;
     protected SoundSource category = SoundSource.BLOCKS;
     protected List<ConfiguredSoundEvent> wrappedEvents;
-    protected List<ResourceLocation> variants;
+    protected List<Identifier> variants;
     protected int attenuationDistance;
 
     public SoundEntryBuilder(AbstractRegistrate<?> owner, P parent, String name, BuilderCallback callback) {
         super(owner, parent, name, callback, GTRegistries.Keys.SOUND);
         wrappedEvents = new ArrayList<>();
         variants = new ArrayList<>();
-        this.subtitleKey = ResourceLocation.fromNamespaceAndPath(owner.getModid(), name)
+        this.subtitleKey = Identifier.fromNamespaceAndPath(owner.getModid(), name)
                 .toLanguageKey("subtitle");
     }
 
@@ -107,7 +107,7 @@ public class SoundEntryBuilder<P> extends AbstractBuilder<SoundEntry, SoundEntry
         return addVariant(GTCEu.id(name));
     }
 
-    public SoundEntryBuilder<P> addVariant(ResourceLocation id) {
+    public SoundEntryBuilder<P> addVariant(Identifier id) {
         variants.add(id);
         return this;
     }
@@ -128,9 +128,9 @@ public class SoundEntryBuilder<P> extends AbstractBuilder<SoundEntry, SoundEntry
     @Override
     protected SoundEntry createEntry() {
         SoundEntry entry = wrappedEvents.isEmpty() ?
-                new CustomSoundEntry(ResourceLocation.fromNamespaceAndPath(getOwner().getModid(), getName()), variants,
+                new CustomSoundEntry(Identifier.fromNamespaceAndPath(getOwner().getModid(), getName()), variants,
                         subtitleKey, category, attenuationDistance) :
-                new WrappedSoundEntry(ResourceLocation.fromNamespaceAndPath(getOwner().getModid(), getName()), subtitleKey,
+                new WrappedSoundEntry(Identifier.fromNamespaceAndPath(getOwner().getModid(), getName()), subtitleKey,
                         wrappedEvents, category, attenuationDistance);
         entry.prepare();
         entry.register(

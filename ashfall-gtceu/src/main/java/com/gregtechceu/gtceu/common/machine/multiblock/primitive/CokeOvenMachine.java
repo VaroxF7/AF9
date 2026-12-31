@@ -10,7 +10,6 @@ import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -19,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 
 import brachy.modularui.api.ITheme;
 import brachy.modularui.api.drawable.Text;
@@ -42,7 +41,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import static com.gregtechceu.gtceu.common.mui.GTMuiWidgets.createTankWidget;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class CokeOvenMachine extends PrimitiveWorkableMachine implements IMuiMachine {
 
     public CokeOvenMachine(BlockEntityCreationInfo info) {

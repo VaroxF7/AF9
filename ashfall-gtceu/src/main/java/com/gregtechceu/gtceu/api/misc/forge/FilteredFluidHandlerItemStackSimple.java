@@ -4,7 +4,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStackSimple;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidHandlerItemStackSimple;
 
 import org.jetbrains.annotations.NotNull;
 

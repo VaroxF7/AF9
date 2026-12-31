@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.api.fluids.attribute.IAttributedFluid;
 
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import java.util.Collection;
 

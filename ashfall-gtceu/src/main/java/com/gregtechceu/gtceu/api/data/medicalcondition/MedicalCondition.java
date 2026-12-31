@@ -8,7 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageType;
 
 import lombok.Getter;
@@ -33,7 +33,7 @@ public class MedicalCondition {
      * the command will display "Player &lt;player&gt; has cancer" instead of "... has Carcinogenic"
      * </p>
      */
-    public final ResourceLocation id;
+    public final Identifier id;
     public final int color;
     public final float maxProgression; // amount of seconds until maximum progression is reached
     public final Set<Symptom.ConfiguredSymptom> symptoms = new HashSet<>();
@@ -47,7 +47,7 @@ public class MedicalCondition {
     @Getter
     public final Consumer<GTRecipeBuilder> recipeModifier;
 
-    public MedicalCondition(ResourceLocation id, int color,
+    public MedicalCondition(Identifier id, int color,
                             int maxProgression, IdleProgressionType progressionType, float progressionRate,
                             boolean canBePermanent, Consumer<GTRecipeBuilder> recipeModifier,
                             Symptom.ConfiguredSymptom... symptoms) {
@@ -66,7 +66,7 @@ public class MedicalCondition {
         this.recipeModifier = recipeModifier;
     }
 
-    public MedicalCondition(ResourceLocation id, int color,
+    public MedicalCondition(Identifier id, int color,
                             int maxProgression, IdleProgressionType progressionType, float progressionRate,
                             boolean canBePermanent,
                             Symptom.ConfiguredSymptom... symptoms) {

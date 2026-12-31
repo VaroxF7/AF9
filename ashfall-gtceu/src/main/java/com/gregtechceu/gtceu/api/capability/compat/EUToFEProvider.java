@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.utils.GTMath;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
 
 public class EUToFEProvider implements IEnergyContainer {
 

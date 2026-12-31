@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -44,13 +44,13 @@ public class ModelEventHelper {
     @ApiStatus.Internal
     public static final List<EventListenerHolder<?>> EVENT_LISTENERS = new ArrayList<>();
     @ApiStatus.Internal
-    public static final Map<ResourceLocation, TextureAtlasSprite> CTM_SPRITE_CACHE = new ConcurrentHashMap<>();
+    public static final Map<Identifier, TextureAtlasSprite> CTM_SPRITE_CACHE = new ConcurrentHashMap<>();
 
-    private static final Multimap<ResourceLocation, Material> SCRAPED_TEXTURES = HashMultimap.create();
+    private static final Multimap<Identifier, Material> SCRAPED_TEXTURES = HashMultimap.create();
     private static final Object2BooleanMap<ModelResourceLocation> WRAPPED_MODELS = new Object2BooleanOpenHashMap<>();
 
     @ApiStatus.Internal
-    public static void markTextureUsedForModel(ResourceLocation modelLocation, Material material) {
+    public static void markTextureUsedForModel(Identifier modelLocation, Material material) {
         SCRAPED_TEXTURES.put(modelLocation, material);
     }
 
@@ -59,7 +59,7 @@ public class ModelEventHelper {
         EVENT_LISTENERS.add(new EventListenerHolder<>(listener, removeOnReload));
     }
 
-    public static void registerAtlasStitchedEventListener(boolean removeOnReload, final ResourceLocation atlasLocation,
+    public static void registerAtlasStitchedEventListener(boolean removeOnReload, final Identifier atlasLocation,
                                                           final AssetEventListener.AtlasStitched listener) {
         registerAtlasStitchedEventListener(removeOnReload, event -> {
             if (event.getAtlas().location().equals(atlasLocation)) {
@@ -150,7 +150,7 @@ public class ModelEventHelper {
             TextureAtlas atlas = event.getAtlas();
             // Cache all textures' CTM metadata
             // TODO lazy
-            for (ResourceLocation location : atlas.getTextures().keySet()) {
+            for (Identifier location : atlas.getTextures().keySet()) {
                 var sec = TextureMetadataHelper.getMetadataFromRelativeLocation(location);
                 sec.ifPresent(section -> {
                     if (section.connectionTexture().isPresent()) {
@@ -174,9 +174,9 @@ public class ModelEventHelper {
             if (rootModel == null || baked instanceof CTMBakedModel<?>) {
                 return baked;
             }
-            Deque<ResourceLocation> dependencies = new ArrayDeque<>();
-            Set<ResourceLocation> seenModels = new HashSet<>();
-            ResourceLocation rl = mrl.id();
+            Deque<Identifier> dependencies = new ArrayDeque<>();
+            Set<Identifier> seenModels = new HashSet<>();
+            Identifier rl = mrl.id();
             dependencies.push(rl);
             seenModels.add(rl);
 
@@ -190,7 +190,7 @@ public class ModelEventHelper {
             // exiting as soon as a CTM texture is found, and skipping duplicates/cycles
             PARENT_LOOP:
             while (!shouldWrap && !dependencies.isEmpty()) {
-                ResourceLocation dependencyName = dependencies.pop();
+                Identifier dependencyName = dependencies.pop();
                 UnbakedModel unbaked;
                 try {
                     unbaked = dependencyName == rl ? rootModel : modelBakery.getModel(dependencyName);
@@ -208,7 +208,7 @@ public class ModelEventHelper {
                         }
                     }
                     // shouldWrap is always false here because of the `break` above
-                    for (ResourceLocation newDep : unbaked.getDependencies()) {
+                    for (Identifier newDep : unbaked.getDependencies()) {
                         if (seenModels.add(newDep)) {
                             dependencies.push(newDep);
                         }

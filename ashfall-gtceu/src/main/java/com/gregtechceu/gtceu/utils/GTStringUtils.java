@@ -1,11 +1,11 @@
 package com.gregtechceu.gtceu.utils;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.contents.PlainTextContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -30,7 +30,7 @@ public class GTStringUtils {
     @NotNull
     @SuppressWarnings("deprecation")
     public static String itemStackToString(@NotNull ItemStack stack) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return stack.getCount() + "x_" + itemId.toDebugFileName();
     }
 
@@ -49,7 +49,7 @@ public class GTStringUtils {
     @NotNull
     @SuppressWarnings("deprecation")
     public static String fluidStackToString(@NotNull FluidStack stack) {
-        ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(stack.getFluid());
+        Identifier fluidId = BuiltInRegistries.FLUID.getKey(stack.getFluid());
         return stack.getAmount() + "x_" + fluidId.getNamespace() + "_" + fluidId.getPath();
     }
 

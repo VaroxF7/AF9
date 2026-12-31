@@ -11,7 +11,6 @@ import com.gregtechceu.gtceu.client.model.runtimegen.MaterialBlockModelGenerator
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,7 +23,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -38,7 +37,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -54,7 +53,6 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class MaterialBlock extends Block {
 
@@ -155,27 +153,27 @@ public class MaterialBlock extends Block {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (this.tagPrefix != TagPrefix.frameGt.value()) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         if (stack.isEmpty())
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
         if (stack.getItem() instanceof PipeBlockItem) {
-            return replaceWithFramedPipe(level, pos, state, player, stack, hit) ? ItemInteractionResult.SUCCESS :
-                    ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return replaceWithFramedPipe(level, pos, state, player, stack, hit) ? InteractionResult.SUCCESS :
+                    InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
         Set<GTToolType> types = ToolHelper.getToolTypes(stack);
         if (!types.isEmpty() && ToolHelper.canUse(stack) && types.contains(GTToolType.CROWBAR)) {
-            return removeFrame(level, pos, player, stack) ? ItemInteractionResult.SUCCESS :
-                    ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return removeFrame(level, pos, player, stack) ? InteractionResult.SUCCESS :
+                    InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
         var frameBlock = getFrameboxFromItem(stack);
-        if (frameBlock == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (frameBlock == null) return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
         BlockPos.MutableBlockPos blockPos = pos.mutable();
         for (int i = 0; i < 32; i++) {
@@ -193,19 +191,19 @@ public class MaterialBlock extends Block {
                 level.setBlock(blockPos, frameBlock.defaultBlockState(), Block.UPDATE_ALL);
                 if (!player.isCreative())
                     stack.shrink(1);
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             } else if (be instanceof PipeBlockEntity<?, ?> pbe && pbe.getFrameMaterial() == null) {
                 pbe.setFrameMaterial(frameBlock.material);
 
                 if (!player.isCreative())
                     stack.shrink(1);
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             } else {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Nullable
@@ -262,8 +260,8 @@ public class MaterialBlock extends Block {
                 return false;
             }
 
-            SoundType type = VanillaRecipeHelper.isMaterialWood(pipeTile.getFrameMaterial()) ? SoundType.WOOD :
-                    SoundType.METAL;
+            BlockSoundSet type = VanillaRecipeHelper.isMaterialWood(pipeTile.getFrameMaterial()) ? BlockSoundSet.WOOD :
+                    BlockSoundSet.METAL;
             level.playSound(player, pos,
                     type.getPlaceSound(), SoundSource.BLOCKS,
                     (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);

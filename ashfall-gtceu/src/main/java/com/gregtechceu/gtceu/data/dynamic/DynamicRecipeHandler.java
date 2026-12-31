@@ -22,7 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.*;
 import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.common.conditions.ICondition;
@@ -47,7 +47,7 @@ public final class DynamicRecipeHandler {
     // reload time spent in handleRecipesEarly, in milliseconds.
     private static final AtomicLong earlyLoadElapsed = new AtomicLong();
 
-    public static void handleRecipesEarly(Map<ResourceLocation, JsonElement> recipes,
+    public static void handleRecipesEarly(Map<Identifier, JsonElement> recipes,
                                           HolderLookup.Provider registryLookup,
                                           ICondition.IContext conditionContext) {
         long startTime = System.currentTimeMillis();
@@ -74,7 +74,7 @@ public final class DynamicRecipeHandler {
             }
 
             @Override
-            public void accept(@NotNull ResourceLocation id, @NotNull Recipe<?> recipe,
+            public void accept(@NotNull Identifier id, @NotNull Recipe<?> recipe,
                                @Nullable AdvancementHolder advancement, ICondition @NotNull... conditions) {
                 JsonElement recipeJson = Recipe.CONDITIONAL_CODEC
                         .encodeStart(serializationContext, Optional.of(new WithConditions<>(recipe, conditions)))
@@ -108,7 +108,7 @@ public final class DynamicRecipeHandler {
     }
 
     private static void generateRecyclingRecipes(RecipeManager recipeManager) {
-        Map<ResourceLocation, RecipeHolder<?>> replacementRecipes = recipeManager.getRecipes().stream()
+        Map<Identifier, RecipeHolder<?>> replacementRecipes = recipeManager.getRecipes().stream()
                 .collect(Collectors.toMap(RecipeHolder::id, Function.identity(),
                         (oldValue, value) -> value, LinkedHashMap::new));
 
@@ -122,7 +122,7 @@ public final class DynamicRecipeHandler {
             }
 
             @Override
-            public void accept(@NotNull ResourceLocation id, @NotNull Recipe<?> recipe,
+            public void accept(@NotNull Identifier id, @NotNull Recipe<?> recipe,
                                @Nullable AdvancementHolder advancement,
                                ICondition @NotNull... conditions) {
                 replacementRecipes.put(id, new RecipeHolder<>(id, recipe));
@@ -167,7 +167,7 @@ public final class DynamicRecipeHandler {
         // use a linked map to keep the immutable map's order
         // this is a map so duplicate recipes can replace older ones easily without adding a bunch of useless entries to
         // a list or set
-        Map<ResourceLocation, RecipeHolder<?>> replacementRecipes = originalRecipes.stream()
+        Map<Identifier, RecipeHolder<?>> replacementRecipes = originalRecipes.stream()
                 .collect(Collectors.toMap(RecipeHolder::id, Function.identity(),
                         (oldValue, value) -> value, LinkedHashMap::new));
 
@@ -187,7 +187,7 @@ public final class DynamicRecipeHandler {
                             }
 
                             @Override
-                            public void accept(@NotNull ResourceLocation id, @NotNull Recipe<?> recipe,
+                            public void accept(@NotNull Identifier id, @NotNull Recipe<?> recipe,
                                                @Nullable AdvancementHolder advancement,
                                                ICondition @NotNull... conditions) {
                                 replacementRecipes.put(id, new RecipeHolder<>(id, recipe));

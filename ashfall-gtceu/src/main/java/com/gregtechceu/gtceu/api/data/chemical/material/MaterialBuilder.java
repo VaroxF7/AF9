@@ -20,7 +20,7 @@ import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -38,7 +38,7 @@ import java.util.function.UnaryOperator;
 @SuppressWarnings({ "UnusedReturnValue", "unused" })
 public class MaterialBuilder {
 
-    private final ResourceLocation resourceLocation;
+    private final Identifier resourceLocation;
     private final Material.MaterialInfo materialInfo;
     private final MaterialProperties properties;
     private final MaterialFlags flags;
@@ -65,7 +65,7 @@ public class MaterialBuilder {
      *
      * @since GTCEu 2.0.0
      */
-    public MaterialBuilder(ResourceLocation id, @Nullable RegistrateMaterialBuilderWrapper registrateBuilder) {
+    public MaterialBuilder(Identifier id, @Nullable RegistrateMaterialBuilderWrapper registrateBuilder) {
         this.resourceLocation = id;
         this.registrateBuilder = registrateBuilder;
         var name = id.getPath();
@@ -78,7 +78,7 @@ public class MaterialBuilder {
         this.langValue = FormattingUtil.toEnglishName(name);
         if (registrateBuilder != null) {
             registrateBuilder.setData(ProviderType.LANG, (ctx, prov) -> {
-                ResourceLocation loc = ctx.getId();
+                Identifier loc = ctx.getId();
                 Material mat = ctx.get();
                 prov.add(mat.getUnlocalizedName(), langValue);
 
@@ -91,7 +91,7 @@ public class MaterialBuilder {
         }
     }
 
-    public MaterialBuilder(ResourceLocation id) {
+    public MaterialBuilder(Identifier id) {
         this(id, null);
     }
 

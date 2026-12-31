@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.integration.ae2.utils.AEUtil;
 import com.gregtechceu.gtceu.utils.GTMath;
 
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.IFluidTank;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidTank;
 
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.GenericStack;

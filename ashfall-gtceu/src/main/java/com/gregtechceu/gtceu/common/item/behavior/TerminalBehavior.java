@@ -27,7 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -35,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import appeng.api.ids.AEComponents;
@@ -121,7 +121,7 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
         }
 
         if (result.success()) {
-            SoundType soundType = controller.getBlockState().getSoundType();
+            BlockSoundSet soundType = controller.getBlockState().getSoundType();
             level.playSound(null, player.blockPosition(), soundType.getPlaceSound(), SoundSource.BLOCKS,
                     (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
         }
@@ -162,10 +162,10 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player, InteractionHand usedHand) {
         if (!shouldOpenUI(item)) {
             if (level.isClientSide()) player.displayClientMessage(Component.translatable("gui.gtceu.terminal.no_controller"), true);
-            return InteractionResultHolder.pass(item);
+            return InteractionResult.pass(item);
         }
 
         return IItemUIHolder.super.use(item, level, player, usedHand);

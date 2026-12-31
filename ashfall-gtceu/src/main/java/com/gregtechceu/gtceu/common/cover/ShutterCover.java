@@ -12,7 +12,7 @@ import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
 import lombok.Getter;
 import lombok.Setter;

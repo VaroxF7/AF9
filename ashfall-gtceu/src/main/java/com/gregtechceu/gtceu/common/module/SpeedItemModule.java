@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.item.module.*;
 import com.gregtechceu.gtceu.api.item.module.ui.ItemModuleSettingsBuilder;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -24,7 +24,7 @@ import java.util.Objects;
 
 public class SpeedItemModule extends TieredItemModule {
 
-    public SpeedItemModule(ResourceLocation id, int tier) {
+    public SpeedItemModule(Identifier id, int tier) {
         super(id, tier);
     }
 

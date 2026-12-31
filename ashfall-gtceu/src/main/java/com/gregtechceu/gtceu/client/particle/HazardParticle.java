@@ -4,7 +4,7 @@ import com.gregtechceu.gtceu.common.particle.HazardParticleOptions;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.neoforged.api.distmarker.Dist;
@@ -26,9 +26,9 @@ public class HazardParticle extends TextureSheetParticle {
         this.yd *= 0.1F;
         this.zd *= 0.1F;
         float colorMultiplier = this.random.nextFloat() * 0.4F + 0.6F;
-        this.rCol = this.randomizeColor(FastColor.ARGB32.red(options.color()) / 255f, colorMultiplier);
-        this.gCol = this.randomizeColor(FastColor.ARGB32.green(options.color()) / 255f, colorMultiplier);
-        this.bCol = this.randomizeColor(FastColor.ARGB32.blue(options.color()) / 255f, colorMultiplier);
+        this.rCol = this.randomizeColor(ARGB.ARGB32.red(options.color()) / 255f, colorMultiplier);
+        this.gCol = this.randomizeColor(ARGB.ARGB32.green(options.color()) / 255f, colorMultiplier);
+        this.bCol = this.randomizeColor(ARGB.ARGB32.blue(options.color()) / 255f, colorMultiplier);
         this.quadSize *= 0.75F * options.scale();
         this.lifetime = (int) (lifetime / (level.random.nextFloat() * 0.8 + 0.2) * 2);
         this.setSpriteFromAge(sprites);

@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.data.medicalcondition.Symptom;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.tterrag.registrate.AbstractRegistrate;
 import com.tterrag.registrate.builders.AbstractBuilder;
@@ -101,7 +101,7 @@ public class MedicalConditionBuilder<P> extends
 
     @Override
     protected MedicalCondition createEntry() {
-        return new MedicalCondition(ResourceLocation.fromNamespaceAndPath(getOwner().getModid(), getName()),
+        return new MedicalCondition(Identifier.fromNamespaceAndPath(getOwner().getModid(), getName()),
                 color, maxProgression, progressionType, progressionRate, canBePermenant, recipeModifier,
                 symptoms.toArray(Symptom.ConfiguredSymptom[]::new));
     }

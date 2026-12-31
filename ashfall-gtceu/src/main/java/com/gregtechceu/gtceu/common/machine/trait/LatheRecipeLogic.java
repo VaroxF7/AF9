@@ -12,7 +12,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -69,7 +69,7 @@ public class LatheRecipeLogic extends RecipeLogic {
     public static @Nullable GTRecipe createLubricatedRecipe(GTRecipe match) {
         if (!isLubricatedRod(match)) return null;
 
-        var rodId = ResourceLocation.tryParse(match.data.getString(LUBRICATED_ROD));
+        var rodId = Identifier.tryParse(match.data.getString(LUBRICATED_ROD));
         if (rodId == null || !BuiltInRegistries.ITEM.containsKey(rodId)) {
             return null;
         }

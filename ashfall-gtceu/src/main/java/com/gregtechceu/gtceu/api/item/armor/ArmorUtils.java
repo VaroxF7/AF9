@@ -16,13 +16,13 @@ import com.gregtechceu.gtceu.core.mixins.ServerGamePacketListenerImplAccessor;
 import com.gregtechceu.gtceu.utils.input.SyncedKeyMappings;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
@@ -32,8 +32,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.EmptyItemHandler;
 
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -310,18 +310,18 @@ public class ArmorUtils {
      *
      * @return result of eating food
      */
-    public static InteractionResultHolder<ItemStack> eat(Player player, ItemStack food) {
+    public static InteractionResult<ItemStack> eat(Player player, ItemStack food) {
         if (food.getFoodProperties(player) == null) {
-            return InteractionResultHolder.fail(food);
+            return InteractionResult.fail(food);
         }
 
         FoodProperties foodItem = food.getFoodProperties(player);
         if (foodItem != null && player.getFoodData().needsFood()) {
             ItemStack result = EventHooks.onItemUseFinish(player, food.copy(), player.getUseItemRemainingTicks(),
                     food.finishUsingItem(player.level(), player));
-            return InteractionResultHolder.success(result);
+            return InteractionResult.success(result);
         } else {
-            return InteractionResultHolder.fail(food);
+            return InteractionResult.fail(food);
         }
     }
 
@@ -352,7 +352,7 @@ public class ArmorUtils {
             this.stringList.add(new HudLine(columnWidth, separator, columns));
         }
 
-        public void draw(GuiGraphics guiGraphics) {
+        public void draw(GuiGraphicsExtractor guiGraphics) {
             for (int i = 0; i < stringAmount; i++) {
                 HudLine line = stringList.get(i);
                 int separatorWidth = mc.font.width(line.separator());

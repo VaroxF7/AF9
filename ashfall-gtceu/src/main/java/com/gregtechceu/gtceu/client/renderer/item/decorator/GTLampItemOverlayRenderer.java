@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.common.item.LampBlockItem;
 import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -23,7 +23,7 @@ public class GTLampItemOverlayRenderer implements IItemDecorator {
     private GTLampItemOverlayRenderer() {}
 
     @Override
-    public boolean render(@NotNull GuiGraphics graphics, @NotNull Font font,
+    public boolean render(@NotNull GuiGraphicsExtractor graphics, @NotNull Font font,
                           ItemStack stack, int xPosition, int yPosition) {
         LampBlockItem.LampData lampData = stack.get(GTDataComponents.LAMP_DATA);
         if (lampData == null) {

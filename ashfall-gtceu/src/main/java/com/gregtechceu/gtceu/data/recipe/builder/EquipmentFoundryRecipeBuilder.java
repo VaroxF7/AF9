@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.common.recipe.type.EquipmentFoundryRecipe;
 
 import net.minecraft.core.Holder;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +26,7 @@ import java.util.Objects;
 public class EquipmentFoundryRecipeBuilder {
 
     @Setter
-    private @Nullable ResourceLocation id;
+    private @Nullable Identifier id;
     @Setter
     private Ingredient equipment;
     @Getter
@@ -35,7 +35,7 @@ public class EquipmentFoundryRecipeBuilder {
     @SuppressWarnings("unchecked")
     private final Holder<ItemModule>[] modules = new Holder[GTValues.TIER_COUNT];
 
-    public EquipmentFoundryRecipeBuilder(@Nullable ResourceLocation id) {
+    public EquipmentFoundryRecipeBuilder(@Nullable Identifier id) {
         this.id = id;
     }
 
@@ -91,7 +91,7 @@ public class EquipmentFoundryRecipeBuilder {
         return module(0, moduleType);
     }
 
-    protected ResourceLocation defaultId() {
+    protected Identifier defaultId() {
         return Objects.requireNonNull(Objects.requireNonNull(modules[0]).getKey()).location();
     }
 

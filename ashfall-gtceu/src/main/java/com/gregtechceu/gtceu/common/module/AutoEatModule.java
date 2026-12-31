@@ -7,15 +7,15 @@ import com.gregtechceu.gtceu.api.item.module.ItemModule;
 import com.gregtechceu.gtceu.api.item.module.ModuleContext;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -23,7 +23,7 @@ public class AutoEatModule extends ItemModule {
 
     private static final long ENERGY_PER_USE = 512;
 
-    public AutoEatModule(ResourceLocation id) {
+    public AutoEatModule(Identifier id) {
         super(id);
     }
 
@@ -56,7 +56,7 @@ public class AutoEatModule extends ItemModule {
 
                 if (slotId > -1) {
                     ItemStack stack = items.getStackInSlot(slotId);
-                    InteractionResultHolder<ItemStack> result = ArmorUtils.eat(player, stack);
+                    InteractionResult<ItemStack> result = ArmorUtils.eat(player, stack);
                     stack = result.getObject();
                     if (stack.isEmpty())
                         items.setStackInSlot(slotId, ItemStack.EMPTY);

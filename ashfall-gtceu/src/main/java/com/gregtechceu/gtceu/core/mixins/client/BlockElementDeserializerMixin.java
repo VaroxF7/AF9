@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.core.mixins.client;
 import com.gregtechceu.gtceu.client.model.FaceLayer;
 import com.gregtechceu.gtceu.core.util.extensions.BlockElementFaceExt;
 
-import net.minecraft.client.renderer.block.model.BlockElement;
+import net.minecraft.client.resources.model.cuboid.CuboidModelElement;
 import net.minecraft.util.GsonHelper;
 
 import com.google.gson.JsonDeserializationContext;
@@ -15,12 +15,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.lang.reflect.Type;
 
-@Mixin(BlockElement.Deserializer.class)
+@Mixin(CuboidModelElement.Deserializer.class)
 public class BlockElementDeserializerMixin {
 
-    @ModifyReturnValue(method = "deserialize(Lcom/google/gson/JsonElement;Ljava/lang/reflect/Type;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraft/client/renderer/block/model/BlockElement;",
+    @ModifyReturnValue(method = "deserialize(Lcom/google/gson/JsonElement;Ljava/lang/reflect/Type;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraft/client/renderer/block/model/CuboidModelElement;",
                        at = @At("RETURN"))
-    private BlockElement gtceu$readElementLayer(BlockElement element, JsonElement json, Type type,
+    private CuboidModelElement gtceu$readElementLayer(CuboidModelElement element, JsonElement json, Type type,
                                                 JsonDeserializationContext context) {
         var object = json.getAsJsonObject();
         if (!object.has(FaceLayer.JSON_PROPERTY)) {

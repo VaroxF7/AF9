@@ -12,7 +12,7 @@ import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -82,13 +82,13 @@ public class ModularArmorItem extends ArmorComponentItem implements IComponentIt
     }
 
     @Override
-    public @Nullable ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
+    public @Nullable Identifier getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
                                                       ArmorMaterial.Layer layer, boolean innerModel) {
         var modular = GTCapabilityHelper.getModularItem(stack);
         if (modular == null) return super.getArmorTexture(stack, entity, slot, layer, innerModel);
 
         for (var module : modular.getAllModuleInstances()) {
-            ResourceLocation texture = module.getModule().getArmorTexture(module, entity, slot, layer, innerModel);
+            Identifier texture = module.getModule().getArmorTexture(module, entity, slot, layer, innerModel);
             if (texture != null) return texture;
         }
         return super.getArmorTexture(stack, entity, slot, layer, innerModel);

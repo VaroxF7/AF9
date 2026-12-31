@@ -10,7 +10,7 @@ import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKey;
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -30,7 +30,7 @@ public class MaterialRegistryEntry extends RegistryEntry<Material, Material> {
         return getKey().location().getPath();
     }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return getKey().location();
     }
 

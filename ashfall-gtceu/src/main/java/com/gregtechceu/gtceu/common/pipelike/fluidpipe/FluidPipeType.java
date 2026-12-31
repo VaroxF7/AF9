@@ -11,7 +11,7 @@ import com.gregtechceu.gtceu.api.registry.registrate.provider.GTBlockstateProvid
 import com.gregtechceu.gtceu.client.model.pipe.PipeModel;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import lombok.Getter;
 
@@ -27,7 +27,7 @@ public enum FluidPipeType implements IMaterialPipeType<FluidPipeProperties> {
     QUADRUPLE("quadruple", 0.875f, 2, pipeQuadrupleFluid, 4),
     NONUPLE("nonuple", 0.875f, 2, pipeNonupleFluid, 9);
 
-    public static final ResourceLocation TYPE_ID = GTCEu.id("fluid");
+    public static final Identifier TYPE_ID = GTCEu.id("fluid");
 
     public final String name;
     public final float thickness;
@@ -71,7 +71,7 @@ public enum FluidPipeType implements IMaterialPipeType<FluidPipeProperties> {
     }
 
     @Override
-    public ResourceLocation type() {
+    public Identifier type() {
         return TYPE_ID;
     }
 

@@ -26,7 +26,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -77,8 +77,8 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
         super(modId);
     }
 
-    public ResourceLocation makeResourceLocation(String path) {
-        return ResourceLocation.fromNamespaceAndPath(this.getModid(), path);
+    public Identifier makeResourceLocation(String path) {
+        return Identifier.fromNamespaceAndPath(this.getModid(), path);
     }
 
     /**
@@ -267,7 +267,7 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
     public RegistryEntry<CoverDefinition, CoverDefinition> cover(String name,
                                                                  CoverDefinition.CoverBehaviourProvider behaviorCreator) {
         return cover(name, behaviorCreator, () -> () -> new SimpleCoverRenderer(
-                ResourceLocation.fromNamespaceAndPath(getModid(), "block/cover/" + name)));
+                Identifier.fromNamespaceAndPath(getModid(), "block/cover/" + name)));
     }
 
     /// Sound Builder

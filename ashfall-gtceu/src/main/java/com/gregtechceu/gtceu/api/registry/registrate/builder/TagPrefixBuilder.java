@@ -17,9 +17,9 @@ import com.gregtechceu.gtceu.integration.kjs.helpers.GTKubeJSEventHooks;
 import com.gregtechceu.gtceu.integration.recipeviewer.widgets.GTOreByProduct;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
@@ -205,18 +205,18 @@ public class TagPrefixBuilder extends AbstractBuilder<TagPrefix, TagPrefix, GTRe
     }
 
     public TagPrefixBuilder registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
-                                        BlockBehaviour.Properties properties, ResourceLocation baseModelLocation) {
+                                        BlockBehaviour.Properties properties, Identifier baseModelLocation) {
         return registerOre(stoneType, material, properties, baseModelLocation, false);
     }
 
     public TagPrefixBuilder registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
-                                        BlockBehaviour.Properties properties, ResourceLocation baseModelLocation,
+                                        BlockBehaviour.Properties properties, Identifier baseModelLocation,
                                         boolean doubleDrops) {
         return registerOre(stoneType, material, properties, baseModelLocation, doubleDrops, false, false);
     }
 
     public TagPrefixBuilder registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
-                                        BlockBehaviour.Properties properties, ResourceLocation baseModelLocation,
+                                        BlockBehaviour.Properties properties, Identifier baseModelLocation,
                                         boolean doubleDrops, boolean isSand, boolean shouldDropAsItem) {
         return registerOre(stoneType, material, () -> properties, baseModelLocation, doubleDrops, isSand,
                 shouldDropAsItem);
@@ -224,7 +224,7 @@ public class TagPrefixBuilder extends AbstractBuilder<TagPrefix, TagPrefix, GTRe
 
     public TagPrefixBuilder registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
                                         Supplier<BlockBehaviour.Properties> properties,
-                                        ResourceLocation baseModelLocation,
+                                        Identifier baseModelLocation,
                                         boolean doubleDrops, boolean isSand, boolean shouldDropAsItem) {
         oreType = new TagPrefix.OreType(stoneType, material, properties, baseModelLocation, doubleDrops, isSand,
                 shouldDropAsItem);

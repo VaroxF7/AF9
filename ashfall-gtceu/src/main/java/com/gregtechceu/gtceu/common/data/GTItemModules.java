@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.common.module.*;
 import com.gregtechceu.gtceu.common.registry.GTRegistration;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.tterrag.registrate.util.entry.RegistryEntry;
 
@@ -45,20 +45,20 @@ public class GTItemModules {
     public static final RegistryEntry<ItemModule, FluidStorageModule> FLUID_STORAGE = register(GTCEu.id("fluid_storage"), FluidStorageModule::new);
     // spotless:on
 
-    private static <T extends ItemModule> RegistryEntry<ItemModule, T> register(ResourceLocation id,
-                                                                                Function<ResourceLocation, T> factory) {
+    private static <T extends ItemModule> RegistryEntry<ItemModule, T> register(Identifier id,
+                                                                                Function<Identifier, T> factory) {
         return GTRegistration.REGISTRATE.simple(id.getPath(), GTRegistries.Keys.ITEM_MODULE, () -> factory.apply(id));
     }
 
     @SuppressWarnings("unchecked")
     public static <
             T extends ItemModule & ITieredItemModule> RegistryEntry<ItemModule, T>[] registerTiered(GTRegistrate registrate,
-                                                                                                    ResourceLocation id,
-                                                                                                    BiFunction<ResourceLocation, Integer, T> constructor,
+                                                                                                    Identifier id,
+                                                                                                    BiFunction<Identifier, Integer, T> constructor,
                                                                                                     int... tiers) {
         RegistryEntry<ItemModule, T>[] result = new RegistryEntry[GTValues.TIER_COUNT];
         for (int tier : tiers) {
-            ResourceLocation resourceLocation = id.withPrefix(GTValues.VNL[tier] + "_");
+            Identifier resourceLocation = id.withPrefix(GTValues.VNL[tier] + "_");
             result[tier] = registrate.simple(resourceLocation.getPath(), GTRegistries.Keys.ITEM_MODULE, () -> {
                 var module = constructor.apply(resourceLocation, tier);
                 module.setOtherTierModules(result);
@@ -70,14 +70,14 @@ public class GTItemModules {
 
     public static <
             T extends ItemModule & ITieredItemModule> RegistryEntry<ItemModule, T>[] registerTiered(GTRegistrate registrate,
-                                                                                                    ResourceLocation id,
-                                                                                                    BiFunction<ResourceLocation, Integer, T> constructor) {
+                                                                                                    Identifier id,
+                                                                                                    BiFunction<Identifier, Integer, T> constructor) {
         return registerTiered(registrate, id, constructor, GTValues.tiersBetween(GTValues.LV, GTValues.OpV));
     }
 
     private static <
-            T extends ItemModule & ITieredItemModule> RegistryEntry<ItemModule, T>[] registerTiered(ResourceLocation id,
-                                                                                                    BiFunction<ResourceLocation, Integer, T> constructor) {
+            T extends ItemModule & ITieredItemModule> RegistryEntry<ItemModule, T>[] registerTiered(Identifier id,
+                                                                                                    BiFunction<Identifier, Integer, T> constructor) {
         return registerTiered(GTRegistration.REGISTRATE, id, constructor,
                 GTValues.tiersBetween(GTValues.LV, GTValues.OpV));
     }

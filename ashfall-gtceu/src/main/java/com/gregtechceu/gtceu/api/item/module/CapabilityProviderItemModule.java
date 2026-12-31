@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.api.item.module;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.ItemCapability;
@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public abstract class CapabilityProviderItemModule<T> extends ItemModule {
 
-    public CapabilityProviderItemModule(ResourceLocation id) {
+    public CapabilityProviderItemModule(Identifier id) {
         super(id);
     }
 

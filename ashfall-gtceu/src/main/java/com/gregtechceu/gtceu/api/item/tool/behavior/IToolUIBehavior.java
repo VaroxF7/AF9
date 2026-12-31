@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.api.item.tool.behavior;
 import com.gregtechceu.gtceu.api.mui.GTGuiScreen;
 
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -21,13 +21,13 @@ public interface IToolUIBehavior<T extends IToolUIBehavior<T>>
                                 extends IToolBehavior<T>, IUIHolder<PlayerInventoryGuiData<?>> {
 
     @Override
-    default @NotNull InteractionResultHolder<ItemStack> onItemRightClick(@NotNull Level level, @NotNull Player player,
+    default @NotNull InteractionResult<ItemStack> onItemRightClick(@NotNull Level level, @NotNull Player player,
                                                                          @NotNull InteractionHand hand) {
         ItemStack heldItem = player.getItemInHand(hand);
         if (level.isClientSide && shouldOpenUI(player, hand)) {
             PlayerInventoryUIFactory.INSTANCE.openFromHandClient(hand);
         }
-        return InteractionResultHolder.pass(heldItem);
+        return InteractionResult.pass(heldItem);
     }
 
     @Override

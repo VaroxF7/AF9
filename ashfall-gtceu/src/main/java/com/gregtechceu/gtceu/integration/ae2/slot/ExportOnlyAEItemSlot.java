@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.integration.ae2.slot;
 import com.gregtechceu.gtceu.integration.ae2.utils.AEUtil;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;

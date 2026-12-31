@@ -9,24 +9,24 @@ import com.gregtechceu.gtceu.core.mixins.client.GuiGraphicsAccessor;
 import com.gregtechceu.gtceu.utils.GTMatrixUtils;
 import com.gregtechceu.gtceu.utils.ResearchManager;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.client.textures.FluidSpriteCache;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
@@ -51,7 +51,7 @@ import org.joml.*;
 import java.lang.Math;
 import java.util.*;
 
-import static net.minecraft.util.FastColor.ARGB32.*;
+import static net.minecraft.util.ARGB.ARGB32.*;
 
 @OnlyIn(Dist.CLIENT)
 public class RenderUtil {
@@ -61,13 +61,13 @@ public class RenderUtil {
         STILL {
 
             @Override
-            ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
+            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
                 if (!stack.isEmpty()) return fluidTypeExtensions.getStillTexture(stack);
                 else return fluidTypeExtensions.getStillTexture();
             }
 
             @Override
-            ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
+            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
                                              FluidState state, BlockAndTintGetter getter, BlockPos pos) {
                 if (!state.isEmpty()) return fluidTypeExtensions.getStillTexture(state, getter, pos);
                 else return fluidTypeExtensions.getStillTexture();
@@ -76,13 +76,13 @@ public class RenderUtil {
         FLOWING {
 
             @Override
-            ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
+            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
                 if (!stack.isEmpty()) return fluidTypeExtensions.getFlowingTexture(stack);
                 else return fluidTypeExtensions.getFlowingTexture();
             }
 
             @Override
-            ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
+            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
                                              FluidState state, BlockAndTintGetter getter, BlockPos pos) {
                 if (!state.isEmpty()) return fluidTypeExtensions.getFlowingTexture(state, getter, pos);
                 else return fluidTypeExtensions.getFlowingTexture();
@@ -92,24 +92,24 @@ public class RenderUtil {
 
             @Override
             @Nullable
-            ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
+            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
                 if (!stack.isEmpty()) return fluidTypeExtensions.getOverlayTexture(stack);
                 else return fluidTypeExtensions.getOverlayTexture();
             }
 
             @Override
             @Nullable
-            ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
+            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
                                              FluidState state, BlockAndTintGetter getter, BlockPos pos) {
                 if (!state.isEmpty()) return fluidTypeExtensions.getOverlayTexture(state, getter, pos);
                 else return fluidTypeExtensions.getOverlayTexture();
             }
         };
 
-        abstract @Nullable ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
+        abstract @Nullable Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
                                                             FluidStack stack);
 
-        abstract @Nullable ResourceLocation getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
+        abstract @Nullable Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
                                                             FluidState state, BlockAndTintGetter getter, BlockPos pos);
 
         public @Nullable TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions) {
@@ -117,7 +117,7 @@ public class RenderUtil {
         }
 
         public @Nullable TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
-            ResourceLocation texture = getFluidTexture(fluidTypeExtensions, stack);
+            Identifier texture = getFluidTexture(fluidTypeExtensions, stack);
             if (texture == null) return null;
 
             return FluidSpriteCache.getSprite(texture);
@@ -125,7 +125,7 @@ public class RenderUtil {
 
         public @Nullable TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions,
                                                 FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-            ResourceLocation texture = getFluidTexture(fluidTypeExtensions, state, getter, pos);
+            Identifier texture = getFluidTexture(fluidTypeExtensions, state, getter, pos);
             if (texture == null) return null;
 
             return FluidSpriteCache.getSprite(texture);
@@ -273,7 +273,7 @@ public class RenderUtil {
      * @param colorTo    the ending color of the gradient.
      * @param colorFrom  the starting color of the gradient.
      */
-    public static void fillHorizontalGradient(GuiGraphics graphics, RenderType renderType, int x1, int y1, int x2,
+    public static void fillHorizontalGradient(GuiGraphicsExtractor graphics, RenderType renderType, int x1, int y1, int x2,
                                               int y2, int colorFrom, int colorTo, int z) {
         VertexConsumer vertexconsumer = graphics.bufferSource().getBuffer(renderType);
         fillHorizontalGradient(graphics, vertexconsumer, x1, y1, x2, y2, z, colorFrom, colorTo);
@@ -295,7 +295,7 @@ public class RenderUtil {
      * @param colorFrom the starting color of the gradient.
      * @param colorTo   the ending color of the gradient.
      */
-    private static void fillHorizontalGradient(GuiGraphics graphics, VertexConsumer consumer,
+    private static void fillHorizontalGradient(GuiGraphicsExtractor graphics, VertexConsumer consumer,
                                                float x1, float y1, float x2, float y2, float z,
                                                int colorFrom, int colorTo) {
         int a1 = alpha(colorFrom), r1 = red(colorFrom), g1 = green(colorFrom), b1 = blue(colorFrom);
@@ -399,7 +399,7 @@ public class RenderUtil {
         return GTMatrixUtils.upwardFacingAngle(spin);
     }
 
-    public static boolean renderResearchItemContent(GuiGraphics graphics, Operation<Void> originalMethod,
+    public static boolean renderResearchItemContent(GuiGraphicsExtractor graphics, Operation<Void> originalMethod,
                                                     @Nullable LivingEntity entity, @Nullable Level level,
                                                     ItemStack stack, int x, int y, int z, int seed) {
         if (!Screen.hasShiftDown()) return false;

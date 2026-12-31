@@ -22,14 +22,14 @@ import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
@@ -37,7 +37,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -77,7 +77,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.STONE::defaultBlockState, GTMaterials.Stone, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/stone"), false, false, true)
+                    Identifier.withDefaultNamespace("block/stone"), false, false, true)
             .register();
 
     public static final TagPrefixEntry oreGranite = REGISTRATE.oreTagPrefix("granite", BlockTags.MINEABLE_WITH_PICKAXE)
@@ -85,7 +85,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.GRANITE::defaultBlockState, GTMaterials.Granite, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.DIRT).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/granite"))
+                    Identifier.withDefaultNamespace("block/granite"))
             .register();
 
     public static final TagPrefixEntry oreDiorite = REGISTRATE.oreTagPrefix("diorite", BlockTags.MINEABLE_WITH_PICKAXE)
@@ -93,7 +93,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.DIORITE::defaultBlockState, GTMaterials.Diorite, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.QUARTZ).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/diorite"))
+                    Identifier.withDefaultNamespace("block/diorite"))
             .register();
 
     public static final TagPrefixEntry oreAndesite = REGISTRATE
@@ -102,7 +102,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.ANDESITE::defaultBlockState, GTMaterials.Andesite, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.DIRT).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/andesite"))
+                    Identifier.withDefaultNamespace("block/andesite"))
             .register();
 
     public static final TagPrefixEntry oreRedGranite = REGISTRATE
@@ -128,8 +128,8 @@ public class TagPrefix {
             .registerOre(
                     Blocks.DEEPSLATE::defaultBlockState, GTMaterials.Deepslate, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5F, 3.0F)
-                            .sound(SoundType.DEEPSLATE),
-                    ResourceLocation.withDefaultNamespace("block/deepslate"), false, false, true)
+                            .sound(BlockSoundSet.DEEPSLATE),
+                    Identifier.withDefaultNamespace("block/deepslate"), false, false, true)
             .register();
 
     public static final TagPrefixEntry oreTuff = REGISTRATE.oreTagPrefix("tuff", BlockTags.MINEABLE_WITH_PICKAXE)
@@ -137,32 +137,32 @@ public class TagPrefix {
             .registerOre(
                     Blocks.TUFF::defaultBlockState, GTMaterials.Tuff, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.TERRACOTTA_GRAY).requiresCorrectToolForDrops().strength(3.0F, 3.0F)
-                            .sound(SoundType.TUFF),
-                    ResourceLocation.withDefaultNamespace("block/tuff"))
+                            .sound(BlockSoundSet.TUFF),
+                    Identifier.withDefaultNamespace("block/tuff"))
             .register();
 
     public static final TagPrefixEntry oreSand = REGISTRATE.oreTagPrefix("sand", BlockTags.MINEABLE_WITH_SHOVEL)
             .lang("Sand %s Ore")
             .registerOre(Blocks.SAND::defaultBlockState, GTMaterials.SiliconDioxide,
                     BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE)
-                            .strength(0.5F).sound(SoundType.SAND),
-                    ResourceLocation.withDefaultNamespace("block/sand"), false, true, false)
+                            .strength(0.5F).sound(BlockSoundSet.SAND),
+                    Identifier.withDefaultNamespace("block/sand"), false, true, false)
             .register();
 
     public static final TagPrefixEntry oreRedSand = REGISTRATE.oreTagPrefix("red_sand", BlockTags.MINEABLE_WITH_SHOVEL)
             .lang("Red Sand %s Ore")
             .registerOre(Blocks.RED_SAND::defaultBlockState, GTMaterials.SiliconDioxide,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.SNARE)
-                            .strength(0.5F).sound(SoundType.SAND),
-                    ResourceLocation.withDefaultNamespace("block/red_sand"), false, true, false)
+                            .strength(0.5F).sound(BlockSoundSet.SAND),
+                    Identifier.withDefaultNamespace("block/red_sand"), false, true, false)
             .register();
 
     public static final TagPrefixEntry oreGravel = REGISTRATE.oreTagPrefix("gravel", BlockTags.MINEABLE_WITH_SHOVEL)
             .lang("Gravel %s Ore")
             .registerOre(Blocks.GRAVEL::defaultBlockState, GTMaterials.Flint,
                     BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.SNARE)
-                            .strength(0.6F).sound(SoundType.GRAVEL),
-                    ResourceLocation.withDefaultNamespace("block/gravel"), false, true, false)
+                            .strength(0.6F).sound(BlockSoundSet.GRAVEL),
+                    Identifier.withDefaultNamespace("block/gravel"), false, true, false)
             .register();
 
     public static final TagPrefixEntry oreBasalt = REGISTRATE.oreTagPrefix("basalt", BlockTags.MINEABLE_WITH_PICKAXE)
@@ -170,8 +170,8 @@ public class TagPrefix {
             .registerOre(Blocks.BASALT::defaultBlockState, GTMaterials.Basalt,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                             .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(2.5F, 4.2F)
-                            .sound(SoundType.BASALT),
-                    ResourceLocation.withDefaultNamespace("block/basalt"), true)
+                            .sound(BlockSoundSet.BASALT),
+                    Identifier.withDefaultNamespace("block/basalt"), true)
             .register();
 
     public static final TagPrefixEntry oreNetherrack = REGISTRATE
@@ -179,8 +179,8 @@ public class TagPrefix {
             .lang("Nether %s Ore")
             .registerOre(Blocks.NETHERRACK::defaultBlockState, GTMaterials.Netherrack,
                     BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.BASEDRUM)
-                            .requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(SoundType.NETHER_ORE),
-                    ResourceLocation.withDefaultNamespace("block/netherrack"), true, false, true)
+                            .requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(BlockSoundSet.NETHER_ORE),
+                    Identifier.withDefaultNamespace("block/netherrack"), true, false, true)
             .register();
 
     public static final TagPrefixEntry oreBlackstone = REGISTRATE
@@ -190,7 +190,7 @@ public class TagPrefix {
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                             .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
                             .strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/blackstone"), true, false, false)
+                    Identifier.withDefaultNamespace("block/blackstone"), true, false, false)
             .register();
 
     public static final TagPrefixEntry oreEndstone = REGISTRATE
@@ -199,7 +199,7 @@ public class TagPrefix {
             .registerOre(Blocks.END_STONE::defaultBlockState, GTMaterials.Endstone,
                     BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM)
                             .requiresCorrectToolForDrops().strength(4.5F, 9.0F),
-                    ResourceLocation.withDefaultNamespace("block/end_stone"), true, false, true)
+                    Identifier.withDefaultNamespace("block/end_stone"), true, false, true)
             .register();
 
     public static final TagPrefixEntry rawOre = REGISTRATE.tagPrefix("raw")
@@ -1066,14 +1066,14 @@ public class TagPrefix {
     }
 
     public record OreType(Supplier<BlockState> stoneType, Supplier<Material> material,
-                          Supplier<BlockBehaviour.Properties> template, ResourceLocation baseModelLocation,
+                          Supplier<BlockBehaviour.Properties> template, Identifier baseModelLocation,
                           boolean isDoubleDrops, boolean isSand, boolean shouldDropAsItem) {}
 
     public record BlockProperties(@NotNull Supplier<Supplier<RenderType>> renderType,
                                   @NotNull UnaryOperator<BlockBehaviour.Properties> properties) {}
 
     @Getter
-    public final ResourceLocation id;
+    public final Identifier id;
 
     @Getter
     public final String name;
@@ -1144,7 +1144,7 @@ public class TagPrefix {
     @Getter
     protected final Set<TagKey<Block>> miningToolTag = new HashSet<>();
 
-    public TagPrefix(ResourceLocation id) {
+    public TagPrefix(Identifier id) {
         this.id = id;
         this.name = id.getPath();
         this.idPattern = "%s_" + name;

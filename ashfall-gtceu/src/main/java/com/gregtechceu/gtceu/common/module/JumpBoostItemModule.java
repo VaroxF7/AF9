@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.item.module.*;
 import com.gregtechceu.gtceu.api.item.module.ui.ItemModuleSettingsBuilder;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
@@ -20,7 +20,7 @@ import java.util.Objects;
 
 public class JumpBoostItemModule extends TieredItemModule implements IJumpBoostItemModule {
 
-    public JumpBoostItemModule(ResourceLocation id, int tier) {
+    public JumpBoostItemModule(Identifier id, int tier) {
         super(id, tier);
     }
 

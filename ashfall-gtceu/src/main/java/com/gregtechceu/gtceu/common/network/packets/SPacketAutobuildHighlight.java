@@ -9,7 +9,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import lombok.AllArgsConstructor;
@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class SPacketAutobuildHighlight implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTCEu.id("autobuild_highlight");
+    public static final Identifier ID = GTCEu.id("autobuild_highlight");
     public static final CustomPacketPayload.Type<SPacketAutobuildHighlight> TYPE = new CustomPacketPayload.Type<>(ID);
 
     public static final StreamCodec<FriendlyByteBuf, SPacketAutobuildHighlight> CODEC = SyncSystemCodecs.LONG_ARRAY_STREAM

@@ -13,7 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -34,7 +34,7 @@ public class CreativeFlightModule extends AttributeItemModule implements ITiered
     public static final int ENERGY_PER_TICK = 768;
     private static final String FLIGHT_BOOST = "gtceu:thruster_flight_boost";
 
-    public CreativeFlightModule(ResourceLocation id) {
+    public CreativeFlightModule(Identifier id) {
         super(id);
     }
 

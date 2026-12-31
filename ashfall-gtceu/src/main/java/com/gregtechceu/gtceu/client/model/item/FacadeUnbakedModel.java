@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
@@ -35,7 +35,7 @@ public class FacadeUnbakedModel implements IUnbakedGeometry<FacadeUnbakedModel> 
     }
 
     @Override
-    public void resolveParents(Function<ResourceLocation, UnbakedModel> modelGetter,
+    public void resolveParents(Function<Identifier, UnbakedModel> modelGetter,
                                IGeometryBakingContext context) {
         defaultModel.resolveParents(modelGetter);
     }

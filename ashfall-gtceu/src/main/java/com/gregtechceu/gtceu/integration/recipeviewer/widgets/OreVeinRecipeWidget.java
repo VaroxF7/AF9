@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -186,19 +186,19 @@ public class OreVeinRecipeWidget extends ParentWidget<OreVeinRecipeWidget> {
     }
 
     public static String getOreName(GTOreDefinition oreDefinition) {
-        ResourceLocation id = Minecraft.getInstance().level.registryAccess()
+        Identifier id = Minecraft.getInstance().level.registryAccess()
                 .registryOrThrow(GTRegistries.Keys.ORE_VEIN).getKey(oreDefinition);
         return id.toLanguageKey("ore_vein");
     }
 
     public static String getFluidName(BedrockFluidDefinition fluid) {
-        ResourceLocation id = Minecraft.getInstance().level.registryAccess()
+        Identifier id = Minecraft.getInstance().level.registryAccess()
                 .registryOrThrow(GTRegistries.Keys.BEDROCK_FLUID).getKey(fluid);
         return id.toLanguageKey("bedrock_fluid");
     }
 
     public static String getBedrockOreName(BedrockOreDefinition oreDefinition) {
-        ResourceLocation id = Minecraft.getInstance().level.registryAccess()
+        Identifier id = Minecraft.getInstance().level.registryAccess()
                 .registryOrThrow(GTRegistries.Keys.BEDROCK_ORE).getKey(oreDefinition);
         return id.toLanguageKey("bedrock_ore");
     }

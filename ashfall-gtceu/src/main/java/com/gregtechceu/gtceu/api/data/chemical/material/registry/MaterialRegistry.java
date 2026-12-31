@@ -8,7 +8,7 @@ import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.serialization.Lifecycle;
 import lombok.Getter;
@@ -42,13 +42,13 @@ public final class MaterialRegistry extends MappedRegistry<Material> {
         return register(material.getResourceLocation(), material);
     }
 
-    private Material register(ResourceLocation id, Material material) {
+    private Material register(Identifier id, Material material) {
         this.register(ResourceKey.create(this.key(), id), material, RegistrationInfo.BUILT_IN);
         return material;
     }
 
     @Override
-    public ResourceLocation getKey(Material material) {
+    public Identifier getKey(Material material) {
         return material.getResourceLocation();
     }
 

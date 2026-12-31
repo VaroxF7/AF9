@@ -2,7 +2,6 @@ package com.gregtechceu.gtceu.client.renderer;
 
 import com.gregtechceu.gtceu.client.model.IBlockEntityRendererBakedModel;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -21,7 +20,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @SuppressWarnings("unchecked")
 @OnlyIn(Dist.CLIENT)
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class BlockEntityWithBERModelRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
 
     private final BlockRenderDispatcher blockRenderDispatcher;

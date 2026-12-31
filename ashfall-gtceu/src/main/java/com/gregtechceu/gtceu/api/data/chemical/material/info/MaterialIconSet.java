@@ -1,7 +1,7 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.info;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -37,7 +37,7 @@ public class MaterialIconSet {
 
     // Implementation -----------------------------------------------------------------------------------------------
 
-    public final ResourceLocation id;
+    public final Identifier id;
     public final String name;
     public final boolean isRootIconset;
 
@@ -53,7 +53,7 @@ public class MaterialIconSet {
      *
      * @param id the id of the iconset
      */
-    public MaterialIconSet(@NotNull ResourceLocation id) {
+    public MaterialIconSet(@NotNull Identifier id) {
         this(id, MaterialIconSet.DULL);
     }
 
@@ -63,7 +63,7 @@ public class MaterialIconSet {
      * @param id            the id of the iconset
      * @param parentIconset the parent iconset
      */
-    public MaterialIconSet(@NotNull ResourceLocation id, @NotNull Holder<MaterialIconSet> parentIconset) {
+    public MaterialIconSet(@NotNull Identifier id, @NotNull Holder<MaterialIconSet> parentIconset) {
         this(id, parentIconset, false);
     }
 
@@ -74,7 +74,7 @@ public class MaterialIconSet {
      * @param parentIconset the parent iconset, should be null if this should be a root iconset
      * @param isRootIconset true if this should be a root iconset, otherwise false
      */
-    public MaterialIconSet(@NotNull ResourceLocation id, @Nullable Holder<MaterialIconSet> parentIconset,
+    public MaterialIconSet(@NotNull Identifier id, @Nullable Holder<MaterialIconSet> parentIconset,
                            boolean isRootIconset) {
         this.id = id;
 

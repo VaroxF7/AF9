@@ -11,7 +11,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +27,7 @@ import org.jspecify.annotations.NonNull;
 @Getter(AccessLevel.PRIVATE)
 public class CPacketTerminalSettings implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTCEu.id("terminal_settings");
+    public static final Identifier ID = GTCEu.id("terminal_settings");
     public static final Type<CPacketTerminalSettings> TYPE = new Type<>(ID);
 
     private final InteractionHand hand;

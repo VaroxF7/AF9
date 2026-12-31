@@ -1,9 +1,9 @@
 package com.gregtechceu.gtceu.data.recipe.builder;
 
-import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.predicates.DataComponentPredicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -35,28 +35,28 @@ public class SimpleCookingRecipeBuilder<T extends AbstractCookingRecipe> {
     @Setter
     protected int cookingTime;
     @Setter
-    protected @Nullable ResourceLocation id;
+    protected @Nullable Identifier id;
 
-    protected SimpleCookingRecipeBuilder(@Nullable ResourceLocation id, String folder,
+    protected SimpleCookingRecipeBuilder(@Nullable Identifier id, String folder,
                                          RecipeConstructor<T> constructor) {
         this.id = id;
         this.folder = folder;
         this.constructor = constructor;
     }
 
-    public static SimpleCookingRecipeBuilder<CampfireCookingRecipe> campfireCooking(@Nullable ResourceLocation id) {
+    public static SimpleCookingRecipeBuilder<CampfireCookingRecipe> campfireCooking(@Nullable Identifier id) {
         return new SimpleCookingRecipeBuilder<>(id, "campfire_cooking", CampfireCookingRecipe::new);
     }
 
-    public static SimpleCookingRecipeBuilder<SmeltingRecipe> smelting(@Nullable ResourceLocation id) {
+    public static SimpleCookingRecipeBuilder<SmeltingRecipe> smelting(@Nullable Identifier id) {
         return new SimpleCookingRecipeBuilder<>(id, "smelting", SmeltingRecipe::new);
     }
 
-    public static SimpleCookingRecipeBuilder<BlastingRecipe> blasting(@Nullable ResourceLocation id) {
+    public static SimpleCookingRecipeBuilder<BlastingRecipe> blasting(@Nullable Identifier id) {
         return new SimpleCookingRecipeBuilder<>(id, "blasting", BlastingRecipe::new);
     }
 
-    public static SimpleCookingRecipeBuilder<SmokingRecipe> smoking(@Nullable ResourceLocation id) {
+    public static SimpleCookingRecipeBuilder<SmokingRecipe> smoking(@Nullable Identifier id) {
         return new SimpleCookingRecipeBuilder<>(id, "smoking", SmokingRecipe::new);
     }
 
@@ -96,7 +96,7 @@ public class SimpleCookingRecipeBuilder<T extends AbstractCookingRecipe> {
         return this;
     }
 
-    protected ResourceLocation defaultId() {
+    protected Identifier defaultId() {
         return BuiltInRegistries.ITEM.getKey(output.getItem());
     }
 

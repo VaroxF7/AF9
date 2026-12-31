@@ -5,12 +5,12 @@ import com.gregtechceu.gtceu.client.renderer.fluid.InvertedFluidRenderer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidType;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
@@ -19,11 +19,11 @@ import org.jetbrains.annotations.Nullable;
 
 public class GTClientFluidTypeExtensions implements IClientFluidTypeExtensions {
 
-    public static final ResourceLocation FLUID_SCREEN_OVERLAY = GTCEu.id("textures/misc/fluid_screen_overlay.png");
+    public static final Identifier FLUID_SCREEN_OVERLAY = GTCEu.id("textures/misc/fluid_screen_overlay.png");
 
     public GTClientFluidTypeExtensions(FluidType fluidType,
-                                       @Nullable ResourceLocation stillTexture,
-                                       @Nullable ResourceLocation flowingTexture,
+                                       @Nullable Identifier stillTexture,
+                                       @Nullable Identifier flowingTexture,
                                        int tintColor) {
         this.fluidType = fluidType;
         this.stillTexture = stillTexture;
@@ -35,12 +35,12 @@ public class GTClientFluidTypeExtensions implements IClientFluidTypeExtensions {
     @Getter
     @Setter
     @Nullable
-    private ResourceLocation flowingTexture, stillTexture;
+    private Identifier flowingTexture, stillTexture;
     @Getter
     private final int tintColor;
 
     @Override
-    public ResourceLocation getRenderOverlayTexture(Minecraft mc) {
+    public Identifier getRenderOverlayTexture(Minecraft mc) {
         return FLUID_SCREEN_OVERLAY;
     }
 

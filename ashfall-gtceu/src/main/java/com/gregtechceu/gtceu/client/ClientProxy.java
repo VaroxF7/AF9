@@ -48,7 +48,7 @@ import com.gregtechceu.gtceu.utils.input.SyncedKeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.bus.api.EventPriority;
@@ -162,15 +162,15 @@ public class ClientProxy {
     public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
         event.registerFluidType(new IClientFluidTypeExtensions() {
 
-            private static final ResourceLocation TEXTURE = GTCEu.id("block/fluids/fluid.potion");
+            private static final Identifier TEXTURE = GTCEu.id("block/fluids/fluid.potion");
 
             @Override
-            public @NotNull ResourceLocation getStillTexture() {
+            public @NotNull Identifier getStillTexture() {
                 return TEXTURE;
             }
 
             @Override
-            public @NotNull ResourceLocation getFlowingTexture() {
+            public @NotNull Identifier getFlowingTexture() {
                 return TEXTURE;
             }
 

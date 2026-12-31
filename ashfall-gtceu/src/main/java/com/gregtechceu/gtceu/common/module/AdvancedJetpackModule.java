@@ -9,7 +9,7 @@ import com.gregtechceu.gtceu.common.item.armor.AdvancedJetpack;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import brachy.modularui.api.drawable.Text;
@@ -28,7 +28,7 @@ public class AdvancedJetpackModule extends JetpackModule {
             6_400_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.INSTANCE.tools.voltageTierAdvImpeller - 4)),
             ConfigHolder.INSTANCE.tools.voltageTierAdvImpeller);
 
-    public AdvancedJetpackModule(ResourceLocation id) {
+    public AdvancedJetpackModule(Identifier id) {
         super(id);
     }
 

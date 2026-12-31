@@ -1,7 +1,7 @@
 package com.gregtechceu.gtceu.api.data.worldgen;
 
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 
@@ -13,12 +13,12 @@ import java.util.Set;
 
 public class SimpleWorldGenLayer implements IWorldGenLayer {
 
-    private final ResourceLocation id;
+    private final Identifier id;
     private final IWorldGenLayer.RuleTestSupplier target;
     @Getter
     private final Set<ResourceKey<Level>> levels;
 
-    public SimpleWorldGenLayer(ResourceLocation id, IWorldGenLayer.RuleTestSupplier target,
+    public SimpleWorldGenLayer(Identifier id, IWorldGenLayer.RuleTestSupplier target,
                                Set<ResourceKey<Level>> levels) {
         this.id = id;
         this.target = target;

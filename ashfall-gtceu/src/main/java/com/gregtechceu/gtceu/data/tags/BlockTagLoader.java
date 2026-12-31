@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -86,12 +86,12 @@ public class BlockTagLoader {
                         Blocks.TWISTING_VINES, Blocks.VINE, Blocks.WEEPING_VINES);
 
         provider.addTag(CustomTags.CLEANROOM_FLOORS)
-                .addOptionalTag(ResourceLocation.fromNamespaceAndPath("elevatorid", "elevators"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("enderio", "travel_anchor"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "matter_transmitter"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "matter_receiver"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "dialing_device"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("travelanchors", "travel_anchor"));
+                .addOptionalTag(Identifier.fromNamespaceAndPath("elevatorid", "elevators"))
+                .addOptional(Identifier.fromNamespaceAndPath("enderio", "travel_anchor"))
+                .addOptional(Identifier.fromNamespaceAndPath("rftoolsutility", "matter_transmitter"))
+                .addOptional(Identifier.fromNamespaceAndPath("rftoolsutility", "matter_receiver"))
+                .addOptional(Identifier.fromNamespaceAndPath("rftoolsutility", "dialing_device"))
+                .addOptional(Identifier.fromNamespaceAndPath("travelanchors", "travel_anchor"));
 
         provider.addTag(CustomTags.CHARCOAL_PILE_IGNITER_WALLS)
                 .addTag(BlockTags.DIRT) // any dirt blocks

@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.utils;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
 public class EntitySlotsInvWrapper implements IItemHandlerModifiable {
 

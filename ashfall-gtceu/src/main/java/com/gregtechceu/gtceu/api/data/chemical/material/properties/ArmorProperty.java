@@ -7,16 +7,16 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.utils.memoization.GTMemoizer;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -60,7 +60,7 @@ public class ArmorProperty implements IMaterialProperty {
     private boolean noRepair;
 
     @Setter
-    private ResourceLocation textureName = GTCEu.id("metal");
+    private Identifier textureName = GTCEu.id("metal");
     @Getter
     @Setter
     private CustomTextureGetter customTextureGetter = (stack, entity, slot, overlay) -> null;
@@ -127,7 +127,7 @@ public class ArmorProperty implements IMaterialProperty {
          *                             Ordered as Helmet, Chestplate, Leggings, Boots.
          * @throws IllegalArgumentException If the protectionValues array parameter does not have exactly 4 entries.
          *
-         * @see net.minecraft.world.item.ArmorMaterials
+         * @see net.minecraft.world.item.equipment.ArmorMaterials
          */
         public static ArmorProperty.Builder of(int durabilityMultiplier, int[] protectionValues) {
             Preconditions.checkArgument(protectionValues != null && protectionValues.length == 4,
@@ -189,7 +189,7 @@ public class ArmorProperty implements IMaterialProperty {
          * Set the toughness granted for wearing armors made of this Material.
          * Diamond is 2, Netherite is 3, other armors are 0.
          *
-         * @see net.minecraft.world.item.ArmorMaterials
+         * @see net.minecraft.world.item.equipment.ArmorMaterials
          * @see <a href="https://minecraft.wiki/w/Armor#Armor_toughness">Armor Toughness - Minecraft Wiki</a>
          */
         public ArmorProperty.Builder toughness(float toughness) {
@@ -201,7 +201,7 @@ public class ArmorProperty implements IMaterialProperty {
          * Set the knockback resistance granted for wearing armor made of this Material.<br>
          * Netherite is 0.1 (10%), other armors are 0.
          *
-         * @see net.minecraft.world.item.ArmorMaterials
+         * @see net.minecraft.world.item.equipment.ArmorMaterials
          */
         public ArmorProperty.Builder knockbackResistance(float knockbackResistance) {
             armorProperty.knockbackResistance = knockbackResistance;
@@ -241,7 +241,7 @@ public class ArmorProperty implements IMaterialProperty {
     @FunctionalInterface
     public interface CustomTextureGetter {
 
-        ResourceLocation getCustomTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
+        Identifier getCustomTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
                                           ArmorMaterial.Layer layer);
     }
 }

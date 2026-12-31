@@ -9,16 +9,16 @@ import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.EmptyItemHandler;
 
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
@@ -113,7 +113,7 @@ public interface IElectricItem {
 
     // Helper methods for interacting with electric items.
 
-    default InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+    default InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
                                                    InteractionHand usedHand) {
         if (canProvideChargeExternally() && player.isShiftKeyDown()) {
             if (!level.isClientSide) {
@@ -122,9 +122,9 @@ public interface IElectricItem {
                 player.displayClientMessage(Component.translatable(locale), true);
                 setDischargeMode(!isInDischargeMode);
             }
-            return InteractionResultHolder.success(item);
+            return InteractionResult.success(item);
         }
-        return InteractionResultHolder.pass(item);
+        return InteractionResult.pass(item);
     }
 
     default void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {

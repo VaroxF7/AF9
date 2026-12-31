@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.client.model.ctm;
 
 import com.gregtechceu.gtceu.utils.TriState;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.Resource;
 
@@ -13,11 +13,11 @@ import lombok.SneakyThrows;
 import java.io.IOException;
 import java.util.Optional;
 
-public record GTTextureMetadata(Optional<ResourceLocation> connectionTexture, TriState bloom) {
+public record GTTextureMetadata(Optional<Identifier> connectionTexture, TriState bloom) {
 
     // spotless:off
     public static final Codec<GTTextureMetadata> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.lenientOptionalFieldOf("connection_texture").forGetter(GTTextureMetadata::connectionTexture),
+            Identifier.CODEC.lenientOptionalFieldOf("connection_texture").forGetter(GTTextureMetadata::connectionTexture),
             TriState.CODEC.optionalFieldOf("bloom", TriState.DEFAULT).forGetter(GTTextureMetadata::bloom)
     ).apply(instance, GTTextureMetadata::new));
     public static final MetadataSectionType<GTTextureMetadata> TYPE = MetadataSectionType.fromCodec("gtceu", CODEC);

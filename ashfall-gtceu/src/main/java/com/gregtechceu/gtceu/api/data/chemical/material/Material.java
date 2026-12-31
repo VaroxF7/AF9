@@ -22,7 +22,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.material.Fluid;
@@ -492,7 +492,7 @@ public final class Material {
         return prop == null ? 0 : prop.getBlastTemperature();
     }
 
-    public ResourceLocation getResourceLocation() {
+    public Identifier getResourceLocation() {
         return materialInfo.resourceLocation;
     }
 
@@ -639,7 +639,7 @@ public final class Material {
          * <p>
          * Required.
          */
-        private final ResourceLocation resourceLocation;
+        private final Identifier resourceLocation;
 
         /**
          * The colors of this Material.
@@ -694,7 +694,7 @@ public final class Material {
         @Setter
         private boolean useAverageRGB = false;
 
-        public MaterialInfo(ResourceLocation resourceLocation) {
+        public MaterialInfo(Identifier resourceLocation) {
             this.resourceLocation = resourceLocation;
         }
 

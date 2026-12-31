@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.core.mixins;
 
 import com.gregtechceu.gtceu.data.dynamic.DynamicRecipeHandler;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -26,7 +26,7 @@ public abstract class RecipeManagerEarlyMixin extends SimpleJsonResourceReloadLi
 
     @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
             at = @At("HEAD"))
-    private void gtceu$handleDynamicRecipesEarly(Map<ResourceLocation, JsonElement> map,
+    private void gtceu$handleDynamicRecipesEarly(Map<Identifier, JsonElement> map,
                                                  ResourceManager resourceManager, ProfilerFiller profiler,
                                                  CallbackInfo ci) {
         DynamicRecipeHandler.handleRecipesEarly(map, this.getRegistryLookup(), this.getContext());

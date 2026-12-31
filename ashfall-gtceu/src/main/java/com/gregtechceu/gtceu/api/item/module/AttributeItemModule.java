@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.api.item.module;
 import com.gregtechceu.gtceu.api.item.module.ui.ItemModuleSettingsBuilder;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -22,7 +22,7 @@ import java.util.Objects;
 
 public abstract class AttributeItemModule extends ItemModule {
 
-    public AttributeItemModule(ResourceLocation id) {
+    public AttributeItemModule(Identifier id) {
         super(id);
     }
 

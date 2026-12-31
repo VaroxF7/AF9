@@ -7,7 +7,7 @@ import com.gregtechceu.gtceu.api.item.spoilage.ISpoilableItem;
 import com.gregtechceu.gtceu.client.renderer.item.ToolChargeBarRenderer;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.IItemDecorator;
 
@@ -21,7 +21,7 @@ public class SpoilProgressDecorator implements IItemDecorator {
     private SpoilProgressDecorator() {}
 
     @Override
-    public boolean render(GuiGraphics guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+    public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
         ISpoilableItem spoilable = GTCapabilityHelper.getSpoilable(stack);
         if (spoilable == null) return false;
 
@@ -37,7 +37,7 @@ public class SpoilProgressDecorator implements IItemDecorator {
         return renderSpoilProgressBar(guiGraphics, stack, spoilable, xOffset, yOffset, extraOffset);
     }
 
-    public static boolean renderSpoilProgressBar(GuiGraphics graphics, ItemStack stack, ISpoilableItem spoilable,
+    public static boolean renderSpoilProgressBar(GuiGraphicsExtractor graphics, ItemStack stack, ISpoilableItem spoilable,
                                                  int xOffset, int yOffset, int extraOffset) {
         if (spoilable.getCreationTick() == Long.MAX_VALUE) return false;
 

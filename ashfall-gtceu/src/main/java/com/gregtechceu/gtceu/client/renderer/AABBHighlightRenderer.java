@@ -4,15 +4,15 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -74,10 +74,10 @@ public class AABBHighlightRenderer {
             if ((currentTimeMillis - startMillis) / phaseMillis % 2 == 1) return;
 
             LevelRenderer.renderLineBox(poseStack, buffer, aabb,
-                    FastColor.ARGB32.red(colorARGB),
-                    FastColor.ARGB32.green(colorARGB),
-                    FastColor.ARGB32.blue(colorARGB),
-                    FastColor.ARGB32.alpha(colorARGB));
+                    ARGB.ARGB32.red(colorARGB),
+                    ARGB.ARGB32.green(colorARGB),
+                    ARGB.ARGB32.blue(colorARGB),
+                    ARGB.ARGB32.alpha(colorARGB));
         }
 
         public void remove() {
@@ -113,7 +113,7 @@ public class AABBHighlightRenderer {
         }
 
         public AABBHighlightBuilder colorARGB(int alpha, int red, int green, int blue) {
-            this.colorARGB = FastColor.ARGB32.color(alpha, red, green, blue);
+            this.colorARGB = ARGB.ARGB32.color(alpha, red, green, blue);
             return this;
         }
 

@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.api.multiblock.error;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -26,7 +26,7 @@ public class GTPatternErrors {
     public static DeferredHolder<PatternErrorType, PatternErrorType> SINGLE_PREDICATE_ERROR = register(GTCEu.id("single_predicate_error"), SinglePredicateError.CODEC);
     //spotless:on
 
-    private static DeferredHolder<PatternErrorType, PatternErrorType> register(ResourceLocation id,
+    private static DeferredHolder<PatternErrorType, PatternErrorType> register(Identifier id,
                                                                                MapCodec<? extends PatternError> codec) {
         return PATTERN_ERROR_TYPES.register(id.getPath(), () -> new PatternErrorType(id, codec));
     }

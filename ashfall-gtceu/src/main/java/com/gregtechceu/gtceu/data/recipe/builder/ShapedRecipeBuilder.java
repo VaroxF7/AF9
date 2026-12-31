@@ -6,7 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +32,7 @@ public class ShapedRecipeBuilder {
     @Setter
     protected ItemStack output = ItemStack.EMPTY;
     @Setter
-    protected ResourceLocation id;
+    protected Identifier id;
     @Setter
     protected String group = "";
     @Setter
@@ -43,7 +43,7 @@ public class ShapedRecipeBuilder {
     @Setter
     protected boolean isStrict;
 
-    public ShapedRecipeBuilder(@Nullable ResourceLocation id) {
+    public ShapedRecipeBuilder(@Nullable Identifier id) {
         this.id = id;
     }
 
@@ -86,7 +86,7 @@ public class ShapedRecipeBuilder {
         return this;
     }
 
-    protected ResourceLocation defaultId() {
+    protected Identifier defaultId() {
         return BuiltInRegistries.ITEM.getKey(output.getItem());
     }
 

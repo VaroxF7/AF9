@@ -17,7 +17,6 @@ import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.gregtechceu.gtceu.common.mui.GTMultiblockTextUtil;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 
 import brachy.modularui.api.widget.IWidget;
 import brachy.modularui.factory.PosGuiData;
@@ -34,7 +33,6 @@ import java.util.List;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
                                                implements IMuiMachine, ITieredMachine, IOverclockMachine, IVoidable {
 

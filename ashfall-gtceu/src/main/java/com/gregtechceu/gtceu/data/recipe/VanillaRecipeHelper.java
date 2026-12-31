@@ -14,12 +14,12 @@ import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.TagPrefixEntry;
 import com.gregtechceu.gtceu.data.recipe.builder.*;
 
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +41,7 @@ public class VanillaRecipeHelper {
         addSmeltingRecipe(provider, GTCEu.id(regName), input, output);
     }
 
-    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          TagKey<Item> input, ItemStack output) {
         addSmeltingRecipe(provider, regName, input, output, 0.0f);
     }
@@ -56,13 +56,13 @@ public class VanillaRecipeHelper {
         addSmeltingRecipe(provider, GTCEu.id(regName), input, output, experience);
     }
 
-    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          Ingredient input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.smelting(regName).input(input).output(output).cookingTime(200).experience(experience)
                 .save(provider);
     }
 
-    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          TagKey<Item> input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.smelting(regName).input(input).output(output).cookingTime(200).experience(experience)
                 .save(provider);
@@ -89,7 +89,7 @@ public class VanillaRecipeHelper {
         addSmeltingRecipe(provider, GTCEu.id(regName), input, output, experience);
     }
 
-    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmeltingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          ItemStack input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.smelting(regName).input(input).output(output).cookingTime(200).experience(experience)
                 .save(provider);
@@ -100,7 +100,7 @@ public class VanillaRecipeHelper {
         addBlastingRecipe(provider, GTCEu.id(regName), input, output);
     }
 
-    public static void addBlastingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addBlastingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          TagKey<Item> input, ItemStack output) {
         addBlastingRecipe(provider, regName, input, output, 0.0f);
     }
@@ -115,13 +115,13 @@ public class VanillaRecipeHelper {
         addBlastingRecipe(provider, GTCEu.id(regName), input, output, experience);
     }
 
-    public static void addBlastingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addBlastingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          Ingredient input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.blasting(regName).input(input).output(output).cookingTime(100).experience(experience)
                 .save(provider);
     }
 
-    public static void addBlastingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addBlastingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          TagKey<Item> input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.blasting(regName).input(input).output(output).cookingTime(100).experience(experience)
                 .save(provider);
@@ -148,7 +148,7 @@ public class VanillaRecipeHelper {
         addBlastingRecipe(provider, GTCEu.id(regName), input, output, experience);
     }
 
-    public static void addBlastingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addBlastingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          ItemStack input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.blasting(regName).input(input).output(output).cookingTime(100).experience(experience)
                 .save(provider);
@@ -159,7 +159,7 @@ public class VanillaRecipeHelper {
         addSmokingRecipe(provider, GTCEu.id(regName), input, output);
     }
 
-    public static void addSmokingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmokingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                         TagKey<Item> input, ItemStack output) {
         addSmokingRecipe(provider, regName, input, output, 0.0f);
     }
@@ -174,13 +174,13 @@ public class VanillaRecipeHelper {
         addSmokingRecipe(provider, GTCEu.id(regName), input, output, experience);
     }
 
-    public static void addSmokingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmokingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                         Ingredient input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.smoking(regName).input(input).output(output).cookingTime(100).experience(experience)
                 .save(provider);
     }
 
-    public static void addSmokingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmokingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                         TagKey<Item> input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.smoking(regName).input(input).output(output).cookingTime(100).experience(experience)
                 .save(provider);
@@ -207,7 +207,7 @@ public class VanillaRecipeHelper {
         addSmokingRecipe(provider, GTCEu.id(regName), input, output, experience);
     }
 
-    public static void addSmokingRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmokingRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                         ItemStack input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.smoking(regName).input(input).output(output).cookingTime(100).experience(experience)
                 .save(provider);
@@ -223,7 +223,7 @@ public class VanillaRecipeHelper {
         addCampfireRecipe(provider, GTCEu.id(regName), input, output, 0);
     }
 
-    public static void addCampfireRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addCampfireRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          ItemStack input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.campfireCooking(regName).input(input).output(output).cookingTime(100)
                 .experience(experience)
@@ -240,7 +240,7 @@ public class VanillaRecipeHelper {
         addCampfireRecipe(provider, GTCEu.id(regName), input, output, 0);
     }
 
-    public static void addCampfireRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addCampfireRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                          TagKey<Item> input, ItemStack output, float experience) {
         SimpleCookingRecipeBuilder.campfireCooking(regName).input(input).output(output).cookingTime(100)
                 .experience(experience)
@@ -258,7 +258,7 @@ public class VanillaRecipeHelper {
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addShapedRecipe(RecipeOutput provider, @NotNull String regName,
                                        @NotNull ItemStack result, @NotNull Object... recipe) {
@@ -266,15 +266,15 @@ public class VanillaRecipeHelper {
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
-    public static void addShapedRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addShapedRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                        @NotNull ItemStack result, @NotNull Object... recipe) {
         addShapedRecipe(provider, false, regName, result, recipe);
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addStrictShapedRecipe(RecipeOutput provider, @NotNull String regName,
                                              @NotNull ItemStack result, @NotNull Object... recipe) {
@@ -282,15 +282,15 @@ public class VanillaRecipeHelper {
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
-    public static void addStrictShapedRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addStrictShapedRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                              @NotNull ItemStack result, @NotNull Object... recipe) {
         addStrictShapedRecipe(provider, false, regName, result, recipe);
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addStrictSizeShapedRecipe(RecipeOutput provider, @NotNull String regName,
                                                  @NotNull ItemStack result, @NotNull Object... recipe) {
@@ -298,7 +298,7 @@ public class VanillaRecipeHelper {
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addStrictSizeShapedRecipe(RecipeOutput provider, boolean setMaterialInfoData,
                                                  @NotNull String regName,
@@ -307,9 +307,9 @@ public class VanillaRecipeHelper {
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
-    public static void addStrictSizeShapedRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addStrictSizeShapedRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                                  @NotNull ItemStack result, @NotNull Object... recipe) {
         addStrictSizeShapedRecipe(provider, false, regName, result, recipe);
     }
@@ -342,7 +342,7 @@ public class VanillaRecipeHelper {
      * @param recipe              the contents of the recipe
      */
     public static void addShapedRecipe(RecipeOutput provider, boolean setMaterialInfoData, boolean isStrict,
-                                       @NotNull ResourceLocation regName, @NotNull ItemStack result,
+                                       @NotNull Identifier regName, @NotNull ItemStack result,
                                        @NotNull Object... recipe) {
         var builder = new ShapedRecipeBuilder(regName).output(result);
         builder.isStrict(isStrict);
@@ -409,7 +409,7 @@ public class VanillaRecipeHelper {
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addShapedRecipe(RecipeOutput provider, boolean setMaterialInfoData,
                                        @NotNull String regName, @NotNull ItemStack result, @NotNull Object... recipe) {
@@ -417,34 +417,34 @@ public class VanillaRecipeHelper {
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addShapedRecipe(RecipeOutput provider, boolean setMaterialInfoData,
-                                       @NotNull ResourceLocation regName, @NotNull ItemStack result,
+                                       @NotNull Identifier regName, @NotNull ItemStack result,
                                        @NotNull Object... recipe) {
         addShapedRecipe(provider, setMaterialInfoData, false, regName, result, recipe);
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addStrictShapedRecipe(RecipeOutput provider, boolean setMaterialInfoData,
-                                             @NotNull ResourceLocation regName, @NotNull ItemStack result,
+                                             @NotNull Identifier regName, @NotNull ItemStack result,
                                              @NotNull Object... recipe) {
         addShapedRecipe(provider, setMaterialInfoData, true, regName, result, recipe);
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addStrictSizeShapedRecipe(RecipeOutput provider, boolean setMaterialInfoData,
-                                                 @NotNull ResourceLocation regName, @NotNull ItemStack result,
+                                                 @NotNull Identifier regName, @NotNull ItemStack result,
                                                  @NotNull Object... recipe) {
         addShapedRecipe(provider, setMaterialInfoData, true, regName, result, recipe);
     }
 
     /**
-     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, ResourceLocation, ItemStack, Object...)
+     * @see #addShapedRecipe(RecipeOutput, boolean, boolean, Identifier, ItemStack, Object...)
      */
     public static void addStrictShapedRecipe(RecipeOutput provider, boolean setMaterialInfoData,
                                              @NotNull String regName, @NotNull ItemStack result,
@@ -459,7 +459,7 @@ public class VanillaRecipeHelper {
 
     public static void addShapedEnergyTransferRecipe(RecipeOutput provider, boolean setMaterialInfoData,
                                                      boolean overrideCharge, boolean transferMaxCharge,
-                                                     @NotNull ResourceLocation regName,
+                                                     @NotNull Identifier regName,
                                                      @NotNull Ingredient chargeIngredient, @NotNull ItemStack result,
                                                      @NotNull Object... recipe) {
         var builder = new ShapedEnergyTransferRecipeBuilder(regName).output(result);
@@ -526,7 +526,7 @@ public class VanillaRecipeHelper {
 
     public static void addShapedFluidContainerRecipe(RecipeOutput provider, boolean setMaterialInfoData,
                                                      boolean isStrict,
-                                                     @NotNull ResourceLocation regName, @NotNull ItemStack result,
+                                                     @NotNull Identifier regName, @NotNull ItemStack result,
                                                      @NotNull Object... recipe) {
         var builder = new ShapedFluidContainerRecipeBuilder(regName).output(result);
         builder.isStrict(isStrict);
@@ -595,7 +595,7 @@ public class VanillaRecipeHelper {
     }
 
     public static void addShapedFluidContainerRecipe(RecipeOutput provider, boolean setMaterialInfoData,
-                                                     @NotNull ResourceLocation regName, @NotNull ItemStack result,
+                                                     @NotNull Identifier regName, @NotNull ItemStack result,
 
                                                      @NotNull Object... recipe) {
         addShapedFluidContainerRecipe(provider, setMaterialInfoData, false, regName, result, recipe);
@@ -608,7 +608,7 @@ public class VanillaRecipeHelper {
     }
 
     public static void addShapedFluidContainerRecipe(RecipeOutput provider,
-                                                     @NotNull ResourceLocation regName,
+                                                     @NotNull Identifier regName,
                                                      @NotNull ItemStack result,
                                                      @NotNull Object... recipe) {
         addShapedFluidContainerRecipe(provider, false, regName, result, recipe);
@@ -625,7 +625,7 @@ public class VanillaRecipeHelper {
         addShapelessRecipe(provider, regName, result, recipe);
     }
 
-    public static void addShapelessRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addShapelessRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                           @NotNull ItemStack result, @NotNull Object... recipe) {
         var builder = new ShapelessRecipeBuilder(regName).output(result);
         for (Object content : recipe) {
@@ -651,7 +651,7 @@ public class VanillaRecipeHelper {
         builder.save(provider);
     }
 
-    public static void addSmithingTransformRecipe(RecipeOutput provider, @NotNull ResourceLocation regName,
+    public static void addSmithingTransformRecipe(RecipeOutput provider, @NotNull Identifier regName,
                                                   @NotNull Item result, @NotNull ItemLike baseInput,
                                                   @NotNull ItemLike template, @NotNull ItemLike addition,
                                                   @NotNull RecipeCategory category) {

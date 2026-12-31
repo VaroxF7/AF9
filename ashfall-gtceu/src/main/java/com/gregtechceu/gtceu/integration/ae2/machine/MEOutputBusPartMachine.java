@@ -11,7 +11,6 @@ import com.gregtechceu.gtceu.integration.ae2.gui.ScrollPreservingGrid;
 import com.gregtechceu.gtceu.integration.ae2.utils.KeyStorage;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +43,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 /**
  * The Output Bus that can directly send its contents to ME storage network.
  */
-@MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
 public class MEOutputBusPartMachine extends MEBusPartMachine {
 

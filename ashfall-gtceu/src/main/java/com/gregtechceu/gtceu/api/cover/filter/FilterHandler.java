@@ -7,7 +7,6 @@ import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.gregtechceu.gtceu.api.sync_system.managed.ISyncManaged;
 import com.gregtechceu.gtceu.api.transfer.item.CustomItemStackHandler;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 
 import lombok.Getter;
@@ -23,7 +22,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
  * @param <T> The stack/object type this filter handler holds filters for.
  */
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
 public class FilterHandler<T> implements ISyncManaged {
 
     @Getter

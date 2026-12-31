@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.api.item.module.TieredAttributeItemModule;
 
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 
 public class SwimSpeedModule extends TieredAttributeItemModule {
 
-    public SwimSpeedModule(ResourceLocation id, int tier) {
+    public SwimSpeedModule(Identifier id, int tier) {
         super(id, tier);
     }
 

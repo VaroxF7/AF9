@@ -12,7 +12,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.entity.Relative;
 
 import com.mojang.authlib.GameProfile;
 import org.jetbrains.annotations.Nullable;
@@ -165,7 +165,7 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
     public void handleLockDifficulty(ServerboundLockDifficultyPacket packet) {}
 
     @Override
-    public void teleport(double x, double y, double z, float yaw, float pitch, Set<RelativeMovement> relativeSet) {}
+    public void teleport(double x, double y, double z, float yaw, float pitch, Set<Relative> relativeSet) {}
 
     @Override
     public void ackBlockChangesUpTo(int sequence) {}

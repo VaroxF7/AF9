@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 
@@ -73,7 +73,7 @@ public record PatternOrientation(Direction front, Direction upwards, boolean fli
         if (this.equals(target)) return state;
         BlockState result = state;
         for (Property<?> property : state.getProperties()) {
-            if (property instanceof DirectionProperty directionProperty) {
+            if (property instanceof EnumProperty directionProperty) {
                 Direction rotated = transformDirection(state.getValue(directionProperty), target);
                 if (directionProperty.getPossibleValues().contains(rotated)) {
                     result = result.setValue(directionProperty, rotated);

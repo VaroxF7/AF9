@@ -59,13 +59,13 @@ public class IntegrationLang {
          * GTRegistries.ORE_VEINS.unfreeze();
          * GTOres.init();
          * for (GTOreDefinition oreDefinition : GTRegistries.ORE_VEINS) {
-         * ResourceLocation id = GTRegistries.ORE_VEINS.getKey(oreDefinition);
+         * Identifier id = GTRegistries.ORE_VEINS.getKey(oreDefinition);
          * provider.add(id.toLanguageKey("ore_vein"), FormattingUtil.toEnglishName(id.getPath()));
          * }
          * GTRegistries.BEDROCK_FLUID_DEFINITIONS.unfreeze();
          * GTBedrockFluids.init();
          * for (BedrockFluidDefinition fluid : GTRegistries.BEDROCK_FLUID_DEFINITIONS) {
-         * ResourceLocation id = GTRegistries.BEDROCK_FLUID_DEFINITIONS.getKey(fluid);
+         * Identifier id = GTRegistries.BEDROCK_FLUID_DEFINITIONS.getKey(fluid);
          * provider.add(id.toLanguageKey("bedrock_fluid"), FormattingUtil.toEnglishName(id.getPath()));
          * }
          */

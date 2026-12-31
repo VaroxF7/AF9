@@ -15,7 +15,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.packs.VanillaBlockLoot;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -88,7 +88,7 @@ public final class DynamicLootHandler {
 
         GTRegistries.MACHINES.forEach(machine -> {
             Block block = machine.getBlock();
-            ResourceLocation lootTableId = machine.getId().withPrefix("blocks/");
+            Identifier lootTableId = machine.getId().withPrefix("blocks/");
             ((BlockBehaviourAccessor) block).setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
 
             LootTable lootTable = helpers.createSingleItemTable(block)
@@ -109,7 +109,7 @@ public final class DynamicLootHandler {
                                                    DynamicOps<JsonElement> serializationContext,
                                                    BiFunction<Material, BlockEntry<?>, LootTable.Builder> lootTableBuilder) {
         map.forEach((material, block) -> {
-            ResourceLocation lootTableId = block.getId().withPrefix("blocks/");
+            Identifier lootTableId = block.getId().withPrefix("blocks/");
             ((BlockBehaviourAccessor) block.get()).setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
 
             LootTable lootTable = lootTableBuilder.apply(material, block)
@@ -122,7 +122,7 @@ public final class DynamicLootHandler {
     private static void generateOreBlockLoot(TagPrefix prefix, Material material, BlockEntry<?> blockEntry,
                                              TagPrefix.OreType oreType,
                                              VanillaBlockLoot helpers, DynamicOps<JsonElement> serializationContext) {
-        ResourceLocation lootTableId = blockEntry.getId().withPrefix("blocks/");
+        Identifier lootTableId = blockEntry.getId().withPrefix("blocks/");
         Block block = blockEntry.get();
         ((BlockBehaviourAccessor) block).setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
 

@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.google.common.base.CaseFormat;
 import com.google.common.base.Preconditions;
@@ -112,13 +112,13 @@ public record MaterialIconType(String name) {
     public static final MaterialIconType crop = new MaterialIconType("crop");
     public static final MaterialIconType essence = new MaterialIconType("essence");
 
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> ITEM_MODEL_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> ITEM_MODEL_CACHE = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, Map<String, ResourceLocation>> ITEM_TEXTURE_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Map<String, Identifier>> ITEM_TEXTURE_CACHE = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_MODEL_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> BLOCK_MODEL_CACHE = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, Map<String, ResourceLocation>> BLOCK_TEXTURE_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Map<String, Identifier>> BLOCK_TEXTURE_CACHE = HashBasedTable
             .create();
 
     public static final FileToIdConverter TEXTURE_ID_CONVERTER = new FileToIdConverter("textures", ".png");
@@ -140,16 +140,16 @@ public record MaterialIconType(String name) {
         return ICON_TYPES.get(name);
     }
 
-    public ResourceLocation getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
+    public Identifier getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
         return getBlockTexturePath(materialIconSet, null, readCache);
     }
 
-    public ResourceLocation getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, @Nullable String suffix,
+    public Identifier getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, @Nullable String suffix,
                                                 boolean readCache) {
         suffix = Strings.isBlank(suffix) ? "" : "_" + suffix;
 
         if (readCache) {
-            Map<String, ResourceLocation> suffixMap = BLOCK_TEXTURE_CACHE.get(this, materialIconSet);
+            Map<String, Identifier> suffixMap = BLOCK_TEXTURE_CACHE.get(this, materialIconSet);
             if (suffixMap != null && suffixMap.containsKey(suffix)) {
                 return suffixMap.get(suffix);
             }
@@ -163,7 +163,7 @@ public record MaterialIconType(String name) {
 
         MaterialIconSet iconSet = materialIconSet;
         while (iconSet != null && !iconSet.isRootIconset) {
-            ResourceLocation location = iconSet.id.withPath(String
+            Identifier location = iconSet.id.withPath(String
                     .format("textures/block/material_sets/%s/%s%s.png", iconSet.getName(), this.name, suffix));
 
             if (GTUtil.resourceExists(location)) break;
@@ -171,7 +171,7 @@ public record MaterialIconType(String name) {
         }
         Objects.requireNonNull(iconSet);
 
-        ResourceLocation location = iconSet.id
+        Identifier location = iconSet.id
                 .withPath(String.format("block/material_sets/%s/%s%s", iconSet.getName(), this.name, suffix));
 
         if (!GTUtil.resourceExists(TEXTURE_ID_CONVERTER.idToFile(location))) {
@@ -184,9 +184,9 @@ public record MaterialIconType(String name) {
         return location;
     }
 
-    public @NotNull ResourceLocation getBlockModelPath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
+    public @NotNull Identifier getBlockModelPath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
         if (readCache) {
-            ResourceLocation cachedValue = BLOCK_MODEL_CACHE.get(this, materialIconSet);
+            Identifier cachedValue = BLOCK_MODEL_CACHE.get(this, materialIconSet);
             if (cachedValue != null) {
                 return cachedValue;
             }
@@ -200,7 +200,7 @@ public record MaterialIconType(String name) {
 
         MaterialIconSet iconSet = materialIconSet;
         while (iconSet != null && !iconSet.isRootIconset) {
-            ResourceLocation location = iconSet.id.withPath(String
+            Identifier location = iconSet.id.withPath(String
                     .format("models/block/material_sets/%s/%s.json", iconSet.getName(), this.name));
 
             if (GTUtil.resourceExists(location)) break;
@@ -208,7 +208,7 @@ public record MaterialIconType(String name) {
         }
         Objects.requireNonNull(iconSet);
 
-        ResourceLocation location = iconSet.id
+        Identifier location = iconSet.id
                 .withPath(String.format("block/material_sets/%s/%s", iconSet.getName(), this.name));
 
         BLOCK_MODEL_CACHE.put(this, materialIconSet, location);
@@ -216,9 +216,9 @@ public record MaterialIconType(String name) {
         return location;
     }
 
-    public @NotNull ResourceLocation getItemModelPath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
+    public @NotNull Identifier getItemModelPath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
         if (readCache) {
-            ResourceLocation cachedValue = ITEM_MODEL_CACHE.get(this, materialIconSet);
+            Identifier cachedValue = ITEM_MODEL_CACHE.get(this, materialIconSet);
             if (cachedValue != null) {
                 return cachedValue;
             }
@@ -232,7 +232,7 @@ public record MaterialIconType(String name) {
 
         MaterialIconSet iconSet = materialIconSet;
         while (iconSet != null && !iconSet.isRootIconset) {
-            ResourceLocation location = iconSet.id
+            Identifier location = iconSet.id
                     .withPath(String.format("models/item/material_sets/%s/%s.json", iconSet.getName(), this.name));
 
             if (GTUtil.resourceExists(location)) break;
@@ -240,7 +240,7 @@ public record MaterialIconType(String name) {
         }
         Objects.requireNonNull(iconSet);
 
-        ResourceLocation location = iconSet.id
+        Identifier location = iconSet.id
                 .withPath(String.format("item/material_sets/%s/%s", iconSet.getName(), this.name));
 
         ITEM_MODEL_CACHE.put(this, materialIconSet, location);
@@ -248,16 +248,16 @@ public record MaterialIconType(String name) {
         return location;
     }
 
-    public ResourceLocation getItemTexturePath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
+    public Identifier getItemTexturePath(@NotNull MaterialIconSet materialIconSet, boolean readCache) {
         return getItemTexturePath(materialIconSet, null, readCache);
     }
 
-    public ResourceLocation getItemTexturePath(@NotNull MaterialIconSet materialIconSet, @Nullable String suffix,
+    public Identifier getItemTexturePath(@NotNull MaterialIconSet materialIconSet, @Nullable String suffix,
                                                boolean readCache) {
         suffix = Strings.isBlank(suffix) ? "" : "_" + suffix;
 
         if (readCache) {
-            Map<String, ResourceLocation> suffixMap = ITEM_TEXTURE_CACHE.get(this, materialIconSet);
+            Map<String, Identifier> suffixMap = ITEM_TEXTURE_CACHE.get(this, materialIconSet);
             if (suffixMap != null && suffixMap.containsKey(suffix)) {
                 return suffixMap.get(suffix);
             }
@@ -271,7 +271,7 @@ public record MaterialIconType(String name) {
 
         MaterialIconSet iconSet = materialIconSet;
         while (iconSet != null && !iconSet.isRootIconset) {
-            ResourceLocation location = iconSet.id
+            Identifier location = iconSet.id
                     .withPath(String.format("textures/item/material_sets/%s/%s%s.png", iconSet.getName(), this.name, suffix));
 
             if (GTUtil.resourceExists(location)) break;
@@ -279,7 +279,7 @@ public record MaterialIconType(String name) {
         }
         Objects.requireNonNull(iconSet);
 
-        ResourceLocation location = iconSet.id.withPath(
+        Identifier location = iconSet.id.withPath(
                 String.format("item/material_sets/%s/%s%s", iconSet.getName(), this.name, suffix));
 
         if (!GTUtil.resourceExists(TEXTURE_ID_CONVERTER.idToFile(location))) {

@@ -10,7 +10,7 @@ import com.gregtechceu.gtceu.common.item.behavior.FacadeItemBehaviour;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +24,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class FacadeCoverRecipe extends CustomRecipe {
 
-    public static final ResourceLocation ID = GTCEu.id("crafting/facade_cover");
+    public static final Identifier ID = GTCEu.id("crafting/facade_cover");
     private static TagKey<Item> IRON_PLATE_TAG;
 
     public FacadeCoverRecipe(CraftingBookCategory category) {

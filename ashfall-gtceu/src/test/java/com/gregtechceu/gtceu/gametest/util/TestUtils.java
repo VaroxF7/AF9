@@ -35,7 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -48,7 +48,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 
 import com.mojang.authlib.GameProfile;
 import org.jetbrains.annotations.Contract;
@@ -458,11 +458,11 @@ public class TestUtils {
         profiler.pop();
     }
 
-    public static InteractionResultHolder<ItemStack> useItem(GameTestHelper helper, Player player, ItemStack item) {
+    public static InteractionResult<ItemStack> useItem(GameTestHelper helper, Player player, ItemStack item) {
         return useItem(helper, player, item, InteractionHand.MAIN_HAND);
     }
 
-    public static InteractionResultHolder<ItemStack> useItem(GameTestHelper helper, Player player, ItemStack item,
+    public static InteractionResult<ItemStack> useItem(GameTestHelper helper, Player player, ItemStack item,
                                                              InteractionHand hand) {
         return item.use(helper.getLevel(), player, hand);
     }

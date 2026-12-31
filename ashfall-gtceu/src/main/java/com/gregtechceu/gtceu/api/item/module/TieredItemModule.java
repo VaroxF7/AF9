@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import lombok.Getter;
@@ -21,9 +21,9 @@ public abstract class TieredItemModule extends ItemModule implements ITieredItem
     @Setter(onMethod_ = @ApiStatus.Internal)
     private @Nullable Holder<ItemModule>[] otherTierModules;
 
-    private final ResourceLocation baseLocation;
+    private final Identifier baseLocation;
 
-    public TieredItemModule(ResourceLocation id, int tier) {
+    public TieredItemModule(Identifier id, int tier) {
         super(id);
         this.tier = tier;
         this.baseLocation = getId().withPath(p -> p.replaceFirst(GTValues.VNL[tier] + "_", ""));

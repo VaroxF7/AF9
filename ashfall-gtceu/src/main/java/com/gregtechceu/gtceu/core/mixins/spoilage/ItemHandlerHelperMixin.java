@@ -3,7 +3,7 @@ package com.gregtechceu.gtceu.core.mixins.spoilage;
 import com.gregtechceu.gtceu.api.item.spoilage.SpoilUtils;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import com.gregtechceu.gtceu.api.transfer.handler.ItemHandlerHelper;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

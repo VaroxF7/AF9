@@ -18,7 +18,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.network.connection.ConnectionType;
@@ -52,13 +52,13 @@ public abstract class RecipeCapability<T> {
     // spotless:on
 
     @Getter
-    public final ResourceLocation id;
+    public final Identifier id;
     public final int color;
     public final boolean doRenderSlot;
     public final int sortIndex;
     public final IContentSerializer<T> serializer;
 
-    protected RecipeCapability(ResourceLocation id, int color, boolean doRenderSlot, int sortIndex,
+    protected RecipeCapability(Identifier id, int color, boolean doRenderSlot, int sortIndex,
                                IContentSerializer<T> serializer) {
         this.id = id;
         this.color = color;

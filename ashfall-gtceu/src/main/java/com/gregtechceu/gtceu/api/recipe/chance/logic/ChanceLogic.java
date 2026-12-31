@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.api.recipe.content.ContentModifier;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.common.registry.GTRegistration;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import com.google.common.collect.ImmutableList;
@@ -223,9 +223,9 @@ public abstract class ChanceLogic {
     });
 
     @Getter
-    private final ResourceLocation id;
+    private final Identifier id;
 
-    public ChanceLogic(ResourceLocation id) {
+    public ChanceLogic(Identifier id) {
         this.id = id;
     }
 

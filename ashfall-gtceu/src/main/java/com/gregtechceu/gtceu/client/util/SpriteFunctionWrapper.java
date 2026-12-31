@@ -1,17 +1,17 @@
 package com.gregtechceu.gtceu.client.util;
 
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
 
 import java.util.function.Function;
 
 public class SpriteFunctionWrapper implements Function<Material, TextureAtlasSprite> {
 
     private final Function<Material, TextureAtlasSprite> internal;
-    private final ResourceLocation modelLocation;
+    private final Identifier modelLocation;
 
-    public SpriteFunctionWrapper(Function<Material, TextureAtlasSprite> internal, ResourceLocation modelLocation) {
+    public SpriteFunctionWrapper(Function<Material, TextureAtlasSprite> internal, Identifier modelLocation) {
         if (internal instanceof SpriteFunctionWrapper wrapper) {
             this.internal = wrapper.internal;
         } else {

@@ -18,7 +18,7 @@ import com.gregtechceu.gtceu.integration.recipeviewer.jei.recipe.GTRecipeJEICate
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -29,7 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
@@ -54,7 +54,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.datafixers.util.Pair;
@@ -723,7 +723,7 @@ public class GTUtil {
                 Shapes::or);
     }
 
-    public static boolean resourceExists(@NotNull ResourceLocation rs) {
+    public static boolean resourceExists(@NotNull Identifier rs) {
         if (GTCEu.isClientSide() && !GTCEu.isDataGen()) {
             return Minecraft.getInstance().getResourceManager().getResource(rs).isPresent();
         } else {
@@ -731,14 +731,14 @@ public class GTUtil {
         }
     }
 
-    public static boolean textureResourceExists(ResourceLocation location) {
-        var textureLocation = ResourceLocation.fromNamespaceAndPath(location.getNamespace(),
+    public static boolean textureResourceExists(Identifier location) {
+        var textureLocation = Identifier.fromNamespaceAndPath(location.getNamespace(),
                 "textures/%s.png".formatted(location.getPath()));
         return resourceExists(textureLocation);
     }
 
-    public static boolean modelResourceExists(ResourceLocation location) {
-        var modelLocation = ResourceLocation.fromNamespaceAndPath(location.getNamespace(),
+    public static boolean modelResourceExists(Identifier location) {
+        var modelLocation = Identifier.fromNamespaceAndPath(location.getNamespace(),
                 "models/%s.json".formatted(location.getPath()));
         return resourceExists(modelLocation);
     }

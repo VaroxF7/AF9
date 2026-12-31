@@ -26,7 +26,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -195,7 +195,7 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, @NotNull Player player,
+    public InteractionResult<ItemStack> use(ItemStack item, Level level, @NotNull Player player,
                                                   InteractionHand usedHand) {
         ItemStack heldItem = player.getItemInHand(usedHand);
         if (player.isShiftKeyDown()) {
@@ -203,7 +203,7 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
                 player.displayClientMessage(Component.translatable(toggleActive(heldItem) ?
                         "item.gtceu.behavior.item_magnet.enabled" : "item.gtceu.behavior.item_magnet.disabled"), true);
             }
-            return InteractionResultHolder.sidedSuccess(heldItem, level.isClientSide);
+            return InteractionResult.sidedSuccess(heldItem, level.isClientSide);
         }
         return IItemUIHolder.super.use(item, level, player, usedHand);
     }

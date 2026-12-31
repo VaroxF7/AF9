@@ -30,7 +30,7 @@ import static net.minecraft.world.level.storage.loot.LootTable.lootTable;
 import static net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem;
 import static net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.*;
 import static net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.*;
-import static net.minecraft.world.level.storage.loot.providers.number.BinomialDistributionGenerator.*;
+import static net.minecraft.world.level.storage.loot.providers.number.ints.BinomialDistributionGenerator.*;
 import static net.minecraft.world.level.storage.loot.providers.number.ConstantValue.*;
 import static net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.*;
 
