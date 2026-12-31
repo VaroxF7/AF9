@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.tree.family;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.registry.RegistryEntry;
 import com.dtteam.dynamictrees.api.registry.RegistryHandler;
@@ -395,7 +396,7 @@ public class Family extends RegistryEntry<Family> implements Resettable<Family> 
      * @return an {@link ItemStack} of sticky things
      */
     public ItemStack getStickStack(int qty) {
-        return this.stick == Items.AIR ? ItemStack.EMPTY : new ItemStack(this.stick, Math.clamp(qty, 0, 64));
+        return this.stick == Items.AIR ? ItemStack.EMPTY : new ItemStack(this.stick, MathUtils.clamp(qty, 0, 64));
     }
 
     public Item getStick() {
@@ -426,7 +427,8 @@ public class Family extends RegistryEntry<Family> implements Resettable<Family> 
      * @return Block of the primitive log.
      */
     public Optional<Block> getPrimitiveLog(int index) {
-        return branches.get(index).getPrimitiveBlock();
+        // a family without a stripped branch has no entry for it
+        return index < branches.size() ? branches.get(index).getPrimitiveBlock() : Optional.empty();
     }
     public Optional<Block> getPrimitiveLog() {
         return getPrimitiveLog(BRANCH_INDEX);

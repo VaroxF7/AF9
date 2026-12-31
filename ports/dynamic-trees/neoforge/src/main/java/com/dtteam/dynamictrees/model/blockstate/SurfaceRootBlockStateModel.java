@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.model.blockstate;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.network.Connections;
 import com.dtteam.dynamictrees.api.network.RootConnections;
 import com.dtteam.dynamictrees.block.branch.SurfaceRootBlock;
@@ -61,7 +62,7 @@ public record SurfaceRootBlockStateModel(
         }
 
         for (int i = 0; i < connections.length; i++) {
-            connections[i] = Math.clamp(connections[i], 0, coreRadius);
+            connections[i] = MathUtils.clamp(connections[i], 0, coreRadius);
         }
 
         //The source direction is the biggest connection from one of the 6 directions

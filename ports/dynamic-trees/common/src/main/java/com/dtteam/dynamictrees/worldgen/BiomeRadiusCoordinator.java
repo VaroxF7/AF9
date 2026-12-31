@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.worldgen;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.worldgen.RadiusCoordinator;
 import com.dtteam.dynamictrees.deserialization.math.MathContext;
 import net.minecraft.core.Holder;
@@ -55,7 +56,7 @@ public class BiomeRadiusCoordinator implements RadiusCoordinator {
         int shakelow = (kindaRandom & 0x3) % 3; // Produces 0,0,1 or 2
         int shakehigh = (kindaRandom & 0xc) % 3; // Produces 0,0,1 or 2
         
-        return Math.clamp((int) size, 2 + shakelow, 8 - shakehigh); // Clamp to tree volume radius range
+        return MathUtils.clamp((int) size, 2 + shakelow, 8 - shakehigh); // Clamp to tree volume radius range
     }
     
     @Override

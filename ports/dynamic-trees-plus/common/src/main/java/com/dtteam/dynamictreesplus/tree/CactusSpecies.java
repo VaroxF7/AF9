@@ -1,5 +1,6 @@
 package com.dtteam.dynamictreesplus.tree;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.network.MapSignal;
 import com.dtteam.dynamictrees.api.registry.RegistryHandler;
 import com.dtteam.dynamictrees.api.registry.TypedRegistry;
@@ -127,7 +128,7 @@ public class CactusSpecies extends Species {
             context.species().placeRootyDirtBlock(level, rootPos, 0); // Set to unfertilized rooty dirt
 
             // A Tree generation boundary radius is at least 2 and at most 8
-            int radius = Math.clamp(context.radius(), 2, 8);
+            int radius = MathUtils.clamp(context.radius(), 2, 8);
             BlockPos treePos = rootPos.above();
 
             // Create tree

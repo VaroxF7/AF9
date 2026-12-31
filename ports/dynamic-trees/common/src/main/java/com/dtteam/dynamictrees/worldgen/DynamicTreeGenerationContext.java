@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.worldgen;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.worldgen.LevelContext;
 import com.dtteam.dynamictrees.tree.species.Species;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,7 @@ public class DynamicTreeGenerationContext {
         this.rootPos = rootPos;
         this.biome = biome;
         this.facing = facing;
-        this.radius = Math.clamp(radius, 2, 8);
+        this.radius = MathUtils.clamp(radius, 2, 8);
         this.worldGen = worldGen;
     }
 

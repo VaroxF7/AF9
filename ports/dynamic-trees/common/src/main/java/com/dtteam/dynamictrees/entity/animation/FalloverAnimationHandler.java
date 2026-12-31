@@ -329,7 +329,7 @@ public class FalloverAnimationHandler implements AnimationHandler {
             float segY = ybase + v * segment;
             float segZ = zbase + h * segment * offsetZ;
             float tex = 0.0625f;
-            float half = Math.clamp(tex * (segment + 1) * 2, tex, maxRadius);
+            float half = MathUtils.clamp(tex * (segment + 1) * 2, tex, maxRadius);
             AABB testBB = new AABB(segX - half, segY - half, segZ - half, segX + half, segY + half, segZ + half);
 
             if (entity.level().containsAnyLiquid(testBB)){

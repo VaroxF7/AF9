@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.poissondisc;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -20,7 +21,7 @@ public class SimpleBitmap {
      * @param height Height
      */
     public SimpleBitmap(int width, int height) {
-        this.width = Math.clamp(width, 1, 32);
+        this.width = MathUtils.clamp(width, 1, 32);
         this.height = Math.max(1, height);
         this.bits = new int[this.height];
         this.touched = false;

@@ -63,7 +63,7 @@ public class PhysicsAnimationHandler implements AnimationHandler {
         final long seed = entity.level().getRandom().nextLong();
         final RandomSource random = RandomSource.create(seed ^ (((long) cutPos.getX()) << 32 | ((long) cutPos.getZ())));
         final float mass = entity.getDestroyData().woodVolume.getVolume();
-        final float inertialMass = Math.clamp(mass, 1, 3);
+        final float inertialMass = MathUtils.clamp(mass, 1, 3);
         entity.setDeltaMovement(entity.getDeltaMovement().x / inertialMass,
                 entity.getDeltaMovement().y / inertialMass, entity.getDeltaMovement().z / inertialMass);
 

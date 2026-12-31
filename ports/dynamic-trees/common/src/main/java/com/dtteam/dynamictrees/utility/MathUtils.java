@@ -10,6 +10,23 @@ import net.minecraft.util.RandomSource;
 public class MathUtils {
 
     /**
+     * The three clamps Minecraft had before 26.4. Unlike {@link Math#clamp} they do not throw when {@code min} is
+     * bigger than {@code max}, which happens here: a branch can already be thicker than its species allows.
+     */
+    public static int clamp(int value, int min, int max) {
+        return Math.min(Math.max(value, min), max);
+    }
+
+    public static float clamp(float value, float min, float max) {
+        return value < min ? min : Math.min(value, max);
+    }
+
+    public static double clamp(double value, double min, double max) {
+        return value < min ? min : Math.min(value, max);
+    }
+
+
+    /**
      * Selects a random direction weighted from the given probability map.
      *
      * @param random  An instance of {@link RandomSource}.

@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.genfeature;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.configuration.ConfigurationProperty;
 import com.dtteam.dynamictrees.api.function.TetraFunction;
 import com.dtteam.dynamictrees.api.voxmap.SimpleVoxmap;
@@ -27,7 +28,7 @@ public class RootsGenFeature extends GenFeature {
     public static final ConfigurationProperty<Float> SCALE_FACTOR = ConfigurationProperty.floatProperty("scale_factor");
 
     private final TetraFunction<Integer, Integer, Integer, Float, Integer> scaler = (inRadius, trunkRadius, minTrunkRadius, scaleFactor) -> {
-        float scale = Math.clamp(trunkRadius >= minTrunkRadius ? (trunkRadius / scaleFactor) : 0, 0, 1);
+        float scale = MathUtils.clamp(trunkRadius >= minTrunkRadius ? (trunkRadius / scaleFactor) : 0, 0, 1);
         return (int) (inRadius * scale);
     };
 

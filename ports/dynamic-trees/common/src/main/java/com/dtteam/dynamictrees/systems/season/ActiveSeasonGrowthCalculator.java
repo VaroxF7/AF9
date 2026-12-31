@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.season;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.season.ClimateZoneType;
 import com.dtteam.dynamictrees.api.season.SeasonGrowthCalculator;
 import com.dtteam.dynamictrees.api.season.SeasonType;
@@ -9,7 +10,7 @@ import net.minecraft.util.Mth;
 public class ActiveSeasonGrowthCalculator implements SeasonGrowthCalculator {
 
     protected float clippedSineWave(float seasonValue, float qPhase, float amplitude, float bias) {
-        return Math.clamp((((float) Math.sin((seasonValue / 2 * Math.PI) + (Math.PI * 0.5 * qPhase))) * amplitude) + bias, 0.0f, 1.0f);
+        return MathUtils.clamp((((float) Math.sin((seasonValue / 2 * Math.PI) + (Math.PI * 0.5 * qPhase))) * amplitude) + bias, 0.0f, 1.0f);
     }
 
     private float peakClimateOffset(SeasonType type){

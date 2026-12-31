@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.leaves;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.cell.Cell;
 import com.dtteam.dynamictrees.api.cell.CellNull;
@@ -608,7 +609,7 @@ public class DynamicLeavesBlock extends TintedParticleLeavesBlock implements Tre
         boolean hasLeaves = true;
 
         final BlockSoundSet stepSound = level.getBlockState(pos).getSounds(level);
-        final float volume = Math.clamp((float)(stepSound.volume() / 16.0f * fallDistance), 0, 3.0f);
+        final float volume = MathUtils.clamp((float)(stepSound.volume() / 16.0f * fallDistance), 0, 3.0f);
         stepSound.breakSound().ifPresent(sound -> level.playLocalSound(entity.getX(), entity.getY(), entity.getZ(), sound.value(), SoundSource.BLOCKS, volume, stepSound.pitch(), false));
 
         for (int iy = 0; (entity.fallDistance > 3.0f) && crushing && ((pos.getY() - iy) >= level.getMinY()); iy++) {

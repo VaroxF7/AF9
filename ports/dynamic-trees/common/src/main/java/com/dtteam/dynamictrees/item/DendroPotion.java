@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.item;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.substance.Emptiable;
 import com.dtteam.dynamictrees.api.substance.SubstanceEffect;
 import com.dtteam.dynamictrees.api.substance.SubstanceEffectProvider;
@@ -88,7 +89,7 @@ public class DendroPotion extends Item implements SubstanceEffectProvider, Empti
 
     public static DendroPotionType getPotionType(ItemStack stack) {
         int index = stack.getOrDefault(DTRegistries.DENDRO_POTION_INDEX_DATA_COMPONENT.get(), 0);
-        return DendroPotionType.values()[Math.clamp(index, 0, DendroPotionType.values().length-1)];
+        return DendroPotionType.values()[MathUtils.clamp(index, 0, DendroPotionType.values().length-1)];
     }
 
     @Nullable
