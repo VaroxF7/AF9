@@ -29,7 +29,7 @@ enum NovigenRockLook {
     /** as carved */
     PLAIN(Cover.NONE),
     /** the Emerald Mountains under the snow: their grey rock, moss and grass on the ledges like on the slopes round it */
-    EMERALD(Cover.NONE, "novigen:gneiss", "novigen:chalk", "novigen:dacite", "andesite", "terracotta", "andesite", "granite", "andesite", "dripstone_block", "andesite", "cobbled_deepslate", "tuff",
+    EMERALD(Cover.NONE, "novigen:gneiss", "novigen:dacite", "terracotta", "andesite", "granite", "andesite", "dripstone_block", "andesite", "cobbled_deepslate", "tuff",
             "deepslate_bricks", "smooth_basalt"),
     /** the dunes: warm pale stone a little darker than the sand, brown in the hollows */
     DUNES(Cover.NONE, "granite", "novigen:limestone", "terracotta", "novigen:limestone", "light_gray_terracotta", "packed_mud", "brown_terracotta", "packed_mud", "white_terracotta", "sandstone",
@@ -165,10 +165,10 @@ enum NovigenRockLook {
         SNOW,
         /** ice spikes and the frozen summits */
         ICE,
-        /** bare cold heights and tundra */
+        /** bare cold heights */
         COLD;
 
-        /** The country of a biome, or null where no rocks stand. */
+        /** The country of a biome, or null where no rocks stand. The tundra has none on purpose: pale cold stone looks like snow on its brown ground. */
         static Country of(Holder<Biome> biome) {
             ResourceLocation id = biome.unwrapKey().map(k -> k.location()).orElse(null);
             if (id == null) return null;
@@ -187,7 +187,7 @@ enum NovigenRockLook {
             "biomesoplenty:snowy_coniferous_forest", "biomesoplenty:snowy_fir_clearing", "biomesoplenty:snowy_maple_woods", "biomesoplenty:snowblossom_grove", "biomesoplenty:wintry_origin_valley",
             "biomesoplenty:auroral_garden", "environmental:snowy_pine_barrens", "environmental:snowy_old_growth_pine_barrens");
     private static final java.util.Set<String> FROZEN = java.util.Set.of("minecraft:ice_spikes", "minecraft:frozen_peaks", "minecraft:jagged_peaks");
-    private static final java.util.Set<String> STONY = java.util.Set.of("minecraft:windswept_hills", "minecraft:windswept_gravelly_hills", "minecraft:stony_peaks", "biomesoplenty:tundra",
+    private static final java.util.Set<String> STONY = java.util.Set.of("minecraft:windswept_hills", "minecraft:windswept_gravelly_hills", "minecraft:stony_peaks",
             "biomesoplenty:cold_desert", "biomesoplenty:crag", "environmental:pine_barrens", "environmental:old_growth_pine_barrens", "environmental:pine_slopes");
 
     /** Green country without a wood on it, where whole hills of rock stand. Named here and not by a tag: the ground itself depends on it, also where no data pack is read. */

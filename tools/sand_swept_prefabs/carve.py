@@ -45,6 +45,13 @@ class Rock:
             grid = np.take(grid, i, axis) * (1 - f) + np.take(grid, i + 1, axis) * f
         return (grid / grid.std()).astype(np.float32)
 
+    def chunks(self, size):
+        """a random number 0..1 for every box of this size"""
+        out = self.r.random([n // s + 2 for n, s in zip(self.m.shape, size)])
+        for axis, s in enumerate(size):
+            out = np.repeat(out, s, axis)
+        return out[:self.X, :self.Y, :self.Z]
+
     def plan(self, lobes, wobble=2.5, scale=16):
         """how deep each column lies inside the outline made of these ellipses (x, z, half length, half width, angle in degrees); below 0 outside"""
         wx, wz = self.x + self.noise(scale) * wobble, self.z + self.noise(scale) * wobble
@@ -430,32 +437,105 @@ class Rock:
         around = nd.convolve(solid.astype(np.uint8), nd.generate_binary_structure(3, 1).astype(np.uint8), mode='nearest')
         self.m[solid & (around <= 2) & (np.arange(self.Y)[None, :, None] > self.g)] = AIR
         label, _ = nd.label(self.m > 0)
-        held = np.unique(label[:, 0, :])
+        held = np.unique(label[:, [0] if plates else [0, self.g - 1], :])  # the small stones that lie on the ground too
         self.m[~np.isin(label, held[held > 0])] = AIR
 
-    def underpin(self):
-        """columns that stand on the ground go on below it"""
+    def even(self, rounds=1):
+        """takes away what stands out one block wide and fills the grooves one block wide: a block goes with most of those around it"""
+        y = np.arange(self.Y)[None, :, None]
+        for _ in range(rounds):
+            near = nd.uniform_filter((self.m > 0).astype(np.float32), 3)
+            self.m[(near > .56) & (self.m == AIR) & (y >= self.g)] = RED
+            self.m[(near < .41) & (y >= self.g)] = AIR
+
+    def merge(self, least):
+        """a patch of fewer blocks than this takes the stone most of its neighbours have; only the blocks that show count"""
+        solid = (self.m > 0) & ~np.isin(self.m, PLANTS)
+        shell = solid & ~nd.binary_erosion(solid, nd.generate_binary_structure(3, 1), border_value=1)
+        for _ in range(4):
+            changed = 0
+            for stone in np.unique(self.m[shell]):
+                label, n = nd.label(shell & (self.m == stone), nd.generate_binary_structure(3, 2))
+                area = np.bincount(label.ravel(), minlength=n + 1)
+                for i, where in enumerate(nd.find_objects(label), 1):
+                    if area[i] >= least:
+                        continue
+                    box = tuple(slice(max(0, a.start - 1), a.stop + 1) for a in where)
+                    mine = label[box] == i
+                    beside = self.m[box][nd.binary_dilation(mine, nd.generate_binary_structure(3, 2)) & shell[box] & ~mine]
+                    if len(beside):
+                        self.m[box][mine] = np.bincount(beside).argmax()
+                        changed += 1
+            if not changed:
+                break
+
+    def loose(self, big=60, tall=7):
+        """columns of what only lies on the ground: sand, and stones that are not joined to the rock and smaller than this"""
+        layer = self.m[:, self.g, :]
+        stands = (layer > 0) & ~np.isin(layer, PLANTS + (STEP, HALF, SAND, GRASS, COARSE))
+        label, n = nd.label(stands)
+        area = np.bincount(label.ravel(), minlength=n + 1)
+        high = nd.maximum(self.tops(), label, np.arange(n + 1)) if n else np.zeros(1)
+        return ~stands | ((area < big) & (high < tall))[label]
+
+    def deepen(self, layers):
+        """more room below the ground"""
+        self.m, self.half, self.hold = (np.pad(a, ((0, 0), (layers, 0), (0, 0))) for a in (self.m, self.half, self.hold))
+        self.g += layers
+        self.Y += layers
+
+    def root_out(self, steep, loose=None):
+        """
+        The rock goes on below the ground as rock, wider the deeper it gets (steep: blocks down for one block out), so it stands on a mountain side in one piece.
+        What only lies on the ground keeps one layer under it and a gap below that: NovigenPrefab lets it follow the ground.
+        """
+        loose = self.loose() if loose is None else loose
+        body = ~loose
+        if not body.any():
+            body = self.m[:, self.g, :] < 0
+        far = nd.distance_transform_edt(~body) - nd.distance_transform_edt(body) if body.any() else np.full(body.shape, 99.)
+        smooth = nd.gaussian_filter(far, 1.6)
+        under = self.g - np.arange(self.Y)[None, :, None]
+        fade = np.clip((under - 1) / 5, 0, 1)  # the grooves of the wall over the ground run out
+        d = (far[:, None, :] * (1 - fade) + smooth[:, None, :] * fade) - np.clip(under - 1, 0, None) / steep + 1.1 * fade * self.noise(5, 3, 1.3)
+        d = d + 2.0 * fade * (self.chunks((4, 6, 4)) - .5)  # and make room for broad steps
+        d[[0, -1]] = d[:, :, [0, -1]] = 9
+        root = d <= 0
+        near = nd.uniform_filter(root.astype(np.float32), 3)
+        root = np.where(under > 2, near > .5, root)
         stands = self.m[:, self.g, :] > 0
         for y in range(self.g):
+            low = self.g - y
             layer = self.m[:, y, :]
-            layer[stands & (layer == AIR)] = RED
-            layer[~stands] = AIR
-
-    def root(self, plain):
-        """the part in the ground mirrors the stones above it, so the foot looks the same where the ground falls away; plain: for what is no stone"""
-        last = np.full(self.m[:, 0, :].shape, plain, self.m.dtype)
-        rock = self.m[:, self.g, :] > 0
-        for i in range(self.g):
-            above = self.m[:, min(self.g + i, self.Y - 1), :]
-            last = np.where(np.isin(above, (AIR, MOSS, CARPET, STEP, HALF) + tuple(PLANTS)), last, above)
-            self.m[:, self.g - 1 - i, :][rock] = last[rock]
+            keep = body | root[:, y, :] & (body | ~stands | (low > 2)) | loose & stands & (low == 1)  # with a gap between the rock and what lies over it
+            layer[...] = np.where(keep, np.where(layer > 0, layer, RED), AIR)
 
     def sod(self):
         """where only plants stand on the ground, the ground is moss"""
-        soft = np.isin(self.m[:, self.g, :], PLANTS)
-        self.m[:, self.g - 1, :][soft] = MOSS
-        for y in range(self.g - 1):
-            self.m[:, y, :][soft] = STONE
+        self.m[:, self.g - 1, :][np.isin(self.m[:, self.g, :], PLANTS)] = MOSS
+
+    def part(self, tall=7):
+        """
+        Every column is either rock down to the lowest layer, which stays where it is, or has a gap two layers below the ground, so NovigenPrefab lets what is over the gap follow the
+        ground: plants, sand, small stones. Sand and stones under an overhang that have grown together with it are a part of the rock.
+        """
+        g = self.g
+        self.m[:, g - 2, :][np.isin(self.m[:, g, :], PLANTS)] = AIR
+        joined = np.logical_and.accumulate((self.m[:, g:] > 0) & ~np.isin(self.m[:, g:], PLANTS), axis=1) & ~np.isin(self.m[:, g:], (STEP, HALF, SAND, GRASS, COARSE))
+        for x, z in np.argwhere(joined[:, tall:].any(1)):
+            column = self.m[x, :, z]
+            stone = column[g + np.flatnonzero(joined[x, :, z])[0]]
+            column[:g][column[:g] == AIR] = stone
+            column[:g + 24][np.isin(column[:g + 24], (STEP, HALF, SAND)) & (np.arange(min(g + 24, self.Y)) < g + np.flatnonzero(joined[x, :, z])[0])] = stone
+        # what hangs over the ground must hang on the rock itself, not on a loose stone that moves away from it
+        solid = (self.m > 0) & ~np.isin(self.m, PLANTS)
+        lies = np.zeros(solid.shape, bool)
+        lies[:, g - 1:] = np.logical_and.accumulate(self.m[:, g - 1:] > 0, axis=1) & (self.m[:, g - 2] == AIR)[:, None, :]
+        label, _ = nd.label(solid & ~lies)
+        held = np.unique(label[:, 0, :])
+        self.m[(label > 0) & ~np.isin(label, held[held > 0]) & (np.arange(self.Y)[None, :, None] >= g)] = AIR
+        for y in range(g + 1, self.Y):
+            self.m[:, y, :][np.isin(self.m[:, y, :], PLANTS) & (self.m[:, y - 1, :] == AIR)] = AIR
 
     def grow(self, tufts=.10, thorns=.0, bushes=.012, cactus=.004, coral=.0):
         """dry plants: thick along the steps and in the hollows, thin on the open tables"""

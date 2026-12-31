@@ -142,7 +142,45 @@ class NovigenRockHillsTest {
             assertEquals(country == Country.GREEN || country == Country.RED, rock.look() == NovigenRockLook.PLAIN);
         }
         System.out.println("LANDMARK " + count);
-        for (Country country : new Country[] {Country.GREEN, Country.EMERALD, Country.DUNES, Country.SNOW, Country.COLD}) assertTrue(count.getOrDefault(country, 0) >= (country == Country.SNOW ? 5 : 10), "landmarks: " + count);
+        for (Country country : new Country[] {Country.GREEN, Country.EMERALD, Country.DUNES, Country.SNOW, Country.COLD}) assertTrue(count.getOrDefault(country, 0) >= (country == Country.SNOW || country == Country.COLD ? 5 : 10), "landmarks: " + count);
+    }
+
+    /** Janne's rules for where rocks stand: many together in the dunes, two to four in the green and seldom one, in the mountains and the cold on the slopes or at their foot */
+    @Test
+    void rocksStandWhereAMountainWas() {
+        Map<Country, int[]> count = new EnumMap<>(Country.class); // groups, rocks, single ones
+        for (int cx = -60; cx <= 60; cx++) {
+            for (int cz = -60; cz <= 60; cz++) {
+                for (List<Rock> group : List.of(NovigenRockHills.landmarkOfCell(source, Built.NONE, SEED, cx, cz, SEA), NovigenRockHills.leadInOfCell(source, Built.NONE, SEED, cx, cz, SEA))) {
+                    if (group.isEmpty()) continue;
+                    Rock first = group.get(0);
+                    Country country = Country.of(source.getBiomeAtBlock(first.x(), first.z()));
+                    int[] n = count.computeIfAbsent(country, c -> new int[3]);
+                    n[0]++;
+                    n[1] += group.size();
+                    if (group.size() == 1) n[2]++;
+                    assertEquals(1, group.stream().map(Rock::look).distinct().count(), "stones of two countries: " + group);
+                    if (group.size() > 1 || country != Country.GREEN) NovigenSandSweptTest.touching(group, NovigenSandSweptRocks.GROUP);
+                    if (NovigenRockHills.mountainous(country)) assertTrue(NovigenRockHills.brokenOut(source, country, first.x(), first.z(), SEA), "on a summit or in flat land: " + first);
+                    for (Rock rock : group) assertTrue(!rock.prefab().name.contains("arch"), "an arch on the land: " + rock);
+                }
+            }
+        }
+        count.forEach((country, n) -> System.out.println("GROUP " + country + " " + n[0] + " groups of " + n[1] / (double) n[0] + " rocks, single " + n[2]));
+        int[] dunes = count.get(Country.DUNES), green = count.get(Country.GREEN);
+        assertTrue(dunes[1] >= dunes[0] * 3.0, "too few together in the dunes: " + dunes[1] + " rocks in " + dunes[0]);
+        assertTrue(green[2] > 0 && green[2] < green[0] * 0.4, "single rocks in the green: " + green[2] + " of " + green[0]);
+        for (Country country : COMMON) if (country != Country.RED) assertTrue(count.containsKey(country) && count.get(country)[0] >= (country == Country.SNOW ? 4 : 10), "hardly any in " + country);
+    }
+
+    /** Janne: no snowy or pale rocks in the brown tundra, those of the land beside it do not reach into it either */
+    @Test
+    void theTundraHasNoRocks() {
+        List<Rock> rocks = new ArrayList<>(landmarks());
+        for (List<Hill> hills : HILLS.values()) for (Hill hill : hills) rocks.addAll(hill.rocks());
+        for (int cx = -16; cx <= 16; cx++) for (int cz = -16; cz <= 16; cz++) rocks.addAll(NovigenRockHills.tableOfCell(source, Built.NONE, SEED, cx, cz, SEA));
+        for (Rock rock : rocks) assertTrue(!NovigenRockHills.inTundra(source, rock.x(), rock.z(), rock.reach()), "in the tundra: " + rock);
+        assertTrue(rocks.size() > 100, "only " + rocks.size());
     }
 
     /** the rocks on the way to the mountains stand where the land climbs, and only there */
@@ -154,7 +192,7 @@ class NovigenRockHillsTest {
             for (int i = 0; i < (2 * reach + 1) * (2 * reach + 1); i++) {
                 int cx = i / (2 * reach + 1) - reach, cz = i % (2 * reach + 1) - reach;
                 if (Math.max(Math.abs(cx), Math.abs(cz)) != reach) continue; // the ring only
-                for (Rock rock : NovigenRockHills.leadInOfCell(source, Built.NONE, SEED, cx, cz, SEA)) {
+                for (Rock rock : NovigenRockHills.leadInOfCell(source, Built.NONE, SEED, cx, cz, SEA).stream().limit(1).toList()) {
                     Country country = Country.of(source.getBiomeAtBlock(rock.x(), rock.z()));
                     assertTrue(country == Country.EMERALD || country == Country.ICE || country == Country.COLD || NovigenRockHills.climb(source, rock.x(), rock.z(), SEA) > 0.0f, "in flat land: " + rock);
                     assertTrue(rock.reach() <= NovigenRockHills.MOSSY_REACH, "too far: " + rock);

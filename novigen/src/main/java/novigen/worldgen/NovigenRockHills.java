@@ -17,13 +17,14 @@ import novigen.util.NoiseGenerator;
 import novigen.worldgen.NovigenRockLook.Country;
 import novigen.worldgen.NovigenSandSweptRocks.Built;
 import novigen.worldgen.NovigenSandSweptRocks.Rock;
+import novigen.worldgen.NovigenSandSweptRocks.Setter;
 
 /**
  * The rock prefabs at work in the land, in two ways:
  * <ul>
  * <li>together: a dozen of them grown into each other on a rise of the ground make a tor, a hill or a small mountain ({@link Hill}). The rise is part of the terrain
  * ({@link NovigenBiomeSource#heightFAt} adds it), so the biome's own rules cover it with their grass, scree, snow, strata or dune sand;</li>
- * <li>alone, as landmarks: a rock here and there in open land, and more and more of them where the land climbs towards mountains.</li>
+ * <li>in groups, as the rest of a mountain that is gone, or as a part of one that is there ({@link #landmarkOfCell}), more and more of them where the land climbs towards mountains.</li>
  * </ul>
  * In every country they are made of its own stone ({@link NovigenRockLook}). Where all this stands is a pure function of the seed, the same for every chunk and for Noviux SeedGen
  * (see {@link NovigenSandSweptRocks}). A hill lies wholly inside its grid cell, so a column has one hill at most and finds it at once.
@@ -181,6 +182,7 @@ final class NovigenRockHills {
 
     private static void add(List<Rock> out, NovigenBiomeSource biomes, Hill hill, NovigenPrefab prefab, double dx, double dz, int raise, int turn, int seaLevel) {
         int x = hill.x + (int) Math.round(dx), z = hill.z + (int) Math.round(dz);
+        if (inTundra(biomes, x, z, prefab.reach())) return;
         NoiseGenerator noise = biomes.getTerrainNoise();
         float sum = 0.0f, min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
         for (int i = 0; i < 9; i++) {
@@ -195,6 +197,20 @@ final class NovigenRockHills {
         int base = Math.round(sum / 9.0f) + raise;
         boolean cold = hill.country.ordinal() >= Country.SNOW.ordinal(); // one stone for the whole hill
         out.add(new Rock(prefab, x, z, base, turn, look(biomes, hill.country, cold ? hill.x : x, cold ? hill.z : z, base, seaLevel)));
+    }
+
+    static final String TUNDRA = "biomesoplenty:tundra";
+
+    /** True if a rock at this place would reach into the tundra, which has none: those of the snowy land beside it end at its border. */
+    static boolean inTundra(NovigenBiomeSource biomes, int x, int z, float reach) {
+        if (NovigenColumns.biomeId(biomes.getBiomeAtBlock(x, z)).equals(TUNDRA)) return true;
+        int points = reach > 48.0f ? 24 : 12;
+        for (int i = 0; i < points * 2; i++) {
+            double a = i * Math.PI * 2.0 / points;
+            float d = i < points ? reach : reach * 0.55f;
+            if (NovigenColumns.biomeId(biomes.getBiomeAtBlock(x + (int) Math.round(StrictMath.cos(a) * d), z + (int) Math.round(StrictMath.sin(a) * d))).equals(TUNDRA)) return true;
+        }
+        return false;
     }
 
     /** How a rock looks at a place. */
@@ -243,7 +259,7 @@ final class NovigenRockHills {
         };
     }
 
-    /** True where a hill lies within {@code far} blocks: the rocks that stand alone, and the great mesas, keep clear of it. */
+    /** True where a hill lies within {@code far} blocks: the rocks that are no part of it, and the great mesas, keep clear of it. */
     static boolean hillNear(NovigenBiomeSource biomes, int x, int z, float far, int seaLevel) {
         int reach = (int) far + 1;
         for (int cx = Math.floorDiv(x - reach, CELL); cx <= Math.floorDiv(x + reach, CELL); cx++) {
@@ -256,7 +272,7 @@ final class NovigenRockHills {
         return false;
     }
 
-    // ------------------------------------------------------------------------------------------------------------ alone
+    // ------------------------------------------------------------------------------------------------------------ in small groups
 
     /** Kinds of the cells {@link NovigenBiomeSource#sandSweptRocks} keeps, after the three of the Sand Swept Savanna. */
     static final int LANDMARKS = 3, LEAD_IN = 4, TABLES = 5;
@@ -267,35 +283,94 @@ final class NovigenRockHills {
         return Country.of(biome) != null;
     }
 
-    /** A rock in most cells, at the first of a few places where the ground is gentle enough. The Sand Swept Savanna has its own. */
+    /**
+     * Where rocks come from: they are what is left of a mountain that rain and wind wore down, or a piece of it that fell. So
+     * <ul>
+     * <li>in the dunes many stand together, in a row, the last of a ridge that the sand has not covered yet;</li>
+     * <li>in green country two to four together are the first rock before the hills, and now and then one stands alone in the plain;</li>
+     * <li>in the mountains and in all cold country they break out of the slopes like spikes of a cliff, or lie at the foot of one, never on a summit and never in flat snow.</li>
+     * </ul>
+     */
     static List<Rock> landmarkOfCell(NovigenBiomeSource biomes, Built built, long seed, int cx, int cz, int seaLevel) {
         SplittableRandom r = NovigenSandSweptRocks.random(seed, cx, cz, 0x6D55L);
-        if (r.nextDouble() > 0.7) return List.of();
+        if (r.nextDouble() > 0.62) return List.of();
         int turn = r.nextInt(NovigenPrefab.TURNS), pick = r.nextInt(1 << 20);
-        boolean monument = r.nextDouble() < 0.3;
-        for (int i = 0; i < PLACES; i++) {
+        boolean monument = r.nextDouble() < 0.4;
+        for (int i = 0; i < SLOPE_PLACES; i++) {
             int x = cx * LANDMARK_CELL + 30 + r.nextInt(LANDMARK_CELL - 60), z = cz * LANDMARK_CELL + 30 + r.nextInt(LANDMARK_CELL - 60);
             Country country = Country.of(biomes.getBiomeAtBlock(x, z));
-            if (country == null || country == Country.RED) continue;
+            if (country == null || country == Country.RED || !mountainous(country) && i >= PLACES) continue;
             NovigenPrefab prefab = monument && country != Country.GREEN && country != Country.EMERALD ? NovigenSandSweptRocks.monument(pick) : single(country, pick);
-            List<Rock> rock = alone(biomes, built, country, prefab, x, z, turn, seaLevel);
-            if (!rock.isEmpty() && !atTable(biomes, built, seed, country, prefab, x, z, seaLevel)) return rock;
+            Setter clear = (stone, px, pz, way) -> {
+                List<Rock> rock = alone(biomes, built, country, stone, px, pz, way, seaLevel);
+                return rock.isEmpty() || atTable(biomes, built, seed, country, stone, px, pz, seaLevel) ? List.of() : rock;
+            };
+            if (mountainous(country) && !brokenOut(biomes, country, x, z, seaLevel)) continue;
+            List<Rock> rocks = together(clear.set(prefab, x, z, turn), country, r.split(), clear);
+            if (!rocks.isEmpty()) return rocks;
         }
         return List.of();
     }
 
-    /** The rocks on the way to the mountains: none in flat land, one in every second cell where the land climbs high within a few hundred blocks. */
+    /** Places tried for a rock in the mountains, where few are right. */
+    private static final int SLOPE_PLACES = 20;
+
+    /** Country whose rocks belong to its mountains. */
+    static boolean mountainous(Country country) {
+        return country == Country.EMERALD || country.ordinal() >= Country.SNOW.ordinal();
+    }
+
+    /** True on the side of a mountain, well below its top, and at the foot of one, where the pieces lie that fell down. */
+    static boolean brokenOut(NovigenBiomeSource biomes, Country country, int x, int z, int seaLevel) {
+        int here = biomes.naturalHeightAt(x, z, seaLevel), up = 0, down = 0, above = 0;
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8.0;
+            int d = (i & 1) == 0 ? 26 : 64;
+            int step = biomes.naturalHeightAt(x + (int) Math.round(StrictMath.cos(a) * d), z + (int) Math.round(StrictMath.sin(a) * d), seaLevel) - here;
+            if (d == 26) {
+                up = Math.max(up, step);
+                down = Math.max(down, -step);
+            } else {
+                above = Math.max(above, step);
+            }
+        }
+        float much = country == Country.SNOW ? 0.42f : 1.0f; // the snowy woods and plains have low hills only
+        return up >= 8 * much && above >= 15 * much || down < 8 * much && above >= 20 * much;
+    }
+
+    /** The rocks on the way to the mountains: none in flat land, some in every second cell where the land climbs high within a few hundred blocks. */
     static List<Rock> leadInOfCell(NovigenBiomeSource biomes, Built built, long seed, int cx, int cz, int seaLevel) {
         SplittableRandom r = NovigenSandSweptRocks.random(seed, cx, cz, 0x7A1DL);
         double drawn = r.nextDouble();
-        if (drawn > 0.6) return List.of();
-        int x = cx * LEAD_IN_CELL + 14 + r.nextInt(LEAD_IN_CELL - 28), z = cz * LEAD_IN_CELL + 14 + r.nextInt(LEAD_IN_CELL - 28);
+        if (drawn > LEADING) return List.of();
         int turn = r.nextInt(NovigenPrefab.TURNS), pick = r.nextInt(1 << 20);
-        Country country = Country.of(biomes.getBiomeAtBlock(x, z));
-        if (country == null || country == Country.RED || drawn > 0.6 * onTheWay(biomes, country, x, z, seaLevel)) return List.of();
-        NovigenPrefab prefab = single(country, pick);
-        List<Rock> rock = alone(biomes, built, country, prefab, x, z, turn, seaLevel);
-        return rock.isEmpty() || atTable(biomes, built, seed, country, prefab, x, z, seaLevel) || NovigenSandSweptRocks.taken(biomes, built, seed, LANDMARKS, LANDMARK_CELL, NovigenSandSweptRocks.MEDIUM_REACH, x, z, prefab.reach() - 4, seaLevel) ? List.of() : rock;
+        for (int i = 0; i < 4; i++) {
+            int x = cx * LEAD_IN_CELL + 14 + r.nextInt(LEAD_IN_CELL - 28), z = cz * LEAD_IN_CELL + 14 + r.nextInt(LEAD_IN_CELL - 28);
+            Country country = Country.of(biomes.getBiomeAtBlock(x, z));
+            if (country == null || country == Country.RED || !mountainous(country) && i > 0) continue;
+            if (drawn > LEADING * onTheWay(biomes, country, x, z, seaLevel) || mountainous(country) && !brokenOut(biomes, country, x, z, seaLevel)) continue;
+            Setter clear = (stone, px, pz, way) -> {
+                List<Rock> rock = alone(biomes, built, country, stone, px, pz, way, seaLevel);
+                return rock.isEmpty() || atTable(biomes, built, seed, country, stone, px, pz, seaLevel)
+                        || NovigenSandSweptRocks.taken(biomes, built, seed, LANDMARKS, LANDMARK_CELL, NovigenSandSweptRocks.GROUP, px, pz, stone.reach() - 4, seaLevel) ? List.of() : rock;
+            };
+            List<Rock> rocks = together(clear.set(single(country, pick), x, z, turn), country, r.split(), clear);
+            if (!rocks.isEmpty()) return rocks;
+        }
+        return List.of();
+    }
+
+    /** The share of the cells with rocks where the land climbs most. */
+    private static final double LEADING = 0.42;
+
+    /** The rock with others of its country against it, all in the same stone (see {@link #landmarkOfCell}); nothing if there is no room for them. */
+    private static List<Rock> together(List<Rock> first, Country country, SplittableRandom r, Setter setter) {
+        if (first.isEmpty()) return first;
+        if (country == Country.GREEN && r.nextDouble() < 0.22) return first; // now and then one alone in the green
+        NovigenRockLook look = first.get(0).look();
+        int least = country == Country.DUNES ? 4 : 1, most = country == Country.DUNES ? 8 : mountainous(country) ? 2 : 3;
+        return NovigenSandSweptRocks.group(first.get(0), least, most, NovigenSandSweptRocks.SPREAD, false, country == Country.DUNES ? r.nextDouble() * Math.PI : Double.NaN, r, drawn -> single(country, drawn),
+                (stone, x, z, turn) -> setter.set(stone, x, z, turn).stream().map(rock -> new Rock(rock.source(), rock.x(), rock.z(), rock.base(), rock.turn(), look)).toList());
     }
 
     private static NovigenPrefab single(Country country, int pick) {
@@ -306,7 +381,7 @@ final class NovigenRockHills {
         };
     }
 
-    /** A great table mountain, window or castle of rock in the cold land, in some of its cells: the mesas of the Sand Swept Savanna in cold stone. */
+    /** A great table or castle of rock in the cold land, in some of its cells, always near a mountain that it was a part of: the mesas of the Sand Swept Savanna in cold stone. */
     static List<Rock> tableOfCell(NovigenBiomeSource biomes, Built built, long seed, int cx, int cz, int seaLevel) {
         SplittableRandom r = NovigenSandSweptRocks.random(seed, cx, cz, 0x2B1EL);
         if (r.nextDouble() > 0.5) return List.of();
@@ -314,16 +389,19 @@ final class NovigenRockHills {
         for (int i = 0; i < PLACES; i++) {
             int x = cx * TABLE_CELL + 60 + r.nextInt(TABLE_CELL - 120), z = cz * TABLE_CELL + 60 + r.nextInt(TABLE_CELL - 120);
             Country country = Country.of(biomes.getBiomeAtBlock(x, z));
-            if (country == null || country.ordinal() < Country.SNOW.ordinal()) continue;
+            if (country == null || country.ordinal() < Country.SNOW.ordinal() || climb(biomes, x, z, seaLevel) < 0.4f) continue; // the stump of the mountain beside it
             List<Rock> rock = alone(biomes, built, country, NovigenSandSweptRocks.mesa(pick + i / 3), x, z, turn, seaLevel);
-            if (!rock.isEmpty()) return rock;
+            if (rock.isEmpty()) continue;
+            NovigenRockLook look = rock.get(0).look();
+            return NovigenSandSweptRocks.group(rock.get(0), 1, 3, NovigenSandSweptRocks.GREAT_SPREAD, true, r, drawn -> single(country, drawn), (stone, px, pz, way) -> alone(biomes, built, country, stone, px, pz, way, seaLevel)
+                    .stream().map(small -> new Rock(small.source(), small.x(), small.z(), small.base(), small.turn(), look)).toList());
         }
         return List.of();
     }
 
-    private static boolean atTable(NovigenBiomeSource biomes, Built built, long seed, Country country, NovigenPrefab prefab, int x, int z, int seaLevel) {
+    private static boolean atTable(NovigenBiomeSource biomes, Built built, long seed, Country country, NovigenRockSource prefab, int x, int z, int seaLevel) {
         return country.ordinal() >= Country.SNOW.ordinal()
-                && NovigenSandSweptRocks.taken(biomes, built, seed, TABLES, TABLE_CELL, NovigenSandSweptRocks.LARGE_REACH, x, z, prefab.reach() - 4, seaLevel);
+                && NovigenSandSweptRocks.taken(biomes, built, seed, TABLES, TABLE_CELL, NovigenSandSweptRocks.GREAT_GROUP, x, z, prefab.reach() - 4, seaLevel);
     }
 
     /** The share of the places that carry a rock: it grows with the climb, and the mountain sides themselves have some everywhere. */
@@ -343,9 +421,14 @@ final class NovigenRockHills {
         return smooth(12.0f, 48.0f, most - here);
     }
 
-    private static List<Rock> alone(NovigenBiomeSource biomes, Built built, Country country, NovigenPrefab prefab, int x, int z, int turn, int seaLevel) {
-        List<Rock> rock = NovigenSandSweptRocks.set(prefab, biomes, b -> Country.of(b) == country, built, x, z, turn, seaLevel, prefab.reach() > NovigenSandSweptRocks.MEDIUM_REACH ? 20 : steep(country) ? 15 : country == Country.GREEN || country == Country.SNOW ? 11 : 10);
-        return rock.isEmpty() ? rock : List.of(new Rock(prefab, x, z, rock.get(0).base(), turn, look(biomes, country, x, z, rock.get(0).base(), seaLevel)));
+    /** A rock in its place if the ground carries it: gentle ground, in the mountains their sides too. There it stands a little out of the slope, which buries its back. */
+    private static List<Rock> alone(NovigenBiomeSource biomes, Built built, Country country, NovigenRockSource prefab, int x, int z, int turn, int seaLevel) {
+        boolean great = prefab.reach() > NovigenSandSweptRocks.MEDIUM_REACH;
+        int spread = great ? 20 : mountainous(country) ? (int) (prefab.reach() * 1.35f) : country == Country.GREEN ? 11 : 10;
+        List<Rock> rock = NovigenSandSweptRocks.set(prefab, biomes, b -> Country.of(b) == country, built, x, z, turn, seaLevel, spread);
+        if (rock.isEmpty() || inTundra(biomes, x, z, prefab.reach())) return List.of();
+        int base = rock.get(0).base() + (great || !mountainous(country) ? 0 : 2);
+        return List.of(new Rock(prefab, x, z, base, turn, look(biomes, country, x, z, base, seaLevel)));
     }
 
     // ------------------------------------------------------------------------------------------------------------ building
@@ -361,9 +444,9 @@ final class NovigenRockHills {
                 }
             }
         }
-        NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, LANDMARKS, LANDMARK_CELL, NovigenSandSweptRocks.MEDIUM_REACH);
-        NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, LEAD_IN, LEAD_IN_CELL, MOSSY_REACH);
-        NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, TABLES, TABLE_CELL, NovigenSandSweptRocks.LARGE_REACH);
+        NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, LANDMARKS, LANDMARK_CELL, NovigenSandSweptRocks.GROUP);
+        NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, LEAD_IN, LEAD_IN_CELL, NovigenSandSweptRocks.GROUP);
+        NovigenSandSweptRocks.collect(out, biomes, built, seed, chunk, seaLevel, TABLES, TABLE_CELL, NovigenSandSweptRocks.GREAT_GROUP);
         return out;
     }
 
