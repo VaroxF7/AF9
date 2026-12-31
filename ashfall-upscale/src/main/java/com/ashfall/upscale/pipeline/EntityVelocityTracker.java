@@ -3,6 +3,7 @@ package com.ashfall.upscale.pipeline;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class EntityVelocityTracker {
 
     /** Maximum number of dynamic moving entities uploaded per frame (matches shader clamp). */
-    public static final int MAX_GPU_ENTITIES = 512;
+    public static final int MAX_GPU_ENTITIES = 64;
 
     /** Header size (uint count + 3 uint pad = 16 bytes) + 48 bytes per std430 EntityVelocityEntry. */
     public static final int HEADER_BYTES = 16;
@@ -62,7 +63,8 @@ public final class EntityVelocityTracker {
     }
 
     /**
-     * Records an entity's interpolated world position and AABB for the current frame.
+     * Records an entity for the current frame: its interpolated world position, and its bounding box
+     * relative to the camera.
      */
     public void recordEntity(
             int entityId,
@@ -163,9 +165,11 @@ public final class EntityVelocityTracker {
                     (float) vx, (float) vy, (float) vz,
                     false
             ));
-            if (result.size() >= MAX_GPU_ENTITIES) {
-                break;
-            }
+        }
+        // Bounds are camera relative: keep the entities closest to the camera, they cover the most pixels
+        if (result.size() > MAX_GPU_ENTITIES) {
+            result.sort(Comparator.comparingDouble(m -> m.minX() * m.minX() + m.minY() * m.minY() + m.minZ() * m.minZ()));
+            return result.subList(0, MAX_GPU_ENTITIES);
         }
         return result;
     }

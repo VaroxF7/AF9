@@ -11,7 +11,9 @@
     "StreamlinePresentMixin",
     "VulkanDeviceMixin",
     "GameRendererMixin",
-    "VideoSettingsScreenMixin"
+    "VideoSettingsScreenMixin",
+    "VulkanFeatureSetsMixin",
+    "LevelRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 0
