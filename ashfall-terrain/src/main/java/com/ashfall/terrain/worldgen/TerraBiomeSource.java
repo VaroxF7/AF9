@@ -1845,7 +1845,7 @@ public class TerraBiomeSource extends BiomeSource {
         return standing(pickedBiomeAt(blockX, blockZ));
     }
 
-    /** The biome the pools gave a column, which may be one that only 1.20.1 had ({@link #STAND_INS}): the shape of the land follows it, everything else the one that stands there. */
+    /** The biome the pools gave a column, which may be one that only 1.20.1 had ({@link #STAND_INS}): the shape of the land and its rocks follow it, everything else the one that stands there. */
     Holder<Biome> pickedBiomeAt(int blockX, int blockZ) {
         ensureInitialized();
         Memo m = this.memo();

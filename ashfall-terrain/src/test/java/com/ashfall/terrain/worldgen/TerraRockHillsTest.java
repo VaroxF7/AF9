@@ -134,7 +134,7 @@ class TerraRockHillsTest {
     void landmarksFitTheirCountry() {
         Map<Country, Integer> count = new EnumMap<>(Country.class);
         for (Rock rock : landmarks()) {
-            Country country = Country.of(source.getBiomeAtBlock(rock.x(), rock.z()));
+            Country country = Country.of(source.pickedBiomeAt(rock.x(), rock.z()));
             count.merge(country, 1, Integer::sum);
             assertTrue(rock.reach() <= TerraSandSweptRocks.MEDIUM_REACH, "too far: " + rock);
             assertTrue(!TerraRockHills.hillNear(source, rock.x(), rock.z(), 0.0f, SEA), "in a hill: " + rock);
@@ -154,7 +154,7 @@ class TerraRockHillsTest {
                 for (List<Rock> group : List.of(TerraRockHills.landmarkOfCell(source, Built.NONE, SEED, cx, cz, SEA), TerraRockHills.leadInOfCell(source, Built.NONE, SEED, cx, cz, SEA))) {
                     if (group.isEmpty()) continue;
                     Rock first = group.get(0);
-                    Country country = Country.of(source.getBiomeAtBlock(first.x(), first.z()));
+                    Country country = Country.of(source.pickedBiomeAt(first.x(), first.z()));
                     int[] n = count.computeIfAbsent(country, c -> new int[3]);
                     n[0]++;
                     n[1] += group.size();
@@ -193,7 +193,7 @@ class TerraRockHillsTest {
                 int cx = i / (2 * reach + 1) - reach, cz = i % (2 * reach + 1) - reach;
                 if (Math.max(Math.abs(cx), Math.abs(cz)) != reach) continue; // the ring only
                 for (Rock rock : TerraRockHills.leadInOfCell(source, Built.NONE, SEED, cx, cz, SEA).stream().limit(1).toList()) {
-                    Country country = Country.of(source.getBiomeAtBlock(rock.x(), rock.z()));
+                    Country country = Country.of(source.pickedBiomeAt(rock.x(), rock.z()));
                     assertTrue(country == Country.EMERALD || country == Country.ICE || country == Country.COLD || TerraRockHills.climb(source, rock.x(), rock.z(), SEA) > 0.0f, "in flat land: " + rock);
                     assertTrue(rock.reach() <= TerraRockHills.MOSSY_REACH, "too far: " + rock);
                     count.merge(country, 1, Integer::sum);

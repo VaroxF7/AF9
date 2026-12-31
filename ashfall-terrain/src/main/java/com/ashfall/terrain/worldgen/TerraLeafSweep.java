@@ -403,7 +403,7 @@ final class TerraLeafSweep {
             BooleanProperty prop = VineBlock.getPropertyForFace(dir);
             if (!state.getValue(prop)) continue;
             nb.set(pos.getX() + dir.getStepX(), pos.getY(), pos.getZ() + dir.getStepZ());
-            BlockState side = level.getBlockState(nb);
+            BlockState side = GameBlocks.farBlock(level, nb);
             boolean supported = isVineSupport(level, nb, side) || (above.getBlock() instanceof VineBlock && above.getValue(prop));
             if (supported) {
                 anySupported = true;

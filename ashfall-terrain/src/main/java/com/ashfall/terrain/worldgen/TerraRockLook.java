@@ -179,7 +179,7 @@ enum TerraRockLook {
             if (SNOWY.contains(name)) return SNOW;
             if (FROZEN.contains(name)) return ICE;
             if (STONY.contains(name)) return COLD;
-            return OPEN_GREEN.contains(name) || biome.is(TerraRockLook.GREEN) ? GREEN : null;
+            return OPEN_GREEN.contains(name) || biome.isBound() && biome.is(TerraRockLook.GREEN) ? GREEN : null;
         }
     }
 

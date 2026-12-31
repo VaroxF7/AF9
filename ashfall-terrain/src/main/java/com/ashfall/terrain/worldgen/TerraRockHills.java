@@ -97,7 +97,7 @@ final class TerraRockHills {
             if (i >= 5) radius = Math.min(radius, i < 8 ? 78.0f : 52.0f);
             int x = cx * CELL + MAX_RADIUS + r.nextInt(CELL - 2 * MAX_RADIUS), z = cz * CELL + MAX_RADIUS + r.nextInt(CELL - 2 * MAX_RADIUS);
             if (biomes.islandAt(x, z) != null) continue; // the islands of the sea have a ground of their own
-            Country country = hillCountry(biomes.getBiomeAtBlock(x, z));
+            Country country = hillCountry(biomes.pickedBiomeAt(x, z));
             if (country == null || drawn > chance(country)) continue;
             if (country == Country.RED) radius = Math.min(radius, 78.0f); // it has great mesas already
             if (!carries(biomes, country, x, z, radius, seaLevel)) continue;
@@ -144,7 +144,7 @@ final class TerraRockHills {
             float d = radius * (float) Math.sqrt((i + 0.5) / 40.0);
             double a = i * 2.399963;
             int px = x + (int) Math.round(Math.cos(a) * d), pz = z + (int) Math.round(Math.sin(a) * d);
-            if (hillCountry(biomes.getBiomeAtBlock(px, pz)) != country && ++other > most) return false;
+            if (hillCountry(biomes.pickedBiomeAt(px, pz)) != country && ++other > most) return false;
             int h = biomes.naturalHeightAt(px, pz, seaLevel);
             min = Math.min(min, h);
             max = Math.max(max, h);
@@ -298,7 +298,7 @@ final class TerraRockHills {
         boolean monument = r.nextDouble() < 0.4;
         for (int i = 0; i < SLOPE_PLACES; i++) {
             int x = cx * LANDMARK_CELL + 30 + r.nextInt(LANDMARK_CELL - 60), z = cz * LANDMARK_CELL + 30 + r.nextInt(LANDMARK_CELL - 60);
-            Country country = Country.of(biomes.getBiomeAtBlock(x, z));
+            Country country = Country.of(biomes.pickedBiomeAt(x, z));
             if (country == null || country == Country.RED || !mountainous(country) && i >= PLACES) continue;
             TerraPrefab prefab = monument && country != Country.GREEN && country != Country.EMERALD ? TerraSandSweptRocks.monument(pick) : single(country, pick);
             Setter clear = (stone, px, pz, way) -> {
@@ -346,7 +346,7 @@ final class TerraRockHills {
         int turn = r.nextInt(TerraPrefab.TURNS), pick = r.nextInt(1 << 20);
         for (int i = 0; i < 4; i++) {
             int x = cx * LEAD_IN_CELL + 14 + r.nextInt(LEAD_IN_CELL - 28), z = cz * LEAD_IN_CELL + 14 + r.nextInt(LEAD_IN_CELL - 28);
-            Country country = Country.of(biomes.getBiomeAtBlock(x, z));
+            Country country = Country.of(biomes.pickedBiomeAt(x, z));
             if (country == null || country == Country.RED || !mountainous(country) && i > 0) continue;
             if (drawn > LEADING * onTheWay(biomes, country, x, z, seaLevel) || mountainous(country) && !brokenOut(biomes, country, x, z, seaLevel)) continue;
             Setter clear = (stone, px, pz, way) -> {
@@ -388,7 +388,7 @@ final class TerraRockHills {
         int turn = r.nextInt(TerraPrefab.TURNS), pick = r.nextInt(1 << 20);
         for (int i = 0; i < PLACES; i++) {
             int x = cx * TABLE_CELL + 60 + r.nextInt(TABLE_CELL - 120), z = cz * TABLE_CELL + 60 + r.nextInt(TABLE_CELL - 120);
-            Country country = Country.of(biomes.getBiomeAtBlock(x, z));
+            Country country = Country.of(biomes.pickedBiomeAt(x, z));
             if (country == null || country.ordinal() < Country.SNOW.ordinal() || climb(biomes, x, z, seaLevel) < 0.4f) continue; // the stump of the mountain beside it
             List<Rock> rock = alone(biomes, built, country, TerraSandSweptRocks.mesa(pick + i / 3), x, z, turn, seaLevel);
             if (rock.isEmpty()) continue;

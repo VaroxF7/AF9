@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
@@ -408,7 +409,7 @@ public final class TerraTrees {
     static boolean isSupported(WorldGenLevel level, int x, int y, int z, int r, BlockPos.MutableBlockPos pos) {
         int[][] offs = {{0, 0}, {r, 0}, {-r, 0}, {0, r}, {0, -r}};
         for (int[] o : offs) {
-            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + o[0], z + o[1]);
+            int h = GameBlocks.farHeight(level, Heightmap.Types.WORLD_SURFACE_WG, x + o[0], z + o[1]);
             if (Math.abs(h - y) > 2) return false;
             for (int d = 1; d <= 3; d++) {
                 pos.set(x + o[0], h - d, z + o[1]);
@@ -434,10 +435,10 @@ public final class TerraTrees {
         if (y <= seaLevel + 40) return false;
         int[][] offs = {{0, 0}, {r, 0}, {-r, 0}, {0, r}, {0, -r}, {r, r}, {-r, -r}, {r, -r}, {-r, r}};
         for (int[] o : offs) {
-            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + o[0], z + o[1]);
+            int h = GameBlocks.farHeight(level, Heightmap.Types.WORLD_SURFACE_WG, x + o[0], z + o[1]);
             for (int d = 0; d <= 1; d++) {
                 pos.set(x + o[0], h - 1 - d, z + o[1]);
-                if (isSnowCover(level.getBlockState(pos))) return true;
+                if (isSnowCover(GameBlocks.farBlock(level, pos))) return true;
             }
         }
         return false;

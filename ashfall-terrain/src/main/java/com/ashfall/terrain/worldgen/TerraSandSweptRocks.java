@@ -159,7 +159,7 @@ final class TerraSandSweptRocks {
 
     /** The mean ground under a circle, or {@code Integer.MIN_VALUE} where it is no place for a rock: out of its biomes, at the water, or too steep. */
     private static int footing(TerraBiomeSource biomes, Predicate<Holder<Biome>> country, int x, int z, float radius, int seaLevel, int spread) {
-        if (!country.test(biomes.getBiomeAtBlock(x, z))) return Integer.MIN_VALUE;
+        if (!country.test(biomes.pickedBiomeAt(x, z))) return Integer.MIN_VALUE;
         int g = TerraColumns.rawHeight(biomes, x, z, seaLevel);
         int min = g, max = g, sum = g, out = 0;
         int points = radius > 30.0f ? 12 : 6;
@@ -167,7 +167,7 @@ final class TerraSandSweptRocks {
             double a = Math.PI * 2.0 * i / points;
             float r = (i & 1) == 0 ? radius : radius * 0.6f;
             int px = x + (int) Math.round(Math.cos(a) * r), pz = z + (int) Math.round(Math.sin(a) * r);
-            if (!country.test(biomes.getBiomeAtBlock(px, pz)) && ++out > points / 6) return Integer.MIN_VALUE;
+            if (!country.test(biomes.pickedBiomeAt(px, pz)) && ++out > points / 6) return Integer.MIN_VALUE;
             int h = TerraColumns.rawHeight(biomes, px, pz, seaLevel);
             min = Math.min(min, h);
             max = Math.max(max, h);

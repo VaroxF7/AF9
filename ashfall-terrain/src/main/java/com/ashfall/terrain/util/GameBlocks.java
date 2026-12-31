@@ -13,4 +13,14 @@ public final class GameBlocks {
     public static boolean blocksMotion(BlockState s) {
         return !s.is(Blocks.COBWEB) && !s.is(Blocks.BAMBOO_SAPLING) && s.isSolid();
     }
+
+    /** The block at a spot that may lie two chunks away. The game logs an error for each such read from a generating chunk; asking the chunk itself gives the same block without it. */
+    public static BlockState farBlock(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos) {
+        return level.getChunk(pos).getBlockState(pos);
+    }
+
+    /** The height at a column that may lie two chunks away, as {@code level.getHeight} gives it (see {@link #farBlock}). */
+    public static int farHeight(net.minecraft.world.level.LevelReader level, net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+        return level.getChunk(x >> 4, z >> 4).getHeight(type, x & 15, z & 15) + 1;
+    }
 }
