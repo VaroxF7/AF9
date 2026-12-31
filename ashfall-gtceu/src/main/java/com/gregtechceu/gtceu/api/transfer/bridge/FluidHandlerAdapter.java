@@ -180,7 +180,10 @@ public final class FluidHandlerAdapter extends SnapshotJournal<Map<FluidResource
         switch (handler) {
             case IFluidHandlerModifiable modifiable -> modifiable.setFluidInTank(index, resource.toStack(amount));
             case FluidTank tank -> tank.setFluid(resource.toStack(amount));
-            default -> throw new UnsupportedOperationException(handler + " does not allow setting its contents");
+            default -> {
+                handler.drain(Integer.MAX_VALUE, FluidAction.EXECUTE);
+                if (!resource.isEmpty() && amount > 0) handler.fill(resource.toStack(amount), FluidAction.EXECUTE);
+            }
         }
     }
 

@@ -199,12 +199,15 @@ public class GuiDraw {
     }
 
     public static boolean isGuiAtlasSprite(Identifier location) {
+        if (!GUI_TEXTURE_ID_CONVERTER.matches(location)) return false;
         Identifier spriteId = GUI_TEXTURE_ID_CONVERTER.fileToId(location);
         TextureAtlasSprite sprite = GuiSpriteManager.getInstance().getSprite(spriteId);
         return !sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation());
     }
 
     private static ResolvedTexture resolveTexture(Identifier location, float u0, float v0, float u1, float v1) {
+        // textures made by code are not files of the GUI atlas
+        if (!GUI_TEXTURE_ID_CONVERTER.matches(location)) return new ResolvedTexture(location, u0, v0, u1, v1);
         Identifier spriteId = GUI_TEXTURE_ID_CONVERTER.fileToId(location);
         TextureAtlasSprite sprite = GuiSpriteManager.getInstance().getSprite(spriteId);
         if (!sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {

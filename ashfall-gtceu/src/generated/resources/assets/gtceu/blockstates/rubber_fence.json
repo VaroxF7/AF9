@@ -18,20 +18,20 @@
     {
       "apply": {
         "model": "gtceu:block/rubber_fence_side",
-        "uvlock": true,
-        "y": 270
+        "uvlock": true
       },
       "when": {
-        "west": "true"
+        "north": "true"
       }
     },
     {
       "apply": {
         "model": "gtceu:block/rubber_fence_side",
-        "uvlock": true
+        "uvlock": true,
+        "y": 270
       },
       "when": {
-        "north": "true"
+        "west": "true"
       }
     },
     {

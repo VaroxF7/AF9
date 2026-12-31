@@ -72,6 +72,12 @@ public class ProspectorMapHandler<T> extends Widget<ProspectorMapHandler<T>> imp
     private int chunkIndex = 0;
     private String lastSearch = "";
 
+    @Override
+    public void dispose() {
+        super.dispose();
+        if (this.texture != null) this.texture.close();
+    }
+
     public ProspectorMapHandler(ProspectorMode<T> mode, int chunkRadius, int scanInterval,
                                 StringValue searchValue, DynamicWidget<?> searchListWidget,
                                 PanelSyncManager panelSyncManager, Player player) {

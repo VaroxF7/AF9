@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.data.lang;
 
+import com.gregtechceu.gtceu.common.data.GTBedrockFluids;
+import com.gregtechceu.gtceu.common.data.GTOreVeins;
+import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 import com.gregtechceu.gtceu.api.registry.registrate.provider.GTLangProvider;
 
 public class IntegrationLang {
@@ -54,21 +57,14 @@ public class IntegrationLang {
 
         // Vein Names
 
-        /*
-         * // TODO This should be replaced with something else
-         * GTRegistries.ORE_VEINS.unfreeze();
-         * GTOres.init();
-         * for (GTOreDefinition oreDefinition : GTRegistries.ORE_VEINS) {
-         * Identifier id = GTRegistries.ORE_VEINS.getKey(oreDefinition);
-         * provider.add(id.toLanguageKey("ore_vein"), FormattingUtil.toEnglishName(id.getPath()));
-         * }
-         * GTRegistries.BEDROCK_FLUID_DEFINITIONS.unfreeze();
-         * GTBedrockFluids.init();
-         * for (BedrockFluidDefinition fluid : GTRegistries.BEDROCK_FLUID_DEFINITIONS) {
-         * Identifier id = GTRegistries.BEDROCK_FLUID_DEFINITIONS.getKey(fluid);
-         * provider.add(id.toLanguageKey("bedrock_fluid"), FormattingUtil.toEnglishName(id.getPath()));
-         * }
-         */
+        for (var key : GTOreVeins.ALL_KEYS) {
+            provider.add(key.identifier().toLanguageKey("ore_vein"),
+                    FormattingUtil.toEnglishName(key.identifier().getPath()));
+        }
+        for (var key : GTBedrockFluids.ALL_KEYS) {
+            provider.add(key.identifier().toLanguageKey("bedrock_fluid"),
+                    FormattingUtil.toEnglishName(key.identifier().getPath()));
+        }
     }
 
     /** Jade */

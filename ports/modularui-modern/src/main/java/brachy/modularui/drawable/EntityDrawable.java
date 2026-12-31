@@ -17,6 +17,8 @@ import java.util.function.BiConsumer;
 @Accessors(fluent = true, chain = true)
 public class EntityDrawable<T extends Entity> implements IDrawable {
 
+    private static final int DISPLAY_ENTITY_ID = -1;
+
     @Getter
     protected final T entity;
     @Setter
@@ -36,6 +38,8 @@ public class EntityDrawable<T extends Entity> implements IDrawable {
     public EntityDrawable(T entity, @Nullable BiConsumer<GuiGraphicsExtractor, T> preDraw,
                           @Nullable BiConsumer<GuiGraphicsExtractor, T> postDraw) {
         this.entity = entity;
+        // renderers ask for the id, which entities made for display only do not have
+        if (!entity.isAddedToLevel()) entity.setId(DISPLAY_ENTITY_ID);
         this.preDraw = preDraw;
         this.postDraw = postDraw;
     }
