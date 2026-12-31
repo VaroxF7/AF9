@@ -48,10 +48,14 @@ bool drawnByGame() {
     }
     if (MaskCamera.w > 0) {
         // Sections further out can still be in memory, but Sodium only draws the ones inside the render distance.
-        vec3 low = vec3((section << 4) - CameraBlockPos) - CameraOffset;
+        vec3 low = vec3((section << 4) - CameraBlockPos) + CameraOffset;
         vec3 nearest = clamp(vec3(0.0), low, low + 16.0);
-        float limit = float(MaskCamera.w);
-        if (dot(nearest.xz, nearest.xz) >= limit * limit || abs(nearest.y) >= limit) {
+        // Sodium rounds, always by less than one block per direction. In doubt the LOD is drawn as well.
+        float limit = float(MaskCamera.w) - 0.1;
+        // 2: a ball around the camera instead of a cylinder, a setting of Sodium.
+        bool beyond = MaskLayout.w == 2 ? dot(nearest, nearest) >= limit * limit
+            : dot(nearest.xz, nearest.xz) >= limit * limit || abs(nearest.y) >= limit;
+        if (beyond) {
             return false;
         }
     } else {

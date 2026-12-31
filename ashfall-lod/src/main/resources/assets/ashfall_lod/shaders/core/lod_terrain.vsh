@@ -16,7 +16,7 @@ layout(std140) uniform LodFrame {
     vec4 ShadeSideways;
     // Chunk of the camera, and the distance in blocks up to which built chunks are really drawn
     ivec4 MaskCamera;
-    // Mask edge length - 1, ints per chunk, lowest chunk section, 0 = no mask
+    // Mask edge length - 1, ints per chunk, lowest chunk section, 0 = no mask, 2 = built chunks are drawn inside a ball
     ivec4 MaskLayout;
     // Tiles per atlas row, atlas height in tiles, sea level
     ivec4 AtlasLayout;

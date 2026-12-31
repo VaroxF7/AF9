@@ -227,7 +227,7 @@ final class LodRenderer implements AutoCloseable {
 
     // --- per frame, before the render pass ------------------------------------------------------------------------
 
-    void prepare(LevelRenderer levelRenderer, CameraRenderState camera, OptionsRenderState options, ClientLevel level, boolean circularRange) {
+    void prepare(LevelRenderer levelRenderer, CameraRenderState camera, OptionsRenderState options, ClientLevel level, VanillaMask.Range range) {
         frame++;
         prepared = false;
         collectChanges();
@@ -235,7 +235,7 @@ final class LodRenderer implements AutoCloseable {
         uploadLooks();
         select(camera.pos);
         updateMask(levelRenderer, camera.pos, options.renderDistance, level);
-        buildDraws(camera, options.renderDistance, circularRange);
+        buildDraws(camera, options.renderDistance, range);
         if (drawnSections == 0) {
             return;
         }
@@ -243,7 +243,7 @@ final class LodRenderer implements AutoCloseable {
             packDraws.upload(camera.viewRotationMatrix, camera.pos);
         } else {
             uploadDraws();
-            uploadFrame(camera, options.renderDistance, level, circularRange);
+            uploadFrame(camera, options.renderDistance, level, range);
         }
         prepared = true;
     }
@@ -630,7 +630,7 @@ final class LodRenderer implements AutoCloseable {
         }
     }
 
-    private void buildDraws(CameraRenderState camera, int renderDistance, boolean circularRange) {
+    private void buildDraws(CameraRenderState camera, int renderDistance, VanillaMask.Range range) {
         for (IntArrayList list : lists) {
             list.clear();
         }
@@ -640,7 +640,7 @@ final class LodRenderer implements AutoCloseable {
         FrustumIntersection frustum = new FrustumIntersection(new Matrix4f().scaling(0.93f, 0.93f, 1f)
                 .mul(camera.projectionMatrix).mul(camera.viewRotationMatrix), false);
         ByteBuffer data = drawData.staging(countSections() * DRAW_DATA_BYTES);
-        VanillaMask.View drawnByGame = mask.new View(camera.pos, renderDistance, circularRange);
+        VanillaMask.View drawnByGame = mask.new View(camera.pos, renderDistance, range);
         if (packDraws != null) {
             packDraws.clear();
         }
@@ -782,7 +782,7 @@ final class LodRenderer implements AutoCloseable {
         RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).requestIndexCount(most * 6);
     }
 
-    private void uploadFrame(CameraRenderState camera, int renderDistance, ClientLevel level, boolean circularRange) {
+    private void uploadFrame(CameraRenderState camera, int renderDistance, ClientLevel level, VanillaMask.Range range) {
         CardinalLighting light = level.cardinalLighting();
         ByteBuffer out = frameData.staging(FRAME_BYTES);
         Matrix4fc view = camera.viewRotationMatrix;
@@ -791,8 +791,8 @@ final class LodRenderer implements AutoCloseable {
                 .putVec4(light.up(), light.down(), light.south(), light.north())
                 .putVec4(light.east(), light.west(), Minecraft.getInstance().options.ambientOcclusion().get() ? ColumnMesher.CORNER_DARKNESS : 0f, 0f)
                 .putIVec4((int) Math.floor(camera.pos.x) >> 4, (int) Math.floor(camera.pos.y) >> 4, (int) Math.floor(camera.pos.z) >> 4,
-                        circularRange ? renderDistance * 16 : -renderDistance)
-                .putIVec4(mask.size() - 1, mask.words(), mask.minSectionY(), 1)
+                        range != VanillaMask.Range.CHUNKS ? renderDistance * 16 : -renderDistance)
+                .putIVec4(mask.size() - 1, mask.words(), mask.minSectionY(), range == VanillaMask.Range.SPHERE ? 2 : 1)
                 .putIVec4(TileAtlas.PER_ROW, atlas.rows(), level.getSeaLevel(), 0);
         out.position(FRAME_BYTES);
         frameData.upload();

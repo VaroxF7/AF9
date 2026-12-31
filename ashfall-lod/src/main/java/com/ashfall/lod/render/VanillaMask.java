@@ -74,6 +74,16 @@ final class VanillaMask {
         return ((chunkZ & size - 1) * size + (chunkX & size - 1)) * words;
     }
 
+    /** Up to where built sections are really drawn. */
+    enum Range {
+        /** The game itself counts in chunks, also upwards and downwards. */
+        CHUNKS,
+        /** Sodium: a cylinder as high as it is wide. */
+        CYLINDER,
+        /** Sodium with "Use Spherical Render Fog": a ball, so the higher the camera, the smaller the circle on the ground. */
+        SPHERE
+    }
+
     /** The mask as seen from one place, for use on the CPU. Does the same as {@code drawnByGame} in lod_terrain.fsh. */
     final class View {
         private final Vec3 camera;
@@ -81,15 +91,15 @@ final class VanillaMask {
         private final int cameraY;
         private final int cameraZ;
         private final int renderDistance;
-        private final boolean circular;
+        private final Range range;
 
-        View(Vec3 camera, int renderDistance, boolean circular) {
+        View(Vec3 camera, int renderDistance, Range range) {
             this.camera = camera;
             this.cameraX = (int) Math.floor(camera.x) >> 4;
             this.cameraY = (int) Math.floor(camera.y) >> 4;
             this.cameraZ = (int) Math.floor(camera.z) >> 4;
             this.renderDistance = renderDistance;
-            this.circular = circular;
+            this.range = range;
         }
 
         boolean hides(int x, int y, int z) {
@@ -100,12 +110,13 @@ final class VanillaMask {
                     || (bits[cell(x, z) + (height >> 5)] >> (height & 31) & 1) == 0) {
                 return false;
             }
-            if (circular) {
-                double limit = renderDistance * 16.0;
+            if (range != Range.CHUNKS) {
+                double limit = renderDistance * 16.0 - 0.1;
                 double dx = Math.clamp(camera.x, x * 16.0, x * 16.0 + 16) - camera.x;
                 double dy = Math.clamp(camera.y, y * 16.0, y * 16.0 + 16) - camera.y;
                 double dz = Math.clamp(camera.z, z * 16.0, z * 16.0 + 16) - camera.z;
-                return dx * dx + dz * dz < limit * limit && Math.abs(dy) < limit;
+                double away = dx * dx + dz * dz;
+                return range == Range.SPHERE ? away + dy * dy < limit * limit : away < limit * limit && Math.abs(dy) < limit;
             }
             int beyondX = Math.max(awayX - 1, 0);
             int beyondZ = Math.max(awayZ - 1, 0);

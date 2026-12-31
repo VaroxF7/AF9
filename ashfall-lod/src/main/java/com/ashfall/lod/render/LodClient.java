@@ -22,7 +22,6 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.PrepareRenderBuffersEvent;
@@ -55,8 +54,6 @@ public final class LodClient {
     private final LodConfig config;
     private final LodWorkers workers;
     private final ChunkIntake intake;
-    /** Sodium keeps sections in memory that it does not draw because they are beyond the render distance. */
-    private final boolean circularRange = ModList.get().isLoaded("sodium");
     private @Nullable ClientLevel level;
     private @Nullable LodWorld fedWorld;
     private @Nullable LodRenderer renderer;
@@ -311,7 +308,7 @@ public final class LodClient {
             }
             improvedFog = event.getOptionsRenderState().improvedFog;
             renderer.prepare(event.getLevelRenderer(), event.getLevelRenderState().cameraRenderState, event.getOptionsRenderState(), level,
-                    circularRange);
+                    SodiumRange.current());
         } catch (RuntimeException e) {
             giveUp(e);
             closeRenderer();
