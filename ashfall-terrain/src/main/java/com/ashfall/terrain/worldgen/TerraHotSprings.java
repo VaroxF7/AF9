@@ -84,7 +84,8 @@ public final class TerraHotSprings {
     // ------------------------------------------------------------------------------------------------------------ layout
 
     private static long key(int cx, int cz) {
-        return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        return it.unimi.dsi.fastutil.HashCommon.mix(((long) cx << 32) | (cz & 0xFFFFFFFFL));
     }
 
     private SplittableRandom random(int cx, int cz, long salt) {

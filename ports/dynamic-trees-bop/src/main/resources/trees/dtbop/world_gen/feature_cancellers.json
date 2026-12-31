@@ -27,7 +27,7 @@
       { "name": "biomesoplenty:muskeg" }
     ]},
     "cancellers": {
-      "types": ["tree", "dtbop:tree", "mushroom", "dtbop:mushroom"],
+      "types": ["tree", "dtbop:tree", "dtbop:mushroom"],
       "namespaces": ["biomesoplenty", "minecraft"]
     }
   }

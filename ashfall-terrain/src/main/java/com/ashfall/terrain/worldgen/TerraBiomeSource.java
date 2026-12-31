@@ -410,7 +410,7 @@ public class TerraBiomeSource extends BiomeSource {
         this.savannaNoMod = withSandSwept(java.util.Collections.nCopies(SAND_SWEPT_SAVANNA_WEIGHT, savanna), SAND_SWEPT_SAVANNA_WEIGHT);
         this.savannaBoth = List.copyOf(savannaList);
         this.aridBoth = List.copyOf(aridList);
-        this.allBiomes = List.copyOf(unique);
+        this.allBiomes = unique.stream().map(this::standing).distinct().toList();
         LOGGER.info("Terra biome source built on thread '{}': {}", Thread.currentThread().getName(), describe());
     }
 
@@ -506,25 +506,51 @@ public class TerraBiomeSource extends BiomeSource {
             "biomesoplenty:volcanic_plains");
 
     /**
-     * Biomes that no longer exist on 26.4 (Biomes O' Plenty dropped three, Environmental has no version for it) and what stands in for them. The place of a biome in its
-     * pool decides where it lies on the map ({@link #pickByClimate}), so a hole in the list would move every biome after it away from where 1.20.1 had it.
+     * Biomes the 1.20.1 world had that do not exist on 26.4 (Biomes O' Plenty dropped three, Environmental has no version for it) and the biome that stands there now.
+     * Only the last step swaps them ({@link #getBiomeAtBlock}): every pool still holds the old biome at its old place and with its old climate, and the land is as flat as the
+     * old one's name asks, so the map and the ground are those of 1.20.1. The biomes that stand in have about the temperature of the old ones: the snow line and the caves below depend on it.
      */
-    private static final java.util.Map<String, String> STAND_INS = java.util.Map.of(
-            "biomesoplenty:aspen_glade", "minecraft:dappled_forest", // the poplar forest of the game; aspens are poplars
-            "biomesoplenty:grassland", "biomesoplenty:pasture",
-            "biomesoplenty:jacaranda_glade", "biomesoplenty:lavender_field", // where the jacaranda trees are now
-            "environmental:blossom_woods", "minecraft:cherry_grove",
-            "environmental:blossom_valleys", "minecraft:cherry_grove");
+    private static final java.util.Map<String, String> STAND_INS = java.util.Map.ofEntries(
+            java.util.Map.entry("biomesoplenty:aspen_glade", "minecraft:dappled_forest"), // the poplar forest of the game; aspens are poplars
+            java.util.Map.entry("biomesoplenty:grassland", "biomesoplenty:pasture"),
+            java.util.Map.entry("biomesoplenty:jacaranda_glade", "biomesoplenty:lavender_field"), // where the jacaranda trees are now
+            java.util.Map.entry("environmental:blossom_woods", "minecraft:cherry_grove"),
+            java.util.Map.entry("environmental:blossom_valleys", "minecraft:cherry_grove"),
+            java.util.Map.entry("environmental:marsh", "biomesoplenty:marsh"),
+            java.util.Map.entry("environmental:pine_barrens", "minecraft:old_growth_pine_taiga"),
+            java.util.Map.entry("environmental:old_growth_pine_barrens", "minecraft:old_growth_pine_taiga"),
+            java.util.Map.entry("environmental:pine_slopes", "biomesoplenty:fir_clearing"), // single conifers on open ground
+            java.util.Map.entry("environmental:snowy_pine_barrens", "biomesoplenty:snowy_fir_clearing"),
+            java.util.Map.entry("environmental:snowy_old_growth_pine_barrens", "biomesoplenty:snowy_coniferous_forest"));
+
+    /** The biomes of {@link #STAND_INS} that are not there, as the pools hold them (only their name is known), and what stands in for each. */
+    private final java.util.Map<Holder<Biome>, Holder<Biome>> standIns = new java.util.HashMap<>();
+    private final java.util.Map<String, Holder<Biome>> missing = new java.util.HashMap<>();
+    private static final net.minecraft.core.HolderOwner<Biome> NOWHERE = new net.minecraft.core.HolderOwner<>() {};
+
+    /** The biome that stands where the pools have this one. */
+    private Holder<Biome> standing(Holder<Biome> picked) {
+        if (picked.isBound()) return picked;
+        Holder<Biome> other = standIns.get(picked);
+        return other == null ? picked : other;
+    }
 
     private Optional<Holder<Biome>> getMod(String namespace, String id) {
         if (EXCLUDED_BIOMES.contains(namespace + ":" + id)) {
             return Optional.empty();
         }
         Optional<Holder<Biome>> own = lookUp(namespace, id);
-        String standIn = STAND_INS.get(namespace + ":" + id);
+        String name = namespace + ":" + id, standIn = STAND_INS.get(name);
         if (own.isPresent() || standIn == null) return own;
+        if (lookUp("biomesoplenty", "field").isEmpty()) return own; // a world without Biomes O' Plenty never had these
         Identifier other = Identifier.parse(standIn);
-        return lookUp(other.getNamespace(), other.getPath());
+        Optional<Holder<Biome>> there = lookUp(other.getNamespace(), other.getPath());
+        if (there.isEmpty()) return there;
+        return Optional.of(missing.computeIfAbsent(name, n -> {
+            Holder<Biome> old = Holder.Reference.createStandAlone(NOWHERE, ResourceKey.create(Registries.BIOME, Identifier.parse(n)));
+            standIns.put(old, there.get());
+            return old;
+        }));
     }
 
     private Optional<Holder<Biome>> lookUp(String namespace, String id) {
@@ -861,7 +887,8 @@ public class TerraBiomeSource extends BiomeSource {
      * stood in the open air on top of a mountain.
      */
     int groundAt(int blockX, int blockZ) {
-        long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        long key = it.unimi.dsi.fastutil.HashCommon.mix(((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL));
         Integer cached = groundCache.get(key);
         if (cached != null) return cached;
         int h = TerraColumns.rawHeight(this, blockX, blockZ, CAVE_SEA_LEVEL);
@@ -871,7 +898,8 @@ public class TerraBiomeSource extends BiomeSource {
     }
 
     int surfaceAt(int blockX, int blockZ) {
-        long key = ((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL);
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        long key = it.unimi.dsi.fastutil.HashCommon.mix(((long) blockX << 32) ^ (blockZ & 0xFFFFFFFFL));
         Integer cached = surfaceCache.get(key);
         if (cached != null) return cached;
         int h;
@@ -1814,6 +1842,11 @@ public class TerraBiomeSource extends BiomeSource {
      * surface rules, features and SeedGen ask again, so without this one column's biome was worked out dozens of times.
      */
     public Holder<Biome> getBiomeAtBlock(int blockX, int blockZ) {
+        return standing(pickedBiomeAt(blockX, blockZ));
+    }
+
+    /** The biome the pools gave a column, which may be one that only 1.20.1 had ({@link #STAND_INS}): the shape of the land follows it, everything else the one that stands there. */
+    Holder<Biome> pickedBiomeAt(int blockX, int blockZ) {
         ensureInitialized();
         Memo m = this.memo();
         long key = Memo.key(blockX, blockZ);
@@ -2457,10 +2490,11 @@ public class TerraBiomeSource extends BiomeSource {
 
     /** bit 0: flat biome, bit 1: wetland biome, bit 2: mangrove, bit 3: Sand Swept Savanna (terraced ground), at one grid point */
     private byte terrainClassAtGrid(int gx, int gz) {
-        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        long key = it.unimi.dsi.fastutil.HashCommon.mix(((long) gx << 32) ^ (gz & 0xFFFFFFFFL));
         Byte cached = flatCache.get(key);
         if (cached != null) return cached;
-        Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
+        Holder<Biome> b = pickedBiomeAt(gx * FLAT_GRID, gz * FLAT_GRID);
         boolean low = isLowBiome(b);
         boolean mangrove = b.unwrapKey().map(k -> k.identifier().getPath().contains("mangrove")).orElse(false);
         byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0) | (TerraSandSwept.is(b) ? 8 : 0) | (isDuneBiome(b) ? 16 : 0));
@@ -2497,14 +2531,15 @@ public class TerraBiomeSource extends BiomeSource {
 
     /** The share (0..5 fifths, stored 0..5) of the five probes around a wide grid point that lie in a flat or wetland biome. */
     private byte wideFlatAtGrid(int gx, int gz) {
-        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        long key = it.unimi.dsi.fastutil.HashCommon.mix(((long) gx << 32) ^ (gz & 0xFFFFFFFFL));
         Byte cached = wideFlatCache.get(key);
         if (cached != null) return cached;
         int count = 0;
         for (int i = 0; i < 5; i++) {
             int px = gx * WIDE_GRID + (i == 1 ? WIDE_PROBE : (i == 2 ? -WIDE_PROBE : 0));
             int pz = gz * WIDE_GRID + (i == 3 ? WIDE_PROBE : (i == 4 ? -WIDE_PROBE : 0));
-            Holder<Biome> b = getBiomeAtBlock(px, pz);
+            Holder<Biome> b = pickedBiomeAt(px, pz);
             if (isFlatBiome(b) || isLowBiome(b)) count++;
         }
         if (wideFlatCache.size() > 400_000) wideFlatCache.clear();
@@ -2605,7 +2640,6 @@ public class TerraBiomeSource extends BiomeSource {
         clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
         clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
         clim("scrubland", 0.35f, -0.15f); clim("rocky_shrubland", 0.38f, -0.15f);
-        BIOME_CLIMATE.put("minecraft:dappled_forest", new float[] {-0.05f, 0.20f}); // the aspen glade's
         BIOME_CLIMATE.put("ashfall_terrain:wisconsin_dells", new float[] {0.05f, 0.25f});
         BIOME_CLIMATE.put("ashfall_terrain:sand_swept_savanna", new float[] {0.52f, -0.30f});
         clim("lush_desert", 0.55f, -0.30f); clim("wasteland", 0.65f, -0.50f); clim("wasteland_steppe", 0.55f, -0.40f);

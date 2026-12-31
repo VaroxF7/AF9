@@ -73,9 +73,10 @@ dependencies {
     ['biomes-o-plenty:Bofr8s8H', 'terrablender:VuGzhysb', 'glitchcore:ImBkxukA'].each { // 26.3.0.0.34, 26.3.0.0.11 and 26.3.0.0.7 for 26.4.1
         runtimeOnly("maven.modrinth:$it") { transitive = false }
     }
-    // runServer / runClient -Pwith_dynamic_trees: the ported Dynamic Trees with its Biomes O' Plenty add-on (both published to mavenLocal), as the pack has them
+    // runServer / runClient -Pwith_dynamic_trees: the ported Dynamic Trees, Dynamic Trees Plus and the Biomes O' Plenty add-on (published to mavenLocal from ports/), as the pack has them
     if (project.hasProperty('with_dynamic_trees')) {
         runtimeOnly("com.dtteam.dynamictrees:dynamictrees-neoforge-${minecraft_version}:${dynamictrees_version}") { transitive = false }
+        runtimeOnly("com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${minecraft_version}:1.4.0") { transitive = false }
         runtimeOnly('therealeststu.dtbop:dynamic-trees-bop:3.5.0') { transitive = false }
     }
     // OpenCL binding for the GPU kernels (com.ashfall.terrain.gpu). Pure Java, it dlopens the platform driver through the LWJGL core that Minecraft already loads,
@@ -89,10 +90,11 @@ dependencies {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    systemProperty 'terra.test.resources', file('src/main/resources').absolutePath
     systemProperty 'terra.gpu.required', System.getProperty('terra.gpu.required', 'false')
     systemProperty 'terra.gpu.bench', System.getProperty('terra.gpu.bench', 'false')
     maxHeapSize = '3G'
-    testLogging { showStandardStreams = true; events 'passed', 'failed', 'skipped' }
+    testLogging { showStandardStreams = true; events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }
 }
 
 tasks.named('processResources', ProcessResources).configure {

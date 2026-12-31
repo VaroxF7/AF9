@@ -66,7 +66,7 @@ class GpuBiomeTreeParityTest {
                         int mismatches = 0;
                         for (int row = 0; row < h; row++) {
                             for (int col = 0; col < w; col++) {
-                                Holder<Biome> cpu = source.getBiomeAtBlock(x0 + col, z0 + row);
+                                Holder<Biome> cpu = source.pickedBiomeAt(x0 + col, z0 + row);
                                 int idx = g[row * w + col];
                                 Holder<Biome> gpuBiome = idx >= 0 && idx < data.palette().size() ? data.palette().get(idx) : null;
                                 String name = cpu.unwrapKey().map(k -> k.identifier().toString()).orElse("?");

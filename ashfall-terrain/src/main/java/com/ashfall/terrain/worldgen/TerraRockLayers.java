@@ -271,6 +271,36 @@ public final class TerraRockLayers {
     }
 
     /**
+     * {@link #applyColumn} for a caller that only shows what is open to the air: from {@code fromY} up, but under {@code skinY} only in sections of the chunk that are
+     * {@code open} or lie next to one that is.
+     *
+     * @param minY the bottom of the first section
+     */
+    static void applySeen(TerraColumns.Column col, TerraBiomeSource biomes, int x, int z, int fromY, int skinY, int topY, boolean[] open, int minY) {
+        if (stateOf("granite") == null) return; // registry not available (unit tests)
+        Plan plan = null;
+        for (int y = Math.max(0, fromY); y <= topY; y++) {
+            if (y < skinY) {
+                int section = y - minY >> 4;
+                if (!open[section] && (section == 0 || !open[section - 1]) && (section + 1 >= open.length || !open[section + 1])) {
+                    y = Math.min(skinY, minY + (section + 1 << 4)) - 1;
+                    continue;
+                }
+            }
+            if (!col.get(y).is(Blocks.STONE)) continue;
+            if (plan == null) plan = new Plan(biomes, x, z, topY);
+            String rock = plan.rock(y);
+            if (rock == null) continue;
+            BlockState state = stateOf(rock);
+            if (state == null) continue;
+            col.set(y, state);
+            BlockState above = col.get(y + 1);
+            BlockState fixed = matchSlab(above, state, com.ashfall.terrain.TerraCaveSlabs::slabOf);
+            if (fixed != above) col.set(y + 1, fixed);
+        }
+    }
+
+    /**
      * A slab lying on a stone block that is turned into another rock must become that rock's slab (a stone slab on granite is a dark grey tile
      * on a white block); none when the new rock has no slab. The slabs of the mountains and the Rocky Ridges are laid on the block as the surface
      * rules had it, before these layers. Returns {@code above} itself when nothing changes.

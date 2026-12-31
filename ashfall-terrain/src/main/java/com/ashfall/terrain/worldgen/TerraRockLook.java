@@ -67,7 +67,7 @@ enum TerraRockLook {
                 {"deepslate_bricks", "packed_mud", "brown_terracotta", "dripstone_block"},
                 {"cobbled_deepslate", "andesite", "dead_bubble_coral_block", "dead_brain_coral_block", "dead_tube_coral_block"}};
         /** What grows and lies on the rocks: nothing green and no sand in the cold. */
-        private static final String[] BARE = {"grass", "tall_grass", "fern", "moss_carpet", "dead_bush", "cactus", "ashfall_terrain:dry_tuft", "ashfall_terrain:thorn_tuft", "dead_fire_coral", "dead_horn_coral",
+        private static final String[] BARE = {"short_grass", "tall_grass", "fern", "moss_carpet", "dead_bush", "cactus", "ashfall_terrain:dry_tuft", "ashfall_terrain:thorn_tuft", "dead_fire_coral", "dead_horn_coral",
                 "dead_bubble_coral", "dead_brain_coral", "dead_tube_coral"};
 
         static String[] pairs(Cover cover, String[] stones) {

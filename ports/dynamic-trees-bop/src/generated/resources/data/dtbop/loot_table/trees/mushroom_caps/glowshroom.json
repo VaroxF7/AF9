@@ -1,0 +1,52 @@
+{
+  "type": "dynamictrees:leaves",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:table_bonus",
+        "chances": [
+          0.2,
+          0.2333333,
+          0.2666666,
+          0.3
+        ],
+        "enchantment": "minecraft:fortune"
+      },
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_tool",
+                "predicate": {
+                  "predicates": {
+                    "minecraft:enchantments": [
+                      {
+                        "enchantments": "minecraft:silk_touch",
+                        "levels": {
+                          "min": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "name": "biomesoplenty:glowshroom_block"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "biomesoplenty:glowshroom"
+            }
+          ]
+        }
+      ],
+      "modifier": {
+        "type": "minecraft:explosion_decay"
+      },
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "dtbop:trees/mushroom_caps/glowshroom"
+}

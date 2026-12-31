@@ -1,4 +1,4 @@
-// 26.4.1	2026-12-31T11:14:01.892233237	dtbop-global/Model Definitions
+// 26.4.1	2026-12-31T15:09:05.812735514	dtbop-global/Model Definitions
 2606791521eac27fa77ebbeeea442b8073802a51 assets/dtbop/blockstates/acacia_twiglet_leaves.json
 2606791521eac27fa77ebbeeea442b8073802a51 assets/dtbop/blockstates/acacia_undergrowth_leaves.json
 3d259ebde01ec71b3a2d3b235aaedee5751fe3c6 assets/dtbop/blockstates/aspen_leaves.json
@@ -17,6 +17,9 @@ d06545649c71cca4f8c624f0951e3111f489fac5 assets/dtbop/blockstates/fir_leaves.jso
 0f53db4fc5fc9f80c1fbe519b49ca967863676e8 assets/dtbop/blockstates/flowering_oak_leaves.json
 bea45e90221da9ce4a3769d29932b0bf86ac9d31 assets/dtbop/blockstates/flowering_oak_sapling.json
 0f53db4fc5fc9f80c1fbe519b49ca967863676e8 assets/dtbop/blockstates/flowering_oak_undergrowth_leaves.json
+94d34da37461e6c6a403725215ca0aee7ce6619a assets/dtbop/blockstates/glowshroom_cap.json
+f0793ec33d1b688f28a77131886714c363e71c68 assets/dtbop/blockstates/glowshroom_cap_center.json
+80b166e536c82c3c986bb81c3fa386db79f2607e assets/dtbop/blockstates/glowshroom_sapling.json
 821c30cf59c0663eee916d286bfbfb9b0f809bcf assets/dtbop/blockstates/hellbark_branch.json
 637a3a278c8a53a39cf6452c61ba2ce4a0a53dd2 assets/dtbop/blockstates/hellbark_bush_leaves.json
 637a3a278c8a53a39cf6452c61ba2ce4a0a53dd2 assets/dtbop/blockstates/hellbark_leaves.json
@@ -87,6 +90,9 @@ bdb26ecb74e01089f1d0f67b514de700c15440f1 assets/dtbop/blockstates/stripped_hellb
 d7cb1d9d363595dc6c288fbcba7fb9919b36d5fc assets/dtbop/blockstates/stripped_redwood_branch.json
 82532ae1cb73bba0ea074eab4e32dc2dc2e582aa assets/dtbop/blockstates/stripped_umbran_branch.json
 86d65a8f798fa556f57b5e78a75a510783136884 assets/dtbop/blockstates/stripped_willow_branch.json
+733983f875fa8d18a6069de27ce239059453519f assets/dtbop/blockstates/toadstool_cap.json
+d80f77b1add0e07294cc6030fac20911afdd1722 assets/dtbop/blockstates/toadstool_cap_center.json
+d188ca0b4b1de08c385f44b6136b99e2e2f0e315 assets/dtbop/blockstates/toadstool_sapling.json
 04252b50b3bfa8b67a065f5126ad9689e7b10215 assets/dtbop/blockstates/umbran_branch.json
 8cec305f9c723c0cfaaffd7ebfcb57bef0213ab0 assets/dtbop/blockstates/umbran_leaves.json
 5ff8333101698cd3f5e4a4b7ee2bafab3448efe2 assets/dtbop/blockstates/umbran_sapling.json
@@ -102,6 +108,7 @@ ec01d74833c91ccf429135f7d4a6b27732bef55b assets/dtbop/items/dying_seed.json
 132557208720baa0930050012d515977a5b7ed14 assets/dtbop/items/fir_branch.json
 3f4e053929eb67cebfffc5b20c175ceec345bd16 assets/dtbop/items/fir_seed.json
 5ded1c212e1d17b3c80c4f8d8be285529104454d assets/dtbop/items/flowering_oak_seed.json
+07ce8a254cae982b06712975f03fc97cbb14b3f7 assets/dtbop/items/glowshroom_seed.json
 0d55bebc6aca3cde13cd2a1a8c32fa1a9922503e assets/dtbop/items/hellbark_branch.json
 ace2126865c6b1afe8d05b0636d7e187bb0cf71a assets/dtbop/items/hellbark_seed.json
 75ccbaaa76bd37a5f50cd58f4c9108b6bdde3d21 assets/dtbop/items/jacaranda_branch.json
@@ -125,17 +132,21 @@ bc439780a8df3361697c013ae12b455c34002853 assets/dtbop/items/redwood_branch.json
 a12067edc2c1c42648cb604a13f74d181bb8ac95 assets/dtbop/items/redwood_seed.json
 959145c230751fac628521de64f82eb6a3716dda assets/dtbop/items/snowblossom_seed.json
 3c60892ad7fafb72462d6529765ef0fb8650d95e assets/dtbop/items/spruce_poplar_seed.json
+b08403d40bd3942cf2b527ecab2255d71e55436b assets/dtbop/items/toadstool_seed.json
 015ee3a5accfe98df1c849127cdbbc3685e26e80 assets/dtbop/items/umbran_branch.json
 b3261f57e25b84a658217fead3a601b20f438728 assets/dtbop/items/umbran_seed.json
 7e575a2a5158b9bee49b71f7153bea4ed78f638e assets/dtbop/items/willow_branch.json
 8755bc26d69c35ed8d9786eb44ecb2d0438a34ce assets/dtbop/items/willow_seed.json
 62edc6f513791fa129863f6763670e18e919b176 assets/dtbop/items/yellow_maple_seed.json
+9ef74da64b30ea00430d5fd70c0f1a110c24fb4d assets/dtbop/models/block/mushroom/glowshroom_cap_center_age0.json
+a193ff7167132b5db518759fd28fa4d2a076713a assets/dtbop/models/block/mushroom/toadstool_cap_center_age0.json
 7e4a9f42123ec2dfd88136c8c4f3c79ff933a58d assets/dtbop/models/block/palm_leaves.json
 893635e877003f64454d974818612eb2e95506ac assets/dtbop/models/block/saplings/aspen.json
 6ee3d22c906c3abaa6adbb8d67b2a6adcc11b751 assets/dtbop/models/block/saplings/dark_poplar.json
 12f4a0b6a1bc449515952e7503faa726ac6954eb assets/dtbop/models/block/saplings/dying.json
 674f3f8a4a3fb818d497b0b81d7cf6af57b918ca assets/dtbop/models/block/saplings/fir.json
 b164be1fcfede78a61d64ff051d1db9dbbb4b256 assets/dtbop/models/block/saplings/flowering_oak.json
+9010bbc4fde2c36f6c9f308c4657db3e5d5a6c41 assets/dtbop/models/block/saplings/glowshroom.json
 0fee9b03e2a0bb4886ddef23e5f99b1a616f73ff assets/dtbop/models/block/saplings/hellbark.json
 72bbb5e893c3beacb95d8225a74fc2ac6606584c assets/dtbop/models/block/saplings/jacaranda.json
 feb9f3021307cbc5e9e9e46a7dbd6a85e41818f2 assets/dtbop/models/block/saplings/magic_poplar.json
@@ -151,6 +162,7 @@ bec36a16e333df16cca87945ed5e13c6c92451db assets/dtbop/models/block/saplings/red_
 d949f6d338518b07f1cfa81db63fb38830fbc9c7 assets/dtbop/models/block/saplings/redwood.json
 130ce899a92deda2b29b32b69009844479824926 assets/dtbop/models/block/saplings/snowblossom.json
 970bf253d0e8077b3f5b12a200040619f2610a61 assets/dtbop/models/block/saplings/spruce_poplar.json
+bc65640f83399d810e93d905f05cd432cb358dbb assets/dtbop/models/block/saplings/toadstool.json
 9efd25ebb8b9aa06902fc0717778a3dca1bcd3be assets/dtbop/models/block/saplings/umbran.json
 286b576c2774a696309a0922212e5f7942d428d4 assets/dtbop/models/block/saplings/willow.json
 e808569952d427a589e56aa76cd14a26275c59ea assets/dtbop/models/block/saplings/yellow_maple.json
@@ -161,6 +173,7 @@ dbff7764e5b9b880e2ed4b8d152285181e37bbc4 assets/dtbop/models/item/dying_seed.jso
 b5ad633a29b28a5a380737ea4c1e5719434c9586 assets/dtbop/models/item/fir_branch.json
 a7a29a8d75b2e284f81589b095bf58ac1f3f0934 assets/dtbop/models/item/fir_seed.json
 72addc9c5309de0ff993a49c3407919570a78683 assets/dtbop/models/item/flowering_oak_seed.json
+50f1b8eabef02b1c9b3688e33f777ec3c732504c assets/dtbop/models/item/glowshroom_seed.json
 ff3789715b68536d054f7091d3ece030b29fc2a3 assets/dtbop/models/item/hellbark_branch.json
 a3c9ee6b7916fe29c80e0b5884baeba7994fe0b6 assets/dtbop/models/item/hellbark_seed.json
 6adba7121ed8a55a2ac29ef4a03a55f07c241363 assets/dtbop/models/item/jacaranda_branch.json
@@ -184,6 +197,7 @@ e949f814f3692f8d95b3488ea36b1244045be09e assets/dtbop/models/item/pine_branch.js
 3056949cf390f772d26a629f2673240a09a6a3bb assets/dtbop/models/item/redwood_seed.json
 4e0c20b80a0bbe2e61dbdfe2ff14a68c910335f9 assets/dtbop/models/item/snowblossom_seed.json
 dedd4155aea04122028381d8015741c8c9b64609 assets/dtbop/models/item/spruce_poplar_seed.json
+a7222f070a679d9141020c8761e77ce3ad22bc8d assets/dtbop/models/item/toadstool_seed.json
 9d0ff256a7a6e5700ca98041bf78331fc09cb35d assets/dtbop/models/item/umbran_branch.json
 d5bed5109869e5263211316c4ff8020b8dafa112 assets/dtbop/models/item/umbran_seed.json
 0d373da7df9af82084f2d79104506d804009c206 assets/dtbop/models/item/willow_branch.json

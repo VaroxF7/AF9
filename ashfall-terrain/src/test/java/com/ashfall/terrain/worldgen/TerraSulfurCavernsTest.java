@@ -232,7 +232,7 @@ class TerraSulfurCavernsTest {
                 for (int z = (cz - r) * 16; z < (cz + r + 1) * 16; z++) {
                     for (int y = -60; y < 60; y++) {
                         BlockState b = world.get(BlockPos.asLong(x, 0, z)).get(y);
-                        if (b.is(Blocks.GOLD_BLOCK)) vents++;
+                        if (b.is(TerraSulfurCaverns.potent().getBlock())) vents++;
                         if (!b.is(Blocks.WATER)) continue;
                         water++;
                         for (Direction d : Direction.values()) {

@@ -16,7 +16,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.block.BaseCoralPlantTypeBlock;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SnowLayerBlock;
@@ -271,7 +271,7 @@ final class TerraPrefab implements TerraRockSource {
 
     /** Dry grass, dead bushes and dead coral, layers of snow and icicles: they give way to rock and hold nothing. */
     static boolean plant(BlockState state) {
-        return state != null && (state.getBlock() instanceof BushBlock || state.getBlock() instanceof BaseCoralPlantTypeBlock
+        return state != null && (state.getBlock() instanceof VegetationBlock || state.getBlock() instanceof BaseCoralPlantTypeBlock
                 || state.getBlock() instanceof SnowLayerBlock || state.getBlock() instanceof HangingIceBlock);
     }
 

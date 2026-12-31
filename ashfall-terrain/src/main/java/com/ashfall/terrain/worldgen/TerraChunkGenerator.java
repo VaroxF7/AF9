@@ -174,6 +174,79 @@ public class TerraChunkGenerator extends ChunkGenerator {
         clearFloatingLayers(chunk, ground);
     }
 
+    /**
+     * The terrain step for SeedGen of Ashfall LOD, which finds this method, {@link #farFeatures} and {@link #farFinish} by name: the ground of {@link #buildTerrain}
+     * without the caves that nobody can see from outside.
+     */
+    public void farTerrain(long seed, ChunkAccess chunk, StructureManager structureManager) {
+        terraBiomeSource.initForSeed(seed);
+        List<StructureTerrainBlender.FootprintRegion> regions = StructureTerrainBlender.collectRegions(structureManager, chunk.getPos());
+        fillTerrainChunk(chunk, regions);
+        buildSurface(seed, regions, chunk);
+        carveSurface(seed, regions, chunk);
+    }
+
+    /** The biome at the ground of a column, for SeedGen, which leaves out the cave biomes below. */
+    public Holder<Biome> farBiome(long seed, int blockX, int blockZ) {
+        terraBiomeSource.initForSeed(seed);
+        return terraBiomeSource.getBiomeAtBlock(blockX, blockZ);
+    }
+
+    /** The feature step for SeedGen: {@link #decorateSurface} above the lowest ground of the chunks around. */
+    public void farFeatures(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+        int lowest = Integer.MAX_VALUE;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                ChunkAccess around = level.getChunk(chunk.getPos().x() + dx, chunk.getPos().z() + dz);
+                for (int i = 0; i < 256; i++) {
+                    lowest = Math.min(lowest, around.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, i & 15, i >> 4));
+                }
+            }
+        }
+        decorateSurface(level, chunk, structureManager, lowest);
+    }
+
+    /** how far under the lowest ground of a chunk the rock layers are laid for far terrain, where a cave opens the rock */
+    private static final int FAR_ROCK_DEPTH = 40;
+    /** how far under the ground of a column and its neighbours the rock layers are always laid for far terrain: the coarsest LOD block is 16 high */
+    private static final int FAR_ROCK_SKIN = 18;
+
+    /** Lays the rock layers for SeedGen, once everything that reaches into the chunk stands. Rock that nothing opens to the air stays plain. */
+    public void farFinish(ChunkAccess chunk) {
+        int minX = chunk.getPos().getMinBlockX();
+        int minZ = chunk.getPos().getMinBlockZ();
+        int seaLevel = getSeaLevel();
+        int[] ground = new int[18 * 18]; // with one column around the chunk
+        int lowest = Integer.MAX_VALUE;
+        for (int x = -1; x <= 16; x++) {
+            for (int z = -1; z <= 16; z++) {
+                boolean inside = (x & 15) == x && (z & 15) == z;
+                int height = inside ? chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) : computeHeight(minX + x, minZ + z, seaLevel);
+                ground[(x + 1) * 18 + z + 1] = height;
+                if (inside) lowest = Math.min(lowest, height);
+            }
+        }
+        boolean[] open = sectionsWith(chunk, state -> !state.canOcclude());
+        FarColumn column = new FarColumn(chunk);
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int at = (lx + 1) * 18 + lz + 1;
+                int near = Math.min(ground[at], Math.min(Math.min(ground[at - 1], ground[at + 1]), Math.min(ground[at - 18], ground[at + 18])));
+                // the first free block, as in TerraRockLayers.populateChunk
+                TerraRockLayers.applySeen(column.at(lx, lz), terraBiomeSource, minX + lx, minZ + lz, lowest - FAR_ROCK_DEPTH, near - FAR_ROCK_SKIN, ground[at] + 1,
+                        open, chunk.getMinY());
+            }
+        }
+    }
+
+    /** Which sections of a chunk may hold such a block (a "no" is certain). */
+    private static boolean[] sectionsWith(ChunkAccess chunk, java.util.function.Predicate<BlockState> wanted) {
+        net.minecraft.world.level.chunk.LevelChunkSection[] sections = chunk.getSections();
+        boolean[] may = new boolean[sections.length];
+        for (int i = 0; i < may.length; i++) may[i] = sections[i].maybeHas(wanted);
+        return may;
+    }
+
     private TerraSurfaceCarvers gameCarvers(long seed) {
         TerraSurfaceCarvers carvers = surfaceCarvers;
         if (carvers == null || !carvers.isFor(seed)) {
@@ -238,6 +311,10 @@ public class TerraChunkGenerator extends ChunkGenerator {
     void sealWaterLeaks(ChunkAccess chunk) {
         int seaLevel = getSeaLevel();
         int minY = getMinY() + 5;
+        // only water can leak and only air can be closed: most sections hold just one of the two
+        boolean[] water = sectionsWith(chunk, state -> state.is(Blocks.WATER));
+        boolean[] air = sectionsWith(chunk, BlockState::isAir);
+        int bottom = chunk.getMinY();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
         for (int lx = 0; lx < 16; lx++) {
@@ -245,6 +322,11 @@ public class TerraChunkGenerator extends ChunkGenerator {
                 pos.set(lx, seaLevel, lz);
                 if (!chunk.getBlockState(pos).is(Blocks.WATER)) continue; // a dry column: nothing to seal
                 for (int y = seaLevel; y >= minY; y--) {
+                    int section = y - bottom >> 4;
+                    if (!water[section] || !air[section] && ((y & 15) > 2 || section == 0 || !air[section - 1])) {
+                        if (!water[section]) y = bottom + (section << 4); // on with the section below
+                        continue;
+                    }
                     pos.set(lx, y, lz);
                     if (!chunk.getBlockState(pos).is(Blocks.WATER)) continue;
                     for (int d = 1; d <= 3; d++) sealIfAir(chunk, lx, y - d, lz, nb, false); // a bed 3 blocks thick over a hollow
@@ -670,6 +752,37 @@ public class TerraChunkGenerator extends ChunkGenerator {
         }
     }
 
+    /** A column whose blocks go straight into the sections: for whole blocks that become other whole blocks, which no height map notices. */
+    private static final class FarColumn implements TerraColumns.Column {
+        private final net.minecraft.world.level.chunk.LevelChunkSection[] sections;
+        private final int minY;
+        private int lx;
+        private int lz;
+
+        FarColumn(ChunkAccess chunk) {
+            this.sections = chunk.getSections();
+            this.minY = chunk.getMinY();
+        }
+
+        FarColumn at(int lx, int lz) {
+            this.lx = lx;
+            this.lz = lz;
+            return this;
+        }
+
+        @Override
+        public BlockState get(int y) {
+            int i = y - this.minY >> 4;
+            return i < 0 || i >= this.sections.length ? TerraColumns.AIR : this.sections[i].getBlockState(this.lx, y & 15, this.lz);
+        }
+
+        @Override
+        public void set(int y, BlockState state) {
+            int i = y - this.minY >> 4;
+            if (i >= 0 && i < this.sections.length) this.sections[i].setBlockState(this.lx, y & 15, this.lz, state, false);
+        }
+    }
+
     private static final class ChunkColumn implements TerraColumns.Column {
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         private ChunkAccess chunk;
@@ -836,10 +949,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
             int maxY = minY + getGenDepth() - 1;
             int seaLevel = getSeaLevel();
 
-            ChunkColumn column = new ChunkColumn();
-            Heightmap oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
-            Heightmap worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
-
+            int[] surface = new int[256];
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
                     int wx = minX + lx;
@@ -851,13 +961,10 @@ public class TerraChunkGenerator extends ChunkGenerator {
                         surfaceY = StructureTerrainBlender.blendColumn(
                                 wx, wz, surfaceY, minY, maxY, structureRegions).surfaceY();
                     }
-
-                    TerraColumns.fillTerrain(column.at(chunk, lx, lz), wx, wz, surfaceY, minY, seaLevel);
-
-                    oceanFloor.update(lx, surfaceY, lz, STONE);
-                    worldSurface.update(lx, Math.max(surfaceY, seaLevel), lz, surfaceY < seaLevel ? WATER : STONE);
+                    surface[lz << 4 | lx] = surfaceY;
                 }
             }
+            TerraFill.fill(chunk, surface, minY, seaLevel);
         }
     }
 
@@ -909,12 +1016,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         java.util.Set<Holder<Biome>> present = new it.unimi.dsi.fastutil.objects.ObjectArraySet<>();
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                net.minecraft.world.level.chunk.PalettedContainerRO<Holder<Biome>> last = null;
-                for (net.minecraft.world.level.chunk.LevelChunkSection section : level.getChunk(chunkPos.x() + dx, chunkPos.z() + dz).getSections()) {
-                    if (section.getBiomes() == last) continue; // sections of far terrain share one biome container per chunk
-                    last = section.getBiomes();
-                    last.getAll(present::add);
-                }
+                present.addAll(biomesIn(level.getChunk(chunkPos.x() + dx, chunkPos.z() + dz)));
             }
         }
         present.retainAll(getBiomeSource().possibleBiomes());
@@ -963,6 +1065,31 @@ public class TerraChunkGenerator extends ChunkGenerator {
                 }
             }
         }
+    }
+
+    /** the biomes of the chunks far terrain is decorating around: nine chunks ask for the biomes of each */
+    private static final java.util.concurrent.ConcurrentMap<ChunkAccess, java.util.Set<Holder<Biome>>> BIOMES_IN =
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    private static java.util.Set<Holder<Biome>> biomesIn(ChunkAccess chunk) {
+        java.util.Set<Holder<Biome>> known = BIOMES_IN.get(chunk);
+        if (known == null) {
+            java.util.Set<Holder<Biome>> found = new it.unimi.dsi.fastutil.objects.ObjectArraySet<>();
+            net.minecraft.world.level.chunk.PalettedContainerRO<Holder<Biome>> last = null;
+            for (net.minecraft.world.level.chunk.LevelChunkSection section : chunk.getSections()) {
+                net.minecraft.world.level.chunk.PalettedContainerRO<Holder<Biome>> biomes = section.getBiomes();
+                if (biomes == last) continue; // sections of far terrain may share one biome container per chunk
+                last = biomes;
+                if (biomes.bitsPerEntry() == 0) {
+                    found.add(biomes.get(0, 0, 0));
+                } else {
+                    biomes.getAll(found::add);
+                }
+            }
+            known = found;
+            BIOMES_IN.put(chunk, known);
+        }
+        return known;
     }
 
     /** nanoseconds per surface feature and pass, only kept with -Dterra.featureTimes=true (diagnosis of far terrain speed) */

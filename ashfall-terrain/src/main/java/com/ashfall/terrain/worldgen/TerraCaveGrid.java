@@ -41,7 +41,8 @@ final class TerraCaveGrid {
             if (this.systems.size() > 3) this.systems.clear();
             cache = this.systems.computeIfAbsent(seed, k -> new ConcurrentHashMap<>());
         }
-        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        long key = it.unimi.dsi.fastutil.HashCommon.mix(((long) gx << 32) ^ (gz & 0xFFFFFFFFL));
         Object v = cache.get(key);
         if (v == null) {
             TerraIceSystem s = build(biomes, seed, gx, gz);
@@ -72,11 +73,12 @@ final class TerraCaveGrid {
     /** The systems of the nine cells around one cell, without the empty ones. */
     private record Neighbourhood(long seed, int gx, int gz, TerraIceSystem[] systems) {}
 
-    /** the last one asked for: a chunk asks thousands of times for the same */
-    private volatile Neighbourhood last;
+    /** the last ones asked for, shared by all threads: a chunk asks thousands of times for the same */
+    private final java.util.concurrent.atomic.AtomicReferenceArray<Neighbourhood> last = new java.util.concurrent.atomic.AtomicReferenceArray<>(16);
 
     private TerraIceSystem[] systemsAround(TerraBiomeSource biomes, int gx, int gz) {
-        Neighbourhood known = this.last;
+        int slot = (gx & 3) << 2 | gz & 3;
+        Neighbourhood known = this.last.get(slot);
         long seed = biomes.seedValue();
         if (known != null && known.gx == gx && known.gz == gz && known.seed == seed) return known.systems;
         List<TerraIceSystem> found = new ArrayList<>(9);
@@ -87,7 +89,7 @@ final class TerraCaveGrid {
             }
         }
         TerraIceSystem[] systems = found.toArray(TerraIceSystem[]::new);
-        this.last = new Neighbourhood(seed, gx, gz, systems);
+        this.last.set(slot, new Neighbourhood(seed, gx, gz, systems));
         return systems;
     }
 

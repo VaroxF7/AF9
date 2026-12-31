@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.GrowingPlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -92,7 +92,7 @@ final class TerraSeaLayers {
         BlockPos up = at.above(), top = up.above();
         if (there.getBlock() instanceof GrowingPlantBlock) { // kelp: its lowest block gives way
             if (level.getBlockState(up).getBlock() instanceof GrowingPlantBlock) level.setBlock(at, bed, 2);
-        } else if (there.getBlock() instanceof BushBlock && there.getFluidState().isSource()) {
+        } else if (there.getBlock() instanceof VegetationBlock && there.getFluidState().isSource()) {
             boolean tall = there.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF);
             BlockState upper = level.getBlockState(up);
             if (tall ? !upper.is(there.getBlock()) || !level.getBlockState(top).is(Blocks.WATER) : !upper.is(Blocks.WATER)) return;

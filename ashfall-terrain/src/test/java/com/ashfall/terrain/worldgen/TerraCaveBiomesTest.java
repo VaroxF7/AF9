@@ -383,11 +383,11 @@ class TerraCaveBiomesTest {
         }
         System.out.println("ice cave floors " + floors + ", walls " + walls);
         assertTrue(!floors.containsKey("block.minecraft.stone") && !walls.containsKey("block.minecraft.stone"), "every face is dressed");
-        for (String floor : new String[] {"snow_block", "ice", "gravel", "deepslate"}) {
-            assertTrue(floors.getOrDefault("block.minecraft." + floor, 0) > 30, "floors of " + floor + ": " + floors);
+        for (String floor : new String[] {"rime", "lake_ice", "glacial_till", "frostrock"}) {
+            assertTrue(floors.getOrDefault("block.ashfall_terrain." + floor, 0) > 30, "floors of " + floor + ": " + floors);
         }
-        int rock = walls.getOrDefault("block.minecraft.deepslate", 0) + walls.getOrDefault("block.minecraft.tuff", 0);
-        int ice = walls.getOrDefault("block.minecraft.packed_ice", 0) + walls.getOrDefault("block.minecraft.blue_ice", 0);
+        int rock = walls.getOrDefault("block.ashfall_terrain.frostrock", 0) + walls.getOrDefault("block.ashfall_terrain.rimed_frostrock", 0);
+        int ice = walls.getOrDefault("block.ashfall_terrain.glacier_ice", 0) + walls.getOrDefault("block.ashfall_terrain.ash_banded_ice", 0);
         assertTrue(rock > ice && ice * 6 > rock, "more dark rock than ice, but both: " + walls);
     }
 
@@ -461,7 +461,7 @@ class TerraCaveBiomesTest {
         assertTrue(floors.getOrDefault("block.minecraft.gravel", 0) * 100 > floor * 8, "gravel floors: " + floors);
         int moss = floors.getOrDefault("block.minecraft.moss_block", 0);
         assertTrue(moss > 0 && moss * 100 < floor * 12, "moss is the exception: " + floors);
-        assertTrue(walls.getOrDefault("block.minecraft.sandstone", 0) * 100 > wall * 8, "flowstone in limestone: " + walls);
+        assertTrue(walls.getOrDefault("block.ashfall_terrain.flowstone", 0) * 100 > wall * 8, "flowstone in limestone: " + walls);
         assertTrue(water > 20, "pools: " + water);
     }
 

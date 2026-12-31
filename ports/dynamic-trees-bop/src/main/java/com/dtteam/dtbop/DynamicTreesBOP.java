@@ -9,6 +9,7 @@ import com.dtteam.dynamictrees.treepack.Resources;
 import com.dtteam.dynamictrees.tree.family.Family;
 import com.dtteam.dynamictrees.tree.species.Species;
 import com.dtteam.dynamictreesplus.block.mushroom.CapProperties;
+import com.dtteam.dynamictreesplus.data.DTPDataGenerators;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -51,6 +52,7 @@ public class DynamicTreesBOP {
         ));
         if (ModList.get().isLoaded("dynamictreesplus")) {
             registries.add(CapProperties.REGISTRY);
+            DTPDataGenerators.register(); // the generators of the mushroom caps
         }
         GatherDataHelper.gatherClientData(MOD_ID, event, registries.toArray(Registry<?>[]::new));
     }

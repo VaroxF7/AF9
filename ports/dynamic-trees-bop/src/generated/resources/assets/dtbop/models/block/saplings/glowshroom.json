@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:block/smartmodel/mushroom_round",
+  "textures": {
+    "cap": "dtbop:block/glowshroom_cap",
+    "stem": "minecraft:block/mushroom_stem"
+  }
+}

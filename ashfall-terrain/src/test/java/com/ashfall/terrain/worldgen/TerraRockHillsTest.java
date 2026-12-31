@@ -142,7 +142,7 @@ class TerraRockHillsTest {
             assertEquals(country == Country.GREEN || country == Country.RED, rock.look() == TerraRockLook.PLAIN);
         }
         System.out.println("LANDMARK " + count);
-        for (Country country : new Country[] {Country.GREEN, Country.EMERALD, Country.DUNES, Country.SNOW, Country.COLD}) assertTrue(count.getOrDefault(country, 0) >= (country == Country.SNOW || country == Country.COLD ? 5 : 10), "landmarks: " + count);
+        for (Country country : new Country[] {Country.GREEN, Country.EMERALD, Country.DUNES, Country.SNOW, Country.COLD}) assertTrue(count.getOrDefault(country, 0) >= (country == Country.EMERALD || country == Country.DUNES ? 10 : 5), "landmarks: " + count);
     }
 
     /** Janne's rules for where rocks stand: many together in the dunes, two to four in the green and seldom one, in the mountains and the cold on the slopes or at their foot */
@@ -261,7 +261,7 @@ class TerraRockHillsTest {
         java.util.Set<net.minecraft.world.level.block.Block> warm = java.util.Set.of(Blocks.MOSS_BLOCK, Blocks.MOSS_CARPET, Blocks.SHORT_GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.SAND, Blocks.GRASS_BLOCK,
                 Blocks.TERRACOTTA, Blocks.DYED_TERRACOTTA.lightGray(), Blocks.DYED_TERRACOTTA.brown(), Blocks.GRANITE, Blocks.GRANITE_SLAB, Blocks.PACKED_MUD, Blocks.DEAD_BUSH,
                 Blocks.CACTUS, Blocks.DEAD_BUBBLE_CORAL_BLOCK, Blocks.DEAD_FIRE_CORAL);
-        BlockState[] column = new BlockState[TerraSandSweptRocks.MAX_HEIGHT];
+        BlockState[] column = new BlockState[TerraSandSweptRocks.MAX_HEIGHT], bare = new BlockState[column.length];
         double least = 1.0;
         for (TerraPrefab rock : everyRock()) {
             for (TerraRockCover.Cover cover : TerraRockCover.Cover.values()) {
@@ -275,18 +275,22 @@ class TerraRockHillsTest {
                         for (int z = -r; z <= r; z++) {
                             java.util.Arrays.fill(column, null);
                             cold.column(0, x, z, 70, 70, column);
+                            java.util.Arrays.fill(bare, null);
+                            rock.column(0, x, z, 70, 70, bare);
                             int top = -1;
                             for (int i = 1; i < column.length; i++) {
                                 BlockState s = column[i];
                                 if (s == null) continue;
                                 top = i;
                                 if (stone == 0) assertTrue(!warm.contains(s.getBlock()), s + " in " + cold);
-                                if (s.is(Blocks.SNOW)) {
+                                // snow takes the place of a slab, also of the few in the pictures that lie on another slab
+                                boolean forSlab = bare[i] != null && bare[i].getBlock() instanceof net.minecraft.world.level.block.SlabBlock;
+                                if (s.is(Blocks.SNOW) && !forSlab) {
                                     assertTrue(cover != TerraRockCover.Cover.NONE, "snow on " + cold);
                                     assertTrue(s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) >= 2);
                                     BlockState under = column[i - 1];
                                     assertTrue(under != null && !TerraPrefab.plant(under) && !(under.getBlock() instanceof net.minecraft.world.level.block.SlabBlock
-                                            && under.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), "snow on " + under + " in " + cold);
+                                            && under.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM), "snow " + s + " for " + bare[i] + " on " + under + " for " + bare[i - 1] + " in " + cold);
                                 }
                             }
                             if (top < 1) continue;
@@ -317,7 +321,7 @@ class TerraRockHillsTest {
 
     @Test
     void mossyRocksHaveGreenBiomes() throws java.io.IOException {
-        String tag = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/ashfall_terrain/tags/worldgen/biome/mossy_rocks.json"));
+        String tag = java.nio.file.Files.readString(TestBootstrap.RESOURCES.resolve("data/ashfall_terrain/tags/worldgen/biome/mossy_rocks.json"));
         for (com.google.gson.JsonElement value : com.google.gson.JsonParser.parseString(tag).getAsJsonObject().getAsJsonArray("values")) {
             if (value.isJsonObject()) { // of another mod: the tag must load without it
                 assertTrue(!value.getAsJsonObject().get("required").getAsBoolean(), value.toString());

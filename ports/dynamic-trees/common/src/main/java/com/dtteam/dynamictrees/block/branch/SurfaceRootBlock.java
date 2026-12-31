@@ -7,7 +7,6 @@ import com.dtteam.dynamictrees.tree.ChunkTreeHelper;
 import com.dtteam.dynamictrees.tree.TreeHelper;
 import com.dtteam.dynamictrees.tree.family.Family;
 import com.dtteam.dynamictrees.utility.CoordUtils;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -132,7 +131,7 @@ public class SurfaceRootBlock extends Block implements SimpleWaterloggedBlock {
     // RENDERING
     ///////////////////////////////////////////
 
-    public RootConnections getConnectionData(final BlockAndTintGetter level, final BlockPos pos) {
+    public RootConnections getConnectionData(final BlockGetter level, final BlockPos pos) {
         final RootConnections connections = new RootConnections();
 
         for (Direction dir : CoordUtils.HORIZONTALS) {

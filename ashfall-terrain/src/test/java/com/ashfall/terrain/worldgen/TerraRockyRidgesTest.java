@@ -259,7 +259,9 @@ class TerraRockyRidgesTest {
                         }
                         if (over.getBlock() instanceof SlabBlock) {
                             slabs++;
-                            assertEquals(p.slabOf(top), over, "a slab lip is the slab of the rock under it at " + wx + "," + wz + " seed " + seed + " top " + top + " ground " + ground
+                            BlockState lip = p.slabOf(top); // of the coast's own rocks; the mountains' lips have the slab of any rock
+                            if (lip == null) lip = com.ashfall.terrain.TerraCaveSlabs.slabOf(top.getBlock()).defaultBlockState();
+                            assertEquals(lip, over, "a slab lip is the slab of the rock under it at " + wx + "," + wz + " seed " + seed + " top " + top + " ground " + ground
                                     + " below " + built[gi - 1] + " surface biome " + TerraColumns.biomeId(source.getBiomeAtBlock(wx, wz)));
                             int raw = TerraColumns.rawHeight(source, wx, wz, SEA);
                             boolean step = false;

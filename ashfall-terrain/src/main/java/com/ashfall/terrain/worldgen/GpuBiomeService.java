@@ -61,7 +61,7 @@ final class GpuBiomeService {
                     int cx = x0, cz = z0;
                     int[] got = fresh.pick(cx, cz, CANARY, CANARY, offX, offZ);
                     for (int i = 0; i < got.length; i++) {
-                        Holder<Biome> cpu = source.getBiomeAtBlock(cx + (i % CANARY), cz + (i / CANARY));
+                        Holder<Biome> cpu = source.pickedBiomeAt(cx + (i % CANARY), cz + (i / CANARY));
                         if (got[i] < 0 || got[i] >= data.palette().size() || data.palette().get(got[i]) != cpu) {
                             fresh.close();
                             failed = true;

@@ -98,7 +98,8 @@ public final class TerraSulfurCaverns {
             if (SITES.size() > 3) SITES.clear();
             cache = SITES.computeIfAbsent(seed, k -> new ConcurrentHashMap<>());
         }
-        long key = (long) gx << 32 ^ gz & 0xFFFFFFFFL;
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        long key = it.unimi.dsi.fastutil.HashCommon.mix((long) gx << 32 ^ gz & 0xFFFFFFFFL);
         Site site = cache.get(key);
         if (site == null) {
             site = build(biomes, seed, gx, gz);

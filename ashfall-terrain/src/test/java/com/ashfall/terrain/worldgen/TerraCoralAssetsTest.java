@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Every coral block, stem, sprout, anemone and fern has its blockstate, model, loot table, lang entry and texture. */
 class TerraCoralAssetsTest {
-    private static final Path RES = Path.of("src/main/resources");
+    private static final Path RES = TestBootstrap.RESOURCES;
 
     /** TerraCorals touches the registries: without this, every later test in the same process fails when this class happens to run first. */
     @BeforeAll
@@ -47,7 +47,7 @@ class TerraCoralAssetsTest {
             assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/models/block/" + n + "_coral_block.json")));
             assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/models/block/" + n + "_coral_stem.json")));
             // the same coral as a tree of Dynamic Trees
-            for (String file : new String[]{"trees/ashfall_terrain/families/" + n + "_coral", "trees/ashfall_terrain/species/" + n + "_coral", "data/ashfall_terrain/loot_table/trees/branches/" + n + "_coral",
+            for (String file : new String[]{"trees/ashfall_terrain/families/" + n + "_coral", "trees/ashfall_terrain/species/" + n + "_coral", "data/ashfall_terrain/loot_table/trees/branches/" + n + "_coral_branch",
                     "assets/ashfall_terrain/blockstates/" + n + "_coral_branch", "assets/ashfall_terrain/items/" + n + "_coral_branch", "assets/ashfall_terrain/models/item/" + n + "_coral_branch"}) {
                 assertTrue(Files.exists(RES.resolve(file + ".json")), file);
             }

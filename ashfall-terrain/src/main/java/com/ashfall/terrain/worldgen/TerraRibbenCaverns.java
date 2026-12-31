@@ -295,7 +295,8 @@ public final class TerraRibbenCaverns {
             if (HALLS.size() > 3) HALLS.clear();
             known = HALLS.computeIfAbsent(seed, k -> new ConcurrentHashMap<>());
         }
-        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        // mixed: Long.hashCode of the plain pair is x ^ z, which puts whole diagonals into one bucket
+        long key = it.unimi.dsi.fastutil.HashCommon.mix(((long) gx << 32) ^ (gz & 0xFFFFFFFFL));
         Object hall = known.get(key);
         if (hall == null) {
             Hall built = build(biomes, seed, gx, gz);

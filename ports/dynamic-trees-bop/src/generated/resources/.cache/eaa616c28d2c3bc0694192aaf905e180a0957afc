@@ -1,4 +1,4 @@
-// 26.4.1	2026-12-31T11:14:01.898412766	dtbop-global/Registries for dtbop DT Loot Tables
+// 26.4.1	2026-12-31T15:09:05.816810111	dtbop-global/Registries for dtbop DT Loot Tables
 b5f32078791b4369df884f9e70560ad86416c347 data/dtbop/loot_table/blocks/acacia_twiglet_leaves.json
 5fd1bc0c83f6dd4a0fa3d0e3ac698caaef6859fd data/dtbop/loot_table/blocks/acacia_undergrowth_leaves.json
 df3264fec9578af1687ea11fa3aaadbf6dccbf41 data/dtbop/loot_table/blocks/aspen_leaves.json
@@ -10,6 +10,7 @@ c06d97e01dbf6f09c67a20aa3aefe3d958a3b2b5 data/dtbop/loot_table/blocks/dying_leav
 b51032dc765ff49b50a5c1d1fda04fb06ea80ca5 data/dtbop/loot_table/blocks/fir_leaves.json
 4c7d3b97d82c82af46e8f92c0a4cd93e9dc330b4 data/dtbop/loot_table/blocks/flowering_oak_leaves.json
 1d3af3a23135eb49783e91bb1d165217dfefddb6 data/dtbop/loot_table/blocks/flowering_oak_undergrowth_leaves.json
+6b530891e5e9078967f6e0999f598ec2d2638496 data/dtbop/loot_table/blocks/glowshroom_cap.json
 8712840bec63b420a80de9c379775adbc9c3bdf6 data/dtbop/loot_table/blocks/hellbark_bush_leaves.json
 df6505b00f951884105db9b4791fef165c534d49 data/dtbop/loot_table/blocks/hellbark_leaves.json
 88d34cf2cc22819445c9d891266fc4851f6e5851 data/dtbop/loot_table/blocks/jacaranda_leaves.json
@@ -36,6 +37,7 @@ bca9e3f3ff69bb5bd3642e6450bd6602aef077f9 data/dtbop/loot_table/blocks/snowblosso
 4fc080888a60d2fe4b3eb5ce3047890ad0137b8e data/dtbop/loot_table/blocks/spruce_poplar_leaves.json
 32881ae5d1a442db598ad4873cab1ced5dc2d22a data/dtbop/loot_table/blocks/spruce_twiglet_leaves.json
 df8ddff48b4b61de261cb99adb0fa544e97cbf4e data/dtbop/loot_table/blocks/spruce_undergrowth_leaves.json
+35effcbdd3c52770d3a7aa1c2119b3023898181a data/dtbop/loot_table/blocks/toadstool_cap.json
 ba0b6cfb24dc972bb535829505ef87f1c1e84446 data/dtbop/loot_table/blocks/umbran_leaves.json
 48a900fddf9fe030b4e3a28fd4b62b5464f4aa39 data/dtbop/loot_table/blocks/willow_leaves.json
 0d05d160df39787882de7c4377b3df88aa07b29c data/dtbop/loot_table/blocks/yellow_maple_leaves.json
@@ -103,11 +105,14 @@ f0a3079da2f66136529b71a3607b72316bdcdf2c data/dtbop/loot_table/trees/leaves/spar
 3fe43c283c44ed85c3377f101b14d728eb2ca1fe data/dtbop/loot_table/trees/leaves/umbran.json
 08f971fc7b8dbca5e2a10cff9666887ad485add9 data/dtbop/loot_table/trees/leaves/willow.json
 bb6c5a8f249cf0fefe5e7196c539ef7157c7db34 data/dtbop/loot_table/trees/leaves/yellow_maple.json
+122cee014936bb54f61db5e68a3b2cdefcaef223 data/dtbop/loot_table/trees/mushroom_caps/glowshroom.json
+858ba6ecdb95876e3d9e0260b37b3b5145f5a120 data/dtbop/loot_table/trees/mushroom_caps/toadstool.json
 e1e38ff454f6bfc286257291332f0491611b8a16 data/dtbop/loot_table/trees/voluntary/aspen.json
 8455a3ffefa86c9cb0844339ab7a9d40841a57e8 data/dtbop/loot_table/trees/voluntary/dark_poplar.json
 a10a6e100f4a2ffbfbd95b84042b53a5bbafb2af data/dtbop/loot_table/trees/voluntary/dying.json
 0acc69130cc20f63e5bff784e332726ffa4a94d9 data/dtbop/loot_table/trees/voluntary/fir.json
 28e8359051f23d9e76ee37796c53ae38ca52ce85 data/dtbop/loot_table/trees/voluntary/flowering_oak.json
+71e5d1a85cb3303b650f08a19f15507a1a495c30 data/dtbop/loot_table/trees/voluntary/glowshroom.json
 49865d361b4c13c16021069fb9903d0211c75ad3 data/dtbop/loot_table/trees/voluntary/hellbark.json
 56e4047397426e1a45bbcd77b9046d06722429fd data/dtbop/loot_table/trees/voluntary/jacaranda.json
 5abe4e24cd11aa9fb3e474f580a3963f928831d1 data/dtbop/loot_table/trees/voluntary/magic_poplar.json
@@ -123,6 +128,7 @@ c16ef9cef585fd357ecb3820f70cfa4b0ff9074d data/dtbop/loot_table/trees/voluntary/r
 3ecc50119ed06ad6e7208605319d64e43b4c6c28 data/dtbop/loot_table/trees/voluntary/redwood.json
 0389d0a1b4300493bcd4ae6c2b2ab63b8f33c714 data/dtbop/loot_table/trees/voluntary/snowblossom.json
 3a476831141389d67b84363913e7dcbc4731fec8 data/dtbop/loot_table/trees/voluntary/spruce_poplar.json
+2d1bd6a4ae6f8a03cdadf435b35669eca5ebdbd1 data/dtbop/loot_table/trees/voluntary/toadstool.json
 b78c00cd1e8cad0faff841efccff7888c77914e3 data/dtbop/loot_table/trees/voluntary/umbran.json
 9543b91d198ee52a194ac3e159e0cdc22f21bc8b data/dtbop/loot_table/trees/voluntary/willow.json
 a3e9544bb7073a94fec03579e9374ceed8ef5607 data/dtbop/loot_table/trees/voluntary/yellow_maple.json

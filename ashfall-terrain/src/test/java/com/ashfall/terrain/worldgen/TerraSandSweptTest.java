@@ -111,7 +111,7 @@ class TerraSandSweptTest {
     /** the lists in the code name the files there are, and no rock is bigger than the code thinks (else it would be cut off at a chunk border) */
     @Test
     void prefabsAreAsTheCodeExpects() throws java.io.IOException {
-        java.nio.file.Path root = java.nio.file.Path.of("src/main/resources/data/ashfall_terrain/prefabs");
+        java.nio.file.Path root = TestBootstrap.RESOURCES.resolve("data/ashfall_terrain/prefabs");
         String[][] names = {TerraSandSweptRocks.LARGE, TerraSandSweptRocks.MEDIUM, TerraSandSweptRocks.SMALL, TerraRockHills.MOSSY};
         String[] sizes = {"sand_swept/large", "sand_swept/medium", "sand_swept/small", "mossy_rocks"};
         int[] reach = {TerraSandSweptRocks.LARGE_REACH, TerraSandSweptRocks.MEDIUM_REACH, TerraSandSweptRocks.SMALL_REACH, TerraRockHills.MOSSY_REACH};

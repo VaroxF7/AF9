@@ -68,8 +68,9 @@ configurations {
 
 dependencies {
     implementation("com.dtteam.dynamictrees:dynamictrees-neoforge-${project.minecraft_version}:${project.dynamicTreesVersion}") { transitive = false }
-    // optional in game. Only its common half builds on 26.4.1 so far: run :common:publishToMavenLocal in ports/dynamic-trees-plus
-    compileOnly("com.dtteam.dynamictreesplus:dynamictreesplus-common-${project.minecraft_version}:${project.dynamicTreesPlusVersion}") { transitive = false }
+    // optional in game: run publishToMavenLocal in ports/dynamic-trees-plus. The data run needs it, for the glowshrooms and toadstools
+    localRuntime("com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${project.minecraft_version}:${project.dynamicTreesPlusVersion}") { transitive = false }
+    compileOnly("com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${project.minecraft_version}:${project.dynamicTreesPlusVersion}") { transitive = false }
 
     // Biomes O' Plenty 26.3.0.0.34, TerraBlender 26.3.0.0.11 and GlitchCore 26.3.0.0.7 for 26.4.1
     ['biomes-o-plenty:Bofr8s8H', 'terrablender:VuGzhysb', 'glitchcore:ImBkxukA'].each {

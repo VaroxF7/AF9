@@ -30,6 +30,9 @@ final class TestBootstrap {
     private TestBootstrap() {
     }
 
+    /** Where the mod's data and assets lie: the game runs the tests in a folder of its own. */
+    static final java.nio.file.Path RESOURCES = java.nio.file.Path.of(System.getProperty("terra.test.resources", "src/main/resources"));
+
     static void bootStrap() {
         net.minecraft.SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
