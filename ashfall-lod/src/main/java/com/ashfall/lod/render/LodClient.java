@@ -182,9 +182,17 @@ public final class LodClient {
         if (server != null) {
             return StoragePathResolver.resolveClientWorldDir(server.getWorldPath(LevelResource.ROOT), dimension);
         }
+        return StoragePathResolver.resolveMultiplayerCacheDir(minecraft.gameDirectory.toPath(), serverAddress(minecraft), dimension);
+    }
+
+    private static String serverAddress(Minecraft minecraft) {
         ServerData data = minecraft.getCurrentServer();
-        String address = data != null ? data.ip : String.valueOf(minecraft.getConnection().getConnection().getRemoteAddress());
-        return StoragePathResolver.resolveMultiplayerCacheDir(minecraft.gameDirectory.toPath(), address, dimension);
+        return data != null ? data.ip : String.valueOf(minecraft.getConnection().getConnection().getRemoteAddress());
+    }
+
+    /** Where everything about the server the player is on is stored. */
+    public static Path serverDirectory(Minecraft minecraft) {
+        return StoragePathResolver.resolveServerDir(minecraft.gameDirectory.toPath(), serverAddress(minecraft));
     }
 
     private void closeRenderer() {

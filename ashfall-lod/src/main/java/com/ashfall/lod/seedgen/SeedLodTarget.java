@@ -47,6 +47,11 @@ public final class SeedLodTarget implements SeedTarget {
     }
 
     @Override
+    public void setVersion(long version) {
+        world.setSeedVersion(version);
+    }
+
+    @Override
     public void accept(ChunkAccess chunk, Light light) {
         while (world.pendingWork() > MAX_WAITING && LodWorldManager.active() == world) {
             try {

@@ -16,5 +16,9 @@ public interface SeedTarget {
     /** True if the LODs hold this chunk from a visit. Such a chunk is never replaced by SeedGen. */
     boolean hasRealChunk(int chunkX, int chunkZ);
 
+    /** Says which {@linkplain SeedVersion version} of the land comes now. SeedGen's chunks of another one count as missing from here on. */
+    default void setVersion(long version) {
+    }
+
     void accept(ChunkAccess chunk, Light light);
 }

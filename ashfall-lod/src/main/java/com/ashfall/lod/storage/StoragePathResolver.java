@@ -41,10 +41,12 @@ public final class StoragePathResolver {
      * {@code <gameDir>/ashfall_lod_cache/<serverHash16>/<sanitized_dim_id>}.
      */
     public static Path resolveMultiplayerCacheDir(Path gameDir, String serverAddress, String dimensionId) {
-        String serverHash = hashServerAddress(serverAddress);
-        return gameDir.resolve(MP_CACHE_SUBDIR)
-                .resolve(serverHash)
-                .resolve(sanitizeDimensionId(dimensionId));
+        return resolveServerDir(gameDir, serverAddress).resolve(sanitizeDimensionId(dimensionId));
+    }
+
+    /** The folder that holds everything stored about one server. */
+    public static Path resolveServerDir(Path gameDir, String serverAddress) {
+        return gameDir.resolve(MP_CACHE_SUBDIR).resolve(hashServerAddress(serverAddress));
     }
 
     public static String hashServerAddress(String serverAddress) {

@@ -7,13 +7,15 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.LongBuffer;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Remembers which chunks are in the LOD database and whether they came from the real world or from the seed.
+ * Remembers which chunks are in the LOD database and whether they came from the real world or from the seed. Chunks from the seed belong to a
+ * {@linkplain #setSeedVersion version} of the land; those of another version count as missing, but stay visible until they are replaced.
  */
 final class ChunkLedger {
 
@@ -22,12 +24,29 @@ final class ChunkLedger {
     private static final int WORDS = 16;
 
     private static final class Region {
+        /** Real chunks, then chunks from the seed. */
         final long[] bits = new long[WORDS * 2];
+        long seedVersion;
+
+        /** Forgets the chunks from the seed if they are of another version. */
+        void renew(long version) {
+            if (version != 0 && version != seedVersion) {
+                Arrays.fill(bits, WORDS, WORDS * 2, 0);
+                seedVersion = version;
+            }
+        }
     }
 
     private final RocksDbSectionStore store;
     private final Map<Long, Region> regions = new ConcurrentHashMap<>();
     private final Set<Long> changed = ConcurrentHashMap.newKeySet();
+
+    private volatile long seedVersion;
+
+    /** Says which land SeedGen builds now. 0, the value before the first call, means not known: then every version counts. */
+    void setSeedVersion(long version) {
+        seedVersion = version;
+    }
 
     ChunkLedger(RocksDbSectionStore store) {
         this.store = store;
@@ -51,6 +70,9 @@ final class ChunkLedger {
             store.getMetadata(storageKey(key)).ifPresent(text -> {
                 LongBuffer words = ByteBuffer.wrap(Base64.getDecoder().decode(text)).asLongBuffer();
                 words.get(region.bits, 0, Math.min(words.remaining(), region.bits.length));
+                if (words.hasRemaining()) {
+                    region.seedVersion = words.get();
+                }
             });
         } catch (IOException | IllegalArgumentException e) {
             LOGGER.warn("Cannot read the chunk list {}, its chunks are collected again", storageKey(key), e);
@@ -74,6 +96,7 @@ final class ChunkLedger {
         Region region = region(chunkX, chunkZ);
         int bit = bit(chunkX, chunkZ);
         synchronized (region) {
+            region.renew(seedVersion);
             return ((region.bits[bit >> 6] | region.bits[WORDS + (bit >> 6)]) >>> bit & 1L) != 0;
         }
     }
@@ -83,6 +106,7 @@ final class ChunkLedger {
         int bit = bit(chunkX, chunkZ);
         int word = (fromSeed ? WORDS : 0) + (bit >> 6);
         synchronized (region) {
+            region.renew(seedVersion);
             if ((region.bits[word] >>> bit & 1L) != 0) {
                 return;
             }
@@ -97,9 +121,9 @@ final class ChunkLedger {
         for (Long key : changed) {
             changed.remove(key);
             Region region = regions.get(key);
-            ByteBuffer bytes = ByteBuffer.allocate(WORDS * 2 * Long.BYTES);
+            ByteBuffer bytes = ByteBuffer.allocate((WORDS * 2 + 1) * Long.BYTES);
             synchronized (region) {
-                bytes.asLongBuffer().put(region.bits);
+                bytes.asLongBuffer().put(region.bits).put(region.seedVersion);
             }
             out.put(storageKey(key), Base64.getEncoder().encodeToString(bytes.array()));
         }

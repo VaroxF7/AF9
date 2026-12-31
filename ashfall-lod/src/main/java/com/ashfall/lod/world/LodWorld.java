@@ -123,6 +123,11 @@ public final class LodWorld {
         return !closed && ledger.isKnown(chunkX, chunkZ);
     }
 
+    /** Says which land SeedGen builds now. Its chunks of any other version count as missing and are replaced one by one. */
+    public void setSeedVersion(long version) {
+        ledger.setSeedVersion(version);
+    }
+
     /** @return the number of background steps that still wait, to slow down whoever feeds chunks */
     public int pendingWork() {
         return workers.dataWaiting();

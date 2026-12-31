@@ -1,11 +1,17 @@
 package com.ashfall.lod.seedgen;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.OptionalLong;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 import com.ashfall.lod.api.LodConfig;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -14,11 +20,14 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.WorldOptions;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -29,8 +38,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Starts SeedGen when a world is joined, keeps it around the player and offers {@code /seedgen}. Client only.
  *
- * <p>SeedGen needs the world's generator, which the client only has for its own worlds. On somebody else's server it
- * does nothing and says so when asked.
+ * <p>SeedGen needs the world's generator. The client has it for its own worlds; on somebody else's server {@link SeedServer} makes it from the seed the
+ * player types once.
  */
 public final class SeedGenClient {
 
@@ -49,6 +58,11 @@ public final class SeedGenClient {
     private boolean stoppedByPlayer;
     private boolean rebuild;
     private Pregen pregen;
+    /** The server the player is on, or null in an own world. */
+    private SeedServer remote;
+    /** The {@link SeedVersion} of a level, worked out in the background. */
+    private ServerLevel versionLevel;
+    private CompletableFuture<Long> version;
 
     private record Pregen(ServerLevel level, int chunkX, int chunkZ, int radius, int threads) {
     }
@@ -69,8 +83,15 @@ public final class SeedGenClient {
     private synchronized void worldClosing() {
         stopGenerator();
         retired.forEach(SeedGenerator::stopAndWait);
+        forget();
+    }
+
+    /** Back to the state before a world was joined. */
+    private void forget() {
         retired.clear();
         last = null;
+        version = null;
+        versionLevel = null;
         stoppedByPlayer = false;
         rebuild = false;
         pregen = null;
@@ -78,6 +99,7 @@ public final class SeedGenClient {
 
     private synchronized void tick() {
         LocalPlayer player = Minecraft.getInstance().player;
+        followConnection();
         ServerLevel level = serverLevel();
         SeedTarget target = level == null ? null : targets.apply(level.dimension().identifier().toString());
         boolean wanted = pregen != null || config.isEnableAnalyticalFeeder() && config.isLodEnabled() && !stoppedByPlayer;
@@ -92,9 +114,17 @@ public final class SeedGenClient {
             pregen = null;
         }
         if (generator == null) {
+            Long now = versionOf(level);
+            if (now == null) {
+                return;
+            }
+            target.setVersion(now);
+            if (remote != null && remote.isFirstUse()) {
+                compareBiomes(Minecraft.getInstance().level, player, level);
+            }
             generator = new SeedGenerator(level, target, rebuild, last);
             generatorTarget = target;
-            LOGGER.info("SeedGen started in {}: radius {} chunks, {} threads", level.dimension().identifier(),
+            LOGGER.info("SeedGen started in {}: radius {} chunks, threads: {}", level.dimension().identifier(),
                     config.getSeedGenRadiusChunks(), config.getEffectiveFeederThreads());
         }
         int view = Minecraft.getInstance().options.getEffectiveRenderDistance();
@@ -110,6 +140,40 @@ public final class SeedGenClient {
         }
     }
 
+    /** Opens and closes {@link #remote} with the connection. */
+    private void followConnection() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (remote != null && !remote.isFor(minecraft)) {
+            closeRemote();
+            forget();
+            remote = null;
+        }
+        if (remote == null && minecraft.getConnection() != null && minecraft.level != null && minecraft.getSingleplayerServer() == null) {
+            remote = new SeedServer(minecraft);
+        }
+    }
+
+    private void closeRemote() {
+        stopGenerator();
+        List<SeedGenerator> running = List.copyOf(retired);
+        retired.clear();
+        last = null;
+        pregen = null;
+        remote.close(() -> running.forEach(SeedGenerator::stopAndWait));
+    }
+
+    /** Null while it is still being worked out. */
+    private Long versionOf(ServerLevel level) {
+        if (versionLevel != level) {
+            versionLevel = level;
+            version = CompletableFuture.supplyAsync(() -> SeedVersion.of(level), work -> new SeedThread(work, "ashfall-seedgen-version").start()).exceptionally(e -> {
+                LOGGER.error("SeedGen cannot see whether the world generation changed, what is stored stays as it is", e);
+                return 0L;
+            });
+        }
+        return version.getNow(null);
+    }
+
     private void stopGenerator() {
         if (generator != null) {
             generator.stop();
@@ -121,9 +185,12 @@ public final class SeedGenClient {
         }
     }
 
-    /** The server side of the dimension the player is in, or null on somebody else's server. */
-    private static ServerLevel serverLevel() {
+    /** The dimension the player is in with its generator, or null while there is none. */
+    private ServerLevel serverLevel() {
         Minecraft minecraft = Minecraft.getInstance();
+        if (remote != null) {
+            return remote.isFor(minecraft) ? remote.level(minecraft) : null;
+        }
         IntegratedServer server = minecraft.getSingleplayerServer();
         return server == null || minecraft.level == null || !server.isRunning() ? null : server.getLevel(minecraft.level.dimension());
     }
@@ -144,6 +211,9 @@ public final class SeedGenClient {
                                 .then(Commands.argument("threads", IntegerArgumentType.integer(1, 64))
                                         .executes(c -> pregen(c.getSource(), IntegerArgumentType.getInteger(c, "radius"),
                                                 IntegerArgumentType.getInteger(c, "threads"))))))
+                .then(Commands.literal("seed")
+                        .then(Commands.argument("seed", StringArgumentType.greedyString())
+                                .executes(c -> seed(c.getSource(), StringArgumentType.getString(c, "seed")))))
                 .then(Commands.literal("verify").executes(c -> verify(c.getSource()))));
     }
 
@@ -152,8 +222,8 @@ public final class SeedGenClient {
     }
 
     private String describe() {
-        if (serverLevel() == null) {
-            return "only works in your own worlds so far, not on servers";
+        if (remote != null && serverLevel() == null) {
+            return remote.describe();
         }
         if (generator != null) {
             return (pregen != null ? "pregenerating, " : "") + generator.status();
@@ -194,6 +264,27 @@ public final class SeedGenClient {
         return tell(source, "SeedGen starts over and builds all its chunks again. Chunks you visited stay as they are.");
     }
 
+    private synchronized int seed(CommandSourceStack source, String text) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (remote == null || level == null) {
+            return tell(source, "SeedGen knows the seed of your own worlds, this is only for servers");
+        }
+        OptionalLong seed = WorldOptions.parseSeed(text);
+        if (seed.isEmpty()) {
+            return tell(source, "A seed is needed. Operators see it with /seed.");
+        }
+        closeRemote();
+        try {
+            remote.setSeed(seed.getAsLong());
+        } catch (IOException e) {
+            LOGGER.error("Cannot store the seed", e);
+            return tell(source, "The seed could not be stored, see the log");
+        }
+        stoppedByPlayer = false;
+        tick();
+        return tell(source, "The seed is remembered for this server. SeedGen starts once it has read the world generation of your mods.");
+    }
+
     private synchronized int pregen(CommandSourceStack source, int radius, int threads) {
         LocalPlayer player = Minecraft.getInstance().player;
         ServerLevel level = serverLevel();
@@ -204,6 +295,39 @@ public final class SeedGenClient {
         pregen = new Pregen(level, player.chunkPosition().x(), player.chunkPosition().z(), radius, count);
         tick();
         return tell(source, "SeedGen builds " + radius + " chunks in every direction on " + count + " threads. /seedgen status shows the progress.");
+    }
+
+    /** Nothing a server sends tells its seed, but its land does: with a wrong one the biomes around the player are different. */
+    private static void compareBiomes(ClientLevel client, LocalPlayer player, ServerLevel level) {
+        Map<BlockPos, ResourceKey<Biome>> real = new HashMap<>();
+        for (int dz = -8; dz <= 8; dz++) {
+            for (int dx = -8; dx <= 8; dx++) {
+                int x = player.chunkPosition().x() + dx;
+                int z = player.chunkPosition().z() + dz;
+                if (client.getChunk(x, z, ChunkStatus.FULL, false) instanceof LevelChunk chunk) {
+                    BlockPos pos = new BlockPos(x * 16 + 10, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 10, 10), z * 16 + 10);
+                    client.getBiome(pos).unwrapKey().ifPresent(biome -> real.put(pos, biome));
+                }
+            }
+        }
+        if (real.isEmpty()) {
+            return;
+        }
+        CompletableFuture.supplyAsync(() -> {
+            SeedThread.workFor(level.getServer());
+            return real.entrySet().stream().filter(e -> level.getUncachedBiome(e.getKey().getX(), e.getKey().getY(), e.getKey().getZ()).is(e.getValue())).count();
+        }, work -> new SeedThread(work, "ashfall-seedgen-biomes").start())
+                .whenCompleteAsync((same, failure) -> {
+                    if (failure != null) {
+                        LOGGER.warn("SeedGen could not compare the biomes", failure);
+                        return;
+                    }
+                    LOGGER.info("SeedGen has the same biome as the server at {} of {} places", same, real.size());
+                    if (same * 2 < real.size()) {
+                        say(player, "SeedGen: the far land will probably not fit, only " + same + " of " + real.size() + " places around you have the biome this seed "
+                                + "gives here. Is the seed right, and does the server have the same mods?");
+                    }
+                }, Minecraft.getInstance());
     }
 
     /** Compares the square of chunks the player stands in with what SeedGen builds for it. */

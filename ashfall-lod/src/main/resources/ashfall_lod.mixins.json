@@ -4,6 +4,9 @@
   "package": "com.ashfall.lod.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "NamedHolderSetInvoker",
+    "ServerChunkCacheMixin",
+    "ServerLifecycleHooksMixin",
     "UtilMixin"
   ],
   "client": [

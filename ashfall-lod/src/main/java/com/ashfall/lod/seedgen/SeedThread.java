@@ -5,6 +5,12 @@ import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import net.minecraft.TracingExecutor;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.EmptyLevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * A thread of SeedGen, with the lowest priority.
@@ -46,8 +52,49 @@ public final class SeedThread extends Thread {
         }
     });
 
+    /** The tile this thread is building, or null. */
+    SeedTile tile;
+    private MinecraftServer server;
+    private final boolean keepsWork;
+
+    public boolean keepsWork() {
+        return keepsWork;
+    }
+
+    /** The server whose land this thread works on, or null before it started. */
+    public MinecraftServer server() {
+        return server;
+    }
+
+    /** Says whose land the current thread works on from here on, if it is one of SeedGen's. */
+    static void workFor(MinecraftServer server) {
+        if (Thread.currentThread() instanceof SeedThread thread) {
+            thread.server = server;
+        }
+    }
+
+    /**
+     * What this thread gets when it asks a level for a chunk.
+     *
+     * @return the chunk of the tile in work; an empty one if the caller insists on a chunk that is not there; else null
+     */
+    public ChunkAccess chunkFor(ServerLevel level, int chunkX, int chunkZ, ChunkStatus status, boolean load) {
+        ChunkAccess chunk = status == ChunkStatus.FULL || tile == null ? null : tile.chunkInWork(level, chunkX, chunkZ, status);
+        if (chunk != null || !load) {
+            return chunk;
+        }
+        ChunkPos pos = new ChunkPos(chunkX, chunkZ);
+        return new EmptyLevelChunk(level, pos, level.getUncachedBiome(pos.getMiddleBlockX(), level.getSeaLevel(), pos.getMiddleBlockZ()));
+    }
+
     SeedThread(Runnable work, String name) {
+        this(work, name, true);
+    }
+
+    /** @param keepsWork false for a thread that only prepares: there the search for all strongholds of a world may go to the game's worker pool as usual */
+    SeedThread(Runnable work, String name, boolean keepsWork) {
         super(work, name);
+        this.keepsWork = keepsWork;
         setDaemon(true);
         setPriority(MIN_PRIORITY);
     }

@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -65,14 +66,25 @@ public final class SeedSelfCheck {
         int[][] tiles = new int[areas.length][];
         ExecutorService workers = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()),
                 work -> new SeedThread(work, "ashfall-seedgen-check"));
+        SeedWorld remote = null;
+        if (Boolean.getBoolean("ashfall.seedgen.asOnServer")) {
+            long opened = System.nanoTime();
+            CompletableFuture<SeedWorld> opening = SeedWorld.open(server.getWorldGenSettings().options().seed(), server);
+            server.managedBlock(opening::isDone);
+            remote = opening.join();
+            LOGGER.info("The world for somebody else's server took {} ms", (System.nanoTime() - opened) / 1_000_000);
+            LOGGER.info("Versions: {} and {}", SeedVersion.of(server.overworld()), SeedVersion.of(remote.level(Level.OVERWORLD)));
+        }
         long start = System.nanoTime();
         CompletableFuture<?>[] builds = new CompletableFuture<?>[areas.length];
         for (int a = 0; a < areas.length; a++) {
             String[] part = areas[a].trim().split(",");
-            levels[a] = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(part[0])));
+            ResourceKey<Level> dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(part[0]));
+            levels[a] = server.getLevel(dimension);
+            ServerLevel generatorLevel = remote == null ? levels[a] : remote.level(dimension);
             tiles[a] = new int[] {Integer.parseInt(part[1]), Integer.parseInt(part[2])};
             int area = a;
-            builds[a] = CompletableFuture.runAsync(() -> SeedTile.build(levels[area], null, tiles[area][0], tiles[area][1], () -> false,
+            builds[a] = CompletableFuture.runAsync(() -> SeedTile.build(generatorLevel, null, tiles[area][0], tiles[area][1], () -> false,
                     (chunk, light) -> {
                         seed[area][(chunk.getPos().z() & 15) * SIZE + (chunk.getPos().x() & 15)] = chunk;
                         lights[area] = light;
@@ -89,6 +101,9 @@ public final class SeedSelfCheck {
             compare(levels[a], areas[a], tiles[a], seed[a], lights[a]);
         }
         checkFill(server, levels[0]);
+        if (remote != null) {
+            remote.dispose();
+        }
     }
 
     /** Runs the scheduler over a small circle: every chunk must arrive exactly once, and stored chunks must be skipped. */

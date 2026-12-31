@@ -14,7 +14,7 @@ public abstract class UtilMixin {
 
     @Inject(method = "backgroundExecutor", at = @At("HEAD"), cancellable = true)
     private static void ashfallLod$staySeedThread(CallbackInfoReturnable<TracingExecutor> cir) {
-        if (Thread.currentThread() instanceof SeedThread) {
+        if (Thread.currentThread() instanceof SeedThread thread && thread.keepsWork()) {
             cir.setReturnValue(SeedThread.DIRECT);
         }
     }

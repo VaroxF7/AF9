@@ -110,9 +110,17 @@ final class SeedTile {
     /** Builds the tile and hands over its chunks. Returns false if it was cancelled before anything was handed over. */
     static boolean build(ServerLevel level, SeedGround.Store grounds, int tileX, int tileZ, Cancel cancel, Output output) {
         SeedTile tile = new SeedTile(level, SeedFarTerrain.of(level.getChunkSource().getGenerator()), grounds, tileX, tileZ, cancel);
+        SeedThread thread = Thread.currentThread() instanceof SeedThread t ? t : null;
+        SeedThread.workFor(level.getServer());
+        if (thread != null) {
+            thread.tile = tile;
+        }
         try {
             return tile.generate() && tile.handOver(output);
         } finally {
+            if (thread != null) {
+                thread.tile = null;
+            }
             tile.breakPromises();
         }
     }
@@ -325,6 +333,17 @@ final class SeedTile {
 
     private SeedHolder holder(int chunkX, int chunkZ) {
         return holders[(chunkZ - minChunkZ + MARGIN) * WIDTH + chunkX - minChunkX + MARGIN];
+    }
+
+    /** The chunk if this tile has it at this stage, else null. */
+    ProtoChunk chunkInWork(ServerLevel of, int chunkX, int chunkZ, ChunkStatus status) {
+        int x = chunkX - minChunkX + MARGIN;
+        int z = chunkZ - minChunkZ + MARGIN;
+        if (of != level || x < 0 || z < 0 || x >= WIDTH || z >= WIDTH || holders[z * WIDTH + x] == null) {
+            return null;
+        }
+        ProtoChunk chunk = holders[z * WIDTH + x].chunk;
+        return chunk.getPersistedStatus().isOrAfter(status) ? chunk : null;
     }
 
     private ProtoChunk chunk(int chunkX, int chunkZ) {
