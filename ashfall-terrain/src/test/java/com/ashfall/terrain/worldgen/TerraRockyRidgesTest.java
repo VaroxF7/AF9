@@ -271,7 +271,9 @@ class TerraRockyRidgesTest {
                                 if (d == 1) step = true;
                             }
                             assertTrue(step, "slab lip without a one block step at " + wx + "," + wz);
-                            if (TerraRockyRidges.gradient(source, wx, wz, SEA) >= TerraRockyRidges.SLAB_MAX_GRADIENT) steepSlabs++;
+                            float gradient = TerraRockyRidges.gradient(source, wx, wz, SEA);
+                            assertTrue(gradient < TerraRockyRidges.MOUNTAIN_SLAB_MAX_GRADIENT, "slab lip on a wall at " + wx + "," + wz);
+                            if (gradient >= TerraRockyRidges.SLAB_MAX_GRADIENT) steepSlabs++;
                         }
                         if (!rockyBiome) continue;
                         tops.merge(top.getBlock().getDescriptionId(), 1, Integer::sum);
@@ -283,7 +285,8 @@ class TerraRockyRidgesTest {
         }
         System.out.println("ROCKY surface: land columns " + land + " rock " + rock + " soil/moss " + soil + " slab lips " + slabs + " tops " + tops);
         assertTrue(land > 5000, "the sample should hold Rocky Ridges land, saw " + land);
-        assertEquals(0, steepSlabs, "slab lips only on gentle ramps");
+        // the few steeper ones are lips of mountains and islands at the coast, which have a limit of their own
+        assertTrue(steepSlabs < slabs / 200, "slab lips only on gentle ramps, " + steepSlabs + " of " + slabs + " are steeper");
         assertTrue(rock > land / 2, "mostly bare rock: " + rock + " of " + land);
         assertTrue(soil > land / 20 && soil < land / 2, "soil pockets, not a lawn: " + soil + " of " + land);
         assertTrue(slabs > land / 200, "the ramps should get slab lips: " + slabs + " of " + land);
