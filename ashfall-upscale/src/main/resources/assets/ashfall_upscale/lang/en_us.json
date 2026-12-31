@@ -9,5 +9,5 @@
   "ashfall_upscale.option.reactive_mask": "Reactive Mask (Anti-Ghosting)",
   "ashfall_upscale.option.entity_velocity": "Dynamic Entity Velocity",
   "ashfall_upscale.option.hud_diagnostics": "HUD Diagnostics Overlay",
-  "ashfall_upscale.option.fsr_ml": "FSR 4 ML Driver Upgrade (RDNA 4)"
+  "ashfall_upscale.option.fsr_ml": "Use FSR 4 (ML)"
 }

@@ -89,6 +89,9 @@ public final class FfxAbiLayouts {
     public static final int FFX_API_RESOURCE_STATE_PIXEL_READ = 1 << 3;
     public static final int FFX_API_RESOURCE_STATE_PIXEL_COMPUTE_READ =
             FFX_API_RESOURCE_STATE_PIXEL_READ | FFX_API_RESOURCE_STATE_COMPUTE_READ;
+    public static final int FFX_API_RESOURCE_STATE_COPY_SRC = 1 << 4;
+    public static final int FFX_API_RESOURCE_STATE_GENERIC_READ =
+            FFX_API_RESOURCE_STATE_COPY_SRC | FFX_API_RESOURCE_STATE_COMPUTE_READ;
     public static final int FFX_API_RESOURCE_STATE_RENDER_TARGET = 1 << 8;
     public static final int FFX_API_RESOURCE_STATE_DEPTH_ATTACHMENT = 1 << 9;
 

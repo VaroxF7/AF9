@@ -6,7 +6,9 @@
   "client": [
     "VulkanInstanceMixin",
     "VulkanBackendMixin",
+    "VulkanFeatureSetsMixin",
     "VulkanDeviceMixin",
+    "LevelRendererAccessor",
     "GameRendererMixin",
     "VideoSettingsScreenMixin"
   ],

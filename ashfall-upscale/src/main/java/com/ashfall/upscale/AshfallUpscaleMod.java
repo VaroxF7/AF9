@@ -1,14 +1,13 @@
 package com.ashfall.upscale;
 
-import com.ashfall.upscale.pipeline.EntityVelocityTracker;
+import com.ashfall.upscale.pipeline.WorldUpscaler;
 import com.ashfall.upscale.pipeline.UpscalerManager;
 import com.ashfall.upscale.ui.UpscaleDiagnosticsOverlay;
 import com.ashfall.upscale.ui.UpscaleSettingsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -17,8 +16,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
-import net.neoforged.neoforge.client.event.WindowResizeEvent;
-import net.neoforged.neoforge.client.event.lifecycle.ClientStoppingEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -47,23 +45,22 @@ public final class AshfallUpscaleMod {
         modEventBus.addListener(this::onConfigLoading);
         modEventBus.addListener(this::onConfigReloading);
         modEventBus.addListener(this::onRegisterHudLayers);
+        modEventBus.addListener(this::onRegisterRenderPipelines);
 
-        NeoForge.EVENT_BUS.addListener(this::onWindowResize);
         NeoForge.EVENT_BUS.addListener(this::onClientTick);
-        NeoForge.EVENT_BUS.addListener(this::onClientStopping);
     }
 
     private void onConfigLoading(ModConfigEvent.Loading event) {
         if (event.getConfig().getSpec() == UpscaleConfig.CLIENT_SPEC) {
             UpscaleConfig.syncFromSpec();
-            UpscalerManager.get().selectActiveBackend();
+            UpscalerManager.get().requestReconfigure();
         }
     }
 
     private void onConfigReloading(ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() == UpscaleConfig.CLIENT_SPEC) {
             UpscaleConfig.syncFromSpec();
-            UpscalerManager.get().selectActiveBackend();
+            UpscalerManager.get().requestReconfigure();
         }
     }
 
@@ -71,37 +68,18 @@ public final class AshfallUpscaleMod {
         event.registerAboveAll(DIAGNOSTICS_HUD_ID, UpscaleDiagnosticsOverlay::render);
     }
 
-    private void onWindowResize(WindowResizeEvent event) {
-        UpscalerManager.get().onWindowResize(event.getWindow().getWidth(), event.getWindow().getHeight());
+    private void onRegisterRenderPipelines(RegisterRenderPipelinesEvent event) {
+        event.registerStaticPipeline(WorldUpscaler.RESAMPLE_DEPTH, RenderPassLayouts.DEPTH_ONLY);
     }
 
     private void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         UpscalerManager manager = UpscalerManager.get();
-        EntityVelocityTracker tracker = manager.entityVelocityTracker();
-
         if (level != lastObservedLevel) {
             lastObservedLevel = level;
-            tracker.clear();
+            manager.entityVelocityTracker().clear();
             manager.requestCameraReset();
         }
-        if (level == null || !UpscaleConfig.enableEntityVelocity()) {
-            return;
-        }
-        for (Entity entity : level.entitiesForRendering()) {
-            AABB box = entity.getBoundingBox();
-            tracker.recordEntity(
-                    entity.getId(),
-                    entity.getX(), entity.getY(), entity.getZ(),
-                    (float) box.minX, (float) box.minY, (float) box.minZ,
-                    (float) box.maxX, (float) box.maxY, (float) box.maxZ
-            );
-        }
-        tracker.pruneStale(4L);
-    }
-
-    private void onClientStopping(ClientStoppingEvent event) {
-        UpscalerManager.get().close();
     }
 }

@@ -2,8 +2,9 @@
 #extension GL_GOOGLE_include_directive : enable
 
 // Clean-room Ashfall Upscale 2D Motion Vector Compute Shader (Vulkan / Reverse-Z)
-// Computes screen-space pixel velocity (R16G16_SFLOAT) from fused Vanilla + Ashfall-LOD
-// Reverse-Z depth (1.0 = near, 0.0 = far) using unjittered currInvViewProj & prevViewProj.
+// Computes screen-space velocity (R16G16_SFLOAT, previous minus current UV) from Reverse-Z depth
+// (1.0 = near, 0.0 = far) using unjittered currInvViewProj & prevViewProj.
+// All positions are relative to the current camera, which keeps float precision far from the world origin.
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 
@@ -11,8 +12,8 @@ layout(set = 0, binding = 0) uniform sampler2D uDepthTex;
 layout(set = 0, binding = 1, rg16f) uniform writeonly image2D uOutMotionVectors;
 
 struct EntityVelocityEntry {
-    vec4 boundsMinAndId;    // xyz = world AABB min, w = floatBitsToUint(entityId)
-    vec4 boundsMaxAndFlags; // xyz = world AABB max, w = flags (bit 0 = active)
+    vec4 boundsMinAndId;    // xyz = AABB min, w = floatBitsToUint(entityId)
+    vec4 boundsMaxAndFlags; // xyz = AABB max, w = flags (bit 0 = active)
     vec4 velocityWorld;     // xyz = prevPos - currPos (world units / frame), w = padding
 };
 
@@ -24,12 +25,12 @@ layout(std430, set = 0, binding = 2) readonly buffer EntityVelocityBuffer {
     EntityVelocityEntry entities[];
 } uEntityVelocities;
 
-layout(push_constant) uniform MotionVectorParams {
+layout(std140, set = 0, binding = 3) uniform MotionVectorParams {
     mat4 currInvViewProj;   // Unjittered inverse(currProj * currView)
     mat4 prevViewProj;      // Unjittered prevProj * prevView
     uvec2 renderSize;       // Render width, height
-    uint flags;             // bit 0 = reverseZ, bit 1 = outputPixelSpace (else UV delta), bit 2 = useEntityVelocities
-    float farDepthEpsilon;  // Sky/far threshold (default 1e-6 for Reverse-Z)
+    uint flags;             // bit 0 = reverseZ, bit 1 = outputPixelSpace (else UV delta), bit 2 = useEntityVelocities, bit 3 = hand is in the depth buffer
+    float farDepthEpsilon;  // Sky/far threshold 
 } pc;
 
 vec3 reconstructWorldPos(vec2 uv, float depth) {
@@ -43,7 +44,7 @@ vec3 lookupDynamicEntityOffset(vec3 worldPos) {
     if ((pc.flags & 4u) == 0u || uEntityVelocities.entityCount == 0u) {
         return vec3(0.0);
     }
-    uint count = min(uEntityVelocities.entityCount, 512u);
+    uint count = min(uEntityVelocities.entityCount, 64u);
     for (uint i = 0u; i < count; ++i) {
         vec3 bMin = uEntityVelocities.entities[i].boundsMinAndId.xyz;
         vec3 bMax = uEntityVelocities.entities[i].boundsMaxAndFlags.xyz;
@@ -67,18 +68,27 @@ void main() {
     bool isReverseZ = (pc.flags & 1u) != 0u;
     bool isSky = isReverseZ ? (depth <= pc.farDepthEpsilon) : (depth >= (1.0 - pc.farDepthEpsilon));
 
-    // For sky pixels, project a distant direction point using only rotational reprojection
-    float sampleDepth = isSky ? (isReverseZ ? 1e-5 : 0.99999) : depth;
-    vec3 worldPos = reconstructWorldPos(currUv, sampleDepth);
-
-    // For dynamic entities (mobs, players, projectiles), shift to their previous-frame world position
-    if (!isSky) {
-        worldPos += lookupDynamicEntityOffset(worldPos);
+    // Shader packs draw the first-person hand into the world depth, squeezed to 0.4375..0.5625. No world
+    // surface is that close to the camera. The hand moves with the camera, so it has no screen motion.
+    if ((pc.flags & 8u) != 0u && depth >= 0.4375) {
+        imageStore(uOutMotionVectors, ivec2(pixel), vec4(0.0));
+        return;
     }
 
-    vec4 prevClip = pc.prevViewProj * vec4(worldPos, 1.0);
+    vec4 prevClip;
+    if (isSky) {
+        // Infinitely far away: only the camera rotation matters (w = 0 drops the translation)
+        vec3 direction = reconstructWorldPos(currUv, isReverseZ ? 1e-3 : 0.999);
+        prevClip = pc.prevViewProj * vec4(normalize(direction), 0.0);
+    } else {
+        vec3 worldPos = reconstructWorldPos(currUv, depth);
+        // Moving mobs, players and projectiles: go to where they were in the previous frame
+        worldPos += lookupDynamicEntityOffset(worldPos);
+        prevClip = pc.prevViewProj * vec4(worldPos, 1.0);
+    }
+
     vec2 motion = vec2(0.0);
-    if (abs(prevClip.w) > 1e-7) {
+    if (prevClip.w > 1e-7) {
         vec2 prevNdc = prevClip.xy / prevClip.w;
         vec2 prevUv = prevNdc * 0.5 + 0.5;
         // Velocity convention: prevUv - currUv (points from current pixel to previous frame sample)

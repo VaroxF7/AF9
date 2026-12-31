@@ -78,13 +78,13 @@ public final class UpscaleConfig {
                 .comment("Always display Ashfall Upscale telemetry overlay on HUD (also shown automatically on F3 debug screen).")
                 .define("showHudDiagnostics", false);
         ENABLE_REACTIVE_MASK = b
-                .comment("Generate R8_UNORM reactive mask for water, translucents, foliage, and particles to eliminate ghosting.")
+                .comment("Not connected yet, has no effect.")
                 .define("enableReactiveMask", true);
         ENABLE_ENTITY_VELOCITY = b
                 .comment("Track moving mobs, players, and projectiles in EntityVelocityTracker for accurate dynamic motion vectors.")
                 .define("enableEntityVelocity", true);
         FSR_ALLOW_ML_UPGRADE = b
-                .comment("Allow AMD FidelityFX SDK 2.x driver-signed upgrade to FSR 4 ML on RDNA 4 GPUs (e.g. RX 9070 XT).")
+                .comment("Use FSR 4 (machine learning) on GPUs that support it, such as the RX 9070 XT. FSR 4 is part of this mod: the FSR upgrade switch in AMD Software is for DirectX 12 games and is not needed. Off = FSR 3.1.")
                 .define("fsrAllowMlUpgrade", true);
         b.pop();
         CLIENT_SPEC = b.build();
