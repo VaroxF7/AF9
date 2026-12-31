@@ -46,6 +46,9 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'ashfall.seedgen.selfcheck', System.getProperty('ashfall.seedgen.selfcheck', '')
             systemProperty 'ashfall.seedgen.reversed', System.getProperty('ashfall.seedgen.reversed', 'false')
+            systemProperty 'ashfall.seedgen.fullTerrain', System.getProperty('ashfall.seedgen.fullTerrain', 'false')
+            systemProperty 'ashfall.seedgen.checkRadius', System.getProperty('ashfall.seedgen.checkRadius', '30')
+            systemProperty 'ashfall.seedgen.checkSeconds', System.getProperty('ashfall.seedgen.checkSeconds', '60')
         }
     }
 

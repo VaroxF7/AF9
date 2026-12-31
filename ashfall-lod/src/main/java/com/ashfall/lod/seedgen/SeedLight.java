@@ -86,6 +86,9 @@ final class SeedLight {
 
     private void readBlocks(int minChunkX, int minChunkZ, int sizeChunks) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockState last = null;
+        byte lastOpacity = 0;
+        boolean lastGlows = false;
         for (int cz = 0; cz < sizeChunks; cz++) {
             for (int cx = 0; cx < sizeChunks; cx++) {
                 ChunkAccess chunk = chunks.get(minChunkX + cx, minChunkZ + cz);
@@ -95,24 +98,35 @@ final class SeedLight {
                     if (section.hasOnlyAir()) {
                         continue;
                     }
+                    BlockState first = section.getBlockState(0, 0, 0);
+                    if (first.getLightDampening() == 15 && !glows(first) && !section.maybeHas(state -> state != first)) {
+                        // Nothing but rock, as most sections far below the ground.
+                        for (int y = 0; y < 16; y++) {
+                            for (int z = 0; z < 16; z++) {
+                                int row = index(cx << 4, s * 16 + y, (cz << 4) + z);
+                                Arrays.fill(opacity, row, row + 16, opacityOf(first));
+                            }
+                        }
+                        continue;
+                    }
                     for (int y = 0; y < 16; y++) {
                         for (int z = 0; z < 16; z++) {
                             int row = index(cx << 4, s * 16 + y, (cz << 4) + z);
                             for (int x = 0; x < 16; x++) {
                                 BlockState state = section.getBlockState(x, y, z);
-                                if (state.isAir()) {
-                                    continue;
+                                if (state != last) {
+                                    last = state;
+                                    lastOpacity = opacityOf(state);
+                                    lastGlows = glows(state);
                                 }
-                                int value = state.getLightDampening();
-                                if (state.canOcclude() && state.useShapeForLightOcclusion()) {
-                                    value |= SHAPED;
-                                }
-                                opacity[row + x] = (byte) value;
-                                pos.set(minX + (cx << 4) + x, minY + s * 16 + y, minZ + (cz << 4) + z);
-                                int emission = state.getLightEmission(chunk, pos);
-                                if (emission > 0) {
-                                    block[row + x] = (byte) emission;
-                                    push(row + x);
+                                opacity[row + x] = lastOpacity;
+                                if (lastGlows) {
+                                    pos.set(minX + (cx << 4) + x, minY + s * 16 + y, minZ + (cz << 4) + z);
+                                    int emission = state.getLightEmission(chunk, pos);
+                                    if (emission > 0) {
+                                        block[row + x] = (byte) emission;
+                                        push(row + x);
+                                    }
                                 }
                             }
                         }
@@ -120,6 +134,18 @@ final class SeedLight {
                 }
             }
         }
+    }
+
+    private static byte opacityOf(BlockState state) {
+        if (state.isAir()) {
+            return 0;
+        }
+        int value = state.getLightDampening();
+        return (byte) (state.canOcclude() && state.useShapeForLightOcclusion() ? value | SHAPED : value);
+    }
+
+    private static boolean glows(BlockState state) {
+        return !state.isAir() && (state.hasDynamicLightEmission() || state.getLightEmission() > 0);
     }
 
     private void seedSky() {

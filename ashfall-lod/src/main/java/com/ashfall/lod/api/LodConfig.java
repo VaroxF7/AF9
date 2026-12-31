@@ -28,7 +28,8 @@ public final class LodConfig {
     private String backendPreference = System.getProperty(BACKEND_SYSTEM_PROPERTY, "auto");
     private int maxKbpsPerPlayer = 512;
     private int mesherThreads = Math.max(2, Runtime.getRuntime().availableProcessors() / 2);
-    private int terrainFeederThreads = Math.max(1, Runtime.getRuntime().availableProcessors() / 4);
+    /** 0 = {@link #automaticFeederThreads}. */
+    private int terrainFeederThreads = 0;
     private int meshletMaxQuads = 32;
     private boolean enableLodClouds = true;
     private boolean enableAnalyticalFeeder = true;
@@ -124,8 +125,18 @@ public final class LodConfig {
         return terrainFeederThreads;
     }
 
+    /** About a third of the processor's threads, so the game and its own chunks keep the rest. */
+    public static int automaticFeederThreads() {
+        return Math.clamp(Runtime.getRuntime().availableProcessors() / 3, 1, 8);
+    }
+
+    /** The number of threads to use, with automatic already resolved. */
+    public int getEffectiveFeederThreads() {
+        return terrainFeederThreads == 0 ? automaticFeederThreads() : terrainFeederThreads;
+    }
+
     public LodConfig setTerrainFeederThreads(int terrainFeederThreads) {
-        this.terrainFeederThreads = Math.clamp(terrainFeederThreads, 1, 32);
+        this.terrainFeederThreads = Math.clamp(terrainFeederThreads, 0, 32);
         return this;
     }
 

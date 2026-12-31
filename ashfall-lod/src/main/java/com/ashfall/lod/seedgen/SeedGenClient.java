@@ -44,6 +44,8 @@ public final class SeedGenClient {
     private SeedTarget generatorTarget;
     /** Stopped generators whose last chunk may still be in work; the world must not close before they are done. */
     private final List<SeedGenerator> retired = new ArrayList<>();
+    /** The generator that ran last, so a new one in the same dimension goes on where it stopped. */
+    private SeedGenerator last;
     private boolean stoppedByPlayer;
     private boolean rebuild;
     private Pregen pregen;
@@ -68,6 +70,7 @@ public final class SeedGenClient {
         stopGenerator();
         retired.forEach(SeedGenerator::stopAndWait);
         retired.clear();
+        last = null;
         stoppedByPlayer = false;
         rebuild = false;
         pregen = null;
@@ -89,10 +92,10 @@ public final class SeedGenClient {
             pregen = null;
         }
         if (generator == null) {
-            generator = new SeedGenerator(level, target, rebuild);
+            generator = new SeedGenerator(level, target, rebuild, last);
             generatorTarget = target;
             LOGGER.info("SeedGen started in {}: radius {} chunks, {} threads", level.dimension().identifier(),
-                    config.getSeedGenRadiusChunks(), config.getTerrainFeederThreads());
+                    config.getSeedGenRadiusChunks(), config.getEffectiveFeederThreads());
         }
         int view = Minecraft.getInstance().options.getEffectiveRenderDistance();
         if (pregen != null) {
@@ -103,7 +106,7 @@ public final class SeedGenClient {
             }
         } else {
             generator.update(player.chunkPosition().x(), player.chunkPosition().z(), config.getSeedGenRadiusChunks(), view,
-                    config.getTerrainFeederThreads());
+                    config.getEffectiveFeederThreads());
         }
     }
 
@@ -111,6 +114,7 @@ public final class SeedGenClient {
         if (generator != null) {
             generator.stop();
             retired.add(generator);
+            last = generator;
             LOGGER.info("SeedGen stopped: {}", generator.status());
             generator = null;
             generatorTarget = null;
@@ -133,7 +137,7 @@ public final class SeedGenClient {
                         .then(Commands.argument("radius", IntegerArgumentType.integer(32, 2048))
                                 .executes(c -> start(c.getSource(), IntegerArgumentType.getInteger(c, "radius")))))
                 .then(Commands.literal("stop").executes(c -> stop(c.getSource())))
-                .then(Commands.literal("rebuild").executes(c -> rebuild(c.getSource())))
+                .then(Commands.literal("reset").executes(c -> reset(c.getSource())))
                 .then(Commands.literal("pregen")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 2048))
                                 .executes(c -> pregen(c.getSource(), IntegerArgumentType.getInteger(c, "radius"), 0))
@@ -181,12 +185,13 @@ public final class SeedGenClient {
         return tell(source, "SeedGen stopped until /seedgen start or the next time you join");
     }
 
-    private synchronized int rebuild(CommandSourceStack source) {
+    private synchronized int reset(CommandSourceStack source) {
         stopGenerator();
         rebuild = true;
+        last = null;
         stoppedByPlayer = false;
         tick();
-        return tell(source, "SeedGen builds its chunks again. Chunks you visited stay as they are.");
+        return tell(source, "SeedGen starts over and builds all its chunks again. Chunks you visited stay as they are.");
     }
 
     private synchronized int pregen(CommandSourceStack source, int radius, int threads) {
@@ -212,17 +217,16 @@ public final class SeedGenClient {
         int tileX = Math.floorDiv(player.chunkPosition().x(), SeedTile.SIZE);
         int tileZ = Math.floorDiv(player.chunkPosition().z(), SeedTile.SIZE);
         ProtoChunk[] seed = new ProtoChunk[SeedTile.SIZE * SeedTile.SIZE];
-        Thread worker = new Thread(() -> {
+        Thread worker = new SeedThread(() -> {
             try {
                 int[] next = {0};
-                SeedTile.build(server, tileX, tileZ, () -> Minecraft.getInstance().level != client, (chunk, light) -> seed[next[0]++] = chunk);
+                SeedTile.build(server, null, tileX, tileZ, () -> Minecraft.getInstance().level != client, (chunk, light) -> seed[next[0]++] = chunk);
                 Minecraft.getInstance().execute(() -> compare(client, player, seed));
             } catch (Throwable t) {
                 LOGGER.error("SeedGen verify failed", t);
                 Minecraft.getInstance().execute(() -> say(player, "SeedGen verify failed, see the log: " + t));
             }
         }, "ashfall-seedgen-verify");
-        worker.setDaemon(true);
         worker.start();
         return tell(source, "SeedGen builds the chunks around you once more to compare them...");
     }

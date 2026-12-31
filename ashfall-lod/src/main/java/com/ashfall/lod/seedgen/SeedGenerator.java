@@ -17,6 +17,7 @@ final class SeedGenerator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("ashfall_lod/seedgen");
     private static final int SIZE = SeedTile.SIZE;
+    private static final int BLOCK = SeedGround.Store.BLOCK;
     private static final int CHUNKS_PER_TILE = SIZE * SIZE;
     /** After this many failed tiles in a row something is wrong with the world itself, so trying on only fills the log. */
     private static final int MAX_FAILURES = 8;
@@ -34,12 +35,13 @@ final class SeedGenerator {
     private final List<Thread> workers = new ArrayList<>();
     private final LongOpenHashSet done = new LongOpenHashSet();
     private final LongOpenHashSet building = new LongOpenHashSet();
+    private final SeedGround.Store grounds = new SeedGround.Store();
     private final boolean rebuild;
     private volatile boolean stopped;
     /** Written by the client thread without the lock, so a long search never delays a frame. */
     private volatile Goal goal;
     private Goal searched;
-    /** The nearest ring of tiles that may still have work, for the goal last searched. */
+    /** The nearest ring of blocks that may still have work, for the goal last searched. */
     private int firstRing;
     private volatile boolean finished;
     private int failures;
@@ -48,11 +50,19 @@ final class SeedGenerator {
     private long busySince;
     private long busyNanos;
 
-    /** @param rebuild build chunks again that an earlier SeedGen run already stored */
-    SeedGenerator(ServerLevel level, SeedTarget target, boolean rebuild) {
+    /**
+     * @param rebuild  build chunks again that an earlier SeedGen run already stored
+     * @param previous the generator to go on from, or null; only counts if it worked for the same world
+     */
+    SeedGenerator(ServerLevel level, SeedTarget target, boolean rebuild, SeedGenerator previous) {
         this.level = level;
         this.target = target;
         this.rebuild = rebuild;
+        if (previous != null && previous.level == level && previous.target == target) {
+            synchronized (previous) {
+                done.addAll(previous.done);
+            }
+        }
     }
 
     /** Tells the generator where to work. Cheap; called every tick, always from the same thread. */
@@ -67,9 +77,7 @@ final class SeedGenerator {
             workers.removeIf(worker -> !worker.isAlive());
             while (workers.size() < threads && error == null) {
                 int index = workers.size();
-                Thread worker = new Thread(() -> work(index), "ashfall-seedgen-" + index);
-                worker.setDaemon(true);
-                worker.setPriority(Thread.MIN_PRIORITY);
+                Thread worker = new SeedThread(() -> work(index), "ashfall-seedgen-" + index);
                 workers.add(worker);
                 worker.start();
             }
@@ -137,7 +145,7 @@ final class SeedGenerator {
             boolean ok = false;
             Throwable failure = null;
             try {
-                ok = SeedTile.build(level, ChunkPos.getX(tile), ChunkPos.getZ(tile), () -> stopped,
+                ok = SeedTile.build(level, grounds, ChunkPos.getX(tile), ChunkPos.getZ(tile), () -> stopped,
                         (chunk, light) -> target.accept(chunk, light::light));
             } catch (Throwable t) {
                 failure = t;
@@ -168,42 +176,50 @@ final class SeedGenerator {
 
     private long next() {
         Goal now = goal;
-        if (searched == null || Math.floorDiv(now.centerX, SIZE) != Math.floorDiv(searched.centerX, SIZE)
-                || Math.floorDiv(now.centerZ, SIZE) != Math.floorDiv(searched.centerZ, SIZE)
+        if (searched == null || now.centerX != searched.centerX || now.centerZ != searched.centerZ
                 || now.radius != searched.radius || now.viewDistance != searched.viewDistance) {
             firstRing = 0;
         }
         searched = now;
         int lookups = 0;
-        int tileX = Math.floorDiv(now.centerX, SIZE);
-        int tileZ = Math.floorDiv(now.centerZ, SIZE);
-        int rings = now.radius / SIZE + 1;
+        int blockX = Math.floorDiv(now.centerX, BLOCK * SIZE);
+        int blockZ = Math.floorDiv(now.centerZ, BLOCK * SIZE);
+        int rings = now.radius / (BLOCK * SIZE) + 1;
         for (int ring = firstRing; ring <= rings; ring++) {
             boolean open = false;
             for (int dz = -ring; dz <= ring; dz++) {
                 int step = Math.abs(dz) == ring ? 1 : Math.max(1, 2 * ring);
                 for (int dx = -ring; dx <= ring; dx += step) {
-                    int x = tileX + dx;
-                    int z = tileZ + dz;
-                    if (!inRange(now, x, z)) {
-                        continue;
+                    // Whole blocks one after the other, because the tiles of a block share their terrain.
+                    long nearest = NOTHING;
+                    long nearestDistance = Long.MAX_VALUE;
+                    for (int i = 0; i < BLOCK * BLOCK; i++) {
+                        int x = (blockX + dx) * BLOCK + i % BLOCK;
+                        int z = (blockZ + dz) * BLOCK + i / BLOCK;
+                        long tile = ChunkPos.pack(x, z);
+                        if (done.contains(tile) || !inRange(now, x, z)) {
+                            continue;
+                        }
+                        if (building.contains(tile) || inView(now, x, z)) {
+                            open = true;
+                            continue;
+                        }
+                        if (++lookups > LOOKUPS_PER_SEARCH) {
+                            return SEARCH_ON;
+                        }
+                        if (stored(x, z)) {
+                            done.add(tile);
+                            continue;
+                        }
+                        long distance = distance(now, x, z);
+                        if (distance < nearestDistance) {
+                            nearestDistance = distance;
+                            nearest = tile;
+                        }
                     }
-                    long tile = ChunkPos.pack(x, z);
-                    if (done.contains(tile)) {
-                        continue;
+                    if (nearest != NOTHING) {
+                        return nearest;
                     }
-                    if (building.contains(tile) || inView(now, x, z)) {
-                        open = true;
-                        continue;
-                    }
-                    if (++lookups > LOOKUPS_PER_SEARCH) {
-                        return SEARCH_ON;
-                    }
-                    if (stored(x, z)) {
-                        done.add(tile);
-                        continue;
-                    }
-                    return tile;
                 }
             }
             if (!open && ring == firstRing) {
@@ -214,9 +230,13 @@ final class SeedGenerator {
     }
 
     private static boolean inRange(Goal now, int tileX, int tileZ) {
+        return distance(now, tileX, tileZ) <= (long) now.radius * now.radius;
+    }
+
+    private static long distance(Goal now, int tileX, int tileZ) {
         long dx = tileX * SIZE + SIZE / 2 - now.centerX;
         long dz = tileZ * SIZE + SIZE / 2 - now.centerZ;
-        return dx * dx + dz * dz <= (long) now.radius * now.radius;
+        return dx * dx + dz * dz;
     }
 
     /** The server is about to send all chunks of this tile anyway. */

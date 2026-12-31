@@ -1,5 +1,6 @@
 package com.ashfall.lod.seedgen;
 
+import java.lang.management.ManagementFactory;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -61,7 +62,8 @@ public final class SeedSelfCheck {
         ProtoChunk[][] seed = new ProtoChunk[areas.length][SIZE * SIZE];
         SeedLight[] lights = new SeedLight[areas.length];
         int[][] tiles = new int[areas.length][];
-        ExecutorService workers = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
+        ExecutorService workers = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()),
+                work -> new SeedThread(work, "ashfall-seedgen-check"));
         long start = System.nanoTime();
         CompletableFuture<?>[] builds = new CompletableFuture<?>[areas.length];
         for (int a = 0; a < areas.length; a++) {
@@ -69,7 +71,7 @@ public final class SeedSelfCheck {
             levels[a] = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(part[0])));
             tiles[a] = new int[] {Integer.parseInt(part[1]), Integer.parseInt(part[2])};
             int area = a;
-            builds[a] = CompletableFuture.runAsync(() -> SeedTile.build(levels[area], tiles[area][0], tiles[area][1], () -> false,
+            builds[a] = CompletableFuture.runAsync(() -> SeedTile.build(levels[area], null, tiles[area][0], tiles[area][1], () -> false,
                     (chunk, light) -> {
                         seed[area][(chunk.getPos().z() & 15) * SIZE + (chunk.getPos().x() & 15)] = chunk;
                         lights[area] = light;
@@ -109,11 +111,19 @@ public final class SeedSelfCheck {
             }
         };
         SeedTile.TIMES.clear();
-        SeedGenerator generator = new SeedGenerator(level, target, false);
+        SeedGenerator generator = new SeedGenerator(level, target, false, null);
+        long[] machine = new long[3];
+        machineNanos();
         long start = System.nanoTime();
         CompletableFuture<Void> finished = CompletableFuture.runAsync(() -> {
-            while (!generator.isFinished() && System.nanoTime() - start < 60_000_000_000L) {
-                generator.update(200, 200, 30, 2, Runtime.getRuntime().availableProcessors());
+            while (!generator.isFinished() && System.nanoTime() - start < Long.getLong("ashfall.seedgen.checkSeconds", 60) * 1_000_000_000L) {
+                machine[0] += machineNanos();
+                if ((System.nanoTime() - start) / 10_000_000_000L > machine[2]) {
+                    machine[2]++;
+                    LOGGER.info("    after {} s: {} chunks", machine[2] * 10, stored.size());
+                }
+                machine[1]++;
+                generator.update(200, 200, Integer.getInteger("ashfall.seedgen.checkRadius", 30), 2, Runtime.getRuntime().availableProcessors());
                 try {
                     Thread.sleep(50);
                 } catch (InterruptedException e) {
@@ -126,9 +136,37 @@ public final class SeedSelfCheck {
         generator.stopAndWait();
         SeedTile.TIMES.forEach((step, time) -> LOGGER.info("    {} ms of thread time in {}", time.sum() / 1_000_000, step));
         LOGGER.info("scheduler: {} chunks, {} twice; {}", stored.size(), twice, status);
+        LOGGER.info("a fixed piece of work took {} us meanwhile; compare speeds only between runs where this is alike", machine[0] / machine[1] / 1000);
+    }
+
+    /** Processor time of a fixed piece of work, since a shared test machine is not equally fast at all times. */
+    private static long machineNanos() {
+        long start = ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+        int[] memory = new int[1 << 16];
+        int x = 1;
+        for (int i = 0; i < 400_000; i++) {
+            x = x * 0x9E3779B1 + 7;
+            memory[x >>> 16] += memory[x & 0xFFFF] + i;
+        }
+        return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() - start + (memory[5] == 42 ? 1 : 0);
+    }
+
+    /** Changes when any visible top block does, to notice speed work that changes a result. */
+    private static int surface(ProtoChunk[] seed) {
+        int hash = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (ProtoChunk chunk : seed) {
+            for (int i = 0; i < 256; i++) {
+                int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, i & 15, i >> 4);
+                hash = hash * 31 + y;
+                hash = hash * 31 + chunk.getBlockState(pos.set(i & 15, y, i >> 4)).toString().hashCode();
+            }
+        }
+        return hash;
     }
 
     private static void compare(ServerLevel level, String name, int[] tile, ProtoChunk[] seed, SeedLight light) {
+        LOGGER.info("{}: surface {}", name, Integer.toHexString(surface(seed)));
         long start = System.nanoTime();
         LevelChunk[] real = new LevelChunk[SIZE * SIZE];
         for (int i = 0; i < real.length; i++) {

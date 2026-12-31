@@ -3,6 +3,9 @@
   "minVersion": "0.8.5",
   "package": "com.ashfall.lod.mixin",
   "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "UtilMixin"
+  ],
   "client": [
     "CameraMixin",
     "ClientChunkCacheMixin",
