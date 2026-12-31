@@ -173,7 +173,9 @@ public final class LodWorld {
             int bottom = Math.floorDiv(chunkMinY, 32);
             int top = Math.floorDiv(chunkMinY + blocks.length * 16 - 1, 32);
             boolean changed = false;
-            for (int sectionY = bottom; sectionY <= top; sectionY++) {
+            // From the top down, also for the coarser levels that follow in this order: while half of a chunk is done, one
+            // sees its surface and not its caves.
+            for (int sectionY = top; sectionY >= bottom; sectionY--) {
                 if (sectionY < baseSectionY(0) || sectionY >= baseSectionY(0) + MAX_SECTIONS_Y) {
                     continue;
                 }

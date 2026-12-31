@@ -45,11 +45,18 @@ bool drawnByGame() {
         return false;
     }
     if (MaskCamera.w > 0) {
-        // Only sections inside the render distance are drawn, even if ones further out are still in memory.
+        // Sections further out can still be in memory, but Sodium only draws the ones inside the render distance.
         vec3 low = vec3((section << 4) - CameraBlockPos) - CameraOffset;
         vec3 nearest = clamp(vec3(0.0), low, low + 16.0);
         float limit = float(MaskCamera.w);
         if (dot(nearest.xz, nearest.xz) >= limit * limit || abs(nearest.y) >= limit) {
+            return false;
+        }
+    } else {
+        // The game counts in chunks, also upwards and downwards.
+        int limit = -MaskCamera.w;
+        ivec2 beyond = max(away - 1, ivec2(0));
+        if (beyond.x * beyond.x + beyond.y * beyond.y >= limit * limit || abs(section.y - MaskCamera.y) > limit) {
             return false;
         }
     }

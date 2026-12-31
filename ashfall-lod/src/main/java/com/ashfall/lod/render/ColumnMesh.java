@@ -9,8 +9,15 @@ package com.ashfall.lod.render;
  */
 record ColumnMesh(int[] quads, int count, Section[] sections) {
 
-    /** Opaque and cutout quads are grouped by direction, translucent ones are one group. */
-    static final int GROUPS = BlockFaces.COUNT * 2 + 1;
+    /**
+     * Opaque and cutout quads are grouped by direction, translucent ones are one group. Then come two times four groups
+     * for the border of the column, one per horizontal direction from {@link BlockFaces#SOUTH} on: sides of fluids, and
+     * dark walls in front of everything that is left out for want of daylight. They are only drawn towards an area in
+     * finer detail, which has its surface at a slightly different height and shows its caves and deep water.
+     */
+    static final int GROUPS = BlockFaces.COUNT * 2 + 9;
+    static final int FLUID_SKIRTS = BlockFaces.COUNT * 2 + 1;
+    static final int DARK_SKIRTS = FLUID_SKIRTS + 4;
     static final int TRANSLUCENT_GROUP = BlockFaces.COUNT * 2;
 
     /**

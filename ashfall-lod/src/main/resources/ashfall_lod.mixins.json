@@ -4,8 +4,6 @@
   "package": "com.ashfall.lod.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "VulkanFeatureSetsMixin",
-    "Blaze3DVulkanBackendMixin",
     "CameraMixin",
     "ClientChunkCacheMixin",
     "ClientLevelMixin",
