@@ -11,7 +11,8 @@ real chunk will show. Code: `ashfall-lod/src/main/java/com/ashfall/lod/seedgen`.
   no entities are kept, no chunk is loaded, saved or ticked.
 - `SeedLight` lights the finished square by the game's rules.
 - `SeedGenerator` picks the next square, nearest first, follows the player and skips what the LOD store already has. Threads run at the lowest priority.
-- `SeedGenClient` starts it when a world is joined and adds the commands. `SeedTarget` is where the chunks go.
+- `SeedGenClient` starts it when a world is joined and adds the commands. `SeedTarget` is where the chunks go;
+  `SeedLodTarget` hands them to the open `LodWorld` and pauses SeedGen while the store is behind.
 
 ## Commands
 `/seedgen` or `/seedgen status`, `/seedgen start [radius]`, `/seedgen stop`, `/seedgen rebuild`, `/seedgen pregen <radius> [threads]`, `/seedgen verify`

@@ -1,6 +1,8 @@
 package com.ashfall.lod.neoforge;
 
 import com.ashfall.lod.render.LodClient;
+import com.ashfall.lod.seedgen.SeedGenClient;
+import com.ashfall.lod.seedgen.SeedLodTarget;
 import com.ashfall.lod.sync.ClientSyncController;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.api.distmarker.Dist;
@@ -30,6 +32,7 @@ public final class AshfallLodClient {
         AshfallLodMod.installClientPacketHook(AshfallLodClient::onClientPacket);
         NeoForge.EVENT_BUS.addListener(AshfallLodClient::onClientTick);
         LodClient.init(modEventBus, AshfallLodMod.config());
+        SeedGenClient.install(AshfallLodMod.config(), SeedLodTarget::of);
     }
 
     public static ClientSyncController syncController() {
