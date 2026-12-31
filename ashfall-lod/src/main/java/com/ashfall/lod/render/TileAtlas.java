@@ -20,6 +20,9 @@ final class TileAtlas implements AutoCloseable {
     static final int LEVELS = 5;
     private static final int T = BakedBlock.TILE;
     private static final int FIRST_ROWS = 32;
+    /** Size of the atlas for shader packs. It never grows, because the places in it are part of the meshes. */
+    private static final int PACK_ROWS = 256;
+    static final int PACK_TILES = PACK_ROWS * PER_ROW;
 
     private final List<BlockTable.Tile> tiles = new ArrayList<>();
     private final ByteBuffer pixels = MemoryUtil.memAlloc(T * T * 4);
@@ -27,8 +30,33 @@ final class TileAtlas implements AutoCloseable {
     private GpuTexture texture;
     private GpuTextureView view;
 
-    TileAtlas() {
-        create(FIRST_ROWS);
+    private final boolean forPacks;
+
+    TileAtlas(boolean forPacks) {
+        this.forPacks = forPacks;
+        create(forPacks ? PACK_ROWS : FIRST_ROWS);
+    }
+
+    /**
+     * @param a place in the picture, 0..1
+     * @param b place in the picture, 0..1
+     * @return the place in the atlas for shader packs, two unsigned shorts
+     */
+    static int packPlace(int tile, float a, float b) {
+        // A sixteenth of a texel away from the border, so that rounding never reaches the next picture.
+        float u = (tile % PER_ROW * T + 0.0625f + a * (T - 0.125f)) / (PER_ROW * T);
+        float v = (tile / PER_ROW * T + 0.0625f + b * (T - 0.125f)) / (PACK_ROWS * T);
+        return Math.round(u * 65535f) | Math.round(v * 65535f) << 16;
+    }
+
+    /** @return alpha as shader packs expect it, where opaque pictures are just that */
+    private static int packAlpha(int alpha, int layer, int level) {
+        return switch (layer) {
+            case BlockFaces.LAYER_OPAQUE -> 255;
+            // Small pictures average holes away, so far plants need more alpha to stay visible.
+            case BlockFaces.LAYER_CUTOUT -> Math.min(255, alpha * (4 + level) / 4);
+            default -> alpha;
+        };
     }
 
     private void create(int newRows) {
@@ -75,7 +103,7 @@ final class TileAtlas implements AutoCloseable {
         for (int level = 0; level < LEVELS; level++) {
             pixels.clear();
             for (int color : argb) {
-                pixels.put((byte) (color >> 16)).put((byte) (color >> 8)).put((byte) color).put((byte) (color >>> 24));
+                pixels.put((byte) (color >> 16)).put((byte) (color >> 8)).put((byte) color).put((byte) (forPacks ? packAlpha(color >>> 24, tile.layer(), level) : color >>> 24));
             }
             pixels.flip();
             encoder.writeToTexture(texture, pixels, level, 0, tile.id() % PER_ROW * edge, tile.id() / PER_ROW * edge, edge, edge);

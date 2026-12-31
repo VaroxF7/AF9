@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -52,14 +53,17 @@ final class LodRenderer implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger("ashfall_lod/renderer");
 
     private static final int LEVELS = SectionKey.NUM_LEVELS;
-    private static final int BYTES_PER_QUAD = 8;
+    private static final int COMPACT_BYTES = 8;
     private static final int COMMAND_BYTES = 20;
     private static final int DRAW_DATA_BYTES = 16;
     private static final int FRAME_BYTES = 64 + 16 * 5;
-    private static final int FIRST_QUADS = 1 << 20;
-    /** 768 MB of quads, far more than the default settings need. */
-    private static final int MOST_QUADS = 96 << 20;
+    private static final int FIRST_BYTES = 8 << 20;
+    /** Far more than the default settings need. */
+    private static final long MOST_BYTES = 768L << 20;
+    /** Meshes for shader packs are fourteen times as large per quad and cannot join quads. */
+    private static final long MOST_PACK_BYTES = 2048L << 20;
     private static final int UPLOAD_BYTES_PER_FRAME = 16 << 20;
+    private static final int PACK_UPLOAD_BYTES_PER_FRAME = 48 << 20;
     private static final long SELECT_INTERVAL_MS = 30;
     private static final long REBUILD_DELAY_MS = 250;
     /** Meshes that were not needed for this many selections are dropped. */
@@ -106,11 +110,14 @@ final class LodRenderer implements AutoCloseable {
     private final LodWorld world;
     private final LodWorkers workers;
     private final LodConfig config;
-    private final BiomeTints tints = new BiomeTints();
     private final BlockStateModelSet models;
     private final boolean fillLeaves;
     private final BlockTable blocks;
-    private final ColumnMesher mesher;
+    private final MeshBuilder mesher;
+    /** Set while a shader pack is active: how its shaders want the LOD. */
+    private final @Nullable ShaderPacks.Look look;
+    private final @Nullable PackDraws packDraws;
+    private final BiomeTints tints;
 
     @SuppressWarnings("unchecked")
     private final Long2ObjectOpenHashMap<Column>[] columns = new Long2ObjectOpenHashMap[LEVELS];
@@ -121,8 +128,9 @@ final class LodRenderer implements AutoCloseable {
 
     private final QuadArena arena;
     private GpuBuffer quads;
-    private final int mostQuads;
-    private final TileAtlas atlas = new TileAtlas();
+    private int mostQuads;
+    private final int bytesPerQuad;
+    private final TileAtlas atlas;
     private int[] faceData = new int[256 * BlockFaces.COUNT];
     private final GrowingBuffer faces = new GrowingBuffer("Ashfall LOD faces", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, 4096);
     private final GrowingBuffer biomes = new GrowingBuffer("Ashfall LOD biome colours", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, 4096);
@@ -149,7 +157,13 @@ final class LodRenderer implements AutoCloseable {
     private int drawnQuads;
     private boolean prepared;
 
-    LodRenderer(LodWorld world, LodWorkers workers, LodConfig config, Minecraft minecraft) {
+    /** @param look the wishes of the active shader pack, {@code null} without one */
+    LodRenderer(LodWorld world, LodWorkers workers, LodConfig config, Minecraft minecraft, @Nullable ShaderPacks.Look look) {
+        this.look = look;
+        this.packDraws = look != null ? new PackDraws() : null;
+        this.bytesPerQuad = look != null ? PackMesher.QUAD_INTS * 4 : COMPACT_BYTES;
+        this.atlas = new TileAtlas(look != null);
+        this.tints = new BiomeTints(minecraft.level);
         this.world = world;
         this.workers = workers;
         this.config = config;
@@ -157,23 +171,33 @@ final class LodRenderer implements AutoCloseable {
         this.fillLeaves = config.isEnableLeafHoleFill();
         BlockBaker baker = new BlockBaker(models, minecraft.getModelManager().getFluidStateModelSet(), minecraft.getBlockColors(), tints,
                 fillLeaves);
-        this.blocks = new BlockTable(world.palette(), baker);
-        this.mesher = new ColumnMesher(world, blocks, minecraft.level.getSeaLevel());
+        this.blocks = new BlockTable(world.palette(), baker, look != null);
+        int seaLevel = minecraft.level.getSeaLevel();
+        // Caves are most of the geometry of the finest level, too much for the large meshes of shader packs.
+        ColumnMesher compact = new ColumnMesher(world, blocks, seaLevel, look == null);
+        if (look != null) {
+            CardinalLighting light = look.shaded() ? minecraft.level.cardinalLighting() : new CardinalLighting(1f, 1f, 1f, 1f, 1f, 1f);
+            this.mesher = new PackMesher(compact, blocks, world.palette(), tints, look,
+                    new float[] {light.up(), light.down(), light.south(), light.north(), light.east(), light.west()}, seaLevel);
+        } else {
+            this.mesher = compact;
+        }
         for (int i = 0; i < LEVELS; i++) {
             columns[i] = new Long2ObjectOpenHashMap<>();
         }
         for (int i = 0; i < LISTS; i++) {
             lists[i] = new IntArrayList();
         }
-        this.mostQuads = Math.min(MOST_QUADS, RenderSystem.getDevice().getDeviceInfo().limits().maxTexelBufferElements());
-        this.arena = new QuadArena(Math.min(FIRST_QUADS, mostQuads));
+        this.mostQuads = look != null ? (int) (MOST_PACK_BYTES / bytesPerQuad)
+                : (int) Math.min(MOST_BYTES / bytesPerQuad, RenderSystem.getDevice().getDeviceInfo().limits().maxTexelBufferElements());
+        this.arena = new QuadArena(Math.min(FIRST_BYTES / COMPACT_BYTES, mostQuads));
         this.quads = createQuadBuffer(arena.capacity());
         world.setListener((level, x, z) -> changes.add(SectionKey.pack(level, x, 0, z)));
     }
 
-    private static GpuBuffer createQuadBuffer(int capacity) {
+    private GpuBuffer createQuadBuffer(int capacity) {
         return RenderSystem.getDevice().createBuffer(() -> "Ashfall LOD quads",
-                GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC, (long) capacity * BYTES_PER_QUAD);
+                (look != null ? GpuBuffer.USAGE_VERTEX : GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER) | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC, (long) capacity * bytesPerQuad);
     }
 
     LodWorld world() {
@@ -181,9 +205,10 @@ final class LodRenderer implements AutoCloseable {
     }
 
     /** @return whether this renderer still fits the loaded resource packs and settings */
-    boolean matches(LodWorld current, Minecraft minecraft) {
+    boolean matches(LodWorld current, Minecraft minecraft, @Nullable ShaderPacks.Look currentLook) {
         return world == current && models == minecraft.getModelManager().getBlockStateModelSet()
-                && fillLeaves == config.isEnableLeafHoleFill();
+                && fillLeaves == config.isEnableLeafHoleFill()
+                && (look == null ? currentLook == null : look.same(currentLook));
     }
 
     void chunkUnloaded(int chunkX, int chunkZ) {
@@ -199,15 +224,19 @@ final class LodRenderer implements AutoCloseable {
         prepared = false;
         collectChanges();
         uploadFinished();
-        uploadLooks(level);
+        uploadLooks();
         select(camera.pos);
         updateMask(levelRenderer, camera.pos, options.renderDistance, level);
-        buildDraws(camera, options.renderDistance);
+        buildDraws(camera, options.renderDistance, circularRange);
         if (drawnSections == 0) {
             return;
         }
-        uploadDraws();
-        uploadFrame(camera, options.renderDistance, level, circularRange);
+        if (packDraws != null) {
+            packDraws.upload(camera.viewRotationMatrix, camera.pos);
+        } else {
+            uploadDraws();
+            uploadFrame(camera, options.renderDistance, level, circularRange);
+        }
         prepared = true;
     }
 
@@ -226,7 +255,7 @@ final class LodRenderer implements AutoCloseable {
     private void uploadFinished() {
         int bytes = 0;
         Finished next;
-        while (bytes < UPLOAD_BYTES_PER_FRAME && (next = finished.poll()) != null) {
+        while (bytes < (look != null ? PACK_UPLOAD_BYTES_PER_FRAME : UPLOAD_BYTES_PER_FRAME) && (next = finished.poll()) != null) {
             Column column = next.column;
             ColumnMesh mesh = next.mesh;
             column.building = false;
@@ -238,16 +267,16 @@ final class LodRenderer implements AutoCloseable {
                     column.changedAt = System.currentTimeMillis() + 5000;
                     continue;
                 }
-                int size = mesh.count() * BYTES_PER_QUAD;
+                int size = mesh.count() * bytesPerQuad;
                 if (upload.capacity() < size) {
                     MemoryUtil.memFree(upload);
                     upload = MemoryUtil.memAlloc(size + size / 2);
                 }
                 upload.clear().order(ByteOrder.nativeOrder());
-                upload.asIntBuffer().put(mesh.quads(), 0, mesh.count() * 2);
+                upload.asIntBuffer().put(mesh.quads(), 0, size / 4);
                 upload.limit(size);
                 RenderSystem.getDevice().createCommandEncoder()
-                        .writeToBuffer(quads.slice((long) start * BYTES_PER_QUAD, size), upload);
+                        .writeToBuffer(quads.slice((long) start * bytesPerQuad, size), upload);
                 bytes += size;
             }
             release(column);
@@ -262,7 +291,7 @@ final class LodRenderer implements AutoCloseable {
     private int allocate(int count) {
         int start = arena.allocate(count);
         while (start < 0 && arena.capacity() < mostQuads) {
-            grow((int) Math.min(mostQuads, Math.max(arena.capacity() * 2L, arena.capacity() + (long) count)));
+            grow((int) Math.min(mostQuads, Math.max(arena.capacity() * (look != null ? 3L : 4L) / 2, arena.capacity() + (long) count)));
             start = arena.allocate(count);
         }
         if (start < 0 && dropUnused(1)) {
@@ -272,8 +301,15 @@ final class LodRenderer implements AutoCloseable {
     }
 
     private void grow(int capacity) {
-        GpuBuffer larger = createQuadBuffer(capacity);
-        long used = (long) arena.capacity() * BYTES_PER_QUAD;
+        GpuBuffer larger;
+        try {
+            larger = createQuadBuffer(capacity);
+        } catch (RuntimeException e) {
+            LOGGER.warn("No memory for more than {} MB of LOD, distant terrain keeps less detail", (long) arena.capacity() * bytesPerQuad >> 20, e);
+            mostQuads = arena.capacity();
+            return;
+        }
+        long used = (long) arena.capacity() * bytesPerQuad;
         RenderSystem.getDevice().createCommandEncoder().copyToBuffer(quads.slice(0, used), larger.slice(0, used));
         quads.close();
         quads = larger;
@@ -305,9 +341,13 @@ final class LodRenderer implements AutoCloseable {
         return dropped;
     }
 
-    private void uploadLooks(ClientLevel level) {
+    private void uploadLooks() {
         List<BlockTable.FaceEntry> newFaces = blocks.takeNewFaces();
         atlas.add(blocks.takeNewTiles());
+        if (look != null) {
+            refreshPackColors();
+            return;
+        }
         if (!newFaces.isEmpty()) {
             for (BlockTable.FaceEntry entry : newFaces) {
                 if (entry.index() >= faceData.length) {
@@ -319,12 +359,39 @@ final class LodRenderer implements AutoCloseable {
         }
         if (!newFaces.isEmpty() || frame % TINT_REFRESH_FRAMES == 1) {
             // Repeated now and then, because some mods change biome colours over time.
-            int[] table = tints.table(world.palette(), level);
+            int[] table = tints.table(world.palette());
             if (!Arrays.equals(table, lastTints)) {
                 lastTints = table;
                 writeInts(biomes, table);
             }
         }
+    }
+
+    /** With shader packs the biome colours are part of the meshes, so these are built again when a mod changes a colour. */
+    private void refreshPackColors() {
+        if (frame % TINT_REFRESH_FRAMES != 1) {
+            return;
+        }
+        int[] table = tints.table(world.palette());
+        boolean changed = false;
+        for (int i = 0; i < Math.min(table.length, lastTints.length); i++) {
+            // White is what a colour was before anything asked for it.
+            changed |= table[i] != lastTints[i] && lastTints[i] != -1;
+        }
+        lastTints = table;
+        if (!changed) {
+            return;
+        }
+        ((PackMesher) mesher).forgetColors();
+        long now = System.currentTimeMillis();
+        for (Long2ObjectOpenHashMap<Column> level : columns) {
+            for (Column column : level.values()) {
+                if (column.changedAt == 0) {
+                    column.changedAt = now;
+                }
+            }
+        }
+        selectAgain = true;
     }
 
     private static void writeInts(GrowingBuffer buffer, int[] data) {
@@ -499,7 +566,7 @@ final class LodRenderer implements AutoCloseable {
     }
 
     private void startBuilds(long now) {
-        int room = workers.threadCount() * 4 - building.get();
+        int room = workers.threadCount() * 8 - building.get();
         if (room <= 0 || wishes.isEmpty()) {
             selectAgain |= !wishes.isEmpty();
             return;
@@ -535,12 +602,12 @@ final class LodRenderer implements AutoCloseable {
             mask = new VanillaMask(level, radius);
         }
         mask.scan(level, levelRenderer, (int) Math.floor(camera.x) >> 4, (int) Math.floor(camera.z) >> 4, radius);
-        if (mask.takeChanged()) {
+        if (look == null && mask.takeChanged()) {
             writeInts(maskBits, mask.bits());
         }
     }
 
-    private void buildDraws(CameraRenderState camera, int renderDistance) {
+    private void buildDraws(CameraRenderState camera, int renderDistance, boolean circularRange) {
         for (IntArrayList list : lists) {
             list.clear();
         }
@@ -550,6 +617,10 @@ final class LodRenderer implements AutoCloseable {
         FrustumIntersection frustum = new FrustumIntersection(new Matrix4f().scaling(0.93f, 0.93f, 1f)
                 .mul(camera.projectionMatrix).mul(camera.viewRotationMatrix), false);
         ByteBuffer data = drawData.staging(countSections() * DRAW_DATA_BYTES);
+        VanillaMask.View drawnByGame = mask.new View(camera.pos, renderDistance, circularRange);
+        if (packDraws != null) {
+            packDraws.clear();
+        }
         double maskRange = (VanillaMask.radius(renderDistance) + 1) * 16.0 * Math.sqrt(2);
         for (Column column : selected) {
             if (!column.ready) {
@@ -566,6 +637,14 @@ final class LodRenderer implements AutoCloseable {
                 }
                 int visible = masked ? 0x3F : visibleFaces(minX, minY, minZ, span);
                 int first = column.start + section.first();
+                if (packDraws != null) {
+                    if (packDraws.add(section, first, column.level, column.x, column.z, visibleFaces(minX, minY, minZ, span), column.skirts,
+                            masked ? drawnByGame : null)) {
+                        drawnSections++;
+                        drawnQuads = packDraws.quads();
+                    }
+                    continue;
+                }
                 int[] counts = section.counts();
                 boolean any = addRuns(lists[masked ? LIST_OPAQUE_MASKED : LIST_OPAQUE], first, counts, 0, visible);
                 for (int i = 0; i < BlockFaces.COUNT; i++) {
@@ -702,6 +781,10 @@ final class LodRenderer implements AutoCloseable {
         if (!prepared) {
             return;
         }
+        if (packDraws != null) {
+            packDraws.drawOpaque(pass, quads, atlas.view());
+            return;
+        }
         bind(pass);
         draw(pass, LodPipelines.Kind.OPAQUE, true, improvedFog, LIST_OPAQUE_MASKED);
         draw(pass, LodPipelines.Kind.OPAQUE, false, improvedFog, LIST_OPAQUE);
@@ -710,6 +793,10 @@ final class LodRenderer implements AutoCloseable {
     }
 
     void drawTranslucent(RenderPass pass, boolean improvedFog) {
+        if (prepared && packDraws != null) {
+            packDraws.drawTranslucent(pass, quads, atlas.view());
+            return;
+        }
         if (!prepared || lists[LIST_TRANSLUCENT].isEmpty() && lists[LIST_TRANSLUCENT_MASKED].isEmpty()) {
             return;
         }
@@ -763,7 +850,7 @@ final class LodRenderer implements AutoCloseable {
         }
         return String.format(java.util.Locale.ROOT, "%d areas, %d sections, %.2fM quads drawn | %d meshes, %d building, %d/%d MB | %d data steps waiting",
                 selected.size(), drawnSections, drawnQuads / 1.0E6, meshes, building.get(),
-                (long) arena.used() * BYTES_PER_QUAD >> 20, (long) arena.capacity() * BYTES_PER_QUAD >> 20, world.pendingWork());
+                (long) arena.used() * bytesPerQuad >> 20, (long) arena.capacity() * bytesPerQuad >> 20, world.pendingWork());
     }
 
     /** @return the number of selected areas per detail level */
@@ -776,6 +863,10 @@ final class LodRenderer implements AutoCloseable {
     }
 
     /** @return whether nothing is left to be built for the current view */
+    boolean forPack() {
+        return look != null;
+    }
+
     boolean settled() {
         return building.get() == 0 && finished.isEmpty() && wishes.isEmpty() && changes.isEmpty() && world.pendingWork() == 0;
     }
@@ -787,6 +878,9 @@ final class LodRenderer implements AutoCloseable {
         finished.clear();
         quads.close();
         atlas.close();
+        if (packDraws != null) {
+            packDraws.close();
+        }
         faces.close();
         biomes.close();
         maskBits.close();

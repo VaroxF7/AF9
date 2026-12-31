@@ -37,6 +37,7 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 
 /**
  * Connects the LOD to the game: opens the right database, hands over chunks, and draws in the game's own render pass.
@@ -86,29 +87,38 @@ public final class LodClient {
         NeoForge.EVENT_BUS.addListener(ViewportEvent.RenderFog.class, event -> instance.openFog(event));
         NeoForge.EVENT_BUS.addListener(PrepareRenderBuffersEvent.class, event -> instance.prepare(event));
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterOpaqueBlocks.class, event -> {
-            if (instance.renderer != null) {
-                instance.renderer.drawOpaque(event.getRenderPass(), instance.improvedFog);
-            }
+            instance.draw(renderer -> renderer.drawOpaque(event.getRenderPass(), instance.improvedFog));
         });
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterOpaqueFeatures.class, event -> {
-            if (instance.renderer != null) {
-                instance.renderer.drawTranslucent(event.getRenderPass(), instance.improvedFog);
+            if (instance.renderer != null && !instance.renderer.forPack()) {
+                instance.draw(renderer -> renderer.drawTranslucent(event.getRenderPass(), instance.improvedFog));
+            }
+        });
+        // Shader packs have a pass of their own for everything one can see through, and it starts after the features.
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterTranslucentFeatures.class, event -> {
+            if (instance.renderer != null && instance.renderer.forPack()) {
+                instance.draw(renderer -> renderer.drawTranslucent(event.getRenderPass(), false));
             }
         });
     }
 
     /**
-     * @return whether LODs are part of the picture right now. Iris leaves out everything it has no shader for, and shader
-     *         packs have none for LODs, so with a pack the view has to end at the render distance as usual.
+     * @return whether LODs are part of the picture right now. Iris leaves out everything it has no shader for. If the LOD
+     *         could not be registered there, the view has to end at the render distance as usual while a pack is active.
      */
     public static boolean isShowing() {
-        return instance != null && !instance.failed && !instance.shaderPack && instance.config.isLodEnabled() && LodWorldManager.active() != null;
+        return instance != null && !instance.failed && (!instance.shaderPack || ShaderPacks.isSupported()) && instance.config.isLodEnabled() && LodWorldManager.active() != null;
     }
 
     /** @return how far the view must reach so that no LOD is cut off, in blocks; 0 while none are shown */
     public static float farPlane() {
         // The areas at the edge are up to 512 blocks wide and only have to touch the range.
         return isShowing() ? instance.config.getLodRenderDistanceChunks() * 16f + 1024f : 0f;
+    }
+
+    /** @return the distance in blocks at which the visible world ends, 0 while no LODs are shown */
+    public static float range() {
+        return isShowing() ? instance.config.getLodRenderDistanceChunks() * 16f : 0f;
     }
 
     /** Called when a block or its light changed. */
@@ -223,7 +233,7 @@ public final class LodClient {
                 .then(Commands.literal("status").executes(context -> {
                     String state = describe();
                     context.getSource().sendSystemMessage(Component.literal(state != null ? "LOD: " + state
-                            : shaderPack ? "LODs are hidden while a shader pack is active." : "No LODs are drawn here."));
+                            : shaderPack && !ShaderPacks.isSupported() ? "This version of Iris cannot draw LODs with a shader pack." : "No LODs are drawn here."));
                     return 1;
                 }))
                 .then(Commands.literal("import").executes(context -> {
@@ -281,22 +291,40 @@ public final class LodClient {
             return;
         }
         try {
-            if (renderer != null && !renderer.matches(world, minecraft)) {
+            ShaderPacks.Look look = ShaderPacks.isActive() ? ShaderPacks.look() : null;
+            if (renderer != null && !renderer.matches(world, minecraft, look)) {
                 closeRenderer();
             }
             if (renderer == null) {
-                renderer = new LodRenderer(world, workers, config, minecraft);
-                LOGGER.info("Drawing the LOD of {} with the {} renderer", world.dimensionId(),
-                        com.mojang.blaze3d.systems.RenderSystem.getDevice().getDeviceInfo().backendName());
+                renderer = new LodRenderer(world, workers, config, minecraft, look);
+                LOGGER.info("Drawing the LOD of {} with the {} renderer{}", world.dimensionId(),
+                        com.mojang.blaze3d.systems.RenderSystem.getDevice().getDeviceInfo().backendName(),
+                        look != null ? " and the shader pack" : "");
             }
             improvedFog = event.getOptionsRenderState().improvedFog;
             renderer.prepare(event.getLevelRenderer(), event.getLevelRenderState().cameraRenderState, event.getOptionsRenderState(), level,
                     circularRange);
         } catch (RuntimeException e) {
-            // Distant terrain is decoration, it must never take the game down.
-            LOGGER.error("The LOD cannot be drawn and is off until the next world is entered", e);
-            failed = true;
+            giveUp(e);
             closeRenderer();
         }
+    }
+
+    private void draw(Consumer<LodRenderer> how) {
+        if (renderer == null || failed) {
+            return;
+        }
+        try {
+            how.accept(renderer);
+        } catch (RuntimeException e) {
+            // The renderer is closed before the next frame, its buffers may still be in use here.
+            giveUp(e);
+        }
+    }
+
+    /** Distant terrain is decoration, it must never take the game down. */
+    private void giveUp(RuntimeException reason) {
+        LOGGER.error("The LOD cannot be drawn and is off until the next world is entered", reason);
+        failed = true;
     }
 }

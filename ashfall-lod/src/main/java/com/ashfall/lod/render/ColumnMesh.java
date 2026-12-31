@@ -3,7 +3,7 @@ package com.ashfall.lod.render;
 /**
  * Finished quads of one column: all sections of one level that stand on each other.
  *
- * @param quads    two ints per quad, see {@link ColumnMesher}
+ * @param quads    two ints per quad, see {@link ColumnMesher}, or {@link PackMesher#QUAD_INTS} for shader packs
  * @param count    number of quads
  * @param sections the sections in {@code quads}, in order
  */
@@ -24,6 +24,7 @@ record ColumnMesh(int[] quads, int count, Section[] sections) {
      * @param y      section coordinate in its level
      * @param first  first quad
      * @param counts quads per group, in order
+     * @param cells  only for shader packs: for each group in turn, pairs of a {@link PackMesher#cell} and the number of its quads
      */
-    record Section(int y, int first, int[] counts) {}
+    record Section(int y, int first, int[] counts, int[] cells) {}
 }

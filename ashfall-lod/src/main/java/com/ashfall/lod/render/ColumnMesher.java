@@ -17,7 +17,7 @@ import java.util.List;
  * second: model 16 | block light 4 | sky light 4 | biome bits 0..7, 8
  * </pre>
  */
-final class ColumnMesher {
+final class ColumnMesher implements MeshBuilder {
 
     private static final int S = SectionKey.SECTION_SIZE;
     /** Edge length of the working area: the section and one voxel around it. */
@@ -49,14 +49,18 @@ final class ColumnMesher {
     private final LodWorld world;
     private final BlockTable blocks;
     private final int seaLevel;
+    private final boolean nearCaves;
 
-    ColumnMesher(LodWorld world, BlockTable blocks, int seaLevel) {
+    /** @param nearCaves whether the finest level shows caves without daylight */
+    ColumnMesher(LodWorld world, BlockTable blocks, int seaLevel, boolean nearCaves) {
+        this.nearCaves = nearCaves;
         this.seaLevel = seaLevel;
         this.world = world;
         this.blocks = blocks;
     }
 
-    ColumnMesh build(int level, int x, int z) {
+    @Override
+    public ColumnMesh build(int level, int x, int z) {
         Workspace work = WORKSPACE.get();
         work.allCount = 0;
         List<ColumnMesh.Section> sections = new ArrayList<>();
@@ -68,7 +72,7 @@ final class ColumnMesher {
             int first = work.allCount;
             buildSection(level, x, base + bit, z, bit == 0, work);
             if (work.allCount > first) {
-                sections.add(new ColumnMesh.Section(base + bit, first, work.counts.clone()));
+                sections.add(new ColumnMesh.Section(base + bit, first, work.counts.clone(), null));
             }
         }
         return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * 2), work.allCount, sections.toArray(ColumnMesh.Section[]::new));
@@ -99,7 +103,7 @@ final class ColumnMesher {
         load(level, x, y, z, lowest, voxels);
         Arrays.fill(work.counts, 0);
         // Caves are only kept close by. Further away nobody can look into them, and they would be most of the geometry.
-        boolean skipUnlit = level > 0 && world.hasSkyLight();
+        boolean skipUnlit = (level > 0 || !nearCaves) && world.hasSkyLight();
         int seaRow = Math.floorDiv(seaLevel - 1, 1 << level) - y * S;
         for (int face = 0; face < BlockFaces.COUNT; face++) {
             for (int depth = 0; depth < S; depth++) {
