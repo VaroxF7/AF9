@@ -88,6 +88,16 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 }
 
 sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
 
 // AMD's signed FSR SDK DLLs (FSR 4.1.2 on Vulkan) are not stored in git. The build downloads them from
 // AMD's release tag, checks their SHA-256 and packs them unchanged into the mod jar.
@@ -136,14 +146,4 @@ sourceSets.main.resources.srcDir fetchFfxNatives
 // The sources jar must not carry 36 MB of binaries.
 tasks.named('sourcesJar') {
     exclude '**/*.dll'
-}
-neoForge.ideSyncTask generateModMetadata
-
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
-    jvmArgs '--enable-native-access=ALL-UNNAMED'
-    testLogging {
-        events 'passed', 'skipped', 'failed'
-        exceptionFormat = 'full'
-    }
 }

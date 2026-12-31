@@ -6,11 +6,11 @@
   "client": [
     "VulkanInstanceMixin",
     "VulkanBackendMixin",
-    "VulkanFeatureSetsMixin",
     "VulkanDeviceMixin",
-    "LevelRendererAccessor",
     "GameRendererMixin",
-    "VideoSettingsScreenMixin"
+    "VideoSettingsScreenMixin",
+    "VulkanFeatureSetsMixin",
+    "LevelRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 0
