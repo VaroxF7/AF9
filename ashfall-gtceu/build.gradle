@@ -170,7 +170,6 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             minecraft_version_range: minecraft_version_range,
             neo_version_range      : neo_version_range,
             loader_version_range   : loader_version_range,
-            configuration_version  : configuration_version.split('\\+')[0],
     ]
     inputs.properties replaceProperties
     expand replaceProperties

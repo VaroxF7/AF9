@@ -43,7 +43,7 @@ credits = "GregoriusT, Mr_Touchyou, Zerrens for making GregTech and textures, th
 [[dependencies.gtceu]]
     modId = "configuration"
     type = "required"
-    versionRange = "[${configuration_version},)"
+    versionRange = "[4.1,)"
     ordering = "AFTER"
     side = "BOTH"
 
