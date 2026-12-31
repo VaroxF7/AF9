@@ -18,6 +18,7 @@ import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -171,6 +172,17 @@ class FfxVulkanUpscalerTest {
         assertEquals(1280, desc.get(ValueLayout.JAVA_INT_UNALIGNED, 376L));
         assertEquals(1920, desc.get(ValueLayout.JAVA_INT_UNALIGNED, 384L));
         upscaler.close();
+    }
+
+    @Test
+    void readsMessagesOfTheSdk() throws Throwable {
+        StringBuilder received = new StringBuilder();
+        MemorySegment callback = FfxNativeBindings.messageCallback(received::append, arena);
+        MethodHandle call = Linker.nativeLinker().downcallHandle(callback,
+                FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
+        MemorySegment text = arena.allocateFrom("frameTimeDelta is wrong", StandardCharsets.UTF_16LE);
+        call.invokeExact(1, text);
+        assertEquals("frameTimeDelta is wrong", received.toString());
     }
 
     @Test

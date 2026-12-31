@@ -13,7 +13,9 @@
     "GameRendererMixin",
     "VideoSettingsScreenMixin",
     "VulkanFeatureSetsMixin",
-    "LevelRendererAccessor"
+    "LevelRendererAccessor",
+    "VulkanGpuSamplerMixin",
+    "SamplerCacheMixin"
   ],
   "injectors": {
     "defaultRequire": 0

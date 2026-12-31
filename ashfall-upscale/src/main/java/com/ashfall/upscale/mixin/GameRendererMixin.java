@@ -52,7 +52,7 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "renderLevel", at = @At("HEAD"), require = 1)
     private void ashfallUpscale$beginWorldPass(CallbackInfo ci) {
-        WorldUpscaler.get().begin(this.mainRenderTarget, this.gameRenderState.levelRenderState.cameraRenderState);
+        WorldUpscaler.get().begin(this.mainRenderTarget, this.gameRenderState.levelRenderState);
     }
 
     @ModifyArg(

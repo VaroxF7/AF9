@@ -10,12 +10,16 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Pure Java 25 FFM ({@code java.lang.foreign.Linker}) bindings for AMD FidelityFX SDK 2.x Vulkan
@@ -137,6 +141,28 @@ public final class FfxNativeBindings {
         MethodHandle query = linker.downcallHandle(require(lookup, "ffxQuery"), DESC_QUERY);
         MethodHandle dispatch = linker.downcallHandle(require(lookup, "ffxDispatch"), DESC_DISPATCH);
         return new FfxNativeBindings(origin, create, destroy, configure, query, dispatch);
+    }
+
+    /** A native {@code void (uint32_t type, const wchar_t* message)} that passes the text on. */
+    static MemorySegment messageCallback(Consumer<String> receiver, Arena arena) {
+        try {
+            MethodHandle handle = MethodHandles.lookup().findStatic(FfxNativeBindings.class, "onMessage",
+                    MethodType.methodType(void.class, Consumer.class, int.class, MemorySegment.class));
+            return Linker.nativeLinker().upcallStub(handle.bindTo(receiver),
+                    FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.ADDRESS), arena);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void onMessage(Consumer<String> receiver, int type, MemorySegment text) {
+        try {
+            // wchar_t is UTF-16 on Windows, the only platform AMD ships this library for
+            receiver.accept(text.reinterpret(8192).getString(0L, StandardCharsets.UTF_16LE));
+        } catch (Throwable t) {
+            // An exception must never reach native code, it would end the game
+            LOGGER.debug("Unreadable message from AMD FSR", t);
+        }
     }
 
     private static MemorySegment require(SymbolLookup lookup, String symbol) {
