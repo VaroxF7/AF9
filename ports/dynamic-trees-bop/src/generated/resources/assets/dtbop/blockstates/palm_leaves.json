@@ -1,7 +1,141 @@
 {
-  "variants": {
-    "": {
-      "model": "dtbop:block/palm_leaves"
+  "multipart": [
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 1,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "1",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 2,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "2",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 3,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "3",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 4,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "4",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 5,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "5",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 6,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "6",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 7,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "7",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "type": "dynamictrees:large_palm_fronds",
+        "direction": 8,
+        "textures": {
+          "frond": "dtbop:block/palm_frond"
+        }
+      },
+      "when": {
+        "direction": "8",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "model": "dtbop:block/palm_leaves/palm_core_top"
+      },
+      "when": {
+        "distance": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "dtbop:block/palm_leaves/palm_core_bottom"
+      },
+      "when": {
+        "distance": "4"
+      }
+    },
+    {
+      "apply": {
+        "model": "biomesoplenty:block/palm_leaves"
+      },
+      "when": {
+        "direction": "0",
+        "distance": "1|2"
+      }
+    },
+    {
+      "apply": {
+        "model": "biomesoplenty:block/palm_leaves"
+      },
+      "when": {
+        "distance": "5|6|7"
+      }
     }
-  }
+  ]
 }

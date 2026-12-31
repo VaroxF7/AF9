@@ -1,4 +1,4 @@
-// 26.4.1	2026-12-31T15:09:05.812735514	dtbop-global/Model Definitions
+// 26.4.1	2026-12-31T20:39:14.307927188	dtbop-global/Model Definitions
 2606791521eac27fa77ebbeeea442b8073802a51 assets/dtbop/blockstates/acacia_twiglet_leaves.json
 2606791521eac27fa77ebbeeea442b8073802a51 assets/dtbop/blockstates/acacia_undergrowth_leaves.json
 3d259ebde01ec71b3a2d3b235aaedee5751fe3c6 assets/dtbop/blockstates/aspen_leaves.json
@@ -44,7 +44,7 @@ f87c299a4614a3a7e74c0ae4c6f7fd3cea3529df assets/dtbop/blockstates/mega_fir_sapli
 fb1a0ae9661d5526ab23e4ab91466abfd6336a3e assets/dtbop/blockstates/orange_maple_leaves.json
 4dae03e2793e795bb9542ab22869a648619eb56e assets/dtbop/blockstates/orange_maple_sapling.json
 2292de4b4f88bfb762d81eb424eef997cc140fb7 assets/dtbop/blockstates/palm_branch.json
-9969de167f859b0df4d4d55ee7fd9e15b3b9ce18 assets/dtbop/blockstates/palm_leaves.json
+b42ea8c6a167c6c877a726db910839e2e8699729 assets/dtbop/blockstates/palm_leaves.json
 8ee7a30dde4b23b8e35d5293222ba504896fd228 assets/dtbop/blockstates/palm_sapling.json
 9dd3082701f250ebdca2e802cec3f09e0adb12a6 assets/dtbop/blockstates/pine_branch.json
 7ce9145b015a8c10885505b0136f44193617d227 assets/dtbop/blockstates/pine_leaves.json
@@ -140,7 +140,8 @@ b3261f57e25b84a658217fead3a601b20f438728 assets/dtbop/items/umbran_seed.json
 62edc6f513791fa129863f6763670e18e919b176 assets/dtbop/items/yellow_maple_seed.json
 9ef74da64b30ea00430d5fd70c0f1a110c24fb4d assets/dtbop/models/block/mushroom/glowshroom_cap_center_age0.json
 a193ff7167132b5db518759fd28fa4d2a076713a assets/dtbop/models/block/mushroom/toadstool_cap_center_age0.json
-7e4a9f42123ec2dfd88136c8c4f3c79ff933a58d assets/dtbop/models/block/palm_leaves.json
+31a341e5f4b803029fb38c7e6de699df4b346a3a assets/dtbop/models/block/palm_leaves/palm_core_bottom.json
+f5bb6b2fbfe559fbe37d60e76933cbe905de2b6e assets/dtbop/models/block/palm_leaves/palm_core_top.json
 893635e877003f64454d974818612eb2e95506ac assets/dtbop/models/block/saplings/aspen.json
 6ee3d22c906c3abaa6adbb8d67b2a6adcc11b751 assets/dtbop/models/block/saplings/dark_poplar.json
 12f4a0b6a1bc449515952e7503faa726ac6954eb assets/dtbop/models/block/saplings/dying.json
