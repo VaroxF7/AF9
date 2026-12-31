@@ -35,7 +35,7 @@ import java.util.function.Function;
 public class GTRecipeJEICategory extends ModularUIJeiCategory<GTRecipe> {
 
     public static final Function<GTRecipeCategory, IRecipeType<GTRecipe>> TYPES = Util
-            .memoize(c -> new IRecipeType<>(c.id, GTRecipe.class));
+            .memoize(c -> IRecipeType.create(c.id, GTRecipe.class));
 
     private final GTRecipeCategory category;
 

@@ -29,7 +29,7 @@ import java.util.Objects;
 public class GTBedrockFluidInfoCategory extends
                                         ModularUIJeiCategory<BedrockFluidDefinition> {
 
-    public final static IRecipeType<BedrockFluidDefinition> RECIPE_TYPE = new IRecipeType<>(
+    public final static IRecipeType<BedrockFluidDefinition> RECIPE_TYPE = IRecipeType.create(
             GTCEu.id("bedrock_fluid_diagram"), BedrockFluidDefinition.class);
     private final IDrawable icon;
 

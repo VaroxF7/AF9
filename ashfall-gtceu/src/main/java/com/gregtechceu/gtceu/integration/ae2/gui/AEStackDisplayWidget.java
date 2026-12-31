@@ -53,7 +53,7 @@ public class AEStackDisplayWidget extends Widget<AEStackDisplayWidget> {
         if (stack == null) return;
 
         if (stack.what() instanceof AEItemKey itemKey) {
-            graphics.renderItem(itemKey.toStack(1), 1, 1);
+            graphics.item(itemKey.toStack(1), 1, 1);
         } else if (stack.what() instanceof AEFluidKey) {
             AEGuiHelper.drawFluid(graphics, stack, 1, 1);
         }
@@ -68,7 +68,7 @@ public class AEStackDisplayWidget extends Widget<AEStackDisplayWidget> {
             if (stack == null) return;
 
             AEGuiHelper.drawSelectionOverlay(context.getGraphics(), 1, 1, 16, 16);
-            context.getGraphics().renderComponentTooltip(
+            context.getGraphics().setComponentTooltipForNextFrame(
                     Minecraft.getInstance().font,
                     List.of(stack.what().getDisplayName(),
                             Component.literal("x" + AEGuiHelper.formatAmountFull(stack.amount()))

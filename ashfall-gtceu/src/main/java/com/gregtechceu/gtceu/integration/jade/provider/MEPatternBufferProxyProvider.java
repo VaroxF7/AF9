@@ -51,7 +51,8 @@ public class MEPatternBufferProxyProvider extends MachineInfoProvider<MEPatternB
             return;
         }
 
-        int[] pos = data.getIntArray("pos");
+        int[] pos = data.getIntArray("pos").orElse(null);
+        if (pos == null || pos.length != 3) return;
         tooltip.add(Component.translatable("integration.gtceu.jade.pattern_buffer.bound_to_pos", pos[0], pos[1], pos[2])
                 .withStyle(TooltipHelper.RAINBOW_HSL_SLOW));
 

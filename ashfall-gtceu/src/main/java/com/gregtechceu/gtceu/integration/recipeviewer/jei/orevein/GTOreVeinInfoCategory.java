@@ -31,7 +31,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class GTOreVeinInfoCategory extends ModularUIJeiCategory<GTOreDefinition> {
 
-    public final static IRecipeType<GTOreDefinition> RECIPE_TYPE = new IRecipeType<>(GTCEu.id("ore_vein_diagram"),
+    public final static IRecipeType<GTOreDefinition> RECIPE_TYPE = IRecipeType.create(GTCEu.id("ore_vein_diagram"),
             GTOreDefinition.class);
     private final IDrawable icon;
 

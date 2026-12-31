@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.integration.ae2.machine;
 
+import appeng.api.inventories.BaseInternalInventory;
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
@@ -108,7 +110,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                                         implements ICraftingProvider, PatternContainer, IDataStickInteractable {
 
     protected static final int MAX_PATTERN_COUNT = 27;
-    private final InternalInventory internalPatternInventory = new InternalInventory() {
+    private final InternalInventory internalPatternInventory = new BaseInternalInventory() {
 
         @Override
         public int size() {
@@ -882,7 +884,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             } else {
                 return new PatternContainerGroup(
                         AEItemKey.of(GTAEMachines.ME_PATTERN_BUFFER),
-                        GTAEMachines.ME_PATTERN_BUFFER.asItem().getDescription(),
+                        GTAEMachines.ME_PATTERN_BUFFER.asItem().getName(GTAEMachines.ME_PATTERN_BUFFER.asStack()),
                         Collections.emptyList());
             }
         }
@@ -1158,7 +1160,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
             ListTag itemsTag = new ListTag();
             for (var entry : itemInventory.object2LongEntrySet()) {
-                var ct = (CompoundTag) entry.getKey().save(provider);
+                var ct = StackNbt.save(provider, entry.getKey().copyWithCount(1));
                 ct.putLong("real", entry.getLongValue());
                 itemsTag.add(ct);
             }
@@ -1166,7 +1168,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
             ListTag fluidsTag = new ListTag();
             for (var entry : fluidInventory.object2LongEntrySet()) {
-                var ct = (CompoundTag) entry.getKey().save(provider);
+                var ct = StackNbt.save(provider, entry.getKey().copyWithAmount(1));
                 ct.putLong("real", entry.getLongValue());
                 fluidsTag.add(ct);
             }
@@ -1180,20 +1182,20 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             ListTag items = tag.getListOrEmpty("inventory");
             for (Tag t : items) {
                 if (!(t instanceof CompoundTag ct)) continue;
-                var stack = ItemStack.parse(provider, ct);
-                var count = ct.getLong("real");
-                if (stack.isPresent() && !stack.get().isEmpty() && count > 0) {
-                    itemInventory.put(stack.get(), count);
+                var stack = StackNbt.parseOrEmpty(provider, ct);
+                var count = ct.getLongOr("real", 0L);
+                if (!stack.isEmpty() && count > 0) {
+                    itemInventory.put(stack, count);
                 }
             }
 
             ListTag fluids = tag.getListOrEmpty("fluidInventory");
             for (Tag t : fluids) {
                 if (!(t instanceof CompoundTag ct)) continue;
-                var stack = FluidStack.parse(provider, ct);
-                var amount = ct.getLong("real");
-                if (stack.isPresent() && !stack.get().isEmpty() && amount > 0) {
-                    fluidInventory.put(stack.get(), amount);
+                var stack = StackNbt.parseFluidOrEmpty(provider, ct);
+                var amount = ct.getLongOr("real", 0L);
+                if (!stack.isEmpty() && amount > 0) {
+                    fluidInventory.put(stack, amount);
                 }
             }
         }

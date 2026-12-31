@@ -26,7 +26,7 @@ public class MultiblockStructureProvider extends MachineInfoProvider<MultiblockC
 
     protected void addTooltip(ByteTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (data.getAsByte() == 0) {
+        if (data.byteValue() == 0) {
             tooltip.add(
                     Component.translatable("integration.gtceu.jade.invalid_structure").withStyle(ChatFormatting.RED));
         } else {

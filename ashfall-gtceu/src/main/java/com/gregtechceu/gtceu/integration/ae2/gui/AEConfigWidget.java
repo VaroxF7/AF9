@@ -234,7 +234,7 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
                         (configSyncHandler != null ? configSyncHandler.getClientStock(i) : null);
                 if (tooltipStack != null) {
                     ItemStack wrapped = GenericStack.wrapInItemStack(tooltipStack);
-                    graphics.renderTooltip(Minecraft.getInstance().font, wrapped,
+                    graphics.setTooltipForNextFrame(Minecraft.getInstance().font, wrapped,
                             context.getAbsMouseX(), context.getAbsMouseY());
                 }
             }
@@ -344,11 +344,9 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
     @Override
     public boolean ingredientHandlingOverride(Object ingredient) {
         if (isAutoPull() || syncManager == null) return false;
-        if (!(ingredient instanceof EmiStack emiStack)) return false;
-
         if (isFluid) {
-            FluidStack fluidStack = EmiStackConverter.FLUID.convertFrom(emiStack);
-            if (fluidStack == null) return false;
+            if (!(ingredient instanceof FluidStack dragged) || dragged.isEmpty()) return false;
+            FluidStack fluidStack = dragged.copy();
             if (fluidStack.getAmount() <= 0) fluidStack.setAmount(1000);
             int slot = findTargetSlot();
             if (slot < 0) return false;
@@ -361,8 +359,8 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
             syncManager.callSyncedAction("ae_config_set_ghost", buf);
             return true;
         } else {
-            ItemStack itemStack = EmiStackConverter.ITEM.convertFrom(emiStack);
-            if (itemStack == null) return false;
+            if (!(ingredient instanceof ItemStack dragged) || dragged.isEmpty()) return false;
+            ItemStack itemStack = dragged.copy();
             if (itemStack.getCount() <= 0) itemStack.setCount(1);
             int slot = findTargetSlot();
             if (slot < 0) return false;
@@ -416,7 +414,7 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
             AEGuiHelper.drawFluid(graphics, stack, x, y);
         } else if (stack.what() instanceof AEItemKey key) {
             ItemStack displayStack = key.toStack();
-            graphics.renderItem(displayStack, x, y);
+            graphics.item(displayStack, x, y);
         }
     }
 

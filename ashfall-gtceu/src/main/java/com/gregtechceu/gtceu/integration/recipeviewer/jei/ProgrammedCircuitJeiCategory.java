@@ -22,7 +22,7 @@ import java.util.stream.IntStream;
 public class ProgrammedCircuitJeiCategory extends
                                           ModularUIJeiCategory<Object> {
 
-    public final static IRecipeType<Object> RECIPE_TYPE = new IRecipeType<>(
+    public final static IRecipeType<Object> RECIPE_TYPE = IRecipeType.create(
             GTCEu.id("programmed_circuit"), Object.class);
 
     private final IDrawable icon;

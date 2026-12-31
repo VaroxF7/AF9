@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.jade.provider;
 
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.client.util.TooltipHelper;
 import com.gregtechceu.gtceu.integration.ae2.machine.MEPatternBufferPartMachine;
@@ -22,7 +23,6 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.fluid.JadeFluidObject;
-import snownee.jade.api.ui.IElementHelper;
 
 public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBufferPartMachine, CompoundTag> {
 
@@ -49,7 +49,7 @@ public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBuffer
         if (!data.getBooleanOr("formed", false)) return;
 
         tooltip.add(
-                Component.translatable("integration.gtceu.jade.pattern_buffer.proxies_bound", data.getInt("proxies"))
+                Component.translatable("integration.gtceu.jade.pattern_buffer.proxies_bound", data.getIntOr("proxies", 0))
                         .withStyle(TooltipHelper.RAINBOW_HSL_SLOW));
         readBufferTag(tooltip, data);
     }
@@ -62,7 +62,7 @@ public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBuffer
         HolderLookup.Provider provider = buffer.getLevel().registryAccess();
         ListTag itemsTag = new ListTag();
         for (var entry : items.object2LongEntrySet()) {
-            var ct = (CompoundTag) entry.getKey().save(provider);
+            var ct = StackNbt.save(provider, entry.getKey().copyWithCount(1));
             ct.putLong("real", entry.getLongValue());
             itemsTag.add(ct);
         }
@@ -70,7 +70,7 @@ public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBuffer
 
         ListTag fluidsTag = new ListTag();
         for (var entry : fluids.object2LongEntrySet()) {
-            var ct = (CompoundTag) entry.getKey().save(provider);
+            var ct = StackNbt.save(provider, entry.getKey().copyWithAmount(1));
             ct.putLong("real", entry.getLongValue());
             fluidsTag.add(ct);
         }
@@ -78,36 +78,35 @@ public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBuffer
     }
 
     public static void readBufferTag(ITooltip iTooltip, CompoundTag serverData) {
-        IElementHelper helper = IElementHelper.get();
 
         HolderLookup.Provider provider = Minecraft.getInstance().level.registryAccess();
         ListTag itemsTag = serverData.getListOrEmpty("items");
         for (Tag t : itemsTag) {
             if (!(t instanceof CompoundTag ct)) continue;
-            var stack = ItemStack.parse(provider, ct);
-            var count = ct.getLong("real");
-            if (stack.isPresent() && !stack.get().isEmpty() && count > 0) {
-                iTooltip.add(helper.smallItem(stack.get()));
+            var stack = StackNbt.parseOrEmpty(provider, ct);
+            var count = ct.getLongOr("real", 0L);
+            if (!stack.isEmpty() && count > 0) {
+                GTElementHelper.addSmallItem(iTooltip, stack);
                 Component text = Component.literal(" ")
                         .append(Component.literal(FormattingUtil.formatNumbers(count))
                                 .withStyle(ChatFormatting.DARK_PURPLE))
                         .append(Component.literal("× ").withStyle(ChatFormatting.WHITE))
-                        .append(stack.get().getHoverName().copy().withStyle(ChatFormatting.GOLD));
+                        .append(stack.getHoverName().copy().withStyle(ChatFormatting.GOLD));
                 iTooltip.append(text);
             }
         }
         ListTag fluidsTag = serverData.getListOrEmpty("fluids");
         for (Tag t : fluidsTag) {
             if (!(t instanceof CompoundTag ct)) continue;
-            var stack = FluidStack.parse(provider, ct);
-            var amount = ct.getLong("real");
-            if (stack.isPresent() && !stack.get().isEmpty() && amount > 0) {
-                iTooltip.add(GTElementHelper.smallFluid(JadeFluidObject.of(stack.get().getFluid())));
+            var stack = StackNbt.parseFluidOrEmpty(provider, ct);
+            var amount = ct.getLongOr("real", 0L);
+            if (!stack.isEmpty() && amount > 0) {
+                GTElementHelper.addSmallFluid(iTooltip, JadeFluidObject.of(stack.getFluid()));
                 Component text = Component.literal(" ")
                         .append(Component.literal(FormattingUtil.formatBuckets(amount)))
                         .withStyle(ChatFormatting.DARK_PURPLE)
                         .append(Component.literal(" ").withStyle(ChatFormatting.WHITE))
-                        .append(stack.get().getHoverName().copy().withStyle(ChatFormatting.DARK_AQUA));
+                        .append(stack.getHoverName().copy().withStyle(ChatFormatting.DARK_AQUA));
                 iTooltip.append(text);
             }
         }

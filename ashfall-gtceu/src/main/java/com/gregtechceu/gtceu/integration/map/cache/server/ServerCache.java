@@ -105,7 +105,7 @@ public class ServerCache extends WorldCache {
         List<GeneratedVeinMetadata> nearbyVeins = getNearbyVeins(dim, origin, radius);
         List<GeneratedVeinMetadata> foundVeins = new ArrayList<>();
         for (GeneratedVeinMetadata nearbyVein : nearbyVeins) {
-            if (veinId.equals(nearbyVein.definition().getKey())) {
+            if (nearbyVein.definition().unwrapKey().filter(veinId::equals).isPresent()) {
                 foundVeins.add(nearbyVein);
             }
         }

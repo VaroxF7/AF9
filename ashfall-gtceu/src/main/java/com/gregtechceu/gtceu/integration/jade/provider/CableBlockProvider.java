@@ -30,7 +30,7 @@ public class CableBlockProvider implements IBlockComponentProvider, IServerDataP
         if (be != null) {
             CompoundTag data = blockAccessor.getServerData().getCompoundOrEmpty(getUid().toString());
             if (data.contains("cableData")) {
-                var tag = data.getCompound("cableData");
+                var tag = data.getCompoundOrEmpty("cableData");
                 long voltage = tag.getLongOr("currentVoltage", 0L);
                 double amperage = tag.getDoubleOr("currentAmperage", 0);
                 int temperature = tag.getIntOr("temperature", 0);

@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.integration.jade;
 
+import net.minecraft.core.HolderSet;
+import snownee.jade.api.harvest.ToolTypeRegistry;
+import snownee.jade.api.harvest.ToolType;
+import snownee.jade.api.harvest.ToolTier;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
@@ -13,8 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import com.tterrag.registrate.util.entry.ItemProviderEntry;
-import snownee.jade.addon.harvest.HarvestToolProvider;
-import snownee.jade.addon.harvest.SimpleToolHandler;
 import snownee.jade.api.*;
 
 import java.util.List;
@@ -94,6 +96,7 @@ public class GTJadePlugin implements IWailaPlugin {
         registration.registerItemStorageClient(GTItemStorageProvider.INSTANCE);
         registration.registerFluidStorageClient(GTFluidStorageProvider.INSTANCE);
         registration.registerFluidStorageClient(FluidPipeStorageProvider.INSTANCE);
+        registration.addHarvestPlugin(GTJadePlugin::registerHarvestTools);
     }
 
     @SafeVarargs
@@ -119,11 +122,11 @@ public class GTJadePlugin implements IWailaPlugin {
         }
     }
 
-    static {
+    private static void registerHarvestTools(ToolTypeRegistry registry) {
         GTMaterialItems.TOOL_ITEMS.columnMap().forEach((type, map) -> {
             boolean hasCustomHarvestTag = type.harvestTags.stream()
                     .anyMatch(tag -> !tag.location().getNamespace().equals(Identifier.DEFAULT_NAMESPACE));
-            if ((type.toolDefinition.getTool().rules().isEmpty() && !hasCustomHarvestTag) || map.isEmpty()) return;
+            if ((type.toolDefinition.getTool(tag -> HolderSet.empty()).rules().isEmpty() && !hasCustomHarvestTag) || map.isEmpty()) return;
 
             List<Item> tools = map
                     .values()
@@ -133,7 +136,10 @@ public class GTJadePlugin implements IWailaPlugin {
                     .map(ItemProviderEntry::asItem)
                     .toList();
             if (tools.isEmpty()) return;
-            HarvestToolProvider.registerHandler(SimpleToolHandler.create(GTCEu.id(type.name), tools, true));
+            ToolType toolType = registry.type(GTCEu.id(type.name));
+            for (Item tool : tools) {
+                toolType.addTier(ToolTier.item(tool));
+            }
         });
     }
 }

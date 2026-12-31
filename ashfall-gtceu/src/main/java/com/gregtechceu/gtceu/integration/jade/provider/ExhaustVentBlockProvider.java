@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.jade.provider;
 
+import com.gregtechceu.gtceu.integration.jade.GTElementHelper;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.common.machine.trait.ExhaustVentMachineTrait;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
@@ -17,7 +18,6 @@ import org.apache.commons.lang3.StringUtils;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.IElementHelper;
 
 public class ExhaustVentBlockProvider extends MachineTraitProvider<ExhaustVentMachineTrait, CompoundTag> {
 
@@ -50,7 +50,7 @@ public class ExhaustVentBlockProvider extends MachineTraitProvider<ExhaustVentMa
             if (blockAccessor.showDetails()) {
                 var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(compoundTag.getStringOr("ventBlock", "")))
                         .asItem().getDefaultInstance();
-                iTooltip.append(IElementHelper.get().smallItem(block));
+                GTElementHelper.appendSmallItem(iTooltip, block);
             }
 
             if (compoundTag.getBooleanOr("needsVenting", false)) {

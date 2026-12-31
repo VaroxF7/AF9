@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.jade.provider;
 
+import com.gregtechceu.gtceu.integration.jade.GTElementHelper;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -20,7 +21,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.IElementHelper;
 
 import static com.gregtechceu.gtceu.utils.GTUtil.formatLongNumber;
 import static com.gregtechceu.gtceu.utils.GTUtil.getStringRemainTime;
@@ -65,11 +65,10 @@ public class BatteryStorageInfoProvider extends MachineInfoProvider<BatteryBuffe
         if (GTUtil.isShiftDown()) {
             CustomItemStackHandler handler = new CustomItemStackHandler();
             handler.deserializeNBT(block.getLevel().registryAccess(), data.getCompoundOrEmpty("storage"));
-            IElementHelper helper = IElementHelper.get();
             for (int i = 0; i < handler.getSlots(); i++) {
                 if (handler.getStackInSlot(i).getCount() != 0) {
                     ItemStack stack = handler.getStackInSlot(i);
-                    tooltip.add(helper.smallItem(stack));
+                    GTElementHelper.addSmallItem(tooltip, stack);
                     IElectricItem item = GTCapabilityHelper.getElectricItem(stack);
                     if (item == null) continue;
                     tooltip.append(GTValues.VNC[item.getTier()].copy()

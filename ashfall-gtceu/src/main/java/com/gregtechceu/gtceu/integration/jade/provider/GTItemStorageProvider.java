@@ -59,7 +59,7 @@ public enum GTItemStorageProvider implements IServerExtensionProvider<ItemStack>
                 list.add(stored.copyWithCount(stack));
             }
             return list.isEmpty() ? Collections.emptyList() : List.of(new ViewGroup<>(list));
-        } else if (accessor.getTarget() instanceof MEPatternBufferProxyPartMachine proxy) {
+        } else if (GTCEu.Mods.isAE2Loaded() && accessor.getTarget() instanceof MEPatternBufferProxyPartMachine proxy) {
             var buffer = proxy.getBuffer();
             if (buffer == null) return Collections.emptyList();
             Accessor<?> accessor1 = new BlockAccessorImpl.Builder().from((BlockAccessor) accessor)

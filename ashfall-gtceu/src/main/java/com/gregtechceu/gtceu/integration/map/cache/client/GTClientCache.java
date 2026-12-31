@@ -36,7 +36,7 @@ public class GTClientCache extends WorldCache implements IClientCache {
         if (veins.length > 1)
             player.sendSystemMessage(Component.translatable("map.gtceu.new_veins.amount", veins.length));
         for (var vein : veins) {
-            var veinId = vein.definition().getKey().location();
+            var veinId = vein.definition().unwrapKey().orElseThrow().identifier();
             var name = Component.translatable(veinId.toLanguageKey("ore_vein"));
             var material = OreRenderLayer.getMaterial(vein);
 

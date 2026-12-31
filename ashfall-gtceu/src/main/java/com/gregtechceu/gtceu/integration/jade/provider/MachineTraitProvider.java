@@ -43,7 +43,7 @@ public abstract class MachineTraitProvider<T extends MachineTrait, TagType exten
         var be = block.getBlockEntity();
         if (be == null || !block.getServerData().contains(uid.toString())) return;
 
-        var serverData = block.getServerData().getCompound(uid.toString());
+        var serverData = block.getServerData().get(uid.toString());
         addTooltip((TagType) serverData, iTooltip, block.getPlayer(), block, be, iPluginConfig);
     }
 

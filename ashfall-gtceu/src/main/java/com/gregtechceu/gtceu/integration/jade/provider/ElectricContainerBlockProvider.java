@@ -1,11 +1,11 @@
 package com.gregtechceu.gtceu.integration.jade.provider;
 
+import com.gregtechceu.gtceu.integration.jade.GTElementHelper;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IEnergyInfoProvider;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
-import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -18,14 +18,14 @@ import org.jetbrains.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.BoxStyle;
-import snownee.jade.api.ui.IElementHelper;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
 
 public class ElectricContainerBlockProvider extends CapabilityBlockProvider<IEnergyInfoProvider> {
+
+    private static final byte[] ZERO = { 0 };
 
     public ElectricContainerBlockProvider() {
         super(GTCEu.id("electric_container_provider"));
@@ -47,25 +47,16 @@ public class ElectricContainerBlockProvider extends CapabilityBlockProvider<IEne
                               BlockEntity blockEntity, IPluginConfig config) {
         if (!capData.contains("Energy") && !capData.contains("MaxEnergy")) return;
 
-        var energy = new BigInteger(capData.getByteArray("Energy"));
-        var maxEnergy = new BigInteger(capData.getByteArray("MaxEnergy"));
+        var energy = new BigInteger(capData.getByteArray("Energy").orElse(ZERO));
+        var maxEnergy = new BigInteger(capData.getByteArray("MaxEnergy").orElse(ZERO));
         if (maxEnergy.compareTo(BigInteger.ZERO) <= 0) return;
         var threshold = BigInteger.valueOf((long) 1e12);
         var energyStr = FormattingUtil.formatNumberOrSic(energy, threshold);
         var maxEnergyStr = FormattingUtil.formatNumberOrSic(maxEnergy, threshold);
         var progress = getProgress(energy, maxEnergy);
 
-        var helper = IElementHelper.get();
-
-        tooltip.add(
-                helper.progress(
-                        progress,
-                        Component.translatable("integration.gtceu.jade.energy_stored", energyStr, maxEnergyStr),
-                        helper.progressStyle().color(0xFFEEE600, 0xFFEEE600).textColor(-1),
-                        Util.make(BoxStyle.GradientBorder.DEFAULT_VIEW_GROUP,
-                                style -> style.borderColor = new int[] { 0xFF555555, 0xFF555555, 0xFF555555,
-                                        0xFF555555 }),
-                        true));
+        GTElementHelper.addProgress(tooltip, progress,
+                Component.translatable("integration.gtceu.jade.energy_stored", energyStr, maxEnergyStr), 0xFFEEE600);
     }
 
     @Override

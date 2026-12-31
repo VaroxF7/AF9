@@ -35,7 +35,6 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.fluid.JadeFluidObject;
-import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.util.FluidTextHelper;
 
 import java.util.ArrayList;
@@ -89,7 +88,7 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
                 if (stacks.length == 0 || stacks[0].isEmpty()) continue;
                 ItemStack stack = stacks[0];
                 // A parallel recipe's output can exceed ItemStack.CODEC's limit of 99.
-                itemTag = ItemStack.SINGLE_ITEM_CODEC.encodeStart(ops, stack)
+                itemTag = ItemStack.CODEC.encodeStart(ops, stack.copyWithCount(1))
                         .map(tag -> (CompoundTag) tag)
                         .getOrThrow();
                 int count = stack.getCount();
@@ -166,7 +165,9 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
                                     .parse(ops, tCompoundTag).getOrThrow();
                             outputItems.add(new SizedIngredient(ingredient.toVanilla(), 1));
                         } else {
-                            ItemStack stack = ItemStack.SINGLE_ITEM_CODEC.parse(ops, tag).getOrThrow();
+                            CompoundTag single = tCompoundTag.copy();
+                            single.remove("count");
+                            ItemStack stack = ItemStack.CODEC.parse(ops, single).getOrThrow();
                             if (!stack.isEmpty()) {
                                 int count = Math.max(1, tCompoundTag.getIntOr("count", 0));
                                 outputItems.add(new SizedIngredient(RecipeHelper.makeItemIngredient(stack), count));
@@ -202,14 +203,13 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
     }
 
     private void addItemTooltips(ITooltip iTooltip, List<SizedIngredient> outputItems) {
-        IElementHelper helper = IElementHelper.get();
         for (SizedIngredient itemOutput : outputItems) {
             if (itemOutput == null || itemOutput.ingredient().isEmpty()) {
                 continue;
             }
             ItemStack icon = GTIngredients.stacks(itemOutput)[0].copyWithCount(1);
             MutableComponent text = CommonComponents.space();
-            if (itemOutput.ingredient().getCustomIngredient() instanceof IntProviderFluidIngredient provider) {
+            if (itemOutput.ingredient().getCustomIngredient() instanceof IntProviderIngredient provider) {
                 text.append(Component.translatable("gui.gtceu.recipe_content.range",
                         provider.getCountProvider().minInclusive(),
                         provider.getCountProvider().maxInclusive()));
@@ -220,7 +220,7 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
                     getItemName(icon))
                     .withStyle(ChatFormatting.WHITE));
 
-            iTooltip.add(helper.smallItem(icon));
+            GTElementHelper.addSmallItem(iTooltip, icon);
             iTooltip.append(text);
         }
     }
@@ -234,16 +234,16 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
             MutableComponent text = CommonComponents.space();
             if (fluidOutput.ingredient() instanceof IntProviderFluidIngredient provider) {
                 text.append(Component.translatable("gui.gtceu.recipe_content.range",
-                        FluidTextHelper.getUnicodeMillibuckets(provider.getCountProvider().minInclusive(), true),
-                        FluidTextHelper.getUnicodeMillibuckets(provider.getCountProvider().maxInclusive(), true)));
+                        FluidTextHelper.getMillibuckets(provider.getCountProvider().minInclusive(), true),
+                        FluidTextHelper.getMillibuckets(provider.getCountProvider().maxInclusive(), true)));
             } else {
-                text.append(FluidTextHelper.getUnicodeMillibuckets(fluidOutput.amount(), true));
+                text.append(FluidTextHelper.getMillibuckets(fluidOutput.amount(), true));
             }
             text.append(CommonComponents.space())
                     .append(getFluidName(fluid))
                     .withStyle(ChatFormatting.WHITE);
 
-            iTooltip.add(GTElementHelper.smallFluid(getFluid(fluid)));
+            GTElementHelper.addSmallFluid(iTooltip, getFluid(fluid));
             iTooltip.append(text);
         }
     }

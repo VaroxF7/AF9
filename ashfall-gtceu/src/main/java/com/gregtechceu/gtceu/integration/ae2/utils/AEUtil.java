@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.integration.ae2.utils;
 
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.utils.GTMath;
 
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +28,20 @@ public class AEUtil {
             return toFluidStack(fluidKey, stack.amount());
         }
         return FluidStack.EMPTY;
+    }
+
+    public static CompoundTag writeStack(HolderLookup.Provider registries, GenericStack stack) {
+        return (CompoundTag) GenericStack.CODEC
+                .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), stack)
+                .getOrThrow();
+    }
+
+    /** Returns null when the stack cannot be read, for example because the item no longer exists. */
+    public static @Nullable GenericStack readStack(HolderLookup.Provider registries, CompoundTag tag) {
+        if (tag.isEmpty()) return null;
+        return GenericStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
+                .resultOrPartial(GTCEu.LOGGER::error)
+                .orElse(null);
     }
 
     public static FluidStack toFluidStack(AEFluidKey key, long amount) {

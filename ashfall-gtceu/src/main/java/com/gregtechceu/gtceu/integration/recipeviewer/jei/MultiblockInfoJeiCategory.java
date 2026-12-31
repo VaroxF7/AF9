@@ -36,7 +36,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class MultiblockInfoJeiCategory extends
                                        ModularUIJeiCategory<MultiblockMachineDefinition> {
 
-    public final static IRecipeType<MultiblockMachineDefinition> RECIPE_TYPE = new IRecipeType<>(
+    public final static IRecipeType<MultiblockMachineDefinition> RECIPE_TYPE = IRecipeType.create(
             GTCEu.id("multiblock_info"),
             MultiblockMachineDefinition.class);
     private final IDrawable icon;

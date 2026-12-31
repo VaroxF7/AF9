@@ -28,7 +28,7 @@ import java.util.Objects;
 public class GTBedrockOreInfoCategory extends
                                       ModularUIJeiCategory<BedrockOreDefinition> {
 
-    public final static IRecipeType<BedrockOreDefinition> RECIPE_TYPE = new IRecipeType<>(
+    public final static IRecipeType<BedrockOreDefinition> RECIPE_TYPE = IRecipeType.create(
             GTCEu.id("bedrock_ore_diagram"), BedrockOreDefinition.class);
     @Getter
     private final IDrawable icon;

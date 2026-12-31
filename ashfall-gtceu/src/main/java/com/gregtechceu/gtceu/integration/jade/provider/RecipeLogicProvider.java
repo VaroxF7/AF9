@@ -75,7 +75,7 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
         if (capData.getBooleanOr("Working", false)) {
-            var recipeInfo = capData.getCompound("Recipe");
+            var recipeInfo = capData.getCompoundOrEmpty("Recipe");
             if (!recipeInfo.isEmpty()) {
                 var EUt = recipeInfo.getLongOr("EUt", 0L);
                 var isInput = recipeInfo.getBooleanOr("isInput", false);

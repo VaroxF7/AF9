@@ -48,7 +48,7 @@ public abstract class WorldCache {
             for (GridCache gridCache : levelCache.getCache().values()) {
                 gridCache.getVeins().removeIf(vein -> {
                     Optional<Holder.Reference<GTOreDefinition>> def = registry
-                            .get(Objects.requireNonNull(vein.definition().getKey()));
+                            .get(Objects.requireNonNull(vein.definition().unwrapKey().orElse(null)));
                     def.ifPresent(vein::definition);
                     return def.isEmpty();
                 });

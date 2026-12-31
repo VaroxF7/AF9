@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.jade.provider;
 
+import com.gregtechceu.gtceu.integration.jade.GTElementHelper;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.common.machine.trait.AutoOutputTrait;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
@@ -19,7 +20,6 @@ import org.apache.commons.lang3.StringUtils;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.IElementHelper;
 
 public class AutoOutputBlockProvider extends MachineTraitProvider<AutoOutputTrait, CompoundTag> {
 
@@ -31,12 +31,12 @@ public class AutoOutputBlockProvider extends MachineTraitProvider<AutoOutputTrai
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
         if (data.contains("autoOutputItem")) {
-            var tag = data.getCompound("autoOutputItem");
+            var tag = data.getCompoundOrEmpty("autoOutputItem");
             addAutoOutputInfo(tooltip, block, tag, "integration.gtceu.jade.item_auto_output");
         }
 
         if (data.contains("autoOutputFluid")) {
-            var tag = data.getCompound("autoOutputFluid");
+            var tag = data.getCompoundOrEmpty("autoOutputFluid");
             addAutoOutputInfo(tooltip, block, tag, "integration.gtceu.jade.fluid_auto_output");
         }
     }
@@ -84,7 +84,7 @@ public class AutoOutputBlockProvider extends MachineTraitProvider<AutoOutputTrai
                 var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(compoundTag.getStringOr("block", ""))).asItem()
                         .getDefaultInstance();
                 if (!block.isEmpty()) {
-                    iTooltip.append(IElementHelper.get().smallItem(block));
+                    GTElementHelper.appendSmallItem(iTooltip, block);
                 }
             }
 

@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.integration.jade.provider;
 
+import snownee.jade.api.fluid.JadeFluidObject;
+import net.minecraft.network.chat.Component;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.misc.LockableFluidTank;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.FluidHatchPartMachine;
@@ -12,7 +14,6 @@ import com.gregtechceu.gtceu.integration.ae2.machine.MEPatternBufferProxyPartMac
 import com.gregtechceu.gtceu.integration.ae2.slot.ExportOnlyAEFluidList;
 import com.gregtechceu.gtceu.utils.GTMath;
 
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -20,15 +21,12 @@ import appeng.api.stacks.AEFluidKey;
 import org.jetbrains.annotations.Nullable;
 import snownee.jade.addon.universal.FluidStorageProvider;
 import snownee.jade.api.Accessor;
-import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.view.ClientViewGroup;
 import snownee.jade.api.view.FluidView;
 import snownee.jade.api.view.IClientExtensionProvider;
 import snownee.jade.api.view.IServerExtensionProvider;
 import snownee.jade.api.view.ViewGroup;
-import snownee.jade.impl.WailaClientRegistration;
 import snownee.jade.util.FluidTextHelper;
-import snownee.jade.util.JadeForgeUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,8 +37,8 @@ import java.util.List;
  * Currently: Quantum Tanks, Pattern Buffer Proxies
  * Defaults to Jade's normal FluidView provider
  */
-public enum GTFluidStorageProvider implements IServerExtensionProvider<CompoundTag>,
-        IClientExtensionProvider<CompoundTag, FluidView> {
+public enum GTFluidStorageProvider implements IServerExtensionProvider<FluidView.Data>,
+        IClientExtensionProvider<FluidView.Data, FluidView> {
 
     INSTANCE;
 
@@ -50,12 +48,12 @@ public enum GTFluidStorageProvider implements IServerExtensionProvider<CompoundT
     }
 
     @Override
-    public List<ClientViewGroup<FluidView>> getClientGroups(Accessor<?> accessor, List<ViewGroup<CompoundTag>> groups) {
-        return ClientViewGroup.map(groups, GTFluidStorageProvider::readFluid, null);
+    public List<ClientViewGroup<FluidView>> getClientGroups(Accessor<?> accessor, List<ViewGroup<FluidView.Data>> groups) {
+        return ClientViewGroup.map(groups, FluidView::readDefault, GTFluidStorageProvider::applyFlags);
     }
 
     @Override
-    public @Nullable List<ViewGroup<CompoundTag>> getGroups(Accessor<?> accessor) {
+    public @Nullable List<ViewGroup<FluidView.Data>> getGroups(Accessor<?> accessor) {
         if (accessor.getTarget() instanceof QuantumTankMachine qtm) {
             FluidStack stored = qtm.getStored();
             boolean empty = stored.isEmpty();
@@ -64,48 +62,36 @@ public enum GTFluidStorageProvider implements IServerExtensionProvider<CompoundT
                 if (creative) return Collections.emptyList();
                 if (qtm.isLocked()) stored = qtm.getLockedFluid();
             }
-            CompoundTag tag = FluidView.writeDefault(JadeForgeUtils.fromFluidStack(stored), qtm.getMaxAmount());
-            if (creative) tag.putBoolean("creative", true);
-            if (empty) tag.putBoolean("zero", true);
-            return List.of(new ViewGroup<>(List.of(tag)));
+            var group = new ViewGroup<>(List.of(data(empty ? stored.copyWithAmount(1000) : stored, qtm.getMaxAmount())));
+            if (creative) group.getExtraData().putBoolean("creative", true);
+            if (empty) group.getExtraData().putBoolean("zero", true);
+            return List.of(group);
         } else if (GTCEu.Mods.isAE2Loaded() && accessor.getTarget() instanceof MEPatternBufferPartMachine buffer) {
-            var tank = buffer.getShareTank();
-            List<CompoundTag> list = new ArrayList<>(tank.getTanks());
-            for (var storage : tank.getStorages()) {
-                FluidStack stack = storage.getFluid();
-                if (stack.isEmpty()) continue;
-
-                int capacity = storage.getCapacity();
-                list.add(FluidView.writeDefault(JadeForgeUtils.fromFluidStack(stack), capacity));
-            }
-            return list.isEmpty() ? Collections.emptyList() : Collections.singletonList(new ViewGroup<>(list));
+            return tankGroups(buffer);
         } else if (GTCEu.Mods.isAE2Loaded() && accessor.getTarget() instanceof MEPatternBufferProxyPartMachine proxy) {
             var buffer = proxy.getBuffer();
             if (buffer == null) return Collections.emptyList();
 
-            Accessor<?> accessor1 = WailaClientRegistration.instance().blockAccessor().from((BlockAccessor) accessor)
-                    .blockEntity(buffer.self())
-                    .build();
-            return FluidStorageProvider.Extension.INSTANCE.getGroups(accessor1);
+            return tankGroups(buffer);
         } else if (GTCEu.Mods.isAE2Loaded() && accessor.getTarget() instanceof MEInputHatchPartMachine buffer) {
             var tanks = ((ExportOnlyAEFluidList) buffer.tank).getInventory();
-            List<CompoundTag> list = new ArrayList<>(tanks.length);
+            List<FluidView.Data> list = new ArrayList<>(tanks.length);
             for (var storage : tanks) {
                 var stack = storage.getFluid();
                 if (stack.isEmpty()) continue;
                 int capacity = storage.getFluidConfig().getAmount();
                 capacity = (capacity == 1 ? stack.getAmount() : capacity);
-                list.add(FluidView.writeDefault(JadeForgeUtils.fromFluidStack(stack), capacity));
+                list.add(data(stack, capacity));
             }
             return list.isEmpty() ? Collections.emptyList() : List.of(new ViewGroup<>(list));
         } else if (GTCEu.Mods.isAE2Loaded() && accessor.getTarget() instanceof MEOutputHatchPartMachine hatch) {
-            List<CompoundTag> list = new ArrayList<>();
+            List<FluidView.Data> list = new ArrayList<>();
             var iterator = hatch.storageIterator();
             while (iterator.hasNext()) {
                 var entry = iterator.next();
                 if (entry.getKey() instanceof AEFluidKey fluidKey) {
                     FluidStack stack = fluidKey.toStack(GTMath.saturatedCast(entry.getLongValue()));
-                    list.add(FluidView.writeDefault(JadeForgeUtils.fromFluidStack(stack), entry.getLongValue()));
+                    list.add(data(stack, entry.getLongValue()));
                 }
             }
             return list.isEmpty() ? Collections.emptyList() : List.of(new ViewGroup<>(list));
@@ -114,35 +100,43 @@ public enum GTFluidStorageProvider implements IServerExtensionProvider<CompoundT
                     if (hatch.tank.getTanks() == 1 && hatch.tank.getFluidInTank(0).isEmpty() &&
                             lockableFluidTank.isLocked()) {
                         FluidStack stored = lockableFluidTank.getLockedFluid().getFluid();
-                        CompoundTag tag = FluidView.writeDefault(
-                                JadeForgeUtils.fromFluidStack(stored.copyWithAmount(1000)),
-                                hatch.tank.getTankCapacity(0));
-                        tag.putBoolean("zero", true);
-                        return List.of(new ViewGroup<>(List.of(tag)));
+                        var group = new ViewGroup<>(
+                                List.of(data(stored.copyWithAmount(1000), hatch.tank.getTankCapacity(0))));
+                        group.getExtraData().putBoolean("zero", true);
+                        return List.of(group);
                     }
                 }
 
         return FluidStorageProvider.Extension.INSTANCE.getGroups(accessor);
     }
 
-    // FluidView#readDefault can't handle amount = 0
-    private static FluidView readFluid(CompoundTag tag) {
-        boolean creative = tag.contains("creative");
-        boolean zero = tag.contains("zero");
-        if (!zero && !creative) return FluidView.readDefault(tag);
+    private static FluidView.Data data(FluidStack stack, long capacity) {
+        return new FluidView.Data(JadeFluidObject.of(stack.getFluid(), stack.getAmount(),
+                stack.getComponentsPatch()), capacity);
+    }
 
-        long capacity = tag.getLongOr("capacity", 0L);
-        if (capacity <= 0) return null;
-
-        FluidView fluidView = FluidView.readDefault(tag);
-        if (fluidView == null) return null;
-
-        if (zero) {
-            fluidView.current = FluidTextHelper.getUnicodeMillibuckets(0, true);
-            fluidView.ratio = (float) (0d / (double) capacity);
+    private static List<ViewGroup<FluidView.Data>> tankGroups(MEPatternBufferPartMachine buffer) {
+        var tank = buffer.getShareTank();
+        List<FluidView.Data> list = new ArrayList<>(tank.getTanks());
+        for (var storage : tank.getStorages()) {
+            FluidStack stack = storage.getFluid();
+            if (stack.isEmpty()) continue;
+            list.add(data(stack, storage.getCapacity()));
         }
-        if (creative) fluidView.max = "∞";
+        return list.isEmpty() ? Collections.emptyList() : Collections.singletonList(new ViewGroup<>(list));
+    }
 
-        return fluidView;
+    // An empty locked tank is sent with a placeholder amount, because Jade shows no fluid for an amount of 0
+    private static void applyFlags(ViewGroup<FluidView.Data> group, ClientViewGroup<FluidView> clientGroup) {
+        boolean creative = group.getExtraData().contains("creative");
+        boolean zero = group.getExtraData().contains("zero");
+        if (!creative && !zero) return;
+        for (FluidView view : clientGroup.views) {
+            if (zero) {
+                view.current = FluidTextHelper.getMillibuckets(0, true);
+                view.ratio = 0;
+            }
+            if (creative) view.max = Component.literal("∞");
+        }
     }
 }

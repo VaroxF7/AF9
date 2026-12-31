@@ -233,7 +233,7 @@ public class MEInputHatchPartMachine extends MEHatchPartMachine
             if (config == null) {
                 continue;
             }
-            CompoundTag stackTag = GenericStack.writeTag(provider, config);
+            CompoundTag stackTag = AEUtil.writeStack(provider, config);
             configStacks.put(Integer.toString(i), stackTag);
         }
         tag.putByte("GhostCircuit", (byte) circuitSlot.getCurrentCircuit());
@@ -247,7 +247,7 @@ public class MEInputHatchPartMachine extends MEHatchPartMachine
                 String key = Integer.toString(i);
                 if (configStacks.contains(key)) {
                     CompoundTag configTag = configStacks.getCompoundOrEmpty(key);
-                    this.aeFluidHandler.getInventory()[i].setConfig(GenericStack.readTag(provider, configTag));
+                    this.aeFluidHandler.getInventory()[i].setConfig(AEUtil.readStack(provider, configTag));
                 } else {
                     this.aeFluidHandler.getInventory()[i].setConfig(null);
                 }

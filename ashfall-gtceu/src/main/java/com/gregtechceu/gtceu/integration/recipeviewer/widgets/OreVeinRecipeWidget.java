@@ -177,7 +177,7 @@ public class OreVeinRecipeWidget extends ParentWidget<OreVeinRecipeWidget> {
 
     public static DimensionMarker[] getDimensionMarkers(Set<ResourceKey<Level>> dimensionFilter) {
         return dimensionFilter.stream()
-                .map(ResourceKey::location)
+                .map(ResourceKey::identifier)
                 .map(loc -> GTRegistries.DIMENSION_MARKERS.getOptional(loc).orElse(
                         new DimensionMarker(DimensionMarker.MAX_TIER, () -> Blocks.BARRIER,
                                 Component.literal(loc.toString()))))
