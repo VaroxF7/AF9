@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.genfeature;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.configuration.ConfigurationProperty;
 import com.dtteam.dynamictrees.api.voxmap.SimpleVoxmap;
 import com.dtteam.dynamictrees.systems.cell.LeafClusters;
@@ -88,7 +89,7 @@ public class BushGenFeature extends GenFeature {
         Vec3 vTree = new Vec3(rootPos.getX(), rootPos.getY(), rootPos.getZ()).add(0.5, 0.5, 0.5);
 
         for (int i = 0; i < 2; i++) {
-            int rad = Math.clamp(random.nextInt(radius - 2) + 2, 2, radius - 1);
+            int rad = MathUtils.clamp(random.nextInt(radius - 2) + 2, 2, radius - 1);
             Vec3 v = vTree.add(new Vec3(1, 0, 0).scale(rad).yRot((float) (random.nextFloat() * Math.PI * 2)));
             BlockPos vPos = BlockPos.containing(v);
 

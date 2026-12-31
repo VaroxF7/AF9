@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.api.treedata;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.tree.species.Species;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -38,7 +39,7 @@ public interface BiomeSuitabilityDecider {
          *                    perfectly suited)
          */
         public Decision(float suitability) {
-            this.suitability = Math.clamp(suitability, 0f, 1f);
+            this.suitability = MathUtils.clamp(suitability, 0f, 1f);
             handled = true;
         }
 

@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.genfeature;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.configuration.ConfigurationProperty;
 import com.dtteam.dynamictrees.api.worldgen.LevelContext;
 import com.dtteam.dynamictrees.systems.genfeature.context.PostGenerationContext;
@@ -51,7 +52,7 @@ public class UndergrowthGenFeature extends GenFeature {
         int placedBushes = 0;
         int attempts = 0;
         while (placedBushes <= 2 && attempts <= 10) {
-            int rad = Math.clamp(level.getRandom().nextInt(radius - 2) + 2, 2, radius - 1);
+            int rad = MathUtils.clamp(level.getRandom().nextInt(radius - 2) + 2, 2, radius - 1);
             Vec3 v = vTree.add(new Vec3(1, 0, 0).scale(rad).yRot((float) (level.getRandom().nextFloat() * Math.PI * 2)));
             BlockPos vPos = BlockPos.containing(v);
 

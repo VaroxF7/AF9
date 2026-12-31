@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.branch;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.network.BranchDestructionData;
 import com.dtteam.dynamictrees.api.network.Connections;
@@ -297,7 +298,7 @@ public abstract class BranchBlock extends BlockWithDynamicHardness implements Tr
             final BlockPos deltaPos = pos.relative(dir);
             final BlockState neighborBlockState = level.getBlockState(deltaPos);
             final int sideRadius = TreeHelper.getTreePart(neighborBlockState).getRadiusForConnection(neighborBlockState, level, deltaPos, this, dir, coreRadius);
-            connections.setRadius(dir, Math.clamp(sideRadius, 0, coreRadius));
+            connections.setRadius(dir, MathUtils.clamp(sideRadius, 0, coreRadius));
         }
 
         return connections;

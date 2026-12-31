@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.soil;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.cell.Cell;
 import com.dtteam.dynamictrees.api.cell.CellNull;
@@ -374,7 +375,7 @@ public class SoilBlock extends BlockWithDynamicHardness implements TreePart, Ent
         final BlockState currentState = level.getBlockState(rootPos);
         final Species species = this.getSpecies(currentState, level, rootPos);
 
-        level.setBlock(rootPos, currentState.setValue(FERTILITY, Math.clamp(fertility, 0, 15)), 3);
+        level.setBlock(rootPos, currentState.setValue(FERTILITY, MathUtils.clamp(fertility, 0, 15)), 3);
         level.updateNeighborsAt(rootPos, this); // Notify all neighbors of NSEWUD neighbors (for comparator).
         this.setSpecies(level, rootPos, species);
     }

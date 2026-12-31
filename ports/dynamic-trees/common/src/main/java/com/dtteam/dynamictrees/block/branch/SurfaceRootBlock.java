@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.branch;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.network.RootConnections;
 import com.dtteam.dynamictrees.api.treedata.SurfaceRootShapeState;
 import com.dtteam.dynamictrees.tree.ChunkTreeHelper;
@@ -99,7 +100,7 @@ public class SurfaceRootBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     public BlockState getStateForRadius(int radius) {
-        return this.defaultBlockState().setValue(RADIUS, Math.clamp(radius, 0, getMaxRadius()));
+        return this.defaultBlockState().setValue(RADIUS, MathUtils.clamp(radius, 0, getMaxRadius()));
     }
 
     public int getMaxRadius() {
@@ -165,7 +166,7 @@ public class SurfaceRootBlock extends Block implements SimpleWaterloggedBlock {
         for (Direction dir : CoordUtils.HORIZONTALS) {
             final RootConnection conn = this.getSideConnectionRadius(level, pos, dir);
             if (conn != null) {
-                radii[dir.get2DDataValue()] = (byte)Math.clamp(conn.radius, 1, thisRadius);
+                radii[dir.get2DDataValue()] = (byte)MathUtils.clamp(conn.radius, 1, thisRadius);
                 connectionMade = true;
             }
         }

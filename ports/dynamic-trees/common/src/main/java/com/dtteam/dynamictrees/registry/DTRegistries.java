@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.registry;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.network.BranchDestructionData;
 import com.dtteam.dynamictrees.block.branch.BranchBlock;
@@ -111,7 +112,7 @@ public class DTRegistries {
                 BlockState branchState = level.getBlockState(pos.relative(Direction.UP));
                 BranchBlock branch = TreeHelper.getBranch(branchState);
                 if (branch != null)
-                    return Math.clamp(branch.getRadius(branchState) - 1, 1, 8);
+                    return MathUtils.clamp(branch.getRadius(branchState) - 1, 1, 8);
                 else return 8;
             }
             return 0;
