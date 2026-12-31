@@ -53,7 +53,6 @@ public class ModularUI {
         // uncomment if mod bus event listeners are added to this class
         // modBus.register(this);
         IEventBus forgeBus = NeoForge.EVENT_BUS;
-        forgeBus.addListener(this::onRegisterDataReloadListener);
         forgeBus.addListener(this::onTick);
         forgeBus.addListener(this::onRegisterCommand);
         forgeBus.addListener(this::onPlayerLeave);
@@ -161,10 +160,6 @@ public class ModularUI {
         if (!ModularUI.isClientSide()) {
             ModularNetwork.SERVER.onPlayerLeave(event.getEntity());
         }
-    }
-
-    private void onRegisterDataReloadListener(AddServerReloadListenersEvent event) {
-        RegistryAccessContainer.update(event.getServerResources().fullRegistries().get(), event.getConditionContext());
     }
 
     private void onRegisterCommand(RegisterCommandsEvent event) {

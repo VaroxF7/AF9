@@ -279,7 +279,7 @@ public class ModularScreen implements Renderable {
     public void close(boolean force) {
         if (isActive()) {
             if (force) {
-                Minecraft.getInstance().gui.popGuiLayer();
+                Minecraft.getInstance().gui.popScreenLayer();
                 return;
             }
             getMainPanel().closeIfOpen();

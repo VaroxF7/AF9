@@ -2,8 +2,7 @@ package brachy.modularui.core.mixins.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -29,26 +28,11 @@ public interface AbstractContainerScreenAccessor {
     @Accessor
     void setTopPos(int v);
 
-    @Accessor
-    void setHoveredSlot(Slot slot);
-
-    @Accessor
-    Slot getHoveredSlot();
-
-    @Accessor
-    Slot getClickedSlot();
-
-    @Accessor
-    ItemStack getDraggingItem();
-
-    @Accessor
-    boolean getIsSplittingStack();
-
-    @Accessor
+    @Accessor("isQuickCrafting")
     boolean getIsQuickCrafting();
 
     @Accessor
-    Set<Slot> getQuickCraftSlots();
+    Set<SlotWidget> getQuickCraftSlots();
 
     @Accessor
     int getQuickCraftingType();

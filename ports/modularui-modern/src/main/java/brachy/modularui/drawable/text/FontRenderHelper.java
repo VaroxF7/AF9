@@ -38,7 +38,7 @@ public class FontRenderHelper {
 
     static {
         for (ChatFormatting formatting : ChatFormatting.values()) {
-            char c = formatting.getChar();
+            char c = formatting.toString().charAt(1);
             formattingMap[c - min] = formatting;
             if (Character.isLetter(c)) {
                 formattingMap[Character.toUpperCase(c) - min] = formatting;
@@ -176,7 +176,7 @@ public class FontRenderHelper {
     public static boolean isEmpty(FormattedText text) {
         if (text == FormattedText.EMPTY) return true;
         // if the text has ANY content, this will return false.
-        return text.visit(content -> Optional.of(false)).orElse(true);
+        return text.visitUnbounded(content -> Optional.of(false)).orElse(true);
     }
 
     public static FormattedCharSequence fromChars(List<TextRenderer.FormattedChar> chars) {

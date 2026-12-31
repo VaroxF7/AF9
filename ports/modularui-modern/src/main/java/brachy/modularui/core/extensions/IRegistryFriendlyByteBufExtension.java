@@ -20,6 +20,6 @@ public interface IRegistryFriendlyByteBufExtension {
     }
 
     default RegistryFriendlyByteBuf mui$wrapByteBuf(ByteBuf byteBuf) {
-        return new RegistryFriendlyByteBuf(byteBuf, self().registryAccess(), self().getConnectionType());
+        return new RegistryFriendlyByteBuf(byteBuf, self().registries(), self().ids(), self().getConnectionType());
     }
 }

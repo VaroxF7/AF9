@@ -30,7 +30,7 @@ public class MCHelper {
     }
 
     public static void closeScreen() {
-        getMc().gui.popGuiLayer();
+        getMc().gui.popScreenLayer();
     }
 
     public static void popScreen(boolean openParentOnClose, Screen parent) {

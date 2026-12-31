@@ -1,5 +1,6 @@
 package brachy.modularui.drawable;
 
+import net.minecraft.client.gui.Font;
 import brachy.modularui.api.drawable.IRichTextBuilder;
 import brachy.modularui.drawable.text.TextRenderer;
 import brachy.modularui.screen.event.RichTooltipEvent;
@@ -590,6 +591,17 @@ public class GuiDraw {
     }
 
     @OnlyIn(Dist.CLIENT)
+    /**
+     * Draws text at a position which is not necessarily a whole gui pixel.
+     */
+    public static void drawTextPrecise(GuiGraphicsExtractor graphics, Font font, FormattedCharSequence text,
+                                       float x, float y, int color, boolean shadow) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.text(font, text, 0, 0, color, shadow);
+        graphics.pose().popMatrix();
+    }
+
     public static void drawText(GuiGraphicsExtractor graphics, String text, float x, float y,
                                 float scale, int color, boolean shadow) {
         graphics.pose().pushMatrix();

@@ -113,7 +113,7 @@ public class RichTextCompiler {
     }
 
     private void compileText(Component component) {
-        component.visit((style, content) -> {
+        component.visitUnbounded((style, content) -> {
             Style subStyle = style;
             int skip = 0;
             while (this.lineBreakFinder.reset(subStyle) && !iterateFormatted(content, skip, subStyle, style)) {

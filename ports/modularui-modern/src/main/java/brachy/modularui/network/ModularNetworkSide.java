@@ -1,5 +1,6 @@
 package brachy.modularui.network;
 
+import net.minecraft.server.level.ServerPlayer;
 import brachy.modularui.ModularUI;
 import brachy.modularui.network.packets.CloseAllGuisPacket;
 import brachy.modularui.network.packets.CloseGuiPacket;
@@ -125,7 +126,9 @@ public abstract class ModularNetworkSide {
             closeContainer(player);
             player.containerMenu = msm.getMenu();
             msm.onOpen();
-            NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Open(player, msm.getMenu()));
+            if (player instanceof ServerPlayer serverPlayer) {
+                NeoForge.EVENT_BUS.post(new PlayerContainerEvent.Open(serverPlayer, msm.getMenu()));
+            }
         }
         if (sync) sendPacket(new ReopenGuiPacket(inverseActiveScreens.getInt(msm)), player);
     }

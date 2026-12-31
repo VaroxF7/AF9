@@ -529,18 +529,21 @@ public class TestGuis extends CustomModularScreen {
                 context1.getGraphics(), x, y, width, height, color1.getColor(), color2.getColor());
         IDrawable correctedGradient = (context1, x, y, width, height, widgetTheme) -> {
             int points = 500;
-            Matrix4f pose = context1.graphicsPose().last().pose();
-            VertexConsumer buffer = context1.getGraphics().bufferSource().getBuffer(MUIRenderTypes.guiTriangleStrip());
-
-            float x0 = x;
             float w = (float) width / points;
-            for (int i = 0; i < points; i++) {
-                int color = Color.lerp(color1.getColor(), color2.getColor(), (float) i / points);
-                int r = Color.getRed(color), g = Color.getGreen(color), b = Color.getBlue(color), a = 0xFF;
-                buffer.addVertex(pose, x0, y, 0).setColor(r, g, b, a);
-                buffer.addVertex(pose, x0, y + height, 0).setColor(r, g, b, a);
-                x0 += w;
-            }
+            MUIRenderTypes.submitColoredQuads(context1.getGraphics(), x, y, x + width, y + height, (buffer, pose) -> {
+                float x0 = x;
+                for (int i = 0; i < points; i++) {
+                    int left = Color.withAlpha(Color.lerp(color1.getColor(), color2.getColor(),
+                            (float) i / points), 1f);
+                    int right = Color.withAlpha(Color.lerp(color1.getColor(), color2.getColor(),
+                            (float) (i + 1) / points), 1f);
+                    buffer.addVertexWith2DPose(pose, x0, y).setColor(left);
+                    buffer.addVertexWith2DPose(pose, x0, y + height).setColor(left);
+                    buffer.addVertexWith2DPose(pose, x0 + w, y + height).setColor(right);
+                    buffer.addVertexWith2DPose(pose, x0 + w, y).setColor(right);
+                    x0 += w;
+                }
+            });
         };
 
         ModularPanel<?> panel = new ModularPanel<>("colors").width(300).coverChildrenHeight().padding(7);

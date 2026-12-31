@@ -6,7 +6,6 @@ import net.minecraft.network.VarInt;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import io.netty.buffer.ByteBuf;
 
 public record MouseData(Dist side, int mouseButton, boolean shift, boolean ctrl, boolean alt) {
@@ -16,15 +15,15 @@ public record MouseData(Dist side, int mouseButton, boolean shift, boolean ctrl,
     }
 
     public boolean isLeftMouseButton() {
-        return this.mouseButton == InputConstants.MOUSE_BUTTON_LEFT;
+        return this.mouseButton == MouseButtons.LEFT;
     }
 
     public boolean isRightMouseButton() {
-        return this.mouseButton == InputConstants.MOUSE_BUTTON_RIGHT;
+        return this.mouseButton == MouseButtons.RIGHT;
     }
 
     public boolean isMiddleMouseButton() {
-        return this.mouseButton == InputConstants.MOUSE_BUTTON_MIDDLE;
+        return this.mouseButton == MouseButtons.MIDDLE;
     }
 
     public boolean isScrollUp() {

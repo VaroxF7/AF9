@@ -407,7 +407,7 @@ public class RichTooltip implements IRichTextBuilder<RichTooltip> {
     public static void findIngredientArea(Area area, int x, int y) {
         Screen screen = MCHelper.getCurrentScreen();
         if (screen instanceof AbstractContainerScreen<?> containerScreen) {
-            Slot slot = ((brachy.modularui.core.mixins.client.AbstractContainerScreenAccessor) containerScreen).getHoveredSlot();
+            Slot slot = ((IClickableContainerScreen) containerScreen).modularui$getHoveredSlot();
             if (slot != null) {
                 int sx = slot.x + containerScreen.getLeftPos();
                 int sy = slot.y + containerScreen.getTopPos();

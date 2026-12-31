@@ -1,5 +1,6 @@
 package brachy.modularui.api;
 
+import brachy.modularui.screen.IClickableContainerScreen;
 import brachy.modularui.core.mixins.client.AbstractContainerScreenAccessor;
 import brachy.modularui.screen.ClientScreenHandler;
 import brachy.modularui.screen.ContainerScreenWrapper;
@@ -85,8 +86,8 @@ public interface IMuiScreen {
      */
     @ApiStatus.NonExtendable
     default void setHoveredSlot(Slot slot) {
-        if (wrappedScreen() instanceof AbstractContainerScreenAccessor acc) {
-            acc.setHoveredSlot(slot);
+        if (wrappedScreen() instanceof IClickableContainerScreen acc) {
+            acc.modularui$setHoveredSlot(slot);
         }
     }
 

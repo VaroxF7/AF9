@@ -1,5 +1,6 @@
 package brachy.modularui.widget.scroll;
 
+import net.minecraft.client.Minecraft;
 import brachy.modularui.api.GuiAxis;
 import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.screen.viewport.GuiContext;

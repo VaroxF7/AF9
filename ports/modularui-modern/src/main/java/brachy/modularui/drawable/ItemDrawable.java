@@ -43,12 +43,16 @@ public class ItemDrawable implements IDrawable {
     @Setter
     private int cycleTime = 1000;
 
+    private static ItemStack[] stacksOf(Ingredient ingredient) {
+        return ingredient.items().map(ItemStack::new).toArray(ItemStack[]::new);
+    }
+
     private ItemDrawable() {
         this(new ItemStack[0]);
     }
 
     public ItemDrawable(Ingredient ingredient) {
-        this(ingredient.getItems());
+        this(stacksOf(ingredient));
     }
 
     public ItemDrawable(ItemStack... items) {
@@ -101,7 +105,7 @@ public class ItemDrawable implements IDrawable {
     }
 
     public void ingredient(Ingredient ingredient) {
-        items(ingredient.getItems());
+        items(stacksOf(ingredient));
     }
 
     public ItemDrawable items(Collection<ItemStack> items) {

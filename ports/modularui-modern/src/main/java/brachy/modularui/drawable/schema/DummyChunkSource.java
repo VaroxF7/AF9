@@ -40,9 +40,9 @@ public class DummyChunkSource extends ChunkSource {
         // remove all 'filled' blocks from the schema level
         this.chunks.values().forEach(chunk -> {
             ChunkPos chunkPos = chunk.getPos();
-            for (BlockPos pos : BlockPos.betweenClosed(chunkPos.getMinBlockX(), chunk.getMinBuildHeight(),
+            for (BlockPos pos : BlockPos.betweenClosed(chunkPos.getMinBlockX(), chunk.getMinY(),
                     chunkPos.getMinBlockZ(),
-                    chunkPos.getMaxBlockX(), chunk.getMaxBuildHeight(), chunkPos.getMaxBlockZ())) {
+                    chunkPos.getMaxBlockX(), chunk.getMaxY(), chunkPos.getMaxBlockZ())) {
                 this.level.removeFilledBlock(pos);
             }
         });
