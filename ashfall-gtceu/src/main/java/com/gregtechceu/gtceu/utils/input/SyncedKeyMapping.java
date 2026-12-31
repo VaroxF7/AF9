@@ -253,7 +253,8 @@ public final class SyncedKeyMapping {
             }
         }
         if (!updatingKeyDown.isEmpty()) {
-            ClientPacketDistributor.sendToServer(new CPacketKeyDown(updatingKeyDown));
+            // a copy: the network thread writes the packet while the next tick clears this map
+            ClientPacketDistributor.sendToServer(new CPacketKeyDown(new Int2BooleanOpenHashMap(updatingKeyDown)));
         }
     }
 

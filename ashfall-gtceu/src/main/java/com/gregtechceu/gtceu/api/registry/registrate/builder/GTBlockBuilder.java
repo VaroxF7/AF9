@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.registry.registrate.provider.GTBlockstateProvid
 
 import com.tterrag.registrate.client.BlockColor;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -78,7 +79,11 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
 
     @Override
     public GTBlockBuilder<T, P> color(NonNullSupplier<Supplier<BlockColor>> colorHandler) {
-        return (GTBlockBuilder<T, P>) super.color(colorHandler);
+        return (GTBlockBuilder<T, P>) super.color(() -> () -> {
+            BlockColor handler = colorHandler.get().get();
+            // the game uses the alpha of a block's colour too: a plain 0xRRGGBB would make the face invisible
+            return (state, level, pos, index) -> ARGB.opaque(handler.getColor(state, level, pos, index));
+        });
     }
 
     @Override

@@ -188,6 +188,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
 
         var babyFop = new Fox(EntityTypes.FOX, guiData.getLevel());
         babyFop.setAge(-1);
+        babyFop.setId(-1); // drawing asks for an id, which only an entity in a level gets
         panel.child(Flow.row()
                         .name("Tab row")
                         .coverChildren()

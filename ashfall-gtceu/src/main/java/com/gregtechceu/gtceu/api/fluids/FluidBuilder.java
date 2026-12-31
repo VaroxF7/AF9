@@ -363,7 +363,8 @@ public class FluidBuilder {
             builder.block(this.blockFactory::apply)
                     .setData(ProviderType.LANG, NonNullBiConsumer.noop())
                     .setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop())
-                    .properties(p -> p.liquid().mapColor(GTUtil.determineMapColor(material.getMaterialRGB())))
+                    .properties(p -> p.liquid().overrideDescription(langKey)
+                            .mapColor(GTUtil.determineMapColor(material.getMaterialRGB())))
                     .color(() -> () -> (state, level, pos, index) -> {
                         if (this.isColorEnabled) {
                             return index == 0 ? this.color : material.getMaterialARGB(index);

@@ -7,6 +7,7 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.component.DataComponents;
 import com.gregtechceu.gtceu.api.block.PipeBlock;
 import net.minecraft.core.Direction;
@@ -309,7 +310,7 @@ public class CommonEventListener {
         if (ConfigHolder.INSTANCE.gameplay.environmentalHazards) {
             ServerLevel level = serverPlayer.level();
             var data = EnvironmentalHazardSavedData.getOrCreate(level);
-            PacketDistributor.sendToPlayer(serverPlayer, new SPacketSyncLevelHazards(data.getHazardZones()));
+            PacketDistributor.sendToPlayer(serverPlayer, new SPacketSyncLevelHazards(Map.copyOf(data.getHazardZones())));
         }
         CapeRegistry.detectNewCapes(serverPlayer);
         CapeRegistry.loadCurrentCapesOnLogin(serverPlayer);
@@ -526,7 +527,7 @@ public class CommonEventListener {
         ServerLevel newLevel = event.getEntity().level().getServer().getLevel(event.getTo());
         var data = EnvironmentalHazardSavedData.getOrCreate(newLevel);
         PacketDistributor.sendToPlayer((ServerPlayer) event.getEntity(),
-                new SPacketSyncLevelHazards(data.getHazardZones()));
+                new SPacketSyncLevelHazards(Map.copyOf(data.getHazardZones())));
     }
 
     @SubscribeEvent
