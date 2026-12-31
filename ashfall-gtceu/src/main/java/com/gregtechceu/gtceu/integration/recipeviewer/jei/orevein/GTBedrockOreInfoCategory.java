@@ -18,7 +18,7 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 
@@ -28,7 +28,7 @@ import java.util.Objects;
 public class GTBedrockOreInfoCategory extends
                                       ModularUIJeiCategory<BedrockOreDefinition> {
 
-    public final static RecipeType<BedrockOreDefinition> RECIPE_TYPE = new RecipeType<>(
+    public final static IRecipeType<BedrockOreDefinition> RECIPE_TYPE = new IRecipeType<>(
             GTCEu.id("bedrock_ore_diagram"), BedrockOreDefinition.class);
     @Getter
     private final IDrawable icon;
@@ -74,7 +74,7 @@ public class GTBedrockOreInfoCategory extends
     }
 
     @Override
-    public RecipeType<BedrockOreDefinition> getRecipeType() {
+    public IRecipeType<BedrockOreDefinition> getRecipeType() {
         return RECIPE_TYPE;
     }
 

@@ -681,7 +681,7 @@ public class RecipeLogic extends MachineTrait implements IWorkable {
         if (isWorking() && getRLMachine().shouldWorkingPlaySound()) {
             var sound = getRLMachine().getRecipeType().getSound();
             if (workingSound instanceof AutoReleasedSound soundEntry) {
-                if (soundEntry.soundEntry == sound && !soundEntry.isStopped()) {
+                if (sound != null && soundEntry.soundEntry == sound.value() && !soundEntry.isStopped()) {
                     return;
                 }
                 soundEntry.release();

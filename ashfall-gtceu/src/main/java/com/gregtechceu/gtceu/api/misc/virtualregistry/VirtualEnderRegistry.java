@@ -94,7 +94,7 @@ public class VirtualEnderRegistry extends GTSavedData {
         if (nbt.contains(PRIVATE_KEY)) {
             CompoundTag privateEntries = nbt.getCompoundOrEmpty(PRIVATE_KEY);
             for (String owner : privateEntries.keySet()) {
-                var privateMap = privateEntries.getCompound(owner);
+                var privateMap = privateEntries.getCompoundOrEmpty(owner);
                 VIRTUAL_REGISTRIES.put(UUID.fromString(owner), new VirtualRegistryMap(registries, privateMap));
             }
         }

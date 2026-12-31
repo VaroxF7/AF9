@@ -5,6 +5,7 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import com.gregtechceu.gtceu.utils.StackNbt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -139,9 +140,9 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
         ListTag nbtTagList = new ListTag();
         for (int i = 0; i < stacks.size(); i++) {
             if (!stacks.get(i).isEmpty()) {
-                CompoundTag itemTag = new CompoundTag();
+                CompoundTag itemTag = StackNbt.save(provider, stacks.get(i));
                 itemTag.putInt("Slot", i);
-                nbtTagList.add(stacks.get(i).save(provider, itemTag));
+                nbtTagList.add(itemTag);
             }
         }
         CompoundTag nbt = new CompoundTag();
@@ -159,7 +160,7 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
             int slot = itemTags.getIntOr("Slot", 0);
 
             if (slot >= 0 && slot < stacks.size()) {
-                ItemStack.parse(provider, itemTags).ifPresent(stack -> stacks.set(slot, stack));
+                StackNbt.parse(provider, itemTags).ifPresent(stack -> stacks.set(slot, stack));
             }
         }
         onLoad();

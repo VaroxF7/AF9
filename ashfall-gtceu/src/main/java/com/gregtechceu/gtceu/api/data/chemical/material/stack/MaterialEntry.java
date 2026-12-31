@@ -60,9 +60,9 @@ public record MaterialEntry(TagPrefix tagPrefix, Material material) {
 
             var values = str.split(":", 2);
             if (values.length > 1) {
-                var prefix = GTRegistries.TAG_PREFIXES.get(GTCEu.id(values[0]));
+                var prefix = GTRegistries.TAG_PREFIXES.getValue(GTCEu.id(values[0]));
                 if (prefix == null) throw new IllegalArgumentException("Invalid TagPrefix: " + values[0]);
-                var material = GTRegistries.MATERIALS.get(GTCEu.id(values[1]));
+                var material = GTRegistries.MATERIALS.getValue(GTCEu.id(values[1]));
                 if (material == null) throw new IllegalArgumentException("Invalid material: " + values[1]);
                 cached = new MaterialEntry(prefix, material);
                 PARSE_CACHE.put(str, cached);

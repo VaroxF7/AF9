@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.item.tool;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.core.HolderSet;
 import java.util.function.Function;
@@ -127,7 +128,7 @@ public class ToolDefinitionBuilder {
 
             private final List<IToolBehavior<?>> behaviors = ImmutableList
                     .copyOf(ToolDefinitionBuilder.this.behaviours);
-            private final Tool tool = ToolDefinitionBuilder.this.tool;
+            private final Function<Function<TagKey<Block>, HolderSet<Block>>, Tool> tool = ToolDefinitionBuilder.this.tool;
             private final int damagePerCraftingAction = ToolDefinitionBuilder.this.damagePerCraftingAction;
             private final boolean suitableForBlockBreaking = ToolDefinitionBuilder.this.suitableForBlockBreaking;
             private final boolean suitableForAttacking = ToolDefinitionBuilder.this.suitableForAttacking;
@@ -158,7 +159,7 @@ public class ToolDefinitionBuilder {
 
             @Override
             public boolean isToolEffective(BlockState state) {
-                return tool.isCorrectForDrops(state);
+                return tool.apply(BuiltInRegistries.BLOCK::getOrThrow).isCorrectForDrops(state);
             }
 
             @Override
@@ -168,7 +169,7 @@ public class ToolDefinitionBuilder {
 
             @Override
             public int getDamagePerAction(ItemStack stack) {
-                return tool.damagePerBlock();
+                return tool.apply(BuiltInRegistries.BLOCK::getOrThrow).damagePerBlock();
             }
 
             @Override

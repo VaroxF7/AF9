@@ -54,7 +54,7 @@ public final class EnergyItems {
         private boolean write(ItemStacksResourceHandler slot) {
             ItemStack changed = slot.getResource(0).toStack(slot.getAmountAsInt(0));
             if (!ItemStack.isSameItem(changed, stack) || changed.getCount() != stack.getCount()) return false;
-            for (var entry : stack.getComponentsPatch().entrySet()) reset(entry.getKey());
+            for (var type : stack.getComponentsPatch().keySet()) reset(type);
             stack.applyComponents(changed.getComponentsPatch());
             return true;
         }

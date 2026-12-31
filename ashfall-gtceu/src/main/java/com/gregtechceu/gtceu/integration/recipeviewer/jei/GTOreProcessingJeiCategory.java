@@ -20,7 +20,7 @@ import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
@@ -32,7 +32,7 @@ import static com.gregtechceu.gtceu.common.data.GTMaterials.Iron;
 public class GTOreProcessingJeiCategory extends
                                         ModularUIJeiCategory<Material> {
 
-    public final static RecipeType<Material> RECIPE_TYPE = new RecipeType<>(
+    public final static IRecipeType<Material> RECIPE_TYPE = new IRecipeType<>(
             GTCEu.id("ore_processing_diagram"), Material.class);
     private final IDrawable icon;
 
@@ -90,7 +90,7 @@ public class GTOreProcessingJeiCategory extends
 
     @Override
     @NotNull
-    public RecipeType<Material> getRecipeType() {
+    public IRecipeType<Material> getRecipeType() {
         return RECIPE_TYPE;
     }
 

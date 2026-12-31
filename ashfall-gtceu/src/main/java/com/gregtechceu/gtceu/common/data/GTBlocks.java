@@ -1,5 +1,13 @@
 package com.gregtechceu.gtceu.common.data;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.world.level.block.TintedParticleLeavesBlock;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.world.item.DyeColor;
 import com.gregtechceu.gtceu.GTCEu;
@@ -17,7 +25,6 @@ import com.gregtechceu.gtceu.api.item.PipeBlockItem;
 import com.gregtechceu.gtceu.api.machine.multiblock.IBatteryData;
 import com.gregtechceu.gtceu.api.pipenet.longdistance.LongDistancePipeBlock;
 import com.gregtechceu.gtceu.client.model.item.CustomItemRendererWrapperModel;
-import com.gregtechceu.gtceu.client.renderer.item.LampItemRenderer;
 import com.gregtechceu.gtceu.common.block.*;
 import com.gregtechceu.gtceu.common.block.explosive.IndustrialTNTBlock;
 import com.gregtechceu.gtceu.common.block.explosive.PowderbarrelBlock;
@@ -40,7 +47,6 @@ import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import com.tterrag.registrate.client.BlockColor;
 import com.tterrag.registrate.client.ItemColor;
 import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,18 +68,14 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModLoader;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import com.tterrag.registrate.providers.json.ModelFile;
 import com.tterrag.registrate.providers.json.ModelProvider;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.registries.datamaps.builtin.Compostable;
-import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableTable;
@@ -338,7 +340,7 @@ public class GTBlocks {
     public static final BlockEntry<Block> CASING_PUMP_DECK = REGISTRATE
             .block("pump_deck", Block::new)
             .initialProperties(() -> Blocks.IRON_BLOCK)
-            .properties(p -> p.sound(BlockSoundSet.WOOD).mapColor(MapColor.WOOD))
+            .properties(p -> p.sound(BlockSoundSets.WOOD).mapColor(MapColor.WOOD))
             .blockstate(GTModels.createSidedCasingModel(GTCEu.id("block/casings/pump_deck")))
             .tag(CustomTags.MINEABLE_WITH_WRENCH, BlockTags.MINEABLE_WITH_AXE)
             .item(BlockItem::new)
@@ -655,7 +657,7 @@ public class GTBlocks {
                 .block(casingType.getSerializedName(), p -> new FusionCasingBlock(p, casingType))
                 .lang(lang)
                 .initialProperties(() -> Blocks.IRON_BLOCK)
-                .properties(properties -> properties.strength(5.0f, 10.0f).sound(BlockSoundSet.METAL))
+                .properties(properties -> properties.strength(5.0f, 10.0f).sound(BlockSoundSets.METAL))
                 .blockstate(GTModels.createFusionCasingModel(casingType))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH,
                         CustomTags.TOOL_TIERS[casingType.getHarvestLevel()])
@@ -670,7 +672,7 @@ public class GTBlocks {
         var casingBlock = REGISTRATE
                 .block(casingType.getSerializedName(), p -> new FusionCasingBlock(p, casingType))
                 .initialProperties(() -> Blocks.IRON_BLOCK)
-                .properties(properties -> properties.strength(5.0f, 10.0f).sound(BlockSoundSet.METAL))
+                .properties(properties -> properties.strength(5.0f, 10.0f).sound(BlockSoundSets.METAL))
                 .blockstate(GTModels.createFusionCasingModel(casingType))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH,
                         CustomTags.TOOL_TIERS[casingType.getHarvestLevel()])
@@ -684,7 +686,7 @@ public class GTBlocks {
     private static BlockEntry<Block> createCleanroomFilter(IFilterType filterType, String name, String tooltip) {
         var filterBlock = REGISTRATE.block(filterType.getSerializedName(), Block::new)
                 .initialProperties(() -> Blocks.IRON_BLOCK)
-                .properties(properties -> properties.strength(2.0f, 8.0f).sound(BlockSoundSet.METAL)
+                .properties(properties -> properties.strength(2.0f, 8.0f).sound(BlockSoundSets.METAL)
                         .isValidSpawn((blockState, blockGetter, blockPos, entityType) -> false))
                 .blockstate(GTModels.createCleanroomFilterModel(filterType))
                 .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH, CustomTags.TOOL_TIERS[1])
@@ -740,8 +742,8 @@ public class GTBlocks {
             .block("powderbarrel", PowderbarrelBlock::new)
             .setData(ProviderType.LANG,
                     nameAndTooltipLang("Powderbarrel", "Slightly larger than TNT, drops all destroyed Blocks as Items"))
-            .properties(p -> p.destroyTime(0.5F).sound(BlockSoundSet.WOOD).mapColor(MapColor.STONE)
-                    .pushReaction(PushReaction.BLOCK))
+            .properties(p -> p.destroyTime(0.5F).sound(BlockSoundSets.WOOD).mapColor(MapColor.STONE)
+                    .pushReaction(PushReaction.IMMOVEABLE))
             .tag(BlockTags.MINEABLE_WITH_AXE)
             .simpleItem()
             .register();
@@ -750,7 +752,7 @@ public class GTBlocks {
             .block("industrial_tnt", IndustrialTNTBlock::new)
             .setData(ProviderType.LANG,
                     nameAndTooltipLang("Industrial TNT", "Much larger than TNT, drops all destroyed Blocks as Items"))
-            .properties(p -> p.mapColor(MapColor.FIRE).instabreak().sound(BlockSoundSet.GRASS).ignitedByLava())
+            .properties(p -> p.mapColor(MapColor.FIRE).instabreak().sound(BlockSoundSets.GRASS).ignitedByLava())
             .tag(BlockTags.MINEABLE_WITH_AXE)
             .blockstate((ctx, prov) -> prov.simpleBlock(ctx.get(), prov.models().cubeBottomTop(ctx.getName(),
                     prov.blockTexture(ctx.get()).withSuffix("_side"),
@@ -767,17 +769,17 @@ public class GTBlocks {
             .tag(BlockTags.SAPLINGS)
             .item()
             .model(GTModels::rubberTreeSaplingModel)
-            .dataMap(NeoForgeDataMaps.COMPOSTABLES, new Compostable(0.3f))
+            .properties(p -> p.compostable(ContextIntProviders.COMPOSTABLE_LOW))
             .tag(ItemTags.SAPLINGS)
             .build()
             .register();
 
     private static SaplingBlock makeSaplingBlock(BlockBehaviour.Properties properties) {
         TreeGrower treeGrower = new TreeGrower(
-                GTCEu.id("rubber").toString(),
-                Optional.empty(),
-                Optional.of(GTConfiguredFeatures.RUBBER_TREE),
-                Optional.empty());
+                WeightedList.of(GTConfiguredFeatures.RUBBER_TREE),
+                WeightedList.of(),
+                WeightedList.of(),
+                GTConfiguredFeatures.RUBBER_TREE);
         return new SaplingBlock(treeGrower, properties);
     }
 
@@ -785,13 +787,13 @@ public class GTBlocks {
             .initialProperties(() -> Blocks.SPRUCE_WOOD)
             .loot((table, block) -> table.add(block, LootTable.lootTable()
                     .withPool(table
-                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ContextIntProviders.exactly(1.0F)))
+                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)))
                             .add(LootItem.lootTableItem(block)))
                     .withPool(table
-                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ContextIntProviders.exactly(1.0F)))
+                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)))
                             .add(LootItem.lootTableItem(GTItems.STICKY_RESIN.get())
-                                    .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-                                            .setProperties(StatePropertiesPredicate.Builder.properties()
+                                    .when(MatchBlock.blockMatches(BuiltInRegistries.BLOCK, block,
+                                            StatePropertiesPredicate.Builder.properties()
                                                     .hasProperty(RubberLogBlock.NATURAL, true)))
                                     .when(LootItemRandomChanceCondition.randomChance(0.85F))))))
             .lang("Rubber Log")
@@ -812,17 +814,17 @@ public class GTBlocks {
                 // return reader.getBlockTint(pos, (biome, x, z) -> biome.getFoliageColor());
                 return BiomeColors.getAverageFoliageColor(reader, pos);
             }
-            return FoliageColor.getDefaultColor();
+            return FoliageColor.FOLIAGE_DEFAULT;
         };
     }
 
     @OnlyIn(Dist.CLIENT)
     public static ItemColor leavesItemColor() {
-        return (stack, tintIndex) -> FoliageColor.getDefaultColor();
+        return (stack, tintIndex) -> FoliageColor.FOLIAGE_DEFAULT;
     }
 
-    public static final BlockEntry<LeavesBlock> RUBBER_LEAVES = REGISTRATE
-            .block("rubber_leaves", LeavesBlock::new)
+    public static final BlockEntry<TintedParticleLeavesBlock> RUBBER_LEAVES = REGISTRATE
+            .block("rubber_leaves", p -> new TintedParticleLeavesBlock(0.01F, p))
             .initialProperties(() -> Blocks.OAK_LEAVES)
             .lang("Rubber Leaves")
             .blockstate((ctx, prov) -> {
@@ -834,15 +836,13 @@ public class GTBlocks {
             .color(() -> GTBlocks::leavesBlockColor)
             .item()
             .color(() -> GTBlocks::leavesItemColor)
-            .dataMap(NeoForgeDataMaps.COMPOSTABLES, new Compostable(0.3f))
+            .properties(p -> p.compostable(ContextIntProviders.COMPOSTABLE_LOW))
             .tag(ItemTags.LEAVES)
             .build()
             .register();
 
-    public static final BlockSetType RUBBER_SET = BlockSetType
-            .register(new BlockSetType(GTCEu.id("rubber").toString()));
-    public static final WoodType RUBBER_TYPE = WoodType
-            .register(new WoodType(GTCEu.id("rubber").toString(), RUBBER_SET));
+    public static final BlockSetType RUBBER_SET = BlockSetType.DEFAULT_WOOD;
+    public static final WoodType RUBBER_TYPE = new WoodType(GTCEu.id("rubber").toString(), RUBBER_SET);
 
     public static final BlockEntry<RotatedPillarBlock> STRIPPED_RUBBER_LOG = REGISTRATE
             .block("stripped_rubber_log", RotatedPillarBlock::new)
@@ -920,7 +920,7 @@ public class GTBlocks {
                     prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
             .tag(BlockTags.STANDING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
             .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-            .item((b, p) -> new SignItem(p, b, GTBlocks.RUBBER_WALL_SIGN.get()))
+            .item((b, p) -> new StandingAndWallBlockItem(b, GTBlocks.RUBBER_WALL_SIGN.get(), Direction.DOWN, p.signText()))
             .defaultModel()
             .tag(ItemTags.SIGNS)
             .build()
@@ -994,7 +994,7 @@ public class GTBlocks {
             .tag(BlockTags.STAIRS, BlockTags.MINEABLE_WITH_AXE)
             .blockstate((ctx, prov) -> prov.stairsBlock(ctx.getEntry(), prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
             .item()
-            .tag(ItemTags.STAIRS)
+            .tag(BlockItemTags.STAIRS.item())
             .build()
             .register();
     public static final BlockEntry<ButtonBlock> RUBBER_BUTTON = REGISTRATE
@@ -1034,10 +1034,8 @@ public class GTBlocks {
             .build()
             .register();
 
-    public static final BlockSetType TREATED_WOOD_SET = BlockSetType
-            .register(new BlockSetType(GTCEu.id("treated_wood").toString()));
-    public static final WoodType TREATED_WOOD_TYPE = WoodType
-            .register(new WoodType(GTCEu.id("treated_wood").toString(), TREATED_WOOD_SET));
+    public static final BlockSetType TREATED_WOOD_SET = BlockSetType.DEFAULT_WOOD;
+    public static final WoodType TREATED_WOOD_TYPE = new WoodType(GTCEu.id("treated_wood").toString(), TREATED_WOOD_SET);
 
     public static final BlockEntry<Block> TREATED_WOOD_PLANK = REGISTRATE
             .block("treated_wood_planks", Block::new)
@@ -1085,7 +1083,7 @@ public class GTBlocks {
                     prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
             .tag(BlockTags.STANDING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
             .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-            .item((b, p) -> new SignItem(p, b, GTBlocks.TREATED_WOOD_WALL_SIGN.get()))
+            .item((b, p) -> new StandingAndWallBlockItem(b, GTBlocks.TREATED_WOOD_WALL_SIGN.get(), Direction.DOWN, p.signText()))
             .defaultModel()
             .tag(ItemTags.SIGNS)
             .build()
@@ -1158,7 +1156,7 @@ public class GTBlocks {
             .blockstate((ctx, prov) -> prov.stairsBlock(ctx.getEntry(),
                     prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
             .item()
-            .tag(ItemTags.STAIRS)
+            .tag(BlockItemTags.STAIRS.item())
             .build()
             .register();
     public static final BlockEntry<ButtonBlock> TREATED_WOOD_BUTTON = REGISTRATE
@@ -1260,9 +1258,9 @@ public class GTBlocks {
 
     public static BlockEntry<Block> BRITTLE_CHARCOAL = REGISTRATE
             .block("brittle_charcoal", Block::new)
-            .properties(p -> p.strength(0.5f).explosionResistance(8.0f).sound(BlockSoundSet.STONE))
+            .properties(p -> p.strength(0.5f).explosionResistance(8.0f).sound(BlockSoundSets.STONE))
             .loot((table, block) -> table.add(block,
-                    table.createSingleItemTable(Items.CHARCOAL, ContextIntProviders.between(1.0F, 3.0F))))
+                    table.createSingleItemTable(Items.CHARCOAL, ContextIntProviders.between(1, 3))))
             .lang("Brittle Charcoal")
             .defaultBlockstate()
             .setData(ProviderType.LANG,
@@ -1273,10 +1271,11 @@ public class GTBlocks {
 
                 @Override
                 public void appendHoverText(@NotNull ItemStack stack, @NotNull Item.TooltipContext context,
-                                            @NotNull List<Component> tooltip, @NotNull TooltipFlag isAdvanced) {
-                    super.appendHoverText(stack, context, tooltip, isAdvanced);
-                    tooltip.add(1, Component.translatable("block.gtceu.brittle_charcoal.tooltip.0"));
-                    tooltip.add(2, Component.translatable("block.gtceu.brittle_charcoal.tooltip.1"));
+                                            @NotNull TooltipDisplay display, @NotNull Consumer<Component> tooltip,
+                                            @NotNull TooltipFlag isAdvanced) {
+                    super.appendHoverText(stack, context, display, tooltip, isAdvanced);
+                    tooltip.accept(Component.translatable("block.gtceu.brittle_charcoal.tooltip.0"));
+                    tooltip.accept(Component.translatable("block.gtceu.brittle_charcoal.tooltip.1"));
                 }
             })
             .build()
@@ -1350,9 +1349,9 @@ public class GTBlocks {
             .block("foam", p -> new FoamBlock(p, false))
             .properties(p -> p.strength(0.5F, 0.3F)
                     .randomTicks()
-                    .sound(BlockSoundSet.SNOW)
-                    .pushReaction(PushReaction.DESTROY)
-                    .noOcclusion().noCollission().noLootTable())
+                    .sound(BlockSoundSets.SNOW)
+                    .pushReaction(PushReaction.POPPED)
+                    .noOcclusion().noCollision().noLootTable())
             .simpleItem()
             .register();
 
@@ -1365,7 +1364,7 @@ public class GTBlocks {
     public static final BlockEntry<Block> PETRIFIED_FOAM = REGISTRATE
             .block("petrified_foam", Block::new)
             .initialProperties(() -> Blocks.STONE)
-            .properties(p -> p.strength(1.0F, 4.0F).sound(BlockSoundSet.SNOW))
+            .properties(p -> p.strength(1.0F, 4.0F).sound(BlockSoundSets.SNOW))
             .tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_STONE_TOOL)
             .simpleItem()
             .register();
@@ -1387,17 +1386,10 @@ public class GTBlocks {
             lampBuilder.put(dyeColor,
                     REGISTRATE.block("%s_lamp".formatted(dyeColor.getName()), (p) -> new LampBlock(p, dyeColor, true))
                             .initialProperties(() -> Blocks.GLASS)
-                            .properties(p -> p.strength(0.3f, 8.0f).sound(BlockSoundSet.GLASS))
+                            .properties(p -> p.strength(0.3f, 8.0f).sound(BlockSoundSets.GLASS))
                             .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                             .blockstate(GTModels.lampModel(dyeColor, true))
                             .item(LampBlockItem::new)
-                            .clientExtension(() -> () -> new IClientItemExtensions() {
-
-                                @Override
-                                public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                                    return LampItemRenderer.getInstance();
-                                }
-                            })
                             .model((ctx, prov) -> prov.blockItem(ctx::get, "_on")
                                     .customLoader(CustomItemRendererWrapperModel.Builder::begin).end())
                             .build()
@@ -1409,7 +1401,7 @@ public class GTBlocks {
             borderlessLampBuilder.put(dyeColor, REGISTRATE
                     .block("%s_borderless_lamp".formatted(dyeColor.getName()), (p) -> new LampBlock(p, dyeColor, false))
                     .initialProperties(() -> Blocks.GLASS)
-                    .properties(p -> p.strength(0.3f, 8.0f).sound(BlockSoundSet.GLASS))
+                    .properties(p -> p.strength(0.3f, 8.0f).sound(BlockSoundSets.GLASS))
                     .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                     .blockstate(GTModels.lampModel(dyeColor, false))
                     .item(LampBlockItem::new)
@@ -1432,7 +1424,7 @@ public class GTBlocks {
         for (DyeColor dyeColor : colors) {
             metalsheetBuilder.put(dyeColor, REGISTRATE.block("%s_metal_sheet".formatted(dyeColor.getName()), Block::new)
                     .initialProperties(() -> Blocks.IRON_BLOCK)
-                    .properties(p -> p.strength(2.0F, 5.0F).mapColor(dyeColor))
+                    .properties(p -> p.strength(2.0F, 5.0F).mapColor(MapColor.DYE_TO_DEFAULT_COLOR.pick(dyeColor)))
                     .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                     .blockstate((ctx, prov) -> prov.simpleBlock(ctx.get(),
                             prov.models().cubeAll(ctx.getName(),
@@ -1447,7 +1439,7 @@ public class GTBlocks {
             largeMetalsheetBuilder.put(dyeColor,
                     REGISTRATE.block("%s_large_metal_sheet".formatted(dyeColor.getName()), Block::new)
                             .initialProperties(() -> Blocks.IRON_BLOCK)
-                            .properties(p -> p.strength(2.0F, 5.0F).mapColor(dyeColor))
+                            .properties(p -> p.strength(2.0F, 5.0F).mapColor(MapColor.DYE_TO_DEFAULT_COLOR.pick(dyeColor)))
                             .tag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WRENCH)
                             .blockstate((ctx, prov) -> prov.simpleBlock(ctx.get(), prov.models().cubeAll(ctx.getName(),
                                     GTCEu.id("block/decoration/large_metalsheet_%s".formatted(dyeColor.getName())))))
@@ -1460,7 +1452,7 @@ public class GTBlocks {
         for (DyeColor dyeColor : colors) {
             studsBuilder.put(dyeColor, REGISTRATE.block("%s_studs".formatted(dyeColor.getName()), Block::new)
                     .initialProperties(() -> Blocks.WOOL.pick(DyeColor.WHITE))
-                    .properties(p -> p.strength(1.5F, 2.5F).mapColor(dyeColor))
+                    .properties(p -> p.strength(1.5F, 2.5F).mapColor(MapColor.DYE_TO_DEFAULT_COLOR.pick(dyeColor)))
                     .tag(BlockTags.MINEABLE_WITH_PICKAXE, Tags.Blocks.NEEDS_WOOD_TOOL)
                     .blockstate((ctx, prov) -> prov.simpleBlock(ctx.get(),
                             prov.models().cubeAll(ctx.getName(),
@@ -1571,11 +1563,11 @@ public class GTBlocks {
         }
         newProps.destroyTime(((BlockPropertiesAccessor) props).getDestroyTime());
         newProps.explosionResistance(((BlockPropertiesAccessor) props).getExplosionResistance());
-        if (!((BlockPropertiesAccessor) props).isHasCollision()) newProps.noCollission();
+        if (!((BlockPropertiesAccessor) props).isHasCollision()) newProps.noCollision();
         if (((BlockPropertiesAccessor) props).isIsRandomlyTicking()) newProps.randomTicks();
         newProps.lightLevel(((BlockPropertiesAccessor) props).getLightEmission());
         newProps.mapColor(((BlockPropertiesAccessor) props).getMapColor());
-        newProps.sound(((BlockPropertiesAccessor) props).getSoundType());
+        ((BlockPropertiesAccessor) newProps).setBlockSoundSet(((BlockPropertiesAccessor) props).getBlockSoundSet());
         newProps.friction(((BlockPropertiesAccessor) props).getFriction());
         newProps.speedFactor(((BlockPropertiesAccessor) props).getSpeedFactor());
         if (((BlockPropertiesAccessor) props).isDynamicShape()) newProps.dynamicShape();

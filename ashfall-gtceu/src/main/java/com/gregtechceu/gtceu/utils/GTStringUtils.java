@@ -188,11 +188,11 @@ public class GTStringUtils {
         return "%.2f%s".formatted(((double) n) / max, suffixes.get(max));
     }
 
-    public static String getPropertyValueString(Map.Entry<Property<?>, Comparable<?>> entry) {
-        Property<?> property = entry.getKey();
-        Comparable<?> value = entry.getValue();
+    public static String getPropertyValueString(Property.Value<?> entry) {
+        Property<?> property = entry.property();
+        Comparable<?> value = entry.value();
 
-        String valueString = Util.getPropertyName(property, value);
+        String valueString = entry.valueName();
         if (Boolean.TRUE.equals(value)) {
             valueString = ChatFormatting.GREEN + valueString;
         } else if (Boolean.FALSE.equals(value)) {

@@ -192,9 +192,9 @@ public class FisherMachine extends TieredEnergyMachine
         drainEnergy(false);
         if (progress >= maxProgress) {
             var lootTableRegistry = getLevel().registryAccess().lookupOrThrow(Registries.LOOT_TABLE);
-            LootTable lootTable = lootTableRegistry.get(BuiltInLootTables.FISHING);
+            LootTable lootTable = lootTableRegistry.getValue(BuiltInLootTables.FISHING);
             if (!this.junkEnabled) {
-                lootTable = lootTableRegistry.get(BuiltInLootTables.FISHING_FISH);
+                lootTable = lootTableRegistry.getValue(BuiltInLootTables.FISHING_FISH);
             }
 
             FishingHook simulatedHook = new FishingHook(EntityType.FISHING_BOBBER, getLevel()) {

@@ -35,7 +35,7 @@ public class SpoilableItemStack implements ISpoilableItem, IAddInformation {
 
     public SpoilableItemStack(ItemStack stack) {
         this.stack = stack;
-        this.spoilableBehavior = Objects.requireNonNull(stack.getItemHolder().getData(GTDataMaps.SPOILABLE_BEHAVIOR),
+        this.spoilableBehavior = Objects.requireNonNull(stack.typeHolder().getData(GTDataMaps.SPOILABLE_BEHAVIOR),
                 "Item passed to SpoilableItemStack has no spoilable behaviour.");
     }
 

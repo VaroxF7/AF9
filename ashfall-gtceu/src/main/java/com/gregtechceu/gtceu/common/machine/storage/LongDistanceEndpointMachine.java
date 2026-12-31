@@ -117,7 +117,7 @@ public abstract class LongDistanceEndpointMachine extends MetaMachine implements
     }
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+    public void onNeighborChanged(Block block, boolean isMoving) {
         if (!placed || isRemote()) return;
 
         List<LongDistanceNetwork> networks = findNetworks();

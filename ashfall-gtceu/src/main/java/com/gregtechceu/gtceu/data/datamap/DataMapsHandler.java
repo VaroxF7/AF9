@@ -1,15 +1,15 @@
 package com.gregtechceu.gtceu.data.datamap;
 
+import com.gregtechceu.gtceu.common.data.GTBlocks;
+import net.neoforged.neoforge.registries.datamaps.builtin.Transformable;
+import net.minecraft.world.entity.EntityTypes;
 import com.gregtechceu.gtceu.api.item.spoilage.SpoilableItemBehavior;
 import com.gregtechceu.gtceu.common.data.GTDataMaps;
 import com.gregtechceu.gtceu.common.data.GTItems;
-import com.gregtechceu.gtceu.data.recipe.misc.ComposterRecipes;
 
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.data.DataMapProvider;
-import net.neoforged.neoforge.registries.datamaps.builtin.Compostable;
 import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
 
 import com.tterrag.registrate.providers.RegistrateDataMapProvider;
@@ -17,9 +17,11 @@ import com.tterrag.registrate.providers.RegistrateDataMapProvider;
 public class DataMapsHandler {
 
     public static void init(RegistrateDataMapProvider provider) {
-        final var compostables = provider.builder(NeoForgeDataMaps.COMPOSTABLES);
-        ComposterRecipes.addComposterRecipes((item, chance) -> compostables.add(item.builtInRegistryHolder(),
-                new Compostable(chance), false));
+        provider.builder(NeoForgeDataMaps.TRANSFORMABLES)
+                .add(GTBlocks.RUBBER_LOG, Transformable.stripping(GTBlocks.RUBBER_LOG.get(),
+                        GTBlocks.STRIPPED_RUBBER_LOG.get()), false)
+                .add(GTBlocks.RUBBER_WOOD, Transformable.stripping(GTBlocks.RUBBER_WOOD.get(),
+                        GTBlocks.STRIPPED_RUBBER_WOOD.get()), false);
 
         registerSpoilableBehaviors(provider.builder(GTDataMaps.SPOILABLE_BEHAVIOR));
     }
@@ -53,7 +55,7 @@ public class DataMapsHandler {
         spoilables.add(GTItems.ENTITY_SPOILABLE, SpoilableItemBehavior.builder()
                 .ticks(10)
                 .result(Items.DRAGON_EGG, 3)
-                .entityResult(EntityType.PIG.builtInRegistryHolder(), 3)
+                .entityResult(EntityTypes.PIG.builtInRegistryHolder(), 3)
                 .build(), false);
     }
 }

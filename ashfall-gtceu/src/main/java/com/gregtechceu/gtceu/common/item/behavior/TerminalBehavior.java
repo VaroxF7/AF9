@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.behavior;
 
+import com.gregtechceu.gtceu.common.data.GTSoundTypes;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.item.component.IAddInformation;
 import com.gregtechceu.gtceu.api.item.component.IInteractionItem;
@@ -35,7 +36,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import appeng.api.ids.AEComponents;
@@ -120,9 +120,8 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
         }
 
         if (result.success()) {
-            BlockSoundSet soundType = controller.getBlockState().getSoundType();
-            level.playSound(null, player.blockPosition(), soundType.getPlaceSound(), SoundSource.BLOCKS,
-                    (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
+            GTSoundTypes.playPlaceSound(level, null, player.blockPosition(),
+                    controller.getBlockState().getSounds(level, controller.getBlockPos(), player));
         }
 
         return InteractionResult.CONSUME;

@@ -14,7 +14,7 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.stream.IntStream;
@@ -22,7 +22,7 @@ import java.util.stream.IntStream;
 public class ProgrammedCircuitJeiCategory extends
                                           ModularUIJeiCategory<Object> {
 
-    public final static RecipeType<Object> RECIPE_TYPE = new RecipeType<>(
+    public final static IRecipeType<Object> RECIPE_TYPE = new IRecipeType<>(
             GTCEu.id("programmed_circuit"), Object.class);
 
     private final IDrawable icon;
@@ -33,7 +33,7 @@ public class ProgrammedCircuitJeiCategory extends
     }
 
     @Override
-    public RecipeType<Object> getRecipeType() {
+    public IRecipeType<Object> getRecipeType() {
         return RECIPE_TYPE;
     }
 

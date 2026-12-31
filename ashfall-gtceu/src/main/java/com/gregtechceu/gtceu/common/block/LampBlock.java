@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common.block;
 
+import com.gregtechceu.gtceu.api.block.IBlockTooltip;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.BlockAndLightGetter;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 import com.gregtechceu.gtceu.common.item.LampBlockItem;
 
@@ -14,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -24,13 +26,12 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.phys.HitResult;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class LampBlock extends Block {
+public class LampBlock extends Block implements IBlockTooltip {
 
     public static final BooleanProperty BLOOM = BlockStateProperties.BLOOM;
     public static final BooleanProperty LIGHT = BlockStateProperties.LIT;
@@ -103,7 +104,7 @@ public class LampBlock extends Block {
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                     @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
         return state.getBlock().defaultBlockState();
     }
@@ -115,8 +116,8 @@ public class LampBlock extends Block {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
-                                boolean movedByPiston) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
+                                @Nullable Orientation orientation, boolean movedByPiston) {
         if (!level.isClientSide()) {
             update(state, level, pos);
         }
@@ -128,9 +129,9 @@ public class LampBlock extends Block {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos,
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData,
                                        Player player) {
-        ItemStack stack = super.getCloneItemStack(state, target, level, pos, player);
+        ItemStack stack = super.getCloneItemStack(level, pos, state, includeData, player);
         stack.set(GTDataComponents.LAMP_DATA, getDataFromState(state));
         return stack;
     }

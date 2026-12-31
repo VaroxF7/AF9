@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.capability;
 
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.blockentity.ICopyable;
 import com.gregtechceu.gtceu.api.blockentity.IGregtechBlockEntity;
@@ -22,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -187,9 +188,9 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
         }
     }
 
-    default void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+    default void onNeighborChanged(Block block, boolean isMoving) {
         for (CoverBehavior cover : getCovers()) {
-            cover.onNeighborChanged(block, fromPos, isMoving);
+            cover.onNeighborChanged(block, isMoving);
         }
     }
 
@@ -295,7 +296,7 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
     }
 
     @Nullable
-    default BlockState getBlockAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    default BlockState getBlockAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                           BlockState sourceState, BlockPos sourcePos) {
         if (hasCover(side)) {
             return getCoverAtSide(side).getAppearance(sourceState, sourcePos);
@@ -307,7 +308,7 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
         if (cover == null) return new CompoundTag();
         var tag = new CompoundTag();
         tag.putString("id", cover.coverDefinition.getId().toString());
-        tag.put("item", cover.getAttachItem().save(getLevel().registryAccess()));
+        tag.put("item", StackNbt.save(getLevel().registryAccess(), cover.getAttachItem()));
         var dataTag = new CompoundTag();
         cover.copyConfig(dataTag);
         tag.put("data", dataTag);
@@ -316,9 +317,8 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
 
     private void applyCoverConfigTag(ServerPlayer player, Direction dir, CompoundTag tag) {
         if (tag.isEmpty()) return;
-        var def = getLevel().registryAccess()
-                .holder(ResourceKey.create(GTRegistries.Keys.COVER, Identifier.parse(tag.getStringOr("id", ""))));
-        ItemStack stack = ItemStack.parseOptional(getLevel().registryAccess(), tag.getCompoundOrEmpty("item"));
+        var def = GTRegistries.COVERS.get(Identifier.parse(tag.getStringOr("id", "")));
+        ItemStack stack = StackNbt.parseOrEmpty(getLevel().registryAccess(), tag.getCompoundOrEmpty("item"));
         if (def.isEmpty()) return;
 
         placeCoverOnSide(dir, stack, def.get().value(), player);

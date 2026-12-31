@@ -146,7 +146,7 @@ public class BlastProperty implements IMaterialProperty {
         }
 
         public SizedFluidIngredient getFluid() {
-            return fluid.get().copy();
+            return fluid.get();
         }
 
         public SizedFluidIngredient getFluid(int outputAmount) {

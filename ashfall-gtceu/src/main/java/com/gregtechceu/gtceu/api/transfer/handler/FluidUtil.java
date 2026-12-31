@@ -114,7 +114,7 @@ public class FluidUtil {
                         if (doFill) {
                             tryFluidTransfer(containerFluidHandler, fluidSource, maxAmount, true);
                             if (player != null) {
-                                SoundEvent soundevent = simulatedTransfer.getFluid().getSound(SoundActions.BUCKET_FILL);
+                                SoundEvent soundevent = simulatedTransfer.getFluid().getPickupSound().orElse(null);
 
                                 if (soundevent != null) {
                                     player.level().playSound(null, player.getX(), player.getY() + 0.5, player.getZ(), soundevent, SoundSource.BLOCKS, 1.0F, 1.0F);

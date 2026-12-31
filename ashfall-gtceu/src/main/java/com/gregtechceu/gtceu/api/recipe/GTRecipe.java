@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.api.recipe;
 
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
 import com.gregtechceu.gtceu.api.recipe.category.GTRecipeCategory;
@@ -10,7 +13,6 @@ import com.gregtechceu.gtceu.api.recipe.ingredient.EnergyStack;
 import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -44,8 +46,6 @@ public class GTRecipe implements Recipe<RecipeInput> {
     public final Map<RecipeCapability<?>, ChanceLogic> tickOutputChanceLogics;
 
     public final List<RecipeCondition<?>> conditions;
-    // for KubeJS. actual type is List<IngredientAction>.
-    // Must be List<?> to not cause crashes without KubeJS.
     @NotNull
     public CompoundTag data;
     public int duration;
@@ -134,7 +134,7 @@ public class GTRecipe implements Recipe<RecipeInput> {
                     boolean keepSpoilingProgress) {
         this(recipeType, null, inputs, outputs, tickInputs, tickOutputs,
                 inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
-                conditions, List.of(), data, duration, allParallels.get(0), allParallels.get(1),
+                conditions, data, duration, allParallels.get(0), allParallels.get(1),
                 allParallels.get(2), recipeCategory.orElseGet(recipeType::getCategory), groupColor,
                 keepSpoilingProgress);
     }
@@ -181,7 +181,7 @@ public class GTRecipe implements Recipe<RecipeInput> {
                     boolean keepSpoilingProgress) {
         this(recipeType, null, inputs, outputs, tickInputs, tickOutputs,
                 inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
-                conditions, List.of(), data, duration, recipeCategory, groupColor, keepSpoilingProgress);
+                conditions, data, duration, recipeCategory, groupColor, keepSpoilingProgress);
     }
 
     public GTRecipe(GTRecipeType recipeType,
@@ -265,7 +265,7 @@ public class GTRecipe implements Recipe<RecipeInput> {
     }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public @NotNull RecipeSerializer<GTRecipe> getSerializer() {
         return recipeType.getSerializer();
     }
 
@@ -280,18 +280,33 @@ public class GTRecipe implements Recipe<RecipeInput> {
     }
 
     @Override
-    public @NotNull ItemStack assemble(@NotNull RecipeInput input, HolderLookup.@NotNull Provider registries) {
+    public @NotNull ItemStack assemble(@NotNull RecipeInput input) {
         return ItemStack.EMPTY;
     }
 
     @Override
-    public boolean canCraftInDimensions(int pWidth, int pHeight) {
+    public boolean isSpecial() {
+        return true;
+    }
+
+    @Override
+    public boolean showNotification() {
         return false;
     }
 
     @Override
-    public @NotNull ItemStack getResultItem(HolderLookup.@NotNull Provider registries) {
-        return ItemStack.EMPTY;
+    public @NotNull String group() {
+        return "";
+    }
+
+    @Override
+    public @NotNull PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public @NotNull RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
     }
 
     public List<Content> getInputContents(RecipeCapability<?> capability) {

@@ -405,13 +405,13 @@ public class LongDistanceNetwork {
                 data.networkList.add(ld);
                 ListTag posList = tag.getListOrEmpty("pipes");
                 for (Tag nbtPos : posList) {
-                    BlockPos pos = BlockPos.of(((LongTag) nbtPos).getAsLong());
+                    BlockPos pos = BlockPos.of(((LongTag) nbtPos).value());
                     data.putNetwork(pos, ld);
                     ld.longDistancePipeBlocks.add(pos);
                 }
                 ListTag endpoints = tag.getListOrEmpty("endpoints");
                 for (Tag nbtPos : endpoints) {
-                    BlockPos pos = BlockPos.of(((LongTag) nbtPos).getAsLong());
+                    BlockPos pos = BlockPos.of(((LongTag) nbtPos).value());
                     if (!ld.endpointPoss.contains(pos)) {
                         ld.endpointPoss.add(pos);
                     }

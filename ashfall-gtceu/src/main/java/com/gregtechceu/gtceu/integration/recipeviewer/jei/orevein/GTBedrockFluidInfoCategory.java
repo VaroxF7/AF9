@@ -19,7 +19,7 @@ import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 
@@ -29,7 +29,7 @@ import java.util.Objects;
 public class GTBedrockFluidInfoCategory extends
                                         ModularUIJeiCategory<BedrockFluidDefinition> {
 
-    public final static RecipeType<BedrockFluidDefinition> RECIPE_TYPE = new RecipeType<>(
+    public final static IRecipeType<BedrockFluidDefinition> RECIPE_TYPE = new IRecipeType<>(
             GTCEu.id("bedrock_fluid_diagram"), BedrockFluidDefinition.class);
     private final IDrawable icon;
 
@@ -74,7 +74,7 @@ public class GTBedrockFluidInfoCategory extends
     }
 
     @Override
-    public RecipeType<BedrockFluidDefinition> getRecipeType() {
+    public IRecipeType<BedrockFluidDefinition> getRecipeType() {
         return RECIPE_TYPE;
     }
 

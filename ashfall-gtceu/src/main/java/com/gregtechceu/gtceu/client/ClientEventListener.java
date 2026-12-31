@@ -132,7 +132,7 @@ public class ClientEventListener {
     private static double getFovMovementSpeed(AttributeInstance attribute) {
         var modifiers = attribute.getModifiers().stream().filter(modifier -> {
             if (modifier.id().equals(GTAttributeModifierIds.BLOCK_SPEED_BOOST)) return false;
-            var module = GTRegistries.ITEM_MODULES.get(modifier.id());
+            var module = GTRegistries.ITEM_MODULES.getValue(modifier.id());
             return !(module instanceof SpeedItemModule || module instanceof MovementSpeedItemModule);
         }).toList();
         double base = attribute.getBaseValue();

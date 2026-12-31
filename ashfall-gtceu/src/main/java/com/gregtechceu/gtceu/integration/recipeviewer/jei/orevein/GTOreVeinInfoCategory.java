@@ -19,7 +19,7 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 
@@ -31,7 +31,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class GTOreVeinInfoCategory extends ModularUIJeiCategory<GTOreDefinition> {
 
-    public final static RecipeType<GTOreDefinition> RECIPE_TYPE = new RecipeType<>(GTCEu.id("ore_vein_diagram"),
+    public final static IRecipeType<GTOreDefinition> RECIPE_TYPE = new IRecipeType<>(GTCEu.id("ore_vein_diagram"),
             GTOreDefinition.class);
     private final IDrawable icon;
 
@@ -79,7 +79,7 @@ public class GTOreVeinInfoCategory extends ModularUIJeiCategory<GTOreDefinition>
     }
 
     @Override
-    public RecipeType<GTOreDefinition> getRecipeType() {
+    public IRecipeType<GTOreDefinition> getRecipeType() {
         return RECIPE_TYPE;
     }
 

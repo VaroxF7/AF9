@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.chemical.material.properties;
 
+import java.util.List;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -15,7 +16,6 @@ import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -54,7 +54,8 @@ public class HazardProperty implements IMaterialProperty {
     @Override
     public void verifyProperty(MaterialProperties properties) {}
 
-    public record HazardTrigger(String name, ProtectionType protectionType, HolderSet<TagPrefix> affectedTagPrefixes)
+    public record HazardTrigger(String name, ProtectionType protectionType, List<Holder<TagPrefix>> affectedTagPrefixes,
+                                @Nullable TagKey<TagPrefix> affectedTag)
             implements StringRepresentable {
 
         public static final Map<String, HazardTrigger> ALL_TRIGGERS = new HashMap<>();
@@ -74,15 +75,16 @@ public class HazardProperty implements IMaterialProperty {
 
         @SafeVarargs
         public HazardTrigger(String name, ProtectionType protectionType, Holder<TagPrefix>... tagPrefixes) {
-            this(name, protectionType, HolderSet.direct(tagPrefixes));
+            this(name, protectionType, List.of(tagPrefixes), null);
         }
 
         public HazardTrigger(String name, ProtectionType protectionType, TagKey<TagPrefix> tag) {
-            this(name, protectionType, GTRegistries.TAG_PREFIXES.getOrCreateTag(tag));
+            this(name, protectionType, List.of(), tag);
         }
 
         public boolean isAffected(Holder<TagPrefix> prefix) {
-            if (affectedTagPrefixes.size() == 0) return true; // empty list means all prefixes are affected
+            if (affectedTag != null) return prefix.is(affectedTag);
+            if (affectedTagPrefixes.isEmpty()) return true; // empty list means all prefixes are affected
             return affectedTagPrefixes.contains(prefix);
         }
 
@@ -195,7 +197,7 @@ public class HazardProperty implements IMaterialProperty {
             prefix = prefixItem.tagPrefix;
         } else if (item.getItem() instanceof BucketItem bucket) {
             if (ConfigHolder.INSTANCE.gameplay.universalHazards || bucket instanceof GTBucketItem) {
-                material = ChemicalHelper.getMaterial(bucket.content);
+                material = ChemicalHelper.getMaterial(bucket.getContent());
             }
         } else if (ConfigHolder.INSTANCE.gameplay.universalHazards) {
             var entry = ChemicalHelper.getMaterialEntry(item.getItem());

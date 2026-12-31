@@ -512,7 +512,7 @@ public class FluidBuilder {
 
     private void setupFluidProperties(Fluid.Properties properties, String langKey) {
         properties.descriptionId(langKey)
-                .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                .soundEvent(SoundEvents.BUCKET_FILL)
                 .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
                 .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)
                 .soundEvent(SoundEvents.BUCKET_FILL)

@@ -34,7 +34,7 @@ public class SerializerFluidIngredient implements IContentSerializer<SizedFluidI
     @Override
     public SizedFluidIngredient of(Object o) {
         if (o instanceof SizedFluidIngredient ingredient) {
-            return ingredient.copy();
+            return ingredient;
         }
         if (o instanceof FluidStack stack) {
             return GTIngredients.sizedFluid(stack);

@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.core.mixins;
 
+import java.util.function.Predicate;
+import java.util.Optional;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -37,7 +40,10 @@ public interface BlockPropertiesAccessor {
     Function<BlockState, MapColor> getMapColor();
 
     @Accessor
-    BlockSoundSet getSoundType();
+    Optional<ResourceKey<BlockSoundSet>> getBlockSoundSet();
+
+    @Accessor
+    void setBlockSoundSet(Optional<ResourceKey<BlockSoundSet>> sounds);
 
     @Accessor
     float getFriction();
@@ -89,7 +95,7 @@ public interface BlockPropertiesAccessor {
     void setRequiredFeatures(FeatureFlagSet set);
 
     @Accessor
-    BlockBehaviour.StatePredicate getEmissiveRendering();
+    Predicate<BlockState> getEmissiveRendering();
 
     @Accessor
     NoteBlockInstrument getInstrument();

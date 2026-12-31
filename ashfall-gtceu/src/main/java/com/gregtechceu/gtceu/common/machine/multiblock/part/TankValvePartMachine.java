@@ -74,8 +74,8 @@ public class TankValvePartMachine extends MultiblockPartMachine {
     }
 
     @Override
-    public void onNeighborChanged(net.minecraft.world.level.block.Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(net.minecraft.world.level.block.Block block, boolean isMoving) {
+        super.onNeighborChanged(block, isMoving);
         autoIOSubscription.updateSubscription();
     }
 

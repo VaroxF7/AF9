@@ -52,7 +52,7 @@ public class PartAbilityError extends PatternError {
                             .collapseDisabledChildren()
                             .childSeparator(Icon.EMPTY_2PX)
                             .children(blocks, block -> new ItemDrawable(block.asItem()).asWidget()
-                                    .tooltip(r -> r.add(block.asItem().getDescription())))));
+                                    .tooltip(r -> r.add(block.getName())))));
             parent.child(row);
         };
     }

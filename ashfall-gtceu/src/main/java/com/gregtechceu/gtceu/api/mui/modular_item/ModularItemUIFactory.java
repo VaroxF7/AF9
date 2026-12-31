@@ -21,7 +21,7 @@ public class ModularItemUIFactory extends AbstractUIFactory<PlayerInventoryGuiDa
 
     public void openFromHand(Player player, InteractionHand hand) {
         GuiManager.open(
-                this, PlayerInventoryGuiData.of(player, InventoryTypes.PLAYER, null, player.getInventory().selected),
+                this, PlayerInventoryGuiData.of(player, InventoryTypes.PLAYER, null, player.getInventory().getSelectedSlot()),
                 verifyServerSide(player));
     }
 

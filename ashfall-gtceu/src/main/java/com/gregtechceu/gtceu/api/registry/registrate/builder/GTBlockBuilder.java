@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.registry.registrate.builder;
 
+import com.tterrag.registrate.providers.GeneratorType;
+import com.tterrag.registrate.providers.generators.RegistrateRecipeProvider;
 import com.gregtechceu.gtceu.api.registry.registrate.provider.GTBlockstateProvider;
 
 import com.tterrag.registrate.client.BlockColor;
@@ -112,13 +114,13 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
         return (GTBlockBuilder<T, P>) super.recipe(cons);
     }
 
-    public <D extends RegistrateProvider> GTBlockBuilder<T, P> setDataGeneric(ProviderType<? extends D> type, NonNullBiConsumer<DataGenContext<Block, ? extends Block>, D> cons) {
+    public <D extends RegistrateProvider> GTBlockBuilder<T, P> setDataGeneric(GeneratorType<? extends D> type, NonNullBiConsumer<DataGenContext<Block, ? extends Block>, D> cons) {
         getOwner().setDataGenerator(this, type, prov -> cons.accept(DataGenContext.from(this), prov));
         return this;
     }
 
     @Override
-    public  <D extends RegistrateProvider> GTBlockBuilder<T, P> setData(ProviderType<? extends D> type, NonNullBiConsumer<DataGenContext<Block, T>, D> cons) {
+    public <D> GTBlockBuilder<T, P> setData(GeneratorType<? extends D> type, NonNullBiConsumer<DataGenContext<Block, T>, D> cons) {
         return (GTBlockBuilder<T, P>) super.setData(type, cons);
     }
 

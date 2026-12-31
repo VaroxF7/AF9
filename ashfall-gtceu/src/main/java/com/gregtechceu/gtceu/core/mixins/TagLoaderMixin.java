@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.core.mixins;
 
+import net.minecraft.core.Holder;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.gregtechceu.gtceu.core.IGTTagLoader;
 import com.gregtechceu.gtceu.data.dynamic.DynamicTagHandler;
 
@@ -24,6 +26,14 @@ public class TagLoaderMixin implements IGTTagLoader {
     @Nullable
     @Unique
     private Registry<?> gtceu$storedRegistry;
+
+    @ModifyExpressionValue(method = "loadPendingTags",
+                           at = @At(value = "NEW", target = "net/minecraft/tags/TagLoader"))
+    private static <T> TagLoader<Holder<T>> gtceu$saveTagLoaderRegistry(TagLoader<Holder<T>> loader,
+                                                                        ResourceManager manager, Registry<T> registry) {
+        ((IGTTagLoader) loader).gtceu$setRegistry(registry);
+        return loader;
+    }
 
     @Inject(method = "load", at = @At(value = "RETURN"))
     public void gtceu$load(ResourceManager resourceManager,

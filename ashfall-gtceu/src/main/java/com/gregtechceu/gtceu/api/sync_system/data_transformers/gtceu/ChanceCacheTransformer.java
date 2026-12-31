@@ -46,7 +46,7 @@ public class ChanceCacheTransformer implements
 
         if (context.currentValue() == null) return null;
         for (String key : chanceCache.keySet()) {
-            RecipeCapability<?> cap = GTRegistries.RECIPE_CAPABILITIES.get(GTCEu.id(key));
+            RecipeCapability<?> cap = GTRegistries.RECIPE_CAPABILITIES.getValue(GTCEu.id(key));
             if (cap == null) continue;
             // noinspection rawtypes
             Object2IntMap map = context.currentValue().computeIfAbsent(cap,

@@ -162,8 +162,8 @@ public class ItemBusPartMachine extends TieredIOPartMachine
     //////////////////////////////////////
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, boolean isMoving) {
+        super.onNeighborChanged(block, isMoving);
         updateInventorySubscription();
     }
 

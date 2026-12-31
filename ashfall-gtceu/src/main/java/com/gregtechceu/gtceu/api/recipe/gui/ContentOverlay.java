@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.gui;
 
+import net.minecraft.util.ARGB;
 import com.gregtechceu.gtceu.api.recipe.chance.logic.ChanceLogic;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.api.recipe.ingredient.IRangedIngredient;
@@ -20,7 +21,6 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 @OnlyIn(Dist.CLIENT)
 public record ContentOverlay(Content content, boolean perTick)
@@ -39,17 +39,16 @@ public record ContentOverlay(Content content, boolean perTick)
     public void drawRangeAmount(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
         if (content.content() instanceof IntProviderIngredient ingredient) {
             graphics.pose().pushMatrix();
-            graphics.pose().translate(0, 0, 400);
-            graphics.pose().scale(0.5f, 0.5f, 1);
+            graphics.pose().scale(0.5f, 0.5f);
             int min = ingredient.getCountProvider().minInclusive();
             int max = ingredient.getCountProvider().maxInclusive();
             String s = String.format("%s-%s", min, max);
-            int color = 0xFFFFFF;
+            int color = 0xFFFFFFFF;
             Font fontRenderer = Minecraft.getInstance().font;
             // 5 == max num of characters that fit in a slot at 0.5x render size
             if (s.length() > 5) {
                 s = "X-Y";
-                color = ChatFormatting.GOLD.getColor(); // Orange?
+                color = 0xFFFFAA00; // Orange?
             }
             graphics.text(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 21),
                     (int) ((y + (height / 3f) + 6) * 2), color, true);
@@ -60,18 +59,17 @@ public record ContentOverlay(Content content, boolean perTick)
     public void drawFluidAmount(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
         if (content.content() instanceof SizedFluidIngredient ingredient) {
             graphics.pose().pushMatrix();
-            graphics.pose().translate(0, 0, 400);
-            graphics.pose().scale(0.5f, 0.5f, 1);
+            graphics.pose().scale(0.5f, 0.5f);
             Font fontRenderer = Minecraft.getInstance().font;
             int color;
             String s;
             if (ingredient.ingredient() instanceof IRangedIngredient) {
                 // with only 5 characters worth of space, that's not enough for a fluid range
-                color = ChatFormatting.GOLD.getColor();
+                color = 0xFFFFAA00;
                 s = "X-Y";
             } else {
                 int amount = ingredient.amount();
-                color = 0xFFFFFF;
+                color = 0xFFFFFFFF;
                 s = FormattingUtil.formatBuckets(amount);
                 if (fontRenderer.width(s) > 32)
                     s = FormattingUtil.formatNumberReadable(amount, true, FormattingUtil.DECIMAL_FORMAT_1F, "B");
@@ -87,8 +85,7 @@ public record ContentOverlay(Content content, boolean perTick)
     public void drawChance(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
         if (content.chance() == ChanceLogic.getMaxChancedValue()) return;
         graphics.pose().pushMatrix();
-        graphics.pose().translate(0, 0, 400);
-        graphics.pose().scale(0.5f, 0.5f, 1);
+        graphics.pose().scale(0.5f, 0.5f);
         float chanceFloat = 1f * content.chance() / content.maxChance();
         String percent = FormattingUtil.formatNumber2Places(100 * chanceFloat);
 
@@ -96,7 +93,7 @@ public record ContentOverlay(Content content, boolean perTick)
                 Component.translatable("gui.gtceu.recipe_content.chance_nc_short").withStyle(ChatFormatting.RED) :
                 Component.literal(percent + "%");
 
-        int color = content.chance() == 0 ? 0xFF0000 : GradientUtil.toRGB(Mth.lerp(chanceFloat, 29f, 167f), 100f, 50f);
+        int color = content.chance() == 0 ? 0xFFFF0000 : ARGB.opaque(GradientUtil.toRGB(Mth.lerp(chanceFloat, 29f, 167f), 100f, 50f));
         Font fontRenderer = Minecraft.getInstance().font;
         graphics.text(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
                 (int) ((y + (height / 3f) + 6) * 2 - height), color, true);
@@ -105,14 +102,12 @@ public record ContentOverlay(Content content, boolean perTick)
 
     public void drawTick(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
         graphics.pose().pushMatrix();
-        RenderSystem.disableDepthTest();
-        graphics.pose().translate(0, 0, 400);
-        graphics.pose().scale(0.5f, 0.5f, 1);
+        graphics.pose().scale(0.5f, 0.5f);
 
         Component s = Component.translatable("gui.gtceu.recipe_content.tips.per_tick_short")
                 .withStyle(ChatFormatting.GREEN);
 
-        int color = 0xFFFF00;
+        int color = 0xFFFFFF00;
         Font fontRenderer = Minecraft.getInstance().font;
         graphics.text(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
                 (int) ((y + (height / 3f) + 6) * 2 - height +

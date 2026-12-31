@@ -138,13 +138,13 @@ public class PredicateBuilder {
 
     /// fills candidates with this block tag
     public PredicateBuilder blockTag(TagKey<Block> tag) {
-        BuiltInRegistries.BLOCK.getTag(tag).orElseThrow().forEach((block) -> this.blocks(block.value()));
+        BuiltInRegistries.BLOCK.get(tag).orElseThrow().forEach((block) -> this.blocks(block.value()));
         return this;
     }
 
     /// fills candidates with this fluid tag
     public PredicateBuilder fluidTag(TagKey<Fluid> tag) {
-        BuiltInRegistries.FLUID.getTag(tag).orElseThrow().forEach((fluid) -> this.fluids(fluid.value()));
+        BuiltInRegistries.FLUID.get(tag).orElseThrow().forEach((fluid) -> this.fluids(fluid.value()));
         return this;
     }
 

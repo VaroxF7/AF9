@@ -19,7 +19,7 @@ public class TagPrefixEntry extends RegistryEntry<TagPrefix, TagPrefix> {
 
     public TagPrefixEntry(AbstractRegistrate<?> owner, DeferredHolder<TagPrefix, TagPrefix> key) {
         super(owner, key);
-        name = key.getKey().location().getPath();
+        name = key.getId().getPath();
     }
 
     public boolean isIgnored(Material material) {

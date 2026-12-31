@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.capability;
 
+import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.jetbrains.annotations.Nullable;
 import com.gregtechceu.gtceu.GTCEu;
@@ -19,11 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
-import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
-import com.gregtechceu.gtceu.api.transfer.handler.EmptyItemHandler;
 
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -136,11 +133,7 @@ public interface IElectricItem {
             long transferLimit = getTransferLimit();
 
             if (GTCEu.Mods.isCuriosLoaded()) {
-                IItemHandler curios = CuriosApi.getCuriosInventory(player)
-                        .<IItemHandler>map(ICuriosItemHandler::getEquippedCurios)
-                        .orElse(EmptyItemHandler.INSTANCE);
-                for (int i = 0; i < curios.getSlots(); i++) {
-                    var itemInSlot = curios.getStackInSlot(i);
+                for (ItemStack itemInSlot : ArmorUtils.getEquippedCurios(player)) {
                     long chargedAmount = chargeItemStack(transferLimit, this, itemInSlot);
                     if (chargedAmount > 0L) {
                         transferLimit -= chargedAmount;

@@ -14,6 +14,7 @@ public class ConfigurationLang {
 
     public static void init(final RegistrateLangProvider provider) {
         provider.add("config.screen.gtceu", GTCEu.NAME + " Configuration");
+        provider.add("key.category.gtceu.keys", GTCEu.NAME);
 
         final Set<String> added = new HashSet<>();
         ConfigHolder.INTERNAL_INSTANCE.values()

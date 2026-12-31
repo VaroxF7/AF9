@@ -377,21 +377,21 @@ public class GTUtil {
 
     public static boolean isShiftDown() {
         if (GTCEu.isClientSide()) {
-            return Screen.hasShiftDown();
+            return Minecraft.getInstance().hasShiftDown();
         }
         return false;
     }
 
     public static boolean isCtrlDown() {
         if (GTCEu.isClientSide()) {
-            return Screen.hasControlDown();
+            return Minecraft.getInstance().hasControlDown();
         }
         return false;
     }
 
     public static boolean isAltDown() {
         if (GTCEu.isClientSide()) {
-            return Screen.hasAltDown();
+            return Minecraft.getInstance().hasAltDown();
         }
         return false;
     }
@@ -488,17 +488,42 @@ public class GTUtil {
     }
 
     /**
+     * The plain text color of a dye. This is the most saturated of the colors a dye has, which makes it the best one
+     * to compare other colors with.
+     */
+    public static int getDyeTextColor(DyeColor color) {
+        return switch (color) {
+            case WHITE -> 0xFFFFFF;
+            case ORANGE -> 0xFF681F;
+            case MAGENTA -> 0xFF00FF;
+            case LIGHT_BLUE -> 0x9AC0CD;
+            case YELLOW -> 0xFFFF00;
+            case LIME -> 0xBFFF00;
+            case PINK -> 0xFF69B4;
+            case GRAY -> 0x808080;
+            case LIGHT_GRAY -> 0xD3D3D3;
+            case CYAN -> 0x00FFFF;
+            case PURPLE -> 0xA020F0;
+            case BLUE -> 0x0000FF;
+            case BROWN -> 0x8B4513;
+            case GREEN -> 0x00FF00;
+            case RED -> 0xFF0000;
+            case BLACK -> 0x000000;
+        };
+    }
+
+    /**
      * Determines dye color nearest to specified RGB color
      */
     public static DyeColor determineDyeColor(int rgbColor) {
-        return closestColor(rgbColor, DyeColor.values(), DyeColor::getTextColor);
+        return closestColor(rgbColor, DyeColor.values(), GTUtil::getDyeTextColor);
     }
 
     /**
      * Determines map color nearest to specified RGB color
      */
     public static MapColor determineMapColor(int rgbColor) {
-        return closestColor(rgbColor, MAP_COLORS, c -> c.calculateRGBColor(MapColor.Brightness.NORMAL));
+        return closestColor(rgbColor, MAP_COLORS, c -> c.calculateARGBColor(MapColor.Brightness.NORMAL));
     }
 
     private static <T> T closestColor(int rgbColor, T[] colors, Function<T, Integer> extractRgbColor) {
@@ -544,7 +569,7 @@ public class GTUtil {
 
         Holder<Biome> biome = world.getBiome(blockPos.above());
         if (world.isRaining()) {
-            if (biome.value().warmEnoughToRain(blockPos.above()) || biome.value().coldEnoughToSnow(blockPos.above())) {
+            if (biome.value().warmEnoughToRain(blockPos.above(), world.getSeaLevel()) || biome.value().coldEnoughToSnow(blockPos.above(), world.getSeaLevel())) {
                 return false;
             }
         }
@@ -680,7 +705,7 @@ public class GTUtil {
         return Direction.getNearest(
                 a.getStepY() * b.getStepZ() - a.getStepZ() * b.getStepY(),
                 a.getStepZ() * b.getStepX() - a.getStepX() * b.getStepZ(),
-                a.getStepX() * b.getStepY() - a.getStepY() * b.getStepX());
+                a.getStepX() * b.getStepY() - a.getStepY() * b.getStepX(), null);
     }
 
     public static void doExplosion(Level level, BlockPos pos, float explosionPower) {
@@ -794,7 +819,7 @@ public class GTUtil {
     private static class JeiCallWrapper {
 
         public static void openRecipeCategory(GTRecipeCategory category) {
-            List<mezz.jei.api.recipe.RecipeType<?>> categories = category.getRecipeType().getCategories().stream()
+            List<mezz.jei.api.recipe.types.IRecipeType<?>> categories = category.getRecipeType().getCategories().stream()
                     .map(GTRecipeJEICategory::machineType)
                     .collect(Collectors.toList());
             IRecipesGui recipesGui = GTJEIPlugin.getRuntime().getRecipesGui();

@@ -165,7 +165,7 @@ public class ItemMaterialData {
     @SuppressWarnings("unchecked")
     public static @Nullable Supplier<? extends Block> convertToBlock(@Nullable Supplier<? extends ItemLike> supplier) {
         if (supplier instanceof DeferredHolder<?, ?> registryObject) {
-            var key = registryObject.getKey();
+            var key = registryObject.unwrapKey().orElseThrow();
             if (key.isFor(Registries.BLOCK)) {
                 return (Supplier<? extends Block>) registryObject;
             }
@@ -183,9 +183,7 @@ public class ItemMaterialData {
         FLUID_MATERIAL.clear();
 
         // Load new data
-        GTRegistries.TAG_PREFIXES.holders()
-                .filter(h -> h != null && h.isBound())
-                .map(Holder::value)
+        GTRegistries.TAG_PREFIXES.stream()
                 .forEach(prefix -> {
                     if (prefix.isItemTagPrefix()) {
                         prefix.ignoredMaterialItems()

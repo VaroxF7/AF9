@@ -149,7 +149,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
                     }
                     amount -= filled;
 
-                    if (amount > 0) it.set(ingredient.copyWithAmount(amount));
+                    if (amount > 0) it.set(new SizedFluidIngredient(ingredient.ingredient(), amount));
                     else it.remove();
                     // Continue to next ingredient regardless of if we filled this ingredient completely
                     continue;
@@ -215,7 +215,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
             }
             // Modify ingredient if we didn't finish it off
             if (amount > 0) {
-                it.set(ingredient.copyWithAmount(amount));
+                it.set(new SizedFluidIngredient(ingredient.ingredient(), amount));
             }
         }
 

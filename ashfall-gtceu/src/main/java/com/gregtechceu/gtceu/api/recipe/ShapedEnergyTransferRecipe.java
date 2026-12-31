@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.recipe;
 
+import org.jetbrains.annotations.NotNull;
+import java.util.List;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
 import com.gregtechceu.gtceu.api.item.datacomponents.SimpleEnergyContent;

@@ -13,7 +13,6 @@ import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeOutput;
@@ -218,17 +217,20 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     }
 
     public RecipeHolder<GTRecipe> toGTRecipe(RecipeHolder<?> holder) {
-        var builder = recipeBuilder(holder.id());
+        var builder = recipeBuilder(holder.id().identifier());
         Recipe<?> recipe = holder.value();
-        for (var ingredient : recipe.getIngredients()) {
+        for (var ingredient : recipe.placementInfo().ingredients()) {
             builder.inputItems(new SizedIngredient(ingredient, 1));
         }
-        builder.outputItems(recipe.getResultItem(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)));
+        if (recipe instanceof SingleItemRecipe singleItemRecipe) {
+            // the result of these recipes doesn't depend on the input
+            builder.outputItems(singleItemRecipe.assemble(new SingleRecipeInput(ItemStack.EMPTY)));
+        }
         if (recipe instanceof SmeltingRecipe smeltingRecipe) {
-            builder.duration(smeltingRecipe.getCookingTime());
+            builder.duration(smeltingRecipe.cookingTime());
         }
         GTRecipe built = builder.build();
-        return new RecipeHolder<>(built.id, built);
+        return new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, built.id), built);
     }
 
     public void buildRepresentativeRecipes() {

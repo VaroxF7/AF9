@@ -73,6 +73,6 @@ public class OriginOffset extends Vec3i {
      * @return BlockPos from values
      */
     public BlockPos toBlockPos() {
-        return new BlockPos(this);
+        return new BlockPos(getX(), getY(), getZ());
     }
 }

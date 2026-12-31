@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.cosmetics;
 
+import net.minecraft.core.UUIDUtil;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.cosmetics.event.RegisterGTCapesEvent;
 import com.gregtechceu.gtceu.common.network.packets.SPacketNotifyCapeChange;
@@ -69,7 +70,7 @@ public class CapeRegistry extends GTSavedData {
         ListTag unlockedCapesTag = new ListTag();
         for (Map.Entry<UUID, Set<Identifier>> entry : UNLOCKED_CAPES.entrySet()) {
             CompoundTag entryTag = new CompoundTag();
-            entryTag.putUUID("owner", entry.getKey());
+            entryTag.store("owner", UUIDUtil.CODEC, entry.getKey());
 
             ListTag capesTag = new ListTag();
             for (Identifier cape : entry.getValue()) {
@@ -90,7 +91,7 @@ public class CapeRegistry extends GTSavedData {
             CompoundTag entryTag = new CompoundTag();
 
             entryTag.putString("cape", capeLocation);
-            entryTag.putUUID("owner", entry.getKey());
+            entryTag.store("owner", UUIDUtil.CODEC, entry.getKey());
 
             currentCapesTag.add(entryTag);
         }
@@ -105,7 +106,7 @@ public class CapeRegistry extends GTSavedData {
         ListTag unlockedCapesTag = tag.getListOrEmpty("unlocked_capes");
         for (int i = 0; i < unlockedCapesTag.size(); i++) {
             CompoundTag entryTag = unlockedCapesTag.getCompoundOrEmpty(i);
-            UUID uuid = entryTag.getUUID("owner");
+            UUID uuid = entryTag.read("owner", UUIDUtil.CODEC).orElseThrow();
 
             Set<Identifier> capes = UNLOCKED_CAPES.computeIfAbsent(uuid, CapeRegistry::makeSet);
 
@@ -125,7 +126,7 @@ public class CapeRegistry extends GTSavedData {
             String capeId = entryTag.getStringOr("cape", "");
             if (capeId.isEmpty())
                 continue;
-            UUID uuid = entryTag.getUUID("owner");
+            UUID uuid = entryTag.read("owner", UUIDUtil.CODEC).orElseThrow();
             CURRENT_CAPES.put(uuid, Identifier.parse(capeId));
         }
 
@@ -275,7 +276,7 @@ public class CapeRegistry extends GTSavedData {
         // sync to others
         PacketDistributor.sendToAllPlayers(new SPacketNotifyCapeChange(uuid, CURRENT_CAPES.get(uuid)));
         // sync to the one who's logging in
-        for (ServerPlayer otherPlayer : player.getServer().getPlayerList().getPlayers()) {
+        for (ServerPlayer otherPlayer : player.level().getServer().getPlayerList().getPlayers()) {
             uuid = otherPlayer.getUUID();
             PacketDistributor.sendToPlayer(player, new SPacketNotifyCapeChange(uuid, CURRENT_CAPES.get(uuid)));
         }

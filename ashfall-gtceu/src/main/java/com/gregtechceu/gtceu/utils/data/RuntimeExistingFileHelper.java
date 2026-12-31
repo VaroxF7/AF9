@@ -14,7 +14,6 @@ import com.google.common.collect.Multimap;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.FileNotFoundException;
-import java.util.Collections;
 import java.util.List;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -46,11 +45,11 @@ public class RuntimeExistingFileHelper extends ExistingFileHelper {
     protected @Nullable Active activeHelper;
 
     protected RuntimeExistingFileHelper(Multimap<PackType, Identifier> generated) {
-        super(Collections.emptySet(), Collections.emptySet(), false, null, null);
+        super(RuntimeExistingFileHelper::getRuntimeManager, false);
         this.generated = generated;
     }
 
-    public static ResourceManager getManager(PackType packType) {
+    private static ResourceManager getRuntimeManager(PackType packType) {
         if (packType == PackType.CLIENT_RESOURCES) {
             return Minecraft.getInstance().getResourceManager();
         } else if (packType == PackType.SERVER_DATA) {
@@ -61,10 +60,6 @@ public class RuntimeExistingFileHelper extends ExistingFileHelper {
         } else {
             throw new IllegalStateException("Invalid pack type " + packType);
         }
-    }
-
-    protected Identifier getLocation(Identifier base, String prefix, String suffix) {
-        return base.withPath(path -> prefix + "/" + path + suffix);
     }
 
     public RuntimeExistingFileHelper.Active activeHelper() {
@@ -94,13 +89,13 @@ public class RuntimeExistingFileHelper extends ExistingFileHelper {
 
     @Override
     public void trackGenerated(Identifier loc, PackType packType, String suffix, String prefix) {
-        this.generated.put(packType, getLocation(loc, prefix, suffix));
+        this.generated.put(packType, getLocation(loc, suffix, prefix));
     }
 
     @Override
     public Resource getResource(Identifier loc, PackType packType,
                                 String pathSuffix, String pathPrefix) throws FileNotFoundException {
-        return getResource(getLocation(loc, pathPrefix, pathSuffix), packType);
+        return getResource(getLocation(loc, pathSuffix, pathPrefix), packType);
     }
 
     @Override

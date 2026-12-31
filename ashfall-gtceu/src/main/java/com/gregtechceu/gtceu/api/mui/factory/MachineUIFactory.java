@@ -20,7 +20,6 @@ import brachy.modularui.factory.GuiManager;
 import brachy.modularui.factory.PosGuiData;
 import brachy.modularui.screen.ModularPanel;
 import brachy.modularui.screen.ModularScreen;
-import dev.ryanhcode.sable.Sable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -71,13 +70,7 @@ public class MachineUIFactory extends AbstractUIFactory<PosGuiData> {
         if (player != guiData.getPlayer() || getMachine(guiData) == null) {
             return false;
         }
-        if (guiData.getSquaredDistance(player) <= 8 * 8) {
-            return true;
-        }
-        if (!GTCEu.Mods.isSableLoaded()) {
-            return false;
-        }
-        return SableUtils.isWithinSubLevel(guiData.getLevel(), guiData.getBlockPos());
+        return guiData.getSquaredDistance(player) <= 8 * 8;
     }
 
     @Override
@@ -102,12 +95,5 @@ public class MachineUIFactory extends AbstractUIFactory<PosGuiData> {
 
     public String getThemeId(PosGuiData data) {
         return Objects.requireNonNull(getMachine(data)).getDefinition().getThemeId();
-    }
-
-    private static class SableUtils {
-
-        public static boolean isWithinSubLevel(Level level, BlockPos pos) {
-            return Sable.HELPER.getContaining(level, (Vec3i) pos) != null;
-        }
     }
 }

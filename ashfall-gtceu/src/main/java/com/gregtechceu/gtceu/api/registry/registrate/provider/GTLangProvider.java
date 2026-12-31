@@ -31,12 +31,12 @@ public class GTLangProvider extends RegistrateLangProvider implements Registrate
     @Getter
     protected HolderLookup.Provider registries = null;
 
-    public GTLangProvider(AbstractRegistrate<?> owner, GatherDataEvent event,
-                          Map<ProviderType<?>, RegistrateProvider> existing) {
-        super(owner, event.getGenerator().getPackOutput());
+    public GTLangProvider(AbstractRegistrate<?> owner, PackOutput output,
+                          CompletableFuture<HolderLookup.Provider> registryLookup) {
+        super(owner, output);
         this.owner = owner;
-        this.registryLookup = event.getLookupProvider();
-        this.output = event.getGenerator().getPackOutput();
+        this.registryLookup = registryLookup;
+        this.output = output;
     }
 
     @Override

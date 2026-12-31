@@ -17,7 +17,7 @@ public class SteamHatchPartMachine extends FluidHatchPartMachine {
     public SteamHatchPartMachine(BlockEntityCreationInfo info) {
         super(info, 0, IO.IN, new NotifiableFluidTank(1, INITIAL_TANK_CAPACITY, IO.IN));
 
-        tank.setFilter(fluidStack -> fluidStack.getFluid().is(GTMaterials.Steam.getFluidTag()));
+        tank.setFilter(fluidStack -> fluidStack.is(GTMaterials.Steam.getFluidTag()));
         circuitSlot.setEnabled(false);
     }
 

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.multiblock.util;
 
+import net.minecraft.util.Prediction;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
@@ -62,7 +63,7 @@ public class AutobuildHelper {
      */
     public static @Nullable Component checkCanAutobuild(ServerPlayer player, TerminalBehavior.ControllerInfo info) {
         if (!info.pos().dimension().equals(player.level().dimension()) ||
-                !player.serverLevel().hasChunkAt(info.pos().pos())) {
+                !player.level().hasChunkAt(info.pos().pos())) {
             return Component.translatable("gui.gtceu.terminal.out_of_range");
         }
         if (!(MetaMachine.getMachine(player.level(),
@@ -268,7 +269,7 @@ public class AutobuildHelper {
             ItemStack placedStack = new ItemStack(itemToUse);
             if (!simulate) {
                 if (!placeAsPlayer(player, pos, toPlace, placedStack)) {
-                    player.getInventory().placeItemBackInInventory(placedStack);
+                    player.getInventory().placeItemBackInInventory(placedStack, Prediction.SERVER_ONLY);
                     continue;
                 }
             }
@@ -286,7 +287,7 @@ public class AutobuildHelper {
     }
 
     private static boolean placeAsPlayer(ServerPlayer player, BlockPos pos, BlockState state, ItemStack stack) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         if (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, Direction.UP, stack)) return false;
 
         BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
@@ -325,7 +326,7 @@ public class AutobuildHelper {
         // spotless:off
         public static final StreamCodec<RegistryFriendlyByteBuf, AutobuildResult> STREAM_CODEC = GTStreamCodecUtils.composite(
                 ByteBufCodecs.BOOL, AutobuildResult::success,
-                ByteBufCodecs.map(Long2ObjectOpenHashMap::new, ByteBufCodecs.VAR_LONG, ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY)), AutobuildResult::alreadyPlaced,
+                ByteBufCodecs.map(Long2ObjectOpenHashMap::new, ByteBufCodecs.VAR_LONG, ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY::byId, Block.BLOCK_STATE_REGISTRY::getId)), AutobuildResult::alreadyPlaced,
                 SyncSystemCodecs.LONG_ARRAY_STREAM.map(LongArraySet::new, LongSet::toLongArray), AutobuildResult::obstructedPositions,
                 ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), AutobuildResult::consumedFromInventory,
                 ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), AutobuildResult::missingItems,
@@ -399,7 +400,7 @@ public class AutobuildHelper {
             MEStorage storage = grid.getStorageService().getInventory();
             for (var entry : itemMap.reference2IntEntrySet()) {
                 int value = (int) storage.extract(AEItemKey.of(entry.getKey()), entry.getIntValue(),
-                        Actionable.ofSimulate(simulate), IActionSource.ofPlayer(player));
+                        simulate ? Actionable.SIMULATE : Actionable.MODULATE, IActionSource.ofPlayer(player));
                 if (value > 0) {
                     ret.put(entry.getKey(), value);
                 }

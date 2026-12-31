@@ -105,8 +105,8 @@ public class BlockBreakerMachine extends TieredEnergyMachine
     }
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, boolean isMoving) {
+        super.onNeighborChanged(block, isMoving);
         updateBreakerSubscription();
     }
 

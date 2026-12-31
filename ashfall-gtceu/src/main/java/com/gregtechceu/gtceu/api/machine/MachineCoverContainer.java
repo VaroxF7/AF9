@@ -101,8 +101,8 @@ public class MachineCoverContainer extends MachineTrait
     }
 
     @Override
-    public void onMachineNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        onNeighborChanged(block, fromPos, isMoving);
+    public void onMachineNeighborChanged(Block block, boolean isMoving) {
+        onNeighborChanged(block, isMoving);
     }
 
     @Override

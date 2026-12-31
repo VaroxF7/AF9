@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.client;
 
+import java.util.ArrayList;
+import net.minecraft.world.item.BlockItem;
+import com.gregtechceu.gtceu.api.block.IBlockTooltip;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -45,6 +48,13 @@ public class TooltipsHandler {
 
     public static void appendTooltips(ItemStack stack, TooltipFlag flag, List<Component> tooltips,
                                       Item.TooltipContext context) {
+        // Lines from the item's block
+        if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof IBlockTooltip block) {
+            List<Component> lines = new ArrayList<>();
+            block.appendHoverText(stack, context, lines, flag);
+            tooltips.addAll(1, lines);
+        }
+
         // Formula
         var materialEntry = ChemicalHelper.getMaterialEntry(stack.getItem());
         if (materialEntry != null) {

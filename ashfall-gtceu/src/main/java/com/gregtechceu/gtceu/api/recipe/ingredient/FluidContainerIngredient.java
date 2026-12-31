@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.ingredient;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.gregtechceu.gtceu.data.recipe.GTIngredientTypes;
 
 import net.minecraft.tags.TagKey;
@@ -43,7 +44,7 @@ public class FluidContainerIngredient implements StackIngredient {
     @Override
     public Stream<ItemStack> stacks() {
         return Arrays.stream(GTIngredients.stacks(this.fluid))
-                .map(stack -> stack.getFluid().getBucket().getDefaultInstance())
+                .map(stack -> new ItemStack(BuiltInRegistries.ITEM.getValueOrThrow(stack.getFluid().getBucket())))
                 .filter(s -> !s.isEmpty());
     }
 

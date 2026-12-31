@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.tag;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.MaterialBlock;
@@ -37,7 +38,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -127,7 +127,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.DEEPSLATE::defaultBlockState, GTMaterials.Deepslate, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5F, 3.0F)
-                            .sound(BlockSoundSet.DEEPSLATE),
+                            .sound(BlockSoundSets.DEEPSLATE),
                     Identifier.withDefaultNamespace("block/deepslate"), false, false, true)
             .register();
 
@@ -136,7 +136,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.TUFF::defaultBlockState, GTMaterials.Tuff, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.TERRACOTTA_GRAY).requiresCorrectToolForDrops().strength(3.0F, 3.0F)
-                            .sound(BlockSoundSet.TUFF),
+                            .sound(BlockSoundSets.TUFF),
                     Identifier.withDefaultNamespace("block/tuff"))
             .register();
 
@@ -144,7 +144,7 @@ public class TagPrefix {
             .lang("Sand %s Ore")
             .registerOre(Blocks.SAND::defaultBlockState, GTMaterials.SiliconDioxide,
                     BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE)
-                            .strength(0.5F).sound(BlockSoundSet.SAND),
+                            .strength(0.5F).sound(BlockSoundSets.SAND),
                     Identifier.withDefaultNamespace("block/sand"), false, true, false)
             .register();
 
@@ -152,7 +152,7 @@ public class TagPrefix {
             .lang("Red Sand %s Ore")
             .registerOre(Blocks.RED_SAND::defaultBlockState, GTMaterials.SiliconDioxide,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.SNARE)
-                            .strength(0.5F).sound(BlockSoundSet.SAND),
+                            .strength(0.5F).sound(BlockSoundSets.SAND),
                     Identifier.withDefaultNamespace("block/red_sand"), false, true, false)
             .register();
 
@@ -160,7 +160,7 @@ public class TagPrefix {
             .lang("Gravel %s Ore")
             .registerOre(Blocks.GRAVEL::defaultBlockState, GTMaterials.Flint,
                     BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.SNARE)
-                            .strength(0.6F).sound(BlockSoundSet.GRAVEL),
+                            .strength(0.6F).sound(BlockSoundSets.GRAVEL),
                     Identifier.withDefaultNamespace("block/gravel"), false, true, false)
             .register();
 
@@ -169,7 +169,7 @@ public class TagPrefix {
             .registerOre(Blocks.BASALT::defaultBlockState, GTMaterials.Basalt,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                             .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(2.5F, 4.2F)
-                            .sound(BlockSoundSet.BASALT),
+                            .sound(BlockSoundSets.BASALT),
                     Identifier.withDefaultNamespace("block/basalt"), true)
             .register();
 
@@ -178,7 +178,7 @@ public class TagPrefix {
             .lang("Nether %s Ore")
             .registerOre(Blocks.NETHERRACK::defaultBlockState, GTMaterials.Netherrack,
                     BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.BASEDRUM)
-                            .requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(BlockSoundSet.NETHER_ORE),
+                            .requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(BlockSoundSets.NETHER_ORE),
                     Identifier.withDefaultNamespace("block/netherrack"), true, false, true)
             .register();
 
@@ -1152,7 +1152,7 @@ public class TagPrefix {
     }
 
     public Holder<TagPrefix> getRegistryHolder() {
-        return GTRegistries.TAG_PREFIXES.getHolderOrThrow(getKey());
+        return GTRegistries.TAG_PREFIXES.getOrThrow(getKey());
     }
 
     public TagPrefix blockProperties(BlockProperties blockProperties) {

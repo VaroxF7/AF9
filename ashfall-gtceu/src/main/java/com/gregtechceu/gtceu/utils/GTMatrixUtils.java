@@ -1,23 +1,17 @@
 package com.gregtechceu.gtceu.utils;
 
 import net.minecraft.util.Util;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
 import com.google.common.collect.Tables;
-import com.mojang.renderpearl.backend.opengl.GlUtil;
-import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.jetbrains.annotations.Contract;
 import org.joml.*;
-import org.lwjgl.opengl.GL11;
 
 import java.lang.Math;
-import java.nio.ByteBuffer;
 import java.security.InvalidParameterException;
 import java.util.EnumMap;
 import java.util.Map;
@@ -31,9 +25,6 @@ public class GTMatrixUtils {
     });
     private static final Table<Direction, Direction, Matrix4fc> rotations = Tables
             .synchronizedTable(HashBasedTable.create());
-
-    private static final ByteBuffer PIXEL_DEPTH_BUFFER = GlUtil.allocateMemory(4);
-    private static final int[] VIEWPORT_COORDS = { 0, 0, 0, 0 };
 
     /**
      * @param from the original vector
@@ -216,95 +207,6 @@ public class GTMatrixUtils {
     public static void lookAt(PoseStack.Pose pose, Vector3fc eyePos, Vector3fc target) {
         pose.pose().lookAt(eyePos, target, GTMath.UNIT_Y);
         pose.normal().lookAlong(target, GTMath.UNIT_Y);
-    }
-
-    /**
-     * This is in essence the same code as in gluProject, but it returns the resulting transformation matrix instead of
-     * applying it to the deprecated OpenGL transformation stack.
-     *
-     * @param worldPos world space position
-     * @apiNote the Z component of the return value is the distance from the screen.
-     */
-    public static Vector3f projectWorldToScreen(Vector3fc worldPos) {
-        Window window = Minecraft.getInstance().getWindow();
-        return projectWorldToScreen(worldPos, window.getWidth(), window.getHeight());
-    }
-
-    /**
-     * This is in essence the same code as in gluProject, but it returns the resulting transformation matrix instead of
-     * applying it to the deprecated OpenGL transformation stack.
-     *
-     * @param worldPos   world space position
-     * @param viewWidth  the viewport's width
-     * @param viewHeight the viewport's height
-     * @apiNote the Z component of the return value is the distance from the screen.
-     */
-    public static Vector3f projectWorldToScreen(Vector3fc worldPos, int viewWidth, int viewHeight) {
-        // read projection and model view matrices
-        Matrix4f transform = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
-        Vector3f screenPos = new Vector3f(worldPos).mulPosition(transform);
-        screenPos.x = viewWidth * (screenPos.x + 1.0f) / 2.0f;
-        screenPos.y = viewHeight * (screenPos.y + 1.0f) / 2.0f;
-        screenPos.z = (screenPos.z + 1.0f) / 2.0f;
-
-        return screenPos;
-    }
-
-    /**
-     * This is in essence the same code as in gluProject, but it returns the resulting transformation matrix instead of
-     * applying it to the deprecated OpenGL transformation stack.
-     *
-     * @param x X-coordinate in pixels
-     * @param y Y-coordinate in pixels
-     * @return world pos
-     */
-    public static Vector3f projectScreenToWorld(int x, int y) {
-        Window window = Minecraft.getInstance().getWindow();
-        return projectScreenToWorld(x, y, window.getWidth(), window.getHeight(), true);
-    }
-
-    /**
-     * This is in essence the same code as in gluProject, but it returns the resulting transformation matrix instead of
-     * applying it to the deprecated OpenGL transformation stack.
-     *
-     * @param x          X-coordinate in pixels
-     * @param y          Y-coordinate in pixels
-     * @param viewWidth  the viewport's width
-     * @param viewHeight the viewport's height
-     * @param checkDepth whether to read the depth value of the targeted position
-     * @return world pos
-     */
-    public static Vector3f projectScreenToWorld(int x, int y, int viewWidth, int viewHeight, boolean checkDepth) {
-        // update the viewport size array
-        VIEWPORT_COORDS[2] = viewWidth;
-        VIEWPORT_COORDS[3] = viewHeight;
-        return projectScreenToWorld(x, y, VIEWPORT_COORDS, checkDepth);
-    }
-
-    /**
-     * This is in essence the same code as in gluProject, but it returns the resulting transformation matrixinstead of
-     * applying it to the deprecated OpenGL transformation stack.
-     *
-     * @param x          X-coordinate in pixels
-     * @param y          Y-coordinate in pixels
-     * @param viewport   the viewport described by {@code [x, y, width, height]}
-     * @param checkDepth whether to read the depth value of the targeted position
-     * @return world pos
-     */
-    public static Vector3f projectScreenToWorld(int x, int y, int[] viewport, boolean checkDepth) {
-        // read projection and model view matrices
-        Matrix4f transform = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
-
-        float depth = 1.0f;
-        if (checkDepth) {
-            // read depth under mouse
-            RenderSystem.readPixels(x, y, 1, 1, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT, PIXEL_DEPTH_BUFFER);
-            PIXEL_DEPTH_BUFFER.rewind();
-            depth = PIXEL_DEPTH_BUFFER.getFloat();
-            PIXEL_DEPTH_BUFFER.rewind();
-        }
-
-        return transform.unproject(x, y, depth, viewport, new Vector3f());
     }
 
     public static Direction adjustUpwardsToLocal(Direction frontFacing, Direction upwardFacing) {

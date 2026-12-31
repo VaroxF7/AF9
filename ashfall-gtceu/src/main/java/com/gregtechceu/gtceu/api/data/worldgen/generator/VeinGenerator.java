@@ -105,7 +105,7 @@ public abstract class VeinGenerator {
     }
 
     public static Stream<Either<BlockState, Material>> mapTarget(Either<List<BlockReplacement>, Material> target) {
-        return target.map(tbs -> tbs.stream().map(state -> Either.left(state.state)),
+        return target.map(tbs -> tbs.stream().map(state -> Either.left(state.state())),
                 mat -> Stream.of(Either.right(mat)));
     }
 

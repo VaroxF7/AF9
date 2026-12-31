@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.capability.recipe;
 
+import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
@@ -47,7 +48,7 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
 
     @Override
     public SizedFluidIngredient copyInner(SizedFluidIngredient content) {
-        return content.copy();
+        return content;
     }
 
     @Override
@@ -57,8 +58,8 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
                     ModifiedIntProvider.of(provider.getCountProvider(), modifier));
             return new SizedFluidIngredient(copy, copy.getMaxRoll());
         }
-        if (content.ingredient().fluids().isEmpty()) return content.copy();
-        return content.copyWithAmount(modifier.apply(content.amount()));
+        if (content.ingredient().fluids().isEmpty()) return content;
+        return new SizedFluidIngredient(content.ingredient(), modifier.apply(content.amount()));
     }
 
     public IntProviderFluidIngredient copyWithModifier(IntProviderFluidIngredient content, ContentModifier modifier) {
@@ -364,10 +365,13 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
 
         if (ingredient.ingredient() instanceof IntersectionFluidIngredient intersection) {
             return mapIntersection(intersection, amount);
-        } else if (ingredient.ingredient() instanceof TagFluidIngredient tag) {
-            return FluidTagList.of(tag.tag(), amount, DataComponentPatch.EMPTY);
+        } else if (ingredient.ingredient() instanceof SimpleFluidIngredient simple) {
+            var key = simple.fluidSet().unwrapKey();
+            if (key.isPresent()) {
+                return FluidTagList.of(key.get(), amount, DataComponentPatch.EMPTY);
+            }
         } else if (ingredient.ingredient() instanceof DataComponentFluidIngredient component) {
-            var key = component.fluids().unwrapKey();
+            var key = component.fluidSet().unwrapKey();
             if (key.isPresent()) {
                 return FluidTagList.of(key.get(), amount, component.components().asPatch());
             }

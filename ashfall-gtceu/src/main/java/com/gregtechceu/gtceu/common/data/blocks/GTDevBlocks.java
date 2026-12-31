@@ -1,7 +1,7 @@
 package com.gregtechceu.gtceu.common.data.blocks;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 import com.tterrag.registrate.util.entry.BlockEntry;
 
@@ -11,7 +11,7 @@ public class GTDevBlocks {
 
     public static final BlockEntry<Block> CTM_TEST = REGISTRATE.block("ctm_test", Block::new)
             .lang("Connected Texture Test Block")
-            .properties(p -> p.noLootTable().sound(BlockSoundSet.SCULK))
+            .properties(p -> p.noLootTable().sound(BlockSoundSets.SCULK))
             .simpleItem()
             .register();
 

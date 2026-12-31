@@ -1,5 +1,13 @@
 package com.gregtechceu.gtceu.api.sync_system.managed;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import java.nio.ByteBuffer;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.core.HolderGetter;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.sync_system.SyncDataHolder;
 
@@ -11,7 +19,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -33,6 +40,8 @@ import java.util.Objects;
  */
 public abstract class ManagedSyncBlockEntity extends BlockEntity implements ISyncManaged {
 
+    private static final MapCodec<CompoundTag> RAW_TAG_CODEC = MapCodec.assumeMapUnsafe(CompoundTag.CODEC);
+
     @Getter
     protected final SyncDataHolder syncDataHolder = new SyncDataHolder(this);
     @Getter
@@ -51,9 +60,15 @@ public abstract class ManagedSyncBlockEntity extends BlockEntity implements ISyn
      * Saves BE data to world save.
      */
     @Override
-    protected final void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.merge(getSyncDataHolder().serializeNBT(registries));
+    protected final void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store(RAW_TAG_CODEC, getSyncDataHolder().serializeNBT(getRegistries(null)));
+    }
+
+    @Override
+    protected final void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        loadAdditional(input.read(RAW_TAG_CODEC).orElseGet(CompoundTag::new), getRegistries(input.lookup()));
     }
 
     /**
@@ -65,37 +80,27 @@ public abstract class ManagedSyncBlockEntity extends BlockEntity implements ISyn
      * @param tag        The tag to load
      * @param registries Registry lookup
      */
-    @Override
     @MustBeInvokedByOverriders
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
         getSyncDataHolder().deserializeNBT(registries, tag);
     }
 
     @Override
-    public final void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookupProvider) {
-        byte[] data = tag.getByteArray("data");
-        var buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), (RegistryAccess) lookupProvider,
-                ConnectionType.NEOFORGE);
-        getSyncDataHolder().readClientPacket(lookupProvider, buffer);
+    public final void handleUpdateTag(ValueInput input) {
+        readClientPacket(input);
     }
 
     @Override
-    public final void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt,
-                                   HolderLookup.Provider lookupProvider) {
-        CompoundTag tag = pkt.getTag();
-        byte[] data = tag.getByteArray("data");
-        var buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), (RegistryAccess) lookupProvider,
-                ConnectionType.NEOFORGE);
-        getSyncDataHolder().readClientPacket(lookupProvider, buffer);
+    public final void onDataPacket(Connection net, ValueInput input) {
+        readClientPacket(input);
     }
 
     /**
      * Called to gather BE data to be sent when a client loads this BE.
      */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
-        return writeClientPacket(lookup, true);
+    public CompoundTag getUpdateTag(HolderGetter.Provider lookup) {
+        return writeClientPacket(getRegistries(lookup), true);
     }
 
     /**
@@ -103,11 +108,33 @@ public abstract class ManagedSyncBlockEntity extends BlockEntity implements ISyn
      */
     @Override
     public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this, (b, r) -> writeClientPacket(r, false));
+        return ClientboundBlockEntityDataPacket.create(this, (b, r) -> writeClientPacket(getRegistries(r), false));
     }
 
-    private CompoundTag writeClientPacket(HolderLookup.Provider lookup, boolean fullSync) {
-        var stream = new RegistryFriendlyByteBuf(Unpooled.buffer(), (RegistryAccess) lookup, ConnectionType.NEOFORGE);
+    private void readClientPacket(ValueInput input) {
+        RegistryAccess registries = getRegistries(input.lookup());
+        byte[] data = input.read("data", Codec.BYTE_BUFFER).map(ManagedSyncBlockEntity::toArray).orElse(new byte[0]);
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), registries, ConnectionType.NEOFORGE);
+        getSyncDataHolder().readClientPacket(registries, buffer);
+    }
+
+    private static byte[] toArray(ByteBuffer buffer) {
+        byte[] data = new byte[buffer.remaining()];
+        buffer.get(data);
+        return data;
+    }
+
+    /**
+     * Block entities are always saved and loaded with the full registries, only the parameter types are narrower.
+     */
+    private RegistryAccess getRegistries(@Nullable HolderGetter.Provider lookup) {
+        if (lookup instanceof RegistryAccess registries) return registries;
+        if (getLevel() != null) return getLevel().registryAccess();
+        return RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    }
+
+    private CompoundTag writeClientPacket(RegistryAccess lookup, boolean fullSync) {
+        var stream = new RegistryFriendlyByteBuf(Unpooled.buffer(), lookup, ConnectionType.NEOFORGE);
         if (fullSync) getSyncDataHolder().resyncAllFields();
         getSyncDataHolder().writeClientPacket(lookup, stream);
 

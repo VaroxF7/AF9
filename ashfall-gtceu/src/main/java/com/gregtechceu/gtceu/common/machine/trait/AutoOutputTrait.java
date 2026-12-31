@@ -160,7 +160,7 @@ public class AutoOutputTrait extends MachineTrait implements IRenderingTrait, II
     }
 
     @Override
-    public void onMachineNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+    public void onMachineNeighborChanged(Block block, boolean isMoving) {
         updateItemOutputSubscription();
         updateFluidOutputSubscription();
     }

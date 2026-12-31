@@ -1,6 +1,5 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
-import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -22,8 +21,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.ItemAbility;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
@@ -41,11 +38,6 @@ public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
     public static final StreamCodec<ByteBuf, HoeGroundBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected HoeGroundBehavior() {/**/}
-
-    @Override
-    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
-        return action == ItemAbilities.HOE_TILL;
-    }
 
     @NotNull
     @Override
@@ -91,9 +83,7 @@ public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
     }
 
     protected static boolean isBlockTillable(UseOnContext context) {
-        BlockState state = context.getLevel().getBlockState(context.getClickedPos());
-        BlockState newState = state.getToolModifiedState(context, ItemAbilities.HOE_TILL, true);
-        return newState != null && newState != state;
+        return BlockTransforms.TILL.canTransform(context);
     }
 
     protected boolean tillGround(UseOnContext context) {
@@ -101,7 +91,7 @@ public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
         BlockPos pos = context.getClickedPos();
         BlockState state = level.getBlockState(pos);
 
-        BlockState newState = state.getToolModifiedState(context, ItemAbilities.HOE_TILL, false);
+        BlockState newState = BlockTransforms.TILL.transform(context, true);
         if (newState != null && newState != state) {
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(context.getPlayer(), newState));
             return level.setBlock(pos, newState, Block.UPDATE_ALL_IMMEDIATE);

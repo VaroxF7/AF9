@@ -144,8 +144,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                 if (io == IO.IN) {
                     if (current.isEmpty()) continue;
                     if (ingredient.ingredient().test(current)) {
-                        var extracted = recipe == null ? null : getActioned(storage, slot, recipe.ingredientActions);
-                        if (extracted == null) extracted = storage.extractItem(slot, Math.min(count, amount), simulate);
+                        ItemStack extracted = storage.extractItem(slot, Math.min(count, amount), simulate);
                         if (!extracted.isEmpty()) {
                             changed = true;
                             visited[slot] = extracted.copyWithCount(count - extracted.getCount());
@@ -181,12 +180,8 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                     // Only try this slot if not visited or if visited with the same type of item
                     if (cached == null || ItemStack.isSameItemSameComponents(cached, output)) {
                         if (count < output.getMaxStackSize() && count < storage.getSlotLimit(slot)) {
-                            var remainder = recipe == null ? null :
-                                    getActioned(storage, slot, recipe.ingredientActions);
-                            if (remainder == null) {
-                                if (spoilable != null) SpoilUtils.mergeSpoilables(output, storage.getStackInSlot(slot));
-                                remainder = storage.insertItem(slot, output, simulate);
-                            }
+                            if (spoilable != null) SpoilUtils.mergeSpoilables(output, storage.getStackInSlot(slot));
+                            ItemStack remainder = storage.insertItem(slot, output, simulate);
                             if (remainder.getCount() < amount) {
                                 changed = true;
                                 visited[slot] = output.copyWithCount(count + amount - remainder.getCount());

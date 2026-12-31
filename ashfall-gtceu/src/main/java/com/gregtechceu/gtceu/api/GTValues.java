@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api;
 
+import net.minecraft.network.chat.TextColor;
 import com.gregtechceu.gtceu.client.util.TooltipHelper;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
@@ -318,21 +319,21 @@ public class GTValues {
     // Main colour for each tier
     @SuppressWarnings("DataFlowIssue")
     public static final int[] VCM = new int[] {
-            DARK_GRAY.getColor(),
-            GRAY.getColor(),
-            AQUA.getColor(),
-            GOLD.getColor(),
-            DARK_PURPLE.getColor(),
-            BLUE.getColor(),
-            LIGHT_PURPLE.getColor(),
-            RED.getColor(),
-            DARK_AQUA.getColor(),
-            DARK_RED.getColor(),
-            GREEN.getColor(),
-            DARK_GREEN.getColor(),
-            YELLOW.getColor(),
-            BLUE.getColor(),
-            RED.getColor()
+            TextColor.DARK_GRAY.getValue(),
+            TextColor.GRAY.getValue(),
+            TextColor.AQUA.getValue(),
+            TextColor.GOLD.getValue(),
+            TextColor.DARK_PURPLE.getValue(),
+            TextColor.BLUE.getValue(),
+            TextColor.LIGHT_PURPLE.getValue(),
+            TextColor.RED.getValue(),
+            TextColor.DARK_AQUA.getValue(),
+            TextColor.DARK_RED.getValue(),
+            TextColor.GREEN.getValue(),
+            TextColor.DARK_GREEN.getValue(),
+            TextColor.YELLOW.getValue(),
+            TextColor.BLUE.getValue(),
+            TextColor.RED.getValue()
     };
 
     // Main color for steam machines

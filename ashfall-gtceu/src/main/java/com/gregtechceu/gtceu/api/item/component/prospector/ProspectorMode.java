@@ -132,8 +132,8 @@ public abstract class ProspectorMode<T> {
         @Override
         public String getUniqueId(Either<Material, BlockState> item) {
             return item.map(material -> MATERIAL_PREFIX + material.getResourceLocation(),
-                    state -> state.getBlockHolder().unwrapKey()
-                            .map(ResourceKey::location)
+                    state -> state.typeHolder().unwrapKey()
+                            .map(ResourceKey::identifier)
                             .map(Identifier::toString)
                             .orElse("Unknown entry ???"));
         }
@@ -142,7 +142,7 @@ public abstract class ProspectorMode<T> {
         public void serialize(Either<Material, BlockState> item, FriendlyByteBuf buf) {
             item.ifLeft(material -> {
                 buf.writeBoolean(true);
-                buf.writeResourceLocation(material.getResourceLocation());
+                buf.writeIdentifier(material.getResourceLocation());
             }).ifRight(state -> {
                 buf.writeBoolean(false);
                 buf.writeNbt(NbtUtils.writeBlockState(state));
@@ -152,11 +152,11 @@ public abstract class ProspectorMode<T> {
         @Override
         public Either<Material, BlockState> deserialize(FriendlyByteBuf buf) {
             if (buf.readBoolean()) {
-                return Either.left(GTRegistries.MATERIALS.get(buf.readResourceLocation()));
+                return Either.left(GTRegistries.MATERIALS.getValue(buf.readIdentifier()));
             } else {
                 CompoundTag tag = buf.readNbt();
                 assert tag != null;
-                return Either.right(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag));
+                return Either.right(NbtUtils.readBlockState(BuiltInRegistries.BLOCK, tag));
             }
         }
 
@@ -335,7 +335,7 @@ public abstract class ProspectorMode<T> {
             Material material = item.material;
             ItemStack stack = GTUtil.getFirstNonEmpty(
                     ChemicalHelper
-                            .get(GTRegistries.TAG_PREFIXES.getOrThrow(ResourceKey.create(GTRegistries.Keys.TAG_PREFIX,
+                            .get(GTRegistries.TAG_PREFIXES.getValueOrThrow(ResourceKey.create(GTRegistries.Keys.TAG_PREFIX,
                                     GTCEu.id(ConfigHolder.INSTANCE.machines.bedrockOreDropTagPrefix))), material),
                     ChemicalHelper.get(TagPrefix.crushed, material),
                     ChemicalHelper.get(TagPrefix.gem, material),
@@ -356,7 +356,7 @@ public abstract class ProspectorMode<T> {
 
         @Override
         public void serialize(BedrockOreInfo item, FriendlyByteBuf buf) {
-            buf.writeResourceLocation(item.material.getResourceLocation());
+            buf.writeIdentifier(item.material.getResourceLocation());
             buf.writeVarInt(item.weight);
             buf.writeVarInt(item.left);
             buf.writeVarInt(item.yield);
@@ -364,9 +364,9 @@ public abstract class ProspectorMode<T> {
 
         @Override
         public BedrockOreInfo deserialize(FriendlyByteBuf buf) {
-            Identifier materialId = buf.readResourceLocation();
+            Identifier materialId = buf.readIdentifier();
             return new BedrockOreInfo(
-                    GTRegistries.MATERIALS.get(materialId),
+                    GTRegistries.MATERIALS.getValue(materialId),
                     buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
         }
 

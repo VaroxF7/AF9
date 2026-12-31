@@ -172,5 +172,5 @@ public abstract class MachineTrait implements ISyncManaged {
      * @param neighborPos   The neighbor position.
      * @param isMoving      If the neighbor block is moving (e.g. moved by a piston)
      */
-    public void onMachineNeighborChanged(Block neighborBlock, BlockPos neighborPos, boolean isMoving) {}
+    public void onMachineNeighborChanged(Block neighborBlock, boolean isMoving) {}
 }

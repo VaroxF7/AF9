@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.machine;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
 import com.gregtechceu.gtceu.api.block.property.GTBlockStateProperties;
@@ -64,7 +65,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -182,7 +183,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      */
     public final void scheduleForNextServerTick(Runnable runnable) {
         if (getLevel() instanceof ServerLevel serverLevel) {
-            serverLevel.getServer().tell(new TickTask(0, runnable));
+            serverLevel.getServer().schedule(new TickTask(0, runnable));
         }
     }
 
@@ -203,6 +204,12 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
             serverTick.unsubscribe();
         }
         serverTicks.clear();
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        onMachineDestroyed();
     }
 
     /**
@@ -228,7 +235,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      *
      * @param componentInput Component Input
      */
-    protected void applyImplicitComponents(DataComponentInput componentInput) {}
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {}
 
     /**
      * Saves this machine's data to item stack components.
@@ -707,9 +714,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
         // add render state info
         MachineRenderState renderState = this.getRenderState();
-        for (var property : renderState.getValues().entrySet()) {
-            lines.accept(GTStringUtils.getPropertyValueString(property));
-        }
+        renderState.getValues().forEach(value -> lines.accept(GTStringUtils.getPropertyValueString(value)));
     }
 
     /**
@@ -880,8 +885,8 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      * @param neighborPos   The neighbor position.
      * @param isMoving      If the neighbor block is moving (e.g. moved by a piston)
      */
-    public void onNeighborChanged(Block neighborBlock, BlockPos neighborPos, boolean isMoving) {
-        getAllTraits().forEach(t -> t.onMachineNeighborChanged(neighborBlock, neighborPos, isMoving));
+    public void onNeighborChanged(Block neighborBlock, boolean isMoving) {
+        getAllTraits().forEach(t -> t.onMachineNeighborChanged(neighborBlock, isMoving));
     }
 
     public void animateTick(RandomSource random) {}
@@ -895,9 +900,9 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
      * @param sourceState The state of the block that is querying the appearance, or {@code null} if not applicable
      * @param sourcePos   The position of the block that is querying the appearance, or {@code null} if not applicable
      * @return The appearance of this block from the given side
-     * @see IBlockExtension#getAppearance(BlockState, BlockAndTintGetter, BlockPos, Direction, BlockState, BlockPos)
+     * @see IBlockExtension#getAppearance(BlockState, BlockAndLightGetter, BlockPos, Direction, BlockState, BlockPos)
      */
-    public BlockState getBlockAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getBlockAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                          @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
         var appearance = getCoverContainer().getBlockAppearance(state, level, pos, side, sourceState, sourcePos);
         if (appearance != null) return appearance;

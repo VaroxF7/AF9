@@ -1,5 +1,12 @@
 package com.gregtechceu.gtceu.common;
 
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import com.gregtechceu.gtceu.api.block.PipeBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import com.gregtechceu.gtceu.api.transfer.handler.InvWrapper;
 import com.gregtechceu.gtceu.GTCEu;
@@ -66,7 +73,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
@@ -77,7 +83,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.*;
@@ -94,7 +99,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import com.google.common.collect.ImmutableList;
 import com.mojang.datafixers.util.Either;
 
 import java.util.function.UnaryOperator;
@@ -155,7 +159,7 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
-    public static void onBlockStartBreak(BlockEvent.BreakEvent event) {
+    public static void onBlockStartBreak(BreakBlockEvent event) {
         if (ToolHelper.IS_AOE_BREAKING_BLOCKS.get()) {
             return;
         }
@@ -166,6 +170,23 @@ public class CommonEventListener {
         }
     }
 
+    /**
+     * Tells pipes which of their neighbors changed, vanilla's neighbor updates don't have that information.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onNeighborNotify(BlockEvent.NeighborNotifyEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)) return;
+        BlockPos fromPos = event.getPos();
+        for (Direction side : event.getNotifiedSides()) {
+            BlockPos pos = fromPos.relative(side);
+            if (!level.isLoaded(pos)) continue;
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof PipeBlock<?, ?, ?> pipeBlock) {
+                pipeBlock.onNeighborNotified(state, level, pos, event.getState().getBlock(), fromPos);
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onItemUseFinished(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) {
@@ -173,7 +194,7 @@ public class CommonEventListener {
         }
 
         ItemStack usedItem = event.getItem();
-        if (usedItem.getItem().getFoodProperties(usedItem, player) != null) {
+        if (usedItem.has(DataComponents.FOOD)) {
             return;
         }
         MedicalConditionTracker tracker = GTCapabilityHelper.getMedicalConditionTracker(player);
@@ -201,7 +222,7 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
-    public static void onBreakEvent(BlockEvent.BreakEvent event) {
+    public static void onBreakEvent(BreakBlockEvent event) {
         var machine = MetaMachine.getMachine(event.getLevel(), event.getPos());
         if (machine != null) {
             if (!MachineOwner.canBreakOwnerMachine(event.getPlayer(), machine)) {
@@ -218,8 +239,8 @@ public class CommonEventListener {
     }
 
     @SubscribeEvent
-    public static void registerReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(PostRegistryListener.INSTANCE);
+    public static void registerReloadListeners(AddServerReloadListenersEvent event) {
+        event.addListener(GTCEu.id("post_registry"), PostRegistryListener.INSTANCE);
     }
 
     @SubscribeEvent
@@ -272,7 +293,7 @@ public class CommonEventListener {
         PacketDistributor.sendToPlayer(serverPlayer, new SPacketSendWorldID());
 
         if (ConfigHolder.INSTANCE.gameplay.environmentalHazards) {
-            ServerLevel level = serverPlayer.serverLevel();
+            ServerLevel level = serverPlayer.level();
             var data = EnvironmentalHazardSavedData.getOrCreate(level);
             PacketDistributor.sendToPlayer(serverPlayer, new SPacketSyncLevelHazards(data.getHazardZones()));
         }
@@ -317,7 +338,7 @@ public class CommonEventListener {
             entity.clearFire();
         }
 
-        for (ItemStack stack : entity.getArmorSlots()) {
+        for (ItemStack stack : ArmorUtils.getArmorSlots(entity)) {
             IModularItem modularItem = GTCapabilityHelper.getModularItem(stack);
             if (modularItem == null) continue;
             if (entity.level().isClientSide() && entity instanceof Player player && player.isLocalPlayer())
@@ -327,7 +348,8 @@ public class CommonEventListener {
 
         if (entity instanceof Player player && !entity.level().isClientSide()) {
             var inv = player.getInventory();
-            for (var group : ImmutableList.of(inv.getNonEquipmentItems(), inv.armor, inv.offhand)) {
+            for (var group : List.of(inv.getNonEquipmentItems(), ArmorUtils.getArmorSlots(player),
+                    List.of(player.getOffhandItem()))) {
                 for (ItemStack stack : group) {
                     IModularItem modularItem = GTCapabilityHelper.getModularItem(stack);
                     if (modularItem == null) continue;
@@ -383,9 +405,9 @@ public class CommonEventListener {
                 var modifier = attributeModule.getModifierToAdd(ctx);
                 if (modifier != null) {
 
-                    var equipable = Equipable.get(modifierEvent.getItemStack());
+                    var equipable = modifierEvent.getItemStack().get(DataComponents.EQUIPPABLE);
                     modifierEvent.addModifier(attribute, modifier, equipable == null ? EquipmentSlotGroup.ANY :
-                            EquipmentSlotGroup.bySlot(equipable.getEquipmentSlot()));
+                            EquipmentSlotGroup.bySlot(equipable.slot()));
                 }
             }
         }
@@ -395,7 +417,7 @@ public class CommonEventListener {
     public static void onModuleJump(LivingEvent.LivingJumpEvent event) {
         var entity = event.getEntity();
         if (entity.level().isClientSide()) return;
-        for (var stack : entity.getArmorSlots()) {
+        for (var stack : ArmorUtils.getArmorSlots(entity)) {
             var modular = GTCapabilityHelper.getModularItem(stack);
             if (modular == null) continue;
             for (var context : modular.getAllModuleInstances()) {
@@ -417,7 +439,7 @@ public class CommonEventListener {
                 source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)) ||
                 !(source.getDirectEntity() instanceof LivingEntity attacker))
             return;
-        for (var stack : attacker.getArmorSlots()) {
+        for (var stack : ArmorUtils.getArmorSlots(attacker)) {
             var modular = GTCapabilityHelper.getModularItem(stack);
             if (modular == null) continue;
             for (var context : modular.getAllModuleInstances()) {
@@ -445,7 +467,7 @@ public class CommonEventListener {
             return;
         }
 
-        for (final ItemStack stack : entity.getArmorSlots()) {
+        for (final ItemStack stack : ArmorUtils.getArmorSlots(entity)) {
             float amount = event.getAmount();
             IModularItem modularItem = GTCapabilityHelper.getModularItem(stack);
             if (modularItem == null) continue;
@@ -487,7 +509,7 @@ public class CommonEventListener {
             return;
         }
 
-        ServerLevel newLevel = event.getEntity().getServer().getLevel(event.getTo());
+        ServerLevel newLevel = event.getEntity().level().getServer().getLevel(event.getTo());
         var data = EnvironmentalHazardSavedData.getOrCreate(newLevel);
         PacketDistributor.sendToPlayer((ServerPlayer) event.getEntity(),
                 new SPacketSyncLevelHazards(data.getHazardZones()));
@@ -520,7 +542,7 @@ public class CommonEventListener {
     @SubscribeEvent
     public static void modifyBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
-        for (ItemStack stack : player.getArmorSlots()) {
+        for (ItemStack stack : ArmorUtils.getArmorSlots(player)) {
             boolean removesPenalty = stack.getItem() instanceof ArmorComponentItem componentItem &&
                     componentItem.getArmorLogic() instanceof IJetpack jetpack && jetpack.removeMiningSpeedPenalty();
             var modular = GTCapabilityHelper.getModularItem(stack);
@@ -537,7 +559,7 @@ public class CommonEventListener {
             }
             // and also underwater debuff
             if (player.isEyeInFluid(FluidTags.WATER) && stack.getEnchantmentLevel(
-                    event.getEntity().level().registryAccess().holderOrThrow(Enchantments.AQUA_AFFINITY)) == 0) {
+                    event.getEntity().level().registryAccess().getOrThrow(Enchantments.AQUA_AFFINITY)) == 0) {
                 event.setNewSpeed(event.getNewSpeed() * 5);
             }
             break;

@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.common.block.explosive;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.level.redstone.Orientation;
+import com.gregtechceu.gtceu.api.block.IBlockTooltip;
 import com.gregtechceu.gtceu.common.entity.GTExplosiveEntity;
 
 import net.minecraft.ChatFormatting;
@@ -36,7 +40,7 @@ import java.util.Collections;
 import java.util.List;
 
 @SuppressWarnings("deprecation")
-public abstract class GTExplosiveBlock extends Block {
+public abstract class GTExplosiveBlock extends Block implements IBlockTooltip {
 
     private final boolean canRedstoneActivate;
     private final boolean explodeOnMine;
@@ -69,9 +73,10 @@ public abstract class GTExplosiveBlock extends Block {
     }
 
     @Override
-    public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face,
-                             @Nullable LivingEntity igniter) {
+    public boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face,
+                                @Nullable LivingEntity igniter, ItemStack stack) {
         explode(level, pos, igniter);
+        return true;
     }
 
     public void explode(Level level, BlockPos pos, @Nullable LivingEntity exploder) {
@@ -85,12 +90,10 @@ public abstract class GTExplosiveBlock extends Block {
     }
 
     @Override
-    public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
-        if (!level.isClientSide()) {
-            GTExplosiveEntity entity = createEntity(level, pos, explosion.getIndirectSourceEntity());
-            entity.setFuse(level.getRandom().nextInt(fuseLength / 4) + fuseLength / 8);
-            level.addFreshEntity(entity);
-        }
+    public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
+        GTExplosiveEntity entity = createEntity(level, pos, explosion.getIndirectSourceEntity());
+        entity.setFuse(level.getRandom().nextInt(fuseLength / 4) + fuseLength / 8);
+        level.addFreshEntity(entity);
     }
 
     @Override
@@ -100,7 +103,7 @@ public abstract class GTExplosiveBlock extends Block {
             this.explode(level, pos, player);
             level.removeBlock(pos, false);
             if (stack.isDamageableItem()) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
             } else if (!player.isCreative()) {
                 stack.shrink(1);
             }
@@ -118,8 +121,9 @@ public abstract class GTExplosiveBlock extends Block {
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        super.entityInside(state, level, pos, entity);
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                             InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+        super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
         if (!level.isClientSide() && entity instanceof Arrow arrow) {
             if (arrow.isOnFire()) {
                 this.explode(level, pos, arrow.getOwner() instanceof LivingEntity living ? living : null);
@@ -152,8 +156,8 @@ public abstract class GTExplosiveBlock extends Block {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
-                                boolean movedByPiston) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
+                                @Nullable Orientation orientation, boolean movedByPiston) {
         if (canRedstoneActivate) {
             if (level.hasNeighborSignal(pos)) {
                 this.explode(level, pos, null);
@@ -165,7 +169,6 @@ public abstract class GTExplosiveBlock extends Block {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
         if (explodeOnMine) {
             tooltip.add(Component.translatable("block.gtceu.explosive.breaking_tooltip").withStyle(ChatFormatting.GRAY));
         }

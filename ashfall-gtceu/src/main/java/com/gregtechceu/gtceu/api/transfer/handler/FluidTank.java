@@ -5,6 +5,7 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import com.gregtechceu.gtceu.utils.StackNbt;
 import java.util.function.Predicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -58,13 +59,13 @@ public class FluidTank implements IFluidHandler, IFluidTank {
     }
 
     public FluidTank readFromNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
-        fluid = FluidStack.parseOptional(lookupProvider, nbt.getCompoundOrEmpty("Fluid"));
+        fluid = StackNbt.parseFluidOrEmpty(lookupProvider, nbt.getCompoundOrEmpty("Fluid"));
         return this;
     }
 
     public CompoundTag writeToNBT(HolderLookup.Provider lookupProvider, CompoundTag nbt) {
         if (!fluid.isEmpty()) {
-            nbt.put("Fluid", fluid.save(lookupProvider));
+            nbt.put("Fluid", StackNbt.save(lookupProvider, fluid));
         }
 
         return nbt;

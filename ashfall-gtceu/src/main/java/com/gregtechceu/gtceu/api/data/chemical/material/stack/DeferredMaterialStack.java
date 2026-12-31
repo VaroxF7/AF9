@@ -38,7 +38,7 @@ public record DeferredMaterialStack(@Nullable Supplier<Material> material, long 
 
         final String copyFinal = copy;
         final ResourceKey<Material> matKey = ResourceKey.create(GTRegistries.Keys.MATERIAL, GTCEu.id(copyFinal));
-        Supplier<Material> mat = () -> GTRegistries.MATERIALS.getOrThrow(matKey);
+        Supplier<Material> mat = () -> GTRegistries.MATERIALS.getValueOrThrow(matKey);
         cached = new DeferredMaterialStack(mat, count);
         PARSE_CACHE.put(trimmed, cached);
         return cached.copy();

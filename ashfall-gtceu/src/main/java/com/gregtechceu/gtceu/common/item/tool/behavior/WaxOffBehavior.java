@@ -1,6 +1,5 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
-import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -23,8 +22,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.ItemAbility;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
@@ -39,11 +36,6 @@ public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
     public static final StreamCodec<ByteBuf, WaxOffBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected WaxOffBehavior() {/**/}
-
-    @Override
-    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
-        return action == ItemAbilities.AXE_WAX_OFF;
-    }
 
     @NotNull
     @Override
@@ -92,13 +84,11 @@ public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
     }
 
     protected static boolean isBlockUnwaxable(UseOnContext context) {
-        BlockState state = context.getLevel().getBlockState(context.getClickedPos());
-        BlockState newState = state.getToolModifiedState(context, ItemAbilities.AXE_WAX_OFF, true);
-        return newState != null && newState != state;
+        return BlockTransforms.WAX_OFF.canTransform(context);
     }
 
     protected BlockState getUnwaxed(BlockState state, UseOnContext context) {
-        return state.getToolModifiedState(context, ItemAbilities.AXE_WAX_OFF, false);
+        return BlockTransforms.WAX_OFF.transform(context, true);
     }
 
     @Override

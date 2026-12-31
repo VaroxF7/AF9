@@ -146,7 +146,6 @@ public class FluidHandlerList implements IFluidHandlerModifiable, INBTSerializab
             }
         }
         tag.put("tanks", list);
-        tag.putByte("type", list.getElementType());
         return tag;
     }
 

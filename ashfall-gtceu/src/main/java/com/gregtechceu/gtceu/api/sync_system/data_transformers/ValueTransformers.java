@@ -172,7 +172,7 @@ public final class ValueTransformers {
         registerCodecTransformer(Component.class, ComponentSerialization.CODEC, ComponentSerialization.STREAM_CODEC);
 
         registerCodecTransformer(BlockPos.class, BlockPos.CODEC, BlockPos.STREAM_CODEC);
-        registerCodecTransformer(BlockState.class, BlockState.CODEC, ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY));
+        registerCodecTransformer(BlockState.class, BlockState.CODEC, ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY::byId, Block.BLOCK_STATE_REGISTRY::getId));
 
         registerTransformer(INBTSerializable.class, new NBTSerializableTransformer());
         registerTransformer(ISyncManaged.class, new SyncDataHolder.SyncManagedTransformer());
@@ -186,7 +186,7 @@ public final class ValueTransformers {
         registerTransformer(CoverBehavior.class, new CoverBehaviorTransformer());
         registerTransformer(GTRecipe.class, new GTRecipeTransformer());
 
-        registerCodecTransformer(MachineRenderState.class, MachineRenderState.CODEC, ByteBufCodecs.idMapper(MachineDefinition.RENDER_STATE_REGISTRY));
+        registerCodecTransformer(MachineRenderState.class, MachineRenderState.CODEC, ByteBufCodecs.idMapper(MachineDefinition.RENDER_STATE_REGISTRY::byId, MachineDefinition.RENDER_STATE_REGISTRY::getId));
         registerCodecTransformer(MonitorGroup.class, MonitorGroup.CODEC, MonitorGroup.STREAM_CODEC);
         registerCodecTransformer(ConsumedInputsData.class, ConsumedInputsData.CODEC, ByteBufCodecs.fromCodecWithRegistries(ConsumedInputsData.CODEC));
         registerCodecTransformer(ICoilType.class, ICoilType.CODEC, ICoilType.STREAM_CODEC);

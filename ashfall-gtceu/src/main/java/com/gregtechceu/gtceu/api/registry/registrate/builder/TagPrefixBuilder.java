@@ -195,7 +195,7 @@ public class TagPrefixBuilder extends AbstractBuilder<TagPrefix, TagPrefix, GTRe
     }
 
     public TagPrefixBuilder blockProperties(UnaryOperator<BlockBehaviour.Properties> properties) {
-        return this.blockProperties(new TagPrefix.BlockProperties(renderType, properties));
+        return this.blockProperties(new TagPrefix.BlockProperties(properties));
     }
 
     public TagPrefixBuilder registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,

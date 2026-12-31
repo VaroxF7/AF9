@@ -60,7 +60,7 @@ public record PatternOrientation(Direction front, Direction upwards, boolean fli
     }
 
     public BlockPos transformOffset(Vec3i offset, PatternOrientation target) {
-        if (this.equals(target)) return new BlockPos(offset);
+        if (this.equals(target)) return new BlockPos(offset.getX(), offset.getY(), offset.getZ());
         return BlockPos.ZERO.mutable()
                 .move(transformDirection(Direction.EAST, target), offset.getX())
                 .move(transformDirection(Direction.UP, target), offset.getY())
@@ -73,7 +73,8 @@ public record PatternOrientation(Direction front, Direction upwards, boolean fli
         if (this.equals(target)) return state;
         BlockState result = state;
         for (Property<?> property : state.getProperties()) {
-            if (property instanceof EnumProperty<Direction> directionProperty) {
+            if (property.getValueClass() == Direction.class) {
+                EnumProperty<Direction> directionProperty = (EnumProperty<Direction>) property;
                 Direction rotated = transformDirection(state.getValue(directionProperty), target);
                 if (directionProperty.getPossibleValues().contains(rotated)) {
                     result = result.setValue(directionProperty, rotated);

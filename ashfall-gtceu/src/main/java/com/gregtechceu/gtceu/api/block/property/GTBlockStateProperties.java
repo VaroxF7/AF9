@@ -6,9 +6,9 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 public class GTBlockStateProperties {
 
-    public static final EnumProperty<Direction> UPWARDS_FACING = EnumProperty.create("upwards_facing");
-    public static final EnumProperty<Direction> NORTH_ONLY_FACING = EnumProperty.create("facing", Direction.NORTH);
-    public static final EnumProperty<Direction> VERTICAL_FACING = EnumProperty.create("facing",
+    public static final EnumProperty<Direction> UPWARDS_FACING = EnumProperty.create("upwards_facing", Direction.class);
+    public static final EnumProperty<Direction> NORTH_ONLY_FACING = EnumProperty.create("facing", Direction.class, Direction.NORTH);
+    public static final EnumProperty<Direction> VERTICAL_FACING = EnumProperty.create("facing", Direction.class,
             Direction.Plane.VERTICAL);
 
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");

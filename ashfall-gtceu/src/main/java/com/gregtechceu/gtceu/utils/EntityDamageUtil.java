@@ -4,7 +4,6 @@ import com.gregtechceu.gtceu.common.data.GTDamageTypes;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -50,7 +49,7 @@ public class EntityDamageUtil {
         if (damage <= 0) return;
         if (!entity.isAlive()) return;
         // fire/lava mobs cannot be burned
-        if (entity.getType().is(CustomTags.HEAT_IMMUNE))
+        if (entity.is(CustomTags.HEAT_IMMUNE))
             return;
         // fire resistance entities cannot be burned
         if (entity.getEffect(MobEffects.FIRE_RESISTANCE) != null) return;
@@ -70,7 +69,7 @@ public class EntityDamageUtil {
         if (damage <= 0) return;
         if (!entity.isAlive()) return;
         // snow/frost mobs cannot be chilled
-        if (entity.getType().is(EntityTypeTags.FREEZE_IMMUNE_ENTITY_TYPES))
+        if (entity.is(CustomTags.FREEZE_IMMUNE))
             return;
         if (entity.level() instanceof ServerLevel serverLevel) {
             // frost walker entities cannot be chilled
@@ -117,7 +116,7 @@ public class EntityDamageUtil {
         if (damage <= 0) return;
         if (!entity.isAlive()) return;
         // skeletons cannot breathe in the toxins
-        if (entity.getType().is(CustomTags.CHEMICAL_IMMUNE))
+        if (entity.is(CustomTags.CHEMICAL_IMMUNE))
             return;
 
         entity.hurt(entity.level().damageSources().source(GTDamageTypes.CHEMICAL), damage);

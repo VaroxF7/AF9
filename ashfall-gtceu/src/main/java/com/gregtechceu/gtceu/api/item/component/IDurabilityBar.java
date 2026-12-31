@@ -63,8 +63,8 @@ public interface IDurabilityBar extends IItemDecoratorComponent {
     }
 
     @Override
-    default boolean render(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull Font font,
+    default void extractMainDecorations(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull Font font,
                            @NotNull ItemStack stack, int xOffset, int yOffset) {
-        return ToolChargeBarRenderer.renderDurabilityBar(guiGraphics, stack, this, xOffset, yOffset);
+        ToolChargeBarRenderer.renderDurabilityBar(guiGraphics, stack, this, xOffset, yOffset);
     }
 }

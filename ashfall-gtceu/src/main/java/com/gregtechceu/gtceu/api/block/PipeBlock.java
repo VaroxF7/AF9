@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.api.block;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.level.BlockAndLightGetter;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
@@ -30,7 +35,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -73,7 +77,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType,
         WorldPipeNetType extends LevelPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>> extends Block
-                               implements ManagedSyncEntityBlock, SimpleWaterloggedBlock {
+                               implements ManagedSyncEntityBlock, SimpleWaterloggedBlock, IBlockTooltip {
 
     public final PipeType pipeType;
 
@@ -104,17 +108,18 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @Override
     public FluidState getFluidState(BlockState state) {
-        return state.getValue(BlockStateProperties.WATERLOGGED) ? Fluids.WATER.getSource(false) :
+        return state.getValue(BlockStateProperties.WATERLOGGED) ? Fluids.WATER.getSource() :
                 super.getFluidState(state);
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
-                                  BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                  Direction direction, BlockPos neighborPos, BlockState neighborState,
+                                  RandomSource random) {
         if (state.getValue(BlockStateProperties.WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -156,33 +161,6 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             if (modeChanged) {
                 onActiveModeChange(worldIn, pos, isActiveNodeNow, false);
             }
-        }
-    }
-
-    @Override
-    public void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
-        if (level.isClientSide()) return;
-        IPipeNode<PipeType, NodeDataType> pipeTile = getPipeTile(level, pos);
-
-        if (pipeTile != null) {
-            Direction facing = GTUtil.getFacingToNeighbor(pos, neighbor);
-            if (facing == null) return;
-            CoverBehavior cover = pipeTile.getCoverContainer().getCoverAtSide(facing);
-            if (!ConfigHolder.INSTANCE.machines.gt6StylePipesCables) {
-                boolean open = pipeTile.isConnected(facing);
-                boolean canConnect = cover != null ||
-                        canConnect(pipeTile, facing);
-                if (!open && canConnect)
-                    pipeTile.setConnection(facing, true, false);
-                if (open && !canConnect)
-                    pipeTile.setConnection(facing, false, false);
-                updateActiveNodeStatus((Level) level, pos, pipeTile);
-            }
-            PipeNet<NodeDataType> net = pipeTile.getPipeNet();
-            if (net != null) {
-                pipeTile.getPipeNet().onNeighbourUpdate(neighbor);
-            }
-            if (cover != null) cover.onNeighborChanged(state.getBlock(), pos, false);
         }
     }
 
@@ -247,7 +225,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
         for (ItemEntry<ComponentItem> sprayCan : GTItems.SPRAY_CAN_DYES.values()) {
             if (offhand.is(sprayCan.get())) {
                 sprayCan.get().useOn(new UseOnContext(player, InteractionHand.OFF_HAND,
-                        new BlockHitResult(pos.getCenter(), player.getDirection(), pos, false)));
+                        new BlockHitResult(Vec3.atCenterOf(pos), player.getDirection(), pos, false)));
                 break;
             }
         }
@@ -259,35 +237,48 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos,
-                                boolean isMoving) {
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
+                                   @Nullable Orientation orientation, boolean isMoving) {
         if (level.isClientSide()) return;
         IPipeNode<PipeType, NodeDataType> pipeTile = getPipeTile(level, pos);
         if (pipeTile != null) {
-            Direction facing = GTUtil.getFacingToNeighbor(pos, fromPos);
-            if (facing == null) return;
-            if (!ConfigHolder.INSTANCE.machines.gt6StylePipesCables) {
-                boolean open = pipeTile.isConnected(facing);
-                boolean canConnect = pipeTile.getCoverContainer().getCoverAtSide(facing) != null ||
-                        this.canConnect(pipeTile, facing);
-                if (!open && canConnect && state.getBlock() != block)
-                    pipeTile.setConnection(facing, true, false);
-                if (open && !canConnect)
-                    pipeTile.setConnection(facing, false, false);
-                updateActiveNodeStatus(level, pos, pipeTile);
-            }
-            pipeTile.getCoverContainer().onNeighborChanged(block, fromPos, isMoving);
+            pipeTile.getCoverContainer().onNeighborChanged(block, isMoving);
+        }
+    }
+
+    /**
+     * Called when the block at {@code fromPos}, directly next to this pipe, notified its neighbors.
+     * {@link #neighborChanged} doesn't know where the update came from, so anything that depends on the side goes here.
+     *
+     * @param block the block that is now at {@code fromPos}
+     */
+    public void onNeighborNotified(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos) {
+        if (level.isClientSide()) return;
+        IPipeNode<PipeType, NodeDataType> pipeTile = getPipeTile(level, pos);
+        if (pipeTile == null) return;
+        Direction facing = GTUtil.getFacingToNeighbor(pos, fromPos);
+        if (facing == null) return;
+
+        if (!ConfigHolder.INSTANCE.machines.gt6StylePipesCables) {
+            boolean open = pipeTile.isConnected(facing);
+            boolean canConnect = pipeTile.getCoverContainer().getCoverAtSide(facing) != null ||
+                    this.canConnect(pipeTile, facing);
+            if (!open && canConnect && state.getBlock() != block)
+                pipeTile.setConnection(facing, true, false);
+            if (open && !canConnect)
+                pipeTile.setConnection(facing, false, false);
+            updateActiveNodeStatus(level, pos, pipeTile);
+        }
+        PipeNet<NodeDataType> net = pipeTile.getPipeNet();
+        if (net != null) {
+            net.onNeighbourUpdate(fromPos);
         }
     }
 
     @Override
-    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
-        if (pState.hasBlockEntity() && !pState.is(pNewState.getBlock())) {
-            pLevel.removeBlockEntity(pPos);
-            if (pLevel instanceof ServerLevel serverLevel) {
-                getWorldPipeNet(serverLevel).removeNode(pPos);
-            }
-        }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+                                               boolean movedByPiston) {
+        getWorldPipeNet(level).removeNode(pos);
     }
 
     @Override
@@ -330,11 +321,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
             if (frameBlock != null) {
                 pipeBlockEntity.setFrameMaterial(frameBlock.material);
                 if (!player.isCreative()) stack.shrink(1);
-                BlockSoundSet type = VanillaRecipeHelper.isMaterialWood(frameBlock.material) ? BlockSoundSet.WOOD :
-                        BlockSoundSet.METAL;
-                level.playSound(player, pos,
-                        type.getPlaceSound(), SoundSource.BLOCKS,
-                        (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
+                MaterialBlock.playFramePlaceSound(level, player, pos, frameBlock.material);
                 return InteractionResult.SUCCESS;
             }
         }
@@ -371,7 +358,8 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                             InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         var pipeNode = getPipeTile(level, pos);
         if (pipeNode == null) {
             GTCEu.LOGGER.error("Pipe was null");
@@ -380,9 +368,10 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
         if (pipeNode.getFrameMaterial() != null) {
             BlockState frameState = ChemicalHelper.getBlockOrThrow(TagPrefix.frameGt, pipeNode.getFrameMaterial())
                     .defaultBlockState();
-            ((MaterialBlock) frameState.getBlock()).entityInside(frameState, level, pos, entity);
+            ((MaterialBlock) frameState.getBlock()).entityInside(frameState, level, pos, entity,
+                    effectApplier, isPrecise);
         }
-        super.entityInside(state, level, pos, entity);
+        super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
     }
 
     @Override
@@ -455,7 +444,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                     @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
         var pipe = getPipeTile(level, pos);
         if (pipe != null) {
@@ -468,8 +457,7 @@ public abstract class PipeBlock<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-        var context = builder.withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
-        BlockEntity blockEntity = context.getParamOrNull(LootContextParams.BLOCK_ENTITY);
+                BlockEntity blockEntity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, builder));
         if (blockEntity instanceof IPipeNode<?, ?> pipeTile) {
             if (pipeTile.getFrameMaterial() != null) {

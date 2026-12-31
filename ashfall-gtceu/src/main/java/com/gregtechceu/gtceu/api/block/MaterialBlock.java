@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.api.block;
 
+import com.gregtechceu.gtceu.common.data.GTSoundTypes;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -19,7 +24,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -37,7 +41,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
-import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -103,13 +106,14 @@ public class MaterialBlock extends Block {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
-                                  BlockPos currentPos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                  Direction direction, BlockPos neighborPos, BlockState neighborState,
+                                  RandomSource random) {
         if (TagPrefix.ORES.containsKey(this.tagPrefix) && TagPrefix.ORES.get(tagPrefix).isSand() &&
                 ConfigHolder.INSTANCE.worldgen.sandOresFall) {
-            level.scheduleTick(currentPos, this, this.getDelayAfterPlace());
+            ticks.scheduleTick(pos, this, this.getDelayAfterPlace());
         }
-        return super.updateShape(state, direction, neighborState, level, currentPos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -141,11 +145,6 @@ public class MaterialBlock extends Block {
     }
 
     /** End falling ore stuff */
-
-    @Override
-    public String getDescriptionId() {
-        return tagPrefix.getUnlocalizedName(material);
-    }
 
     @Override
     public MutableComponent getName() {
@@ -206,6 +205,14 @@ public class MaterialBlock extends Block {
         return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
+    /**
+     * Plays the place sound of a frame box made out of {@code frameMaterial}.
+     */
+    public static void playFramePlaceSound(Level level, @Nullable Player player, BlockPos pos, Material frameMaterial) {
+        GTSoundTypes.playPlaceSound(level, player, pos,
+                VanillaRecipeHelper.isMaterialWood(frameMaterial) ? BlockSoundSets.WOOD : BlockSoundSets.METAL);
+    }
+
     @Nullable
     public static MaterialBlock getFrameboxFromItem(ItemStack stack) {
         Item item = stack.getItem();
@@ -260,11 +267,7 @@ public class MaterialBlock extends Block {
                 return false;
             }
 
-            BlockSoundSet type = VanillaRecipeHelper.isMaterialWood(pipeTile.getFrameMaterial()) ? BlockSoundSet.WOOD :
-                    BlockSoundSet.METAL;
-            level.playSound(player, pos,
-                    type.getPlaceSound(), SoundSource.BLOCKS,
-                    (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
+            playFramePlaceSound(level, player, pos, pipeTile.getFrameMaterial());
             if (!player.isCreative())
                 stackInHand.shrink(1);
             return true;
@@ -273,7 +276,8 @@ public class MaterialBlock extends Block {
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                             InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         if (this.tagPrefix == TagPrefix.frameGt.value() && entity instanceof LivingEntity livingEntity) {
             double currentAccel = 0.15D * (livingEntity.getDeltaMovement().y < 0.3D ? 2.5D : 1.0D);
             double currentSpeedVertical = 0.9D * (livingEntity.isInWater() ? 0.4D : 1.0D);

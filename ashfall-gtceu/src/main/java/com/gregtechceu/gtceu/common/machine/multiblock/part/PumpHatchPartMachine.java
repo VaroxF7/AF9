@@ -14,7 +14,7 @@ public class PumpHatchPartMachine extends FluidHatchPartMachine {
 
     public PumpHatchPartMachine(BlockEntityCreationInfo info) {
         super(info, 0, IO.OUT, new NotifiableFluidTank(1, FluidInstance.BUCKET_VOLUME, IO.OUT));
-        tank.setFilter(fluidStack -> fluidStack.getFluid().is(GTMaterials.Water.getFluidTag()));
+        tank.setFilter(fluidStack -> fluidStack.is(GTMaterials.Water.getFluidTag()));
     }
 
     // By returning false here, we don't allow shift-clicking

@@ -21,7 +21,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +36,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class MultiblockInfoJeiCategory extends
                                        ModularUIJeiCategory<MultiblockMachineDefinition> {
 
-    public final static RecipeType<MultiblockMachineDefinition> RECIPE_TYPE = new RecipeType<>(
+    public final static IRecipeType<MultiblockMachineDefinition> RECIPE_TYPE = new IRecipeType<>(
             GTCEu.id("multiblock_info"),
             MultiblockMachineDefinition.class);
     private final IDrawable icon;
@@ -92,7 +92,7 @@ public class MultiblockInfoJeiCategory extends
 
     @Override
     @NotNull
-    public RecipeType<MultiblockMachineDefinition> getRecipeType() {
+    public IRecipeType<MultiblockMachineDefinition> getRecipeType() {
         return RECIPE_TYPE;
     }
 

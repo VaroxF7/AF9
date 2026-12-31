@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.core.mixins.jei;
 
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
@@ -33,12 +34,12 @@ public class FluidTankRendererMixin {
         var fluid = stack.getFluid();
         var material = ChemicalHelper.getMaterial(fluid);
         if (material == null || !material.requiresMetalFreezing() ||
-                !fluid.isSame(material.getFluid(FluidStorageKeys.LIQUID)))
+                !stack.is(material.getFluid(FluidStorageKeys.LIQUID)))
             return;
         graphics.pose().pushMatrix();
-        graphics.pose().translate(x + width - 5, y, 200);
-        graphics.pose().scale(0.75f, 0.75f, 1.0f);
-        graphics.blit(GTCEu.id("textures/gui/fluid_overlay/flame.png"), 0, 0, 0, 0, 8, 8, 8, 8);
+        graphics.pose().translate(x + width - 5, y);
+        graphics.pose().scale(0.75f, 0.75f);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, GTCEu.id("textures/gui/fluid_overlay/flame.png"), 0, 0, 0, 0, 8, 8, 8, 8);
         graphics.pose().popMatrix();
     }
 }

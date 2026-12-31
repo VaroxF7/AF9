@@ -22,7 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -278,7 +278,7 @@ public class MultiblockPartMachine extends MetaMachine {
     /**
      * Called to get block appearance when this multi part is in a formed multiblock.
      *
-     * @see MetaMachine#getBlockAppearance(BlockState, BlockAndTintGetter, BlockPos, Direction, BlockState, BlockPos)
+     * @see MetaMachine#getBlockAppearance(BlockState, BlockAndLightGetter, BlockPos, Direction, BlockState, BlockPos)
      */
     @Nullable
     public BlockState getFormedAppearance(@Nullable BlockState sourceState, @Nullable BlockPos sourcePos,
@@ -292,7 +292,7 @@ public class MultiblockPartMachine extends MetaMachine {
     }
 
     @Override
-    public BlockState getBlockAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getBlockAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                          @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
         if (isFormed()) {
             var appearance = getFormedAppearance(sourceState, sourcePos, side);

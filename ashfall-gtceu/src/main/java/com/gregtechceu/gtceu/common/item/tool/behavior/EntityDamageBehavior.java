@@ -117,8 +117,8 @@ public class EntityDamageBehavior implements IToolBehavior<EntityDamageBehavior>
             tagBonusesLoaded = true;
             if (tempTagBonusList == null || tempTagBonusList.isEmpty()) return bonusList;
             for (var entry : Reference2FloatMaps.fastIterable(tempTagBonusList)) {
-                HolderSet.Named<EntityType<?>> tag = BuiltInRegistries.ENTITY_TYPE.getOrCreateTag(entry.getKey());
-                bonusList.put(tag, entry.getFloatValue());
+                BuiltInRegistries.ENTITY_TYPE.get(entry.getKey())
+                        .ifPresent(tag -> bonusList.put(tag, entry.getFloatValue()));
             }
         }
         return bonusList;

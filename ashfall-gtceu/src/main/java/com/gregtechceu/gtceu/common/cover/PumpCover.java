@@ -158,7 +158,7 @@ public class PumpCover extends CoverBehavior implements IIOCover, IMuiCover, ICo
     }
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+    public void onNeighborChanged(Block block, boolean isMoving) {
         subscriptionHandler.updateSubscription();
     }
 

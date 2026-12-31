@@ -4,16 +4,15 @@
     "mixinextras": {
         "minVersion": "0.5.0-rc.3"
     },
-    "refmap": "gtceu.refmap.json",
     "package": "com.gregtechceu.gtceu.core.mixins",
-    "compatibilityLevel": "JAVA_21",
+    "compatibilityLevel": "JAVA_25",
     "plugin": "com.gregtechceu.gtceu.core.mixins.GTMixinPlugin",
     "client": [],
     "mixins": [
         "neoforge.BlockCapabilityAccessor",
         "neoforge.ConfiguredModelBuilderAccessor",
         "neoforge.ConfiguredModelListAccessor",
-        "neoforge.GameDataMixin"
+        "neoforge.RegistryManagerMixin"
     ],
     "injectors": {
         "defaultRequire": 1,

@@ -1,8 +1,10 @@
 package com.gregtechceu.gtceu.common.loot.function;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
+import net.minecraft.core.Holder;
+import java.util.Optional;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
-import com.gregtechceu.gtceu.common.data.loot.GTLootFunctions;
 import com.gregtechceu.gtceu.utils.codec.GTCodecUtils;
 
 import net.minecraft.world.item.ItemStack;
@@ -14,7 +16,6 @@ import com.google.gson.*;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import java.util.List;
 
 public class SetEUChargeFunction extends LootItemConditionalFunction {
 
@@ -26,15 +27,18 @@ public class SetEUChargeFunction extends LootItemConditionalFunction {
 
     protected final long charge;
 
-    protected SetEUChargeFunction(List<LootItemCondition> predicates, long charge) {
-        super(predicates);
+    protected SetEUChargeFunction(Optional<Holder<LootItemCondition>> condition, long charge) {
+        super(condition);
         this.charge = charge;
     }
 
     @Override
-    public LootItemFunctionType<SetEUChargeFunction> getType() {
-        return GTLootFunctions.SET_EU_CHARGE.get();
+    public MapCodec<SetEUChargeFunction> codec() {
+        return CODEC;
     }
+
+    @Override
+    protected void validateCustom(ValidationContext context) {}
 
     @Override
     public ItemStack run(ItemStack stack, LootContext context) {
@@ -47,6 +51,6 @@ public class SetEUChargeFunction extends LootItemConditionalFunction {
     }
 
     public static LootItemConditionalFunction.Builder<?> setCharge(long charge) {
-        return simpleBuilder(conditions -> new SetEUChargeFunction(conditions, charge));
+        return simpleBuilder(condition -> new SetEUChargeFunction(condition, charge));
     }
 }

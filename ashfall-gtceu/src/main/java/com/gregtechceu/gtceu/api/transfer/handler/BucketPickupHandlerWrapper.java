@@ -5,6 +5,7 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
@@ -72,11 +73,11 @@ public class BucketPickupHandlerWrapper implements IFluidHandler {
                 if (action.execute()) {
                     ItemStack itemStack = bucketPickupHandler.pickupBlock(player, world, blockPos, world.getBlockState(blockPos));
                     if (itemStack != ItemStack.EMPTY && itemStack.getItem() instanceof BucketItem bucket) {
-                        FluidStack extracted = new FluidStack(bucket.content, FluidInstance.BUCKET_VOLUME);
+                        FluidStack extracted = new FluidStack(bucket.getContent(), FluidInstance.BUCKET_VOLUME);
                         if (!FluidStack.isSameFluidSameComponents(resource, extracted)) {
                             //Be loud if something went wrong
                             LOGGER.error("Fluid removed without successfully being picked up. Fluid {} at {} in {} matched requested type, but after performing pickup was {}.",
-                                    BuiltInRegistries.FLUID.getKey(fluidState.getType()), blockPos, world.dimension().identifier(), BuiltInRegistries.FLUID.getKey(bucket.content));
+                                    BuiltInRegistries.FLUID.getKey(fluidState.getType()), blockPos, world.dimension().identifier(), BuiltInRegistries.FLUID.getKey(bucket.getContent()));
                             return FluidStack.EMPTY;
                         }
                         return extracted;
@@ -103,7 +104,7 @@ public class BucketPickupHandlerWrapper implements IFluidHandler {
                 }
                 ItemStack itemStack = bucketPickupHandler.pickupBlock(player, world, blockPos, world.getBlockState(blockPos));
                 if (itemStack != ItemStack.EMPTY && itemStack.getItem() instanceof BucketItem bucket) {
-                    return new FluidStack(bucket.content, FluidInstance.BUCKET_VOLUME);
+                    return new FluidStack(bucket.getContent(), FluidInstance.BUCKET_VOLUME);
                 }
             }
         }

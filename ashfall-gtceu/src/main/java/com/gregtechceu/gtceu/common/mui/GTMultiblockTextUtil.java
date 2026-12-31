@@ -248,7 +248,7 @@ public class GTMultiblockTextUtil {
         Component hoverText = Component.translatable("gui.gtceu.machine.max_recipe_tier_hover")
                 .withStyle(ChatFormatting.GRAY);
         return Text.dynamic(() -> bodyText
-                .withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText))));
+                .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText( hoverText))));
     }
 
     public static TextWidget<?> addProgressLine(WorkableMultiblockMachine rlMachine, PanelSyncManager syncManager) {

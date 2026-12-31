@@ -69,7 +69,7 @@ public class MachineModelLoader implements IGeometryLoader<UnbakedMachineModel> 
     public @Nullable UnbakedMachineModel read(JsonObject json,
                                               JsonDeserializationContext context) throws JsonParseException {
         Identifier machineId = Identifier.parse(GsonHelper.getAsString(json, "machine"));
-        MachineDefinition definition = GTRegistries.MACHINES.get(machineId);
+        MachineDefinition definition = GTRegistries.MACHINES.getValue(machineId);
         if (definition == null) return null;
 
         // load the inner models

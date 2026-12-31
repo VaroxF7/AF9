@@ -110,12 +110,11 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
     }
 
     @Override
-    public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+    public void extractMainDecorations(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
         var electricItem = GTCapabilityHelper.getElectricItem(stack);
         if (electricItem != null) {
-            return ToolChargeBarRenderer.renderElectricBar(guiGraphics, electricItem.getCharge(),
+            ToolChargeBarRenderer.renderElectricBar(guiGraphics, electricItem.getCharge(),
                     electricItem.getMaxCharge(), xOffset, yOffset, stack.isBarVisible());
         }
-        return false;
     }
 }

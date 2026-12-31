@@ -372,8 +372,8 @@ public class GTMath {
     }
 
     public static Vec3 getCenter(BlockPos a, BlockPos b) {
-        Vec3 ac = a.getCenter();
-        Vec3 bc = b.getCenter();
+        Vec3 ac = Vec3.atCenterOf(a);
+        Vec3 bc = Vec3.atCenterOf(b);
         return ac.add(bc).scale(0.5F);
     }
 }

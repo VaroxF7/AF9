@@ -68,7 +68,7 @@ public record MaterialStack(@Nullable Material material, long amount) {
             copy = copy.substring(spaceIndex + 1);
         }
 
-        cached = new MaterialStack(GTRegistries.MATERIALS.get(GTCEu.id(copy)), count);
+        cached = new MaterialStack(GTRegistries.MATERIALS.getValue(GTCEu.id(copy)), count);
         PARSE_CACHE.put(trimmed, cached);
         return cached;
     }

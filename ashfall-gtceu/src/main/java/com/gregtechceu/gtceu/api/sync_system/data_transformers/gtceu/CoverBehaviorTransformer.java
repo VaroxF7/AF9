@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.sync_system.data_transformers.gtceu;
 
+import net.minecraft.nbt.NumericTag;
+import net.minecraft.nbt.StringTag;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
 import com.gregtechceu.gtceu.api.cover.CoverBehavior;
@@ -58,9 +60,9 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
         }
 
         Direction side = null;
-        if (tag.contains("side")) {
+        if (tag.get("side") instanceof StringTag) {
             side = Direction.CODEC.byName(tag.getStringOr("side", ""));
-        } else if (tag.contains("side", Tag.TAG_ANY_NUMERIC)) {
+        } else if (tag.get("side") instanceof NumericTag) {
             // backwards compat
             side = Direction.values()[tag.getIntOr("side", 0)];
         }
@@ -76,7 +78,7 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
         }
         Identifier coverType = Identifier.tryParse(tag.getStringOr("coverType", ""));
         if (cover == null || !cover.coverDefinition.getId().equals(coverType)) {
-            var coverReg = GTRegistries.COVERS.get(coverType);
+            var coverReg = GTRegistries.COVERS.getValue(coverType);
             if (coverReg == null) {
                 GTCEu.LOGGER.error("Error during NBT load: unknown cover type {} ({})", coverType,
                         tag.getString("coverType"));
@@ -104,7 +106,7 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
         buf.writeBoolean(value != null);
         if (value == null) return;
         buf.writeEnum(value.attachedSide);
-        buf.writeResourceLocation(value.coverDefinition.getId());
+        buf.writeIdentifier(value.coverDefinition.getId());
         if (context.isClientFullSyncUpdate()) value.getSyncDataHolder().resyncAllFields();
         value.getSyncDataHolder().writeClientPacket(context.lookup(), buf);
     }
@@ -122,11 +124,11 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
         }
 
         Direction side = buf.readEnum(Direction.class);
-        Identifier coverId = buf.readResourceLocation();
+        Identifier coverId = buf.readIdentifier();
         CoverBehavior cover = context.currentValue();
 
         if (cover == null || !cover.coverDefinition.getId().equals(coverId)) {
-            var coverReg = GTRegistries.COVERS.get(coverId);
+            var coverReg = GTRegistries.COVERS.getValue(coverId);
             if (coverReg == null) {
                 GTCEu.LOGGER.error("Error during packet read: unknown cover type {}", coverId);
                 return null;

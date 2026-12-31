@@ -136,7 +136,7 @@ public class MachineDefinition implements ItemLike {
         this.allowCoverOnFront = properties.allowCoverOnFront();
 
         for (DeferredHolder<RecipeType<?>, GTRecipeType> type : unresolvedRecipeTypes) {
-            ResourceKey<RecipeType<?>> key = type.getKey();
+            ResourceKey<RecipeType<?>> key = type.unwrapKey().orElseThrow();
             if (!GTRecipeCategory.ICON_CACHE.containsKey(key)) {
                 GTRecipeCategory.ICON_CACHE.put(key, this::asStack);
             }

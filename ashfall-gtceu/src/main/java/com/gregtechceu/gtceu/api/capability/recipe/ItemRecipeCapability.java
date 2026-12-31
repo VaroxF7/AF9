@@ -56,11 +56,11 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
 
     @Override
     public SizedIngredient copyWithModifier(SizedIngredient content, ContentModifier modifier) {
-        if (content.getContainedCustom() instanceof IntProviderIngredient provider) {
+        if (content.ingredient().getCustomIngredient() instanceof IntProviderIngredient provider) {
             return new SizedIngredient(IntProviderIngredient.of(provider.getInner(),
                     ModifiedIntProvider.of(provider.getCountProvider(), modifier)).toVanilla(), content.count());
         }
-        return content.copyWithCount(modifier.apply(content.count()));
+        return new SizedIngredient(content.ingredient(), modifier.apply(content.count()));
     }
 
     public IntProviderIngredient copyWithModifier(IntProviderIngredient content, ContentModifier modifier) {
@@ -89,9 +89,9 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
                 }
                 if (isEqual) continue;
                 // spotless:off
-                if (ingredient.getContainedCustom() instanceof IntCircuitIngredient) {
+                if (ingredient.ingredient().getCustomIngredient() instanceof IntCircuitIngredient) {
                     list.addFirst(ingredient);
-                } else if (ingredient.getContainedCustom() instanceof IntProviderIngredient intProvider &&
+                } else if (ingredient.ingredient().getCustomIngredient() instanceof IntProviderIngredient intProvider &&
                         intProvider.getInner().getCustomIngredient() instanceof IntCircuitIngredient) {
                     list.addFirst(ingredient);
                 } else {
@@ -156,7 +156,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
             var ing = of(content.content());
 
             int count;
-            if (ing.getContainedCustom() instanceof IntProviderIngredient provider) {
+            if (ing.ingredient().getCustomIngredient() instanceof IntProviderIngredient provider) {
                 count = provider.getMaxRoll();
             } else {
                 count = ing.count();
@@ -208,10 +208,10 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
         var consumables = new Object2LongOpenHashMap<SizedIngredient>();
         for (Content content : inputs) {
             SizedIngredient ing = of(content.content());
-            if (ing.getContainedCustom() instanceof IntCircuitIngredient) continue;
+            if (ing.ingredient().getCustomIngredient() instanceof IntCircuitIngredient) continue;
 
             int count;
-            if (ing.getContainedCustom() instanceof IntProviderIngredient provider)
+            if (ing.ingredient().getCustomIngredient() instanceof IntProviderIngredient provider)
                 count = provider.getMaxRoll();
             else count = ing.count();
 
@@ -370,17 +370,17 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
 
     // Maps ingredients to an ItemEntryList for XEI: either an ItemTagList or an ItemStackList
     public static ItemEntryList mapIngredientToEntryList(final SizedIngredient ingredient) {
-        if (ingredient.getContainedCustom() instanceof IntProviderIngredient intProvider) {
+        if (ingredient.ingredient().getCustomIngredient() instanceof IntProviderIngredient intProvider) {
             var mapped = tryMapInner(intProvider.getInner(), 1);
             if (mapped != null) return mapped;
-        } else if (ingredient.getContainedCustom() instanceof IntersectionIngredient intersection) {
+        } else if (ingredient.ingredient().getCustomIngredient() instanceof IntersectionIngredient intersection) {
             return mapIntersection(intersection, ingredient.count());
         } else if (!ingredient.ingredient().isCustom()) {
             var tagList = tryMapTag(ingredient.ingredient(), ingredient.count());
             if (tagList != null) return tagList;
         }
         ItemStackList stackList = new ItemStackList();
-        boolean isIntProvider = ingredient.getContainedCustom() instanceof IntProviderIngredient;
+        boolean isIntProvider = ingredient.ingredient().getCustomIngredient() instanceof IntProviderIngredient;
 
         UnaryOperator<ItemStack> setCount = stack -> isIntProvider ? stack.copyWithCount(1) : stack;
         Arrays.stream(GTIngredients.stacks(ingredient))

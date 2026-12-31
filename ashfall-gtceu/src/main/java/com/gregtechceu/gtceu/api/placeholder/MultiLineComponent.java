@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.placeholder;
 
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
@@ -201,7 +202,8 @@ public class MultiLineComponent extends ArrayList<MutableComponent> {
         CompoundTag compoundTag = new CompoundTag();
         ListTag tag = new ListTag();
         for (MutableComponent component : this) {
-            tag.add(StringTag.valueOf(Component.Serializer.toJson(component, registries)));
+            tag.add(ComponentSerialization.CODEC
+                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), component).getOrThrow());
         }
         compoundTag.put("text", tag);
         ListTag graphicsTag = new ListTag();
@@ -212,17 +214,22 @@ public class MultiLineComponent extends ArrayList<MutableComponent> {
         return compoundTag;
     }
 
+    private static MutableComponent readComponent(Tag tag, HolderLookup.Provider registries) {
+        return ComponentSerialization.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag)
+                .result().map(Component::copy).orElseGet(Component::empty);
+    }
+
     public static MultiLineComponent fromTag(@Nullable Tag tag, HolderLookup.Provider registries) {
         MultiLineComponent out = MultiLineComponent.empty();
         out.clear();
         if (tag == null) return out;
         if (tag instanceof ListTag listTag) {
             for (Tag i : listTag) {
-                out.add(Component.Serializer.fromJson(i.getAsString(), registries));
+                out.add(readComponent(i, registries));
             }
         } else if (tag instanceof CompoundTag compoundTag) {
             ListTag textTag = compoundTag.getListOrEmpty("text");
-            for (Tag i : textTag) out.add(Component.Serializer.fromJson(i.getAsString(), registries));
+            for (Tag i : textTag) out.add(readComponent(i, registries));
             ListTag graphicsTag = compoundTag.getListOrEmpty("graphics");
             for (Tag i : graphicsTag) out.addGraphics(GraphicsComponent.CODEC.parse(NbtOps.INSTANCE, i).getOrThrow());
         }

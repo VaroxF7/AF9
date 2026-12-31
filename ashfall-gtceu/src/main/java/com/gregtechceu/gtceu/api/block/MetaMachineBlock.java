@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.api.block;
 
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockAndLightGetter;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.network.chat.MutableComponent;
 import com.gregtechceu.gtceu.api.transfer.bridge.EnergyStorageAdapter;
 import com.gregtechceu.gtceu.api.transfer.bridge.FluidHandlerAdapter;
 import com.gregtechceu.gtceu.api.transfer.bridge.ItemHandlerAdapter;
@@ -59,8 +64,6 @@ import com.gregtechceu.gtceu.api.transfer.handler.IEnergyStorage;
 
 import appeng.api.AECapabilities;
 import appeng.api.networking.IInWorldGridNodeHost;
-import dev.ryanhcode.sable.companion.SableCompanion;
-import dev.ryanhcode.sable.companion.SubLevelAccess;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,14 +75,14 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @SuppressWarnings("deprecation")
 @ParametersAreNonnullByDefault
-public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
+public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock, IBlockTooltip {
 
     @Getter
     public final MachineDefinition definition;
 
     @Override
-    public String getDescriptionId() {
-        return definition.getDescriptionId();
+    public MutableComponent getName() {
+        return Component.translatable(definition.getDescriptionId());
     }
 
     public MetaMachineBlock(Properties properties, MachineDefinition definition) {
@@ -170,10 +173,6 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
 
             Vec3 pos = player.position();
 
-            if (GTCEu.Mods.isSableLoaded()) {
-                pos = SableUtils.transformIntoSubLevel(pos, player.level(), blockPos);
-            }
-
             if (Math.abs(pos.x - (double) ((float) blockPos.getX() + 0.5F)) < 2.0D &&
                     Math.abs(pos.z - (double) ((float) blockPos.getZ() + 0.5F)) < 2.0D) {
                 double d0 = pos.y + (double) player.getEyeHeight();
@@ -246,25 +245,21 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
-        if (pState.hasBlockEntity()) {
-            if (!pState.is(pNewState.getBlock())) { // new block
-                MetaMachine machine = MetaMachine.getMachine(pLevel, pPos);
-                if (machine != null && !pIsMoving) {
-                    machine.onMachineDestroyed();
-                }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+                                               boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, this);
+    }
 
-                pLevel.updateNeighbourForOutputSignal(pPos, this);
-                pLevel.removeBlockEntity(pPos);
-            } else if (getRotationState() != RotationState.NONE) { // old block different facing
-                var oldFacing = pState.getValue(getRotationState().property);
-                var newFacing = pNewState.getValue(getRotationState().property);
-                if (newFacing != oldFacing) {
-                    var machine = MetaMachine.getMachine(pLevel, pPos);
-                    if (machine != null) {
-                        machine.onRotated(oldFacing, newFacing);
-                    }
-                }
+    @Override
+    public void onBlockStateChange(LevelReader level, BlockPos pos, BlockState oldState, BlockState newState) {
+        super.onBlockStateChange(level, pos, oldState, newState);
+        if (getRotationState() == RotationState.NONE || !oldState.is(this) || !newState.is(this)) return;
+        var oldFacing = oldState.getValue(getRotationState().property);
+        var newFacing = newState.getValue(getRotationState().property);
+        if (newFacing != oldFacing) {
+            var machine = MetaMachine.getMachine(level, pos);
+            if (machine != null) {
+                machine.onRotated(oldFacing, newFacing);
             }
         }
     }
@@ -325,7 +320,9 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     // ***** Redstone Signals ****//
     //////////////////////////////////////
 
-    public boolean canConnectRedstone(BlockGetter level, BlockPos pos, @Nullable Direction side) {
+    @Override
+    protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos,
+                                                  @Nullable Direction side) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null) return false;
         return machine.canConnectRedstone(side);
@@ -346,24 +343,24 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null) return 0;
         return machine.getAnalogOutputSignal();
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
-                                boolean movedByPiston) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
+                                @Nullable Orientation orientation, boolean movedByPiston) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine != null) {
-            machine.onNeighborChanged(neighborBlock, neighborPos, movedByPiston);
+            machine.onNeighborChanged(neighborBlock, movedByPiston);
         }
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                     @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine != null) {
@@ -373,13 +370,7 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     }
 
     public static InteractionResult getFromInteractionResult(InteractionResult result) {
-        return switch (result) {
-            case SUCCESS, SUCCESS_NO_ITEM_USED -> InteractionResult.SUCCESS;
-            case CONSUME -> InteractionResult.CONSUME;
-            case CONSUME_PARTIAL -> InteractionResult.CONSUME_PARTIAL;
-            case PASS -> InteractionResult.TRY_WITH_EMPTY_HAND;
-            case FAIL -> InteractionResult.FAIL;
-        };
+        return result == InteractionResult.PASS ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
@@ -580,16 +571,5 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     @Override
     public final BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return getDefinition().getBlockEntityType().create(pos, state);
-    }
-
-    private static class SableUtils {
-
-        public static Vec3 transformIntoSubLevel(Vec3 pos, Level level, BlockPos blockPos) {
-            // transform the players "global" position into the sublevel plot's local space for the distance checks
-            SubLevelAccess subLevel = SableCompanion.INSTANCE.getContaining(level, blockPos);
-            if (subLevel != null) return subLevel.logicalPose().transformPositionInverse(pos);
-
-            return pos;
-        }
     }
 }

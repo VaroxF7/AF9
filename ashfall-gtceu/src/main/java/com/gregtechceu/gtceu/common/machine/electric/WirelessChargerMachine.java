@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.electric;
 
+import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
 import com.gregtechceu.gtceu.api.transfer.handler.InvWrapper;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
@@ -23,7 +24,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 
-import top.theillusivec4.curios.api.CuriosApi;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -100,12 +100,8 @@ public class WirelessChargerMachine extends TieredEnergyMachine {
     private void chargeInventory(Player player, long chargeAmount) {
         if (energyContainer.getEnergyStored() <= 0) return;
         if (GTCEu.Mods.isCuriosLoaded()) {
-            var inventory = CuriosApi.getCuriosInventory(player).orElse(null);
-            if (inventory != null) {
-                var curios = inventory.getEquippedCurios();
-                for (int slot = 0; slot < curios.getSlots(); slot++) {
-                    chargeItem(curios.getStackInSlot(slot), chargeAmount);
-                }
+            for (ItemStack stack : ArmorUtils.getEquippedCurios(player)) {
+                chargeItem(stack, chargeAmount);
             }
         }
         // charge all slots including armor

@@ -30,7 +30,7 @@ public class BlockInfo {
             BlockInfo::getBlockState);
 
     public static final StreamCodec<ByteBuf, BlockInfo> STREAM_CODEC = ByteBufCodecs
-            .idMapper(Block.BLOCK_STATE_REGISTRY)
+            .idMapper(Block.BLOCK_STATE_REGISTRY::byId, Block.BLOCK_STATE_REGISTRY::getId)
             .map(BlockInfo::fromBlockState, BlockInfo::getBlockState);
 
     public static final FakeBlockTintGetter FAKE_LEVEL = new FakeBlockTintGetter();

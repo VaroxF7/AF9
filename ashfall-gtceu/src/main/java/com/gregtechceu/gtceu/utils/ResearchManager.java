@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.utils;
 
+import net.minecraft.core.component.DataComponentGetter;
 import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.IRecipeCapabilityHolder;
@@ -135,7 +136,7 @@ public final class ResearchManager {
 
         @Override
         public void addToTooltip(Item.TooltipContext context, Consumer<Component> tooltipAdder,
-                                 TooltipFlag tooltipFlag) {
+                                 TooltipFlag tooltipFlag, DataComponentGetter components) {
             Collection<GTRecipe> recipes = recipeType().getDataStickEntry(researchId());
             if (recipes == null || recipes.isEmpty()) {
                 return;

@@ -1,6 +1,5 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
-import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -23,8 +22,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.ItemAbility;
 
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
@@ -39,11 +36,6 @@ public class GrassPathBehavior implements IToolBehavior<GrassPathBehavior> {
     public static final StreamCodec<ByteBuf, GrassPathBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected GrassPathBehavior() {/**/}
-
-    @Override
-    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
-        return action == ItemAbilities.SHOVEL_FLATTEN;
-    }
 
     @NotNull
     @Override
@@ -98,15 +90,13 @@ public class GrassPathBehavior implements IToolBehavior<GrassPathBehavior> {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         if (level.isEmptyBlock(pos.above())) {
-            BlockState state = level.getBlockState(pos);
-            BlockState newState = state.getToolModifiedState(context, ItemAbilities.SHOVEL_FLATTEN, true);
-            return newState != null && newState != state;
+            return BlockTransforms.FLATTEN.canTransform(context);
         }
         return false;
     }
 
     protected static BlockState getFlattened(BlockState state, UseOnContext context) {
-        return state.getToolModifiedState(context, ItemAbilities.SHOVEL_FLATTEN, false);
+        return BlockTransforms.FLATTEN.transform(context, true);
     }
 
     @Override

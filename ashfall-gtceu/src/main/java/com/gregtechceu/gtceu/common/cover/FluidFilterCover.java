@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.cover;
 
+import com.gregtechceu.gtceu.utils.StackNbt;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
 import com.gregtechceu.gtceu.api.cover.CoverBehavior;
 import com.gregtechceu.gtceu.api.cover.CoverDefinition;
@@ -142,7 +143,7 @@ public class FluidFilterCover extends CoverBehavior implements IMuiCover {
         setAllowFlow(ManualIOMode.values()[tag.getIntOr("manualIO", 0)]);
         setFilterMode(FilterMode.values()[tag.getIntOr("filterMode", 0)]);
         fluidFilter = Filters.loadFluidFilter(
-                ItemStack.parseOptional(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter")));
+                StackNbt.parseOrEmpty(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter")));
         super.pasteConfig(player, tag);
     }
 }

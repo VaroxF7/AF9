@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.item.armor;
 
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
 import com.gregtechceu.gtceu.api.item.IComponentItem;

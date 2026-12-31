@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.ingredient;
 
+import net.minecraft.world.level.block.Block;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
@@ -36,6 +37,11 @@ public final class GTIngredients {
     /** All items of a tag. Only works once tags are loaded, which is the case when recipes are made. */
     public static HolderSet<Item> itemTag(TagKey<Item> tag) {
         return BuiltInRegistries.ITEM.get(tag).<HolderSet<Item>>map(set -> set).orElse(NoTag.ITEMS);
+    }
+
+    /** All blocks of a tag. Only works once tags are loaded, which is the case when recipes are made. */
+    public static HolderSet<Block> blockTag(TagKey<Block> tag) {
+        return BuiltInRegistries.BLOCK.get(tag).<HolderSet<Block>>map(set -> set).orElseGet(HolderSet::empty);
     }
 
     /** All fluids of a tag. Only works once tags are loaded, which is the case when recipes are made. */

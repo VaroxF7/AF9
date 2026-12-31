@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.api.item.armor;
 
+import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.core.component.DataComponents;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -42,7 +45,6 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -118,11 +120,20 @@ public class ArmorUtils {
                 !(entity instanceof Player player && player.getAbilities().flying) && isMoving(entity);
     }
 
+    /**
+     * @return the armor an entity wears, from its feet to its head. The list itself is a copy, the stacks are not.
+     */
+    public static NonNullList<ItemStack> getArmorSlots(LivingEntity entity) {
+        return NonNullList.of(ItemStack.EMPTY,
+                entity.getItemBySlot(EquipmentSlot.FEET), entity.getItemBySlot(EquipmentSlot.LEGS),
+                entity.getItemBySlot(EquipmentSlot.CHEST), entity.getItemBySlot(EquipmentSlot.HEAD));
+    }
+
     public static boolean canSprintInAnyDirection(Player player) {
         if (player.isPassenger() || player.isSpectator() || player.isSleeping() || player.isFallFlying() ||
                 player.isInWater() || player.isSwimming())
             return false;
-        for (ItemStack stack : player.getArmorSlots()) {
+        for (ItemStack stack : getArmorSlots(player)) {
             IModularItem modular = GTCapabilityHelper.getModularItem(stack);
             if (modular == null) continue;
             for (ModuleContext context : modular.getAllModuleInstances()) {
@@ -140,6 +151,21 @@ public class ArmorUtils {
     }
 
     /**
+     * @return everything the player wears in a Curios slot. Only call this if Curios is loaded.
+     */
+    public static List<ItemStack> getEquippedCurios(Player player) {
+        List<ItemStack> stacks = new ArrayList<>();
+        CuriosApi.getCuriosInventory(player).ifPresent(curios -> {
+            for (ICurioStacksHandler handler : curios.getCurios().values()) {
+                for (int i = 0; i < handler.getStacks().getSlots(); i++) {
+                    stacks.add(handler.getStacks().getStackInSlot(i));
+                }
+            }
+        });
+        return stacks;
+    }
+
+    /**
      * Shares the energy evenly across all valid items, respecting max I/O rates
      */
     public static void chargeCarriedItems(Player player, ItemStack sourceStack, IElectricItem source, long budget) {
@@ -148,10 +174,7 @@ public class ArmorUtils {
         record Candidate(ItemStack stack, long demand) {}
         var stacks = new ArrayList<ItemStack>();
         if (GTCEu.Mods.isCuriosLoaded()) {
-            IItemHandler curios = CuriosApi.getCuriosInventory(player)
-                    .<IItemHandler>map(ICuriosItemHandler::getEquippedCurios)
-                    .orElse(EmptyItemHandler.INSTANCE);
-            for (int i = 0; i < curios.getSlots(); i++) stacks.add(curios.getStackInSlot(i));
+            stacks.addAll(getEquippedCurios(player));
         }
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) stacks.add(inventory.getItem(i));
@@ -238,8 +261,9 @@ public class ArmorUtils {
         }
 
         IntList openArmorSlots = new IntArrayList();
-        for (int i = 0; i < player.getInventory().armor.size(); i++) {
-            ItemStack current = player.getInventory().armor.get(i);
+        NonNullList<ItemStack> armor = getArmorSlots(player);
+        for (int i = 0; i < armor.size(); i++) {
+            ItemStack current = armor.get(i);
             IElectricItem item = GTCapabilityHelper.getElectricItem(current);
             if (item == null) {
                 continue;
@@ -251,17 +275,17 @@ public class ArmorUtils {
         }
 
         if (!openArmorSlots.isEmpty()) {
-            inventorySlotMap.add(Pair.of(player.getInventory().armor, openArmorSlots));
+            inventorySlotMap.add(Pair.of(armor, openArmorSlots));
         }
 
-        ItemStack offHand = player.getInventory().offhand.getFirst();
+        ItemStack offHand = player.getOffhandItem();
         IElectricItem offHandItem = GTCapabilityHelper.getElectricItem(offHand);
         if (offHandItem == null) {
             return inventorySlotMap;
         }
 
         if (isPossibleToCharge(offHand) && offHandItem.getTier() <= tier) {
-            inventorySlotMap.add(Pair.of(player.getInventory().offhand, new IntArrayList(new int[] { 0 })));
+            inventorySlotMap.add(Pair.of(NonNullList.of(ItemStack.EMPTY, offHand), new IntArrayList(new int[] { 0 })));
         }
 
         return inventorySlotMap;
@@ -311,11 +335,11 @@ public class ArmorUtils {
      * @return result of eating food
      */
     public static InteractionResult eat(Player player, ItemStack food) {
-        if (food.getFoodProperties(player) == null) {
+        if (food.get(DataComponents.FOOD) == null) {
             return InteractionResult.FAIL;
         }
 
-        FoodProperties foodItem = food.getFoodProperties(player);
+        FoodProperties foodItem = food.get(DataComponents.FOOD);
         if (foodItem != null && player.getFoodData().needsFood()) {
             ItemStack result = EventHooks.onItemUseFinish(player, food.copy(), player.getUseItemRemainingTicks(),
                     food.finishUsingItem(player.level(), player));
@@ -363,10 +387,10 @@ public class ArmorUtils {
                 for (int column = 0; column < line.columns().length; column++) {
                     Component text = line.columns()[column];
                     guiGraphics.text(mc.font, text, x + line.columnWidth() - mc.font.width(text),
-                            coords.secondInt(), 0xFFFFFF, false);
+                            coords.secondInt(), 0xFFFFFFFF, false);
                     x += line.columnWidth();
                     if (column < line.columns().length - 1) {
-                        guiGraphics.text(mc.font, line.separator(), x, coords.secondInt(), 0xFFFFFF, false);
+                        guiGraphics.text(mc.font, line.separator(), x, coords.secondInt(), 0xFFFFFFFF, false);
                         x += separatorWidth;
                     }
                 }

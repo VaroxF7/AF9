@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.recipe.gui;
 
+import brachy.modularui.utils.MouseButtons;
+import net.neoforged.fml.loading.FMLEnvironment;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
@@ -15,7 +17,6 @@ import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.loading.FMLLoader;
 
 import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.api.drawable.Text;
@@ -27,7 +28,6 @@ import brachy.modularui.widget.ParentWidget;
 import brachy.modularui.widget.WidgetTree;
 import brachy.modularui.widgets.ButtonWidget;
 import brachy.modularui.widgets.layout.Flow;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.HashSet;
 import java.util.List;
@@ -180,7 +180,7 @@ public class GTRecipeViewerWidget extends ParentWidget<GTRecipeViewerWidget> {
     }
 
     private void attachDebugRecipeIDButton() {
-        childIf(!FMLLoader.isProduction(), () -> new ButtonWidget<>()
+        childIf(!FMLEnvironment.isProduction(), () -> new ButtonWidget<>()
                 .overlay(Text.str("ID"))
                 .decoration()
                 .bottom(12).right(3)
@@ -208,13 +208,13 @@ public class GTRecipeViewerWidget extends ParentWidget<GTRecipeViewerWidget> {
                 .onMousePressed((ctx, b) -> {
                     var mouse = MouseData.create(b);
 
-                    if (b == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                    if (b == MouseButtons.LEFT) {
                         if (tier == GTValues.MAX) return true;
                         tier++;
-                    } else if (b == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                    } else if (b == MouseButtons.RIGHT) {
                         if (tier == minTier) return true;
                         tier--;
-                    } else if (b == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+                    } else if (b == MouseButtons.MIDDLE) {
                         tier = minTier;
                     }
 

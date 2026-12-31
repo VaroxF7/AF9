@@ -5,6 +5,7 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -12,7 +13,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 import org.jetbrains.annotations.Nullable;
 
 public class ItemHandlerHelper {
@@ -89,7 +89,7 @@ public class ItemHandlerHelper {
     public static void giveItemToPlayer(Player player, ItemStack stack, int preferredSlot) {
         if (stack.isEmpty()) return;
 
-        IItemHandler inventory = new PlayerMainInvWrapper(player.getInventory());
+        IItemHandler inventory = new InvWrapper(player.getInventory(), Inventory.INVENTORY_SIZE);
         Level level = player.level();
 
         // try adding it into the inventory

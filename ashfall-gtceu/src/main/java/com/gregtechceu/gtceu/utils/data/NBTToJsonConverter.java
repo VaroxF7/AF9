@@ -18,9 +18,9 @@ public class NBTToJsonConverter {
                 ((JsonObject) jsonRoot).add(key, getObject(nbt));
             }
         } else if (tag instanceof NumericTag numericTag) {
-            jsonRoot = new JsonPrimitive(numericTag.getAsNumber());
-        } else if (tag instanceof StringTag) {
-            jsonRoot = new JsonPrimitive(tag.getAsString());
+            jsonRoot = new JsonPrimitive(numericTag.box());
+        } else if (tag instanceof StringTag stringTag) {
+            jsonRoot = new JsonPrimitive(stringTag.value());
         } else {
             JsonArray array;
             if (tag instanceof ListTag tagList) {

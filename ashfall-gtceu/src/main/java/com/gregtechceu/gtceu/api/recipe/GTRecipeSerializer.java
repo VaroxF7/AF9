@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe;
 
+import com.mojang.datafixers.util.Pair;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
 import com.gregtechceu.gtceu.api.recipe.category.GTRecipeCategory;
@@ -14,7 +15,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 
@@ -47,7 +47,7 @@ public final class GTRecipeSerializer {
     public static final StreamCodec<ByteBuf, GTRecipeType> GT_RECIPE_TYPE_STREAM_CODEC = new StreamCodec<>() {
 
         private static final StreamCodec<ByteBuf, RecipeType<?>> STREAM_CODEC = Identifier.STREAM_CODEC
-                .map(BuiltInRegistries.RECIPE_TYPE::get, BuiltInRegistries.RECIPE_TYPE::getKey);
+                .map(BuiltInRegistries.RECIPE_TYPE::getValue, BuiltInRegistries.RECIPE_TYPE::getKey);
 
         @Override
         public @NotNull GTRecipeType decode(@NotNull ByteBuf buffer) {
@@ -81,19 +81,18 @@ public final class GTRecipeSerializer {
 
     private GTRecipeSerializer() {}
 
-    public static Tuple<RecipeCapability<?>, List<Content>> entryReader(RegistryFriendlyByteBuf buf) {
-        RecipeCapability<?> capability = buf.registries()
-                .holderOrThrow(buf.readResourceKey(GTRegistries.Keys.RECIPE_CAPABILITY)).value();
+    public static Pair<RecipeCapability<?>, List<Content>> entryReader(RegistryFriendlyByteBuf buf) {
+        RecipeCapability<?> capability = GTRegistries.RECIPE_CAPABILITIES
+                .getValueOrThrow(buf.readResourceKey(GTRegistries.Keys.RECIPE_CAPABILITY));
         List<Content> contents = readCollection(buf, capability.serializer::fromNetworkContent);
-        return new Tuple<>(capability, contents);
+        return new Pair<>(capability, contents);
     }
 
-    public static Tuple<RecipeCapability<?>, ChanceLogic> changeLogicEntryReader(RegistryFriendlyByteBuf buf) {
-        RecipeCapability<?> capability = buf.registries()
-                .holderOrThrow(buf.readResourceKey(GTRegistries.Keys.RECIPE_CAPABILITY)).value();
-        ChanceLogic logic = buf.registries().holderOrThrow(buf.readResourceKey(GTRegistries.Keys.CHANCE_LOGIC))
-                .value();
-        return new Tuple<>(capability, logic);
+    public static Pair<RecipeCapability<?>, ChanceLogic> changeLogicEntryReader(RegistryFriendlyByteBuf buf) {
+        RecipeCapability<?> capability = GTRegistries.RECIPE_CAPABILITIES
+                .getValueOrThrow(buf.readResourceKey(GTRegistries.Keys.RECIPE_CAPABILITY));
+        ChanceLogic logic = GTRegistries.CHANCE_LOGICS.getValueOrThrow(buf.readResourceKey(GTRegistries.Keys.CHANCE_LOGIC));
+        return new Pair<>(capability, logic);
     }
 
     public static void entryWriter(RegistryFriendlyByteBuf buf,
@@ -115,21 +114,21 @@ public final class GTRecipeSerializer {
                 .orElseThrow());
     }
 
-    public static Map<RecipeCapability<?>, List<Content>> tuplesToMap(List<Tuple<RecipeCapability<?>, List<Content>>> entries) {
+    public static Map<RecipeCapability<?>, List<Content>> tuplesToMap(List<Pair<RecipeCapability<?>, List<Content>>> entries) {
         Map<RecipeCapability<?>, List<Content>> map = new HashMap<>();
-        entries.forEach(entry -> map.put(entry.getA(), entry.getB()));
+        entries.forEach(entry -> map.put(entry.getFirst(), entry.getSecond()));
         return map;
     }
 
-    public static Map<RecipeCapability<?>, ChanceLogic> logicTuplesToMap(List<Tuple<RecipeCapability<?>, ChanceLogic>> entries) {
+    public static Map<RecipeCapability<?>, ChanceLogic> logicTuplesToMap(List<Pair<RecipeCapability<?>, ChanceLogic>> entries) {
         Map<RecipeCapability<?>, ChanceLogic> map = new HashMap<>();
-        entries.forEach(entry -> map.put(entry.getA(), entry.getB()));
+        entries.forEach(entry -> map.put(entry.getFirst(), entry.getSecond()));
         return map;
     }
 
     public static GTRecipe fromNetwork(RegistryFriendlyByteBuf buf) {
-        Identifier recipeType = buf.readResourceLocation();
-        Identifier id = buf.readResourceLocation();
+        Identifier recipeType = buf.readIdentifier();
+        Identifier id = buf.readIdentifier();
         Map<RecipeCapability<?>, List<Content>> inputs = tuplesToMap(
                 readCollection(buf, GTRecipeSerializer::entryReader));
         Map<RecipeCapability<?>, List<Content>> tickInputs = tuplesToMap(
@@ -160,10 +159,10 @@ public final class GTRecipeSerializer {
         int batchParallels = buf.readVarInt();
 
         int groupColor = buf.readInt();
-        Identifier categoryLoc = buf.readResourceLocation();
+        Identifier categoryLoc = buf.readIdentifier();
 
         GTRecipeType type = (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.getValue(recipeType);
-        GTRecipeCategory category = GTRegistries.RECIPE_CATEGORIES.get(categoryLoc);
+        GTRecipeCategory category = GTRegistries.RECIPE_CATEGORIES.getValue(categoryLoc);
 
         boolean keepSpoilingProgress = buf.readBoolean();
 
@@ -193,8 +192,8 @@ public final class GTRecipeSerializer {
     }
 
     public static void toNetwork(RegistryFriendlyByteBuf buf, @Nullable GTRecipe recipe) {
-        buf.writeResourceLocation(recipe.recipeType.id);
-        buf.writeResourceLocation(recipe.id);
+        buf.writeIdentifier(recipe.recipeType.id);
+        buf.writeIdentifier(recipe.id);
         writeCollection(recipe.inputs.entrySet(), buf, GTRecipeSerializer::entryWriter);
         writeCollection(recipe.tickInputs.entrySet(), buf, GTRecipeSerializer::entryWriter);
         writeCollection(recipe.outputs.entrySet(), buf, GTRecipeSerializer::entryWriter);
@@ -216,7 +215,7 @@ public final class GTRecipeSerializer {
         buf.writeVarInt(recipe.subtickParallels);
         buf.writeVarInt(recipe.batchParallels);
         buf.writeInt(recipe.groupColor);
-        buf.writeResourceLocation(recipe.recipeCategory.id);
+        buf.writeIdentifier(recipe.recipeCategory.id);
         buf.writeBoolean(recipe.keepSpoilingProgress);
     }
 

@@ -134,7 +134,7 @@ public class SoundEntryBuilder<P> extends AbstractBuilder<SoundEntry, SoundEntry
                         wrappedEvents, category, attenuationDistance);
         entry.prepare();
         entry.register(
-                soundEvent -> Registry.register(BuiltInRegistries.SOUND_EVENT, soundEvent.getLocation(), soundEvent));
+                soundEvent -> Registry.register(BuiltInRegistries.SOUND_EVENT, soundEvent.location(), soundEvent));
         return entry;
     }
 

@@ -118,7 +118,7 @@ public abstract class CoverBehavior implements ISyncManaged, IToolGridHighlight,
      */
     public void onRemoved() {}
 
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {}
+    public void onNeighborChanged(Block block, boolean isMoving) {}
 
     public void setRedstoneSignalOutput(int redstoneSignalOutput) {
         if (this.redstoneSignalOutput == redstoneSignalOutput) return;

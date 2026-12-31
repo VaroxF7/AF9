@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.chemical.material;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.Element;
@@ -93,7 +94,7 @@ public final class Material {
     }
 
     public Holder<Material> getRegistryHolder() {
-        return GTRegistries.MATERIALS.getHolderOrThrow(getKey());
+        return GTRegistries.MATERIALS.getOrThrow(getKey());
     }
 
     public String getChemicalFormula() {
@@ -348,7 +349,8 @@ public final class Material {
 
     public Item getBucket() {
         Fluid fluid = getFluid();
-        return Objects.requireNonNull(fluid, "Cannot get bucket for material without a fluid.").getBucket();
+        Objects.requireNonNull(fluid, "Cannot get bucket for material without a fluid.");
+        return BuiltInRegistries.ITEM.getValueOrThrow(fluid.getBucket());
     }
 
     public int getBlockHarvestLevel() {

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import com.gregtechceu.gtceu.common.data.GTSoundTypes;
 import com.gregtechceu.gtceu.api.item.datacomponents.ToolBehaviors;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.api.item.tool.behavior.ToolBehaviorType;
@@ -124,10 +125,9 @@ public class TorchPlaceBehavior implements IToolBehavior<TorchPlaceBehavior> {
             InteractionResult placed = blockItem.place(blockPlaceContext);
             boolean wasPlaced = placed.consumesAction();
             if (wasPlaced) {
-                BlockSoundSet sound = blockItem.getBlock().getSoundType(blockItem.getBlock().defaultBlockState(),
-                        context.getLevel(), pos, context.getPlayer());
-                context.getLevel().playSound(context.getPlayer(), pos, sound.getPlaceSound(), SoundSource.BLOCKS,
-                        (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+                BlockSoundSet sound = blockItem.getBlock().defaultBlockState().getSounds(context.getLevel(), pos,
+                        context.getPlayer());
+                GTSoundTypes.playPlaceSound(context.getLevel(), context.getPlayer(), pos, sound);
             }
             return wasPlaced;
         }

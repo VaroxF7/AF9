@@ -1,6 +1,5 @@
 package com.gregtechceu.gtceu.api.addon;
 
-import com.gregtechceu.gtceu.api.addon.events.KJSRecipeKeyEvent;
 import com.gregtechceu.gtceu.api.addon.events.MaterialCasingCollectionEvent;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
@@ -33,8 +32,6 @@ public interface IGTAddon {
      * @deprecated Subscribe to the {@link KJSRecipeKeyEvent} directly.
      */
     @Deprecated(forRemoval = true, since = "8.0.0")
-    default void registerRecipeKeys(KJSRecipeKeyEvent event) {}
-
     /**
      * Does this addon require high-tier content to be enabled?
      * 

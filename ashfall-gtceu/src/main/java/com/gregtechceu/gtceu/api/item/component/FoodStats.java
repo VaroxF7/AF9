@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.item.component;
 
+import net.minecraft.util.Prediction;
 import com.gregtechceu.gtceu.api.item.IDefaultComponents;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
@@ -72,7 +73,7 @@ public class FoodStats implements IInteractionItem, IAddInformation, IDefaultCom
 
             if (player != null) {
                 if (!player.getInventory().add(container)) {
-                    player.drop(container, true);
+                    player.drop(container, true, Prediction.SERVER_ONLY);
                 }
             }
         }

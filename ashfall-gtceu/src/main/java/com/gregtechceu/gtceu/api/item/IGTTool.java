@@ -1,6 +1,8 @@
 package com.gregtechceu.gtceu.api.item;
 
-import com.gregtechceu.gtceu.common.item.datacomponents.ToolBehaviors;
+import net.minecraft.world.item.component.TooltipDisplay;
+import com.gregtechceu.gtceu.api.item.tool.MaterialToolTier;
+import com.gregtechceu.gtceu.api.item.datacomponents.ToolBehaviors;
 import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
@@ -89,8 +91,6 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     boolean isElectric();
 
     int getElectricTier();
-
-    Tier getTier();
 
     IGTToolDefinition getToolStats();
 
@@ -642,7 +642,8 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
             tooltip.add(CommonComponents.EMPTY);
 
             tooltip.add(Component.translatable("tool.gtceu.tooltip.innate_enchantments"));
-            stack.addToTooltip(GTDataComponents.INNATE_ENCHANTMENTS, context, tooltip::add, flag);
+            stack.addToTooltip(GTDataComponents.INNATE_ENCHANTMENTS.get(), enchantments -> enchantments, context,
+                    TooltipDisplay.DEFAULT, tooltip::add, flag);
         }
 
         tooltip.add(CommonComponents.EMPTY);

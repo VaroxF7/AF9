@@ -130,8 +130,8 @@ public class Predicates {
     }
 
     private static String blockToString(Block block) {
-        return BuiltInRegistries.BLOCK.getHolder(BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow())
-                .map(r -> r.key().location().toString())
+        return BuiltInRegistries.BLOCK.get(BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow())
+                .map(r -> r.key().identifier().toString())
                 .orElse("unknown block");
     }
 
@@ -164,7 +164,7 @@ public class Predicates {
      */
     public static MultiPredicate blockTag(TagKey<Block> tag) {
         Objects.requireNonNull(tag, "Block tag cannot be null");
-        Optional<HolderSet.Named<Block>> tagEntryOptional = BuiltInRegistries.BLOCK.getTag(tag);
+        Optional<HolderSet.Named<Block>> tagEntryOptional = BuiltInRegistries.BLOCK.get(tag);
         if (tagEntryOptional.isEmpty()) {
             GTCEu.LOGGER.warn("Creating predicate for unknown block tag: {}", tag);
             return any();
@@ -192,8 +192,8 @@ public class Predicates {
                 .contents(builder -> {
                     StringJoiner joiner = new StringJoiner(", ");
                     for (Fluid fluid : fluids) {
-                        joiner.add(BuiltInRegistries.FLUID.getHolder(BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow())
-                                .map(r -> r.key().location().toString())
+                        joiner.add(BuiltInRegistries.FLUID.get(BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow())
+                                .map(r -> r.key().identifier().toString())
                                 .orElse("unknown"));
                     }
                     builder.append(joiner);
@@ -207,7 +207,7 @@ public class Predicates {
      */
     public static MultiPredicate fluidTag(TagKey<Fluid> tag) {
         Objects.requireNonNull(tag, "Fluid tag cannot be null");
-        Optional<HolderSet.Named<Fluid>> tagEntryOptional = BuiltInRegistries.FLUID.getTag(tag);
+        Optional<HolderSet.Named<Fluid>> tagEntryOptional = BuiltInRegistries.FLUID.get(tag);
         if (tagEntryOptional.isEmpty()) {
             GTCEu.LOGGER.warn("Creating predicate for unknown fluid tag: {}", tag);
             return any();

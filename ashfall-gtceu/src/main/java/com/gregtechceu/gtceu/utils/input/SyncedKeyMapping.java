@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.utils.input;
 
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.common.network.packets.CPacketKeyDown;
 
@@ -13,7 +17,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
@@ -33,6 +36,8 @@ public final class SyncedKeyMapping {
 
     private static final Int2ObjectMap<SyncedKeyMapping> KEYMAPPINGS = new Int2ObjectOpenHashMap<>();
     private static int syncIndex = 0;
+    @OnlyIn(Dist.CLIENT)
+    private static final Map<Identifier, KeyMapping.Category> CATEGORIES = new ConcurrentHashMap<>();
 
     @Getter
     @OnlyIn(Dist.CLIENT)
@@ -71,7 +76,7 @@ public final class SyncedKeyMapping {
         KEYMAPPINGS.put(syncIndex++, this);
     }
 
-    private SyncedKeyMapping(String nameKey, IKeyConflictContext ctx, int keyCode, String category) {
+    private SyncedKeyMapping(String nameKey, IKeyConflictContext ctx, int keyCode, Identifier category) {
         if (GTCEu.isClientSide() && !GTCEu.isDataGen()) {
             this.keyMapping = (KeyMapping) createKeyMapping(nameKey, ctx, keyCode, category);
         }
@@ -109,7 +114,7 @@ public final class SyncedKeyMapping {
     public static @NotNull SyncedKeyMapping createConfigurable(@NotNull String nameKey,
                                                                @NotNull IKeyConflictContext ctx,
                                                                int keyCode) {
-        return createConfigurable(nameKey, ctx, keyCode, GTCEu.NAME);
+        return createConfigurable(nameKey, ctx, keyCode, GTCEu.id("keys"));
     }
 
     /**
@@ -123,14 +128,15 @@ public final class SyncedKeyMapping {
      */
     public static @NotNull SyncedKeyMapping createConfigurable(@NotNull String nameKey,
                                                                @NotNull IKeyConflictContext ctx,
-                                                               int keyCode, @NotNull String category) {
+                                                               int keyCode, @NotNull Identifier category) {
         return new SyncedKeyMapping(nameKey, ctx, keyCode, category);
     }
 
     @OnlyIn(Dist.CLIENT)
     private @NotNull Object createKeyMapping(@NotNull String nameKey, @NotNull IKeyConflictContext ctx, int keyCode,
-                                             String category) {
-        return new KeyMapping(nameKey, ctx, InputConstants.Type.KEYSYM, keyCode, category);
+                                             Identifier category) {
+        return new KeyMapping(nameKey, ctx, InputConstants.Type.KEYBOARD, keyCode,
+                CATEGORIES.computeIfAbsent(category, KeyMapping.Category::new));
     }
 
     /**
@@ -169,8 +175,7 @@ public final class SyncedKeyMapping {
         if (keyMapping != null) {
             return keyMapping.isDown();
         }
-        long id = Minecraft.getInstance().getWindow().getWindow();
-        return InputConstants.isKeyDown(id, keyCode);
+        return InputConstants.isKeyDown(keyCode);
     }
 
     /**
@@ -190,6 +195,7 @@ public final class SyncedKeyMapping {
 
     @ApiStatus.Internal
     public static void onRegisterKeyBinds(@NotNull RegisterKeyMappingsEvent event) {
+        CATEGORIES.values().forEach(event::registerCategory);
         for (SyncedKeyMapping value : KEYMAPPINGS.values()) {
             if (value.keyMappingGetter != null) {
                 value.keyMapping = value.keyMappingGetter.get().get();
@@ -246,8 +252,7 @@ public final class SyncedKeyMapping {
             if (keyMapping.keyMapping != null) {
                 keyMapping.isKeyDown = keyMapping.keyMapping.isDown();
             } else {
-                long id = Minecraft.getInstance().getWindow().getWindow();
-                keyMapping.isKeyDown = InputConstants.isKeyDown(id, keyMapping.keyCode);
+                keyMapping.isKeyDown = InputConstants.isKeyDown(keyMapping.keyCode);
             }
 
             if (previousKeyDown != keyMapping.isKeyDown) {
@@ -255,7 +260,7 @@ public final class SyncedKeyMapping {
             }
         }
         if (!updatingKeyDown.isEmpty()) {
-            PacketDistributor.sendToServer(new CPacketKeyDown(updatingKeyDown));
+            ClientPacketDistributor.sendToServer(new CPacketKeyDown(updatingKeyDown));
         }
     }
 

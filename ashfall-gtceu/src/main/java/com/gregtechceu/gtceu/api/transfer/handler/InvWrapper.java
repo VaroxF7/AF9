@@ -10,9 +10,18 @@ import net.minecraft.world.item.ItemStack;
 
 public class InvWrapper implements IItemHandlerModifiable {
     private final Container inv;
+    private final int size;
 
     public InvWrapper(Container inv) {
+        this(inv, inv.getContainerSize());
+    }
+
+    /**
+     * @param size how many of the container's slots to expose, starting at the first one
+     */
+    public InvWrapper(Container inv, int size) {
         this.inv = inv;
+        this.size = size;
     }
 
     @Override
@@ -24,7 +33,7 @@ public class InvWrapper implements IItemHandlerModifiable {
 
         InvWrapper that = (InvWrapper) o;
 
-        return getInv().equals(that.getInv());
+        return size == that.size && getInv().equals(that.getInv());
     }
 
     @Override
@@ -34,7 +43,7 @@ public class InvWrapper implements IItemHandlerModifiable {
 
     @Override
     public int getSlots() {
-        return getInv().getContainerSize();
+        return size;
     }
 
     @Override

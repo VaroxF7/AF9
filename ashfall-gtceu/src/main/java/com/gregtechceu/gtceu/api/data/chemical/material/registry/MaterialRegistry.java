@@ -53,15 +53,14 @@ public final class MaterialRegistry extends MappedRegistry<Material> {
     }
 
     @Override
-    public Holder.@NotNull Reference<Material> register(int id,
-                                                        @NotNull ResourceKey<Material> key, @NotNull Material value,
+    public Holder.@NotNull Reference<Material> register(@NotNull ResourceKey<Material> key, @NotNull Material value,
                                                         @NotNull RegistrationInfo registrationInfo) {
         if (registryClosed) {
             throw new IllegalStateException(
                     "Materials cannot be registered in the PostMaterialEvent (or after)! Must be added in the RegisterEvent. Skipping material %s..."
                             .formatted(key.identifier()));
         }
-        return super.register(id, key, value, registrationInfo);
+        return super.register(key, value, registrationInfo);
     }
 
     public boolean isFrozen() {

@@ -80,7 +80,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
         super(info, isHighPressure, new RecipeLogic(),
                 new NotifiableFluidTank(1, 16 * FluidInstance.BUCKET_VOLUME, IO.OUT));
         this.waterTank = attachTrait(createWaterTank());
-        this.waterTank.setFilter(fluid -> fluid.getFluid().is(GTMaterials.Water.getFluidTag()));
+        this.waterTank.setFilter(fluid -> fluid.is(GTMaterials.Water.getFluidTag()));
     }
 
     //////////////////////////////////////
@@ -119,8 +119,8 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
     //////////////////////////////////////
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, boolean isMoving) {
+        super.onNeighborChanged(block, isMoving);
         updateAutoOutputSubscription();
     }
 

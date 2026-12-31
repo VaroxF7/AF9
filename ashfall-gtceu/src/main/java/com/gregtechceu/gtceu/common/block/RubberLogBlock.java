@@ -1,18 +1,13 @@
 package com.gregtechceu.gtceu.common.block;
 
 import com.gregtechceu.gtceu.api.block.property.GTBlockStateProperties;
-import com.gregtechceu.gtceu.common.data.GTBlocks;
 
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.ItemAbility;
 
-import org.jetbrains.annotations.Nullable;
 
 public class RubberLogBlock extends RotatedPillarBlock {
 
@@ -38,15 +33,5 @@ public class RubberLogBlock extends RotatedPillarBlock {
             return state.setValue(NATURAL, natural);
         }
         return state;
-    }
-
-    @Override
-    public @Nullable BlockState getToolModifiedState(BlockState state, UseOnContext context, ItemAbility ability,
-                                                     boolean simulate) {
-        if (ability == ItemAbilities.AXE_STRIP) {
-            return GTBlocks.STRIPPED_RUBBER_LOG.getDefaultState().setValue(RotatedPillarBlock.AXIS,
-                    state.getValue(RotatedPillarBlock.AXIS));
-        }
-        return super.getToolModifiedState(state, context, ability, simulate);
     }
 }

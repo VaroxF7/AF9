@@ -310,7 +310,7 @@ public class TagExprFilter {
     }
 
     public static boolean tagsMatch(@Nullable TagExprParser.MatchExpr expr, FluidStack stack) {
-        Set<String> tags = stack.getFluid().defaultFluidState().getTags()
+        Set<String> tags = stack.tags()
                 .map(TagKey::location)
                 .map(Identifier::toString)
                 .collect(Collectors.toSet());

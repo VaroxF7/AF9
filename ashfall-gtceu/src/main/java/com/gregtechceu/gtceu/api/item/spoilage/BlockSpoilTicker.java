@@ -52,7 +52,7 @@ public class BlockSpoilTicker {
         }
 
         this.level = sLvl;
-        this.blockTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded, level.getProfilerSupplier());
+        this.blockTicks = new LevelTicks<>(this::isPositionTickingWithEntitiesLoaded);
     }
 
     private ScheduledTick<Block> createTick(Block block, BlockPos pos, long delay, TickPriority priority) {

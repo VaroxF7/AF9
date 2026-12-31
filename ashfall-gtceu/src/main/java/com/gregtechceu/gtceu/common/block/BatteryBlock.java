@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.block;
 
+import com.gregtechceu.gtceu.api.block.IBlockTooltip;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.machine.multiblock.IBatteryData;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
@@ -20,7 +21,7 @@ import java.util.Locale;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-public class BatteryBlock extends Block {
+public class BatteryBlock extends Block implements IBlockTooltip {
 
     @Getter
     private final IBatteryData data;
@@ -33,7 +34,6 @@ public class BatteryBlock extends Block {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
         if (this.data.getTier() == -1) {
             tooltip.add(Component.translatable("block.gtceu.substation_capacitor.tooltip.empty").withStyle(ChatFormatting.GRAY));
         } else {

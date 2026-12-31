@@ -59,7 +59,7 @@ public final class RecipeManagerHandler {
                 // do not add recipes of incompatible type
                 continue;
             }
-            recipe.setId(r.id());
+            recipe.setId(r.id().identifier());
             lookup.addStaging(recipe);
         }
     }
