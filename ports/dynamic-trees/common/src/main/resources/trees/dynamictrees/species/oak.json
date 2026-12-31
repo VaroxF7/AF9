@@ -15,8 +15,7 @@
             }
         },
         "mushroom_rot",
-        "bee_nest",
-        "leaf_litter"
+        "bee_nest"
     ],
     "lang_overrides": {
         "seed": "Oak Acorn"

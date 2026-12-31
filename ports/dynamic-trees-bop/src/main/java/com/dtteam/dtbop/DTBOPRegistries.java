@@ -23,6 +23,8 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.bus.api.SubscribeEvent;
+import com.dtteam.dynamictrees.worldgen.featurecancellation.TreeFeatureCanceller;
+import biomesoplenty.worldgen.feature.tree.BOPTreeFeature;
 import com.dtteam.dtbop.block.CobwebLeavesProperties;
 import com.dtteam.dtbop.cell.DTBOPCellKits;
 import com.dtteam.dtbop.genfeature.DTBOPGenFeatures;
@@ -46,6 +48,16 @@ public class DTBOPRegistries {
         CommonVoxelShapes.SHAPES.put(Identifier.fromNamespaceAndPath(DynamicTreesBOP.MOD_ID, "toadstool_age0").toString(), TOADSTOOL_AGE0);
         CommonVoxelShapes.SHAPES.put(Identifier.fromNamespaceAndPath(DynamicTreesBOP.MOD_ID, "round_short_mushroom").toString(), ROUND_SHORT_MUSHROOM);
         CommonVoxelShapes.SHAPES.put(Identifier.fromNamespaceAndPath(DynamicTreesBOP.MOD_ID, "toadstool").toString(), TOADSTOOL);
+    }
+
+    /** The trees of Biomes O' Plenty are no kind of vanilla {@link net.minecraft.world.level.levelgen.feature.TreeFeature} any more, so Dynamic Trees' own "tree" canceller leaves them standing. */
+    public static final FeatureCanceller TREE_CANCELLER = new TreeFeatureCanceller<>(Identifier.fromNamespaceAndPath(DynamicTreesBOP.MOD_ID, "tree"), BOPTreeFeature.class);
+
+    @SubscribeEvent
+    public static void onFeatureCancellerRegistry(final RegistryEvent<FeatureCanceller> event) {
+        if (event.isEntryOfType(FeatureCanceller.class)){
+            event.getRegistry().registerAll(TREE_CANCELLER);
+        }
     }
 
     @SubscribeEvent
