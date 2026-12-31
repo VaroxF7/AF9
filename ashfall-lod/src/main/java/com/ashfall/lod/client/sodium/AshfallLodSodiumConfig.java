@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
  * with two dedicated pages:
  * <ul>
  *     <li><b>LODs</b> — render distance, seam fade, Vulkan backend tier, clouds, meshing &amp; storage</li>
- *     <li><b>SeedGen</b> — analytical distant terrain feeder (Ashfall Terrain), worker threads &amp; MP sync</li>
+ *     <li><b>SeedGen</b> — far terrain built from the seed, worker threads &amp; MP sync</li>
  * </ul>
  *
  * <p>Loaded lazily by Sodium via {@code [modproperties.ashfall_lod] "sodium:config_api_user"}.
@@ -80,37 +80,6 @@ public final class AshfallLodSodiumConfig implements ConfigEntryPoint {
 
         public static MeshletDensity fromQuads(int quads) {
             return quads == 16 ? FINE_16 : STANDARD_32;
-        }
-    }
-
-    public enum SeedGenDetailLevel {
-        L0_FULL(0, "L0 (1x1 Full)"),
-        L1_HALF(1, "L1 (2x2)"),
-        L2_QUARTER(2, "L2 (4x4)"),
-        L3_EIGHTH(3, "L3 (8x8)"),
-        L4_SIXTEENTH(4, "L4 (16x16)");
-
-        private final int level;
-        private final String label;
-
-        SeedGenDetailLevel(int level, String label) {
-            this.level = level;
-            this.label = label;
-        }
-
-        public int level() {
-            return level;
-        }
-
-        public Component label() {
-            return Component.literal(label);
-        }
-
-        public static SeedGenDetailLevel fromLevel(int level) {
-            for (SeedGenDetailLevel d : values()) {
-                if (d.level == level) return d;
-            }
-            return L0_FULL;
         }
     }
 
@@ -236,17 +205,17 @@ public final class AshfallLodSodiumConfig implements ConfigEntryPoint {
         return builder.createOptionPage()
                 .setName(Component.literal("SeedGen"))
                 .addOptionGroup(builder.createOptionGroup()
-                        .setName(Component.literal("Analytical Distant Terrain"))
+                        .setName(Component.literal("Far Terrain From The Seed"))
                         .addOption(builder.createBooleanOption(id("seedgen.enabled"))
-                                .setName(Component.literal("Enable Analytical SeedGen"))
-                                .setTooltip(Component.literal("Synthesizes unexplored distant terrain directly from Ashfall Terrain's lock-free analytical sampler without running full chunk generation."))
+                                .setName(Component.literal("Enable SeedGen"))
+                                .setTooltip(Component.literal("Builds the land you have not visited yet in memory, with the world's own generator, and shows it as LODs. Works in your own worlds. Commands: /seedgen"))
                                 .setDefaultValue(true)
                                 .setImpact(OptionImpact.HIGH)
                                 .setStorageHandler(saveHandler)
                                 .setBinding(cfg::setEnableAnalyticalFeeder, cfg::isEnableAnalyticalFeeder))
                         .addOption(builder.createIntegerOption(id("seedgen.radius"))
                                 .setName(Component.literal("SeedGen Radius"))
-                                .setTooltip(Component.literal("How far around the player SeedGen pre-generates analytical distant LOD sections."))
+                                .setTooltip(Component.literal("How far around you SeedGen builds LODs, nearest first. A bigger radius takes much longer to fill."))
                                 .setRange(32, 2048, 32)
                                 .setDefaultValue(512)
                                 .setValueFormatter(v -> Component.literal(v + " Chunks"))
@@ -255,29 +224,13 @@ public final class AshfallLodSodiumConfig implements ConfigEntryPoint {
                                 .setBinding(cfg::setSeedGenRadiusChunks, cfg::getSeedGenRadiusChunks))
                         .addOption(builder.createIntegerOption(id("seedgen.threads"))
                                 .setName(Component.literal("SeedGen Worker Threads"))
-                                .setTooltip(Component.literal("Number of background threads sampling Ashfall Terrain columns for distant LOD generation."))
+                                .setTooltip(Component.literal("How many squares of chunks SeedGen builds at the same time. More threads are faster but leave less for the game."))
                                 .setRange(1, maxThreads, 1)
                                 .setDefaultValue(Math.max(1, maxThreads / 4))
                                 .setValueFormatter(v -> Component.literal(v + (v == 1 ? " Thread" : " Threads")))
                                 .setImpact(OptionImpact.MEDIUM)
                                 .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setTerrainFeederThreads, cfg::getTerrainFeederThreads))
-                        .addOption(builder.createBooleanOption(id("seedgen.hydrology"))
-                                .setName(Component.literal("SeedGen Rivers & Cascades"))
-                                .setTooltip(Component.literal("Includes analytical watershed rivers, lakes, and downhill cascades when synthesizing unexplored distant LODs."))
-                                .setDefaultValue(true)
-                                .setImpact(OptionImpact.LOW)
-                                .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setEnableSeedGenHydrology, cfg::isEnableSeedGenHydrology))
-                        .addOption(builder.createEnumOption(id("seedgen.max_detail"), SeedGenDetailLevel.class)
-                                .setName(Component.literal("SeedGen Base Detail"))
-                                .setTooltip(Component.literal("Finest octree LOD level generated by SeedGen. Higher levels (L1-L4) generate faster at coarser distant resolution."))
-                                .setElementNameProvider(SeedGenDetailLevel::label)
-                                .setDefaultValue(SeedGenDetailLevel.L0_FULL)
-                                .setImpact(OptionImpact.MEDIUM)
-                                .setStorageHandler(saveHandler)
-                                .setBinding(v -> cfg.setSeedGenMaxDetailLevel(v.level()),
-                                        () -> SeedGenDetailLevel.fromLevel(cfg.getSeedGenMaxDetailLevel()))))
+                                .setBinding(cfg::setTerrainFeederThreads, cfg::getTerrainFeederThreads)))
                 .addOptionGroup(builder.createOptionGroup()
                         .setName(Component.literal("Multiplayer Sync"))
                         .addOption(builder.createBooleanOption(id("seedgen.server_daemon"))

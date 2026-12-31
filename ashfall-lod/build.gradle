@@ -44,6 +44,8 @@ neoForge {
         server {
             server()
             programArgument '--nogui'
+            systemProperty 'ashfall.seedgen.selfcheck', System.getProperty('ashfall.seedgen.selfcheck', '')
+            systemProperty 'ashfall.seedgen.reversed', System.getProperty('ashfall.seedgen.reversed', 'false')
         }
     }
 
