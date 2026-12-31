@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
+import com.google.common.base.Suppliers;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -70,8 +72,8 @@ public class TerraChunkGenerator extends ChunkGenerator {
     /** The settings as the world's data names them (what the codec writes back). */
     private final Holder<NoiseGeneratorSettings> configuredSettings;
     /** The settings the generator really uses: the same, with the world 32 blocks deeper and 192 taller (see {@link #deeper}). */
-    private final Holder<NoiseGeneratorSettings> settings;
-    private final NoiseBasedChunkGenerator vanillaDelegate;
+    private final Supplier<Holder<NoiseGeneratorSettings>> settings;
+    private final Supplier<NoiseBasedChunkGenerator> vanillaDelegate;
 
     /** The overworld reaches this far down (vanilla: -64); the dimension type ashfall_terrain:overworld has the same minimum. */
     public static final int WORLD_MIN_Y = -96;
@@ -102,8 +104,9 @@ public class TerraChunkGenerator extends ChunkGenerator {
         this.deeperWorld = deeper;
         this.terraBiomeSource = biomeSource;
         this.configuredSettings = settings;
-        this.settings = deeper ? deeper(settings) : settings;
-        this.vanillaDelegate = new NoiseBasedChunkGenerator(biomeSource, this.settings);
+        // both on first use: the game reads the world presets before the noise settings have their values
+        this.settings = Suppliers.memoize(() -> deeper ? deeper(settings) : settings);
+        this.vanillaDelegate = Suppliers.memoize(() -> new NoiseBasedChunkGenerator(biomeSource, this.settings.get()));
     }
 
     @Override
@@ -174,7 +177,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
     private TerraSurfaceCarvers gameCarvers(long seed) {
         TerraSurfaceCarvers carvers = surfaceCarvers;
         if (carvers == null || !carvers.isFor(seed)) {
-            surfaceCarvers = carvers = new TerraSurfaceCarvers(this, terraBiomeSource, settings.value().defaultFluid(), seed);
+            surfaceCarvers = carvers = new TerraSurfaceCarvers(this, terraBiomeSource, settings.get().value().defaultFluid(), seed);
         }
         return carvers;
     }
@@ -320,7 +323,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
     }
 
     /** The column's real ground height: the structure-blended one where a structure reaches the chunk, else the natural height. */
-    private int groundAt(StructureGround ground, int lx, int lz, int wx, int wz, int seaLevel) {
+    int groundAt(StructureGround ground, int lx, int lz, int wx, int wz, int seaLevel) {
         return ground != null ? ground.surfaceAt(lx, lz) : computeHeight(wx, wz, seaLevel);
     }
 
@@ -799,7 +802,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion level) {
-        vanillaDelegate.spawnOriginalMobs(level);
+        vanillaDelegate.get().spawnOriginalMobs(level);
         // archipelago islands and islets: their biome has no land animals, so give them a first herd by climate
         ChunkPos center = level.getCenter();
         terraBiomeSource.initForSeed(level.getSeed());
@@ -820,7 +823,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getGenDepth() {
-        return settings.value().noiseSettings().height();
+        return settings.get().value().noiseSettings().height();
     }
 
     /** The terrain fill of one chunk with the structure foundations {@code structureRegions} applied (split out of {@link #buildTerrain} for tests). */
@@ -1566,12 +1569,12 @@ public class TerraChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getSeaLevel() {
-        return settings.value().seaLevel();
+        return settings.get().value().seaLevel();
     }
 
     @Override
     public int getMinY() {
-        return settings.value().noiseSettings().minY();
+        return settings.get().value().noiseSettings().minY();
     }
 
     /** The height the game asks structures and spawns to start from: the ground itself, as it was in 1.20.1 (not the block over it, which 26.4's own generators answer). */

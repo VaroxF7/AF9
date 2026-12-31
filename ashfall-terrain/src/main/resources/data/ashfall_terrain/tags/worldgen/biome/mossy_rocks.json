@@ -24,7 +24,7 @@
       "required": false
     },
     {
-      "id": "biomesoplenty:grassland",
+      "id": "biomesoplenty:pasture",
       "required": false
     },
     {
@@ -33,10 +33,6 @@
     },
     {
       "id": "biomesoplenty:moor",
-      "required": false
-    },
-    {
-      "id": "biomesoplenty:pasture",
       "required": false
     },
     {

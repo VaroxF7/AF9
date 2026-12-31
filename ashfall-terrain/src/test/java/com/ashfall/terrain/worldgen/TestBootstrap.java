@@ -62,12 +62,17 @@ final class TestBootstrap {
      * 1.20.1 tests the blocks of the mod did not exist and both stayed stone; here the mod is loaded.
      */
     static void rockLayers(ProtoChunk chunk, TerraBiomeSource source) {
+        rockLayers(chunk, source, (x, z) -> TerraColumns.clampSurface(TerraColumns.rawHeight(source, x, z, 63), chunk.getMinY(), chunk.getMaxY()));
+    }
+
+    /** As above, with the surface height of a column given. */
+    static void rockLayers(ProtoChunk chunk, TerraBiomeSource source, java.util.function.IntBinaryOperator surface) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 256; i++) {
             int x = chunk.getPos().getMinBlockX() + (i >> 4), z = chunk.getPos().getMinBlockZ() + (i & 15);
             // the same surface as TerraColumns.buildColumn. The decoration step takes the first free block instead, one higher, so a column whose ground
             // is at exactly y 57 gets shore rocks from one and land rocks from the other; it was like that on 1.20.1 and is not what these tests are for
-            int top = TerraColumns.clampSurface(TerraColumns.rawHeight(source, x, z, 63), chunk.getMinY(), chunk.getMaxY());
+            int top = surface.applyAsInt(x, z);
             TerraRockLayers.applyColumn(new TerraColumns.Column() {
                 @Override
                 public BlockState get(int y) {

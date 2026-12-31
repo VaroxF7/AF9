@@ -40,6 +40,7 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.world.BiomeModifier;
+import net.neoforged.neoforge.event.RegisterLootContextParamsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.holdersets.HolderSetType;
@@ -85,6 +86,10 @@ public class NeoForgeRegistryLoader extends RegistryLoader {
         // the "type" of our loot tables: a table that uses a parameter its type does not have stops the world from loading
         DTLootParameterSets.getRegisteredSets().forEach((id, set) -> LOOT_PARAMETER_SETS.register(id.getPath(), () -> set));
         LOOT_PARAMETER_SETS.register(modBus);
+        modBus.addListener((RegisterLootContextParamsEvent event) -> DTLootParameterSets.getRegisteredSets().values().stream()
+                .flatMap(set -> set.allowed().stream()).distinct()
+                .filter(key -> key.name().getNamespace().equals(DynamicTrees.MOD_ID))
+                .forEach(event::register));
         RECIPE_SERIALIZER.register(modBus);
 
         //NeoForge

@@ -505,15 +505,35 @@ public class TerraBiomeSource extends BiomeSource {
             "biomesoplenty:volcano",
             "biomesoplenty:volcanic_plains");
 
+    /**
+     * Biomes that no longer exist on 26.4 (Biomes O' Plenty dropped three, Environmental has no version for it) and what stands in for them. The place of a biome in its
+     * pool decides where it lies on the map ({@link #pickByClimate}), so a hole in the list would move every biome after it away from where 1.20.1 had it.
+     */
+    private static final java.util.Map<String, String> STAND_INS = java.util.Map.of(
+            "biomesoplenty:aspen_glade", "minecraft:dappled_forest", // the poplar forest of the game; aspens are poplars
+            "biomesoplenty:grassland", "biomesoplenty:pasture",
+            "biomesoplenty:jacaranda_glade", "biomesoplenty:lavender_field", // where the jacaranda trees are now
+            "environmental:blossom_woods", "minecraft:cherry_grove",
+            "environmental:blossom_valleys", "minecraft:cherry_grove");
+
     private Optional<Holder<Biome>> getMod(String namespace, String id) {
         if (EXCLUDED_BIOMES.contains(namespace + ":" + id)) {
             return Optional.empty();
         }
+        Optional<Holder<Biome>> own = lookUp(namespace, id);
+        String standIn = STAND_INS.get(namespace + ":" + id);
+        if (own.isPresent() || standIn == null) return own;
+        Identifier other = Identifier.parse(standIn);
+        return lookUp(other.getNamespace(), other.getPath());
+    }
+
+    private Optional<Holder<Biome>> lookUp(String namespace, String id) {
         ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(namespace, id));
         if (availableBiomeKeys.isEmpty()) {
             // The registry handed to us at world-load time is a plain HolderGetter that cannot be listed, which used to
             // leave every BOP pool empty (log: "biomesoplenty 0, registry 0"). BOP is a required dependency, so resolve
             // its biomes by their known ids instead; unbound holders are fine, they bind when the registry freezes.
+            if ("minecraft".equals(namespace)) return biomeRegistry.get(key).map(ref -> ref);
             if ((("biomesoplenty".equals(namespace) && KNOWN_BOP_BIOMES.contains(id))
                     || ("environmental".equals(namespace) && KNOWN_ENVIRONMENTAL_BIOMES.contains(id)))
                     && net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(namespace)) {
@@ -527,11 +547,11 @@ public class TerraBiomeSource extends BiomeSource {
         return biomeRegistry.get(key).filter(Holder.Reference::isBound).map(ref -> ref);
     }
 
-    /** every biome id in Biomes O' Plenty 19.0.0.x (a list of names, not BOP content), used when the registry cannot be listed */
+    /** every overworld biome id in Biomes O' Plenty 26.3 that Terra knows (a list of names, not BOP content), used when the registry cannot be listed */
     private static final Set<String> KNOWN_BOP_BIOMES = Set.of(
-            "aspen_glade", "auroral_garden", "bayou", "bog", "cold_desert", "coniferous_forest", "crag", "dead_forest",
-            "dryland", "dune_beach", "field", "fir_clearing", "floodplain", "forested_field", "fungal_jungle", "grassland",
-            "gravel_beach", "highland", "jacaranda_glade", "jade_cliffs", "lavender_field", "lush_desert", "lush_savanna",
+            "auroral_garden", "bayou", "bog", "cold_desert", "coniferous_forest", "crag", "dead_forest",
+            "dryland", "dune_beach", "field", "fir_clearing", "floodplain", "forested_field", "fungal_jungle",
+            "gravel_beach", "highland", "jade_cliffs", "lavender_field", "lush_desert", "lush_savanna",
             "maple_woods", "marsh", "mediterranean_forest", "moor", "muskeg", "mystic_grove", "old_growth_dead_forest",
             "old_growth_woodland", "ominous_woods", "orchard", "origin_valley", "overgrown_greens", "pasture", "prairie",
             "pumpkin_patch", "rainforest", "redwood_forest", "rocky_rainforest", "rocky_shrubland", "scrubland",
@@ -2585,6 +2605,7 @@ public class TerraBiomeSource extends BiomeSource {
         clim("overgrown_greens", 0.55f, 0.55f); clim("fungal_jungle", 0.45f, 0.70f);
         clim("mediterranean_forest", 0.30f, 0.00f); clim("dryland", 0.45f, -0.20f); clim("shrubland", 0.30f, -0.10f);
         clim("scrubland", 0.35f, -0.15f); clim("rocky_shrubland", 0.38f, -0.15f);
+        BIOME_CLIMATE.put("minecraft:dappled_forest", new float[] {-0.05f, 0.20f}); // the aspen glade's
         BIOME_CLIMATE.put("ashfall_terrain:wisconsin_dells", new float[] {0.05f, 0.25f});
         BIOME_CLIMATE.put("ashfall_terrain:sand_swept_savanna", new float[] {0.52f, -0.30f});
         clim("lush_desert", 0.55f, -0.30f); clim("wasteland", 0.65f, -0.50f); clim("wasteland_steppe", 0.55f, -0.40f);

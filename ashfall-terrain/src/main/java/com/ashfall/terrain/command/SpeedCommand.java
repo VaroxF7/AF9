@@ -1,7 +1,7 @@
 package com.ashfall.terrain.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.FloatArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.CommandPermissionLevels;
@@ -19,10 +19,10 @@ public final class SpeedCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("speed")
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-                .then(Commands.argument("multiplier", FloatArgumentType.floatArg(0.0f, 10.0f))
+                .then(Commands.argument("multiplier", FloatArgument.floatArg(0.0f, 10.0f))
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            float mult = FloatArgumentType.getFloat(ctx, "multiplier");
+                            float mult = FloatArgument.getFloat(ctx, "multiplier");
                             float flySpeed = 0.05f * mult;
                             player.getAbilities().setFlyingSpeed(flySpeed);
                             player.onUpdateAbilities();
