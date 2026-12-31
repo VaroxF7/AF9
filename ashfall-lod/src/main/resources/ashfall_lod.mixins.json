@@ -10,6 +10,7 @@
     "CameraMixin",
     "ClientChunkCacheMixin",
     "ClientLevelMixin",
+    "IrisFarMixin",
     "SodiumChunkFadeMixin"
   ],
   "injectors": {

@@ -23,21 +23,36 @@ final class BlockTable {
     private static final int EMISSION_SHIFT = 27;
     private static final int FLUID_BIT = 1 << 31;
     private static final int MAX_TILES = 1 << 16;
+    /** The tinted part of an opaque picture. */
+    static final int LAYER_OVERLAY = 3;
 
-    private record Picture(int[] pixels, boolean cutout) {
+    private record Picture(int[] pixels, int layer) {
         @Override
         public boolean equals(Object other) {
-            return other instanceof Picture picture && picture.cutout == cutout && Arrays.equals(picture.pixels, pixels);
+            return other instanceof Picture picture && picture.layer == layer && Arrays.equals(picture.pixels, pixels);
         }
 
         @Override
         public int hashCode() {
-            return Arrays.hashCode(pixels) * 31 + (cutout ? 1 : 0);
+            return Arrays.hashCode(pixels) * 31 + layer;
         }
     }
 
-    /** One 16x16 picture. {@code cutout} says that alpha means "hole" and must be kept when it is made smaller. */
-    record Tile(int id, int[] pixels, boolean cutout) {}
+    /** One 16x16 picture. {@code layer} is that of {@link BlockFaces}, or {@link #LAYER_OVERLAY}. */
+    record Tile(int id, int[] pixels, int layer) {
+        /** @return whether alpha means "hole" and must be kept when the picture is made smaller */
+        boolean cutout() {
+            return layer != BlockFaces.LAYER_OPAQUE;
+        }
+    }
+
+    /**
+     * Pictures of a face for shader packs, which cannot take a biome colour for a part of a picture.
+     *
+     * @param tile    the picture itself
+     * @param overlay the part of it that takes the biome colour, -1 if that is all or nothing
+     */
+    record PackFace(int tile, int overlay) {}
 
     record FaceEntry(int index, int data) {}
 
@@ -45,10 +60,15 @@ final class BlockTable {
     private final BlockBaker baker;
     private final Map<Picture, Integer> tileIds = new HashMap<>();
     private volatile BakedBlock[] blocks = new BakedBlock[256];
+    /** Only filled for shader packs. */
+    private volatile PackFace[] packFaces;
+    private final int maxTiles;
     private List<Tile> newTiles = new ArrayList<>();
     private List<FaceEntry> newFaces = new ArrayList<>();
 
-    BlockTable(LodPalette palette, BlockBaker baker) {
+    BlockTable(LodPalette palette, BlockBaker baker, boolean forPacks) {
+        this.packFaces = forPacks ? new PackFace[256 * BlockFaces.COUNT] : null;
+        this.maxTiles = forPacks ? TileAtlas.PACK_TILES : MAX_TILES;
         this.palette = palette;
         this.baker = baker;
         // Model 0 is air and never drawn, so its faces are used for the dark lids in front of unlit caves.
@@ -66,6 +86,11 @@ final class BlockTable {
         return block != null ? block : bake(model);
     }
 
+    /** @return the pictures of a face of a block that {@link #get} returned before */
+    PackFace packFace(int model, int face) {
+        return packFaces[model * BlockFaces.COUNT + face];
+    }
+
     private synchronized BakedBlock bake(int model) {
         if (model < blocks.length && blocks[model] != null) {
             return blocks[model];
@@ -76,10 +101,23 @@ final class BlockTable {
     }
 
     private synchronized void publish(int model, BakedBlock block) {
+        if (packFaces != null) {
+            PackFace[] faces = packFaces;
+            int needed = (model + 1) * BlockFaces.COUNT;
+            faces = Arrays.copyOf(faces, needed > faces.length ? Math.max(needed, faces.length * 2) : faces.length);
+            for (int face = 0; face < BlockFaces.COUNT; face++) {
+                BakedBlock.Face look = block.faces()[face];
+                if (look != null) {
+                    faces[model * BlockFaces.COUNT + face] = new PackFace(tile(look.pixels(), look.layer()),
+                            isPartlyTinted(look) ? tile(look.pixels(), LAYER_OVERLAY) : -1);
+                }
+            }
+            packFaces = faces;
+        }
         for (int face = 0; face < BlockFaces.COUNT; face++) {
             BakedBlock.Face look = block.faces()[face];
             if (look != null) {
-                newFaces.add(new FaceEntry(model * BlockFaces.COUNT + face, tile(look)
+                newFaces.add(new FaceEntry(model * BlockFaces.COUNT + face, tile(look.pixels(), look.layer())
                         | look.inset() << INSET_SHIFT
                         | look.tint() << TINT_SHIFT
                         | (look.shaded() ? 0 : UNSHADED_BIT)
@@ -97,19 +135,30 @@ final class BlockTable {
         blocks = all;
     }
 
-    private int tile(BakedBlock.Face face) {
-        boolean cutout = face.layer() != BlockFaces.LAYER_OPAQUE;
-        Picture picture = new Picture(face.pixels(), cutout);
+    private static boolean isPartlyTinted(BakedBlock.Face face) {
+        if (face.tint() == 0 || face.layer() != BlockFaces.LAYER_OPAQUE) {
+            return false;
+        }
+        for (int pixel : face.pixels()) {
+            if (pixel >>> 24 < 128) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int tile(int[] pixels, int layer) {
+        Picture picture = new Picture(pixels, layer);
         Integer known = tileIds.get(picture);
         if (known != null) {
             return known;
         }
         int id = tileIds.size();
-        if (id >= MAX_TILES) {
+        if (id >= maxTiles) {
             return 0;
         }
         tileIds.put(picture, id);
-        newTiles.add(new Tile(id, face.pixels(), cutout));
+        newTiles.add(new Tile(id, pixels, layer));
         return id;
     }
 

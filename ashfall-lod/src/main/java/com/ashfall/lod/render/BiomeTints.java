@@ -21,6 +21,11 @@ final class BiomeTints {
     static final int SLOTS = 16;
 
     private final List<ColorResolver> resolvers = new CopyOnWriteArrayList<>();
+    private final Registry<Biome> registry;
+
+    BiomeTints(ClientLevel level) {
+        registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
+    }
 
     /** @return the slot of a colour, 0 for none or when all slots are taken */
     synchronized int slot(@Nullable ColorResolver resolver) {
@@ -39,22 +44,26 @@ final class BiomeTints {
     }
 
     /** @return {@code biomes * SLOTS} colours as ABGR, the byte order of an RGBA8 buffer */
-    int[] table(LodPalette palette, ClientLevel level) {
+    int[] table(LodPalette palette) {
         int biomes = Math.max(1, palette.biomeCount());
         int[] out = new int[biomes * SLOTS];
         java.util.Arrays.fill(out, -1);
-        Registry<Biome> registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
         for (int biome = 0; biome < palette.biomeCount(); biome++) {
-            Identifier id = Identifier.tryParse(palette.biomeName(biome));
-            Biome value = id != null ? registry.getValue(id) : null;
-            if (value == null) {
-                continue;
-            }
-            for (int i = 0; i < resolvers.size(); i++) {
-                int rgb = resolvers.get(i).getColor(value, 0, 0);
-                out[biome * SLOTS + i + 1] = 0xFF000000 | (rgb & 255) << 16 | rgb & 0xFF00 | rgb >> 16 & 255;
+            for (int slot = 1; slot <= resolvers.size(); slot++) {
+                out[biome * SLOTS + slot] = color(palette, biome, slot);
             }
         }
         return out;
+    }
+
+    /** @return a biome colour as ABGR, white if the biome is not known here. Any thread. */
+    int color(LodPalette palette, int biome, int slot) {
+        Identifier id = biome < palette.biomeCount() ? Identifier.tryParse(palette.biomeName(biome)) : null;
+        Biome value = id != null ? registry.getValue(id) : null;
+        if (value == null) {
+            return -1;
+        }
+        int rgb = resolvers.get(slot - 1).getColor(value, 0, 0);
+        return 0xFF000000 | (rgb & 255) << 16 | rgb & 0xFF00 | rgb >> 16 & 255;
     }
 }
