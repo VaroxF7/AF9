@@ -9,9 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
-import lombok.experimental.ExtensionMethod;
 
-@ExtensionMethod(TestUtils.class)
 public class MedicalConditionTestHelpers {
 
     public static void addMedicalConditionCounts(GameTestHelper helper, Player player,
@@ -31,7 +29,7 @@ public class MedicalConditionTestHelpers {
     }
 
     public static MedicalConditionTracker getMedicalConditionTracker(GameTestHelper helper, Player player) {
-        helper.assertEntityAlive(player);
+        TestUtils.assertEntityAlive(helper, player);
         MedicalConditionTracker tracker = GTCapabilityHelper.getMedicalConditionTracker(player);
         helper.assertTrue(tracker != null,
                 "Player " + player + " doesn't have a medical condition tracker capability");
@@ -40,12 +38,12 @@ public class MedicalConditionTestHelpers {
 
     public static void assertHasCondition(GameTestHelper helper, Player player, Holder<MedicalCondition> condition) {
         helper.assertTrue(getMedicalConditionTracker(helper, player).medicalConditions.containsKey(condition.value()),
-                "Player " + player + " should have medical condition " + condition.getKey());
+                "Player " + player + " should have medical condition " + condition.getRegisteredName());
     }
 
     public static void assertFreeOfCondition(GameTestHelper helper, Player player, Holder<MedicalCondition> condition) {
         helper.assertFalse(getMedicalConditionTracker(helper, player).medicalConditions.containsKey(condition.value()),
-                "Player " + player + " should not have medical condition " + condition.getKey());
+                "Player " + player + " should not have medical condition " + condition.getRegisteredName());
     }
 
     public static void assertConditionCountEquals(GameTestHelper helper, Player player,
@@ -53,6 +51,6 @@ public class MedicalConditionTestHelpers {
         float counts = getMedicalConditionTracker(helper, player).medicalConditions.getFloat(condition.value());
         helper.assertTrue(Mth.equal(counts, expectedCounts),
                 "Player " + player + " should have " + expectedCounts + " 'counts' of medical condition " +
-                        condition.getKey() + ", has " + counts);
+                        condition.getRegisteredName() + ", has " + counts);
     }
 }

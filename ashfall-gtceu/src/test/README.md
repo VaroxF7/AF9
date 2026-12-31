@@ -18,13 +18,10 @@
 
 - Put it in the same class path as the main element you're trying to test, e.g. `test/java/com/gregtechceu/gtceu/api/machine/trait/RecipeLogicTest.java`
 - Annotate with `@GameTestHolder(GTCEu.MOD_ID)` to register the class for testing.
-- Use `@PrefixGameTestTemplate(false)` to ignore the automatic template prefix
-    - Without annotation: looks for `data/gtceu/structures/MyTests.basicBlockTest.singleblock.nbt`
-    - With annotation: looks for `data/gtceu/structures/singleblock.nbt`
+- Templates are read from `data/gtceu/structure/<template>.nbt`, without a class prefix
 
 ```java
 @GameTestHolder(GTCEu.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class MyTests {
   // Test methods go here
 }
@@ -46,7 +43,6 @@ For a more complete list, see [this gist](https://gist.github.com/SizableShrimp/
 
 ```java
 @GameTestHolder(GTCEu.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class MyTests {
     
   @GameTest(template = "singleblock")
@@ -120,7 +116,6 @@ Here is a relatively complex test using the testing system.
 
 ```java
 @GameTestHolder(GTCEu.MOD_ID)
-@PrefixGameTestTemplate(false)
 public class RecipeLogicTest {    
     @GameTest(template = "singleblock_chem_reactor")
     public static void recipeLogicSingleBlockTest(GameTestHelper helper) {

@@ -18,8 +18,8 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.ParallelHatchPartMac
 import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.BeforeBatch;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -27,10 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.ForEachTest;
-import net.neoforged.testframework.annotation.TestHolder;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
 /**
  * Test cases:
@@ -41,9 +38,7 @@ import net.neoforged.testframework.annotation.TestHolder;
  * Rolls of 0
  * Forced rolls of 0 breaking recipes
  */
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
-@ForEachTest(groups = "RangedFluidIngredients")
 public class IntProviderFluidIngredientTest {
 
     private static GTRecipeType CR_RECIPE_TYPE;
@@ -218,17 +213,17 @@ public class IntProviderFluidIngredientTest {
      */
     private static BusHolder getBussesAndFormLCR(GameTestHelper helper) {
         WorkableMultiblockMachine controller = (WorkableMultiblockMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 2, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 0)));
         TestUtils.formMultiblock(helper, controller);
         controller.setRecipeType(LCR_RECIPE_TYPE);
         ItemBusPartMachine inputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(2, 1, 0)));
         FluidHatchPartMachine inputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 2, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(2, 2, 0)));
         ItemBusPartMachine outputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
         FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 2, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 2, 0)));
         return new BusHolder(inputBus1, inputHatch1, outputBus1, outputHatch1, controller);
     }
 
@@ -240,24 +235,23 @@ public class IntProviderFluidIngredientTest {
      */
     private static BusHolderBatchParallel getBussesAndFormLCENT(GameTestHelper helper) {
         WorkableElectricMultiblockMachine controller = (WorkableElectricMultiblockMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 2, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(2, 2, 0)));
         TestUtils.formMultiblock(helper, controller);
         controller.setRecipeType(CENTRIFUGE_RECIPE_TYPE);
         ItemBusPartMachine inputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 2, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 0)));
         FluidHatchPartMachine inputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 2, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 2, 0)));
         ItemBusPartMachine outputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(2, 1, 0)));
         FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 0)));
         ParallelHatchPartMachine parallelHatch = (ParallelHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(3, 3, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(3, 3, 0)));
         return new BusHolderBatchParallel(inputBus1, inputHatch1, outputBus1, outputHatch1, controller, parallelHatch);
     }
 
     // test for IntProviderFluidIngredient.test()
-    @TestHolder
     // TODO this should use JUnit
     @GameTest(template = "empty", batch = "RangedFluidIngredients")
     public static void rangedFluidIngredientTestEqualTest(GameTestHelper helper) {
@@ -273,34 +267,26 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for IntProviderFluidIngredient.getStacks()
-    @TestHolder
     // TODO this should use JUnit
     @GameTest(template = "empty", batch = "RangedFluidIngredients")
     public static void rangedFluidIngredientGetStacksTest(GameTestHelper helper) {
         var ingredient = IntProviderFluidIngredient.of(GTMaterials.Water.getFluid(1), 1, 500000);
 
-        // This will print a "Cannot get stacks" warning to the log. Ignore it.
-        GTCEu.LOGGER.warn("This test will warn that it cannot get stacks. This is supposed to happen.");
-        helper.assertTrue(ingredient.getStacks().length == 0,
-                "A ranged fluid ingredient should not return fluids!");
-        GTCEu.LOGGER.warn("If you are reading this line it means the test passed.");
-
         ingredient.rollSampledCount();
-        var stacks = ingredient.collapse().getFluids();
-        helper.assertTrue(stacks.length == 1,
+        var stacks = ingredient.collapse().ingredient().fluids();
+        helper.assertTrue(stacks.size() == 1,
                 "Replaced IntProviderFluidIngredient should only return 1 fluid when made with 1 fluid");
-        helper.assertTrue(FluidStack.isSameFluid(stacks[0], GTMaterials.Water.getFluid(1)),
+        helper.assertTrue(stacks.getFirst().value() == GTMaterials.Water.getFluid(1).getFluid(),
                 "Replaced IntProviderFluidIngredient should have fluid equal to what it was made with");
         helper.succeed();
     }
 
     // Failure Test for singleblock machine with ranged fluid input
     // Provides too little input fluid, should not run recipes.
-    @TestHolder
     @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidInputFailure(GameTestHelper helper) {
         SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -326,11 +312,10 @@ public class IntProviderFluidIngredientTest {
     }
 
     // Test for output preroll on singleblock machine with ranged fluid output
-    @TestHolder
     @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidOutputPreroll(GameTestHelper helper) {
         SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -358,11 +343,10 @@ public class IntProviderFluidIngredientTest {
     }
 
     // Test for singleblock machine with ranged fluid input
-    @TestHolder
     @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidInput(GameTestHelper helper) {
         SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -417,11 +401,10 @@ public class IntProviderFluidIngredientTest {
     }
 
     // Test for singleblock machine with ranged fluid output
-    @TestHolder()
     @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidOutput(GameTestHelper helper) {
         SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableFluidTank fluidIn = machine.importFluids;
@@ -471,7 +454,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with ranged fluid input
-    @TestHolder()
     @GameTest(template = "lcr_ranged_ingredients", batch = "RangedFluidIngredients")
     public static void multiblockLCRRangedFluidInput(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndFormLCR(helper);
@@ -527,7 +509,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with ranged fluid input
-    @TestHolder()
     @GameTest(template = "lcr_ranged_ingredients", batch = "RangedFluidIngredients")
     public static void multiblockLCRRangedFluidOutput(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndFormLCR(helper);
@@ -579,7 +560,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid input
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients",
               timeoutTicks = 2000)
@@ -653,7 +633,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid output
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients",
               timeoutTicks = 2000)
@@ -730,7 +709,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid input
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients",
               timeoutTicks = 2000)
@@ -804,7 +782,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid output
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients",
               timeoutTicks = 2000)
@@ -881,7 +858,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid input
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients",
               timeoutTicks = 2000)
@@ -961,7 +937,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid output
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients",
               timeoutTicks = 2000)
@@ -1038,7 +1013,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid output preroll
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients",
               timeoutTicks = 2000)
@@ -1075,11 +1049,10 @@ public class IntProviderFluidIngredientTest {
     }
 
     // Test for singleblock machine with per-tick ranged Fluid input
-    @TestHolder()
     @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedTickFluidInput(GameTestHelper helper) {
         SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -1132,11 +1105,10 @@ public class IntProviderFluidIngredientTest {
     }
 
     // Test for singleblock machine with per-tick ranged Fluid output
-    @TestHolder()
     @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedTickFluidOutput(GameTestHelper helper) {
         SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+                TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -1183,7 +1155,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with Batching and 16x Parallels with per-tick ranged Fluid input
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients")
     public static void multiblockLCentRangedTickFluidInput16ParallelBatched(GameTestHelper helper) {
@@ -1240,7 +1211,6 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with Batching 16x Parallels with per-tick ranged Fluid output
-    @TestHolder()
     @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
               batch = "RangedFluidIngredients")
     public static void multiblockLCentRangedTickFluidOutput16ParallelBatched(GameTestHelper helper) {

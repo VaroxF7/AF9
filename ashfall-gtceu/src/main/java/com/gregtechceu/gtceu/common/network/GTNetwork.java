@@ -16,7 +16,7 @@ public class GTNetwork {
         PayloadRegistrar registar = event.registrar(GTCEuAPI.NETWORK_VERSION);
         // spotless:off
         registar.playBidirectional(SCPacketMonitorGroupNBTChange.TYPE, SCPacketMonitorGroupNBTChange.CODEC,
-                SCPacketMonitorGroupNBTChange::execute);
+                SCPacketMonitorGroupNBTChange::execute, SCPacketMonitorGroupNBTChange::execute);
 
         registar.playToServer(CPacketImageRequest.TYPE, CPacketImageRequest.CODEC, CPacketImageRequest::execute);
         registar.playToClient(SPacketImageResponse.TYPE, SPacketImageResponse.CODEC, SPacketImageResponse::execute);
@@ -42,7 +42,7 @@ public class GTNetwork {
                 SPacketNotifyCapeChange::execute);
 
         registar.playBidirectional(SCPacketShareProspection.TYPE, SCPacketShareProspection.CODEC,
-                SCPacketShareProspection::execute);
+                SCPacketShareProspection::execute, SCPacketShareProspection::execute);
         registar.playToClient(SPacketStartProspectionShare.TYPE, SPacketStartProspectionShare.CODEC,
                 SPacketStartProspectionShare::execute);
 

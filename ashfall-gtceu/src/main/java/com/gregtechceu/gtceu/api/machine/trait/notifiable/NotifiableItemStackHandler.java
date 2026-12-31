@@ -157,13 +157,13 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                                         RecipeLogic logic = controller.getTrait(RecipeLogic.class);
                                         if (logic != null && logic.getStartingRecipe() == recipe) {
                                             logic.getConsumedInputs().addConsumedInput(ItemRecipeCapability.CAP,
-                                                    new SizedIngredient(GTIngredients.of(copied), 1));
+                                                    new SizedIngredient(GTIngredients.exact(copied), 1));
                                         }
                                     }
                                 } else if (machine != null) machine.getTraitOptional(RecipeLogic.class)
                                         .map(RecipeLogic::getConsumedInputs)
                                         .ifPresent(inputs -> inputs.addConsumedInput(ItemRecipeCapability.CAP,
-                                                new SizedIngredient(GTIngredients.of(copied), 1)));
+                                                new SizedIngredient(GTIngredients.exact(copied), 1)));
                             }
                         }
                         amount -= extracted.getCount();

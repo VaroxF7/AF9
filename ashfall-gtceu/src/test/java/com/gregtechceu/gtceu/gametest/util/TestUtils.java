@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.gametest.util;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.profiling.Profiler;
+import java.util.Arrays;
+import java.lang.reflect.Method;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -47,6 +52,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 
@@ -198,6 +204,17 @@ public class TestUtils {
                         controller.getBlockPos());
     }
 
+    /** Lets tests add things to registries that are complete already. */
+    public static void unfreeze(Registry<?> registry) {
+        try {
+            Method method = MappedRegistry.class.getDeclaredMethod("unfreeze", boolean.class);
+            method.setAccessible(true);
+            method.invoke(registry, false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
      * Creates a dummy recipe type that also includes a basic, HV, 1 tick, cobblestone -> stone recipe
      * Requires a {@link GTRecipeType} to inherit I/O counts from
@@ -243,10 +260,10 @@ public class TestUtils {
     public static GTRecipeType createRecipeType(String name, int maxInputs, int maxOutputs, int maxFluidInputs,
                                                 int maxFluidOutputs) {
         if (BuiltInRegistries.RECIPE_TYPE.containsKey(GTCEu.id(name)))
-            return (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.get(GTCEu.id(name));
-        ((MappedRegistry<GTRecipeCategory>) GTRegistries.RECIPE_CATEGORIES).unfreeze();
-        ((MappedRegistry<RecipeType<?>>) BuiltInRegistries.RECIPE_TYPE).unfreeze();
-        ((MappedRegistry<RecipeSerializer<?>>) BuiltInRegistries.RECIPE_SERIALIZER).unfreeze();
+            return (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.getValue(GTCEu.id(name));
+        unfreeze(GTRegistries.RECIPE_CATEGORIES);
+        unfreeze(BuiltInRegistries.RECIPE_TYPE);
+        unfreeze(BuiltInRegistries.RECIPE_SERIALIZER);
 
         GTRecipeType.Properties properties = new GTRecipeType.Properties(ELECTRIC, RecipeType.SMELTING);
         properties.maxInputs().put(EURecipeCapability.CAP, 1);
@@ -295,14 +312,19 @@ public class TestUtils {
         return machine.getCoverContainer().getCoverAtSide(direction);
     }
 
+    @SuppressWarnings("unchecked")
+    public static <T extends BlockEntity> T getBlockEntity(GameTestHelper helper, BlockPos pos) {
+        return (T) helper.getBlockEntity(pos, BlockEntity.class);
+    }
+
     public static MetaMachine setMachine(GameTestHelper helper, BlockPos pos, MachineEntry<MachineDefinition> entry) {
         helper.setBlock(pos, entry.getBlock());
-        return Objects.requireNonNull(helper.getBlockEntity(pos));
+        return Objects.requireNonNull(TestUtils.getBlockEntity(helper, pos));
     }
 
     public static MetaMachine setMachine(GameTestHelper helper, BlockPos pos, MachineDefinition machineDefinition) {
         helper.setBlock(pos, machineDefinition.getBlock());
-        return Objects.requireNonNull(helper.getBlockEntity(pos));
+        return Objects.requireNonNull(TestUtils.getBlockEntity(helper, pos));
     }
 
     public static void assertEqual(GameTestHelper helper, List<MutableComponent> text, String s) {
@@ -394,8 +416,8 @@ public class TestUtils {
         int strength = helper.getLevel().getBestNeighborSignal(absolutePos);
         if (strength > max || strength < min) {
             throw new GameTestAssertPosException(
-                    "Expected redstone signal between %d and %d, got %d".formatted(min, max, strength),
-                    absolutePos, pos, helper.getTick());
+                    Component.literal("Expected redstone signal between %d and %d, got %d".formatted(min, max, strength)),
+                    absolutePos, pos, (int) helper.getTick());
         }
     }
 
@@ -411,8 +433,8 @@ public class TestUtils {
         }
         if (!pass) {
             throw new GameTestAssertPosException(
-                    "Expected redstone signal to be one of %s, got %d".formatted(values, strength),
-                    absolutePos, pos, helper.getTick());
+                    Component.literal("Expected redstone signal to be one of %s, got %d".formatted(Arrays.toString(values), strength)),
+                    absolutePos, pos, (int) helper.getTick());
         }
     }
 
@@ -427,9 +449,10 @@ public class TestUtils {
                 this.doTick();
             }
         };
-        player.setGameMode(GameType.SURVIVAL);
-
         player.connection = new FakeServerGamePacketListenerImpl(server, player);
+        player.setGameMode(GameType.SURVIVAL);
+        // a new player isn't moved to the spawn point anymore, and would fall into the void during a longer test
+        player.snapTo(helper.absoluteVec(new Vec3(0.5, 1, 0.5)));
         return player;
     }
 
@@ -441,7 +464,7 @@ public class TestUtils {
     public static void tickEntity(GameTestHelper helper, Entity entity) {
         if (entity.isRemoved()) return;
         if (!(entity.level() instanceof ServerLevel level)) return;
-        ProfilerFiller profiler = level.getProfiler();
+        ProfilerFiller profiler = Profiler.get();
 
         // don't tick the entity if it's in a vehicle to follow Vanilla ticking rules
         Entity vehicle = entity.getVehicle();
@@ -458,11 +481,11 @@ public class TestUtils {
         profiler.pop();
     }
 
-    public static InteractionResult<ItemStack> useItem(GameTestHelper helper, Player player, ItemStack item) {
+    public static InteractionResult useItem(GameTestHelper helper, Player player, ItemStack item) {
         return useItem(helper, player, item, InteractionHand.MAIN_HAND);
     }
 
-    public static InteractionResult<ItemStack> useItem(GameTestHelper helper, Player player, ItemStack item,
+    public static InteractionResult useItem(GameTestHelper helper, Player player, ItemStack item,
                                                              InteractionHand hand) {
         return item.use(helper.getLevel(), player, hand);
     }

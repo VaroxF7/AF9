@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common.machine.multiblock.electric;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import com.gregtechceu.gtceu.gametest.util.TestUtils;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
@@ -15,37 +18,32 @@ import com.gregtechceu.gtceu.common.machine.storage.CreativeTankMachine;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.TestHolder;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
 public class LargeSteamTurbineTest {
-
-    @TestHolder()
     @GameTest(template = "lst_with_steam", setupTicks = 2, timeoutTicks = 20 + 40 + 1)
     public static void LstActivatesTest(GameTestHelper helper) {
         {
-            final var block = (PipeBlockEntity) helper.getBlockEntity(new BlockPos(4, 3, 3));
+            final var block = (PipeBlockEntity) TestUtils.getBlockEntity(helper, new BlockPos(4, 3, 3));
             block.setConnection(Direction.SOUTH, true, false);
-            final var tank = (CreativeTankMachine) helper.getBlockEntity(new BlockPos(4, 3, 4));
+            final var tank = (CreativeTankMachine) TestUtils.getBlockEntity(helper, new BlockPos(4, 3, 4));
             tank.setWorkingEnabled(true);
         }
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
-        final var dynamo = (EnergyHatchPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 1));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
+        final var dynamo = (EnergyHatchPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 1));
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(machine.getRecipeLogic().isWorking(), "Expected turbine to be running");
             rotorPart.setRotorSpeed(3000);
@@ -56,25 +54,23 @@ public class LargeSteamTurbineTest {
             });
         });
     }
-
-    @TestHolder()
     @GameTest(template = "lst_with_steam", setupTicks = 2, timeoutTicks = 20 + 40 + 1)
     public static void LstStopsOnBrokenRotorTest(GameTestHelper helper) {
         {
-            final var block = (PipeBlockEntity) helper.getBlockEntity(new BlockPos(4, 3, 3));
+            final var block = (PipeBlockEntity) TestUtils.getBlockEntity(helper, new BlockPos(4, 3, 3));
             block.setConnection(Direction.SOUTH, true, false);
-            final var tank = (CreativeTankMachine) helper.getBlockEntity(new BlockPos(4, 3, 4));
+            final var tank = (CreativeTankMachine) TestUtils.getBlockEntity(helper, new BlockPos(4, 3, 4));
             tank.setWorkingEnabled(true);
         }
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
-        final var dynamo = (EnergyHatchPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 1));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
+        final var dynamo = (EnergyHatchPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 1));
         helper.runAfterDelay(20, () -> {
             {
                 final var rotor = rotorPart.inventory.storage.getStackInSlot(0);
@@ -90,22 +86,20 @@ public class LargeSteamTurbineTest {
             });
         });
     }
-
-    @TestHolder()
     @GameTest(template = "lst_infinite_steam", setupTicks = 2, timeoutTicks = 2)
     public static void LstGeneratesCorrectPowerTest(GameTestHelper helper) {
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
         helper.runAfterDelay(1, () -> {
             rotorPart.setRotorSpeed(rotorPart.getMaxRotorHolderSpeed());
             final var recipe = (GTRecipe) GTCEu.getMinecraftServer().getRecipeManager()
-                    .byKey(GTCEu.id("steam_turbine/steam"))
+                    .byKey(ResourceKey.create(Registries.RECIPE, GTCEu.id("steam_turbine/steam")))
                     .get()
                     .value();
             final var mod = LargeTurbineMachine.recipeModifier(machine, recipe);
@@ -118,18 +112,16 @@ public class LargeSteamTurbineTest {
             helper.succeed();
         });
     }
-
-    @TestHolder()
     @GameTest(template = "lst_infinite_steam", setupTicks = 2, timeoutTicks = 101)
     public static void LstRotorSpeedIncreasesAndDecreasesAsExpectedTest(GameTestHelper helper) {
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
         machine.setWorkingEnabled(true);
         rotorPart.setRotorSpeed(0);
         machine.recipeLogic.findAndHandleRecipe();
@@ -170,18 +162,16 @@ public class LargeSteamTurbineTest {
             helper.succeed();
         });
     }
-
-    @TestHolder()
     @GameTest(template = "lst_infinite_steam_with_output", setupTicks = 2, timeoutTicks = 101)
     public static void LstOutputsCorrectAmountOfDistilledWaterTest(GameTestHelper helper) {
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
         machine.setWorkingEnabled(true);
         rotorPart.setRotorSpeed(0);
         machine.recipeLogic.findAndHandleRecipe();
@@ -190,31 +180,29 @@ public class LargeSteamTurbineTest {
             machine.setWorkingEnabled(false);
         });
         helper.runAtTickTime(17 * 5, () -> {
-            final var outputHatch = (FluidHatchPartMachine) helper.getBlockEntity(new BlockPos(2, 4, 2));
+            final var outputHatch = (FluidHatchPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 4, 2));
             helper.assertTrue(outputHatch.tank.getFluidInTank(0).getAmount() == 128 * 5,
                     "Should have exactly 128 * 5 distilled water");
             helper.succeed();
         });
     }
-
-    @TestHolder()
     @GameTest(template = "lst_with_steam", setupTicks = 2, timeoutTicks = 20 + 40 + 1)
     public static void LstRunsWithFullDynamoTest(GameTestHelper helper) {
         {
-            final var block = (PipeBlockEntity) helper.getBlockEntity(new BlockPos(4, 3, 3));
+            final var block = (PipeBlockEntity) TestUtils.getBlockEntity(helper, new BlockPos(4, 3, 3));
             block.setConnection(Direction.SOUTH, true, false);
-            final var tank = (CreativeTankMachine) helper.getBlockEntity(new BlockPos(4, 3, 4));
+            final var tank = (CreativeTankMachine) TestUtils.getBlockEntity(helper, new BlockPos(4, 3, 4));
             tank.setWorkingEnabled(true);
         }
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
-        final var dynamo = (EnergyHatchPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 1));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
+        final var dynamo = (EnergyHatchPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 1));
         dynamo.energyContainer.setEnergyStored(dynamo.energyContainer.getEnergyCapacity());
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(machine.getRecipeLogic().isWorking(), "Expected turbine to be running");
@@ -227,19 +215,17 @@ public class LargeSteamTurbineTest {
             });
         });
     }
-
-    @TestHolder()
     @GameTest(template = "lst_infinite_steam_nomaintenance", setupTicks = 2, timeoutTicks = 50 + 1)
     public static void LstRefusesToRunWithoutMaintenanceTest(GameTestHelper helper) {
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
-        final var dynamo = (EnergyHatchPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 1));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
+        final var dynamo = (EnergyHatchPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 1));
         helper.onEachTick(() -> {
             helper.assertTrue(!machine.getRecipeLogic().isWorking(), "Expected turbine to refuse to run");
             rotorPart.setRotorSpeed(3000);
@@ -250,19 +236,17 @@ public class LargeSteamTurbineTest {
             helper.succeed();
         });
     }
-
-    @TestHolder()
     @GameTest(template = "lst_with_lava", setupTicks = 2, timeoutTicks = 50 + 1)
     public static void LstRefusesToRunOnWrongFluidTest(GameTestHelper helper) {
-        final var rotorPart = (RotorHolderPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 4));
+        final var rotorPart = (RotorHolderPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 4));
         {
             final var rotor = GTItems.TURBINE_ROTOR.asStack();
             final var behavior = TurbineRotorBehaviour.getBehaviour(rotor);
             behavior.setPartMaterial(rotor, GTMaterials.RoseGold.value());
             rotorPart.inventory.storage.setStackInSlot(0, rotor);
         }
-        final var machine = (LargeTurbineMachine) helper.getBlockEntity(new BlockPos(1, 3, 2));
-        final var dynamo = (EnergyHatchPartMachine) helper.getBlockEntity(new BlockPos(2, 3, 1));
+        final var machine = (LargeTurbineMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
+        final var dynamo = (EnergyHatchPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 3, 1));
         helper.onEachTick(() -> {
             helper.assertTrue(!machine.getRecipeLogic().isWorking(), "Expected turbine to refuse to run");
             rotorPart.setRotorSpeed(3000);

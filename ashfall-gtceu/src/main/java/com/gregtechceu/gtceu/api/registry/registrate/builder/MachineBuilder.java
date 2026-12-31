@@ -202,12 +202,18 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
                 .color(() -> () -> MetaMachineBlock::colorTinted)
                 .initialProperties(() -> Blocks.DISPENSER)
+                .properties(properties1 -> properties1.overrideDescription(getDescriptionId()))
                 .properties(BlockBehaviour.Properties::noLootTable)
                 .exBlockstate((ctx, prov) -> {
                     if (properties.blockModel() != null) properties.blockModel().accept(ctx, prov);
                     else createMachineModel(properties.model()).accept(ctx, prov);
                 })
                 .onRegister(b -> Arrays.stream(properties.abilities()).forEach(a -> a.register(properties.tier(), b)));
+    }
+
+    /** The key of the machine's name, which its block and item share. */
+    private String getDescriptionId() {
+        return getOwner().makeResourceLocation(getName()).toLanguageKey("machine");
     }
 
     /**
@@ -242,7 +248,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
                                         .requireNonNull(BlockEntry.cast(getOwner().get(getName(), Registries.BLOCK)),
                                                 "Item factory called before block resolved.")
                                         .get(),
-                                properties1))
+                                properties1.overrideDescription(getDescriptionId())))
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop()) // do not gen any lang keys
                 // copied from BlockBuilder#item
                 .model((ctx, prov) -> prov.withExistingParent(ctx.getName(),

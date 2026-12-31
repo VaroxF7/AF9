@@ -59,6 +59,11 @@ public final class GTIngredients {
         return stack.isEmpty() ? empty() : Ingredient.of(stack.getItem());
     }
 
+    /** Matches and shows the stack along with its components. */
+    public static Ingredient exact(ItemStack stack) {
+        return stack.isComponentsPatchEmpty() ? of(stack) : DataComponentIngredient.of(true, stack);
+    }
+
     /** An ingredient which nothing matches. */
     public static Ingredient empty() {
         return new EmptyIngredient().toVanilla();

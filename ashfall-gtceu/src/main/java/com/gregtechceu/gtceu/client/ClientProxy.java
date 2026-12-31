@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client;
 
+import com.gregtechceu.gtceu.data.pack.GTDynamicResourcePack;
 import net.minecraft.client.model.object.boat.BoatModel;
 import com.tterrag.registrate.client.ItemModelHandlers;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
@@ -257,5 +258,13 @@ public class ClientProxy {
 
         RuntimeBlockstateProvider.INSTANCE.run();
         PipeModelBuilder.clearRestrictorModelCache();
+
+        // all items of ours that only have a model file (or are a block without an item model of its own)
+        for (Item item : BuiltInRegistries.ITEM) {
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
+            if (GTDynamicResourcePack.isOwnNamespace(id.getNamespace())) {
+                GTDynamicResourcePack.addMissingItemDefinition(item, id);
+            }
+        }
     }
 }

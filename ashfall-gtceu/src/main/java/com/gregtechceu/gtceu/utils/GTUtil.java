@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.utils;
 
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforgespi.language.IModFileInfo;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.world.entity.player.Player;
@@ -792,7 +794,16 @@ public class GTUtil {
 
     public static boolean resourceExists(@NotNull Identifier rs) {
         if (GTCEu.isClientSide() && !GTCEu.isDataGen()) {
-            return Minecraft.getInstance().getResourceManager().getResource(rs).isPresent();
+            // registration runs before the game (and its resource manager) exists, so look into the mod files then
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft != null && minecraft.getResourceManager() != null) {
+                return minecraft.getResourceManager().getResource(rs).isPresent();
+            }
+            String path = "assets/" + rs.getNamespace() + "/" + rs.getPath();
+            for (IModFileInfo info : ModList.get().getModFiles()) {
+                if (info.getFile().getContents().containsFile(path)) return true;
+            }
+            return false;
         } else {
             return false;
         }

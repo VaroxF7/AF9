@@ -23,8 +23,9 @@ import org.jetbrains.annotations.NotNull;
 
 public class FacadeCoverRecipe extends CustomRecipe {
 
-    public static final MapCodec<FacadeCoverRecipe> MAP_CODEC = MapCodec.unit(FacadeCoverRecipe::new);
-    public static final StreamCodec<RegistryFriendlyByteBuf, FacadeCoverRecipe> STREAM_CODEC = StreamCodec.unit(new FacadeCoverRecipe());
+    public static final FacadeCoverRecipe INSTANCE = new FacadeCoverRecipe();
+    public static final MapCodec<FacadeCoverRecipe> MAP_CODEC = MapCodec.unit(INSTANCE);
+    public static final StreamCodec<RegistryFriendlyByteBuf, FacadeCoverRecipe> STREAM_CODEC = StreamCodec.unit(INSTANCE);
     public static final RecipeSerializer<FacadeCoverRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
     public static final Identifier ID = GTCEu.id("crafting/facade_cover");

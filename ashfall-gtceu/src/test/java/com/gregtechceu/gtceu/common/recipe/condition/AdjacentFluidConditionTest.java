@@ -9,19 +9,16 @@ import com.gregtechceu.gtceu.common.data.GTRecipeTypes;
 import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.BeforeBatch;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.TestHolder;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
 public class AdjacentFluidConditionTest {
 
@@ -53,13 +50,12 @@ public class AdjacentFluidConditionTest {
     }
 
     // Test for checking if the rock breaker works when the condition is fulfilled
-    @TestHolder()
     @GameTest(template = "charged_hv_rock_breaker", batch = "AdjacentFluidCondition")
     public static void adjacentFluidConditionCorrectFluidPresentTest(GameTestHelper helper) {
         // Machine is at 1,1,1 so 0,1,1 is next to it
         helper.setBlock(new BlockPos(0, 1, 1), Blocks.WATER);
 
-        SimpleTieredMachine machine = (SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        SimpleTieredMachine machine = (SimpleTieredMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 1));
 
         machine.setRecipeType(ROCK_BREAKER_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -76,10 +72,9 @@ public class AdjacentFluidConditionTest {
     }
 
     // Test for checking if the rock breaker works when there are no fluids
-    @TestHolder()
     @GameTest(template = "charged_hv_rock_breaker", batch = "AdjacentFluidCondition")
     public static void adjacentFluidConditionNoFluidPresentTest(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        SimpleTieredMachine machine = (SimpleTieredMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 1));
 
         machine.setRecipeType(ROCK_BREAKER_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -95,12 +90,11 @@ public class AdjacentFluidConditionTest {
     }
 
     // Test for checking if the rock breaker works when there is the wrong fluids
-    @TestHolder()
     @GameTest(template = "charged_hv_rock_breaker", batch = "AdjacentFluidCondition")
     public static void adjacentFluidConditionWrongFluidPresentTest(GameTestHelper helper) {
         // Machine is at 1,1,1 so 0,1,1 is next to it
         helper.setBlock(new BlockPos(0, 1, 1), Blocks.LAVA);
-        SimpleTieredMachine machine = (SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        SimpleTieredMachine machine = (SimpleTieredMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 1));
 
         machine.setRecipeType(ROCK_BREAKER_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -117,13 +111,14 @@ public class AdjacentFluidConditionTest {
     }
 
     // Test for checking if the rock breaker works when two fluids are present
-    @TestHolder()
     @GameTest(template = "charged_hv_rock_breaker", batch = "AdjacentFluidCondition")
     public static void adjacentFluidConditionTwoFluidCorrectFluidsPresentTest(GameTestHelper helper) {
         // Machine is at 1,1,1 so 0,1,1 and 1,1,0 are next to it
+        // tests now stand on solid ground, so the water would flow to the lava and turn it into obsidian
+        helper.setBlock(new BlockPos(0, 1, 0), Blocks.STONE);
         helper.setBlock(new BlockPos(0, 1, 1), Blocks.LAVA);
         helper.setBlock(new BlockPos(1, 1, 0), Blocks.WATER);
-        SimpleTieredMachine machine = (SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        SimpleTieredMachine machine = (SimpleTieredMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 1));
 
         machine.setRecipeType(ROCK_BREAKER_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -140,12 +135,11 @@ public class AdjacentFluidConditionTest {
     }
 
     // Test for checking if the rock breaker works when one of the two fluids are present
-    @TestHolder()
     @GameTest(template = "charged_hv_rock_breaker", batch = "AdjacentFluidCondition")
     public static void adjacentFluidConditionTwoFluidNr1FluidPresentTest(GameTestHelper helper) {
         // Machine is at 1,1,1 so 0,1,1 and 1,1,0 are next to it
         helper.setBlock(new BlockPos(1, 1, 0), Blocks.WATER);
-        SimpleTieredMachine machine = (SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        SimpleTieredMachine machine = (SimpleTieredMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 1));
 
         machine.setRecipeType(ROCK_BREAKER_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -165,7 +159,7 @@ public class AdjacentFluidConditionTest {
     public static void adjacentFluidConditionTwoFluidNr2FluidPresentTest(GameTestHelper helper) {
         // Machine is at 1,1,1 so 0,1,1 and 1,1,0 are next to it
         helper.setBlock(new BlockPos(1, 1, 0), Blocks.LAVA);
-        SimpleTieredMachine machine = (SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        SimpleTieredMachine machine = (SimpleTieredMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 1));
 
         machine.setRecipeType(ROCK_BREAKER_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -183,7 +177,7 @@ public class AdjacentFluidConditionTest {
     // Test for checking if the rock breaker works when one of the two fluids are present
     @GameTest(template = "charged_hv_rock_breaker", batch = "AdjacentFluidCondition")
     public static void adjacentFluidConditionTwoFluidNoFluidPresentTest(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        SimpleTieredMachine machine = (SimpleTieredMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 1, 1));
 
         machine.setRecipeType(ROCK_BREAKER_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;

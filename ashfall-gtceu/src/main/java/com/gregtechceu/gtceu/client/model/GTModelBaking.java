@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.model;
 
+import net.minecraft.client.resources.model.cuboid.MissingCuboidModel;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -47,8 +48,17 @@ public class GTModelBaking {
         }
         TextureSlots textures = model.getTopTextureSlots();
         return new StaticModel(model.bakeTopGeometry(textures, baker, state), model.getTopAmbientOcclusion(),
-                model.getTopGuiLight().lightLikeBlock(), model.resolveParticleMaterial(textures, baker).sprite(),
+                model.getTopGuiLight().lightLikeBlock(), getParticleIcon(model, textures, baker),
                 model.getTopTransforms());
+    }
+
+    /** Parts of a bigger model often have no particle texture, which is fine as the bigger model has one. */
+    private static TextureAtlasSprite getParticleIcon(ResolvedModel model, TextureSlots textures, ModelBaker baker) {
+        if (textures.getMaterial(UnbakedModel.PARTICLE_TEXTURE_REFERENCE) != null) {
+            return model.resolveParticleMaterial(textures, baker).sprite();
+        }
+        return baker.getModel(MissingCuboidModel.LOCATION).resolveParticleMaterial(
+                baker.getModel(MissingCuboidModel.LOCATION).getTopTextureSlots(), baker).sprite();
     }
 
     /** Asks the game to load everything that {@link #bake(ModelBaker, Either, ModelState)} will need. */

@@ -9,7 +9,7 @@ version = "${version}"
 displayName = "${mod_name}"
 authors = "brachy"
 description = "${mod_description}"
-logoFile = "assets/modularui/textures/modular_ui_logo.png"
+bannerFile = "assets/modularui/textures/modular_ui_logo.png"
 displayURL = "${mod_url}"
 credits = "People"
 

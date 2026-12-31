@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.registry.registrate;
 
+import com.tterrag.registrate.client.ItemModelHandlers;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.block.OreBlock;
 import com.gregtechceu.gtceu.api.cover.CoverDefinition;
@@ -168,6 +169,9 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
             OneTimeEventReceiver.unregister(this, onRegister, RegisterEvent.class);
             OneTimeEventReceiver.unregister(this, onRegisterLate, RegisterEvent.class);
         });
+        if (GTCEu.isClientSide()) {
+            ItemModelHandlers.registerTypes(bus);
+        }
         if (((AbstractRegistrateAccessor) this).getDoDatagen().get()) {
             OneTimeEventReceiver.addModListener(this, GatherDataEvent.Client.class, this::onData);
         }

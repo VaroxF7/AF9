@@ -21,6 +21,7 @@
         "client.MinecraftAccessor",
         "client.ModelManagerMixin",
         "client.MultiPlayerGameModeMixin",
+        "client.SingleVariantUnbakedMixin",
         "dev.client.KeyboardHandlerMixin"
     ],
     "mixins": [

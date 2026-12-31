@@ -14,26 +14,21 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.ForEachTest;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
 import java.util.function.Supplier;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
-@ForEachTest(groups = "coverTests")
 public class WirelessTransmitterCoverTest {
 
     // TODO fixme, the structure NBT isn't valid for 1.21
-    // @TestHolder()
     // @GameTest(template = "central_monitor", batch = "coverTests", required = false)
     public static void wirelessTransmitterCoverTest(GameTestHelper helper) {
-        CentralMonitorMachine machine = helper.getBlockEntity(new BlockPos(1, 3, 2));
+        CentralMonitorMachine machine = TestUtils.getBlockEntity(helper, new BlockPos(1, 3, 2));
         machine.invalidateStructure();
         machine.checkAndFormStructure();
-        DataAccessHatchMachine dataHatch = helper.getBlockEntity(new BlockPos(1, 2, 2));
-        BatteryBufferMachine batteryBuffer = helper.getBlockEntity(new BlockPos(2, 2, 3));
+        DataAccessHatchMachine dataHatch = TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 2));
+        BatteryBufferMachine batteryBuffer = TestUtils.getBlockEntity(helper, new BlockPos(2, 2, 3));
         WirelessTransmitterCover cover = (WirelessTransmitterCover) batteryBuffer.getCoverContainer()
                 .getCoverAtSide(Direction.UP);
         MonitorGroup group = machine.getMonitorGroups().getFirst();

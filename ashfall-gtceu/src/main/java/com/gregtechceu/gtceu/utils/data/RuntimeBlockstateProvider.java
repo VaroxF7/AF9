@@ -42,7 +42,7 @@ public class RuntimeBlockstateProvider extends GTBlockstateProvider {
 
     public void run() {
         processModelProvider(models());
-        processModelProvider(itemModels());
+        itemModels().generatedModels.values().forEach(GTDynamicResourcePack::addItemModel);
 
         for (Map.Entry<Block, IGeneratedBlockState> entry : registeredBlocks.entrySet()) {
             Identifier loc = GTDynamicResourcePack.BLOCKSTATE_ID_CONVERTER

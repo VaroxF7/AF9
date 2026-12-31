@@ -13,7 +13,7 @@ import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,20 +23,11 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.ForEachTest;
-import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
-@ForEachTest(groups = "coverTests")
 public class EnderCoversTest {
-
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void fluidLinkCoverTest(GameTestHelper helper) {
         QuantumTankMachine tank1 = (QuantumTankMachine) TestUtils.setMachine(helper, new BlockPos(1, 1, 1),
@@ -59,10 +50,7 @@ public class EnderCoversTest {
             helper.succeed();
         });
     }
-
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void itemLinkCoverTest(GameTestHelper helper) {
         QuantumChestMachine chest1 = (QuantumChestMachine) TestUtils.setMachine(helper, new BlockPos(1, 1, 1),
@@ -84,10 +72,7 @@ public class EnderCoversTest {
             helper.succeed();
         });
     }
-
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void redstoneLinkCoverTest(GameTestHelper helper) {
         QuantumTankMachine tank1 = (QuantumTankMachine) TestUtils.setMachine(helper, new BlockPos(1, 1, 1),

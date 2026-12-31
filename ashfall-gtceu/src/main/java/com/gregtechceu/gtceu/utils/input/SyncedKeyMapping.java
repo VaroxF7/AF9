@@ -21,7 +21,6 @@ import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
 import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -36,7 +35,6 @@ public final class SyncedKeyMapping {
     private static int syncIndex = 0;
     private static final Map<Identifier, KeyMapping.Category> CATEGORIES = new ConcurrentHashMap<>();
 
-    @Getter
     private KeyMapping keyMapping;
     private Supplier<Supplier<KeyMapping>> keyMappingGetter;
     private final boolean needsRegister;
@@ -132,6 +130,17 @@ public final class SyncedKeyMapping {
     }
 
     /**
+     * Vanilla's key mappings are looked up on first use, the game's options don't exist yet when keys are registered.
+     */
+    public KeyMapping getKeyMapping() {
+        if (keyMappingGetter != null) {
+            keyMapping = keyMappingGetter.get().get();
+            keyMappingGetter = null;
+        }
+        return keyMapping;
+    }
+
+    /**
      * Check if the current client-side player is holding down this key.
      *
      * @return If the key is held. Always returns false on the server.
@@ -164,6 +173,7 @@ public final class SyncedKeyMapping {
      * @return if the key is down
      */
     private boolean isKeyDownClient() {
+        KeyMapping keyMapping = getKeyMapping();
         if (keyMapping != null) {
             return keyMapping.isDown();
         }
@@ -189,10 +199,6 @@ public final class SyncedKeyMapping {
     public static void onRegisterKeyBinds(@NotNull RegisterKeyMappingsEvent event) {
         CATEGORIES.values().forEach(event::registerCategory);
         for (SyncedKeyMapping value : KEYMAPPINGS.values()) {
-            if (value.keyMappingGetter != null) {
-                value.keyMapping = value.keyMappingGetter.get().get();
-                value.keyMappingGetter = null;
-            }
             if (value.keyMapping != null && value.needsRegister) {
                 event.register(value.keyMapping);
             }
@@ -240,11 +246,7 @@ public final class SyncedKeyMapping {
             SyncedKeyMapping keyMapping = entry.getValue();
             boolean previousKeyDown = keyMapping.isKeyDown;
 
-            if (keyMapping.keyMapping != null) {
-                keyMapping.isKeyDown = keyMapping.keyMapping.isDown();
-            } else {
-                keyMapping.isKeyDown = InputConstants.isKeyDown(keyMapping.keyCode);
-            }
+            keyMapping.isKeyDown = keyMapping.isKeyDownClient();
 
             if (previousKeyDown != keyMapping.isKeyDown) {
                 updatingKeyDown.put(entry.getIntKey(), keyMapping.isKeyDown);

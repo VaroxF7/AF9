@@ -10,22 +10,16 @@ import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.ForEachTest;
-import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
 @SuppressWarnings("DataFlowIssue")
 @GameTestHolder(GTCEu.MOD_ID)
-@PrefixGameTestTemplate(false)
-@ForEachTest(groups = "coverTests")
 public class PumpCoverTest {
 
     public static void setupCrates(GameTestHelper helper) {
@@ -34,14 +28,12 @@ public class PumpCoverTest {
     }
 
     // Test for seeing if pumps pass fluids
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void pumpTransfersFluidsTest(GameTestHelper helper) {
         setupCrates(helper);
-        BufferMachine crate1 = (BufferMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        BufferMachine crate2 = (BufferMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
+        BufferMachine crate1 = (BufferMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
+        BufferMachine crate2 = (BufferMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 2, 0));
         crate1.getFluidHandlerCap(Direction.NORTH, false).setFluidInTank(0, new FluidStack(Fluids.WATER, 1000));
         // LV Cover
         PumpCover cover = (PumpCover) TestUtils.placeCover(helper, crate2, GTItems.ELECTRIC_PUMP_LV.asStack(),
@@ -57,14 +49,12 @@ public class PumpCoverTest {
     }
 
     // Test for seeing if conveyors don't pass items if set to the wrong direction
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void pumpTransfersFluidsWrongDirectionTest(GameTestHelper helper) {
         setupCrates(helper);
-        BufferMachine crate1 = (BufferMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        BufferMachine crate2 = (BufferMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
+        BufferMachine crate1 = (BufferMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
+        BufferMachine crate2 = (BufferMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 2, 0));
         crate1.getFluidHandlerCap(Direction.NORTH, false).setFluidInTank(0, new FluidStack(Fluids.WATER, 1000));
         // LV Cover
         PumpCover cover = (PumpCover) TestUtils.placeCover(helper, crate2, GTItems.ELECTRIC_PUMP_LV.asStack(),
@@ -82,14 +72,12 @@ public class PumpCoverTest {
     }
 
     // Test for seeing if pumps transfer items
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void pumpDoesntTransferItemsTest(GameTestHelper helper) {
         setupCrates(helper);
-        BufferMachine crate1 = (BufferMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        BufferMachine crate2 = (BufferMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
+        BufferMachine crate1 = (BufferMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
+        BufferMachine crate2 = (BufferMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 2, 0));
         crate1.getInventory().setStackInSlot(0, new ItemStack(Items.FLINT, 16));
         // LV Cover
         PumpCover cover = (PumpCover) TestUtils.placeCover(helper, crate2, GTItems.ELECTRIC_PUMP_LV.asStack(),

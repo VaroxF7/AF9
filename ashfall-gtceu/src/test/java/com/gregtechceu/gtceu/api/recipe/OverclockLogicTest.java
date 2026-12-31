@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe;
 
+import net.minecraft.world.item.DyeColor;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.machine.SimpleTieredMachine;
@@ -9,22 +10,19 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.BeforeBatch;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.TestHolder;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
 import static com.gregtechceu.gtceu.api.recipe.OverclockingLogic.*;
 import static com.gregtechceu.gtceu.common.data.GTRecipeModifiers.*;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.LARGE_CHEMICAL_RECIPES;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
 public class OverclockLogicTest {
 
@@ -40,7 +38,7 @@ public class OverclockLogicTest {
         CR_RECIPE_TYPE.getAdditionHandler().beginStaging();
         LCR_RECIPE_TYPE.getAdditionHandler().addStaging(LCR_RECIPE_TYPE
                 .recipeBuilder(GTCEu.id("test_overclock_logic"))
-                .inputItems(new ItemStack(Items.RED_BED))
+                .inputItems(new ItemStack(Items.BED.pick(DyeColor.RED)))
                 .outputItems(new ItemStack(Blocks.STONE))
                 .EUt(GTValues.VA[GTValues.HV])
                 .duration(20)
@@ -56,7 +54,7 @@ public class OverclockLogicTest {
                 .build());
         LCR_RECIPE_TYPE.getAdditionHandler().addStaging(LCR_RECIPE_TYPE
                 .recipeBuilder(GTCEu.id("test_overclock_logic_3"))
-                .inputItems(new ItemStack(Items.BROWN_BED))
+                .inputItems(new ItemStack(Items.BED.pick(DyeColor.BROWN)))
                 .outputItems(new ItemStack(Blocks.STONE))
                 .EUt(GTValues.VA[GTValues.EV])
                 .duration(1)
@@ -64,7 +62,7 @@ public class OverclockLogicTest {
                 .build());
         CR_RECIPE_TYPE.getAdditionHandler().addStaging(CR_RECIPE_TYPE
                 .recipeBuilder(GTCEu.id("test_overclock_logic_4"))
-                .inputItems(new ItemStack(Items.RED_BED))
+                .inputItems(new ItemStack(Items.BED.pick(DyeColor.RED)))
                 .outputItems(new ItemStack(Blocks.STONE))
                 .EUt(GTValues.V[GTValues.HV])
                 .duration(16)
@@ -72,7 +70,7 @@ public class OverclockLogicTest {
                 .build());
         CR_RECIPE_TYPE.getAdditionHandler().addStaging(CR_RECIPE_TYPE
                 .recipeBuilder(GTCEu.id("test_overclock_logic_5"))
-                .inputItems(new ItemStack(Items.BROWN_BED))
+                .inputItems(new ItemStack(Items.BED.pick(DyeColor.BROWN)))
                 .outputItems(new ItemStack(Blocks.STONE))
                 .EUt(GTValues.V[GTValues.MV])
                 .duration(16)
@@ -92,21 +90,20 @@ public class OverclockLogicTest {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolder getBussesAndForm(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = helper.getBlockEntity(new BlockPos(1, 2, 0));
+        WorkableMultiblockMachine controller = TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 0));
         TestUtils.formMultiblock(helper, controller);
         controller.setRecipeType(LCR_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(2, 1, 0));
-        ItemBusPartMachine inputBus2 = helper.getBlockEntity(new BlockPos(2, 2, 0));
-        ItemBusPartMachine outputBus1 = helper.getBlockEntity(new BlockPos(0, 1, 0));
+        ItemBusPartMachine inputBus1 = TestUtils.getBlockEntity(helper, new BlockPos(2, 1, 0));
+        ItemBusPartMachine inputBus2 = TestUtils.getBlockEntity(helper, new BlockPos(2, 2, 0));
+        ItemBusPartMachine outputBus1 = TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
         return new BusHolder(inputBus1, inputBus2, outputBus1, controller);
     }
 
     // Test for running HV recipe at HV
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic", setupTicks = 40, timeoutTicks = 200)
     public static void overclockLogicOnTierNothingChanges(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.RED_BED));
+        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.BED.pick(DyeColor.RED)));
         // One tick to start, 20 for the recipe to run
         helper.succeedOnTickWhen(21, () -> {
             helper.assertTrue(
@@ -118,7 +115,6 @@ public class OverclockLogicTest {
     }
 
     // Test for running LV 1t recipe at HV
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic", setupTicks = 40, timeoutTicks = 200)
     public static void overclockLogicTwoTiersAbove16Parallels(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -134,11 +130,10 @@ public class OverclockLogicTest {
     }
 
     // Test for running EV recipe at HV
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic", setupTicks = 40, timeoutTicks = 200)
     public static void overclockLogicOverTierNothingHappens(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.BROWN_BED));
+        busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Items.BED.pick(DyeColor.BROWN)));
         helper.onEachTick(() -> {
             helper.assertFalse(
                     busHolder.outputBus1.getInventory().getStackInSlot(0).getItem().equals(Blocks.STONE.asItem()),
@@ -148,7 +143,6 @@ public class OverclockLogicTest {
     }
 
     // Test for code wise calculating perfect OC
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic")
     public static void overclockLogicApplyPerfectOverclockTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -175,7 +169,6 @@ public class OverclockLogicTest {
     }
 
     // Test for code wise calculating non-perfect OC
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic")
     public static void overclockLogicApplyNonPerfectOverclockTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -202,7 +195,6 @@ public class OverclockLogicTest {
     }
 
     // Test for code wise calculating subtick perfect OC
-    @TestHolder
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic")
     public static void overclockLogicApplyPerfectParallelOverclockTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -231,7 +223,6 @@ public class OverclockLogicTest {
     }
 
     // Test for code wise calculating subtick non-perfect OC
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic")
     public static void overclockLogicApplyNonPerfectParallelOverclockTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -260,7 +251,6 @@ public class OverclockLogicTest {
     }
 
     // Test for code wise calculating non-subtick non-perfect OC on a 1t recipe
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic")
     public static void overclockLogicApplyNonPerfectNonParallel1tOverclockTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -288,7 +278,6 @@ public class OverclockLogicTest {
     }
 
     // Test for code wise calculating an overclock on a recipe that can't be run
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "OverclockLogic")
     public static void overclockLogicEVRecipeHVMachineTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -312,14 +301,13 @@ public class OverclockLogicTest {
     }
 
     // Test for charge usage of a singleblock HV chemical reactor running an HV recipe
-    @TestHolder()
     @GameTest(template = "singleblock_charged_cr", batch = "OverclockLogic")
     public static void overclockLogicHVPowerTest(GameTestHelper helper) {
-        SimpleTieredMachine machine = helper.getBlockEntity(new BlockPos(0, 1, 0));
+        SimpleTieredMachine machine = TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
         machine.setRecipeType(CR_RECIPE_TYPE);
 
         long originalCharge = GTValues.V[GTValues.HV] * 64L;
-        machine.importItems.setStackInSlot(0, new ItemStack(Items.RED_BED));
+        machine.importItems.setStackInSlot(0, new ItemStack(Items.BED.pick(DyeColor.RED)));
         helper.assertTrue(machine.energyContainer.getEnergyStored() == originalCharge,
                 "Singleblock charged CR NBT changed, machine not fully charged anymore");
 
@@ -339,14 +327,13 @@ public class OverclockLogicTest {
     }
 
     // Test for charge usage of a singleblock HV chemical reactor running an MV recipe
-    @TestHolder()
     @GameTest(template = "singleblock_charged_cr", batch = "OverclockLogic")
     public static void overclockLogicMVPowerTest(GameTestHelper helper) {
-        SimpleTieredMachine machine = helper.getBlockEntity(new BlockPos(0, 1, 0));
+        SimpleTieredMachine machine = TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
         machine.setRecipeType(CR_RECIPE_TYPE);
 
         long originalCharge = GTValues.V[GTValues.HV] * 64L;
-        machine.importItems.setStackInSlot(0, new ItemStack(Items.BROWN_BED));
+        machine.importItems.setStackInSlot(0, new ItemStack(Items.BED.pick(DyeColor.BROWN)));
         helper.assertTrue(machine.energyContainer.getEnergyStored() == originalCharge,
                 "Singleblock charged CR NBT changed, machine not fully charged anymore");
 

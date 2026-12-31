@@ -9,18 +9,15 @@ import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.BeforeBatch;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.TestHolder;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
 public class InputSeparationTest {
 
@@ -51,19 +48,18 @@ public class InputSeparationTest {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolder getBussesAndForm(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = (WorkableMultiblockMachine) helper.getBlockEntity(new BlockPos(1, 2, 0));
+        WorkableMultiblockMachine controller = (WorkableMultiblockMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 0));
         assert controller != null;
         TestUtils.formMultiblock(helper, controller);
         controller.setRecipeType(LCR_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(2, 1, 0));
-        ItemBusPartMachine inputBus2 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(2, 2, 0));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) helper.getBlockEntity(new BlockPos(0, 1, 0));
-        FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) helper.getBlockEntity(new BlockPos(0, 2, 0));
+        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 1, 0));
+        ItemBusPartMachine inputBus2 = (ItemBusPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(2, 2, 0));
+        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
+        FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 2, 0));
         return new BusHolder(inputBus1, inputBus2, outputBus1, outputHatch1);
     }
 
     // Test for putting both ingredients in the same bus.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationSingleBusTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -79,7 +75,6 @@ public class InputSeparationTest {
     }
 
     // Test for putting both ingredients in 2 busses without separation.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationBothBussesWithoutSeparationTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -95,11 +90,10 @@ public class InputSeparationTest {
     }
 
     // Test for putting both ingredients in 2 busses with one undyed and one dyed.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationBothBussesWithOneColorTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.setPaintingColor(DyeColor.BLACK.getTextColor());
+        busHolder.inputBus1.setPaintingColor(0x1D1D21);
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE));
         busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Blocks.ACACIA_WOOD));
         helper.succeedWhen(() -> {
@@ -112,12 +106,11 @@ public class InputSeparationTest {
     }
 
     // Test for putting both ingredients in 2 busses with both dyed the same color.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationBothBussesWithTheSameColorTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.setPaintingColor(DyeColor.BLACK.getTextColor());
-        busHolder.inputBus2.setPaintingColor(DyeColor.BLACK.getTextColor());
+        busHolder.inputBus1.setPaintingColor(0x1D1D21);
+        busHolder.inputBus2.setPaintingColor(0x1D1D21);
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE));
         busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Blocks.ACACIA_WOOD));
         helper.succeedWhen(() -> {
@@ -130,12 +123,11 @@ public class InputSeparationTest {
     }
 
     // Test for putting both ingredients in 2 busses with two dyed different colors.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationBothBussesWithDifferentColorsTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
-        busHolder.inputBus1.setPaintingColor(DyeColor.BLACK.getTextColor());
-        busHolder.inputBus2.setPaintingColor(DyeColor.BLUE.getTextColor());
+        busHolder.inputBus1.setPaintingColor(0x1D1D21);
+        busHolder.inputBus2.setPaintingColor(0x3C44AA);
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE));
         busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Blocks.ACACIA_WOOD));
         helper.onEachTick(() -> {
@@ -146,7 +138,6 @@ public class InputSeparationTest {
     }
 
     // Test for putting both ingredients in 2 busses with one distinct.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationBothBussesOneDistinctTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -161,7 +152,6 @@ public class InputSeparationTest {
     }
 
     // Test for putting both ingredients in 2 busses with both distinct.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationBothBussesTwoDistinctTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
@@ -177,14 +167,13 @@ public class InputSeparationTest {
     }
 
     // Test for putting both ingredients in 2 busses with two distinct and dyed different colors.
-    @TestHolder()
     @GameTest(template = "lcr_input_separation", batch = "InputSeparation", setupTicks = 40, timeoutTicks = 200)
     public static void inputSeparationBothBussesTwoDistinctAndColoredTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
         busHolder.inputBus1.setDistinct(true);
         busHolder.inputBus2.setDistinct(true);
-        busHolder.inputBus1.setPaintingColor(DyeColor.BLACK.getTextColor());
-        busHolder.inputBus2.setPaintingColor(DyeColor.BLUE.getTextColor());
+        busHolder.inputBus1.setPaintingColor(0x1D1D21);
+        busHolder.inputBus2.setPaintingColor(0x3C44AA);
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE));
         busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Blocks.ACACIA_WOOD));
         helper.onEachTick(() -> {
@@ -199,7 +188,7 @@ public class InputSeparationTest {
     public static void inputSeparationBothBussesOneDistinctOneColoredTest(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndForm(helper);
         busHolder.inputBus1.setDistinct(true);
-        busHolder.inputBus2.setPaintingColor(DyeColor.BLUE.getTextColor());
+        busHolder.inputBus2.setPaintingColor(0x3C44AA);
         busHolder.inputBus1.getInventory().setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE));
         busHolder.inputBus2.getInventory().setStackInSlot(0, new ItemStack(Blocks.ACACIA_WOOD));
         helper.onEachTick(() -> {

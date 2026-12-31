@@ -21,10 +21,10 @@ public class NetworkHandler {
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(NETWORK_VERSION);
 
-        registrar.playBidirectional(OpenGuiPacket.TYPE, OpenGuiPacket.CODEC, OpenGuiPacket::execute);
-        registrar.playBidirectional(SyncHandlerPacket.TYPE, SyncHandlerPacket.CODEC, SyncHandlerPacket::execute);
-        registrar.playBidirectional(CloseAllGuisPacket.TYPE, CloseAllGuisPacket.CODEC, CloseAllGuisPacket::execute);
-        registrar.playBidirectional(CloseGuiPacket.TYPE, CloseGuiPacket.CODEC, CloseGuiPacket::execute);
-        registrar.playBidirectional(ReopenGuiPacket.TYPE, ReopenGuiPacket.CODEC, ReopenGuiPacket::execute);
+        registrar.playBidirectional(OpenGuiPacket.TYPE, OpenGuiPacket.CODEC, OpenGuiPacket::execute, OpenGuiPacket::execute);
+        registrar.playBidirectional(SyncHandlerPacket.TYPE, SyncHandlerPacket.CODEC, SyncHandlerPacket::execute, SyncHandlerPacket::execute);
+        registrar.playBidirectional(CloseAllGuisPacket.TYPE, CloseAllGuisPacket.CODEC, CloseAllGuisPacket::execute, CloseAllGuisPacket::execute);
+        registrar.playBidirectional(CloseGuiPacket.TYPE, CloseGuiPacket.CODEC, CloseGuiPacket::execute, CloseGuiPacket::execute);
+        registrar.playBidirectional(ReopenGuiPacket.TYPE, ReopenGuiPacket.CODEC, ReopenGuiPacket::execute, ReopenGuiPacket::execute);
     }
 }

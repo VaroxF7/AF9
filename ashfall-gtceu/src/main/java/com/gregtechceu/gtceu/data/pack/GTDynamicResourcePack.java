@@ -1,5 +1,11 @@
 package com.gregtechceu.gtceu.data.pack;
 
+import org.jetbrains.annotations.ApiStatus;
+import com.gregtechceu.gtceu.utils.GTUtil;
+import com.tterrag.registrate.providers.json.ItemDefinitions;
+import com.tterrag.registrate.client.ItemModelHandlers;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Item;
 import com.gregtechceu.gtceu.data.model.state.BlockStateGenerator;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
 import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator;
@@ -112,6 +118,12 @@ public class GTDynamicResourcePack implements PackResources {
             loc = loc.withPrefix("item/");
         }
         addModel(loc, obj);
+
+        // items don't find their model by its name, they have a file that points to it
+        Item item = BuiltInRegistries.ITEM.getValue(loc.withPath(path -> path.substring("item/".length())));
+        if (item != Items.AIR) {
+            addItemDefinition(item, BuiltInRegistries.ITEM.getKey(item), loc);
+        }
     }
 
     public static void addItemModel(ItemModelBuilder builder) {
@@ -120,6 +132,31 @@ public class GTDynamicResourcePack implements PackResources {
 
     public static void addItemModel(Identifier loc, Supplier<JsonElement> obj) {
         addItemModel(loc, obj.get());
+    }
+
+    private static void addItemDefinition(Item item, Identifier itemId, Identifier model) {
+        addResource(ITEM_DEFINITION_ID_CONVERTER.idToFile(itemId),
+                ItemDefinitions.simple(ItemModelHandlers.getModelType(item), model, ItemModelHandlers.hasColor(item)));
+    }
+
+    /** Whether the content of the namespace belongs to GregTech or one of its addons. */
+    @ApiStatus.Internal
+    public static boolean isOwnNamespace(String namespace) {
+        return namespace.equals(GTCEu.MOD_ID) || AddonFinder.getAddons().containsKey(namespace);
+    }
+
+    /** Points the item to the item or block model of its name, if there is one and nothing else says how it looks. */
+    @ApiStatus.Internal
+    public static void addMissingItemDefinition(Item item, Identifier itemId) {
+        Identifier definition = ITEM_DEFINITION_ID_CONVERTER.idToFile(itemId);
+        if (CONTENTS.getResource(definition) != null || GTUtil.resourceExists(definition)) return;
+        for (String folder : new String[] { "item/", "block/" }) {
+            Identifier model = itemId.withPrefix(folder);
+            if (GTUtil.resourceExists(MODEL_ID_CONVERTER.idToFile(model))) {
+                addItemDefinition(item, itemId, model);
+                return;
+            }
+        }
     }
 
     /**

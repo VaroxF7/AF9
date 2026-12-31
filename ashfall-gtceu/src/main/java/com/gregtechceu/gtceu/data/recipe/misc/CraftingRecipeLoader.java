@@ -325,7 +325,7 @@ public class CraftingRecipeLoader {
         ///////////////////////////////////////////////////
         // Special //
         ///////////////////////////////////////////////////
-        SpecialRecipeBuilder.special(FacadeCoverRecipe::new).save(provider, ResourceKey.create(Registries.RECIPE, FacadeCoverRecipe.ID));
+        SpecialRecipeBuilder.special(() -> FacadeCoverRecipe.INSTANCE).save(provider, ResourceKey.create(Registries.RECIPE, FacadeCoverRecipe.ID));
     }
 
     private static void addDuctRecipes(@NotNull RecipeOutput provider, @NotNull MaterialRegistryEntry material,

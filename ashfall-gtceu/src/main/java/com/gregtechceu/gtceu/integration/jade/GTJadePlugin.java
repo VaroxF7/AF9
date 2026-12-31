@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.integration.jade;
 
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.Accessor;
+import snownee.jade.api.view.ViewGroup;
+import snownee.jade.api.view.IServerExtensionProvider;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderSet;
 import snownee.jade.api.harvest.ToolTypeRegistry;
 import snownee.jade.api.harvest.ToolType;
@@ -56,9 +61,9 @@ public class GTJadePlugin implements IWailaPlugin {
                     new MEPatternBufferProxyProvider());
         }
 
-        registration.registerItemStorage(GTItemStorageProvider.INSTANCE, MetaMachine.class);
-        registration.registerFluidStorage(GTFluidStorageProvider.INSTANCE, MetaMachine.class);
-        registration.registerFluidStorage(FluidPipeStorageProvider.INSTANCE, FluidPipeBlockEntity.class);
+        registration.registerItemStorage(new ServerStorage<>(GTItemStorageProvider.INSTANCE), MetaMachine.class);
+        registration.registerFluidStorage(new ServerStorage<>(GTFluidStorageProvider.INSTANCE), MetaMachine.class);
+        registration.registerFluidStorage(new ServerStorage<>(FluidPipeStorageProvider.INSTANCE), FluidPipeBlockEntity.class);
     }
 
     @Override
@@ -99,6 +104,53 @@ public class GTJadePlugin implements IWailaPlugin {
         registration.addHarvestPlugin(GTJadePlugin::registerHarvestTools);
     }
 
+    /** Jade refuses data providers that are also tooltip providers, so only the server half of ours is handed over. */
+    private record ServerData(IServerDataProvider<BlockAccessor> provider) implements IServerDataProvider<BlockAccessor> {
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            provider.appendServerData(data, accessor);
+        }
+
+        @Override
+        public boolean shouldRequestData(BlockAccessor accessor) {
+            return provider.shouldRequestData(accessor);
+        }
+
+        @Override
+        public Identifier getUid() {
+            return provider.getUid();
+        }
+
+        @Override
+        public int getDefaultPriority() {
+            return provider.getDefaultPriority();
+        }
+    }
+
+    private record ServerStorage<T>(IServerExtensionProvider<T> provider) implements IServerExtensionProvider<T> {
+
+        @Override
+        public List<ViewGroup<T>> getGroups(Accessor<?> accessor) {
+            return provider.getGroups(accessor);
+        }
+
+        @Override
+        public boolean shouldRequestData(Accessor<?> accessor) {
+            return provider.shouldRequestData(accessor);
+        }
+
+        @Override
+        public Identifier getUid() {
+            return provider.getUid();
+        }
+
+        @Override
+        public int getDefaultPriority() {
+            return provider.getDefaultPriority();
+        }
+    }
+
     @SafeVarargs
     public static void register(IWailaCommonRegistration reg, IServerDataProvider<BlockAccessor>... providers) {
         for (var provider : providers) {
@@ -108,7 +160,7 @@ public class GTJadePlugin implements IWailaPlugin {
                 clazz = machineInfoProvider.machineType;
             if (provider instanceof MachineTraitProvider<?, ?>) clazz = MetaMachine.class;
 
-            reg.registerBlockDataProvider(provider, clazz);
+            reg.registerBlockDataProvider(new ServerData(provider), clazz);
         }
     }
 

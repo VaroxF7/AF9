@@ -9,24 +9,15 @@ import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.testframework.annotation.ForEachTest;
-import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
 import java.util.List;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
-@ForEachTest(groups = "coverTests")
 public class MonitorCoverTest {
-
-    @TestHolder()
     // TODO this should use an actual structure instead of building it here
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void testEnergyPlaceholders(GameTestHelper helper) {
         BatteryBufferMachine machine = (BatteryBufferMachine) TestUtils.setMachine(helper, new BlockPos(0, 1, 0),
@@ -45,9 +36,6 @@ public class MonitorCoverTest {
             helper.succeed();
         });
     }
-
-    @TestHolder()
-    @EmptyTemplate("5")
     @GameTest(template = "empty_5x5", batch = "coverTests")
     public static void testCombinePlaceholder(GameTestHelper helper) {
         BatteryBufferMachine machine = (BatteryBufferMachine) TestUtils.setMachine(helper, new BlockPos(0, 1, 0),

@@ -7,19 +7,17 @@ import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import com.gregtechceu.gtceu.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
-@PrefixGameTestTemplate(false)
 @GameTestHolder(GTCEu.MOD_ID)
 public class DetectorCoverTest {
 
     @GameTest(template = "electrolyzer", batch = "coverTests")
     public static void testActivityDetectorCover(GameTestHelper helper) {
         helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        MetaMachine machine = ((MetaMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 1)));
         TestUtils.placeCover(helper, machine, GTItems.COVER_ACTIVITY_DETECTOR.asStack(), Direction.WEST);
         helper.runAtTickTime(40, () -> {
             TestUtils.assertLampOn(helper, new BlockPos(0, 2, 1));
@@ -30,7 +28,7 @@ public class DetectorCoverTest {
     @GameTest(template = "electrolyzer", batch = "coverTests", required = false)
     public static void testFluidDetectorCover(GameTestHelper helper) {
         helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        MetaMachine machine = ((MetaMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 1)));
         TestUtils.placeCover(helper, machine, GTItems.COVER_FLUID_DETECTOR.asStack(), Direction.WEST);
         helper.runAtTickTime(40, () -> {
             TestUtils.assertLampOn(helper, new BlockPos(0, 2, 1));
@@ -41,7 +39,7 @@ public class DetectorCoverTest {
     @GameTest(template = "electrolyzer", batch = "coverTests")
     public static void testItemDetectorCover(GameTestHelper helper) {
         helper.pullLever(new BlockPos(2, 2, 2));
-        MetaMachine machine = ((MetaMachine) helper.getBlockEntity(new BlockPos(1, 2, 1)));
+        MetaMachine machine = ((MetaMachine) TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 1)));
         TestUtils.placeCover(helper, machine, GTItems.COVER_ITEM_DETECTOR.asStack(), Direction.WEST);
         helper.runAtTickTime(40, () -> {
             TestUtils.assertLampOff(helper, new BlockPos(0, 2, 1));

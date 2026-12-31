@@ -11,16 +11,15 @@
 // import com.gregtechceu.gtceu.gametest.util.TestUtils;
 
 // import net.minecraft.core.BlockPos;
-// import net.minecraft.gametest.framework.BeforeBatch;
-// import net.minecraft.gametest.framework.GameTest;
+// import com.gregtechceu.gtceu.gametest.framework.BeforeBatch;
+// import com.gregtechceu.gtceu.gametest.framework.GameTest;
 // import net.minecraft.gametest.framework.GameTestHelper;
 // import net.minecraft.nbt.CompoundTag;
 // import net.minecraft.server.level.ServerLevel;
 // import net.minecraft.util.valueproviders.UniformInt;
 // import net.minecraft.world.item.ItemStack;
 // import net.minecraft.world.item.Items;
-// import net.neoforged.neoforge.gametest.GameTestHolder;
-// import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+// import com.gregtechceu.gtceu.gametest.framework.GameTestHolder;
 
 // import static com.gregtechceu.gtceu.api.recipe.ingredient.nbtpredicate.NBTPredicates.*;
 // import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.CHEMICAL_RECIPES;
@@ -71,7 +70,6 @@
 // }
 
 // // TODO this should use JUnit
-// @EmptyTemplate
 // batch = "NBTPredicateTest")
 // public static void NBTPredicateEqualsTest(GameTestHelper helper) {
 // CompoundTag tag = new CompoundTag();
@@ -103,7 +101,6 @@
 // }
 
 // // TODO this should use JUnit
-// @EmptyTemplate
 // batch = "NBTPredicateTest")
 // public static void NBTPredicateComparisonTest(GameTestHelper helper) {
 // CompoundTag tag = new CompoundTag();
@@ -141,7 +138,6 @@
 // }
 
 // // TODO this should use JUnit
-// @EmptyTemplate
 // batch = "NBTPredicateTest")
 // public static void NBTPredicateAnyTest(GameTestHelper helper) {
 // CompoundTag tag = new CompoundTag();
@@ -167,7 +163,6 @@
 // }
 
 // // TODO this should use JUnit
-// @EmptyTemplate
 // @GameTest(batch = "NBTPredicateTest")
 // public static void NBTPredicateAllTest(GameTestHelper helper) {
 // CompoundTag tag = new CompoundTag();
@@ -192,7 +187,6 @@
 // }
 
 // // TODO this should use JUnit
-// @EmptyTemplate
 // @GameTest(batch = "NBTPredicateTest")
 // public static void NBTPredicateNotTest(GameTestHelper helper) {
 // CompoundTag tag = new CompoundTag();
@@ -210,7 +204,6 @@
 // }
 
 // // TODO this should use JUnit
-// @EmptyTemplate
 // @GameTest(batch = "NBTPredicateTest")
 // public static void NBTPredicateEmptyTest(GameTestHelper helper) {
 // CompoundTag tag = new CompoundTag();
@@ -241,7 +234,7 @@
 // @GameTest(template = "singleblock_chem_reactor", batch = "NBTPredicateTest")
 // public static void NBTPredicateMachineCRTestSucceeds(GameTestHelper helper) {
 // SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-// helper.getBlockEntity(new BlockPos(0, 1, 0)));
+// TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
 // machine.setRecipeType(CR_RECIPE_TYPE);
 // NotifiableItemStackHandler itemIn = (NotifiableItemStackHandler) machine
@@ -262,7 +255,7 @@
 // @GameTest(template = "singleblock_chem_reactor", batch = "NBTPredicateTest")
 // public static void NBTPredicateMachineCRTestDoesntSucceed(GameTestHelper helper) {
 // SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-// helper.getBlockEntity(new BlockPos(0, 1, 0)));
+// TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
 // machine.setRecipeType(CR_RECIPE_TYPE);
 // NotifiableItemStackHandler itemIn = (NotifiableItemStackHandler) machine
@@ -283,7 +276,7 @@
 // @GameTest(template = "singleblock_chem_reactor", batch = "NBTPredicateTest")
 // public static void NBTPredicateMachineCRTestChanced(GameTestHelper helper) {
 // SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-// helper.getBlockEntity(new BlockPos(0, 1, 0)));
+// TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
 // machine.setRecipeType(CR_RECIPE_TYPE);
 // NotifiableItemStackHandler itemIn = (NotifiableItemStackHandler) machine
@@ -311,7 +304,7 @@
 // @GameTest(template = "singleblock_chem_reactor", batch = "NBTPredicateTest")
 // public static void NBTPredicateMachineCRTestRanged(GameTestHelper helper) {
 // SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-// helper.getBlockEntity(new BlockPos(0, 1, 0)));
+// TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
 // machine.setRecipeType(CR_RECIPE_TYPE);
 // NotifiableItemStackHandler itemIn = (NotifiableItemStackHandler) machine
@@ -339,7 +332,7 @@
 // @GameTest(template = "singleblock_chem_reactor", batch = "NBTPredicateTest")
 // public static void NBTPredicateMachineCRTestChancedRanged(GameTestHelper helper) {
 // SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-// helper.getBlockEntity(new BlockPos(0, 1, 0)));
+// TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0)));
 
 // machine.setRecipeType(CR_RECIPE_TYPE);
 // NotifiableItemStackHandler itemIn = (NotifiableItemStackHandler) machine

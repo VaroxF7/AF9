@@ -95,7 +95,6 @@ dependencies {
     localRuntime "maven.modrinth:guideme:${guideme_version}"
     localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
-    testImplementation "net.neoforged:testframework:${neo_version}"
 }
 
 neoForge {
@@ -116,7 +115,9 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
-        gtceu_tests {
+        // the tests share packages with the mod, so they have to be part of it
+        gtceu_with_tests {
+            sourceSet(sourceSets.main)
             sourceSet(sourceSets.test)
         }
     }
@@ -136,7 +137,7 @@ neoForge {
             type = 'gameTestServer'
             sourceSet = sourceSets.test
             gameDirectory = file('run/gametest')
-            loadedMods = [mods.named(mod_id).get(), mods.gtceu_tests]
+            loadedMods = [mods.gtceu_with_tests]
             environment('TEST', 'true')
         }
         data {

@@ -28,8 +28,9 @@ import java.util.Map;
 
 public class ToolHeadReplaceRecipe extends CustomRecipe {
 
-    public static final MapCodec<ToolHeadReplaceRecipe> MAP_CODEC = MapCodec.unit(ToolHeadReplaceRecipe::new);
-    public static final StreamCodec<RegistryFriendlyByteBuf, ToolHeadReplaceRecipe> STREAM_CODEC = StreamCodec.unit(new ToolHeadReplaceRecipe());
+    public static final ToolHeadReplaceRecipe INSTANCE = new ToolHeadReplaceRecipe();
+    public static final MapCodec<ToolHeadReplaceRecipe> MAP_CODEC = MapCodec.unit(INSTANCE);
+    public static final StreamCodec<RegistryFriendlyByteBuf, ToolHeadReplaceRecipe> STREAM_CODEC = StreamCodec.unit(INSTANCE);
     public static final RecipeSerializer<ToolHeadReplaceRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
     private static final Map<TagPrefix, GTToolType[]> TOOL_HEAD_TO_TOOL_MAP = new HashMap<>();
