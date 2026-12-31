@@ -1,0 +1,50 @@
+package com.gregtechceu.gtceu.api.multiblock.error;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
+
+import brachy.modularui.api.drawable.Text;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import lombok.Getter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class BlockMatchingError extends PatternError {
+
+    // spotless:off
+    public static final MapCodec<BlockMatchingError> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            BlockPos.CODEC.fieldOf("pos").forGetter(PatternError::pos),
+            BuiltInRegistries.BLOCK.byNameCodec().listOf().fieldOf("blocks").forGetter(BlockMatchingError::getBlocks))
+    .apply(instance, BlockMatchingError::new));
+    //spotless:on
+
+    @Getter
+    private final List<Block> blocks;
+
+    public BlockMatchingError(BlockPos pos, List<Block> blocks) {
+        super(pos);
+        this.blocks = blocks;
+    }
+
+    @Override
+    public PatternErrorUI getPatternErrorUIModifier() {
+        return (parent) -> {
+            List<Component> comps = new ArrayList<>();
+            for (Block block : blocks) {
+                comps.add(block.getName());
+            }
+            comps.add(Component.translatable("multiblock.gtceu.pattern_error.block_match_error", pos.getX(), pos.getY(),
+                    pos.getZ()));
+            comps.forEach(comp -> parent.child(Text.of(comp).asWidget()));
+        };
+    }
+
+    @Override
+    public PatternErrorType type() {
+        return GTPatternErrors.BLOCK_MATCHING_ERROR.value();
+    }
+}

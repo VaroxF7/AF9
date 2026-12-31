@@ -1,0 +1,74 @@
+package com.gregtechceu.gtceu.integration.recipeviewer.emi;
+
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
+import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
+import com.gregtechceu.gtceu.common.mui.multipreview.MultiblockPreviewWidget;
+import com.gregtechceu.gtceu.core.mixins.mui.ModularUIEmiRecipeAccessor;
+
+import net.minecraft.network.chat.Component;
+
+import brachy.modularui.integration.emi.recipe.ModularUIEmiCategory;
+import brachy.modularui.integration.emi.recipe.ModularUIEmiRecipe;
+import dev.emi.emi.api.EmiRegistry;
+import dev.emi.emi.api.recipe.EmiRecipeCategory;
+import dev.emi.emi.api.stack.EmiIngredient;
+import dev.emi.emi.api.stack.EmiStack;
+import org.jspecify.annotations.NonNull;
+
+import java.util.*;
+
+public class MultiblockInfoEmiCategory extends ModularUIEmiCategory {
+
+    public static final MultiblockInfoEmiCategory CATEGORY = new MultiblockInfoEmiCategory();
+
+    private MultiblockInfoEmiCategory() {
+        super(GTCEu.id("multiblock_info"), EmiStack.of(GTMultiMachines.ELECTRIC_BLAST_FURNACE));
+    }
+
+    public static void registerDisplays(EmiRegistry registry) {
+        GTRegistries.MACHINES.stream()
+                .filter(MultiblockMachineDefinition.class::isInstance)
+                .map(MultiblockMachineDefinition.class::cast)
+                .filter(MultiblockMachineDefinition::isRenderXEIPreview)
+                .map(MultiblockInfoEmiWrapper::new)
+                .forEach(registry::addRecipe);
+    }
+
+    @Override
+    public @NonNull Component getName() {
+        return Component.translatable("recipeviewer.gtceu.category.multiblock_info");
+    }
+
+    public static class MultiblockInfoEmiWrapper extends ModularUIEmiRecipe {
+
+        private final MultiblockMachineDefinition definition;
+
+        public MultiblockInfoEmiWrapper(MultiblockMachineDefinition definition) {
+            super(definition.getId().withPrefix("/multi_info/"), () -> new MultiblockPreviewWidget(definition, null));
+            this.definition = definition;
+        }
+
+        @Override
+        public EmiRecipeCategory getCategory() {
+            return CATEGORY;
+        }
+
+        @Override
+        public List<EmiIngredient> getInputs() {
+            var recipeUI = ((MultiblockPreviewWidget) ((ModularUIEmiRecipeAccessor) this).getRecipeUI().get());
+            recipeUI.getMultiblockSchemaInfo().refreshSchema(null);
+
+            var blockCounts = recipeUI.getMultiblockSchemaInfo().getBlockCounts();
+            List<EmiIngredient> inputs = new ArrayList<>();
+            blockCounts.forEach((block, count) -> inputs.add(EmiStack.of(block.asItem(), count)));
+            return inputs;
+        }
+
+        @Override
+        public List<EmiStack> getOutputs() {
+            return List.of(EmiStack.of(definition.getBlock()));
+        }
+    }
+}
