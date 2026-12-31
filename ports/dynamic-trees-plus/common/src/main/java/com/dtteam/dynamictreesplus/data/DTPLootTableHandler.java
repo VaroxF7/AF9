@@ -48,7 +48,7 @@ public class DTPLootTableHandler {
 
     protected static Holder<Enchantment> getFortune(HolderLookup.Provider registries) {
         HolderLookup.RegistryLookup<Enchantment> registrylookup = registries.lookupOrThrow(Registries.ENCHANTMENT);
-        return registrylookup.getOrThrow(Enchantments.SILK_TOUCH);
+        return registrylookup.getOrThrow(Enchantments.FORTUNE);
     }
 
     public static LootTable.Builder createMushroomBranchDrops(Block primitiveLogBlock, HolderLookup.Provider registries) {

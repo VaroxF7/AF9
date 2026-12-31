@@ -1,5 +1,6 @@
 package com.dtteam.dynamictreesplus.block;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.cell.Cell;
 import com.dtteam.dynamictrees.api.cell.CellNull;
@@ -313,7 +314,7 @@ public class CactusBranchBlock extends BranchBlock {
             int connRadius = getSideConnectionRadius(worldIn, pos, dir);
             if (connRadius > 0) {
                 numConnections++;
-                double radius = Math.clamp(connRadius, 1, thisRadius) / 16.0;
+                double radius = MathUtils.clamp(connRadius, 1, thisRadius) / 16.0;
                 double gap = 0.5 - radius;
                 AABB aabb = new AABB(0, 0, 0, 0, 0, 0).inflate(radius);
                 aabb = aabb.move(dir.getStepX() * gap, dir.getStepY() * gap, dir.getStepZ() * gap).move(0.5, 0.5, 0.5);
@@ -321,7 +322,7 @@ public class CactusBranchBlock extends BranchBlock {
             }
         }
         if (state.getValue(TRUNK_TYPE) == CactusThickness.BRANCH && numConnections == 1 && state.getValue(ORIGIN).getAxis().isHorizontal()) {
-            double radius = Math.clamp(getCactusRadius(CactusThickness.BRANCH), 1, thisRadius) / 16.0;
+            double radius = MathUtils.clamp(getCactusRadius(CactusThickness.BRANCH), 1, thisRadius) / 16.0;
             double gap = 0.5 - radius;
             AABB aabb = new AABB(0, 0, 0, 0, 0, 0).inflate(radius);
             aabb = aabb.move(Direction.UP.getStepX() * gap, Direction.UP.getStepY() * gap, Direction.UP.getStepZ() * gap).move(0.5, 0.5, 0.5);
