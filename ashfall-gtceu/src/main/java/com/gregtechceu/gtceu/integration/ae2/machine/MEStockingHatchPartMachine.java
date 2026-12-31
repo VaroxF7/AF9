@@ -250,7 +250,7 @@ public class MEStockingHatchPartMachine extends MEInputHatchPartMachine implemen
                         Component.translatable("gui.gtceu.machine.me_stocking.auto_pull.disabled"));
             }
         }
-        return InteractionResult.sidedSuccess(isRemote());
+        return InteractionResult.SUCCESS;
     }
 
     ////////////////////////////////

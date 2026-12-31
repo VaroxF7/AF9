@@ -12,7 +12,7 @@ import net.minecraft.data.worldgen.placement.PlacementUtils;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.valueproviders.BiasedToBottomInt;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.*;
 
 public class GTPlacedFeatures {
@@ -24,9 +24,9 @@ public class GTPlacedFeatures {
     public static final ResourceKey<PlacedFeature> RAW_OIL_SPROUT = create("raw_oil_sprout");
 
     public static void bootstrap(BootstrapContext<PlacedFeature> ctx) {
-        HolderGetter<ConfiguredFeature<?, ?>> featureLookup = ctx.lookup(Registries.CONFIGURED_FEATURE);
+        HolderGetter<Feature> featureLookup = ctx.lookup(Registries.FEATURE);
 
-        Holder<ConfiguredFeature<?, ?>> rubberTreeConfig = featureLookup.getOrThrow(GTConfiguredFeatures.RUBBER_TREE);
+        Holder<Feature> rubberTreeConfig = featureLookup.getOrThrow(GTConfiguredFeatures.RUBBER_TREE);
         PlacementUtils.register(ctx, RUBBER_TREE, rubberTreeConfig,
                 RubberTreeChancePlacement.INSTANCE,
                 InSquarePlacement.spread(),

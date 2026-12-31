@@ -99,7 +99,7 @@ public abstract class ItemModule {
      */
     public void onArmorTick(ModuleContext moduleContext, LivingEntity entity) {
         if (!isEnabled(moduleContext)) return;
-        if (entity.level().isClientSide) return;
+        if (entity.level().isClientSide()) return;
 
         IElectricItem electricItem = GTCapabilityHelper.getElectricItem(moduleContext.getAppliedTo());
         long energy = energyUsagePerTick(moduleContext, entity);
@@ -170,9 +170,9 @@ public abstract class ItemModule {
     public void onTickRaw(ModuleContext moduleContext, @Nullable Entity entity, Level level,
                           @Nullable BlockPos pos) {}
 
-    public InteractionResult<ItemStack> use(ModuleContext moduleContext, Level level, Player player,
+    public InteractionResult use(ModuleContext moduleContext, Level level, Player player,
                                                   InteractionHand hand) {
-        return InteractionResult.pass(player.getItemInHand(hand));
+        return InteractionResult.PASS;
     }
 
     public InteractionResult useOn(ModuleContext moduleContext, UseOnContext context) {

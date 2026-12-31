@@ -107,7 +107,7 @@ public class CrateMachine extends MetaMachine implements IMuiMachine {
                 inventory.shouldDropInventoryInWorld(false);
                 setRenderState(getRenderState().setValue(GTMachineModelProperties.IS_TAPED, isTaped));
                 syncDataHolder.markClientSyncFieldDirty("isTaped");
-                return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.onUseWithItem(context);

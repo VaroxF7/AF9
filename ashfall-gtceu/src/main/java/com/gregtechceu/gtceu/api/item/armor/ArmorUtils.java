@@ -310,18 +310,18 @@ public class ArmorUtils {
      *
      * @return result of eating food
      */
-    public static InteractionResult<ItemStack> eat(Player player, ItemStack food) {
+    public static InteractionResult eat(Player player, ItemStack food) {
         if (food.getFoodProperties(player) == null) {
-            return InteractionResult.fail(food);
+            return InteractionResult.FAIL;
         }
 
         FoodProperties foodItem = food.getFoodProperties(player);
         if (foodItem != null && player.getFoodData().needsFood()) {
             ItemStack result = EventHooks.onItemUseFinish(player, food.copy(), player.getUseItemRemainingTicks(),
                     food.finishUsingItem(player.level(), player));
-            return InteractionResult.success(result);
+            return InteractionResult.SUCCESS.heldItemTransformedTo(result);
         } else {
-            return InteractionResult.fail(food);
+            return InteractionResult.FAIL;
         }
     }
 

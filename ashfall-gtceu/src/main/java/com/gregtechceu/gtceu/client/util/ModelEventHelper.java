@@ -110,9 +110,6 @@ public class ModelEventHelper {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        // don't process baked model replacement here if ModernFix is loaded & dynamic resources is enabled
-        if (GTCEu.Mods.isModernFixLoaded() && GTModernFixIntegration.isDynamicResourcesEnabled()) return;
-
         for (var entry : event.getModels().entrySet()) {
             BakedModel model = entry.getValue();
             ModelResourceLocation mrl = entry.getKey();

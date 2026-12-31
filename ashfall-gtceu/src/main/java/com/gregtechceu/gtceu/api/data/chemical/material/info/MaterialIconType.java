@@ -2,8 +2,6 @@ package com.gregtechceu.gtceu.api.data.chemical.material.info;
 
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.common.data.models.GTModels;
-import com.gregtechceu.gtceu.integration.kjs.GTCEuStartupEvents;
-import com.gregtechceu.gtceu.integration.kjs.events.MaterialIconInfoEventJS;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.client.Minecraft;
@@ -131,9 +129,6 @@ public record MaterialIconType(String name) {
     }
 
     public static void init() {
-        if (GTCEu.Mods.isKubeJSLoaded()) {
-            KJSCallWrapper.postEvent();
-        }
     }
 
     public static MaterialIconType getByName(String name) {
@@ -305,10 +300,4 @@ public record MaterialIconType(String name) {
         BLOCK_TEXTURE_CACHE.clear();
     }
 
-    private static class KJSCallWrapper {
-
-        private static void postEvent() {
-            GTCEuStartupEvents.MATERIAL_ICON_INFO.post(new MaterialIconInfoEventJS());
-        }
-    }
 }

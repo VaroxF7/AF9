@@ -49,7 +49,7 @@ import com.gregtechceu.gtceu.utils.GTStringUtils;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.resources.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -447,7 +447,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
             if (toolType.contains(GTToolType.CROWBAR)) {
                 getCoverContainer().removeCover(context.getGridSide(), player);
-                return Pair.of(GTToolType.CROWBAR, InteractionResult.sidedSuccess(isRemote()));
+                return Pair.of(GTToolType.CROWBAR, InteractionResult.SUCCESS);
             }
         }
 
@@ -483,7 +483,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
                 context.getPlayer().sendSystemMessage(Component.translatable(mufflableMachine.isMuffled() ?
                         "machine.gtceu.muffle.on" : "machine.gtceu.muffle.off"));
             }
-            return InteractionResult.sidedSuccess(isRemote());
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
@@ -499,14 +499,14 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
         if (gridSide == getFrontFacing() && allowExtendedFacing()) {
             Direction newUpwards = GTUtil.cross(getFrontFacing(), getUpwardsFacing());
             setUpwardsFacing(player.isShiftKeyDown() ? newUpwards : newUpwards.getOpposite());
-            return InteractionResult.sidedSuccess(isRemote());
+            return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown()) {
             if (gridSide == getFrontFacing() || !isFacingValid(gridSide)) {
                 return InteractionResult.FAIL;
             }
             setFrontFacing(gridSide);
-            return InteractionResult.sidedSuccess(isRemote());
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
@@ -522,7 +522,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
             context.getPlayer().sendSystemMessage(Component.translatable(controllable.isWorkingEnabled() ?
                     "common.gtceu.workable.enabled" : "common.gtceu.workable.disabled_next_cycle"));
         }
-        return InteractionResult.sidedSuccess(getLevel().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     protected InteractionResult onScrewdriverClick(ExtendedUseOnContext context) {
@@ -618,7 +618,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
     @Override
     public boolean triggerEvent(int id, int para) {
         if (id == 1) { // chunk re render
-            if (level != null && level.isClientSide) {
+            if (level != null && level.isClientSide()) {
                 scheduleRenderUpdate();
             }
             return true;
@@ -628,7 +628,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
 
     public void setRenderState(MachineRenderState renderState) {
         this.renderState = renderState;
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             syncDataHolder.markClientSyncFieldDirty("renderState");
         }
         scheduleRenderUpdate();
@@ -797,7 +797,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
             getLevel().setBlockAndUpdate(getBlockPos(), blockState.setValue(getRotationState().property, facing));
         }
 
-        if (getLevel() != null && !getLevel().isClientSide) {
+        if (getLevel() != null && !getLevel().isClientSide()) {
             notifyBlockUpdate();
         }
     }
@@ -827,7 +827,7 @@ public class MetaMachine extends ManagedSyncBlockEntity implements IGregtechBloc
                 blockState.getValue(GTBlockStateProperties.UPWARDS_FACING) != upwardsFacing) {
             getLevel().setBlockAndUpdate(getBlockPos(),
                     blockState.setValue(GTBlockStateProperties.UPWARDS_FACING, upwardsFacing));
-            if (getLevel() != null && !getLevel().isClientSide) {
+            if (getLevel() != null && !getLevel().isClientSide()) {
                 notifyBlockUpdate();
             }
         }

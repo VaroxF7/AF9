@@ -21,7 +21,6 @@ import net.neoforged.neoforge.data.loading.DatagenModLoader;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import com.mojang.serialization.Codec;
-import dev.emi.emi.config.EmiConfig;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
@@ -176,19 +175,11 @@ public class GTCEu {
     public static class Mods {
 
         public static boolean isAnyRecipeViewerLoaded() {
-            return isModLoaded(GTValues.MODID_EMI) || isModLoaded(GTValues.MODID_JEI);
+            return isModLoaded(GTValues.MODID_JEI);
         }
 
         public static boolean isJEILoaded() {
-            return !isModLoaded(GTValues.MODID_EMI) && isModLoaded(GTValues.MODID_JEI);
-        }
-
-        public static boolean isEMILoaded() {
-            return isModLoaded(GTValues.MODID_EMI) && (!isClientSide() || EmiConfig.enabled);
-        }
-
-        public static boolean isKubeJSLoaded() {
-            return isModLoaded(GTValues.MODID_KUBEJS);
+            return isModLoaded(GTValues.MODID_JEI);
         }
 
         public static boolean isIrisOculusLoaded() {
@@ -207,40 +198,9 @@ public class GTCEu {
             return isModLoaded(GTValues.MODID_CURIOS);
         }
 
-        public static boolean isModernFixLoaded() {
-            return isModLoaded(GTValues.MODID_MODERNFIX);
-        }
-
-        public static boolean isFTBTeamsLoaded() {
-            return isModLoaded(GTValues.MODID_FTB_TEAMS);
-        }
-
-        public static boolean isHeraclesLoaded() {
-            return isModLoaded(GTValues.MODID_HERACLES);
-        }
-
-        public static boolean isFTBQuestsLoaded() {
-            return isModLoaded(GTValues.MODID_FTB_QUEST);
-        }
-
-        public static boolean isArgonautsLoaded() {
-            return isModLoaded(GTValues.MODID_ARGONAUTS);
-        }
-
-        public static boolean isGameStagesLoaded() {
-            return isModLoaded(GTValues.MODID_GAMESTAGES);
-        }
-
         public static boolean isCCTweakedLoaded() {
             return isModLoaded(GTValues.MODID_CCTWEAKED);
         }
 
-        public static boolean isCreateLoaded() {
-            return isModLoaded(GTValues.MODID_CREATE);
-        }
-
-        public static boolean isSableLoaded() {
-            return isModLoaded(GTValues.MODID_SABLE);
-        }
     }
 }

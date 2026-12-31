@@ -55,7 +55,7 @@ public class NightVisionModule extends ItemModule implements IHUDProviderItemMod
     @Override
     public void onArmorTick(ModuleContext moduleContext, LivingEntity entity) {
         if (!(entity instanceof Player player)) return;
-        if (entity.level().isClientSide) return;
+        if (entity.level().isClientSide()) return;
 
         if (!isEnabled(moduleContext)) {
             var data = moduleContext.getData(NightVisionModuleData.class);

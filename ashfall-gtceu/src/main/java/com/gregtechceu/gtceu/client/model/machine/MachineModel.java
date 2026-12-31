@@ -25,7 +25,7 @@ import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.cuboid.ItemTransforms;
@@ -239,7 +239,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                    RandomSource rand, ModelData modelData, @Nullable RenderType renderType) {
+                                    RandomSource rand, ModelData modelData) {
         // If there is a root transform, undo the ModelState transform, apply it,
         // then re-apply the ModelState transform.
         // This is necessary because of things like UV locking, which should only respond to the ModelState,
@@ -252,10 +252,10 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
         boolean blockRender = modelData.has(GTModelProperties.LEVEL) && modelData.has(GTModelProperties.POS);
         List<BakedQuad> quads;
         if (blockRender) {
-            quads = getMachineQuads(state, side, rand, modelData, renderType);
+            quads = getMachineQuads(state, side, rand, modelData);
         } else {
             // if it doesn't have either of those properties, we're rendering an item.
-            quads = renderMachine(null, null, null, state, side, rand, modelData, renderType);
+            quads = renderMachine(null, null, null, state, side, rand, modelData);
         }
         FaceLayerCompositor.compose(quads);
         postTransform.processInPlace(quads);
@@ -263,13 +263,13 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
     }
 
     public List<BakedQuad> getMachineQuads(@Nullable BlockState blockState, @Nullable Direction side,
-                                           RandomSource rand, ModelData modelData, @Nullable RenderType renderType) {
+                                           RandomSource rand, ModelData modelData) {
         BlockAndTintGetter level = modelData.get(GTModelProperties.LEVEL);
         BlockPos pos = modelData.get(GTModelProperties.POS);
 
         MetaMachine machine = (level == null || pos == null) ? null : MetaMachine.getMachine(level, pos);
         // render machine quads
-        List<BakedQuad> quads = renderMachine(machine, level, pos, blockState, side, rand, modelData, renderType);
+        List<BakedQuad> quads = renderMachine(machine, level, pos, blockState, side, rand, modelData);
         if (machine == null) {
             return quads;
         }
@@ -303,7 +303,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
 
         // render covers
         ICoverableRenderer.super.renderCovers(quads, machine.getCoverContainer(), pos, level,
-                side, rand, modelData, renderType);
+                side, rand, modelData);
         return quads;
     }
 
@@ -311,18 +311,18 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
     public List<BakedQuad> renderMachine(@Nullable MetaMachine machine, @Nullable BlockAndTintGetter level,
                                          @Nullable BlockPos pos, @Nullable BlockState blockState,
                                          @Nullable Direction side, RandomSource rand,
-                                         ModelData modelData, @Nullable RenderType renderType) {
+                                         ModelData modelData) {
         List<BakedQuad> quads = new LinkedList<>();
 
         MachineRenderState renderState = machine != null ? machine.getRenderState() : definition.defaultRenderState();
-        renderBaseModel(quads, renderState, blockState, side, rand, modelData, renderType);
+        renderBaseModel(quads, renderState, blockState, side, rand, modelData);
 
         for (DynamicRender render : dynamicRenders) {
-            quads.addAll(render.getRenderQuads(machine, level, pos, blockState, side, rand, modelData, renderType));
+            quads.addAll(render.getRenderQuads(machine, level, pos, blockState, side, rand, modelData));
         }
         // the instanceof check also ensures it's not null
         if (machine instanceof MultiblockPartMachine part && part.replacePartModelWhenFormed()) {
-            quads = replacePartBaseModel(quads, part, machine.getFrontFacing(), side, rand, modelData, renderType);
+            quads = replacePartBaseModel(quads, part, machine.getFrontFacing(), side, rand, modelData);
         }
 
         // we have to recalculate CTM ourselves
@@ -334,16 +334,16 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
 
     public void renderBaseModel(List<BakedQuad> quads, MachineRenderState renderState,
                                 @Nullable BlockState blockState, @Nullable Direction side, RandomSource rand,
-                                ModelData modelData, @Nullable RenderType renderType) {
+                                ModelData modelData) {
         if (multiPart != null) {
             quads.addAll(multiPart.getMachineQuads(definition, renderState, blockState,
-                    side, rand, modelData, renderType));
+                    side, rand, modelData));
         }
         if (modelsByState.containsKey(renderState)) {
             BakedModel model = modelsByState.get(renderState);
             if (renderType == null || blockState == null ||
                     model.getRenderTypes(blockState, rand, modelData).contains(renderType)) {
-                quads.addAll(model.getQuads(blockState, side, rand, modelData, renderType));
+                quads.addAll(model.getQuads(blockState, side, rand, modelData));
             }
         }
     }
@@ -351,7 +351,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
     public List<BakedQuad> replacePartBaseModel(List<BakedQuad> originalQuads, MultiblockPartMachine part,
                                                 Direction frontFacing,
                                                 @Nullable Direction side, RandomSource rand,
-                                                ModelData modelData, @Nullable RenderType renderType) {
+                                                ModelData modelData) {
         var controllers = part.getControllers();
         for (MultiblockControllerMachine controller : controllers) {
             if (controller == null) continue;
@@ -362,10 +362,10 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
             // spotless:off
             if (model instanceof IControllerModelRenderer controllerRenderer) {
                 controllerRenderer.renderPartModel(originalQuads, controller, part, frontFacing, side,
-                        rand, modelData, renderType);
+                        rand, modelData);
             } else if (model instanceof MachineModel controllerModel) {
                 newQuads = renderPartOverrides(controllerModel, controller, originalQuads, part, frontFacing,
-                        side, rand, modelData, renderType);
+                        side, rand, modelData);
             }
             if (newQuads != null) {
                 return newQuads;
@@ -389,14 +389,14 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
                                                 List<BakedQuad> quads, MultiblockPartMachine part,
                                                 Direction frontFacing,
                                                 @Nullable Direction side, RandomSource rand,
-                                                ModelData modelData, @Nullable RenderType renderType) {
+                                                ModelData modelData) {
         var overrides = controllerModel.textureOverrides;
 
         List<BakedQuad> renderQuads = new LinkedList<>();
         for (var render : controllerModel.getDynamicRenders()) {
             if (render instanceof IControllerModelRenderer controllerRenderer) {
                 controllerRenderer.renderPartModel(renderQuads, controller, part, frontFacing, side,
-                        rand, modelData, renderType);
+                        rand, modelData);
                 if (!renderQuads.isEmpty()) {
                     // assume the renderer drew the base model, and replace the override textures with empty ones
                     overrides = new HashMap<>();

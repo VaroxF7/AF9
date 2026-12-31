@@ -131,7 +131,7 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     @Override
     public void setPlacedBy(Level pLevel, BlockPos pPos, BlockState pState, @Nullable LivingEntity player,
                             ItemStack pStack) {
-        if (!pLevel.isClientSide) {
+        if (!pLevel.isClientSide()) {
             var machine = MetaMachine.getMachine(pLevel, pPos);
             if (machine != null) {
                 if (player instanceof ServerPlayer sPlayer) {
@@ -289,7 +289,7 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
             if (uiResult.consumesAction()) return getFromInteractionResult(uiResult);
         }
 
-        return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -374,7 +374,7 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
             case SUCCESS, SUCCESS_NO_ITEM_USED -> InteractionResult.SUCCESS;
             case CONSUME -> InteractionResult.CONSUME;
             case CONSUME_PARTIAL -> InteractionResult.CONSUME_PARTIAL;
-            case PASS -> InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            case PASS -> InteractionResult.TRY_WITH_EMPTY_HAND;
             case FAIL -> InteractionResult.FAIL;
         };
     }

@@ -360,7 +360,7 @@ public class AutoOutputTrait extends MachineTrait implements IRenderingTrait, II
                 hasChanged = true;
             }
         }
-        return hasChanged ? InteractionResult.sidedSuccess(isRemote()) : InteractionResult.PASS;
+        return hasChanged ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     private InteractionResult onScrewdriverClick(ExtendedUseOnContext context) {
@@ -397,6 +397,6 @@ public class AutoOutputTrait extends MachineTrait implements IRenderingTrait, II
                 hasChanged = true;
             }
         }
-        return hasChanged ? InteractionResult.sidedSuccess(player.level().isClientSide) : InteractionResult.PASS;
+        return hasChanged ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 }

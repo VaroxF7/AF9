@@ -27,7 +27,6 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
-import dev.latvian.mods.kubejs.recipe.ingredientaction.IngredientActionHolder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -219,13 +218,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
         return left;
     }
 
-    private static @Nullable ItemStack getActioned(CustomItemStackHandler storage, int index, List<?> actions) {
-        if (!GTCEu.Mods.isKubeJSLoaded()) return null;
-        // noinspection unchecked
-        var actioned = KJSCallWrapper.applyIngredientAction(storage, index, (List<IngredientActionHolder>) actions);
-        if (!actioned.isEmpty()) return actioned;
-        return null;
-    }
+
 
     @Override
     public RecipeCapability<SizedIngredient> getCapability() {
@@ -355,23 +348,4 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
         if (shouldDropInventoryInWorld) dropInventoryInWorld();
     }
 
-    public static class KJSCallWrapper {
-
-        public static ItemStack applyIngredientAction(CustomItemStackHandler storage, int index,
-                                                      List<IngredientActionHolder> ingredientActions) {
-            var stack = storage.getStackInSlot(index);
-            if (stack.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-
-            DummyCraftingInput container = new DummyCraftingInput(storage);
-            for (var action : ingredientActions) {
-                if (action.filter().checkFilter(index, stack)) {
-                    return action.action().transform(stack.copy(), index, container);
-                }
-            }
-
-            return ItemStack.EMPTY;
-        }
-    }
 }

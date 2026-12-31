@@ -45,7 +45,6 @@ import net.minecraft.world.level.material.MapColor;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Table;
-import dev.latvian.mods.rhino.util.HideFromJS;
 import it.unimi.dsi.fastutil.objects.Object2FloatMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
@@ -1287,7 +1286,6 @@ public class TagPrefix {
         return isItemTagPrefix() ? ignoredMaterialItems.containsKey(material) : ignoredMaterialBlocks.containsKey(material);
     }
 
-    @HideFromJS
     @SafeVarargs
     public final void setIgnored(Material material, Holder<Item>... items) {
         if (isBlockTagPrefix()) {
@@ -1304,21 +1302,18 @@ public class TagPrefix {
         setIgnored(material.value(), items);
     }
 
-    @HideFromJS
     @SuppressWarnings({ "unchecked", "deprecation" })
     public void setIgnored(Material material, Item... items) {
         Holder<Item>[] itemHolders = Arrays.stream(items).map(Item::builtInRegistryHolder).toArray(Holder[]::new);
         setIgnored(material, itemHolders);
     }
 
-    @HideFromJS
     @SuppressWarnings({ "unchecked", "deprecation" })
     public void setIgnored(Holder<Material> material, Item... items) {
         Holder<Item>[] itemHolders = Arrays.stream(items).map(Item::builtInRegistryHolder).toArray(Holder[]::new);
         setIgnored(material, itemHolders);
     }
 
-    @HideFromJS
     @SafeVarargs
     public final void setIgnoredBlock(Material material, Holder<Block>... blocks) {
         if (isItemTagPrefix()) {
@@ -1335,14 +1330,12 @@ public class TagPrefix {
         setIgnoredBlock(material.value(), blocks);
     }
 
-    @HideFromJS
     @SuppressWarnings({ "unchecked", "deprecation" })
     public void setIgnoredBlock(Material material, Block... blocks) {
         Holder<Block>[] blockHolders = Arrays.stream(blocks).map(Block::builtInRegistryHolder).toArray(Holder[]::new);
         setIgnoredBlock(material, blockHolders);
     }
 
-    @HideFromJS
     @SuppressWarnings({ "unchecked", "deprecation" })
     public void setIgnoredBlock(Holder<Material> material, Block... blocks) {
         Holder<Block>[] blockHolders = Arrays.stream(blocks).map(Block::builtInRegistryHolder).toArray(Holder[]::new);

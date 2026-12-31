@@ -34,8 +34,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.Fluid;
 
-import dev.latvian.mods.rhino.util.HideFromJS;
-import dev.latvian.mods.rhino.util.RemapForJS;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.Validate;
 import org.jetbrains.annotations.Nullable;
@@ -66,7 +64,6 @@ public class Predicates {
         return states(null, allowedStates);
     }
 
-    @RemapForJS("statesDebug")
     public static MultiPredicate states(@Nullable String debugName, BlockState... allowedStates) {
         List<BlockState> states = new ArrayList<>();
         BooleanProperty activeProp = GTBlockStateProperties.ACTIVE;
@@ -87,7 +84,6 @@ public class Predicates {
         return MultiPredicate.or(predicates);
     }
 
-    @HideFromJS
     public static MultiPredicate blocks(Block block) {
         return builder("Block")
                 .predicate(ctx -> ctx.state().is(block))
@@ -101,23 +97,19 @@ public class Predicates {
         return blocks(null, blocks);
     }
 
-    @HideFromJS
     public static MultiPredicate blocks(Supplier<Block> block) {
         return blocks(block.get());
     }
 
     @SafeVarargs
-    @HideFromJS
     public static MultiPredicate blocks(Supplier<Block>... blocks) {
         return blocks(Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new));
     }
 
-    @RemapForJS("blocksDebug")
     public static MultiPredicate blocks(@Nullable String debugName, Block... blocks) {
         return blocks(debugName, Arrays.asList(blocks));
     }
 
-    @HideFromJS
     public static MultiPredicate blocks(@Nullable String debugName,
                                         List<Block> blocks) {
         List<BasePredicate> predicates = new ArrayList<>();
@@ -191,7 +183,6 @@ public class Predicates {
         return fluids(null, fluids);
     }
 
-    @RemapForJS("fluidsDebug")
     public static MultiPredicate fluids(@Nullable String debugName, Fluid... fluids) {
         Validate.noNullElements(fluids, "Fluids array has null element at index %s");
         return builder(debugName == null ? "Fluids" : debugName)

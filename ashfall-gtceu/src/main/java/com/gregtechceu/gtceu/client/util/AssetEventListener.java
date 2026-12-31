@@ -1,6 +1,6 @@
 package com.gregtechceu.gtceu.client.util;
 
-import net.minecraft.client.resources.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.client.resources.model.UnbakedModel;

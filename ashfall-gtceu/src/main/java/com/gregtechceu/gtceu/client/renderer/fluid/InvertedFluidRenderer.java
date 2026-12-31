@@ -3,8 +3,6 @@ package com.gregtechceu.gtceu.client.renderer.fluid;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.config.ConfigHolder;
-import com.gregtechceu.gtceu.integration.embeddium.GTEmbeddiumCompat;
-import com.gregtechceu.gtceu.integration.sodium.GTSodiumCompat;
 import com.gregtechceu.gtceu.utils.ScopedValue;
 
 import net.minecraft.client.Minecraft;

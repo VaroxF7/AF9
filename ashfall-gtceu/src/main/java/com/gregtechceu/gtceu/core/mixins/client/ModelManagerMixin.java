@@ -35,9 +35,6 @@ public abstract class ModelManagerMixin {
         // turns out these do have to be init in here after all, as they check for asset existence. whoops.
         ModLoader.postEvent(new RegisterDynamicResourcesEvent());
 
-        if (GTCEu.Mods.isModernFixLoaded()) {
-            GTModernFixIntegration.setAsLast();
-        }
         GTCEu.LOGGER.info("GregTech Model loading took {}ms", System.currentTimeMillis() - startTime);
     }
 }

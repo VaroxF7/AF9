@@ -29,21 +29,8 @@ public final class GTRecipeConditions {
     public static final RegistryEntry<RecipeConditionType<?>, RecipeConditionType<ResearchCondition>> RESEARCH = register("research", ResearchCondition::new, ResearchCondition.CODEC);
     public static final RegistryEntry<RecipeConditionType<?>, RecipeConditionType<EnvironmentalHazardCondition>> ENVIRONMENTAL_HAZARD = register("environmental_hazard", EnvironmentalHazardCondition::new, EnvironmentalHazardCondition.CODEC);
     public static final RegistryEntry<RecipeConditionType<?>, RecipeConditionType<DaytimeCondition>> DAYTIME = register("daytime", DaytimeCondition::new, DaytimeCondition.CODEC);
-    public static RegistryEntry<RecipeConditionType<?>, RecipeConditionType<FTBQuestCondition>> FTB_QUEST;
-//     public static RecipeConditionType<GameStageCondition> GAMESTAGE;
-    public static RegistryEntry<RecipeConditionType<?>, RecipeConditionType<HeraclesQuestCondition>> HERACLES_QUEST;
 
-    public static void init() {
-        if (GTCEu.Mods.isFTBQuestsLoaded()) {
-            FTB_QUEST = register("ftb_quest", FTBQuestCondition::new, FTBQuestCondition.CODEC);
-        }
-        // if (GTCEu.Mods.isGameStagesLoaded()) {
-        //     GAMESTAGE = register("game_stage", GameStageCondition::new, GameStageCondition.CODEC);
-        // }
-        if (GTCEu.Mods.isHeraclesLoaded()) {
-            HERACLES_QUEST = register("heracles_quest", HeraclesQuestCondition::new, HeraclesQuestCondition.CODEC);
-        }
-    }
+    public static void init() {}
     // spotless:on
 
     private static <

@@ -62,7 +62,7 @@ public class DynamiteEntity extends ThrowableItemProjectile {
                     this.onGround() ? 0.05f : -this.getDeltaMovement().y * 0.05f, -this.getDeltaMovement().z * 0.05f);
         }
 
-        if (ticksUntilExplosion < 0 && !level().isClientSide) {
+        if (ticksUntilExplosion < 0 && !level().isClientSide()) {
             Entity thrower = getOwner();
             level().explode(thrower == null ? this : thrower, this.getX(), this.getY(), this.getZ(), 1.5f,
                     Level.ExplosionInteraction.TNT);

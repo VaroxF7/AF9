@@ -231,7 +231,7 @@ public class MEInputBusPartMachine extends MEBusPartMachine
             this.updateInventorySubscription();
             player.sendSystemMessage(Component.translatable("machine.gtceu.me.import_paste_settings"));
         }
-        return InteractionResult.sidedSuccess(isRemote());
+        return InteractionResult.SUCCESS;
     }
 
     ////////////////////////////////

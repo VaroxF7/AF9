@@ -118,16 +118,16 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         if (player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 setNextMode(item);
                 var mode = getMode(item);
                 player.sendSystemMessage(Component.translatable("item.gtceu.behavior.portable_scanner.mode.caption",
                         Component.translatable(mode.getLangKey())));
             }
-            return InteractionResult.success(item);
+            return InteractionResult.SUCCESS;
         }
         return IInteractionItem.super.use(item, level, player, usedHand);
     }

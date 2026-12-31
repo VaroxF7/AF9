@@ -34,7 +34,7 @@ public class AutoEatModule extends ItemModule {
 
     @Override
     public void onArmorTick(ModuleContext moduleContext, LivingEntity entity) {
-        if (!isEnabled(moduleContext) || !(entity instanceof Player player) || player.level().isClientSide) return;
+        if (!isEnabled(moduleContext) || !(entity instanceof Player player) || player.level().isClientSide()) return;
         super.onArmorTick(moduleContext, entity);
         IElectricItem electricItem = GTCapabilityHelper.getElectricItem(moduleContext.getAppliedTo());
         if (electricItem == null) return;
@@ -56,14 +56,12 @@ public class AutoEatModule extends ItemModule {
 
                 if (slotId > -1) {
                     ItemStack stack = items.getStackInSlot(slotId);
-                    InteractionResult<ItemStack> result = ArmorUtils.eat(player, stack);
-                    stack = result.getObject();
-                    if (stack.isEmpty())
-                        items.setStackInSlot(slotId, ItemStack.EMPTY);
-
-                    if (result.getResult() == InteractionResult.SUCCESS)
+                    InteractionResult result = ArmorUtils.eat(player, stack);
+                    if (result instanceof InteractionResult.Success success) {
+                        ItemStack remainder = success.heldItemTransformedTo();
+                        items.setStackInSlot(slotId, remainder == null ? ItemStack.EMPTY : remainder);
                         item.discharge(energyPerUse / 10, item.getTier(), true, false, false);
-
+                    }
                 }
             }
         }

@@ -15,7 +15,7 @@ import com.gregtechceu.gtceu.client.model.runtimegen.*;
 import com.gregtechceu.gtceu.client.particle.GTParticleManager;
 import com.gregtechceu.gtceu.client.particle.HazardParticle;
 import com.gregtechceu.gtceu.client.particle.MufflerParticle;
-import com.gregtechceu.gtceu.client.renderer.entity.GTExplosiveRenderer;
+import net.minecraft.client.renderer.entity.TntRenderer;
 import com.gregtechceu.gtceu.client.renderer.item.decorator.*;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRenderManager;
 import com.gregtechceu.gtceu.client.renderer.machine.impl.*;
@@ -35,7 +35,6 @@ import com.gregtechceu.gtceu.common.mui.GTGuiTheme;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.model.builder.PipeModelBuilder;
 import com.gregtechceu.gtceu.data.pack.event.RegisterDynamicResourcesEvent;
-import com.gregtechceu.gtceu.integration.kjs.GregTechKubeJSPlugin;
 import com.gregtechceu.gtceu.integration.map.ClientCacheManager;
 import com.gregtechceu.gtceu.integration.map.cache.client.GTClientCache;
 import com.gregtechceu.gtceu.integration.map.ftbchunks.FTBChunksPlugin;
@@ -85,8 +84,8 @@ public class ClientProxy {
     @SubscribeEvent
     public static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(GTEntityTypes.DYNAMITE.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(GTEntityTypes.POWDERBARREL.get(), GTExplosiveRenderer::new);
-        event.registerEntityRenderer(GTEntityTypes.INDUSTRIAL_TNT.get(), GTExplosiveRenderer::new);
+        event.registerEntityRenderer(GTEntityTypes.POWDERBARREL.get(), TntRenderer::new);
+        event.registerEntityRenderer(GTEntityTypes.INDUSTRIAL_TNT.get(), TntRenderer::new);
     }
 
     @SubscribeEvent
@@ -130,10 +129,6 @@ public class ClientProxy {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        if (ConfigHolder.INSTANCE.compat.minimap.toggle.ftbChunksIntegration &&
-                GTCEu.isModLoaded(GTValues.MODID_FTB_CHUNKS)) {
-            FTBChunksPlugin.addEventListeners();
-        }
     }
 
     private static void initializeDynamicRenders() {
@@ -218,9 +213,6 @@ public class ClientProxy {
         // do this last so addons can easily add new variants to the registered model set
         PipeModel.initDynamicModels();
 
-        if (GTCEu.Mods.isKubeJSLoaded()) {
-            GregTechKubeJSPlugin.generateMachineBlockModels();
-        }
         RuntimeBlockstateProvider.INSTANCE.run();
         PipeModelBuilder.clearRestrictorModelCache();
     }

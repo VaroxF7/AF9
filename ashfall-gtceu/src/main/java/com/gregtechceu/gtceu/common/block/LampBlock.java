@@ -117,7 +117,7 @@ public class LampBlock extends Block {
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
                                 boolean movedByPiston) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             update(state, level, pos);
         }
     }

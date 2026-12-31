@@ -10,9 +10,7 @@ import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.recipe.category.GTRecipeCategory;
 import com.gregtechceu.gtceu.common.item.TieredBehaviour;
 import com.gregtechceu.gtceu.config.ConfigHolder;
-import com.gregtechceu.gtceu.core.mixins.emi.EmiApiAccessor;
 import com.gregtechceu.gtceu.core.mixins.jei.RecipesGuiAccessor;
-import com.gregtechceu.gtceu.integration.recipeviewer.emi.recipe.GTRecipeEMICategory;
 import com.gregtechceu.gtceu.integration.recipeviewer.jei.GTJEIPlugin;
 import com.gregtechceu.gtceu.integration.recipeviewer.jei.recipe.GTRecipeJEICategory;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
@@ -58,11 +56,6 @@ import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.datafixers.util.Pair;
-import dev.emi.emi.api.EmiApi;
-import dev.emi.emi.api.recipe.EmiRecipe;
-import dev.emi.emi.api.recipe.EmiRecipeCategory;
-import dev.emi.emi.api.stack.EmiStack;
-import dev.emi.emi.screen.RecipeScreen;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import mezz.jei.api.recipe.category.IRecipeCategory;
@@ -759,31 +752,12 @@ public class GTUtil {
     }
 
     public static void openRecipeViewerCategory(GTRecipeCategory category) {
-        if (GTCEu.Mods.isEMILoaded()) {
-            EmiCallWrapper.openRecipeCategory(category);
-        } else if (GTCEu.Mods.isJEILoaded()) {
+        if (GTCEu.Mods.isJEILoaded()) {
             JeiCallWrapper.openRecipeCategory(category);
         }
     }
 
-    private static class EmiCallWrapper {
 
-        public static void openRecipeCategory(GTRecipeCategory category) {
-            List<EmiRecipeCategory> categories = category.getRecipeType().getCategories().stream()
-                    .map(GTRecipeEMICategory::machineCategory)
-                    .toList();
-            Map<EmiRecipeCategory, List<EmiRecipe>> recipes = new HashMap<>();
-            for (EmiRecipeCategory cat : categories) {
-                recipes.put(cat, EmiApi.getRecipeManager().getRecipes(cat));
-            }
-            EmiApiAccessor.gtceu$setPages(recipes, EmiStack.EMPTY);
-
-            // switch to the requested category if possible
-            if (Minecraft.getInstance().screen instanceof RecipeScreen emiRecipeScreen) {
-                emiRecipeScreen.focusCategory(GTRecipeEMICategory.machineCategory(category));
-            }
-        }
-    }
 
     private static class JeiCallWrapper {
 

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe;
 
+import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
 import com.gregtechceu.gtceu.api.recipe.category.GTRecipeCategory;
@@ -41,7 +42,7 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
     public static final String LANGUAGE_KEY_PATH = "recipe_type";
 
     @Getter
-    public GTRecipeSerializer serializer;
+    public final RecipeSerializer<GTRecipe> serializer;
 
     @Getter
     public final Identifier id;
@@ -88,7 +89,7 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
         this.group = properties.group();
         this.category = GTRecipeCategory.registerDefault(this);
         this.serializer = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, this.id,
-                new GTRecipeSerializer());
+                GTRecipeSerializer.create());
 
         this.maxInputs.putAll(properties.maxInputs());
         this.maxOutputs.putAll(properties.maxOutputs());

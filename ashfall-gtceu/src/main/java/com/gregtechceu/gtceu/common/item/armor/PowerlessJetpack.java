@@ -79,7 +79,7 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
 
             if (messageKey != null) {
                 toggleTimer = 5;
-                if (!world.isClientSide) player.displayClientMessage(messageKey, true);
+                if (!world.isClientSide()) player.displayClientMessage(messageKey, true);
             }
         }
 
@@ -97,7 +97,7 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
 
         performFlying(player, jetpackEnabled, hoverMode, stack);
 
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             if (currentFuel.ingredient().hasNoFluids())
                 findNewRecipe(stack);
 

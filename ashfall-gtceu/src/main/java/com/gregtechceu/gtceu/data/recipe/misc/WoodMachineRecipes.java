@@ -13,8 +13,6 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 import com.gregtechceu.gtceu.data.recipe.WoodTypeEntry;
-import com.gregtechceu.gtceu.integration.kjs.GTCEuStartupEvents;
-import com.gregtechceu.gtceu.integration.kjs.events.RegisterWoodsEventJS;
 
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
@@ -47,7 +45,6 @@ public class WoodMachineRecipes {
     }
 
     private static List<WoodTypeEntry> DEFAULT_ENTRIES;
-    private static List<WoodTypeEntry> CUSTOM_ENTRIES;
 
     private static List<WoodTypeEntry> getDefaultEntries() {
         if (DEFAULT_ENTRIES == null) {
@@ -310,18 +307,6 @@ public class WoodMachineRecipes {
                             .registerMaterialInfo(false, true, true, true, true, true, true, true, true, true)
                             .build());
         }
-        if (CUSTOM_ENTRIES == null) {
-            if (GTCEu.Mods.isKubeJSLoaded()) {
-                List<WoodTypeEntry> eventResult = KJSCallWrapper.registerWoods();
-                CUSTOM_ENTRIES = new ArrayList<>(eventResult);
-            } else {
-                CUSTOM_ENTRIES = List.of();
-            }
-        }
-
-        List<WoodTypeEntry> entries = new ArrayList<>();
-        entries.addAll(DEFAULT_ENTRIES);
-        entries.addAll(CUSTOM_ENTRIES);
         return entries;
     }
 
@@ -1251,12 +1236,4 @@ public class WoodMachineRecipes {
                 .save(provider);
     }
 
-    private static final class KJSCallWrapper {
-
-        private static List<WoodTypeEntry> registerWoods() {
-            RegisterWoodsEventJS event = new RegisterWoodsEventJS();
-            GTCEuStartupEvents.REGISTER_WOODS.post(event);
-            return event.woods;
-        }
-    }
 }

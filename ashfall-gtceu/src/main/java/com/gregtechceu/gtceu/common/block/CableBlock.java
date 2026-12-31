@@ -138,7 +138,7 @@ public class CableBlock extends MaterialPipeBlock<Insulation, WireProperties, Le
             frameState.entityInside(level, pos, entity);
             return;
         }
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         Insulation insulation = getPipeTile(level, pos).getPipeType();
         if (!insulation.isCable() && entity instanceof LivingEntity entityLiving) {

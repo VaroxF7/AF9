@@ -19,7 +19,6 @@ import org.joml.*;
 
 import java.lang.Math;
 
-import static net.minecraft.client.resources.model.cuboid.FaceBakery.calculateFacing;
 
 public class StaticFaceBakery {
 

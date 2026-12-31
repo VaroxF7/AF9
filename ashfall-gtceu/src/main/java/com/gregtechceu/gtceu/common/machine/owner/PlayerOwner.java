@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public non-sealed class PlayerOwner extends MachineOwner {
+public class PlayerOwner extends MachineOwner {
 
     private static final Component displayName = Component.translatable("integration.gtceu.ownership.name.player");
 

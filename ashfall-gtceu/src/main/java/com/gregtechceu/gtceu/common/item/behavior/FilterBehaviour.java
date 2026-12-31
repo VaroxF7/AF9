@@ -31,15 +31,15 @@ public record FilterBehaviour<T, S extends Filter<T>>(Class<T> filterableObjectT
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (player.isCrouching()) {
                 UIFactories.playerInventory().openFromHand(player, usedHand);
-                return InteractionResult.success(player.getItemInHand(usedHand));
+                return InteractionResult.SUCCESS;
             }
         }
-        return InteractionResult.fail(player.getItemInHand(usedHand));
+        return InteractionResult.FAIL;
     }
 
     @Override

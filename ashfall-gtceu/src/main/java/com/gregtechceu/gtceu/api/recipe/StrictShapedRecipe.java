@@ -1,25 +1,44 @@
 package com.gregtechceu.gtceu.api.recipe;
 
-import com.gregtechceu.gtceu.common.data.GTRecipeSerializers;
-import com.gregtechceu.gtceu.core.mixins.ShapedRecipeAccessor;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
-import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Optional;
+
 public class StrictShapedRecipe extends ShapedRecipe {
 
-    public StrictShapedRecipe(String group, CraftingBookCategory category, ShapedRecipePattern pattern,
-                              ItemStack result, boolean showNotification) {
-        super(group, category, pattern, result, showNotification);
+    // spotless:off
+    public static final MapCodec<StrictShapedRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Recipe.CommonInfo.MAP_CODEC.forGetter(recipe -> recipe.commonInfo),
+            CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(recipe -> recipe.bookInfo),
+            ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.pattern),
+            ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.result)
+    ).apply(instance, StrictShapedRecipe::new));
+    public static final StreamCodec<RegistryFriendlyByteBuf, StrictShapedRecipe> STREAM_CODEC = StreamCodec.composite(
+            Recipe.CommonInfo.STREAM_CODEC, recipe -> recipe.commonInfo,
+            CraftingRecipe.CraftingBookInfo.STREAM_CODEC, recipe -> recipe.bookInfo,
+            ShapedRecipePattern.STREAM_CODEC, recipe -> recipe.pattern,
+            ItemStackTemplate.STREAM_CODEC, recipe -> recipe.result,
+            StrictShapedRecipe::new);
+    public static final RecipeSerializer<StrictShapedRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+    // spotless:on
+
+    private final ItemStackTemplate result;
+
+    public StrictShapedRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo,
+                              ShapedRecipePattern pattern,
+                              ItemStackTemplate result) {
+        super(commonInfo, bookInfo, pattern, result);
+        this.result = result;
     }
 
     @Override
@@ -42,50 +61,21 @@ public class StrictShapedRecipe extends ShapedRecipe {
             for (int j = 0; j < craftingInventory.height(); ++j) {
                 int k = i - width;
                 int l = j - height;
-                Ingredient ingredient = Ingredient.EMPTY;
+                Optional<Ingredient> ingredient = Optional.empty();
                 if (k >= 0 && l >= 0 && k < this.getWidth() && l < this.getHeight()) {
                     ingredient = this.getIngredients().get(k + l * this.getWidth());
                 }
-                if (ingredient.test(craftingInventory.getItem(i + j * craftingInventory.width()))) continue;
+                if (Ingredient.testOptionalIngredient(ingredient,
+                        craftingInventory.getItem(i + j * craftingInventory.width()))) continue;
                 return false;
             }
         }
         return true;
     }
 
+    @SuppressWarnings("unchecked")
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
-        return GTRecipeSerializers.CRAFTING_SHAPED_STRICT.get();
-    }
-
-    public static class Serializer implements RecipeSerializer<StrictShapedRecipe> {
-
-        public static final MapCodec<StrictShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("group", "").forGetter(ShapedRecipe::getGroup),
-                CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC)
-                        .forGetter(ShapedRecipe::category),
-                ShapedRecipePattern.MAP_CODEC.forGetter(val -> val.pattern),
-                ItemStack.CODEC.fieldOf("result").forGetter(val -> ((ShapedRecipeAccessor) val).getResult()),
-                Codec.BOOL.optionalFieldOf("show_notification", true)
-                        .forGetter(val -> ((ShapedRecipeAccessor) val).getShowNotification()))
-                .apply(instance, StrictShapedRecipe::new));
-        public static final StreamCodec<RegistryFriendlyByteBuf, StrictShapedRecipe> STREAM_CODEC = StreamCodec
-                .composite(
-                        ByteBufCodecs.STRING_UTF8, ShapedRecipe::getGroup,
-                        CraftingBookCategory.STREAM_CODEC, ShapedRecipe::category,
-                        ShapedRecipePattern.STREAM_CODEC, val -> val.pattern,
-                        ItemStack.STREAM_CODEC, val -> ((ShapedRecipeAccessor) val).getResult(),
-                        ByteBufCodecs.BOOL, ShapedRecipe::showNotification,
-                        StrictShapedRecipe::new);
-
-        @Override
-        public MapCodec<StrictShapedRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, StrictShapedRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
+    public @NotNull RecipeSerializer<ShapedRecipe> getSerializer() {
+        return (RecipeSerializer<ShapedRecipe>) (RecipeSerializer<?>) SERIALIZER;
     }
 }

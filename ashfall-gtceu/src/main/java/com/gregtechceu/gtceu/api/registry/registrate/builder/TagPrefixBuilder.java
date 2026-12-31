@@ -13,7 +13,6 @@ import com.gregtechceu.gtceu.api.item.TagPrefixItem;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.TagPrefixEntry;
-import com.gregtechceu.gtceu.integration.kjs.helpers.GTKubeJSEventHooks;
 import com.gregtechceu.gtceu.integration.recipeviewer.widgets.GTOreByProduct;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
@@ -236,9 +235,6 @@ public class TagPrefixBuilder extends AbstractBuilder<TagPrefix, TagPrefix, GTRe
     protected TagPrefix createEntry() {
         ContentModificationEvent.TagPrefix event = new ContentModificationEvent.TagPrefix(this);
         ModLoader.postEvent(event);
-        if (GTCEu.Mods.isKubeJSLoaded()) {
-            GTKubeJSEventHooks.tagPrefixModification(event);
-        }
 
         TagPrefix newPrefix = new TagPrefix(getOwner().makeResourceLocation(getName()))
                 .idPattern(idPattern)

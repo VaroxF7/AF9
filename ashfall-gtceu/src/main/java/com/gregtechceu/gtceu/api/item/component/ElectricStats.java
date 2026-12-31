@@ -64,11 +64,11 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         var electricItem = GTCapabilityHelper.getElectricItem(item);
         if (electricItem != null) return electricItem.use(item, level, player, usedHand);
-        return InteractionResult.pass(item);
+        return InteractionResult.PASS;
     }
 
     @Override

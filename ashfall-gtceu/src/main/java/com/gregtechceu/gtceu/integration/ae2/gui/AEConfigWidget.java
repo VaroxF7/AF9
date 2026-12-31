@@ -18,7 +18,6 @@ import appeng.api.stacks.GenericStack;
 import brachy.modularui.api.drawable.Text;
 import brachy.modularui.api.widget.Interactable;
 import brachy.modularui.drawable.GuiTextures;
-import brachy.modularui.integration.emi.EmiStackConverter;
 import brachy.modularui.integration.recipeviewer.handlers.GhostIngredientSlot;
 import brachy.modularui.screen.ModularPanel;
 import brachy.modularui.screen.SecondaryPanel;
@@ -32,7 +31,6 @@ import brachy.modularui.widgets.ButtonWidget;
 import brachy.modularui.widgets.layout.Flow;
 import brachy.modularui.widgets.textfield.TextFieldWidget;
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.emi.emi.api.stack.EmiStack;
 import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.Nullable;
 

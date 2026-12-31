@@ -10,7 +10,7 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.resources.model.cuboid.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -90,13 +90,13 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                    RandomSource rand, ModelData modelData, @Nullable RenderType renderType) {
-        return defaultModel.getQuads(state, side, rand, modelData, renderType);
+                                    RandomSource rand, ModelData modelData) {
+        return defaultModel.getQuads(state, side, rand, modelData);
     }
 
     public List<BakedQuad> getMachineQuads(MachineDefinition definition, MachineRenderState renderState,
                                            @Nullable BlockState blockState, @Nullable Direction direction,
-                                           RandomSource random, ModelData modelData, @Nullable RenderType renderType) {
+                                           RandomSource random, ModelData modelData) {
         if (blockState == null) blockState = definition.defaultBlockState();
 
         BitSet bitset = getSelectors(renderState);
@@ -184,8 +184,8 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
     }
 
     @Override
-    public TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
-        return this.defaultModel.useAmbientOcclusion(state, data, renderType);
+    public TriState useAmbientOcclusion(BlockState state, ModelData data) {
+        return this.defaultModel.useAmbientOcclusion(state, data);
     }
 
     @Override

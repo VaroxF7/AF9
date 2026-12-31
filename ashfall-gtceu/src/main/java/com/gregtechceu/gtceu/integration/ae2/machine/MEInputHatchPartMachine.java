@@ -216,7 +216,7 @@ public class MEInputHatchPartMachine extends MEHatchPartMachine
             this.updateTankSubscription();
             player.sendSystemMessage(Component.translatable("machine.gtceu.me.import_paste_settings"));
         }
-        return InteractionResult.sidedSuccess(isRemote());
+        return InteractionResult.SUCCESS;
     }
 
     ////////////////////////////////

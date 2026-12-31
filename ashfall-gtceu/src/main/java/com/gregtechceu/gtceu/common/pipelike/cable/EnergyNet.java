@@ -76,7 +76,7 @@ public class EnergyNet extends PipeNet<WireProperties> {
 
     public long getEnergyFluxPerSec() {
         Level world = getLevel();
-        if (world != null && !world.isClientSide && (world.getGameTime() - lastTime) >= 20) {
+        if (world != null && !world.isClientSide() && (world.getGameTime() - lastTime) >= 20) {
             lastTime = world.getGameTime();
             clearCache();
         }

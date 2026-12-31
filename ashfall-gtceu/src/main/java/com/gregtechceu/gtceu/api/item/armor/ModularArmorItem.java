@@ -36,7 +36,7 @@ public class ModularArmorItem extends ArmorComponentItem implements IComponentIt
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         super.inventoryTick(stack, level, entity, slotId, isSelected);
-        if (level.isClientSide || getEquipmentSlot() != EquipmentSlot.CHEST ||
+        if (level.isClientSide() || getEquipmentSlot() != EquipmentSlot.CHEST ||
                 !(entity instanceof Player player) || player.getItemBySlot(EquipmentSlot.CHEST) != stack ||
                 !stack.getOrDefault(GTDataComponents.ARMOR_DATA, GTArmor.EMPTY).canShare())
             return;

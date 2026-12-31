@@ -14,12 +14,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -273,7 +273,7 @@ public class RenderUtil {
      * @param colorTo    the ending color of the gradient.
      * @param colorFrom  the starting color of the gradient.
      */
-    public static void fillHorizontalGradient(GuiGraphicsExtractor graphics, RenderType renderType, int x1, int y1, int x2,
+    public static void fillHorizontalGradient(GuiGraphicsExtractor graphics, int x1, int y1, int x2,
                                               int y2, int colorFrom, int colorTo, int z) {
         VertexConsumer vertexconsumer = graphics.bufferSource().getBuffer(renderType);
         fillHorizontalGradient(graphics, vertexconsumer, x1, y1, x2, y2, z, colorFrom, colorTo);
@@ -364,7 +364,7 @@ public class RenderUtil {
 
         // noinspection DataFlowIssue renderType is nullable, just not marked as such
         blockRenderer.renderSingleBlock(state, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY,
-                modelData, null);
+                modelData);
     }
 
     /**

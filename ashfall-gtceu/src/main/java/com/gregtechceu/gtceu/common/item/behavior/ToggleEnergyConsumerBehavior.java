@@ -28,7 +28,7 @@ public class ToggleEnergyConsumerBehavior implements IInteractionItem, IItemLife
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(ItemStack item, Level level, Player player, InteractionHand hand) {
         if (player.isShiftKeyDown()) {
             IElectricItem electricItem = GTCapabilityHelper.getElectricItem(item);
             boolean isItemActive = isItemActive(item);
@@ -38,7 +38,7 @@ public class ToggleEnergyConsumerBehavior implements IInteractionItem, IItemLife
                 setItemActive(item, true);
             }
         }
-        return InteractionResult.pass(item);
+        return InteractionResult.PASS;
     }
 
     private boolean drainActivationEnergy(IElectricItem electricItem, boolean simulate) {

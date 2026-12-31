@@ -167,7 +167,7 @@ public class EquipmentFoundryMachine extends MetaMachine implements IMuiMachine 
     }
 
     public void onModifierSlotChanged(int slot) {
-        if (getLevel() == null || getLevel().isClientSide) {
+        if (getLevel() == null || getLevel().isClientSide()) {
             return;
         }
 

@@ -70,7 +70,7 @@ public class WirelessChargerMachine extends TieredEnergyMachine {
         }
         MachineOwner owner = getOwner();
         Level level = getLevel();
-        if (owner == null || level == null || level.isClientSide) return;
+        if (owner == null || level == null || level.isClientSide()) return;
 
         int range = getRange(getTier(), turbo);
         var bounds = new AABB(getBlockPos()).inflate(range);

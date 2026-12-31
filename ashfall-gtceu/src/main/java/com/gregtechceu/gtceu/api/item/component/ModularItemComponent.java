@@ -70,13 +70,13 @@ public class ModularItemComponent implements IItemComponent, IComponentCapabilit
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         IModularItem modularItem = GTCapabilityHelper.getModularItem(player.getItemInHand(usedHand));
         if (modularItem != null) {
             for (ModuleContext module : modularItem.getAllModuleInstances()) {
-                InteractionResult<ItemStack> result = module.getModule().use(module, level, player, usedHand);
-                if (result.getResult() != InteractionResult.PASS) return result;
+                InteractionResult result = module.getModule().use(module, level, player, usedHand);
+                if (result!= InteractionResult.PASS) return result;
             }
         }
         return IInteractionItem.super.use(item, level, player, usedHand);

@@ -57,7 +57,7 @@ public class Jetpack extends ArmorLogicSuite implements IJetpack {
 
             if (messageKey != null) {
                 toggleTimer = 5;
-                if (!world.isClientSide) player.displayClientMessage(messageKey, true);
+                if (!world.isClientSide()) player.displayClientMessage(messageKey, true);
             }
         }
 

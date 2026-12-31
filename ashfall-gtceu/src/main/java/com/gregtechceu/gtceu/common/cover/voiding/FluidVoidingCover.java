@@ -112,7 +112,7 @@ public class FluidVoidingCover extends PumpCover {
             context.getPlayer().sendSystemMessage(Component.translatable(isWorkingEnabled() ?
                     "cover.gtceu.voiding.message.enabled" : "cover.gtceu.voiding.message.disabled"));
         }
-        return InteractionResult.sidedSuccess(isRemote());
+        return InteractionResult.SUCCESS;
     }
 
     @Override

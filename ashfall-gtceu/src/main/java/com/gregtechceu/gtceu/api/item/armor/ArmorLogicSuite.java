@@ -85,7 +85,7 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
         mvi.attachComponents(new ElectricStats(maxCapacity, tier, true, false) {
 
             @Override
-            public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+            public InteractionResult use(ItemStack item, Level level, Player player,
                                                           InteractionHand usedHand) {
                 return onRightClick(level, player, usedHand);
             }
@@ -105,8 +105,8 @@ public abstract class ArmorLogicSuite implements IArmorLogic, IItemHUDProvider {
         }
     }
 
-    public InteractionResult<ItemStack> onRightClick(Level Level, Player player, InteractionHand hand) {
-        return InteractionResult.pass(player.getItemInHand(hand));
+    public InteractionResult onRightClick(Level Level, Player player, InteractionHand hand) {
+        return InteractionResult.PASS;
     }
 
     @Override

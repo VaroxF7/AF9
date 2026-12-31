@@ -21,13 +21,13 @@ public interface IToolUIBehavior<T extends IToolUIBehavior<T>>
                                 extends IToolBehavior<T>, IUIHolder<PlayerInventoryGuiData<?>> {
 
     @Override
-    default @NotNull InteractionResult<ItemStack> onItemRightClick(@NotNull Level level, @NotNull Player player,
+    default @NotNull InteractionResult onItemRightClick(@NotNull Level level, @NotNull Player player,
                                                                          @NotNull InteractionHand hand) {
         ItemStack heldItem = player.getItemInHand(hand);
-        if (level.isClientSide && shouldOpenUI(player, hand)) {
+        if (level.isClientSide() && shouldOpenUI(player, hand)) {
             PlayerInventoryUIFactory.INSTANCE.openFromHandClient(hand);
         }
-        return InteractionResult.pass(heldItem);
+        return InteractionResult.PASS;
     }
 
     @Override

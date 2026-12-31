@@ -127,7 +127,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
 
     public void update() {
         timer++;
-        if (!level.isClientSide && getOffsetTimer() % FREQUENCY == 0) {
+        if (!level.isClientSide() && getOffsetTimer() % FREQUENCY == 0) {
             lastReceivedFrom &= 63;
             if (lastReceivedFrom == 63) {
                 lastReceivedFrom = 0;
@@ -464,7 +464,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
             }
             if (didEmpty) {
                 ToolHelper.onActionDone(player, stack, level, context.getClickLocation());
-                return Pair.of(GTToolType.PLUNGER, InteractionResult.sidedSuccess(isRemote()));
+                return Pair.of(GTToolType.PLUNGER, InteractionResult.SUCCESS);
             }
         }
         return Pair.of(null, InteractionResult.PASS);

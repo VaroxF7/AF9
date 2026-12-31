@@ -9,15 +9,16 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.common.data.GTMaterialItems;
-import com.gregtechceu.gtceu.common.data.GTRecipeSerializers;
 
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 
+import com.mojang.serialization.MapCodec;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -27,16 +28,16 @@ import java.util.Map;
 
 public class ToolHeadReplaceRecipe extends CustomRecipe {
 
+    public static final MapCodec<ToolHeadReplaceRecipe> MAP_CODEC = MapCodec.unit(ToolHeadReplaceRecipe::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, ToolHeadReplaceRecipe> STREAM_CODEC = StreamCodec.unit(new ToolHeadReplaceRecipe());
+    public static final RecipeSerializer<ToolHeadReplaceRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
     private static final Map<TagPrefix, GTToolType[]> TOOL_HEAD_TO_TOOL_MAP = new HashMap<>();
 
     public static void setToolHeadForTool(Holder<TagPrefix> toolHead, GTToolType tool) {
         if (!(tool.electricTier > -1)) return;
         TOOL_HEAD_TO_TOOL_MAP.computeIfAbsent(toolHead.value(),
                 p -> new GTToolType[GTValues.MAX])[tool.electricTier] = tool;
-    }
-
-    public ToolHeadReplaceRecipe(CraftingBookCategory category) {
-        super(category);
     }
 
     @Override
@@ -77,7 +78,7 @@ public class ToolHeadReplaceRecipe extends CustomRecipe {
     }
 
     @Override
-    public @NotNull ItemStack assemble(CraftingInput inv, @NotNull HolderLookup.Provider registries) {
+    public @NotNull ItemStack assemble(CraftingInput inv) {
         List<ItemStack> list = new ArrayList<>();
 
         for (int i = 0; i < inv.size(); i++) {
@@ -128,12 +129,7 @@ public class ToolHeadReplaceRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
-        return GTRecipeSerializers.CRAFTING_TOOL_HEAD_REPLACE.get();
+    public @NotNull RecipeSerializer<ToolHeadReplaceRecipe> getSerializer() {
+        return SERIALIZER;
     }
 }

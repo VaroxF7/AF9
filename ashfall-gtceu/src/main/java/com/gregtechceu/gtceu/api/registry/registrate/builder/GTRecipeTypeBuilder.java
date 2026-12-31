@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.registry.registrate.builder;
 
+import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
 import com.gregtechceu.gtceu.api.events.ContentModificationEvent;
@@ -9,7 +10,6 @@ import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.api.registry.registrate.entry.GTRecipeTypeEntry;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
-import com.gregtechceu.gtceu.integration.kjs.helpers.GTKubeJSEventHooks;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -146,9 +146,6 @@ public class GTRecipeTypeBuilder extends
     protected GTRecipeType createEntry() {
         ContentModificationEvent.RecipeType event = new ContentModificationEvent.RecipeType(this);
         ModLoader.postEvent(event);
-        if (GTCEu.Mods.isKubeJSLoaded()) {
-            GTKubeJSEventHooks.recipeTypeModification(event);
-        }
 
         return new GTRecipeType(getOwner().makeResourceLocation(getName()), properties);
     }

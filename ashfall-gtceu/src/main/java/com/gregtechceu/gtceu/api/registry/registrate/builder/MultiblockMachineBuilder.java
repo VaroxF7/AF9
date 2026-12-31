@@ -13,7 +13,6 @@ import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.api.multiblock.pattern.StructurePattern;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
-import com.gregtechceu.gtceu.integration.kjs.helpers.GTKubeJSEventHooks;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -128,9 +127,6 @@ public class MultiblockMachineBuilder<MACHINE extends MultiblockControllerMachin
     protected @NonNull MultiblockMachineDefinition createEntry() {
         ContentModificationEvent.Machine event = new ContentModificationEvent.Machine(this);
         ModLoader.postEvent(event);
-        if (GTCEu.Mods.isKubeJSLoaded()) {
-            GTKubeJSEventHooks.machineModification(event);
-        }
 
         getProperties().recipeTypes(unresolvedRecipeTypes);
         createAdditionalObjects();

@@ -291,7 +291,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
         if (!isRemote()) {
             context.getPlayer().sendSystemMessage(Component.translatable("common.gtceu.workable.cannot_disable"));
         }
-        return InteractionResult.sidedSuccess(getLevel().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

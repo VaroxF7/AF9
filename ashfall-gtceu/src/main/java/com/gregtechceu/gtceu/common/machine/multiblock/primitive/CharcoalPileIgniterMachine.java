@@ -269,14 +269,14 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
                     if (component instanceof LighterBehavior lighter) {
                         if (!lighter.consumeFuel(player, stack)) {
                             // early exit if the lighter is empty
-                            return InteractionResult.sidedSuccess(level.isClientSide);
+                            return InteractionResult.SUCCESS;
                         }
                         break;
                     }
                 }
             } else if (stack.isDamageableItem()) {
                 stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            } else if (!level.isClientSide) {
+            } else if (!level.isClientSide()) {
                 stack.shrink(1);
             }
 
@@ -285,7 +285,7 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
             getLevel().playSound(player, getBlockPos(),
                     stack.is(Items.FIRE_CHARGE) ? SoundEvents.FIRECHARGE_USE : SoundEvents.FLINTANDSTEEL_USE,
                     SoundSource.BLOCKS, 1.0f, 1.0f);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.onUse(context);
     }

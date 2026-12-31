@@ -123,9 +123,9 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
      * @param hand   the hand holding the item
      */
     @NotNull
-    default InteractionResult<ItemStack> onItemRightClick(@NotNull Level world, @NotNull Player player,
+    default InteractionResult onItemRightClick(@NotNull Level world, @NotNull Player player,
                                                                 @NotNull InteractionHand hand) {
-        return InteractionResult.pass(player.getItemInHand(hand));
+        return InteractionResult.PASS;
     }
 
     /**

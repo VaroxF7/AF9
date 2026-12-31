@@ -94,7 +94,7 @@ public class SpeedItemModule extends TieredItemModule {
         boolean active = isEnabled(context) && bonus > 0 && player.isSprinting() &&
                 ArmorUtils.isMovingOnGround(player) && ArmorUtils.useModuleEnergy(context.getAppliedTo(),
                         ArmorUtils.toModuleEnergyCredits(getEnergyCost(context)),
-                        player.level().isClientSide);
+                        player.level().isClientSide());
         if (!active) {
             attribute.removeModifier(getId());
             return;

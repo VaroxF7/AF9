@@ -12,10 +12,10 @@ import com.gregtechceu.gtceu.client.util.RenderUtil;
 import com.gregtechceu.gtceu.common.block.BoilerFireboxType;
 import com.gregtechceu.gtceu.common.data.GTBlocks;
 
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -93,7 +93,7 @@ public class BoilerMultiPartRender extends DynamicRender<MultiblockControllerMac
     public void renderPartModel(List<BakedQuad> quads, MultiblockControllerMachine controller,
                                 MultiblockPartMachine part,
                                 Direction frontFacing, @Nullable Direction side, RandomSource rand,
-                                ModelData modelData, @Nullable RenderType renderType) {
+                                ModelData modelData) {
         if (this.fireboxIdleModel == null) {
             this.fireboxIdleModel = RenderUtil.getModelForState(fireboxIdle);
         }
@@ -121,24 +121,24 @@ public class BoilerMultiPartRender extends DynamicRender<MultiblockControllerMac
 
             if (recipeLogic != null && recipeLogic.isWorking()) {
                 emitQuads(quads, fireboxActiveModel, controller.getLevel(), partPos, fireboxActive,
-                        side, rand, modelData, renderType);
+                        side, rand, modelData);
             } else {
                 emitQuads(quads, fireboxIdleModel, controller.getLevel(), partPos, fireboxIdle,
-                        side, rand, modelData, renderType);
+                        side, rand, modelData);
             }
         } else {
             // Not exactly one below the controller, so not a firebox
             emitQuads(quads, casingModel, controller.getLevel(), partPos, casing,
-                    side, rand, modelData, renderType);
+                    side, rand, modelData);
         }
     }
 
     private static void emitQuads(List<BakedQuad> quads, @Nullable BakedModel model,
                                   BlockAndTintGetter level, BlockPos pos, BlockState state,
                                   @Nullable Direction side, RandomSource rand,
-                                  ModelData modelData, @Nullable RenderType renderType) {
+                                  ModelData modelData) {
         if (model == null) return;
         modelData = model.getModelData(level, pos, state, modelData);
-        quads.addAll(model.getQuads(state, side, rand, modelData, renderType));
+        quads.addAll(model.getQuads(state, side, rand, modelData));
     }
 }

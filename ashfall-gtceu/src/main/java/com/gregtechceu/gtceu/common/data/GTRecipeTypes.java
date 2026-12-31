@@ -65,9 +65,9 @@ public class GTRecipeTypes {
                     })
             .register();
 
-    public static final RegistryEntry<RecipeSerializer<?>, EquipmentFoundryRecipe.Serializer> EQUIPMENT_FOUNDRY_SERIALIZER = REGISTRATE
+    public static final RegistryEntry<RecipeSerializer<?>, RecipeSerializer<EquipmentFoundryRecipe>> EQUIPMENT_FOUNDRY_SERIALIZER = REGISTRATE
             .generic("equipment_foundry",
-                    Registries.RECIPE_SERIALIZER, EquipmentFoundryRecipe.Serializer::new)
+                    Registries.RECIPE_SERIALIZER, () -> EquipmentFoundryRecipe.SERIALIZER)
             .register();
 
     //////////////////////////////////////

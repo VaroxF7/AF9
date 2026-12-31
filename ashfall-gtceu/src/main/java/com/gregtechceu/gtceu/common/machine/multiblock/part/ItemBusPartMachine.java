@@ -216,7 +216,7 @@ public class ItemBusPartMachine extends TieredIOPartMachine
         if (io == IO.BOTH) return InteractionResult.PASS;
         if (context.getPlayer().isShiftKeyDown()) {
             if (swapIO()) {
-                return InteractionResult.sidedSuccess(isRemote());
+                return InteractionResult.SUCCESS;
             }
         }
         return InteractionResult.PASS;

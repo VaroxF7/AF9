@@ -184,7 +184,7 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
-    public InteractionResult<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         return definition$use(level, player, usedHand);
     }
 }

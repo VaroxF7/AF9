@@ -23,18 +23,18 @@ public interface IInteractionItem extends IItemComponent {
         return InteractionResult.PASS;
     }
 
-    default InteractionResult<ItemStack> use(ItemStack item, Level level,
+    default InteractionResult use(ItemStack item, Level level,
                                                    Player player, InteractionHand usedHand) {
         FoodProperties food = item.getFoodProperties(player);
         if (food != null) {
             if (player.canEat(food.canAlwaysEat())) {
                 player.startUsingItem(usedHand);
-                return InteractionResult.consume(item);
+                return InteractionResult.CONSUME;
             } else {
-                return InteractionResult.fail(item);
+                return InteractionResult.FAIL;
             }
         } else {
-            return InteractionResult.pass(item);
+            return InteractionResult.PASS;
         }
     }
 

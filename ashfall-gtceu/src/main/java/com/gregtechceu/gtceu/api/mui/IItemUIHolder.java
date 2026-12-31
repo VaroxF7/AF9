@@ -25,24 +25,24 @@ public interface IItemUIHolder extends IUIHolder<PlayerInventoryGuiData<?>>, IIn
     }
 
     @Override
-    default InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    default InteractionResult use(ItemStack item, Level level, Player player,
                                                    InteractionHand usedHand) {
         if (!shouldOpenUI()) return IInteractionItem.super.use(item, level, player, usedHand);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             PlayerInventoryUIFactory.INSTANCE.openFromHand(player, usedHand);
         }
-        return InteractionResult.sidedSuccess(player.getItemInHand(usedHand), level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     default InteractionResult useOn(UseOnContext context) {
         if (!shouldOpenUI()) return IInteractionItem.super.useOn(context);
 
-        if (!context.getLevel().isClientSide) {
+        if (!context.getLevel().isClientSide()) {
             PlayerInventoryUIFactory.INSTANCE.openFromHand(context.getPlayer(), context.getHand());
         }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

@@ -71,9 +71,6 @@ import com.gregtechceu.gtceu.data.pack.GTPackSource;
 import com.gregtechceu.gtceu.data.recipe.GTIngredientTypes;
 import com.gregtechceu.gtceu.integration.ae2.AECompat;
 import com.gregtechceu.gtceu.integration.cctweaked.CCTweakedPlugin;
-import com.gregtechceu.gtceu.integration.create.GTCreateIntegration;
-import com.gregtechceu.gtceu.integration.kjs.helpers.GTKubeJSEventHooks;
-import com.gregtechceu.gtceu.integration.kjs.helpers.KubeGTRegistryEventHandler;
 import com.gregtechceu.gtceu.integration.map.WaypointManager;
 import com.gregtechceu.gtceu.utils.input.SyncedKeyMappings;
 
@@ -125,11 +122,6 @@ import static com.gregtechceu.gtceu.common.registry.GTRegistration.REGISTRATE;
 public class CommonProxy {
 
     public static void init(final IEventBus modBus) {
-        if (GTCEu.Mods.isKubeJSLoaded()) {
-            // initialize this before the class's static listeners
-            // so KubeJS materials are registered before the material registry is closed.
-            modBus.register(KubeGTRegistryEventHandler.class);
-        }
         modBus.register(CommonProxy.class);
 
         REGISTRATE.registerEventListeners(modBus);
@@ -150,9 +142,6 @@ public class CommonProxy {
         GTDamageTypes.init();
         GTPlaceholders.init();
 
-        if (ConfigHolder.INSTANCE.compat.createCompat && GTCEu.Mods.isCreateLoaded()) {
-            GTCreateIntegration.init();
-        }
 
         GTCovers.init();
         GTCreativeModeTabs.init();
@@ -235,9 +224,6 @@ public class CommonProxy {
             // Block entirely new Materials from being added in the Post event
             GTCEu.LOGGER.info("Firing material register late event");
             ModLoader.postEvent(new PostMaterialEvent());
-            if (GTCEu.Mods.isKubeJSLoaded()) {
-                GTKubeJSEventHooks.materialModification();
-            }
 
             GTRegistries.MATERIALS.forEach(Material::verifyMaterialFinal);
 

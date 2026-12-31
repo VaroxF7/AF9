@@ -28,8 +28,7 @@ import net.minecraft.world.level.storage.loot.functions.ApplyExplosionDecay;
 import net.minecraft.world.level.storage.loot.functions.LimitCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.DynamicOps;
@@ -76,7 +75,7 @@ public final class DynamicLootHandler {
                 return helpers.createSilkTouchDispatchTable(block.get(),
                         helpers.applyExplosionDecay(block,
                                 LootItem.lootTableItem(tinyDust)
-                                        .apply(SetItemCountFunction.setCount(UniformGenerator.between(3, 5)))
+                                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(3, 5)))
                         )
                 );
             } else {
@@ -136,7 +135,7 @@ public final class DynamicLootHandler {
         LootTable.Builder builder = helpers.createSilkTouchDispatchTable(block,
                 helpers.applyExplosionDecay(block,
                         LootItem.lootTableItem(dropItem.getItem())
-                                .apply(SetItemCountFunction.setCount(ConstantValue.exactly(oreMultiplier)))
+                                .apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(oreMultiplier)))
                 )
         );
         // Optional Fortune is applied by the harvest handler after hammer conversion.
@@ -151,7 +150,7 @@ public final class DynamicLootHandler {
             ItemStack dustStack = ChemicalHelper.getGem(secondaryMaterial);
             pool.add(LootItem.lootTableItem(dustStack.getItem())
                     .when(helpers.doesNotHaveSilkTouch())
-                    .apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 1)))
+                    .apply(SetItemCountFunction.setCount(ContextIntProviders.between(0, 1)))
                     // .apply(ApplyBonusCount.addUniformBonusCount(fortune))
                     .apply(LimitCount.limitCount(IntRange.range(0, 2)))
                     .apply(ApplyExplosionDecay.explosionDecay()));

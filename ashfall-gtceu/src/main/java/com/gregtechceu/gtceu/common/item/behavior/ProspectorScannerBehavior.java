@@ -73,20 +73,20 @@ public class ProspectorScannerBehavior implements IItemUIHolder, IInteractionIte
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         ItemStack heldItem = player.getItemInHand(usedHand);
         if (player.isShiftKeyDown() && this.modes.length > 1) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 setNextMode(heldItem);
                 ProspectorMode<?> mode = getMode(heldItem);
                 player.sendSystemMessage(Component.translatable(mode.unlocalizedName));
             }
-            return InteractionResult.sidedSuccess(heldItem, level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         if (!player.isCreative() && !drainEnergy(item, true)) {
             player.sendSystemMessage(Component.translatable("item.gtceu.behavior.prospector.not_enough_energy"));
-            return InteractionResult.sidedSuccess(heldItem, level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return IItemUIHolder.super.use(item, level, player, usedHand);
     }

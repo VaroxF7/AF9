@@ -113,22 +113,22 @@ public interface IElectricItem {
 
     // Helper methods for interacting with electric items.
 
-    default InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    default InteractionResult use(ItemStack item, Level level, Player player,
                                                    InteractionHand usedHand) {
         if (canProvideChargeExternally() && player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 boolean isInDischargeMode = isDischargeMode();
                 String locale = "item.gtceu.electric.discharge_mode." + (isInDischargeMode ? "disabled" : "enabled");
                 player.displayClientMessage(Component.translatable(locale), true);
                 setDischargeMode(!isInDischargeMode);
             }
-            return InteractionResult.success(item);
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResult.pass(item);
+        return InteractionResult.PASS;
     }
 
     default void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        if (!level.isClientSide && entity instanceof Player player &&
+        if (!level.isClientSide() && entity instanceof Player player &&
                 canProvideChargeExternally() &&
                 isDischargeMode() && getCharge() > 0L) {
             long transferLimit = getTransferLimit();

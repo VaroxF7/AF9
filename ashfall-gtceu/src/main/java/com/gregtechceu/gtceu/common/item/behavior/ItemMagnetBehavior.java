@@ -195,15 +195,15 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, @NotNull Player player,
+    public InteractionResult use(ItemStack item, Level level, @NotNull Player player,
                                                   InteractionHand usedHand) {
         ItemStack heldItem = player.getItemInHand(usedHand);
         if (player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 player.displayClientMessage(Component.translatable(toggleActive(heldItem) ?
                         "item.gtceu.behavior.item_magnet.enabled" : "item.gtceu.behavior.item_magnet.disabled"), true);
             }
-            return InteractionResult.sidedSuccess(heldItem, level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return IItemUIHolder.super.use(item, level, player, usedHand);
     }
@@ -262,7 +262,7 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
                     continue;
                 }
 
-                if (!world.isClientSide) {
+                if (!world.isClientSide()) {
                     if (filter == null) {
                         filter = stack.getOrDefault(GTDataComponents.MAGNET, MagnetComponent.EMPTY).filterType()
                                 .loadFilter(stack);
@@ -292,7 +292,7 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
                             .inflate(4, 4, 4));
 
             for (ExperienceOrb orb : xp) {
-                if (!world.isClientSide && !orb.isRemoved()) {
+                if (!world.isClientSide() && !orb.isRemoved()) {
                     if (player.takeXpDelay == 0) {
                         if (NeoForge.EVENT_BUS.post(new PlayerXpEvent.PickupXp(player, orb)).isCanceled()) {
                             continue;

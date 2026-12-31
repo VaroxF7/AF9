@@ -62,8 +62,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModLoader;
@@ -808,10 +807,10 @@ public class GTBlocks {
             .initialProperties(() -> Blocks.SPRUCE_WOOD)
             .loot((table, block) -> table.add(block, LootTable.lootTable()
                     .withPool(table
-                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)))
+                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ContextIntProviders.exactly(1.0F)))
                             .add(LootItem.lootTableItem(block)))
                     .withPool(table
-                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)))
+                            .applyExplosionCondition(block, LootPool.lootPool().setRolls(ContextIntProviders.exactly(1.0F)))
                             .add(LootItem.lootTableItem(GTItems.STICKY_RESIN.get())
                                     .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
                                             .setProperties(StatePropertiesPredicate.Builder.properties()
@@ -1287,7 +1286,7 @@ public class GTBlocks {
             .block("brittle_charcoal", Block::new)
             .properties(p -> p.strength(0.5f).explosionResistance(8.0f).sound(BlockSoundSet.STONE))
             .loot((table, block) -> table.add(block,
-                    table.createSingleItemTable(Items.CHARCOAL, UniformGenerator.between(1.0F, 3.0F))))
+                    table.createSingleItemTable(Items.CHARCOAL, ContextIntProviders.between(1.0F, 3.0F))))
             .lang("Brittle Charcoal")
             .defaultBlockstate()
             .setData(ProviderType.LANG,

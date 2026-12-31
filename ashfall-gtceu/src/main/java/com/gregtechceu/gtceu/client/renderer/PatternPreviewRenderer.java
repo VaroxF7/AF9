@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.RandomSource;
@@ -26,7 +26,6 @@ import net.neoforged.neoforge.model.data.ModelData;
 
 import brachy.modularui.ModularUI;
 import brachy.modularui.drawable.schema.*;
-import brachy.modularui.integration.embeddium.SodiumCompat;
 import brachy.modularui.utils.FluidTextureType;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -437,7 +436,7 @@ public class PatternPreviewRenderer {
 
                         // disable culling as all sides will be visible (they're scaled down)
                         blockRenderDispatcher.renderBatched(blockState, pos, fakeLevel, poseStack, builder, false,
-                                randomSource, modelData, renderType);
+                                randomSource, modelData);
                         poseStack.popPose();
                     }
                 }
@@ -486,8 +485,7 @@ public class PatternPreviewRenderer {
         }
 
         protected BufferBuilder getOrBeginLayer(Map<RenderType, BufferBuilder> bufferLayers,
-                                                SectionBufferBuilderPack sectionBufferBuilderPack,
-                                                RenderType renderType) {
+                                                SectionBufferBuilderPack sectionBufferBuilderPack) {
             BufferBuilder builder = bufferLayers.get(renderType);
             if (builder == null) {
                 ByteBufferBuilder bytebufferbuilder = sectionBufferBuilderPack.buffer(renderType);
@@ -499,8 +497,7 @@ public class PatternPreviewRenderer {
         }
 
         protected CompletableFuture<Void> uploadChunkLayer(RenderCompileResults results,
-                                                           MeshData builder,
-                                                           RenderType renderType) {
+                                                           MeshData builder) {
             return CompletableFuture.runAsync(() -> {
                 VertexBuffer buffer = results.getOrCreateChunkBuffers().get(renderType);
                 if (!buffer.isInvalid()) {

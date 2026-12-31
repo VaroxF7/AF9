@@ -40,14 +40,14 @@ public class DynamiteBehaviour implements IInteractionItem {
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         if (!player.isCreative()) {
             item.shrink(1);
         }
 
-        if (level.isClientSide) {
-            return InteractionResult.success(item);
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
         }
 
         DynamiteEntity entity = new DynamiteEntity(player, level);
@@ -55,6 +55,6 @@ public class DynamiteBehaviour implements IInteractionItem {
 
         level.addFreshEntity(entity);
 
-        return InteractionResult.success(item);
+        return InteractionResult.SUCCESS;
     }
 }

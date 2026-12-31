@@ -68,7 +68,7 @@ public class IOCoverRenderer implements ICoverRenderer {
     @OnlyIn(Dist.CLIENT)
     public void renderCover(List<BakedQuad> quads, @Nullable Direction side, RandomSource rand,
                             CoverBehavior coverBehavior, BlockPos pos, BlockAndTintGetter level,
-                            ModelData modelData, @Nullable RenderType renderType) {
+                            ModelData modelData) {
         if ((side == null || side == coverBehavior.attachedSide) && coverBehavior instanceof IIOCover ioCover) {
             boolean isInverted = ioCover.getIo() != IO.OUT;
 

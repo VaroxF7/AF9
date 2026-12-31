@@ -1,40 +1,48 @@
 package com.gregtechceu.gtceu.common.worldgen.feature;
 
-import com.gregtechceu.gtceu.common.worldgen.feature.configurations.FluidSproutConfiguration;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.IntProviders;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BulkSectionAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import org.apache.commons.lang3.mutable.MutableInt;
 
-import java.util.function.Function;
 
-public class FluidSproutFeature extends Feature<FluidSproutConfiguration> {
+public record FluidSproutFeature(Fluid fluid, IntProvider size, IntProvider surfaceOffset, float sproutChance)
+        implements Feature {
 
-    public FluidSproutFeature() {
-        super(FluidSproutConfiguration.CODEC);
+    public static final MapCodec<FluidSproutFeature> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            BuiltInRegistries.FLUID.byNameCodec().fieldOf("fluid").forGetter(FluidSproutFeature::fluid),
+            IntProviders.codec(1, 64).fieldOf("size").forGetter(FluidSproutFeature::size),
+            IntProviders.codec(0, 24).fieldOf("surface_offset").forGetter(FluidSproutFeature::surfaceOffset),
+            Codec.FLOAT.fieldOf("sprout_chance").forGetter(FluidSproutFeature::sproutChance))
+            .apply(instance, FluidSproutFeature::new));
+
+    @Override
+    public MapCodec<FluidSproutFeature> codec() {
+        return CODEC;
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<FluidSproutConfiguration> context) {
-        RandomSource random = context.random();
-        BlockPos blockpos = context.origin();
-        WorldGenLevel level = context.level();
-        FluidSproutConfiguration config = context.config();
-
+    public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos blockpos) {
         MutableInt placedAmount = new MutableInt(0);
-        int size = config.size().sample(random);
+        int size = this.size.sample(random);
         int radius = Mth.ceil(size / 2f);
         int x0 = blockpos.getX() - radius;
         int y0 = blockpos.getY() - radius;
@@ -43,7 +51,7 @@ public class FluidSproutFeature extends Feature<FluidSproutConfiguration> {
         int length = size + 1;
         int height = size + 1;
 
-        if (config.fluid().isSame(Fluids.EMPTY)) {
+        if (this.fluid == Fluids.EMPTY) {
             return false;
         }
         int surfaceHeight = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, blockpos.getX(), blockpos.getZ());
@@ -76,33 +84,33 @@ public class FluidSproutFeature extends Feature<FluidSproutConfiguration> {
 
                         setBlock(mutablePos, currentX, currentY, currentZ,
                                 bulkSectionAccess, level,
-                                config, placedAmount);
+                                placedAmount);
                     }
                 }
             }
 
-            if (random.nextFloat() <= config.sproutChance()) {
+            if (random.nextFloat() <= this.sproutChance) {
                 int currentX = blockpos.getX();
                 int currentZ = blockpos.getZ();
 
-                int springHeight = surfaceHeight + config.surfaceOffset().sample(random);
+                int springHeight = surfaceHeight + this.surfaceOffset.sample(random);
                 for (int currentY = blockpos.getY(); currentY <= springHeight; ++currentY) {
                     setBlock(mutablePos, currentX, currentY, currentZ,
                             bulkSectionAccess, level,
-                            config, placedAmount);
+                            placedAmount);
                     if (currentY <= surfaceHeight) {
                         setBlock(mutablePos, currentX + 1, currentY, currentZ,
                                 bulkSectionAccess, level,
-                                config, placedAmount);
+                                placedAmount);
                         setBlock(mutablePos, currentX - 1, currentY, currentZ,
                                 bulkSectionAccess, level,
-                                config, placedAmount);
+                                placedAmount);
                         setBlock(mutablePos, currentX, currentY, currentZ + 1,
                                 bulkSectionAccess, level,
-                                config, placedAmount);
+                                placedAmount);
                         setBlock(mutablePos, currentX, currentY, currentZ - 1,
                                 bulkSectionAccess, level,
-                                config, placedAmount);
+                                placedAmount);
                     }
                 }
             }
@@ -113,7 +121,7 @@ public class FluidSproutFeature extends Feature<FluidSproutConfiguration> {
 
     public void setBlock(BlockPos.MutableBlockPos mutablePos, int currentX, int currentY, int currentZ,
                          BulkSectionAccess access, WorldGenLevel level,
-                         FluidSproutConfiguration config, MutableInt placedAmount) {
+                         MutableInt placedAmount) {
         mutablePos.set(currentX, currentY, currentZ);
         if (!level.ensureCanWrite(mutablePos))
             return;
@@ -125,17 +133,8 @@ public class FluidSproutFeature extends Feature<FluidSproutConfiguration> {
         int sectionY = SectionPos.sectionRelative(currentY);
         int sectionZ = SectionPos.sectionRelative(currentZ);
         levelchunksection.setBlockState(sectionX, sectionY, sectionZ,
-                config.fluid().defaultFluidState().createLegacyBlock(), false);
-        level.getChunk(mutablePos).markPosForPostprocessing(mutablePos);
+                this.fluid.defaultFluidState().createLegacyBlock(), false);
+        level.getChunk(mutablePos).markPosForPostProcessing(mutablePos);
         placedAmount.add(1);
-    }
-
-    public boolean canPlaceFluid(BlockState state, Function<BlockPos, BlockState> adjacentStateAccessor,
-                                 RandomSource random, RuleTest target,
-                                 BlockPos.MutableBlockPos mutablePos) {
-        if (!target.test(state, random))
-            return false;
-
-        return !isAdjacentToAir(adjacentStateAccessor, mutablePos);
     }
 }

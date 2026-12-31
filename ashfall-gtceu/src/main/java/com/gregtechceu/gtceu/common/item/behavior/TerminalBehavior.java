@@ -143,7 +143,7 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
             return InteractionResult.PASS;
         }
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             player.displayClientMessage(Component.translatable("gui.gtceu.terminal.controller_bound"), true);
         } else {
             ControllerInfo oldInfo = itemStack.get(GTDataComponents.TERMINAL_CONTROLLER_INFO);
@@ -154,7 +154,7 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
 
             itemStack.set(GTDataComponents.TERMINAL_CONTROLLER_INFO, new ControllerInfo(controller));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     public boolean shouldOpenUI(ItemStack item) {
@@ -162,10 +162,10 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
     }
 
     @Override
-    public InteractionResult<ItemStack> use(ItemStack item, Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(ItemStack item, Level level, Player player, InteractionHand usedHand) {
         if (!shouldOpenUI(item)) {
             if (level.isClientSide()) player.displayClientMessage(Component.translatable("gui.gtceu.terminal.no_controller"), true);
-            return InteractionResult.pass(item);
+            return InteractionResult.PASS;
         }
 
         return IItemUIHolder.super.use(item, level, player, usedHand);

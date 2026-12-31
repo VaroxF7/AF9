@@ -112,7 +112,7 @@ public interface IJetpack {
         if (!creativeFlight) return toggle ? !hover : hover;
 
         // The server owns flight changes; vanilla's ability packet also covers double-tap jump.
-        if (toggle && !player.level().isClientSide && !player.isSpectator()) {
+        if (toggle && !player.level().isClientSide() && !player.isSpectator()) {
             var abilities = player.getAbilities();
             var electric = GTCapabilityHelper.getElectricItem(stack);
             if (abilities.flying || (abilities.mayfly && electric != null &&
@@ -200,7 +200,7 @@ public interface IJetpack {
             }
 
             // ensure that the player is actually using the jetpack to cancel fall damage
-            if (!player.level().isClientSide && (hover || flyKeyDown)) {
+            if (!player.level().isClientSide() && (hover || flyKeyDown)) {
                 player.fallDistance = 0;
                 if (player instanceof ServerPlayer serverPlayer) {
                     serverPlayer.connection.aboveGroundTickCount = 0;
@@ -222,7 +222,7 @@ public interface IJetpack {
         player.displayClientMessage(Component.translatable("armor.gtceu.jetpack.emergency_hover"), true);
         player.fallDistance = 0;
 
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             if (player instanceof ServerPlayer) {
                 ((ServerPlayer) player).connection.aboveGroundTickCount = 0;
             }

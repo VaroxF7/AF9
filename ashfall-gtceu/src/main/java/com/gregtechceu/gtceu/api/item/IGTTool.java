@@ -296,7 +296,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
 
     default void definition$mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos,
                                       LivingEntity entity) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         getToolStats().getBehaviors()
@@ -482,7 +482,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
 
     default InteractionResult definition$onItemUseFirst(ItemStack stack, UseOnContext context) {
         for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
-            if (behavior.onItemUseFirst(stack, context) == InteractionResult.SUCCESS) {
+            if (behavior.onItemUseFirst(stack, context).consumesAction()) {
                 return InteractionResult.SUCCESS;
             }
         }
@@ -493,7 +493,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     default InteractionResult definition$onItemUse(UseOnContext context) {
         ItemStack stack = context.getItemInHand();
         for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
-            if (behavior.onItemUse(context) == InteractionResult.SUCCESS) {
+            if (behavior.onItemUse(context).consumesAction()) {
                 return InteractionResult.SUCCESS;
             }
         }
@@ -501,15 +501,15 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         return InteractionResult.PASS;
     }
 
-    default InteractionResult<ItemStack> definition$use(Level world, Player player, InteractionHand hand) {
+    default InteractionResult definition$use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         // TODO: relocate to keybind action when keybind PR happens
         for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
-            if (behavior.onItemRightClick(world, player, hand).getResult() == InteractionResult.SUCCESS) {
-                return InteractionResult.success(stack);
+            if (behavior.onItemRightClick(world, player, hand).consumesAction()) {
+                return InteractionResult.SUCCESS;
             }
         }
-        return InteractionResult.pass(stack);
+        return InteractionResult.PASS;
     }
 
     default InteractionResult definition$interactLivingEntity(ItemStack stack, Player player,

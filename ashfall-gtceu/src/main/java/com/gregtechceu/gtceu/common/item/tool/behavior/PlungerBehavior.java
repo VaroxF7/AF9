@@ -72,7 +72,7 @@ public class PlungerBehavior implements IToolBehavior<PlungerBehavior>, ICompone
         if (!drained.isEmpty()) {
             fluidHandler.drain(FluidType.BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
             ToolHelper.onActionDone(player, stack, level, context.getClickLocation());
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }

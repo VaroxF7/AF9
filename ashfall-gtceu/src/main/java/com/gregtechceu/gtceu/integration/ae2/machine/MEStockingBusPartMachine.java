@@ -258,7 +258,7 @@ public class MEStockingBusPartMachine extends MEInputBusPartMachine implements I
                         Component.translatable("gui.gtceu.machine.me_stocking.auto_pull.disabled"));
             }
         }
-        return InteractionResult.sidedSuccess(isRemote());
+        return InteractionResult.SUCCESS;
     }
 
     ////////////////////////////////

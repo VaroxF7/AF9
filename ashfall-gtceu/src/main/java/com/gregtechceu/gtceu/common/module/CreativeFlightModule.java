@@ -99,7 +99,7 @@ public class CreativeFlightModule extends AttributeItemModule implements ITiered
         IElectricItem electricItem = GTCapabilityHelper.getElectricItem(moduleContext.getAppliedTo());
         if (!isEnabled(moduleContext) || electricItem == null || !electricItem.canUse(ENERGY_PER_TICK)) return false;
         if (!isFlying(entity)) return true;
-        if (entity.level().isClientSide) return true;
+        if (entity.level().isClientSide()) return true;
 
         long cost = ENERGY_PER_TICK;
         var player = (Player) entity;
@@ -154,7 +154,7 @@ public class CreativeFlightModule extends AttributeItemModule implements ITiered
     @SubscribeEvent
     public static void afterPlayerTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Player player)) return;
-        if (!player.level().isClientSide && player.getPersistentData().contains(FLIGHT_BOOST) &&
+        if (!player.level().isClientSide() && player.getPersistentData().contains(FLIGHT_BOOST) &&
                 player.getPersistentData().getCompound(FLIGHT_BOOST).getLong("tick") != player.level().getGameTime()) {
             restoreFlightSpeed(player);
         }

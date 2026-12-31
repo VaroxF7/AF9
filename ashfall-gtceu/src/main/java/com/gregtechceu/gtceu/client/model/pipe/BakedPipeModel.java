@@ -16,11 +16,11 @@ import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -50,7 +50,7 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
-                                    RandomSource rand, ModelData modelData, @Nullable RenderType renderType) {
+                                    RandomSource rand, ModelData modelData) {
         List<BakedQuad> quads = new ArrayList<>();
 
         BlockAndTintGetter level = modelData.get(GTModelProperties.LEVEL);
@@ -66,7 +66,7 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
             BakedModel centerModel = parts.get(null);
             if (renderType == null ||
                     state != null && centerModel.getRenderTypes(state, rand, modelData).contains(renderType)) {
-                quads.addAll(centerModel.getQuads(state, side, rand, modelData, renderType));
+                quads.addAll(centerModel.getQuads(state, side, rand, modelData));
             }
             if (connectionMask == null) {
                 // return unconnected base model if the model property isn't set
@@ -78,13 +78,13 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
                 BakedModel model = parts.get(dir);
                 if (renderType == null ||
                         (state != null && model.getRenderTypes(state, rand, modelData).contains(renderType))) {
-                    quads.addAll(model.getQuads(state, side, rand, modelData, renderType));
+                    quads.addAll(model.getQuads(state, side, rand, modelData));
                 }
                 if (blockedMask != null && PipeBlockEntity.isFaceBlocked(blockedMask, dir)) {
                     model = restrictors.get(dir);
                     if (renderType == null ||
                             (state != null && model.getRenderTypes(state, rand, modelData).contains(renderType))) {
-                        quads.addAll(model.getQuads(state, side, rand, modelData, renderType));
+                        quads.addAll(model.getQuads(state, side, rand, modelData));
                     }
                 }
             }
@@ -93,7 +93,7 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
             return quads;
         }
         ICoverableRenderer.super.renderCovers(quads, pipeNode.getCoverContainer(), pos, level, side, rand,
-                modelData, renderType);
+                modelData);
 
         if (pipeNode.getFrameMaterial() == null) {
             return quads;
@@ -109,7 +109,7 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
 
         List<BakedQuad> frameQuads = new LinkedList<>();
         if (side == null || pipeNode.getCoverContainer().getCoverAtSide(side) == null) {
-            frameQuads.addAll(frameModel.getQuads(state, side, rand, modelData, renderType));
+            frameQuads.addAll(frameModel.getQuads(state, side, rand, modelData));
         }
 
         if (side == null) {
@@ -117,7 +117,7 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
                 if (pipeNode.getCoverContainer().getCoverAtSide(face) != null) {
                     continue;
                 }
-                frameQuads.addAll(frameModel.getQuads(state, face, rand, modelData, renderType));
+                frameQuads.addAll(frameModel.getQuads(state, face, rand, modelData));
             }
         }
 

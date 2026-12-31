@@ -30,11 +30,11 @@ public class GTDyeItem extends Item implements SignApplicator {
         if (!sheep.isAlive() || sheep.isSheared() || sheep.getColor() == this.dyeColor) return InteractionResult.PASS;
 
         sheep.level().playSound(player, sheep, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0f, 1.0f);
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             sheep.setColor(this.dyeColor);
             stack.shrink(1);
         }
-        return InteractionResult.sidedSuccess(player.level().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

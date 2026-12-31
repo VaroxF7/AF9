@@ -7,9 +7,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import com.mojang.datafixers.util.Either;
-import dev.emi.emi.api.render.EmiRenderable;
-import dev.emi.emi.api.render.EmiTexture;
-import dev.emi.emi.api.stack.EmiStack;
 import mezz.jei.api.gui.drawable.IDrawable;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,24 +28,12 @@ public class CategoryIcon {
 
     public Object get() {
         if (wrappedValue != null) return wrappedValue;
-        if (GTCEu.Mods.isEMILoaded()) {
-            wrappedValue = texture.map(EmiCallWrapper::getRenderable, EmiCallWrapper::getRenderable);
-        } else if (GTCEu.Mods.isJEILoaded()) {
+        if (GTCEu.Mods.isJEILoaded()) {
             wrappedValue = texture.map(JeiCallWrapper::getRenderable, JeiCallWrapper::getRenderable);
         }
         return wrappedValue;
     }
 
-    private static class EmiCallWrapper {
-
-        public static EmiRenderable getRenderable(Identifier location) {
-            return new EmiTexture(location, 0, 0, 16, 16, 16, 16, 16, 16);
-        }
-
-        public static EmiRenderable getRenderable(ItemStack stack) {
-            return EmiStack.of(stack);
-        }
-    }
 
     private static class JeiCallWrapper {
 

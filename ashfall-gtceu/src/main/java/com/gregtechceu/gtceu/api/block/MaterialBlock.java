@@ -159,21 +159,21 @@ public class MaterialBlock extends Block {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         if (stack.isEmpty())
-            return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         if (stack.getItem() instanceof PipeBlockItem) {
             return replaceWithFramedPipe(level, pos, state, player, stack, hit) ? InteractionResult.SUCCESS :
-                    InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                    InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         Set<GTToolType> types = ToolHelper.getToolTypes(stack);
         if (!types.isEmpty() && ToolHelper.canUse(stack) && types.contains(GTToolType.CROWBAR)) {
             return removeFrame(level, pos, player, stack) ? InteractionResult.SUCCESS :
-                    InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                    InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         var frameBlock = getFrameboxFromItem(stack);
-        if (frameBlock == null) return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (frameBlock == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         BlockPos.MutableBlockPos blockPos = pos.mutable();
         for (int i = 0; i < 32; i++) {
@@ -199,11 +199,11 @@ public class MaterialBlock extends Block {
                     stack.shrink(1);
                 return InteractionResult.SUCCESS;
             } else {
-                return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                return InteractionResult.TRY_WITH_EMPTY_HAND;
             }
         }
 
-        return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Nullable

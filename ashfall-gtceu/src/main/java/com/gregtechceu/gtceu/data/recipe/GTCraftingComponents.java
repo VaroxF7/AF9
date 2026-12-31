@@ -6,7 +6,6 @@ import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.data.recipe.event.CraftingComponentModificationEvent;
-import com.gregtechceu.gtceu.integration.kjs.helpers.GTKubeJSEventHooks;
 
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -748,8 +747,5 @@ public class GTCraftingComponents {
                 .add(UHV, spring, Europium);
 
         NeoForge.EVENT_BUS.post(new CraftingComponentModificationEvent());
-        if (GTCEu.Mods.isKubeJSLoaded()) {
-            GTKubeJSEventHooks.craftingComponentModification();
-        }
     }
 }

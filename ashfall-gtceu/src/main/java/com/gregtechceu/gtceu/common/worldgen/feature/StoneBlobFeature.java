@@ -1,37 +1,43 @@
 package com.gregtechceu.gtceu.common.worldgen.feature;
 
-import com.gregtechceu.gtceu.common.worldgen.feature.configurations.StoneBlobConfiguration;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.IntProviders;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BulkSectionAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.function.Function;
 
-public class StoneBlobFeature extends Feature<StoneBlobConfiguration> {
+public record StoneBlobFeature(BlockReplacement state, IntProvider size) implements Feature {
 
-    public StoneBlobFeature() {
-        super(StoneBlobConfiguration.CODEC);
+    public static final MapCodec<StoneBlobFeature> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            BlockReplacement.CODEC.fieldOf("state").forGetter(StoneBlobFeature::state),
+            IntProviders.codec(1, 64).fieldOf("size").forGetter(StoneBlobFeature::size))
+            .apply(instance, StoneBlobFeature::new));
+
+    @Override
+    public MapCodec<StoneBlobFeature> codec() {
+        return CODEC;
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<StoneBlobConfiguration> context) {
-        RandomSource random = context.random();
-        BlockPos blockpos = context.origin();
-        WorldGenLevel level = context.level();
-        StoneBlobConfiguration config = context.config();
-
+    public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos blockpos) {
         int placedAmount = 0;
-        int size = config.size().sample(random);
+        int size = this.size.sample(random);
         int radius = Mth.ceil(size / 2f);
         int x0 = blockpos.getX() - radius;
         int y0 = blockpos.getY() - radius;
@@ -80,12 +86,12 @@ public class StoneBlobFeature extends Feature<StoneBlobConfiguration> {
                         int sectionZ = SectionPos.sectionRelative(currentZ);
                         BlockState blockstate = levelchunksection.getBlockState(sectionX, sectionY, sectionZ);
 
-                        if (!canPlaceOre(blockstate, bulkSectionAccess::getBlockState, random, config.state(),
+                        if (!canPlaceOre(blockstate, bulkSectionAccess::getBlockState, random, this.state,
                                 mutablePos))
                             continue;
-                        if (config.state().state.isAir())
+                        if (this.state.state().isAir())
                             continue;
-                        levelchunksection.setBlockState(sectionX, sectionY, sectionZ, config.state().state, false);
+                        levelchunksection.setBlockState(sectionX, sectionY, sectionZ, this.state.state(), false);
                         ++placedAmount;
                     }
                 }
@@ -96,11 +102,11 @@ public class StoneBlobFeature extends Feature<StoneBlobConfiguration> {
     }
 
     public boolean canPlaceOre(BlockState state, Function<BlockPos, BlockState> adjacentStateAccessor,
-                               RandomSource random, OreConfiguration.TargetBlockState targetState,
+                               RandomSource random, BlockReplacement targetState,
                                BlockPos.MutableBlockPos mutablePos) {
-        if (!targetState.target.test(state, random))
+        if (!targetState.target().test(state, mutablePos, random))
             return false;
 
-        return !isAdjacentToAir(adjacentStateAccessor, mutablePos);
+        return !AbstractOreFeature.checkNeighbors(adjacentStateAccessor, mutablePos, BlockState::isAir);
     }
 }

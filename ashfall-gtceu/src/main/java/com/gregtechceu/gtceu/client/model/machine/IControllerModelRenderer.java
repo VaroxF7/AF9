@@ -24,5 +24,5 @@ public interface IControllerModelRenderer {
     @OnlyIn(Dist.CLIENT)
     void renderPartModel(List<BakedQuad> quads, MultiblockControllerMachine machine, MultiblockPartMachine part,
                          Direction frontFacing, @Nullable Direction side, RandomSource rand,
-                         @NotNull ModelData modelData, @Nullable RenderType renderType);
+                         @NotNull ModelData modelData);
 }

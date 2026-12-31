@@ -61,7 +61,7 @@ public abstract class TieredAttributeItemModule extends AttributeItemModule impl
         double cost = getEnergyCost(context);
         if (consume && cost > 0) cost = Math.max(0.25, cost);
         return ArmorUtils.useModuleEnergy(context.getAppliedTo(), ArmorUtils.toModuleEnergyCredits(cost),
-                entity.level().isClientSide || !consume);
+                entity.level().isClientSide() || !consume);
     }
 
     @Override

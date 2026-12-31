@@ -1,7 +1,5 @@
 package com.gregtechceu.gtceu.client.particle;
 
-import com.gregtechceu.gtceu.client.bloom.EffectRenderContext;
-import com.gregtechceu.gtceu.client.bloom.IRenderSetup;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;

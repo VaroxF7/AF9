@@ -43,7 +43,7 @@ public class SneakSpeedItemModule extends TieredItemModule {
         if (attribute == null) return;
         boolean active = isEnabled(context) && ArmorUtils.useModuleEnergy(context.getAppliedTo(),
                 ArmorUtils.toModuleEnergyCredits(Math.max(0.25, ArmorUtils.getModuleEnergyCost(getTier()) / 2)),
-                player.level().isClientSide || !ArmorUtils.isMovingOnGround(player) ||
+                player.level().isClientSide() || !ArmorUtils.isMovingOnGround(player) ||
                         !(player.isCrouching() || player.isVisuallyCrawling()));
         if (!active) {
             attribute.removeModifier(getId());

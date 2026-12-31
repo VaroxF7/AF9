@@ -10,7 +10,6 @@ import com.gregtechceu.gtceu.api.multiblock.util.BlockInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 
-import dev.latvian.mods.rhino.util.RemapForJS;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.ApiStatus;
@@ -250,7 +249,6 @@ public abstract class MultiPredicate implements SettingsHolder<MultiPredicate> {
      * MUTATE AND DO NOT COPY
      */
 
-    @RemapForJS("addTooltip")
     public MultiPredicate addTooltips(Component tooltip) {
         var mutated = mutable ? this : deepCopy();
         mutated.forEach(p -> p.addTooltips(tooltip));
