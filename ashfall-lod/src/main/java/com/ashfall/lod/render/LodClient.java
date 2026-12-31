@@ -60,6 +60,7 @@ public final class LodClient {
     private @Nullable LodWorld fedWorld;
     private @Nullable LodRenderer renderer;
     private boolean failed;
+    private boolean shaderPack;
     private boolean improvedFog;
     private volatile @Nullable SavedChunkImporter importer;
 
@@ -96,9 +97,12 @@ public final class LodClient {
         });
     }
 
-    /** @return whether LODs are part of the picture right now */
+    /**
+     * @return whether LODs are part of the picture right now. Iris leaves out everything it has no shader for, and shader
+     *         packs have none for LODs, so with a pack the view has to end at the render distance as usual.
+     */
     public static boolean isShowing() {
-        return instance != null && !instance.failed && instance.config.isLodEnabled() && LodWorldManager.active() != null;
+        return instance != null && !instance.failed && !instance.shaderPack && instance.config.isLodEnabled() && LodWorldManager.active() != null;
     }
 
     /** @return how far the view must reach so that no LOD is cut off, in blocks; 0 while none are shown */
@@ -130,6 +134,7 @@ public final class LodClient {
     private void tick() {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel current = minecraft.level;
+        shaderPack = ShaderPacks.isActive();
         if (current != level) {
             changeLevel(minecraft, current);
         }
@@ -217,7 +222,8 @@ public final class LodClient {
         dispatcher.register(Commands.literal("ashfall_lod")
                 .then(Commands.literal("status").executes(context -> {
                     String state = describe();
-                    context.getSource().sendSystemMessage(Component.literal(state != null ? "LOD: " + state : "No LODs are drawn here."));
+                    context.getSource().sendSystemMessage(Component.literal(state != null ? "LOD: " + state
+                            : shaderPack ? "LODs are hidden while a shader pack is active." : "No LODs are drawn here."));
                     return 1;
                 }))
                 .then(Commands.literal("import").executes(context -> {
