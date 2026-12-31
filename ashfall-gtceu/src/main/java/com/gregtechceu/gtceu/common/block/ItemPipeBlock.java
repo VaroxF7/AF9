@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.block;
 
+import com.gregtechceu.gtceu.api.transfer.bridge.ItemHandlerAdapter;
 import com.gregtechceu.gtceu.api.block.MaterialPipeBlock;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.capability.GTCapability;
@@ -42,13 +43,14 @@ public class ItemPipeBlock extends MaterialPipeBlock<ItemPipeType, ItemPipePrope
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
+        event.registerBlock(Capabilities.Item.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (level.isClientSide()) return null;
             if (blockEntity instanceof ItemPipeBlockEntity itemPipeBlockEntity) {
                 if (side != null && itemPipeBlockEntity.isConnected(side)) {
                     itemPipeBlockEntity.ensureHandlersInitialized();
                     itemPipeBlockEntity.checkNetwork();
-                    return itemPipeBlockEntity.getHandler(side, true);
+                    var handler = itemPipeBlockEntity.getHandler(side, true);
+                    return handler == null ? null : ItemHandlerAdapter.of(handler);
                 }
             }
             return null;
@@ -108,6 +110,6 @@ public class ItemPipeBlock extends MaterialPipeBlock<ItemPipeType, ItemPipePrope
     @Override
     public boolean canPipeConnectToBlock(IPipeNode<ItemPipeType, ItemPipeProperties> selfTile, Direction side,
                                          Level level, BlockPos pos) {
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side.getOpposite()) != null;
+        return level.getCapability(Capabilities.Item.BLOCK, pos, side.getOpposite()) != null;
     }
 }

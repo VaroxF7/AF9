@@ -1,5 +1,12 @@
 package com.gregtechceu.gtceu.data.recipe.builder;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import java.util.Objects;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.data.recipes.RecipeBuilder;
+import net.minecraft.world.item.ItemStackTemplate;
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import net.minecraft.core.NonNullList;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
@@ -33,14 +40,14 @@ public class ShapelessRecipeBuilder {
     }
 
     public ShapelessRecipeBuilder requires(TagKey<Item> itemStack) {
-        return requires(Ingredient.of(itemStack));
+        return requires(GTIngredients.of(itemStack));
     }
 
     public ShapelessRecipeBuilder requires(ItemStack itemStack) {
         if (!itemStack.getComponentsPatch().isEmpty()) {
             requires(DataComponentIngredient.of(true, itemStack));
         } else {
-            requires(Ingredient.of(itemStack));
+            requires(GTIngredients.of(itemStack));
         }
         return this;
     }
@@ -66,13 +73,14 @@ public class ShapelessRecipeBuilder {
     }
 
     public ShapelessRecipe build() {
-        return new ShapelessRecipe(this.group, this.category,
-                this.output, this.ingredients);
+        return new ShapelessRecipe(RecipeBuilder.createCraftingCommonInfo(true),
+                new CraftingRecipe.CraftingBookInfo(this.category, Objects.requireNonNullElse(this.group, "")),
+                ItemStackTemplate.fromNonEmptyStack(this.output), this.ingredients);
     }
 
     public void save(RecipeOutput consumer) {
         var recipeId = id;
 
-        consumer.accept(recipeId.withPrefix("shapeless/"), build(), null);
+        consumer.accept(ResourceKey.create(Registries.RECIPE, recipeId.withPrefix("shapeless/")), build(), null);
     }
 }

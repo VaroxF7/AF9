@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.capability.recipe;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank;
@@ -56,12 +57,12 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
                     ModifiedIntProvider.of(provider.getCountProvider(), modifier));
             return new SizedFluidIngredient(copy, copy.getMaxRoll());
         }
-        if (content.ingredient().hasNoFluids()) return content.copy();
+        if (content.ingredient().fluids().isEmpty()) return content.copy();
         return content.copyWithAmount(modifier.apply(content.amount()));
     }
 
     public IntProviderFluidIngredient copyWithModifier(IntProviderFluidIngredient content, ContentModifier modifier) {
-        if (content.hasNoFluids()) return content.copy();
+        if (content.fluids().isEmpty()) return content.copy();
         return IntProviderFluidIngredient.of(content.getInner(),
                 ModifiedIntProvider.of(content.getCountProvider(), modifier));
     }
@@ -206,7 +207,7 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
             } else {
                 boolean has = false;
                 for (var recipeIng : consumables.object2LongEntrySet()) {
-                    var stack = ing.getFluids()[0];
+                    var stack = GTIngredients.stacks(ing)[0];
                     if (recipeIng.getKey().ingredient().test(stack)) {
                         recipeIng.setValue(recipeIng.getLongValue() + stack.getAmount());
                         has = true;
@@ -371,7 +372,7 @@ public class FluidRecipeCapability extends RecipeCapability<SizedFluidIngredient
                 return FluidTagList.of(key.get(), amount, component.components().asPatch());
             }
         }
-        return FluidStackList.of(Arrays.asList(ingredient.getFluids()));
+        return FluidStackList.of(Arrays.asList(GTIngredients.stacks(ingredient)));
     }
 
     // Map intersection ingredients to the items inside, as recipe viewers don't support them.

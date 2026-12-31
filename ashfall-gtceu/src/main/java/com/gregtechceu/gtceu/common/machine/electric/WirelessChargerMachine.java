@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.electric;
 
+import com.gregtechceu.gtceu.api.transfer.handler.InvWrapper;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
@@ -20,7 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 
 import top.theillusivec4.curios.api.CuriosApi;
@@ -83,7 +83,7 @@ public class WirelessChargerMachine extends TieredEnergyMachine {
             if (player == null || !bounds.intersects(player.getBoundingBox())) continue;
             players.add(member);
             if (!previousPlayers.contains(member)) {
-                player.displayClientMessage(Component.translatable("gui.gtceu.machine.wireless_charger.enter_range"), true);
+                player.sendOverlayMessage(Component.translatable("gui.gtceu.machine.wireless_charger.enter_range"));
             }
             chargeInventory(player, chargeAmount);
         }
@@ -91,7 +91,7 @@ public class WirelessChargerMachine extends TieredEnergyMachine {
             if (players.contains(id)) continue;
             var player = level.getServer().getPlayerList().getPlayer(id);
             if (player != null) {
-                player.displayClientMessage(Component.translatable("gui.gtceu.machine.wireless_charger.left_range"), true);
+                player.sendOverlayMessage(Component.translatable("gui.gtceu.machine.wireless_charger.left_range"));
             }
         }
         previousPlayers = players;
@@ -109,12 +109,10 @@ public class WirelessChargerMachine extends TieredEnergyMachine {
             }
         }
         // charge all slots including armor
-        IItemHandler inventory = player.getCapability(Capabilities.ItemHandler.ENTITY, null);
-        if (inventory != null) {
+        IItemHandler inventory = new InvWrapper(player.getInventory());
             for (int slot = 0; slot < inventory.getSlots(); slot++) {
                 chargeItem(inventory.getStackInSlot(slot), chargeAmount);
             }
-        }
     }
 
     private void chargeItem(ItemStack stack, long chargeAmount) {

@@ -95,7 +95,7 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
         if (!(entry instanceof VirtualTank tank)) return new ParentWidget<>().size(w, h);
 
         manager.getOrCreateSyncHandler("ender_link_cover_fluid_slot", index, FluidSlotSyncHandler.class,
-                () -> SyncHandlers.fluidSlot(tank.getFluidTank()));
+                () -> SyncHandlers.fluidSlot(tank.getFluidTank().asResource()));
 
         return new FluidSlot()
                 .syncHandler("ender_link_cover_fluid_slot", index)
@@ -131,7 +131,7 @@ public class EnderFluidLinkCover extends AbstractEnderLinkCover<VirtualTank> {
     @Override
     public void pasteConfig(ServerPlayer player, CompoundTag tag) {
         filterHandler.setFilterItem(
-                ItemStack.parseOptional(coverHolder.getLevel().registryAccess(), tag.getCompound("filter")));
+                ItemStack.parseOptional(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter")));
         super.pasteConfig(player, tag);
     }
 

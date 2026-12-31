@@ -18,7 +18,7 @@ import com.gregtechceu.gtceu.common.pipelike.laser.LaserPipeType;
 import com.gregtechceu.gtceu.common.pipelike.laser.LevelLaserPipeNet;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.color.block.BlockColor;
+import com.tterrag.registrate.client.BlockColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;

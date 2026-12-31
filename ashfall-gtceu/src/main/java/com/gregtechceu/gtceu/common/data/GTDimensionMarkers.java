@@ -40,13 +40,13 @@ public class GTDimensionMarkers {
     public static final Holder<DimensionMarker> END = createVanillaDimensionMarker(Level.END, 0);
 
     private static Holder<DimensionMarker> createVanillaDimensionMarker(ResourceKey<Level> dimension, int tier) {
-        String name = dimension.location().getPath();
+        String name = dimension.identifier().getPath();
         BlockEntry<Block> markerBlock = MARKER_BLOCKS.get(dimension);
         return BASE_MC_DIMENSION_MARKERS.register(name, () -> new DimensionMarker(tier, markerBlock, null));
     }
 
     private static BlockEntry<Block> createMarkerBlock(ResourceKey<Level> dimension) {
-        String name = dimension.location().getPath();
+        String name = dimension.identifier().getPath();
         BlockEntry<Block> entry = REGISTRATE.block("%s_marker".formatted(name), Block::new)
                 .lang(FormattingUtil.toEnglishName(name))
                 .blockstate((ctx, prov) -> prov.simpleBlock(ctx.get(), prov.models().cube(ctx.getName(),

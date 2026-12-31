@@ -16,7 +16,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 
-public class BedrockFluidVeinSavedData extends SavedData {
+public class BedrockFluidVeinSavedData extends GTSavedData {
 
     public static final int VEIN_CHUNK_SIZE = 8; // veins are 8x8 chunk squares
     public static final int MAXIMUM_VEIN_OPERATIONS = 100_000;
@@ -36,11 +36,9 @@ public class BedrockFluidVeinSavedData extends SavedData {
     private final ServerLevel serverLevel;
 
     public static BedrockFluidVeinSavedData getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(
-                        new SavedData.Factory<>(() -> new BedrockFluidVeinSavedData(serverLevel),
-                                (tag, provider) -> new BedrockFluidVeinSavedData(serverLevel, tag)),
-                        "gtceu_bedrock_fluid");
+        return GTSavedData.getOrCreate(serverLevel, "gtceu_bedrock_fluid",
+                () -> new BedrockFluidVeinSavedData(serverLevel),
+                (tag, provider) -> new BedrockFluidVeinSavedData(serverLevel, tag));
     }
 
     public BedrockFluidVeinSavedData(ServerLevel serverLevel) {
@@ -49,11 +47,11 @@ public class BedrockFluidVeinSavedData extends SavedData {
 
     public BedrockFluidVeinSavedData(ServerLevel serverLevel, CompoundTag nbt) {
         this(serverLevel);
-        var list = nbt.getList("veinInfo", Tag.TAG_COMPOUND);
+        var list = nbt.getListOrEmpty("veinInfo");
         for (int i = 0; i < list.size(); ++i) {
-            CompoundTag compoundTag = list.getCompound(i);
-            var chunkPos = new ChunkPos(compoundTag.getLong("p"));
-            veinFluids.put(chunkPos, FluidVeinWorldEntry.readFromNBT(compoundTag.getCompound("d"),
+            CompoundTag compoundTag = list.getCompoundOrEmpty(i);
+            var chunkPos = ChunkPos.unpack(compoundTag.getLongOr("p", 0L));
+            veinFluids.put(chunkPos, FluidVeinWorldEntry.readFromNBT(compoundTag.getCompoundOrEmpty("d"),
                     serverLevel.registryAccess()));
         }
     }
@@ -63,7 +61,7 @@ public class BedrockFluidVeinSavedData extends SavedData {
         var oilList = new ListTag();
         for (var entry : veinFluids.entrySet()) {
             var tag = new CompoundTag();
-            tag.putLong("p", entry.getKey().toLong());
+            tag.putLong("p", entry.getKey().pack());
             tag.put("d", entry.getValue().writeToNBT());
             oilList.add(tag);
         }
@@ -94,7 +92,7 @@ public class BedrockFluidVeinSavedData extends SavedData {
             if (totalWeight > 0) {
                 int weight = Math.abs(query % totalWeight);
                 var registry = serverLevel.registryAccess()
-                        .registryOrThrow(GTRegistries.Keys.BEDROCK_FLUID)
+                        .lookupOrThrow(GTRegistries.Keys.BEDROCK_FLUID)
                         .asHolderIdMap();
                 for (var holder : registry) {
                     var fluidDefinition = holder.value();
@@ -115,7 +113,7 @@ public class BedrockFluidVeinSavedData extends SavedData {
                 }
             }
 
-            var random = RandomSource.create(serverLevel.getSeed() ^ ChunkPos.asLong(chunkX, chunkZ));
+            var random = RandomSource.create(serverLevel.getSeed() ^ ChunkPos.pack(chunkX, chunkZ));
 
             int maximumYield = 0;
             if (definition != null) {
@@ -143,7 +141,7 @@ public class BedrockFluidVeinSavedData extends SavedData {
     public int getTotalWeight(Holder<Biome> biome) {
         return biomeWeights.computeIfAbsent(biome, b -> {
             int totalWeight = 0;
-            for (var definition : serverLevel.registryAccess().registryOrThrow(GTRegistries.Keys.BEDROCK_FLUID)) {
+            for (var definition : serverLevel.registryAccess().lookupOrThrow(GTRegistries.Keys.BEDROCK_FLUID)) {
                 if (!definition.canGenerate()) {
                     continue;
                 }

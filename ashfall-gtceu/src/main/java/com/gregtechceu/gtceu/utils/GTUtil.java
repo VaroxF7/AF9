@@ -1,5 +1,19 @@
 package com.gregtechceu.gtceu.utils;
 
+import net.neoforged.fml.loading.FMLEnvironment;
+import com.gregtechceu.gtceu.client.util.RenderUtil;
+import com.gregtechceu.gtceu.api.fluids.GTFluid;
+import java.util.Optional;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -33,11 +47,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -49,10 +61,9 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.datafixers.util.Pair;
@@ -431,7 +442,25 @@ public class GTUtil {
     }
 
     public static int getItemBurnTime(Item item) {
-        return item.getDefaultInstance().getBurnTime(RecipeType.SMELTING);
+        return getItemBurnTime(item.getDefaultInstance());
+    }
+
+    /** How many ticks a furnace runs with this item. */
+    public static int getItemBurnTime(ItemStack stack) {
+        CookingFuel fuel = stack.get(DataComponents.COOKING_FUEL);
+        if (fuel == null) return 0;
+        if (fuel.burnTime() instanceof ResolvableInt.Constant(int value)) return value;
+
+        // the time is in a data pack, and may depend on the furnace
+        MinecraftServer server = GTCEu.getMinecraftServer();
+        if (server == null) return 0;
+        LootParams params = new LootParams.Builder(server.overworld())
+                .withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+                .withParameter(LootContextParams.BLOCK_STATE, Blocks.FURNACE.defaultBlockState())
+                .withParameter(LootContextParams.TOOL, stack)
+                .create(new ContextKeySet.Builder().optional(LootContextParams.ORIGIN)
+                        .optional(LootContextParams.BLOCK_STATE).optional(LootContextParams.TOOL).build());
+        return fuel.burnTime().get(new LootContext.Builder(params).create(Optional.empty()), 0);
     }
 
     public static int getPumpBiomeModifier(Holder<Biome> biome) {
@@ -441,21 +470,21 @@ public class GTUtil {
 
         if (biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH) ||
                 biome.is(BiomeTags.IS_RIVER)) {
-            return FluidType.BUCKET_VOLUME;
+            return FluidInstance.BUCKET_VOLUME;
         } else if (biome.is(BiomeTags.IS_JUNGLE)) {
-            return FluidType.BUCKET_VOLUME * 35 / 100;
+            return FluidInstance.BUCKET_VOLUME * 35 / 100;
         } else if (biome.is(Tags.Biomes.IS_SWAMP) || biome.is(Tags.Biomes.IS_WET)) {
-            return FluidType.BUCKET_VOLUME * 4 / 5;
+            return FluidInstance.BUCKET_VOLUME * 4 / 5;
         } else if (biome.is(Tags.Biomes.IS_SNOWY)) {
-            return FluidType.BUCKET_VOLUME * 3 / 10;
+            return FluidInstance.BUCKET_VOLUME * 3 / 10;
         } else if (biome.is(Tags.Biomes.IS_PLAINS) || biome.is(BiomeTags.IS_FOREST)) {
-            return FluidType.BUCKET_VOLUME / 4;
+            return FluidInstance.BUCKET_VOLUME / 4;
         } else if (biome.is(Tags.Biomes.IS_COLD)) {
-            return FluidType.BUCKET_VOLUME * 175 / 1000;
+            return FluidInstance.BUCKET_VOLUME * 175 / 1000;
         } else if (biome.is(Tags.Biomes.IS_SANDY)) {
-            return FluidType.BUCKET_VOLUME * 170 / 1000;
+            return FluidInstance.BUCKET_VOLUME * 170 / 1000;
         }
-        return FluidType.BUCKET_VOLUME / 10;
+        return FluidInstance.BUCKET_VOLUME / 10;
     }
 
     /**
@@ -502,7 +531,10 @@ public class GTUtil {
     }
 
     public static int getFluidColor(FluidStack fluid) {
-        return IClientFluidTypeExtensions.of(fluid.getFluid()).getTintColor(fluid);
+        if (fluid.getFluid() instanceof GTFluid gtFluid) {
+            return gtFluid.getColor();
+        }
+        return FMLEnvironment.getDist().isClient() ? RenderUtil.getFluidTint(fluid) : 0xFFFFFFFF;
     }
 
     public static boolean canSeeSunClearly(Level world, BlockPos blockPos) {
@@ -606,23 +638,23 @@ public class GTUtil {
         };
     }
 
-    public static void addPotionTooltip(List<FoodProperties.PossibleEffect> effects, List<Component> list) {
+    public static void addPotionTooltip(List<ApplyStatusEffectsConsumeEffect> effects, List<Component> list) {
         if (!effects.isEmpty()) {
             list.add(Component.translatable("potion.gtceu.tooltip.header"));
         }
-        effects.forEach(eff -> {
-            var effect = eff.effect();
-            float probability = eff.probability();
-            list.add(Component.translatable("potion.gtceu.tooltip.each",
-                    Component.translatable(effect.getDescriptionId())
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW)),
-                    Component.translatable("enchantment.level." + (effect.getAmplifier() + 1))
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW)),
-                    GTCommonComponents.formattedNumber(effect.getDuration())
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.RED)),
-                    GTCommonComponents.formattedNumber(100 * probability)
-                            .setStyle(Style.EMPTY.withColor(ChatFormatting.GREEN))));
-        });
+        for (var effectGroup : effects) {
+            for (var effect : effectGroup.effects()) {
+                list.add(Component.translatable("potion.gtceu.tooltip.each",
+                        Component.translatable(effect.getDescriptionId())
+                                .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW)),
+                        Component.translatable("enchantment.level." + (effect.getAmplifier() + 1))
+                                .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW)),
+                        GTCommonComponents.formattedNumber(effect.getDuration())
+                                .setStyle(Style.EMPTY.withColor(ChatFormatting.RED)),
+                        GTCommonComponents.formattedNumber(100 * effectGroup.probability())
+                                .setStyle(Style.EMPTY.withColor(ChatFormatting.GREEN))));
+            }
+        }
     }
 
     /**
@@ -747,8 +779,8 @@ public class GTUtil {
     }
 
     public static Component getDimensionName(ResourceKey<Level> dimension) {
-        return Component.translatableWithFallback(dimension.location().toLanguageKey("dimension"),
-                dimension.location().toString());
+        return Component.translatableWithFallback(dimension.identifier().toLanguageKey("dimension"),
+                dimension.identifier().toString());
     }
 
     public static void openRecipeViewerCategory(GTRecipeCategory category) {

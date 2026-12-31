@@ -35,8 +35,8 @@ public class GTRecipeTransformer implements ValueTransformer<GTRecipe> {
                     .decode(context.nbtOps(), context.nbtOps().getMap(Objects.requireNonNull(recipeTag)).getOrThrow())
                     .result().orElse(null);
             if (result != null) {
-                result.id = Identifier.parse(compoundTag.getString("id"));
-                result.ocLevel = compoundTag.getInt("ocLevel");
+                result.id = Identifier.parse(compoundTag.getStringOr("id", ""));
+                result.ocLevel = compoundTag.getIntOr("ocLevel", 0);
             }
         }
         return result;

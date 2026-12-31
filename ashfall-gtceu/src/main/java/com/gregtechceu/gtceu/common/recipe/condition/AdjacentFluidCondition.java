@@ -42,7 +42,7 @@ public class AdjacentFluidCondition extends RecipeCondition<AdjacentFluidConditi
 
     // spotless:off
     public static final MapCodec<AdjacentFluidCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> RecipeCondition.isReverse(instance).and(
-            GTCodecUtils.lazyParsingCodec(RegistryCodecs.homogeneousList(Registries.FLUID)).listOf()
+            GTCodecUtils.lazyParsingCodec(RegistryCodecs.holderSet(Registries.FLUID)).listOf()
                     .fieldOf("fluids").forGetter(AdjacentFluidCondition::getFluidSuppliers)
     ).apply(instance, AdjacentFluidCondition::new));
     // spotless:on
@@ -103,7 +103,7 @@ public class AdjacentFluidCondition extends RecipeCondition<AdjacentFluidConditi
     public Component getTooltips() {
         var tooltips = Component.translatable("recipe_condition.gtceu.adjacent_fluid");
         fluids.forEach(set -> {
-            var id = set.get().get(0).value().getFluidType().getDescription();
+            var id = set.get().get(0).value().getDescription();
             tooltips.append(CommonComponents.SPACE).append(id);
         });
         return tooltips;
@@ -174,11 +174,11 @@ public class AdjacentFluidCondition extends RecipeCondition<AdjacentFluidConditi
         if (recipe != null && recipe.data.contains("fluidA") && recipe.data.contains("fluidB")) {
             this.resolvedFluids.clear();
 
-            Fluid fluidA = BuiltInRegistries.FLUID.get(Identifier.parse(recipe.data.getString("fluidA")));
+            Fluid fluidA = BuiltInRegistries.FLUID.getValue(Identifier.parse(recipe.data.getStringOr("fluidA", "")));
             if (!fluidA.defaultFluidState().isEmpty()) {
                 this.resolvedFluids.add(HolderSet.direct(fluidA.builtInRegistryHolder()));
             }
-            Fluid fluidB = BuiltInRegistries.FLUID.get(Identifier.parse(recipe.data.getString("fluidB")));
+            Fluid fluidB = BuiltInRegistries.FLUID.getValue(Identifier.parse(recipe.data.getStringOr("fluidB", "")));
             if (!fluidB.defaultFluidState().isEmpty()) {
                 this.resolvedFluids.add(HolderSet.direct(fluidB.builtInRegistryHolder()));
             }

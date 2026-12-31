@@ -8,13 +8,13 @@ import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
 
 public class InfiniteWaterCover extends CoverBehavior {
 
-    public static final int FLUID_PER_SEC = 16 * FluidType.BUCKET_VOLUME;
+    public static final int FLUID_PER_SEC = 16 * FluidInstance.BUCKET_VOLUME;
     public static final int AVG_FLUID_PER_TICK = FLUID_PER_SEC / 20;
 
     private TickableSubscription subscription;

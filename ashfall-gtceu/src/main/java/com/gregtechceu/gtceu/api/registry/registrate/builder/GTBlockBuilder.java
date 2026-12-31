@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.api.registry.registrate.builder;
 
 import com.gregtechceu.gtceu.api.registry.registrate.provider.GTBlockstateProvider;
 
-import net.minecraft.client.color.block.BlockColor;
+import com.tterrag.registrate.client.BlockColor;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -38,11 +38,11 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
     }
 
     public GTBlockBuilder<T, P> exBlockstate(NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider> cons) {
-        return setDataGeneric(ProviderType.BLOCKSTATE, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
+        return setDataGeneric(ProviderType.BLOCKSTATE_JSON, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
     }
 
     public GTBlockBuilder<T, P> gtBlockstate(NonNullBiConsumer<DataGenContext<Block, ? extends T>, GTBlockstateProvider> cons) {
-        return setData(ProviderType.BLOCKSTATE, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
+        return setData(ProviderType.BLOCKSTATE_JSON, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
     }
 
     // region default overrides
@@ -55,12 +55,6 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
     @Override
     public GTBlockBuilder<T, P> initialProperties(NonNullSupplier<? extends Block> block) {
         return (GTBlockBuilder<T, P>) super.initialProperties(block);
-    }
-
-    @SuppressWarnings("removal")
-    @Override
-    public GTBlockBuilder<T, P> addLayer(Supplier<Supplier<RenderType>> layer) {
-        return (GTBlockBuilder<T, P>) super.addLayer(layer);
     }
 
     @Override
@@ -90,7 +84,7 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
 
     @Override
     public GTBlockBuilder<T, P> blockstate(NonNullBiConsumer<DataGenContext<Block, T>, RegistrateBlockstateProvider> cons) {
-        return setData(ProviderType.BLOCKSTATE, cons);
+        return (GTBlockBuilder<T, P>) super.blockstate(cons);
     }
 
     @Override

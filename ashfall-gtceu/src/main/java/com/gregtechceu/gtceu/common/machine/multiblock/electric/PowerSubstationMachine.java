@@ -92,8 +92,8 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
 
     @Override
     public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        if (tag.contains("energyBank", Tag.TAG_COMPOUND)) {
-            PowerStationEnergyBank.fixLegacyTag(tag.getCompound("energyBank"));
+        if (tag.contains("energyBank")) {
+            PowerStationEnergyBank.fixLegacyTag(tag.getCompoundOrEmpty("energyBank"));
         }
         super.loadAdditional(tag, registries);
     }
@@ -412,13 +412,13 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
         private static void fixLegacyTag(CompoundTag bankTag) {
             if (!bankTag.contains(NBT_SIZE)) return;
 
-            int size = bankTag.getInt(NBT_SIZE);
+            int size = bankTag.getIntOr(NBT_SIZE, 0);
             long[] storage = new long[size];
             long[] maximums = new long[size];
             for (int i = 0; i < size; i++) {
-                CompoundTag subtag = bankTag.getCompound(String.valueOf(i));
-                storage[i] = subtag.getLong(NBT_STORED);
-                maximums[i] = subtag.getLong(NBT_MAX);
+                CompoundTag subtag = bankTag.getCompoundOrEmpty(String.valueOf(i));
+                storage[i] = subtag.getLongOr(NBT_STORED, 0L);
+                maximums[i] = subtag.getLongOr(NBT_MAX, 0L);
                 bankTag.remove(String.valueOf(i));
             }
             bankTag.remove(NBT_SIZE);

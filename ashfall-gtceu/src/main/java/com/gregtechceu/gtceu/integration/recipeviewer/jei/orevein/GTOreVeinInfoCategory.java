@@ -38,7 +38,7 @@ public class GTOreVeinInfoCategory extends ModularUIJeiCategory<GTOreDefinition>
     public GTOreVeinInfoCategory(IJeiHelpers helpers) {
         super(OreVeinRecipeWidget::new,
                 v -> Objects.requireNonNull(Minecraft.getInstance().level.registryAccess()
-                        .registryOrThrow(GTRegistries.Keys.ORE_VEIN).getKey(v)));
+                        .lookupOrThrow(GTRegistries.Keys.ORE_VEIN).getKey(v)));
 
         this.icon = helpers.getGuiHelper()
                 .createDrawableItemStack(ChemicalHelper.get(TagPrefix.rawOre, GTMaterials.Iron));
@@ -46,7 +46,7 @@ public class GTOreVeinInfoCategory extends ModularUIJeiCategory<GTOreDefinition>
 
     public static void registerRecipes(IRecipeRegistration registry) {
         registry.addRecipes(RECIPE_TYPE, Minecraft.getInstance().level.registryAccess()
-                .registryOrThrow(GTRegistries.Keys.ORE_VEIN).stream()
+                .lookupOrThrow(GTRegistries.Keys.ORE_VEIN).stream()
                 .toList());
     }
 

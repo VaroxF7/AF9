@@ -34,7 +34,7 @@ public class AABBHighlightRenderer {
 
     public void tick(PoseStack stack, MultiBufferSource.BufferSource bufferSource, Camera camera) {
         if (GameRenderer.getPositionColorShader() == null || !camera.isInitialized()) return;
-        Vec3 offset = camera.getPosition().reverse();
+        Vec3 offset = camera.position().reverse();
 
         RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
@@ -74,10 +74,10 @@ public class AABBHighlightRenderer {
             if ((currentTimeMillis - startMillis) / phaseMillis % 2 == 1) return;
 
             LevelRenderer.renderLineBox(poseStack, buffer, aabb,
-                    ARGB.ARGB32.red(colorARGB),
-                    ARGB.ARGB32.green(colorARGB),
-                    ARGB.ARGB32.blue(colorARGB),
-                    ARGB.ARGB32.alpha(colorARGB));
+                    ARGB.red(colorARGB),
+                    ARGB.green(colorARGB),
+                    ARGB.blue(colorARGB),
+                    ARGB.alpha(colorARGB));
         }
 
         public void remove() {
@@ -113,7 +113,7 @@ public class AABBHighlightRenderer {
         }
 
         public AABBHighlightBuilder colorARGB(int alpha, int red, int green, int blue) {
-            this.colorARGB = ARGB.ARGB32.color(alpha, red, green, blue);
+            this.colorARGB = ARGB.color(alpha, red, green, blue);
             return this;
         }
 

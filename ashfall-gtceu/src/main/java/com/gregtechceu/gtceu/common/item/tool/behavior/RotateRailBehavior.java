@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.api.item.tool.behavior.ToolBehaviorType;
@@ -30,13 +31,13 @@ import java.util.List;
 public class RotateRailBehavior implements IToolBehavior<RotateRailBehavior> {
 
     public static final RotateRailBehavior INSTANCE = new RotateRailBehavior();
-    public static final Codec<RotateRailBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<RotateRailBehavior> CODEC = MapCodec.unit(INSTANCE);
     public static final StreamCodec<ByteBuf, RotateRailBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected RotateRailBehavior() {}
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return action == GTItemAbilities.CROWBAR_ROTATE;
     }
 

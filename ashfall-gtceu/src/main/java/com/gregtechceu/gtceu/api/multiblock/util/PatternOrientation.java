@@ -73,7 +73,7 @@ public record PatternOrientation(Direction front, Direction upwards, boolean fli
         if (this.equals(target)) return state;
         BlockState result = state;
         for (Property<?> property : state.getProperties()) {
-            if (property instanceof EnumProperty directionProperty) {
+            if (property instanceof EnumProperty<Direction> directionProperty) {
                 Direction rotated = transformDirection(state.getValue(directionProperty), target);
                 if (directionProperty.getPossibleValues().contains(rotated)) {
                     result = result.setValue(directionProperty, rotated);

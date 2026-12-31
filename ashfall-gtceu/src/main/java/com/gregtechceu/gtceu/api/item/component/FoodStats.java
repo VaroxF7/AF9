@@ -1,16 +1,22 @@
 package com.gregtechceu.gtceu.api.item.component;
 
+import com.gregtechceu.gtceu.api.item.IDefaultComponents;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.level.Level;
 
 import org.jetbrains.annotations.Nullable;
@@ -18,61 +24,46 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Simple {@link IEdibleItem} implementation.
- */
-public class FoodStats implements IEdibleItem, IInteractionItem, IAddInformation {
+/** Makes an item edible, or drinkable. */
+public class FoodStats implements IInteractionItem, IAddInformation, IDefaultComponents {
 
-    protected final FoodProperties properties;
-
+    protected final Food food;
     protected final boolean isDrink;
     @Nullable
     protected final Supplier<ItemStack> containerItem;
 
-    public FoodStats(FoodProperties properties, boolean isDrink, boolean hasPotionEffects,
-                     @Nullable Supplier<ItemStack> containerItem) {
-        this.properties = properties;
+    public FoodStats(Food food, boolean isDrink, @Nullable Supplier<ItemStack> containerItem) {
+        this.food = food;
         this.isDrink = isDrink;
         this.containerItem = containerItem;
     }
 
-    public FoodStats(FoodProperties properties, boolean isDrink, @Nullable Supplier<ItemStack> containerItem) {
-        this.properties = properties;
-        this.isDrink = isDrink;
-        this.containerItem = containerItem;
-    }
-
-    public FoodStats(FoodProperties properties) {
-        this.properties = properties;
-        this.isDrink = false;
-        this.containerItem = null;
+    public FoodStats(Food food) {
+        this(food, false, null);
     }
 
     @Override
-    public FoodProperties getFoodProperties(ItemStack stack, @Nullable LivingEntity entity) {
-        return properties;
-    }
-
-    @Override
-    public SoundEvent getEatingSound() {
-        return isDrink ? getDrinkingSound() : IEdibleItem.super.getEatingSound();
-    }
-
-    @Override
-    public ItemUseAnimation getUseAnimation(ItemStack stack) {
-        return isDrink ? ItemUseAnimation.DRINK : ItemUseAnimation.EAT;
+    public void addDefaultComponents(Item item, DataComponentMap.Builder components,
+                                     HolderLookup.Provider registries) {
+        Consumable.Builder consumable = Consumable.builder()
+                .consumeSeconds(food.seconds())
+                .animation(isDrink ? ItemUseAnimation.DRINK : ItemUseAnimation.EAT)
+                .sound(isDrink ? SoundEvents.GENERIC_DRINK : SoundEvents.GENERIC_EAT);
+        food.effects().get().forEach(consumable::onConsume);
+        components.set(DataComponents.FOOD, food.properties());
+        components.set(DataComponents.CONSUMABLE, consumable.build());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents,
                                 TooltipFlag isAdvanced) {
-        GTUtil.addPotionTooltip(properties.effects(), tooltipComponents);
+        GTUtil.addPotionTooltip(food.effects().get(), tooltipComponents);
     }
 
     @Override
     public ItemStack finishUsingItem(ItemStack food, Level level, LivingEntity livingEntity) {
+        var stack = IInteractionItem.super.finishUsingItem(food, level, livingEntity);
         Player player = livingEntity instanceof Player ? (Player) livingEntity : null;
-        var stack = livingEntity.eat(level, food);
         if (containerItem != null && (player == null || !player.getAbilities().instabuild)) {
             var container = containerItem.get();
             if (stack.isEmpty()) {
@@ -86,5 +77,23 @@ public class FoodStats implements IEdibleItem, IInteractionItem, IAddInformation
             }
         }
         return stack;
+    }
+
+    /**
+     * What eating does.
+     *
+     * @param properties how much it fills up
+     * @param seconds    how long it takes
+     * @param effects    effects it gives, each with a chance
+     */
+    public record Food(FoodProperties properties, float seconds,
+                       Supplier<List<ApplyStatusEffectsConsumeEffect>> effects) {
+
+        public static final float FAST = 0.8F;
+
+        public static Food of(FoodProperties.Builder properties, float seconds,
+                              Supplier<List<ApplyStatusEffectsConsumeEffect>> effects) {
+            return new Food(properties.build(), seconds, effects);
+        }
     }
 }

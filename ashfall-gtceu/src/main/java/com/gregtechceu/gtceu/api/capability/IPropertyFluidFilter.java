@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.capability;
 
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
 import com.gregtechceu.gtceu.api.fluids.MaterialFluidState;
 import com.gregtechceu.gtceu.api.fluids.attribute.FluidAttribute;
 import com.gregtechceu.gtceu.api.fluids.attribute.IAttributedFluid;
@@ -10,7 +11,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
@@ -26,8 +26,7 @@ public interface IPropertyFluidFilter extends Predicate<FluidStack> {
     @Override
     default boolean test(@NotNull FluidStack stack) {
         Fluid fluid = stack.getFluid();
-        FluidType fluidType = fluid.getFluidType();
-        if (fluidType.getTemperature() < CRYOGENIC_FLUID_THRESHOLD && !isCryoProof()) return false;
+        if (FluidProperties.getTemperature(stack) < CRYOGENIC_FLUID_THRESHOLD && !isCryoProof()) return false;
 
         if (fluid instanceof IAttributedFluid attributedFluid) {
             MaterialFluidState state = attributedFluid.getState();
@@ -42,7 +41,7 @@ public interface IPropertyFluidFilter extends Predicate<FluidStack> {
             // plasma ignores temperature requirements
             if (state == MaterialFluidState.PLASMA) return true;
         } else {
-            if (fluidType.isLighterThanAir() && !canContain(MaterialFluidState.GAS)) {
+            if (FluidProperties.isLighterThanAir(fluid) && !canContain(MaterialFluidState.GAS)) {
                 return false;
             }
             if (!canContain(MaterialFluidState.LIQUID)) {
@@ -50,7 +49,7 @@ public interface IPropertyFluidFilter extends Predicate<FluidStack> {
             }
         }
 
-        return fluidType.getTemperature() <= getMaxFluidTemperature();
+        return FluidProperties.getTemperature(stack) <= getMaxFluidTemperature();
     }
 
     /**

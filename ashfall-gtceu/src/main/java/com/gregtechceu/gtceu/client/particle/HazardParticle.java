@@ -26,11 +26,11 @@ public class HazardParticle extends TextureSheetParticle {
         this.yd *= 0.1F;
         this.zd *= 0.1F;
         float colorMultiplier = this.random.nextFloat() * 0.4F + 0.6F;
-        this.rCol = this.randomizeColor(ARGB.ARGB32.red(options.color()) / 255f, colorMultiplier);
-        this.gCol = this.randomizeColor(ARGB.ARGB32.green(options.color()) / 255f, colorMultiplier);
-        this.bCol = this.randomizeColor(ARGB.ARGB32.blue(options.color()) / 255f, colorMultiplier);
+        this.rCol = this.randomizeColor(ARGB.red(options.color()) / 255f, colorMultiplier);
+        this.gCol = this.randomizeColor(ARGB.green(options.color()) / 255f, colorMultiplier);
+        this.bCol = this.randomizeColor(ARGB.blue(options.color()) / 255f, colorMultiplier);
         this.quadSize *= 0.75F * options.scale();
-        this.lifetime = (int) (lifetime / (level.random.nextFloat() * 0.8 + 0.2) * 2);
+        this.lifetime = (int) (lifetime / (level.getRandom().nextFloat() * 0.8 + 0.2) * 2);
         this.setSpriteFromAge(sprites);
         this.hasPhysics = false;
     }
@@ -46,7 +46,7 @@ public class HazardParticle extends TextureSheetParticle {
 
     @Override
     public float getQuadSize(float scaleFactor) {
-        return this.quadSize * Mth.clamp(((float) this.age + scaleFactor) / (float) this.lifetime * 32.0F, 0.0F, 1.0F);
+        return this.quadSize * Math.clamp(((float) this.age + scaleFactor) / (float) this.lifetime * 32.0F, 0.0F, 1.0F);
     }
 
     @Override
@@ -66,7 +66,7 @@ public class HazardParticle extends TextureSheetParticle {
 
         public Particle createParticle(HazardParticleOptions options, ClientLevel level, double x, double y, double z,
                                        double xSpeed, double ySpeed, double zSpeed) {
-            RandomSource randomSource = level.random;
+            RandomSource randomSource = level.getRandom();
             xSpeed += (double) randomSource.nextFloat() * -1.9 * (double) randomSource.nextFloat() * 0.1;
             ySpeed += (double) randomSource.nextFloat() * -0.5 * (double) randomSource.nextFloat() * 0.1 * 5.0;
             zSpeed += (double) randomSource.nextFloat() * -1.9 * (double) randomSource.nextFloat() * 0.1;

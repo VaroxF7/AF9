@@ -221,9 +221,9 @@ public class MultiLineComponent extends ArrayList<MutableComponent> {
                 out.add(Component.Serializer.fromJson(i.getAsString(), registries));
             }
         } else if (tag instanceof CompoundTag compoundTag) {
-            ListTag textTag = compoundTag.getList("text", Tag.TAG_STRING);
+            ListTag textTag = compoundTag.getListOrEmpty("text");
             for (Tag i : textTag) out.add(Component.Serializer.fromJson(i.getAsString(), registries));
-            ListTag graphicsTag = compoundTag.getList("graphics", Tag.TAG_COMPOUND);
+            ListTag graphicsTag = compoundTag.getListOrEmpty("graphics");
             for (Tag i : graphicsTag) out.addGraphics(GraphicsComponent.CODEC.parse(NbtOps.INSTANCE, i).getOrThrow());
         }
         return out;

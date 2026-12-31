@@ -45,8 +45,8 @@ import com.gregtechceu.gtceu.utils.lang.LangUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import com.tterrag.registrate.providers.json.ConfiguredModel;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import brachy.modularui.api.drawable.Text;
 import com.google.common.math.IntMath;
@@ -91,7 +91,7 @@ public class GTMachines {
                     .tooltips(Component.translatable("common.gtceu.tooltip.produces_fluid",
                             (pressure ? ConfigHolder.INSTANCE.machines.smallBoilers.hpSolidBoilerBaseOutput :
                                     ConfigHolder.INSTANCE.machines.smallBoilers.solidBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000))
+                                    FluidInstance.BUCKET_VOLUME / 20000))
                     .register());
 
     public static final Pair<MachineEntry<MachineDefinition>, MachineEntry<MachineDefinition>> STEAM_LIQUID_BOILER = registerSteamMachines(
@@ -109,7 +109,7 @@ public class GTMachines {
                     .tooltips(Component.translatable("common.gtceu.tooltip.produces_fluid",
                             (pressure ? ConfigHolder.INSTANCE.machines.smallBoilers.hpLiquidBoilerBaseOutput :
                                     ConfigHolder.INSTANCE.machines.smallBoilers.liquidBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000))
+                                    FluidInstance.BUCKET_VOLUME / 20000))
                     .register());
 
     public static final Pair<MachineEntry<MachineDefinition>, MachineEntry<MachineDefinition>> STEAM_SOLAR_BOILER = registerSteamMachines(
@@ -126,7 +126,7 @@ public class GTMachines {
                     .tooltips(Component.translatable("common.gtceu.tooltip.produces_fluid",
                             (pressure ? ConfigHolder.INSTANCE.machines.smallBoilers.hpSolarBoilerBaseOutput :
                                     ConfigHolder.INSTANCE.machines.smallBoilers.solarBoilerBaseOutput) *
-                                    FluidType.BUCKET_VOLUME / 20000))
+                                    FluidInstance.BUCKET_VOLUME / 20000))
                     .register());
 
     public static final Pair<MachineEntry<MachineDefinition>, MachineEntry<MachineDefinition>> STEAM_EXTRACTOR = registerSimpleSteamMachines(
@@ -292,7 +292,7 @@ public class GTMachines {
     public static final MachineEntry<MachineDefinition>[] CHEMICAL_REACTOR = new SimpleMachineBuilder(REGISTRATE,
             "chemical_reactor",
             GTRecipeTypes.CHEMICAL_RECIPES)
-            .tankScalingFunction(tier -> 16 * FluidType.BUCKET_VOLUME)
+            .tankScalingFunction(tier -> 16 * FluidInstance.BUCKET_VOLUME)
             .hasPollutionDebuff(true)
             .tooltipLang("Letting Chemicals react with each other", LV, MV, HV, EV)
             .tooltipLang("Chemical Performer", IV, LuV, ZPM)
@@ -660,7 +660,7 @@ public class GTMachines {
                     .tooltips(Component.translatable("machine.gtceu.pump.tooltip"),
                             GTCommonComponents.Tooltips.voltage(IO.IN, tier),
                             GTCommonComponents.Tooltips.energyCapacity(GTValues.V[tier] * 64),
-                            GTCommonComponents.Tooltips.fluidStorageCapacity(16L * FluidType.BUCKET_VOLUME * Math.max(1, tier)),
+                            GTCommonComponents.Tooltips.fluidStorageCapacity(16L * FluidInstance.BUCKET_VOLUME * Math.max(1, tier)),
                             Component.translatable("machine.gtceu.miner.working_area",
                                     PumpMachine.getMaxPumpRadius(tier) * 2,
                                     PumpMachine.getMaxPumpRadius(tier) * 2))
@@ -864,27 +864,27 @@ public class GTMachines {
             "Tungstensteel Crate");
 
     public static final MachineEntry<MachineDefinition> WOODEN_DRUM = registerDrum(REGISTRATE, GTMaterials.Wood, true,
-            (16 * FluidType.BUCKET_VOLUME),
+            (16 * FluidInstance.BUCKET_VOLUME),
             "Wooden Barrel");
     public static final MachineEntry<MachineDefinition> BRONZE_DRUM = registerDrum(REGISTRATE, GTMaterials.Bronze,
-            (32 * FluidType.BUCKET_VOLUME),
+            (32 * FluidInstance.BUCKET_VOLUME),
             "Bronze Drum");
     public static final MachineEntry<MachineDefinition> STEEL_DRUM = registerDrum(REGISTRATE, GTMaterials.Steel,
-            (64 * FluidType.BUCKET_VOLUME),
+            (64 * FluidInstance.BUCKET_VOLUME),
             "Steel Drum");
     public static final MachineEntry<MachineDefinition> ALUMINIUM_DRUM = registerDrum(REGISTRATE, GTMaterials.Aluminium,
-            (128 * FluidType.BUCKET_VOLUME), "Aluminium Drum");
+            (128 * FluidInstance.BUCKET_VOLUME), "Aluminium Drum");
     public static final MachineEntry<MachineDefinition> STAINLESS_STEEL_DRUM = registerDrum(REGISTRATE,
             GTMaterials.StainlessSteel,
-            (256 * FluidType.BUCKET_VOLUME), "Stainless Steel Drum");
+            (256 * FluidInstance.BUCKET_VOLUME), "Stainless Steel Drum");
     public static final MachineEntry<MachineDefinition> GOLD_DRUM = registerDrum(REGISTRATE, GTMaterials.Gold,
-            (32 * FluidType.BUCKET_VOLUME),
+            (32 * FluidInstance.BUCKET_VOLUME),
             "Gold Drum");
     public static final MachineEntry<MachineDefinition> TITANIUM_DRUM = registerDrum(REGISTRATE, GTMaterials.Titanium,
-            (512 * FluidType.BUCKET_VOLUME), "Titanium Drum");
+            (512 * FluidInstance.BUCKET_VOLUME), "Titanium Drum");
     public static final MachineEntry<MachineDefinition> TUNGSTENSTEEL_DRUM = registerDrum(REGISTRATE,
             GTMaterials.TungstenSteel,
-            (1024 * FluidType.BUCKET_VOLUME), "Tungstensteel Drum");
+            (1024 * FluidInstance.BUCKET_VOLUME), "Tungstensteel Drum");
 
     //////////////////////////////////////
     // ********** Part **********//
@@ -1249,7 +1249,7 @@ public class GTMachines {
                     .overlayTieredHullModel("fluid_passthrough_hatch")
                     .tooltips(
                             GTCommonComponents.Tooltips.fluidStorageCapacity(
-                                    FluidHatchPartMachine.getTankCapacity(8, tier) * (long) FluidType.BUCKET_VOLUME))
+                                    FluidHatchPartMachine.getTankCapacity(8, tier) * (long) FluidInstance.BUCKET_VOLUME))
                     .register(),
             ELECTRIC_TIERS);
 

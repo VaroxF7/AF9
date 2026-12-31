@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.item.tool.behavior;
 
+import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.common.data.item.GTItemAbilities;
 
@@ -71,14 +72,9 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
     default void onEntitySwing(@NotNull LivingEntity entityLiving, @NotNull ItemStack stack) {}
 
     /**
-     *
-     * @param stack    the tool
-     * @param shield   the shield to disable
-     * @param entity   the entity holding the shield
-     * @param attacker the entity attacking the shield
-     * @return if the tool can disable shields
+     * @return if hitting a shield with the tool makes it unusable for a while
      */
-    default boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) {
+    default boolean disablesShields() {
         return false;
     }
 
@@ -101,7 +97,7 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
      * @param action The ability being queried
      * @return True if the stack can perform the action
      */
-    default boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    default boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return false;
     }
 

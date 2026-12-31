@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.recipe.builder;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
@@ -308,7 +309,7 @@ public class GTRecipeBuilder {
             case MaterialEntry entry -> inputItems(entry);
             case TagKey<?> tag -> inputItems((TagKey<Item>) tag);
             case IntProviderIngredient ingredient -> inputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTCEu.LOGGER.error(
                         """
@@ -331,7 +332,7 @@ public class GTRecipeBuilder {
             case MaterialEntry entry -> inputItems(entry, count);
             case TagKey<?> tag -> inputItems((TagKey<Item>) tag, count);
             case IntProviderIngredient ingredient -> inputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTCEu.LOGGER.error(
                         """
@@ -530,7 +531,7 @@ public class GTRecipeBuilder {
             case ItemStack stack -> outputItems(stack);
             case MaterialEntry entry -> outputItems(entry);
             case IntProviderIngredient ingredient -> outputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTCEu.LOGGER.error("""
                         Output item is not one of:
@@ -549,7 +550,7 @@ public class GTRecipeBuilder {
             case ItemStack stack -> outputItems(stack.copyWithCount(count));
             case MaterialEntry entry -> outputItems(entry, count);
             case IntProviderIngredient ingredient -> outputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTCEu.LOGGER.error("""
                         Output item is not one of:
@@ -1106,7 +1107,7 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder inputFluids(IntProviderFluidIngredient... inputs) {
         return input(FluidRecipeCapability.CAP, Arrays.stream(inputs)
-                .map(ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().getMaxValue()))
+                .map(ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().maxInclusive()))
                 .toArray(SizedFluidIngredient[]::new));
     }
 
@@ -1126,7 +1127,7 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder outputFluids(IntProviderFluidIngredient... outputs) {
         return output(FluidRecipeCapability.CAP, Arrays.stream(outputs)
-                .map(ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().getMaxValue()))
+                .map(ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().maxInclusive()))
                 .toArray(SizedFluidIngredient[]::new));
     }
 
@@ -1541,7 +1542,7 @@ public class GTRecipeBuilder {
         tempItemMaterialStacks = null;
         tempFluidStacks = null;
 
-        output.accept(id.withPrefix(recipeType.id.getPath() + "/"), build(), null);
+        output.accept(ResourceKey.create(Registries.RECIPE, id.withPrefix(recipeType.id.getPath() + "/")), build(), null);
     }
 
     private void gatherMaterialInfoFromStack(ItemStack input) {
@@ -1571,14 +1572,14 @@ public class GTRecipeBuilder {
             int outputCount = 0;
 
             if (currOutput.ingredient().getCustomIngredient() instanceof IntProviderIngredient intProvider) {
-                ItemStack[] items = intProvider.getInner().getItems();
+                ItemStack[] items = GTIngredients.stacks(intProvider.getInner());
                 if (items.length > 0) {
                     out = items[0].getItem();
                     // use the max amount of items for decomp info so dupes can't happen
                     outputCount = intProvider.getMaxRoll();
                 }
-            } else if (!currOutput.ingredient().hasNoItems()) {
-                ItemStack[] items = currOutput.getItems();
+            } else if (!currOutput.ingredient().isEmpty()) {
+                ItemStack[] items = GTIngredients.stacks(currOutput);
                 if (items.length > 0) {
                     out = items[0].getItem();
                     outputCount = items[0].getCount();
@@ -1622,14 +1623,14 @@ public class GTRecipeBuilder {
             int outputCount = 0;
 
             if (currOutput.ingredient().getCustomIngredient() instanceof IntProviderIngredient intProvider) {
-                ItemStack[] items = intProvider.getInner().getItems();
+                ItemStack[] items = GTIngredients.stacks(intProvider.getInner());
                 if (items.length > 0) {
                     out = items[0].getItem();
                     // use the max amount of items for decomp info so dupes can't happen
                     outputCount = intProvider.getMaxRoll();
                 }
-            } else if (!currOutput.ingredient().hasNoItems()) {
-                ItemStack[] items = currOutput.getItems();
+            } else if (!currOutput.ingredient().isEmpty()) {
+                ItemStack[] items = GTIngredients.stacks(currOutput);
                 if (items.length > 0) {
                     out = items[0].getItem();
                     outputCount = items[0].getCount();
@@ -1709,9 +1710,9 @@ public class GTRecipeBuilder {
 
     public int getSolderMultiplier() {
         if (data.contains("solderMultiplier")) {
-            return Math.max(1, data.getInt("solderMultiplier"));
+            return Math.max(1, data.getIntOr("solderMultiplier", 0));
         }
-        return Math.max(1, data.getInt("solder_multiplier"));
+        return Math.max(1, data.getIntOr("solder_multiplier", 0));
     }
 
     /**

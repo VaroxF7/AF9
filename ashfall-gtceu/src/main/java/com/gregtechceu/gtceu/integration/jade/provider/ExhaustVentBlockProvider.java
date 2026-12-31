@@ -41,19 +41,19 @@ public class ExhaustVentBlockProvider extends MachineTraitProvider<ExhaustVentMa
     @Override
     protected void addTooltip(CompoundTag compoundTag, ITooltip iTooltip, Player player, BlockAccessor blockAccessor,
                               BlockEntity blockEntity, IPluginConfig iPluginConfig) {
-        var direction = Direction.byName(compoundTag.getString("ventDirection"));
+        var direction = Direction.byName(compoundTag.getStringOr("ventDirection", ""));
         if (direction != null) {
             iTooltip.add(Component.translatable("integration.gtceu.jade.exhaust_vent_direction",
                     StringUtils.capitalize(direction.getName())));
-            if (!compoundTag.getBoolean("ventBlocked")) return;
+            if (!compoundTag.getBooleanOr("ventBlocked", false)) return;
 
             if (blockAccessor.showDetails()) {
-                var block = BuiltInRegistries.BLOCK.get(Identifier.parse(compoundTag.getString("ventBlock")))
+                var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(compoundTag.getStringOr("ventBlock", "")))
                         .asItem().getDefaultInstance();
                 iTooltip.append(IElementHelper.get().smallItem(block));
             }
 
-            if (compoundTag.getBoolean("needsVenting")) {
+            if (compoundTag.getBooleanOr("needsVenting", false)) {
                 iTooltip.append(GTCommonComponents.parenthesize(Component.translatable("integration.gtceu.jade.exhaust_vent_blocked")
                         .withStyle(ChatFormatting.RED)));
             }

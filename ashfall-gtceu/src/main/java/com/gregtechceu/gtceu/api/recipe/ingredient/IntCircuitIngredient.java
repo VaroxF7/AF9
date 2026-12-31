@@ -10,7 +10,6 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 
 import com.mojang.serialization.MapCodec;
@@ -20,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.stream.Stream;
 
-public class IntCircuitIngredient implements ICustomIngredient {
+public class IntCircuitIngredient implements StackIngredient {
 
     public static final Identifier ID = GTCEu.id("circuit");
 
@@ -64,7 +63,7 @@ public class IntCircuitIngredient implements ICustomIngredient {
     }
 
     @Override
-    public Stream<ItemStack> getItems() {
+    public Stream<ItemStack> stacks() {
         return Stream.of(stack);
     }
 

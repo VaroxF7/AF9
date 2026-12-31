@@ -35,10 +35,10 @@ public class FluidTankRendererMixin {
         if (material == null || !material.requiresMetalFreezing() ||
                 !fluid.isSame(material.getFluid(FluidStorageKeys.LIQUID)))
             return;
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         graphics.pose().translate(x + width - 5, y, 200);
         graphics.pose().scale(0.75f, 0.75f, 1.0f);
         graphics.blit(GTCEu.id("textures/gui/fluid_overlay/flame.png"), 0, 0, 0, 0, 8, 8, 8, 8);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 }

@@ -62,7 +62,7 @@ public class TextureMetadataHelper {
     }
 
     public static boolean hasBloom(BakedQuad quad, int[] ambientPackedLights) {
-        var metadata = getMetadata(quad.getSprite());
+        var metadata = getMetadata(quad.materialInfo().sprite());
         if (metadata.isPresent()) {
             TriState bloomValue = metadata.get().bloom();
             if (bloomValue == TriState.TRUE) return true;

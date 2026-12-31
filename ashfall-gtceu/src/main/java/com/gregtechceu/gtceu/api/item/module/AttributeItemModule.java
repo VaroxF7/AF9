@@ -64,13 +64,13 @@ public abstract class AttributeItemModule extends ItemModule {
     public double getModifier(ModuleContext moduleContext) {
         double amount = moduleContext.getData(AttributeModuleData.class).getModifierAmount();
         return Double.isFinite(amount) ?
-                Mth.clamp(amount, getMinModifier(moduleContext), getMaxModifier(moduleContext)) :
+                Math.clamp(amount, getMinModifier(moduleContext), getMaxModifier(moduleContext)) :
                 getNeutralModifier(moduleContext);
     }
 
     public void setModifier(ModuleContext moduleContext, double modifier) {
         if (!Double.isFinite(modifier)) return;
-        modifier = Mth.clamp(modifier, getMinModifier(moduleContext), getMaxModifier(moduleContext));
+        modifier = Math.clamp(modifier, getMinModifier(moduleContext), getMaxModifier(moduleContext));
         moduleContext.setData(moduleContext.getData(AttributeModuleData.class).withModifierAmount(modifier));
     }
 

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.machine.steam;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.IRecipeHandler;
@@ -42,8 +43,8 @@ public class SteamEnergyRecipeHandler implements IRecipeHandler<EnergyStack> {
             long totalEU = stack.getTotalEU();
             int totalSteam = GTMath.saturatedCast((long) Math.ceil(totalEU * conversionRate));
             if (totalSteam > 0) {
-                var steam = io == IO.IN ? SizedFluidIngredient.of(GTMaterials.Steam.getFluidTag(), totalSteam) :
-                        SizedFluidIngredient.of(GTMaterials.Steam.getFluid(totalSteam));
+                var steam = io == IO.IN ? GTIngredients.sizedFluid(GTMaterials.Steam.getFluidTag(), totalSteam) :
+                        GTIngredients.sizedFluid(GTMaterials.Steam.getFluid(totalSteam));
                 List<SizedFluidIngredient> list = new ArrayList<>();
                 list.add(steam);
                 List<SizedFluidIngredient> leftSteam = steamTank.handleRecipeInner(io, recipe, list, simulate);

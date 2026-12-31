@@ -171,7 +171,7 @@ public abstract class StructureHelper {
             if (!(currentState.getBlock() instanceof MetaMachineBlock machine)) {
                 continue;
             }
-            EnumProperty rotationProperty = machine.getRotationState().property;
+            EnumProperty<Direction> rotationProperty = machine.getRotationState().property;
             if (!currentState.hasProperty(rotationProperty)) continue;
 
             if (machine == controllerBlock) {

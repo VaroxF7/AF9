@@ -27,7 +27,7 @@ public record TextLineList(@With List<Component> lines, @With double scale, @Wit
 
     public TextLineList {
         lines = Collections.unmodifiableList(lines);
-        scale = Mth.clamp(scale, 0.0001f, 1000f);
+        scale = Math.clamp(scale, 0.0001f, 1000f);
     }
 
     public MultiLineComponent toMultiLineComponent() {

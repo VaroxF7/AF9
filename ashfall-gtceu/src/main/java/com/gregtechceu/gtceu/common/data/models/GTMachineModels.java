@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.data.models;
 
+import com.gregtechceu.gtceu.data.model.state.*;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
@@ -21,10 +22,9 @@ import com.gregtechceu.gtceu.data.model.builder.MachineModelBuilder;
 import net.minecraft.util.Util;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.data.models.blockstates.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.model.generators.*;
+import com.tterrag.registrate.providers.json.*;
 
 import com.google.common.collect.ImmutableMap;
 import com.tterrag.registrate.providers.DataGenContext;
@@ -656,7 +656,7 @@ public class GTMachineModels {
             model.parent(new ModelFile.UncheckedModelFile("block/block"));
 
             var generator = prov.multiVariantGenerator(block,
-                    Variant.variant().with(VariantProperties.MODEL, model.getLocation()));
+                    Variant.model(model.getLocation()));
             PropertyDispatch dispatch = GTBlockstateProvider.createFacingDispatch(definition);
             if (dispatch != null) {
                 generator.with(dispatch);

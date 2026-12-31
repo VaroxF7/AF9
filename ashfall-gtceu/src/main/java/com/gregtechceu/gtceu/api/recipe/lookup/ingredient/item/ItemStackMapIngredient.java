@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.recipe.lookup.ingredient.item;
 
+import net.minecraft.world.item.Item;
+import net.minecraft.core.Holder;
 import com.gregtechceu.gtceu.api.recipe.lookup.ingredient.AbstractMapIngredient;
 
 import net.minecraft.world.item.ItemStack;
@@ -28,9 +30,9 @@ public class ItemStackMapIngredient extends AbstractMapIngredient {
     @NotNull
     public static List<AbstractMapIngredient> from(Ingredient ingredient) {
         List<AbstractMapIngredient> ingredients = new ObjectArrayList<>();
-        for (Ingredient.Value value : ingredient.getValues()) {
-            if (value instanceof Ingredient.ItemValue(ItemStack item)) {
-                ingredients.add(new ItemStackMapIngredient(item, ingredient));
+        if (!ingredient.isCustom() && ingredient.getValues().unwrapKey().isEmpty()) {
+            for (Holder<Item> item : ingredient.getValues()) {
+                ingredients.add(new ItemStackMapIngredient(new ItemStack(item), ingredient));
             }
         }
         return ingredients;

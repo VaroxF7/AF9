@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.multiblock.electric;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
@@ -141,7 +142,7 @@ public class DistillationTowerMachine extends WorkableElectricMultiblockMachine
         int maxAmount = contents.stream()
                 .map(Content::content)
                 .map(FluidRecipeCapability.CAP::of)
-                .filter(i -> !i.ingredient().hasNoFluids())
+                .filter(i -> !i.ingredient().fluids().isEmpty())
                 .mapToInt(
                         (i -> i.ingredient() instanceof IRangedIngredient ranged ? (ranged).getMaxRoll() : i.amount()))
                 .max()
@@ -284,7 +285,7 @@ public class DistillationTowerMachine extends WorkableElectricMultiblockMachine
 
             // Distillery recipes should output to the first non-void handler
             if (recipe.recipeType == GTRecipeTypes.DISTILLERY_RECIPES.value()) {
-                var fluid = fluids.getFirst().getFluids()[0];
+                var fluid = GTIngredients.stacks(fluids.getFirst())[0];
                 var handler = getMachine().getFirstValid();
                 if (handler == null) return false;
                 int filled = (handler instanceof NotifiableFluidTank nft) ?
@@ -297,7 +298,7 @@ public class DistillationTowerMachine extends WorkableElectricMultiblockMachine
             var outputs = getMachine().getFluidOutputs();
             for (int i = 0; i < Math.min(fluids.size(), outputs.size()); ++i) {
                 var handler = outputs.get(i);
-                var fluid = fluids.get(i).getFluids()[0];
+                var fluid = GTIngredients.stacks(fluids.get(i))[0];
                 int filled = (handler instanceof NotifiableFluidTank nft) ?
                         nft.fillInternal(fluid, action) :
                         handler.fill(fluid, action);

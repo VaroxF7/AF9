@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common.module;
 
+import java.util.function.Function;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import com.gregtechceu.gtceu.api.item.armor.GTArmorProperties;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapability;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -20,12 +23,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.capabilities.ItemCapability;
 
 import brachy.modularui.api.drawable.Text;
 import brachy.modularui.value.sync.PanelSyncManager;
@@ -40,8 +41,19 @@ public class BatteryItemModule extends CapabilityProviderItemModule<IElectricIte
     }
 
     @Override
-    public ItemCapability<IElectricItem, Void> getCapability() {
+    protected Object getCapabilityKey() {
         return GTCapability.CAPABILITY_ELECTRIC_ITEM;
+    }
+
+    @Override
+    protected @Nullable IElectricItem findCapability(ItemStack stack) {
+        return stack.getCapability(GTCapability.CAPABILITY_ELECTRIC_ITEM);
+    }
+
+    @Override
+    protected void registerCapability(RegisterCapabilitiesEvent event, Item item,
+                                      Function<ItemStack, @Nullable IElectricItem> factory) {
+        event.registerItem(GTCapability.CAPABILITY_ELECTRIC_ITEM, (stack, context) -> factory.apply(stack), item);
     }
 
     @Override
@@ -64,7 +76,7 @@ public class BatteryItemModule extends CapabilityProviderItemModule<IElectricIte
         for (var component : componentItem.getComponents()) {
             if (component instanceof ElectricStats stats) {
                 return new ElectricItem(stack, stats.maxCharge, stats.tier, stats.chargeable,
-                        stats.dischargeable && !(stack.getItem() instanceof ArmorItem));
+                        stats.dischargeable && !GTArmorProperties.isArmor(stack));
             }
         }
         return null;

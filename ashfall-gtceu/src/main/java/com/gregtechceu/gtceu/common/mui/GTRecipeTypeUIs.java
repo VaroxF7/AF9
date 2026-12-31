@@ -50,11 +50,11 @@ public class GTRecipeTypeUIs {
 
         var progressWidget1 = new ProgressWidget().size(54, 5)
                 .texture(GTGuiTextures.PROGRESS_BAR_RESEARCH_STATION_1, ProgressDrawable.Direction.RIGHT)
-                .clientValue(() -> Mth.clamp(doubleValue.getDoubleValue(), 0, 0.8) / 0.8);
+                .clientValue(() -> Math.clamp(doubleValue.getDoubleValue(), 0, 0.8) / 0.8);
 
         var progressWidget2 = new ProgressWidget().size(10, 18)
                 .texture(GTGuiTextures.PROGRESS_BAR_RESEARCH_STATION_2, ProgressDrawable.Direction.DOWN)
-                .clientValue(() -> Mth.clamp(doubleValue.getDoubleValue() - 0.8, 0, 0.2) / 0.2);
+                .clientValue(() -> Math.clamp(doubleValue.getDoubleValue() - 0.8, 0, 0.2) / 0.2);
 
         var mainWidget = new ParentWidget<>()
                 .size(125, 60)
@@ -112,11 +112,11 @@ public class GTRecipeTypeUIs {
 
         var progressWidgetBubbles = new ProgressWidget().size(7, 31)
                 .texture(GTGuiTextures.PROGRESS_BAR_DISTILLATION_BUBBLES, ProgressDrawable.Direction.UP)
-                .clientValue(() -> Mth.clamp(doubleValue.getDoubleValue() - 0.3, 0, 0.7) / 0.7);
+                .clientValue(() -> Math.clamp(doubleValue.getDoubleValue() - 0.3, 0, 0.7) / 0.7);
 
         var progressWidgetCoil = new ProgressWidget().size(12, 20)
                 .texture(GTGuiTextures.PROGRESS_BAR_DISTILLATION_COIL, ProgressDrawable.Direction.UP)
-                .clientValue(() -> Mth.clamp(doubleValue.getDoubleValue(), 0, 0.3) / 0.3);
+                .clientValue(() -> Math.clamp(doubleValue.getDoubleValue(), 0, 0.3) / 0.3);
 
         var parentWidget = new ParentWidget<>()
                 .size(130, 90)

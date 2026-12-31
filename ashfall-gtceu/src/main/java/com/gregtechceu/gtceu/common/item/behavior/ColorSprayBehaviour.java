@@ -71,7 +71,7 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
 
     private static Block getBlock(DyeColor color, String postfix) {
         Identifier id = Identifier.withDefaultNamespace(color.getSerializedName() + "_" + postfix);
-        return BuiltInRegistries.BLOCK.get(id);
+        return BuiltInRegistries.BLOCK.getValue(id);
     }
 
     static {
@@ -147,11 +147,11 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
         int r = 0, g = 0, b = 0;
         ratio = ratio * (1.0f / colors.length);
         for (int color : colors) {
-            r += ARGB.ARGB32.red(color) * ratio;
-            g += ARGB.ARGB32.green(color) * ratio;
-            b += ARGB.ARGB32.blue(color) * ratio;
+            r += ARGB.red(color) * ratio;
+            g += ARGB.green(color) * ratio;
+            b += ARGB.blue(color) * ratio;
         }
-        return ARGB.ARGB32.color(255, r, g, b);
+        return ARGB.color(255, r, g, b);
     }
 
     @Override
@@ -306,12 +306,12 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
     }
 
     private boolean tryPaintSpecialBlock(Level world, BlockPos pos, Block block) {
-        if (block.defaultBlockState().is(Tags.Blocks.GLASS_BLOCKS)) {
+        if (block.defaultBlockState().is(Tags.BlockItems.GLASS_BLOCKS.block())) {
             if (recolorBlockNoState(GLASS_MAP, this.color, world, pos, Blocks.GLASS)) {
                 return true;
             }
         }
-        if (block.defaultBlockState().is(Tags.Blocks.GLASS_PANES)) {
+        if (block.defaultBlockState().is(Tags.BlockItems.GLASS_PANES.block())) {
             if (recolorBlockNoState(GLASS_PANE_MAP, this.color, world, pos, Blocks.GLASS_PANE)) {
                 return true;
             }
@@ -331,12 +331,12 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
                 return true;
             }
         }
-        if (block.defaultBlockState().is(Tags.Blocks.CONCRETES)) {
+        if (block.defaultBlockState().is(Tags.BlockItems.CONCRETES.block())) {
             if (recolorBlockNoState(CONCRETE_MAP, this.color, world, pos)) {
                 return true;
             }
         }
-        if (block.defaultBlockState().is(BlockTags.CONCRETE_POWDER)) {
+        if (block.defaultBlockState().is(BlockTags.CONCRETE_POWDERS)) {
             if (recolorBlockNoState(CONCRETE_POWDER_MAP, this.color, world, pos)) {
                 return true;
             }
@@ -387,23 +387,23 @@ public class ColorSprayBehaviour implements IDurabilityBar, IInteractionItem, IA
             world.setBlockAndUpdate(pos, Blocks.TERRACOTTA.defaultBlockState());
             return true;
         }
-        if (block.defaultBlockState().is(BlockTags.WOOL) && block != Blocks.WHITE_WOOL) {
-            world.setBlockAndUpdate(pos, Blocks.WHITE_WOOL.defaultBlockState());
+        if (block.defaultBlockState().is(BlockTags.WOOL) && block != Blocks.WOOL.pick(DyeColor.WHITE)) {
+            world.setBlockAndUpdate(pos, Blocks.WOOL.pick(DyeColor.WHITE).defaultBlockState());
             return true;
         }
-        if (block.defaultBlockState().is(BlockTags.WOOL_CARPETS) && block != Blocks.WHITE_CARPET) {
-            world.setBlockAndUpdate(pos, Blocks.WHITE_CARPET.defaultBlockState());
+        if (block.defaultBlockState().is(BlockTags.WOOL_CARPETS) && block != Blocks.CARPET.pick(DyeColor.WHITE)) {
+            world.setBlockAndUpdate(pos, Blocks.CARPET.pick(DyeColor.WHITE).defaultBlockState());
             return true;
         }
-        if (block.defaultBlockState().is(Tags.Blocks.CONCRETES) && block != Blocks.WHITE_CONCRETE) {
-            world.setBlockAndUpdate(pos, Blocks.WHITE_CONCRETE.defaultBlockState());
+        if (block.defaultBlockState().is(Tags.BlockItems.CONCRETES.block()) && block != Blocks.CONCRETE.pick(DyeColor.WHITE)) {
+            world.setBlockAndUpdate(pos, Blocks.CONCRETE.pick(DyeColor.WHITE).defaultBlockState());
             return true;
         }
-        if (block.defaultBlockState().is(BlockTags.CONCRETE_POWDER) && block != Blocks.WHITE_CONCRETE_POWDER) {
-            world.setBlockAndUpdate(pos, Blocks.WHITE_CONCRETE_POWDER.defaultBlockState());
+        if (block.defaultBlockState().is(BlockTags.CONCRETE_POWDERS) && block != Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE)) {
+            world.setBlockAndUpdate(pos, Blocks.CONCRETE_POWDER.pick(DyeColor.WHITE).defaultBlockState());
             return true;
         }
-        if (block.defaultBlockState().is(BlockTags.CANDLES) && block != Blocks.WHITE_CANDLE) {
+        if (block.defaultBlockState().is(BlockTags.CANDLES) && block != Blocks.DYED_CANDLE.pick(DyeColor.WHITE)) {
             recolorBlockNoState(CANDLE_MAP, DyeColor.WHITE, world, pos);
             return true;
         }

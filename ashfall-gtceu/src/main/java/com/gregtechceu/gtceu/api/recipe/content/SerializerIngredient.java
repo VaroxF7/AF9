@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.content;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -11,7 +12,7 @@ import com.mojang.serialization.Codec;
 
 public class SerializerIngredient implements IContentSerializer<SizedIngredient> {
 
-    public static final SizedIngredient EMPTY = new SizedIngredient(Ingredient.EMPTY, 1);
+    public static final SizedIngredient EMPTY = new SizedIngredient(GTIngredients.empty(), 1);
     public static SerializerIngredient INSTANCE = new SerializerIngredient();
 
     private SerializerIngredient() {}
@@ -32,11 +33,11 @@ public class SerializerIngredient implements IContentSerializer<SizedIngredient>
         if (o instanceof SizedIngredient ingredient) {
             return ingredient;
         } else if (o instanceof ItemStack itemStack) {
-            return new SizedIngredient(Ingredient.of(itemStack), itemStack.getCount());
+            return new SizedIngredient(GTIngredients.of(itemStack), itemStack.getCount());
         } else if (o instanceof ItemLike itemLike) {
             return SizedIngredient.of(itemLike, 1);
         } else if (o instanceof TagKey tag) {
-            return SizedIngredient.of(tag, 1);
+            return GTIngredients.sized(tag, 1);
         }
         return EMPTY;
     }

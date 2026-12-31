@@ -47,7 +47,7 @@ public class EnergyStorage implements IEnergyStorage, INBTSerializable<Tag> {
             return 0;
         }
 
-        int energyReceived = Mth.clamp(this.capacity - this.energy, 0, Math.min(this.maxReceive, toReceive));
+        int energyReceived = Math.clamp(this.capacity - this.energy, 0, Math.min(this.maxReceive, toReceive));
         if (!simulate)
             this.energy += energyReceived;
         return energyReceived;

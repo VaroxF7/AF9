@@ -68,7 +68,7 @@ public class StorageCover extends CoverBehavior implements IMuiCover {
         parent.child(SlotGroupWidget.builder()
                 .matrix("IIIIII", "IIIIII", "IIIIII")
                 .key('I', i -> new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(inventory, i).singletonSlotGroup(i)))
+                        .slot(SyncHandlers.itemSlot(inventory.asResource(), i).singletonSlotGroup(i)))
                 .build().marginBottom(5));
     }
 }

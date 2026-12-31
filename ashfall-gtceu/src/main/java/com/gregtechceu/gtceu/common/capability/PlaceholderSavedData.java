@@ -5,23 +5,21 @@ import com.gregtechceu.gtceu.api.placeholder.Placeholder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-public class PlaceholderSavedData extends SavedData {
+public class PlaceholderSavedData extends GTSavedData {
 
     private final ServerLevel level;
     private final CompoundTag tag;
 
     public static PlaceholderSavedData getOrCreate(ServerLevel level) {
-        return level.getDataStorage()
-                .computeIfAbsent(
-                        new SavedData.Factory<PlaceholderSavedData>(() -> new PlaceholderSavedData(level),
-                                (tag, provider) -> new PlaceholderSavedData(level, tag, provider)),
-                        "gtceu_placeholder_data");
+        return GTSavedData.getOrCreate(level, "gtceu_placeholder_data",
+                () -> new PlaceholderSavedData(level),
+                (tag, provider) -> new PlaceholderSavedData(level, tag, provider));
     }
 
     public PlaceholderSavedData(ServerLevel level) {
@@ -30,13 +28,13 @@ public class PlaceholderSavedData extends SavedData {
 
     public PlaceholderSavedData(ServerLevel level, CompoundTag tag, @Nullable HolderLookup.Provider provider) {
         this.level = level;
-        this.tag = tag.getCompound("data");
+        this.tag = tag.getCompoundOrEmpty("data");
     }
 
     public CompoundTag getPlaceholderData(Placeholder placeholder) {
         if (!tag.contains(placeholder.getName()))
             tag.put(placeholder.getName(), new CompoundTag());
-        return tag.getCompound(placeholder.getName());
+        return tag.getCompoundOrEmpty(placeholder.getName());
     }
 
     @Override

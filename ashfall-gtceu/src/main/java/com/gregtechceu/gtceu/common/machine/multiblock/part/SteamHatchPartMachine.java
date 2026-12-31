@@ -5,14 +5,14 @@ import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 public class SteamHatchPartMachine extends FluidHatchPartMachine {
 
-    public static final int INITIAL_TANK_CAPACITY = 64 * FluidType.BUCKET_VOLUME;
+    public static final int INITIAL_TANK_CAPACITY = 64 * FluidInstance.BUCKET_VOLUME;
 
     public SteamHatchPartMachine(BlockEntityCreationInfo info) {
         super(info, 0, IO.IN, new NotifiableFluidTank(1, INITIAL_TANK_CAPACITY, IO.IN));

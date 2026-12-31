@@ -9,7 +9,7 @@ import net.minecraft.nbt.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -23,7 +23,7 @@ import java.util.*;
 
 import static com.gregtechceu.gtceu.common.commands.GTCommands.ERROR_NO_SUCH_CAPE;
 
-public class CapeRegistry extends SavedData {
+public class CapeRegistry extends GTSavedData {
 
     /**
      * pseudo-registry lookup map of ID->texture.
@@ -49,9 +49,9 @@ public class CapeRegistry extends SavedData {
     }
 
     public static void registerToServer(ServerLevel level) {
-        level.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(CapeRegistry.INSTANCE::init, CapeRegistry.INSTANCE::load),
-                        "gtceu_capes");
+        GTSavedData.getOrCreate(level, "gtceu_capes",
+                CapeRegistry.INSTANCE::init,
+                CapeRegistry.INSTANCE::load);
     }
 
     private CapeRegistry init() {
@@ -102,16 +102,16 @@ public class CapeRegistry extends SavedData {
     private CapeRegistry load(CompoundTag tag, HolderLookup.Provider registries) {
         init();
 
-        ListTag unlockedCapesTag = tag.getList("unlocked_capes", Tag.TAG_COMPOUND);
+        ListTag unlockedCapesTag = tag.getListOrEmpty("unlocked_capes");
         for (int i = 0; i < unlockedCapesTag.size(); i++) {
-            CompoundTag entryTag = unlockedCapesTag.getCompound(i);
+            CompoundTag entryTag = unlockedCapesTag.getCompoundOrEmpty(i);
             UUID uuid = entryTag.getUUID("owner");
 
             Set<Identifier> capes = UNLOCKED_CAPES.computeIfAbsent(uuid, CapeRegistry::makeSet);
 
-            ListTag capesTag = entryTag.getList("capes", Tag.TAG_STRING);
+            ListTag capesTag = entryTag.getListOrEmpty("capes");
             for (int j = 0; j < capesTag.size(); j++) {
-                String capeId = capesTag.getString(j);
+                String capeId = capesTag.getStringOr(j, "");
                 if (capeId.isEmpty())
                     continue;
                 capes.add(Identifier.parse(capeId));
@@ -119,10 +119,10 @@ public class CapeRegistry extends SavedData {
             UNLOCKED_CAPES.put(uuid, capes);
         }
 
-        ListTag currentCapesTag = tag.getList("current_capes", Tag.TAG_COMPOUND);
+        ListTag currentCapesTag = tag.getListOrEmpty("current_capes");
         for (int i = 0; i < currentCapesTag.size(); i++) {
-            CompoundTag entryTag = currentCapesTag.getCompound(i);
-            String capeId = entryTag.getString("cape");
+            CompoundTag entryTag = currentCapesTag.getCompoundOrEmpty(i);
+            String capeId = entryTag.getStringOr("cape", "");
             if (capeId.isEmpty())
                 continue;
             UUID uuid = entryTag.getUUID("owner");

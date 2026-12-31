@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.item.tool;
 
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.core.HolderSet;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -52,13 +54,14 @@ public class GTToolType {
     public static final GTToolType SWORD = GTToolType.builder("sword")
             .lang("%s Sword")
             .toolTag(ToolItemTagType.MATCH, ItemTags.SWORDS)
-            .definition(b -> b.tool(new Tool(List.of(
-                    Tool.Rule.overrideSpeed(BlockTags.SWORD_EFFICIENT, 1.5F),
-                    Tool.Rule.minesAndDrops(List.of(Blocks.COBWEB), 15.0F)),
-                    1.0F, 1))
+            .definition(b -> b.tool(blocks -> new Tool(List.of(
+                    Tool.Rule.minesAndDrops(HolderSet.direct(Blocks.COBWEB.builtInRegistryHolder()), 15.0F),
+                    Tool.Rule.overrideSpeed(blocks.apply(BlockTags.SWORD_INSTANTLY_MINES), Float.MAX_VALUE),
+                    Tool.Rule.overrideSpeed(blocks.apply(BlockTags.SWORD_EFFICIENT), 1.5F)),
+                    1.0F, 1, false))
                     .attacking().attackDamage(3.0F).attackSpeed(-2.4F))
             .toolClassNames("sword")
-            .defaultAbilities(ItemAbilities.DEFAULT_SWORD_ACTIONS)
+            .defaultAbilities(ItemAbilities.SWORD_SWEEP, ItemAbilities.SWORD_DIG)
             .materialAmount(2 * GTValues.M)
             .build();
     public static final GTToolType PICKAXE = GTToolType.builder("pickaxe")
@@ -69,7 +72,7 @@ public class GTToolType {
             .definition(b -> b.blockBreaking().attackDamage(1.0F).attackSpeed(-2.8F)
                     .behaviors(TorchPlaceBehavior.INSTANCE))
             .toolClassNames("pickaxe")
-            .defaultAbilities(ItemAbilities.DEFAULT_PICKAXE_ACTIONS)
+            .defaultAbilities(ItemAbilities.PICKAXE_DIG)
             .materialAmount(3 * GTValues.M)
             .build();
     public static final GTToolType SHOVEL = GTToolType.builder("shovel")
@@ -112,7 +115,7 @@ public class GTToolType {
                     .efficiencyMultiplier(0.4F).attackDamage(1.5F).durabilityMultiplier(3.0F).attackSpeed(-3.2F)
                     .behaviors(AOEConfigUIBehavior.INSTANCE, TorchPlaceBehavior.INSTANCE))
             .toolClasses(GTToolType.PICKAXE)
-            .defaultAbilities(ItemAbilities.DEFAULT_PICKAXE_ACTIONS)
+            .defaultAbilities(ItemAbilities.PICKAXE_DIG)
             .materialAmount(6 * GTValues.M)
             .build();
     public static final GTToolType SPADE = GTToolType.builder("spade")
@@ -167,7 +170,7 @@ public class GTToolType {
             .sound(GTSoundEntries.FORGE_HAMMER)
             .symbol('h')
             .toolClasses(GTToolType.PICKAXE)
-            .defaultAbilities(ItemAbilities.DEFAULT_PICKAXE_ACTIONS)
+            .defaultAbilities(ItemAbilities.PICKAXE_DIG)
             .defaultAbilities(GTItemAbilities.DEFAULT_HAMMER_ACTIONS)
             .materialAmount(6 * GTValues.M)
             .build();
@@ -217,7 +220,7 @@ public class GTToolType {
             .definition(b -> b.blockBreaking().crafting()
                     .attackDamage(2.0F).attackSpeed(-2.4F)
                     .sneakBypassUse().behaviors(RotateRailBehavior.INSTANCE))
-            .sound(Holder.direct(new ExistingSoundEntry(SoundEvents.ITEM_BREAK, SoundSource.BLOCKS)), true)
+            .sound(Holder.direct(new ExistingSoundEntry(SoundEvents.ITEM_BREAK.value(), SoundSource.BLOCKS)), true)
             .symbol('c')
             .defaultAbilities(GTItemAbilities.CROWBAR_DIG, GTItemAbilities.CROWBAR_REMOVE_COVER)
             .materialAmount(3 * GTValues.M / 2)
@@ -581,7 +584,7 @@ public class GTToolType {
             .toolTag(ToolItemTagType.MATCH, CustomTags.TOOLS_SCREWDRIVER)
             .definition(b -> b.crafting().sneakBypassUse()
                     .attackDamage(-1.0F).attackSpeed(3.0F)
-                    .behaviors(new EntityDamageBehavior(3.0F, EntityType.SPIDER))
+                    .behaviors(new EntityDamageBehavior(3.0F, EntityTypes.SPIDER))
                     .brokenStack(ToolHelper.SUPPLY_POWER_UNIT_HV))
             .sound(GTSoundEntries.SCREWDRIVER_TOOL)
             .electric(GTValues.HV)
@@ -595,7 +598,7 @@ public class GTToolType {
             .toolTag(ToolItemTagType.MATCH, CustomTags.TOOLS_SCREWDRIVER)
             .definition(b -> b.crafting().sneakBypassUse()
                     .attackDamage(-1.0F).attackSpeed(3.0F)
-                    .behaviors(new EntityDamageBehavior(3.0F, EntityType.SPIDER))
+                    .behaviors(new EntityDamageBehavior(3.0F, EntityTypes.SPIDER))
                     .brokenStack(ToolHelper.SUPPLY_POWER_UNIT_IV))
             .sound(GTSoundEntries.SCREWDRIVER_TOOL)
             .electric(GTValues.IV)

@@ -261,7 +261,7 @@ public class TestMod {
                 })
                 .tag(BlockTags.SUPPORTS_BAMBOO, BlockTags.DRAGON_IMMUNE)
                 .tag(BlockTags.WITHER_IMMUNE)
-                .color(() -> () -> List.of(BlockTintSources.constant(0xFFFF0000)))
+                .tintSources(() -> () -> List.of(BlockTintSources.constant(0xFFFF0000)))
                 .item()
             .model(() -> Client::testBlockModel)
                     .build()

@@ -120,8 +120,8 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
         syncManager.registerSlotGroup("item_inv", 3);
         syncManager.registerSlotGroup("mixer_items", 2);
 
-        syncManager.syncValue("mixer_fluids", 0, SyncHandlers.fluidSlot(this.mixerFluids1));
-        syncManager.syncValue("mixer_fluids", 1, SyncHandlers.fluidSlot(this.mixerFluids2));
+        syncManager.syncValue("mixer_fluids", 0, SyncHandlers.fluidSlot(this.mixerFluids1.asResource()));
+        syncManager.syncValue("mixer_fluids", 1, SyncHandlers.fluidSlot(this.mixerFluids2.asResource()));
         IntSyncValue cycleStateValue = new IntSyncValue(() -> this.cycleState, val -> this.cycleState = val);
         syncManager.getHyperVisor().syncValue("cycle_state", cycleStateValue);
         syncManager.syncValue("display_item", GenericSyncValue.forItem(() -> this.displayItem, null));
@@ -149,7 +149,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                         final int index = i;
                         flow.child(new ItemSlot()
                                 .syncHandler(syncManager1.getOrCreateSyncHandler(name, i, ItemSlotSyncHandler.class,
-                                        () -> new ItemSlotSyncHandler(new ModularSlot(handler, index)))));
+                                        () -> new ItemSlotSyncHandler(new ModularSlot(handler.asResource(), index)))));
                     }
                     return flow;
                 });
@@ -227,9 +227,9 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                         .row("III  D")
                                         .row("III  O")
                                         .row("III   ")
-                                        .key('I', i -> new ItemSlot().slot(new ModularSlot(this.craftingInventory, i))
+                                        .key('I', i -> new ItemSlot().slot(new ModularSlot(this.craftingInventory.asResource(), i))
                                                 .addTooltipLine("This slot is empty"))
-                                        .key('O', new ItemSlot().slot(new ModularCraftingSlot(this.craftingInventory, 9)))
+                                        .key('O', new ItemSlot().slot(new ModularCraftingSlot(this.craftingInventory.asResource(), 9)))
                                         .key('D', new ItemDisplayWidget().syncHandler("display_item"))
                                         .build()
                                         .margin(5, 5, 20, 5).name("crafting"))))
@@ -267,7 +267,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                                                                 .overlay(Text.dynamic(() -> Component.literal("Button " + this.val))))
                                                                         .child(new FluidSlot()
                                                                                 .margin(2)
-                                                                                .syncHandler(SyncHandlers.fluidSlot(this.fluidTank)))
+                                                                                .syncHandler(SyncHandlers.fluidSlot(this.fluidTank.asResource())))
                                                                         .child(new ButtonWidget<>()
                                                                                 .size(60, 18)
                                                                                 .tooltip(tooltip -> {
@@ -365,7 +365,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                                                  * val -> this.cycleState = val)))
                                                                  */
                                                                 .child(new ItemSlot()
-                                                                        .slot(SyncHandlers.itemSlot(this.inventory, 0)
+                                                                        .slot(SyncHandlers.itemSlot(this.inventory.asResource(), 0)
                                                                                 .ignoreMaxStackSize(true)
                                                                                 .singletonSlotGroup()))
                                                                 .child(new FluidSlot()
@@ -402,11 +402,11 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                                                             // click prioritises middle slot
                                                                             if (index == 4) {
                                                                                 return new ItemSlot().slot(
-                                                                                        SyncHandlers.itemSlot(this.bigInventory, index)
+                                                                                        SyncHandlers.itemSlot(this.bigInventory.asResource(), index)
                                                                                                 .singletonSlotGroup(-100));
                                                                             }
                                                                             return new ItemSlot().slot(
-                                                                                    SyncHandlers.itemSlot(this.bigInventory, index)
+                                                                                    SyncHandlers.itemSlot(this.bigInventory.asResource(), index)
                                                                                             .slotGroup("item_inv"));
                                                                         })
                                                                         .build().name("9 slot inv")
@@ -421,10 +421,10 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                                                                 index))
                                                                 .key('I',
                                                                         index -> ItemSlot.create(index >= 2)
-                                                                                .slot(new ModularSlot(this.mixerItems, index)
+                                                                                .slot(new ModularSlot(this.mixerItems.asResource(), index)
                                                                                         .slotGroup("mixer_items")
                                                                                         .filter(stack -> !(stack.getCapability(
-                                                                                                        Capabilities.ItemHandler.ITEM)
+                                                                                                        Capabilities.Item.ITEM)
                                                                                                 == null))))
                                                                 .build().name("mixer inv")
                                                                 .disableSortButtons())
@@ -523,7 +523,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                                                                 .name("page 4 col, dynamic widgets")
                                                                 .padding(7)
                                                                 .child(new ItemSlot()
-                                                                        .slot(new ModularSlot(this.storageInventory0, 0)
+                                                                        .slot(new ModularSlot(this.storageInventory0.asResource(), 0)
                                                                                 .changeListener(((oldItem, newItem, client, init) -> {
                                                                                     /*if (client && !ItemStack.isSameItem(oldItem, newItem)) {
                                                                                         dynamicSyncHandler.notifyUpdate(
@@ -607,7 +607,7 @@ public class TestMuiMachine extends MetaMachine implements IMuiMachine {
                 .child(SlotGroupWidget.builder()
                         .row("II")
                         .row("II")
-                        .key('I', i -> new ItemSlot().slot(new ModularSlot(smallInv, i).slotGroup(slotGroup)))
+                        .key('I', i -> new ItemSlot().slot(new ModularSlot(smallInv.asResource(), i).slotGroup(slotGroup)))
                         .build()
                         .center())
                 .child(new CycleButtonWidget()

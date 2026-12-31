@@ -82,16 +82,16 @@ public final class GTRecipeSerializer {
     private GTRecipeSerializer() {}
 
     public static Tuple<RecipeCapability<?>, List<Content>> entryReader(RegistryFriendlyByteBuf buf) {
-        RecipeCapability<?> capability = buf.registryAccess()
+        RecipeCapability<?> capability = buf.registries()
                 .holderOrThrow(buf.readResourceKey(GTRegistries.Keys.RECIPE_CAPABILITY)).value();
         List<Content> contents = readCollection(buf, capability.serializer::fromNetworkContent);
         return new Tuple<>(capability, contents);
     }
 
     public static Tuple<RecipeCapability<?>, ChanceLogic> changeLogicEntryReader(RegistryFriendlyByteBuf buf) {
-        RecipeCapability<?> capability = buf.registryAccess()
+        RecipeCapability<?> capability = buf.registries()
                 .holderOrThrow(buf.readResourceKey(GTRegistries.Keys.RECIPE_CAPABILITY)).value();
-        ChanceLogic logic = buf.registryAccess().holderOrThrow(buf.readResourceKey(GTRegistries.Keys.CHANCE_LOGIC))
+        ChanceLogic logic = buf.registries().holderOrThrow(buf.readResourceKey(GTRegistries.Keys.CHANCE_LOGIC))
                 .value();
         return new Tuple<>(capability, logic);
     }
@@ -162,7 +162,7 @@ public final class GTRecipeSerializer {
         int groupColor = buf.readInt();
         Identifier categoryLoc = buf.readResourceLocation();
 
-        GTRecipeType type = (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.get(recipeType);
+        GTRecipeType type = (GTRecipeType) BuiltInRegistries.RECIPE_TYPE.getValue(recipeType);
         GTRecipeCategory category = GTRegistries.RECIPE_CATEGORIES.get(categoryLoc);
 
         boolean keepSpoilingProgress = buf.readBoolean();

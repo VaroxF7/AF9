@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.common;
 
+import net.neoforged.neoforge.transfer.fluid.BucketResourceHandler;
+import com.gregtechceu.gtceu.api.transfer.bridge.EnergyStorageAdapter;
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
+import com.gregtechceu.gtceu.api.item.IDefaultComponents;
+import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
@@ -57,7 +62,6 @@ import com.gregtechceu.gtceu.common.fluid.potion.BottleItemFluidHandler;
 import com.gregtechceu.gtceu.common.fluid.potion.PotionItemFluidHandler;
 import com.gregtechceu.gtceu.common.item.DrumMachineItem;
 import com.gregtechceu.gtceu.common.item.GTBucketItem;
-import com.gregtechceu.gtceu.common.item.armor.GTArmorMaterials;
 import com.gregtechceu.gtceu.common.item.tool.rotation.CustomBlockRotations;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.FusionReactorMachine;
 import com.gregtechceu.gtceu.common.machine.owner.MachineOwner;
@@ -159,10 +163,8 @@ public class CommonProxy {
         GTPatternErrors.init(modBus);
 
         GTFoods.init();
-        GTToolTiers.init();
         GTToolBehaviors.init();
         GTDataComponents.init(modBus);
-        GTArmorMaterials.init(modBus);
         GTItems.init();
 
         GTMachineUtils.init();
@@ -287,6 +289,11 @@ public class CommonProxy {
     }
 
     @SubscribeEvent
+    public static void modifyDefaultComponents(ModifyDefaultComponentsEvent event) {
+        IDefaultComponents.modifyDefaultComponents(event);
+    }
+
+    @SubscribeEvent
     public static void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             // register the map ingredient converters for all of our ingredients
@@ -309,7 +316,7 @@ public class CommonProxy {
 
             MapIngredientTypeManager.registerMapIngredient(DataComponentFluidIngredient.class, FluidDataComponentMapIngredient::from);
             MapIngredientTypeManager.registerMapIngredient(FluidIngredient.class, FluidTagMapIngredient::from);
-            MapIngredientTypeManager.registerMapIngredient(SingleFluidIngredient.class, FluidStackMapIngredient::from);
+            MapIngredientTypeManager.registerMapIngredient(FluidIngredient.class, FluidStackMapIngredient::from);
             MapIngredientTypeManager.registerMapIngredient(IntersectionFluidIngredient.class, IntersectionMapIngredient::from);
 
             MapIngredientTypeManager.registerMapIngredient(FluidStack.class, FluidTagMapIngredient::from);
@@ -368,12 +375,12 @@ public class CommonProxy {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerItem(FluidHandler.ITEM, BottleItemFluidHandler::new, Items.GLASS_BOTTLE);
+        FluidItems.register(event, BottleItemFluidHandler::new, Items.GLASS_BOTTLE);
 
         Stream<MachineEntry<MachineDefinition>> quantumTanks = Stream.of(GTMachines.SUPER_TANK, GTMachines.QUANTUM_TANK)
                 .flatMap(Arrays::stream);
         quantumTanks = Stream.concat(quantumTanks, Stream.of(GTMachines.CREATIVE_FLUID));
-        event.registerItem(FluidHandler.ITEM, (stack, ctx) -> {
+        FluidItems.register(event, stack -> {
             if (!(stack.getItem() instanceof MetaMachineItem machineItem)) {
                 return null;
             }
@@ -386,11 +393,11 @@ public class CommonProxy {
 
         for (Block block : BuiltInRegistries.BLOCK) {
             if (ConfigHolder.INSTANCE.compat.energy.nativeEUToFE &&
-                    event.isBlockRegistered(Capabilities.EnergyStorage.BLOCK, block)) {
+                    event.isBlockRegistered(Capabilities.Energy.BLOCK, block)) {
                 event.registerBlock(GTCapability.CAPABILITY_ENERGY_CONTAINER,
                         (level, pos, state, blockEntity, side) -> {
-                            IEnergyStorage forgeEnergy = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos,
-                                    state, blockEntity, side);
+                            IEnergyStorage forgeEnergy = EnergyStorageAdapter.unwrap(
+                                    level.getCapability(Capabilities.Energy.BLOCK, pos, state, blockEntity, side));
                             if (forgeEnergy != null) {
                                 return new EUToFEProvider(forgeEnergy);
                             }
@@ -423,14 +430,13 @@ public class CommonProxy {
             } else if (item instanceof DrumMachineItem drum) {
                 drum.attachCapabilities(event);
             } else if (item instanceof GTBucketItem) {
-                event.registerItem(Capabilities.FluidHandler.ITEM,
-                        (stack, ctx) -> new FluidBucketWrapper(stack), item);
+                event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new BucketResourceHandler(access), item);
             } else if (item instanceof PotionItem) {
-                event.registerItem(Capabilities.FluidHandler.ITEM, PotionItemFluidHandler::new, item);
+                FluidItems.register(event, PotionItemFluidHandler::new, item);
             }
 
             event.registerItem(GTCapability.CAPABILITY_SPOILABLE_ITEM, (stack, $) -> {
-                if (stack.getItemHolder().getData(GTDataMaps.SPOILABLE_BEHAVIOR) != null) {
+                if (stack.typeHolder().getData(GTDataMaps.SPOILABLE_BEHAVIOR) != null) {
                     return new SpoilableItemStack(stack);
                 }
                 return null;

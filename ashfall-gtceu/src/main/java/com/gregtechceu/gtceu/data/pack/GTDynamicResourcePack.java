@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.data.pack;
 
+import com.google.gson.JsonObject;
+import com.gregtechceu.gtceu.data.model.state.*;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.addon.AddonFinder;
 import com.gregtechceu.gtceu.config.ConfigHolder;
@@ -8,7 +10,6 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.models.blockstates.BlockStateGenerator;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
@@ -18,9 +19,9 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.resources.IoSupplier;
-import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelBuilder;
+import com.tterrag.registrate.providers.json.BlockModelBuilder;
+import com.tterrag.registrate.providers.json.ItemModelBuilder;
+import com.tterrag.registrate.providers.json.ModelBuilder;
 
 import com.google.common.collect.Sets;
 import com.google.gson.JsonElement;
@@ -48,6 +49,7 @@ public class GTDynamicResourcePack implements PackResources {
     private static final FileToIdConverter ATLAS_ID_CONVERTER = FileToIdConverter.json("atlases");
     public static final FileToIdConverter TEXTURE_ID_CONVERTER = SpriteSource.TEXTURE_ID_CONVERTER;
     public static final FileToIdConverter BLOCKSTATE_ID_CONVERTER = FileToIdConverter.json("blockstates");
+    public static final FileToIdConverter ITEM_DEFINITION_ID_CONVERTER = FileToIdConverter.json("items");
     public static final FileToIdConverter MODEL_ID_CONVERTER = FileToIdConverter.json("models");
 
     private final PackLocationInfo info;
@@ -114,6 +116,18 @@ public class GTDynamicResourcePack implements PackResources {
 
     public static void addItemModel(Identifier loc, Supplier<JsonElement> obj) {
         addItemModel(loc, obj.get());
+    }
+
+    /**
+     * Adds the file which tells the game which model(s) to use for an item.
+     *
+     * @param itemId the id of the item
+     * @param model  the (unbaked) item model, the content of the definition's {@code model} field
+     */
+    public static void addItemDefinition(Identifier itemId, JsonElement model) {
+        JsonObject root = new JsonObject();
+        root.add("model", model);
+        addResource(ITEM_DEFINITION_ID_CONVERTER.idToFile(itemId), root);
     }
 
     public static void addModel(Identifier loc, JsonElement obj) {

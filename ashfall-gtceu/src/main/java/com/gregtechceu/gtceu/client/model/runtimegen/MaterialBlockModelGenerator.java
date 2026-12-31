@@ -1,12 +1,11 @@
 package com.gregtechceu.gtceu.client.model.runtimegen;
 
+import com.gregtechceu.gtceu.data.model.state.*;
 import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialIconSet;
 import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialIconType;
 import com.gregtechceu.gtceu.data.pack.GTDynamicResourcePack;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.client.data.models.BlockModelGenerators;
-import net.minecraft.data.models.model.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
@@ -22,7 +21,7 @@ public class MaterialBlockModelGenerator {
             Identifier blockId = BuiltInRegistries.BLOCK.getKey(model.block);
             Identifier modelId = model.type.getBlockModelPath(model.iconSet, true);
 
-            GTDynamicResourcePack.addBlockState(blockId, BlockModelGenerators.createSimpleBlock(model.block, modelId));
+            GTDynamicResourcePack.addBlockState(blockId, MultiVariantGenerator.simple(model.block, modelId));
             GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(model.block.asItem()),
                     new DelegatedModel(modelId));
         }

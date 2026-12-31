@@ -84,9 +84,9 @@ public class NightVisionModule extends ItemModule implements IHUDProviderItemMod
             if (nightVision && !ArmorUtils.useModuleEnergy(moduleContext.getAppliedTo(),
                     ArmorUtils.toModuleEnergyCredits(ENERGY_PER_TICK), true)) {
                 nightVision = false;
-                player.displayClientMessage(Component.translatable("armor.gtceu.night_vision.error"), true);
+                player.sendOverlayMessage(Component.translatable("armor.gtceu.night_vision.error"));
             } else {
-                player.displayClientMessage(LangUtil.enabledBooleanKey("armor.gtceu.night_vision", nightVision), true);
+                player.sendOverlayMessage(LangUtil.enabledBooleanKey("armor.gtceu.night_vision", nightVision));
             }
             data = data.withNightVision(nightVision).withToggleTimer(toggleTimer);
             moduleContext.setData(data);

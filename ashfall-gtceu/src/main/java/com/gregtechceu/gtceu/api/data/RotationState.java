@@ -17,9 +17,9 @@ public enum RotationState implements Predicate<Direction> {
 
     final Predicate<Direction> predicate;
     public final Direction defaultDirection;
-    public final EnumProperty property;
+    public final EnumProperty<Direction> property;
 
-    RotationState(Predicate<Direction> predicate, Direction defaultDirection, EnumProperty property) {
+    RotationState(Predicate<Direction> predicate, Direction defaultDirection, EnumProperty<Direction> property) {
         this.predicate = predicate;
         this.defaultDirection = defaultDirection;
         this.property = property;

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.mui;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
@@ -585,14 +586,14 @@ public class GTMultiblockTextUtil {
             rounded = true;
             stack = provider.getMaxSizeStack();
             displaycount = Component.translatable("gui.gtceu.recipe_content.range",
-                    provider.getCountProvider().getMinValue(),
-                    provider.getCountProvider().getMaxValue());
+                    provider.getCountProvider().minInclusive(),
+                    provider.getCountProvider().maxInclusive());
             if (itemOutput.chance() < itemOutput.maxChance()) {
                 countD = countD * runs * itemOutput.chance() / itemOutput.maxChance();
             }
             countD = countD * provider.getMidRoll();
         } else {
-            var stacks = ItemRecipeCapability.CAP.of(itemOutput.content()).getItems();
+            var stacks = GTIngredients.stacks(ItemRecipeCapability.CAP.of(itemOutput.content()));
             if (stacks.length == 0) return Optional.empty();
             stack = stacks[0].copy();
             count = stack.getCount();
@@ -653,14 +654,14 @@ public class GTMultiblockTextUtil {
             rounded = true;
             stack = provider.getMaxSizeStack();
             displaycount = Component.translatable("gui.gtceu.recipe_content.range",
-                    provider.getCountProvider().getMinValue(),
-                    provider.getCountProvider().getMaxValue());
+                    provider.getCountProvider().minInclusive(),
+                    provider.getCountProvider().maxInclusive());
             if (fluidOutput.chance() < fluidOutput.maxChance()) {
                 amountD = amountD * runs * fluidOutput.chance() / fluidOutput.maxChance();
             }
             amountD = amountD * provider.getMidRoll();
         } else {
-            var stacks = FluidRecipeCapability.CAP.of(fluidOutput.content()).getFluids();
+            var stacks = GTIngredients.stacks(FluidRecipeCapability.CAP.of(fluidOutput.content()));
             if (stacks.length == 0) return Optional.empty();
             stack = stacks[0].copy();
             amount = stack.getAmount();

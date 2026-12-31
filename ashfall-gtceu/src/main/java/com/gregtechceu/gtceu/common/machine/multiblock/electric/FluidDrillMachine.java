@@ -70,7 +70,7 @@ public class FluidDrillMachine extends WorkableElectricMultiblockMachine impleme
                 .adapter(ByteBufAdapters.COMPONENT)
                 .getter(() -> {
                     if (getRecipeLogic().getVeinFluid() != null) {
-                        return getRecipeLogic().getVeinFluid().getFluidType()
+                        return getRecipeLogic().getVeinFluid()
                                 .getDescription().copy().withStyle(ChatFormatting.GREEN);
                     } else {
                         return Component.translatable("gui.gtceu.machine.fluid_rig.no_fluid_in_area")

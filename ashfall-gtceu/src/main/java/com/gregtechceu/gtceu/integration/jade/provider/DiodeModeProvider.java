@@ -31,10 +31,10 @@ public class DiodeModeProvider extends MachineInfoProvider<DiodePartMachine, Com
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
         if (block.getHitResult().getDirection() ==
-                Direction.from3DDataValue(data.getInt("side"))) {
-            tooltip.add(TransformerBlockProvider.createIOComponent(false, data.getInt("voltage"), data.getInt("amps")));
+                Direction.from3DDataValue(data.getIntOr("side", 0))) {
+            tooltip.add(TransformerBlockProvider.createIOComponent(false, data.getIntOr("voltage", 0), data.getIntOr("amps", 0)));
         } else {
-            tooltip.add(TransformerBlockProvider.createIOComponent(false, data.getInt("voltage"), 16));
+            tooltip.add(TransformerBlockProvider.createIOComponent(false, data.getIntOr("voltage", 0), 16));
         }
     }
 }

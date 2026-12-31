@@ -50,9 +50,9 @@ public class BatteryStorageInfoProvider extends MachineInfoProvider<BatteryBuffe
     @Override
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        CompoundTag container = data.getCompound("energy");
-        long changed = container.getLong("changed"), stored = container.getLong("stored"),
-                capacity = container.getLong("capacity");
+        CompoundTag container = data.getCompoundOrEmpty("energy");
+        long changed = container.getLongOr("changed", 0L), stored = container.getLongOr("stored", 0L),
+                capacity = container.getLongOr("capacity", 0L);
         tooltip.add(FormattingUtil.prepend("common.gtceu.eu_per_second", FormattingUtil.formatNumbers(changed)));
         if (changed > 0L) {
             tooltip.add(Component
@@ -64,7 +64,7 @@ public class BatteryStorageInfoProvider extends MachineInfoProvider<BatteryBuffe
         }
         if (GTUtil.isShiftDown()) {
             CustomItemStackHandler handler = new CustomItemStackHandler();
-            handler.deserializeNBT(block.getLevel().registryAccess(), data.getCompound("storage"));
+            handler.deserializeNBT(block.getLevel().registryAccess(), data.getCompoundOrEmpty("storage"));
             IElementHelper helper = IElementHelper.get();
             for (int i = 0; i < handler.getSlots(); i++) {
                 if (handler.getStackInSlot(i).getCount() != 0) {

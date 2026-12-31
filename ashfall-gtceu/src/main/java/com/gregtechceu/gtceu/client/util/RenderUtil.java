@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.client.util;
 
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
+import net.minecraft.client.renderer.block.FluidModel;
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
@@ -36,7 +39,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.client.textures.FluidSpriteCache;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
@@ -58,78 +60,33 @@ public class RenderUtil {
 
     public enum FluidTextureType {
 
-        STILL {
+        STILL,
+        FLOWING,
+        OVERLAY;
 
-            @Override
-            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
-                if (!stack.isEmpty()) return fluidTypeExtensions.getStillTexture(stack);
-                else return fluidTypeExtensions.getStillTexture();
-            }
-
-            @Override
-            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
-                                             FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-                if (!state.isEmpty()) return fluidTypeExtensions.getStillTexture(state, getter, pos);
-                else return fluidTypeExtensions.getStillTexture();
-            }
-        },
-        FLOWING {
-
-            @Override
-            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
-                if (!stack.isEmpty()) return fluidTypeExtensions.getFlowingTexture(stack);
-                else return fluidTypeExtensions.getFlowingTexture();
-            }
-
-            @Override
-            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
-                                             FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-                if (!state.isEmpty()) return fluidTypeExtensions.getFlowingTexture(state, getter, pos);
-                else return fluidTypeExtensions.getFlowingTexture();
-            }
-        },
-        OVERLAY {
-
-            @Override
-            @Nullable
-            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
-                if (!stack.isEmpty()) return fluidTypeExtensions.getOverlayTexture(stack);
-                else return fluidTypeExtensions.getOverlayTexture();
-            }
-
-            @Override
-            @Nullable
-            Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
-                                             FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-                if (!state.isEmpty()) return fluidTypeExtensions.getOverlayTexture(state, getter, pos);
-                else return fluidTypeExtensions.getOverlayTexture();
-            }
-        };
-
-        abstract @Nullable Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
-                                                            FluidStack stack);
-
-        abstract @Nullable Identifier getFluidTexture(IClientFluidTypeExtensions fluidTypeExtensions,
-                                                            FluidState state, BlockAndTintGetter getter, BlockPos pos);
-
-        public @Nullable TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions) {
-            return map(fluidTypeExtensions, FluidStack.EMPTY);
+        /**
+         * @return the texture of the fluid. {@code null} if the fluid doesn't have an overlay
+         */
+        public @Nullable TextureAtlasSprite map(Fluid fluid) {
+            FluidModel model = getFluidModel(fluid);
+            return switch (this) {
+                case STILL -> model.stillMaterial().sprite();
+                case FLOWING -> model.flowingMaterial().sprite();
+                case OVERLAY -> model.overlayMaterial() == null ? null : model.overlayMaterial().sprite();
+            };
         }
+    }
 
-        public @Nullable TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack stack) {
-            Identifier texture = getFluidTexture(fluidTypeExtensions, stack);
-            if (texture == null) return null;
+    public static FluidModel getFluidModel(Fluid fluid) {
+        return Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
+    }
 
-            return FluidSpriteCache.getSprite(texture);
-        }
-
-        public @Nullable TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions,
-                                                FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-            Identifier texture = getFluidTexture(fluidTypeExtensions, state, getter, pos);
-            if (texture == null) return null;
-
-            return FluidSpriteCache.getSprite(texture);
-        }
+    /**
+     * @return the ARGB color of the fluid, including what's stored in the stack's components
+     */
+    public static int getFluidTint(FluidStack stack) {
+        FluidTintSource tint = getFluidModel(stack.getFluid()).fluidTintSource();
+        return tint == null ? 0xFFFFFFFF : tint.colorAsStack(stack);
     }
 
     public static Vec3 vec3(double x, double y, double z) {
@@ -238,14 +195,14 @@ public class RenderUtil {
 
         var fluidContent = contents.stream()
                 .filter(content -> content.content() instanceof SizedFluidIngredient ingredient &&
-                        !ingredient.ingredient().hasNoFluids())
+                        !ingredient.ingredient().fluids().isEmpty())
                 .findAny();
         if (fluidContent.isEmpty()) {
             return null;
         }
         var ingredient = (SizedFluidIngredient) fluidContent.get().content();
 
-        var stacks = ingredient.getFluids();
+        var stacks = GTIngredients.stacks(ingredient);
         if (stacks.length == 0) {
             return null;
         }
@@ -414,7 +371,7 @@ public class RenderUtil {
             // check item outputs first
             List<Content> outputs = recipe.getOutputContents(ItemRecipeCapability.CAP);
             if (!outputs.isEmpty()) {
-                ItemStack[] items = ItemRecipeCapability.CAP.of(outputs.getFirst().content()).getItems();
+                ItemStack[] items = GTIngredients.stacks(ItemRecipeCapability.CAP.of(outputs.getFirst().content()));
                 if (items.length > 0) {
                     ItemStack output = items[0];
                     if (!output.isEmpty() && !ItemStack.isSameItemSameComponents(output, stack)) {
@@ -426,7 +383,7 @@ public class RenderUtil {
             // if there are no item outputs, try to find a fluid output
             outputs = recipe.getOutputContents(FluidRecipeCapability.CAP);
             if (!outputs.isEmpty()) {
-                FluidStack[] fluids = FluidRecipeCapability.CAP.of(outputs.getFirst().content()).getFluids();
+                FluidStack[] fluids = GTIngredients.stacks(FluidRecipeCapability.CAP.of(outputs.getFirst().content()));
                 if (fluids.length != 0) {
                     FluidStack output = fluids[0];
                     if (!output.isEmpty()) {

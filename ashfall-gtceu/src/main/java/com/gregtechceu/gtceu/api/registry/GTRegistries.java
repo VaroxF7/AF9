@@ -154,7 +154,7 @@ public final class GTRegistries {
 
     @SuppressWarnings("unchecked")
     private static void addRegistryToLoadOrder(ResourceKey<? extends Registry<?>> key, @Nullable Registry<?> registry) {
-        LOAD_ORDER.add(key.location());
+        LOAD_ORDER.add(key.identifier());
         if (registry != null) {
             REGISTRIES.put((ResourceKey<Registry<?>>) key, registry);
         }

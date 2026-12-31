@@ -6,7 +6,7 @@ import com.gregtechceu.gtceu.common.data.models.GTMachineModels;
 
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.generators.BlockModelProvider;
+import com.tterrag.registrate.providers.json.BlockModelProvider;
 
 import static com.gregtechceu.gtceu.common.data.models.GTMachineModels.*;
 

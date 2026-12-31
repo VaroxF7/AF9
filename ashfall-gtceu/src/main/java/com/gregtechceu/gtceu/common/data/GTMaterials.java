@@ -145,7 +145,7 @@ public class GTMaterials {
 
         block.setIgnoredBlock(Iron, Blocks.IRON_BLOCK);
         block.setIgnoredBlock(Gold, Blocks.GOLD_BLOCK);
-        block.setIgnoredBlock(Copper, Blocks.COPPER_BLOCK);
+        block.setIgnoredBlock(Copper, Blocks.COPPER_BLOCK.weathering().unaffected());
         block.setIgnoredBlock(Netherite, Blocks.NETHERITE_BLOCK);
         block.setIgnoredBlock(Lapis, Blocks.LAPIS_BLOCK);
         block.setIgnoredBlock(Emerald, Blocks.EMERALD_BLOCK);
@@ -164,11 +164,11 @@ public class GTMaterials {
         block.setIgnoredBlock(Bone, Blocks.BONE_BLOCK);
         block.setIgnoredBlock(NetherQuartz, Blocks.QUARTZ_BLOCK);
         block.setIgnoredBlock(Ice, Blocks.ICE);
-        block.setIgnoredBlock(Concrete, Blocks.WHITE_CONCRETE, Blocks.ORANGE_CONCRETE, Blocks.MAGENTA_CONCRETE,
-                Blocks.LIGHT_BLUE_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE,
-                Blocks.PINK_CONCRETE, Blocks.GRAY_CONCRETE, Blocks.LIGHT_GRAY_CONCRETE, Blocks.CYAN_CONCRETE,
-                Blocks.PURPLE_CONCRETE, Blocks.BLUE_CONCRETE,
-                Blocks.BROWN_CONCRETE, Blocks.GREEN_CONCRETE, Blocks.RED_CONCRETE, Blocks.BLACK_CONCRETE);
+        block.setIgnoredBlock(Concrete, Blocks.CONCRETE.pick(DyeColor.WHITE), Blocks.CONCRETE.pick(DyeColor.ORANGE), Blocks.CONCRETE.pick(DyeColor.MAGENTA),
+                Blocks.CONCRETE.pick(DyeColor.LIGHT_BLUE), Blocks.CONCRETE.pick(DyeColor.YELLOW), Blocks.CONCRETE.pick(DyeColor.LIME),
+                Blocks.CONCRETE.pick(DyeColor.PINK), Blocks.CONCRETE.pick(DyeColor.GRAY), Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY), Blocks.CONCRETE.pick(DyeColor.CYAN),
+                Blocks.CONCRETE.pick(DyeColor.PURPLE), Blocks.CONCRETE.pick(DyeColor.BLUE),
+                Blocks.CONCRETE.pick(DyeColor.BROWN), Blocks.CONCRETE.pick(DyeColor.GREEN), Blocks.CONCRETE.pick(DyeColor.RED), Blocks.CONCRETE.pick(DyeColor.BLACK));
         block.setIgnored(Blaze);
         block.setIgnored(Lapotron);
         block.setIgnoredBlock(Wax, Blocks.HONEYCOMB_BLOCK);
@@ -235,22 +235,22 @@ public class GTMaterials {
         plate.setIgnored(BorosilicateGlass);
         foil.setIgnored(BorosilicateGlass);
 
-        dye.setIgnored(DyeBlack, Items.BLACK_DYE);
-        dye.setIgnored(DyeRed, Items.RED_DYE);
-        dye.setIgnored(DyeGreen, Items.GREEN_DYE);
-        dye.setIgnored(DyeBrown, Items.BROWN_DYE);
-        dye.setIgnored(DyeBlue, Items.BLUE_DYE);
-        dye.setIgnored(DyePurple, Items.PURPLE_DYE);
-        dye.setIgnored(DyeCyan, Items.CYAN_DYE);
-        dye.setIgnored(DyeLightGray, Items.LIGHT_GRAY_DYE);
-        dye.setIgnored(DyeGray, Items.GRAY_DYE);
-        dye.setIgnored(DyePink, Items.PINK_DYE);
-        dye.setIgnored(DyeLime, Items.LIME_DYE);
-        dye.setIgnored(DyeYellow, Items.YELLOW_DYE);
-        dye.setIgnored(DyeLightBlue, Items.LIGHT_BLUE_DYE);
-        dye.setIgnored(DyeMagenta, Items.MAGENTA_DYE);
-        dye.setIgnored(DyeOrange, Items.ORANGE_DYE);
-        dye.setIgnored(DyeWhite, Items.WHITE_DYE);
+        dye.setIgnored(DyeBlack, Items.DYE.pick(DyeColor.BLACK));
+        dye.setIgnored(DyeRed, Items.DYE.pick(DyeColor.RED));
+        dye.setIgnored(DyeGreen, Items.DYE.pick(DyeColor.GREEN));
+        dye.setIgnored(DyeBrown, Items.DYE.pick(DyeColor.BROWN));
+        dye.setIgnored(DyeBlue, Items.DYE.pick(DyeColor.BLUE));
+        dye.setIgnored(DyePurple, Items.DYE.pick(DyeColor.PURPLE));
+        dye.setIgnored(DyeCyan, Items.DYE.pick(DyeColor.CYAN));
+        dye.setIgnored(DyeLightGray, Items.DYE.pick(DyeColor.LIGHT_GRAY));
+        dye.setIgnored(DyeGray, Items.DYE.pick(DyeColor.GRAY));
+        dye.setIgnored(DyePink, Items.DYE.pick(DyeColor.PINK));
+        dye.setIgnored(DyeLime, Items.DYE.pick(DyeColor.LIME));
+        dye.setIgnored(DyeYellow, Items.DYE.pick(DyeColor.YELLOW));
+        dye.setIgnored(DyeLightBlue, Items.DYE.pick(DyeColor.LIGHT_BLUE));
+        dye.setIgnored(DyeMagenta, Items.DYE.pick(DyeColor.MAGENTA));
+        dye.setIgnored(DyeOrange, Items.DYE.pick(DyeColor.ORANGE));
+        dye.setIgnored(DyeWhite, Items.DYE.pick(DyeColor.WHITE));
 
         // register vanilla materials
 

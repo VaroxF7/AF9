@@ -95,11 +95,11 @@ public class AutoChargeItemModule extends TieredItemModule {
         ItemModuleSettingsBuilder settings = super.getSettings(context, psm, id);
         IntSyncValue tier = new IntSyncValue(() -> context.getData(AutoChargeModuleData.class).getVoltageTier(),
                 value -> context.setData(context.getData(AutoChargeModuleData.class)
-                        .withVoltageTier(Mth.clamp(value, 0, getTier()))))
+                        .withVoltageTier(Math.clamp(value, 0, getTier()))))
                 .allowC2S();
         IntSyncValue amps = new IntSyncValue(() -> context.getData(AutoChargeModuleData.class).getAmperage(),
                 value -> context.setData(context.getData(AutoChargeModuleData.class)
-                        .withAmperage(Mth.clamp(value, 1, 16))))
+                        .withAmperage(Math.clamp(value, 1, 16))))
                 .allowC2S();
         psm.syncValue("charger_tier", id, tier);
         psm.syncValue("charger_amps", id, amps);
@@ -151,8 +151,8 @@ public class AutoChargeItemModule extends TieredItemModule {
         if (linkedPos == null) return null;
         Level level = server.getLevel(linkedPos.dimension());
 
-        var chunkPos = new ChunkPos(linkedPos.pos());
-        if (level == null || !level.hasChunk(chunkPos.x, chunkPos.z)) return null;
+        var chunkPos = ChunkPos.containing(linkedPos.pos());
+        if (level == null || !level.hasChunk(chunkPos.x(), chunkPos.z())) return null;
         if (level.getBlockEntity(linkedPos.pos()) instanceof MetaMachine m) {
             return m;
         }
@@ -172,7 +172,7 @@ public class AutoChargeItemModule extends TieredItemModule {
                 moduleContext.setData(moduleContext.getData(AutoChargeModuleData.class)
                         .withLinkedPos(GlobalPos.of(context.getLevel().dimension(), pos)));
                 if (player != null)
-                    player.displayClientMessage(Component.translatable("module.gtceu.wireless_charger.linked"), true);
+                    player.sendOverlayMessage(Component.translatable("module.gtceu.wireless_charger.linked"));
                 context.getLevel().playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5f,
                         1.2f);
                 return InteractionResult.CONSUME;
@@ -221,8 +221,8 @@ public class AutoChargeItemModule extends TieredItemModule {
                                     @Nullable GlobalPos globalPos, int voltageTier, int amperage) {
             super(slot, module, moduleItem, enabled);
             this.linkedPos = globalPos;
-            this.voltageTier = Mth.clamp(voltageTier, 0, ((TieredItemModule) module).getTier());
-            this.amperage = Mth.clamp(amperage, 1, 16);
+            this.voltageTier = Math.clamp(voltageTier, 0, ((TieredItemModule) module).getTier());
+            this.amperage = Math.clamp(amperage, 1, 16);
         }
 
         public AutoChargeModuleData(int slot, ItemModule module, ItemStack moduleItem) {

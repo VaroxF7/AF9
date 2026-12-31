@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.item.datacomponents.ToolBehaviors;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
@@ -52,7 +53,7 @@ public class TreeFellingBehavior implements IToolBehavior<TreeFellingBehavior> {
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return action == GTItemAbilities.AXE_FELL_TREE;
     }
 

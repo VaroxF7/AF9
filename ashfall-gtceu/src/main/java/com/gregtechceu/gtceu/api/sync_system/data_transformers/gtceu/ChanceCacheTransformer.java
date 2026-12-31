@@ -45,18 +45,18 @@ public class ChanceCacheTransformer implements
                 context);
 
         if (context.currentValue() == null) return null;
-        for (String key : chanceCache.getAllKeys()) {
+        for (String key : chanceCache.keySet()) {
             RecipeCapability<?> cap = GTRegistries.RECIPE_CAPABILITIES.get(GTCEu.id(key));
             if (cap == null) continue;
             // noinspection rawtypes
             Object2IntMap map = context.currentValue().computeIfAbsent(cap,
                     RecipeCapability::makeChanceCache);
 
-            ListTag chanceTag = chanceCache.getList(key, Tag.TAG_COMPOUND);
+            ListTag chanceTag = chanceCache.getListOrEmpty(key);
             for (int i = 0; i < chanceTag.size(); ++i) {
-                CompoundTag chanceKey = chanceTag.getCompound(i);
+                CompoundTag chanceKey = chanceTag.getCompoundOrEmpty(i);
                 var entry = cap.serializer.fromNbt(chanceKey.get("entry"), context.lookup());
-                int value = chanceKey.getInt("cached_chance");
+                int value = chanceKey.getIntOr("cached_chance", 0);
                 // noinspection unchecked
                 map.put(entry, value);
             }

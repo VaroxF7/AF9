@@ -47,9 +47,9 @@ public class BakedQuadMixin implements BakedQuadExt {
 
         return self().isShade() == that.isShade() &&
                 self().hasAmbientOcclusion() == that.hasAmbientOcclusion() &&
-                self().getTintIndex() == that.getTintIndex() &&
-                self().getDirection() == that.getDirection() &&
-                self().getSprite() == that.getSprite() &&
+                self().materialInfo().tintIndex() == that.materialInfo().tintIndex() &&
+                self().direction() == that.direction() &&
+                self().materialInfo().sprite() == that.materialInfo().sprite() &&
                 Arrays.equals(self().getVertices(), that.getVertices());
     }
 
@@ -57,9 +57,9 @@ public class BakedQuadMixin implements BakedQuadExt {
     public int hashCode() {
         int result = Boolean.hashCode(self().isShade());
         result = 31 * result + Boolean.hashCode(self().hasAmbientOcclusion());
-        result = 31 * result + self().getTintIndex();
-        result = 31 * result + self().getDirection().hashCode();
-        result = 31 * result + self().getSprite().hashCode();
+        result = 31 * result + self().materialInfo().tintIndex();
+        result = 31 * result + self().direction().hashCode();
+        result = 31 * result + self().materialInfo().sprite().hashCode();
         result = 31 * result + Arrays.hashCode(self().getVertices());
 
         return result;

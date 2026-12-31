@@ -1,5 +1,11 @@
 package com.gregtechceu.gtceu.api.item;
 
+import java.util.function.Consumer;
+import java.util.ArrayList;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -11,7 +17,7 @@ import com.gregtechceu.gtceu.api.item.armor.ModularArmorItem;
 import com.gregtechceu.gtceu.client.model.runtimegen.TagPrefixItemModelGenerator;
 import com.gregtechceu.gtceu.common.data.GTDamageTypes;
 
-import net.minecraft.client.color.item.ItemColor;
+import com.tterrag.registrate.client.ItemColor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -19,8 +25,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -28,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class TagPrefixItem extends Item {
+public class TagPrefixItem extends Item implements IDefaultComponents {
 
     public final TagPrefix tagPrefix;
     public final Material material;
@@ -43,8 +47,8 @@ public class TagPrefixItem extends Item {
     }
 
     @Override
-    public int getBurnTime(ItemStack itemStack, @Nullable RecipeType<?> recipeType) {
-        return getItemBurnTime();
+    public void addDefaultComponents(Item item, DataComponentMap.Builder components, HolderLookup.Provider registries) {
+        IDefaultComponents.setBurnTime(components, getItemBurnTime());
     }
 
     @OnlyIn(Dist.CLIENT)
@@ -53,20 +57,15 @@ public class TagPrefixItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
-                                TooltipFlag isAdvanced) {
-        super.appendHoverText(stack, context, tooltipComponents, isAdvanced);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag isAdvanced) {
         if (this.tagPrefix.tooltip() != null) {
+            List<Component> tooltipComponents = new ArrayList<>();
             this.tagPrefix.tooltip().accept(material, tooltipComponents);
+            tooltipComponents.forEach(tooltip);
         }
     }
 
-    @Override
-    public String getDescriptionId() {
-        return tagPrefix.getUnlocalizedName(material);
-    }
-
-    @Override
     public Component getDescription() {
         return tagPrefix.getLocalizedName(material);
     }
@@ -77,8 +76,7 @@ public class TagPrefixItem extends Item {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        super.inventoryTick(stack, level, entity, slotId, isSelected);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
         if (entity instanceof LivingEntity livingEntity) {
             if (livingEntity.tickCount % 20 == 0) {
                 if (tagPrefix != TagPrefix.ingotHot.value() || !material.hasProperty(PropertyKey.BLAST))
@@ -93,9 +91,9 @@ public class TagPrefixItem extends Item {
                             heatDamage *= armorItem.getArmorLogic().getHeatResistance();
                         }
                 if (heatDamage > 0.0) {
-                    livingEntity.hurt(level.damageSources().source(GTDamageTypes.HEAT), heatDamage);
+                    livingEntity.hurtServer(level, level.damageSources().source(GTDamageTypes.HEAT), heatDamage);
                 } else if (heatDamage < 0.0) {
-                    livingEntity.hurt(livingEntity.damageSources().freeze(), -heatDamage);
+                    livingEntity.hurtServer(level, livingEntity.damageSources().freeze(), -heatDamage);
                 }
             }
         }

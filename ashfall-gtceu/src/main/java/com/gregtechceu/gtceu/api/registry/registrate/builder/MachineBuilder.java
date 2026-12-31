@@ -48,7 +48,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
+import com.tterrag.registrate.providers.json.BlockModelBuilder;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import com.tterrag.registrate.builders.AbstractBuilder;
@@ -206,7 +206,6 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, MACHINE extend
                 .color(() -> () -> MetaMachineBlock::colorTinted)
                 .initialProperties(() -> Blocks.DISPENSER)
                 .properties(BlockBehaviour.Properties::noLootTable)
-                .addLayer(() -> RenderType::cutout)
                 .exBlockstate((ctx, prov) -> {
                     if (properties.blockModel() != null) properties.blockModel().accept(ctx, prov);
                     else createMachineModel(properties.model()).accept(ctx, prov);

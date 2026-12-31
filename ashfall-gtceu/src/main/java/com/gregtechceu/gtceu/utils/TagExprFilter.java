@@ -301,7 +301,7 @@ public class TagExprFilter {
      * @return if any of the item's tags matches the rules
      */
     public static boolean tagsMatch(@Nullable TagExprParser.MatchExpr expr, ItemStack stack) {
-        Set<String> tags = stack.getTags()
+        Set<String> tags = stack.tags()
                 .map(TagKey::location)
                 .map(Identifier::toString)
                 .collect(Collectors.toSet());

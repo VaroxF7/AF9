@@ -47,7 +47,7 @@ public class ParallelHatchPartMachine extends TieredPartMachine implements IMuiM
     }
 
     public void setCurrentParallel(int parallelAmount) {
-        this.currentParallel = Mth.clamp(parallelAmount, MIN_PARALLEL, this.maxParallel);
+        this.currentParallel = Math.clamp(parallelAmount, MIN_PARALLEL, this.maxParallel);
         for (MultiblockControllerMachine controller : this.getControllers()) {
             if (controller instanceof IRecipeLogicMachine rlm) {
                 rlm.getRecipeLogic().markLastRecipeDirty();

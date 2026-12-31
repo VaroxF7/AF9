@@ -66,7 +66,7 @@ public class SpoilUtils {
     public static boolean shouldTickBlock(Block block) {
         if (BLACKLISTED_BLOCKS.stream().anyMatch(v -> v.isAssignableFrom(block.getClass()))) return false;
 
-        return GTCapabilityHelper.isBlockRegistered(Capabilities.ItemHandler.BLOCK, block);
+        return GTCapabilityHelper.isBlockRegistered(Capabilities.Item.BLOCK, block);
     }
 
     /**
@@ -148,7 +148,7 @@ public class SpoilUtils {
     }
 
     public static void updateBlock(Level level, BlockPos pos, @Nullable Direction side) {
-        var cap = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        var cap = GTCapabilityHelper.getStoredItems(level, pos, side);
         if (cap != null) updateBlockItemHandler(cap, level, pos);
     }
 
@@ -172,7 +172,7 @@ public class SpoilUtils {
                     new SpoilContext(entity.level(), entity.blockPosition(), entity, itemEntity::setItem));
         }
 
-        var cap = entity.getCapability(Capabilities.ItemHandler.ENTITY);
+        var cap = GTCapabilityHelper.getStoredItems(entity);
         if (cap != null) updateEntityItemHandler(cap, entity);
     }
 

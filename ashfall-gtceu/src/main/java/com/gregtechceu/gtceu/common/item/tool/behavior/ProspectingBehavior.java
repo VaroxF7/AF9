@@ -28,7 +28,7 @@ import java.util.function.Function;
 public class ProspectingBehavior implements IToolBehavior<ProspectingBehavior> {
 
     public static final ProspectingBehavior INSTANCE = new ProspectingBehavior();
-    public static final Codec<ProspectingBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<ProspectingBehavior> CODEC = MapCodec.unit(INSTANCE);
     public static final StreamCodec<ByteBuf, ProspectingBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     @Override
@@ -65,7 +65,7 @@ public class ProspectingBehavior implements IToolBehavior<ProspectingBehavior> {
         List<Component> result = new ArrayList<>();
         int found = 0;
         for (BlockState state : foundBlocks) {
-            if (state.is(Tags.Blocks.ORES)) {
+            if (state.is(Tags.BlockItems.ORES.block())) {
                 result.add(Component.translatable("tool_behavior.gtceu.prospecting.found",
                         state.getBlock().getName()));
             } else if (state.isAir()) {
@@ -76,7 +76,7 @@ public class ProspectingBehavior implements IToolBehavior<ProspectingBehavior> {
         }
         for (Fluid fluid : foundFluids) {
             result.add(Component.translatable("tool_behavior.gtceu.prospecting.found",
-                    fluid.getFluidType().getDescription()));
+                    fluid.getDescription()));
         }
         if (found >= 2) {
             result.add(Component.translatable("tool_behavior.gtceu.prospecting.changing"));

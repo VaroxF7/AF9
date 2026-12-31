@@ -7,13 +7,15 @@ import net.minecraft.world.level.material.Fluid;
 
 import com.tterrag.registrate.providers.RegistrateTagsProvider;
 
+import static com.gregtechceu.gtceu.data.tags.GTTagAppender.tag;
+
 public class FluidTagLoader {
 
-    public static void init(RegistrateTagsProvider.IntrinsicImpl<Fluid> provider) {
-        provider.addTag(CustomTags.LIGHTER_FLUIDS).add(GTMaterials.Butane.getFluid(), GTMaterials.Propane.getFluid());
-        provider.addTag(CustomTags.FREEZABLE_FLUIDS);
-        provider.addTag(CustomTags.HPCA_COOLANTS).add(GTMaterials.PCBCoolant.getFluid());
+    public static void init(RegistrateTagsProvider<Fluid> provider) {
+        tag(provider, CustomTags.LIGHTER_FLUIDS).add(GTMaterials.Butane.getFluid(), GTMaterials.Propane.getFluid());
+        tag(provider, CustomTags.FREEZABLE_FLUIDS);
+        tag(provider, CustomTags.HPCA_COOLANTS).add(GTMaterials.PCBCoolant.getFluid());
 
-        provider.addTag(CustomTags.MOLTEN_FLUIDS).addTag(CustomTags.FREEZABLE_FLUIDS);
+        tag(provider, CustomTags.MOLTEN_FLUIDS).addTag(CustomTags.FREEZABLE_FLUIDS);
     }
 }

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.ae2.machine;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank;
@@ -211,7 +212,7 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
             FluidAction action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
             for (var it = left.listIterator(); it.hasNext();) {
                 var ingredient = it.next();
-                if (ingredient.ingredient().hasNoFluids()) {
+                if (ingredient.ingredient().fluids().isEmpty()) {
                     it.remove();
                     continue;
                 }
@@ -220,7 +221,7 @@ public class MEOutputHatchPartMachine extends MEHatchPartMachine {
                 if (ingredient.ingredient() instanceof IntProviderFluidIngredient provider && simulate) {
                     fluids = new FluidStack[] { provider.getMaxSizeStack() };
                 } else {
-                    fluids = ingredient.getFluids();
+                    fluids = GTIngredients.stacks(ingredient);
                 }
                 if (fluids.length == 0 || fluids[0].isEmpty()) {
                     it.remove();

@@ -41,7 +41,7 @@ public class EntityDamageBehavior implements IToolBehavior<EntityDamageBehavior>
 
     // spotless:off
     private static final Codec<Object2FloatMap<HolderSet<EntityType<?>>>> BONUS_LIST_CODEC = Codec.mapPair(
-                    RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE).fieldOf("entities"),
+                    RegistryCodecs.holderSet(Registries.ENTITY_TYPE).fieldOf("entities"),
                     Codec.FLOAT.fieldOf("bonus")
             ).codec().listOf()
             .xmap(list -> {

@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.common.worldgen.feature.FluidSproutFeature;
 import com.gregtechceu.gtceu.common.worldgen.feature.StoneBlobFeature;
 
 import net.minecraft.core.HolderGetter;
+import net.minecraft.data.worldgen.BlockStateProviders;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;

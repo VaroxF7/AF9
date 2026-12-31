@@ -94,10 +94,10 @@ public abstract class ExportOnlyAESlot implements IConfigurableSlot, INBTSeriali
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
         if (tag.contains(CONFIG_TAG)) {
-            this.config = GenericStack.readTag(provider, tag.getCompound(CONFIG_TAG));
+            this.config = GenericStack.readTag(provider, tag.getCompoundOrEmpty(CONFIG_TAG));
         }
         if (tag.contains(STOCK_TAG)) {
-            this.stock = GenericStack.readTag(provider, tag.getCompound(STOCK_TAG));
+            this.stock = GenericStack.readTag(provider, tag.getCompoundOrEmpty(STOCK_TAG));
         }
     }
 

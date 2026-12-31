@@ -1,12 +1,13 @@
 package com.gregtechceu.gtceu.api.recipe.lookup.ingredient.fluid;
 
+import net.neoforged.neoforge.fluids.crafting.SimpleFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.gregtechceu.gtceu.api.recipe.lookup.ingredient.AbstractMapIngredient;
 
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.crafting.SingleFluidIngredient;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -26,8 +27,11 @@ public class FluidStackMapIngredient extends AbstractMapIngredient {
     }
 
     @NotNull
-    public static List<AbstractMapIngredient> from(@NotNull SingleFluidIngredient ingredient) {
-        return Collections.singletonList(new FluidStackMapIngredient(ingredient.fluid()));
+    public static List<AbstractMapIngredient> from(@NotNull FluidIngredient ingredient) {
+        if (!(ingredient instanceof SimpleFluidIngredient simple) || simple.fluidSet().unwrapKey().isPresent()) {
+            return Collections.emptyList();
+        }
+        return simple.fluidSet().stream().<AbstractMapIngredient>map(FluidStackMapIngredient::new).toList();
     }
 
     @NotNull

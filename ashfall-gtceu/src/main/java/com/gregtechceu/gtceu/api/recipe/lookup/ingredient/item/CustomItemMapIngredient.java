@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.lookup.ingredient.item;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.recipe.lookup.ingredient.AbstractMapIngredient;
 
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +28,7 @@ public class CustomItemMapIngredient extends AbstractMapIngredient {
 
     public static List<AbstractMapIngredient> from(Ingredient ingredient) {
         List<AbstractMapIngredient> ingredients = new ArrayList<>();
-        ItemStack[] stacks = ingredient.getItems();
+        ItemStack[] stacks = GTIngredients.stacks(ingredient);
         for (ItemStack stack : stacks) {
             ingredients.add(new CustomItemMapIngredient(stack, ingredient));
         }
@@ -48,10 +49,10 @@ public class CustomItemMapIngredient extends AbstractMapIngredient {
             }
             if (this.ingredient != null) {
                 if (other.ingredient != null) {
-                    for (ItemStack stack : other.ingredient.getItems()) {
+                    for (ItemStack stack : GTIngredients.stacks(other.ingredient)) {
                         if (!this.ingredient.test(stack)) return false;
                     }
-                    for (ItemStack stack : this.ingredient.getItems()) {
+                    for (ItemStack stack : GTIngredients.stacks(this.ingredient)) {
                         if (!other.ingredient.test(stack)) return false;
                     }
                     return true;
@@ -67,7 +68,7 @@ public class CustomItemMapIngredient extends AbstractMapIngredient {
 
     @Override
     protected int hash() {
-        return stack.getItemHolder().hashCode() * 31;
+        return stack.typeHolder().hashCode() * 31;
     }
 
     @Override

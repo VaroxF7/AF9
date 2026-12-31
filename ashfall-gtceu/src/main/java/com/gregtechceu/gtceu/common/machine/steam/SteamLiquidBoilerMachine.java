@@ -14,7 +14,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.material.Fluid;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 
 import brachy.modularui.drawable.UITexture;
@@ -48,7 +48,7 @@ public class SteamLiquidBoilerMachine extends SteamBoilerMachine {
 
     public SteamLiquidBoilerMachine(BlockEntityCreationInfo info, boolean isHighPressure) {
         super(info, isHighPressure);
-        this.fuelTank = attachTrait(new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.IN));
+        this.fuelTank = attachTrait(new NotifiableFluidTank(1, 16 * FluidInstance.BUCKET_VOLUME, IO.IN));
         fuelTank.setFilter(fluid -> FUEL_CACHE.computeIfAbsent(fluid.getFluid(), f -> {
             if (isRemote()) return true;
             return recipeLogic.getRecipeManager().getAllRecipesFor(getRecipeType()).stream().anyMatch(recipe -> {
@@ -97,7 +97,7 @@ public class SteamLiquidBoilerMachine extends SteamBoilerMachine {
                         .value(progressPercent)
                         .setEnabledIf((w) -> progressPercent.getFloatValue() > -1f))
                 .child(new FluidSlot()
-                        .syncHandler(new FluidSlotSyncHandler(fuelTank.getStorages()[0])
+                        .syncHandler(new FluidSlotSyncHandler(fuelTank.getStorages()[0].asResource())
                                 .canFillSlot(true).canDrainSlot(true))
                         .size(14, 54)));
     }

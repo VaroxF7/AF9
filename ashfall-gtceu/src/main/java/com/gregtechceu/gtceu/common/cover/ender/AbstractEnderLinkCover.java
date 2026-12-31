@@ -225,9 +225,9 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
     @Override
     public void pasteConfig(ServerPlayer player, CompoundTag tag) {
-        setColorStr(tag.getString("colorStr"));
-        setPermission(Permissions.values()[tag.getInt("permission")]);
-        setIo(IO.values()[tag.getInt("io")]);
+        setColorStr(tag.getStringOr("colorStr", ""));
+        setPermission(Permissions.values()[tag.getIntOr("permission", 0)]);
+        setIo(IO.values()[tag.getIntOr("io", 0)]);
         super.pasteConfig(player, tag);
     }
 
@@ -442,7 +442,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
 
         @Override
         public void encode(RegistryFriendlyByteBuf buffer, VirtualEntry u) {
-            buffer.writeNbt(u.serializeNBT(buffer.registryAccess()));
+            buffer.writeNbt(u.serializeNBT(buffer.registries()));
         }
 
         @Override
@@ -452,7 +452,7 @@ public abstract class AbstractEnderLinkCover<T extends VirtualEntry> extends Cov
             CompoundTag nbt = buffer.readNbt();
             if (nbt == null) return entry;
 
-            entry.deserializeNBT(buffer.registryAccess(), nbt);
+            entry.deserializeNBT(buffer.registries(), nbt);
             return entry;
         }
 

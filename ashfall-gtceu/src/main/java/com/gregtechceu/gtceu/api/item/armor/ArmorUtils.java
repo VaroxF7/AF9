@@ -223,8 +223,8 @@ public class ArmorUtils {
         List<Pair<NonNullList<ItemStack>, IntList>> inventorySlotMap = new ArrayList<>();
 
         IntList openMainSlots = new IntArrayList();
-        for (int i = 0; i < player.getInventory().items.size(); i++) {
-            ItemStack current = player.getInventory().items.get(i);
+        for (int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++) {
+            ItemStack current = player.getInventory().getNonEquipmentItems().get(i);
             IElectricItem item = GTCapabilityHelper.getElectricItem(current);
             if (item == null) continue;
 
@@ -234,7 +234,7 @@ public class ArmorUtils {
         }
 
         if (!openMainSlots.isEmpty()) {
-            inventorySlotMap.add(Pair.of(player.getInventory().items, openMainSlots));
+            inventorySlotMap.add(Pair.of(player.getInventory().getNonEquipmentItems(), openMainSlots));
         }
 
         IntList openArmorSlots = new IntArrayList();
@@ -281,7 +281,7 @@ public class ArmorUtils {
     public static void playJetpackSound(@NotNull Player player) {
         if (player.level().isClientSide()) {
             float cons = (float) player.getDeltaMovement().y + player.moveDist;
-            cons = Mth.clamp(cons, 0.6F, 1.0F);
+            cons = Math.clamp(cons, 0.6F, 1.0F);
 
             if (player.getDeltaMovement().y > 0.05F) {
                 cons += 0.1F;
@@ -362,11 +362,11 @@ public class ArmorUtils {
                 int x = coords.firstInt();
                 for (int column = 0; column < line.columns().length; column++) {
                     Component text = line.columns()[column];
-                    guiGraphics.drawString(mc.font, text, x + line.columnWidth() - mc.font.width(text),
+                    guiGraphics.text(mc.font, text, x + line.columnWidth() - mc.font.width(text),
                             coords.secondInt(), 0xFFFFFF, false);
                     x += line.columnWidth();
                     if (column < line.columns().length - 1) {
-                        guiGraphics.drawString(mc.font, line.separator(), x, coords.secondInt(), 0xFFFFFF, false);
+                        guiGraphics.text(mc.font, line.separator(), x, coords.secondInt(), 0xFFFFFF, false);
                         x += separatorWidth;
                     }
                 }

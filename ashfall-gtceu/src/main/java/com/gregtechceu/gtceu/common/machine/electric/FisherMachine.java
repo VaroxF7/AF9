@@ -191,7 +191,7 @@ public class FisherMachine extends TieredEnergyMachine
 
         drainEnergy(false);
         if (progress >= maxProgress) {
-            var lootTableRegistry = getLevel().registryAccess().registryOrThrow(Registries.LOOT_TABLE);
+            var lootTableRegistry = getLevel().registryAccess().lookupOrThrow(Registries.LOOT_TABLE);
             LootTable lootTable = lootTableRegistry.get(BuiltInLootTables.FISHING);
             if (!this.junkEnabled) {
                 lootTable = lootTableRegistry.get(BuiltInLootTables.FISHING_FISH);
@@ -281,7 +281,7 @@ public class FisherMachine extends TieredEnergyMachine
                         .margin(2, 3)
                         .childPadding(4)
                         .child(new ItemSlot()
-                                .slot(new ModularSlot(baitHandler.storage, 0).singletonSlotGroup(0).accessibility(true,
+                                .slot(new ModularSlot(baitHandler.storage.asResource(), 0).singletonSlotGroup(0).accessibility(true,
                                         true))
                                 .background(GTGuiTextures.SLOT, GTGuiTextures.STRING_SLOT_OVERLAY))
                         .child(new ProgressWidget()

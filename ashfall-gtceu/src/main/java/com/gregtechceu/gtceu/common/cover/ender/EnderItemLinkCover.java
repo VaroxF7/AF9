@@ -95,7 +95,7 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
     protected IWidget createVirtualEntryWidget(PanelSyncManager manager, VirtualEntry entry, int w, int h, int index) {
         if (!(entry instanceof VirtualItemStorage itemStorage)) return new ParentWidget<>().size(w, h);
         manager.getOrCreateSlot("ender_item_link_cover_" + index, 0,
-                () -> new ModularSlot(itemStorage.getHandler(), 0));
+                () -> new ModularSlot(itemStorage.getHandler().asResource(), 0));
         return new ItemSlot()
                 .syncHandler("ender_item_link_cover_" + index)
                 .tooltip(r -> {
@@ -117,7 +117,7 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
     @Override
     public void pasteConfig(ServerPlayer player, CompoundTag tag) {
         filterHandler.setFilterItem(
-                ItemStack.parseOptional(coverHolder.getLevel().registryAccess(), tag.getCompound("filter")));
+                ItemStack.parseOptional(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter")));
         super.pasteConfig(player, tag);
     }
 

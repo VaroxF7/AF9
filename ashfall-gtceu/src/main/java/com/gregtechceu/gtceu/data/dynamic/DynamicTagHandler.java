@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.data.dynamic;
 
+import com.gregtechceu.gtceu.api.fluids.FluidBuilder;
+import net.minecraft.tags.FluidTags;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.material.ItemMaterialData;
@@ -16,11 +18,11 @@ import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.*;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -58,7 +60,7 @@ public final class DynamicTagHandler {
             return;
         }
 
-        GTCEu.LOGGER.info("GregTech dynamic {} tag generation took {}ms", registry.key().location().getPath(),
+        GTCEu.LOGGER.info("GregTech dynamic {} tag generation took {}ms", registry.key().identifier().getPath(),
                 System.currentTimeMillis() - startTime);
     }
 
@@ -104,7 +106,7 @@ public final class DynamicTagHandler {
 
         GTMaterialItems.ARMOR_ITEMS.rowMap().forEach((material, map) -> {
             map.forEach((type, item) -> {
-                if (type == null || type == ArmorItem.Type.BODY) {
+                if (type == null || type == ArmorType.BODY) {
                     return;
                 }
                 if (item != null) {
@@ -230,13 +232,18 @@ public final class DynamicTagHandler {
 
                 TagLoader.EntryWithSource entry = makeFluidEntry(fluid);
 
-                Identifier fluidIdTag = fluid.builtInRegistryHolder().key().location();
+                Identifier fluidIdTag = fluid.builtInRegistryHolder().key().identifier();
                 fluidIdTag = Identifier.fromNamespaceAndPath("c", fluidIdTag.getPath());
                 tags.computeIfAbsent(fluidIdTag, path -> new ArrayList<>()).add(entry);
 
                 MaterialFluidState state;
                 if (fluid instanceof GTFluid gtFluid) {
                     state = gtFluid.getState();
+                    if (FluidBuilder.canSwimIn(gtFluid.getDensity(), gtFluid.getViscosity())) {
+                        tags.computeIfAbsent(FluidTags.SWIMMABLE.location(), path -> new ArrayList<>()).add(entry);
+                        tags.computeIfAbsent(FluidTags.ENTITY_FLOATABLE.location(), path -> new ArrayList<>())
+                                .add(entry);
+                    }
                 } else {
                     state = key.getDefaultFluidState();
                 }
@@ -256,7 +263,7 @@ public final class DynamicTagHandler {
     }
 
     private static TagLoader.EntryWithSource makeItemEntry(ItemLike item) {
-        return makeElementEntry(item.asItem().builtInRegistryHolder().key().location());
+        return makeElementEntry(item.asItem().builtInRegistryHolder().key().identifier());
     }
 
     private static TagLoader.EntryWithSource makeBlockEntry(Supplier<? extends Block> block) {
@@ -264,11 +271,11 @@ public final class DynamicTagHandler {
     }
 
     private static TagLoader.EntryWithSource makeBlockEntry(Block block) {
-        return makeElementEntry(block.builtInRegistryHolder().key().location());
+        return makeElementEntry(block.builtInRegistryHolder().key().identifier());
     }
 
     private static TagLoader.EntryWithSource makeFluidEntry(Fluid fluid) {
-        return makeElementEntry(fluid.builtInRegistryHolder().key().location());
+        return makeElementEntry(fluid.builtInRegistryHolder().key().identifier());
     }
 
     private static TagLoader.EntryWithSource makeElementEntry(Identifier id) {

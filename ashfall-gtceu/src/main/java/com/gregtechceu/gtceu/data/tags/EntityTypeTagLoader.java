@@ -6,16 +6,18 @@ import net.minecraft.world.entity.EntityType;
 
 import com.tterrag.registrate.providers.RegistrateTagsProvider;
 
+import static com.gregtechceu.gtceu.data.tags.GTTagAppender.tag;
+
 public class EntityTypeTagLoader {
 
-    public static void init(RegistrateTagsProvider.IntrinsicImpl<EntityType<?>> provider) {
-        provider.addTag(CustomTags.HEAT_IMMUNE)
+    public static void init(RegistrateTagsProvider<EntityType<?>> provider) {
+        tag(provider, CustomTags.HEAT_IMMUNE)
                 .add(EntityType.BLAZE, EntityType.MAGMA_CUBE)
                 .add(EntityType.WITHER_SKELETON, EntityType.WITHER);
-        provider.addTag(CustomTags.CHEMICAL_IMMUNE)
+        tag(provider, CustomTags.CHEMICAL_IMMUNE)
                 .add(EntityType.SKELETON, EntityType.STRAY, EntityType.BOGGED);
-        provider.addTag(CustomTags.IRON_GOLEMS).add(EntityType.IRON_GOLEM);
-        provider.addTag(CustomTags.SPIDERS)
+        tag(provider, CustomTags.IRON_GOLEMS).add(EntityType.IRON_GOLEM);
+        tag(provider, CustomTags.SPIDERS)
                 .add(EntityType.SPIDER, EntityType.CAVE_SPIDER);
     }
 }

@@ -13,7 +13,7 @@ import com.gregtechceu.gtceu.utils.ExtendedUseOnContext;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 import com.gregtechceu.gtceu.api.transfer.handler.ItemHandlerHelper;
 
@@ -61,7 +61,7 @@ public class CreativeTankMachine extends QuantumTankMachine {
     }
 
     private InteractionResult updateStored(FluidStack fluid) {
-        stored = fluid.copyWithAmount(FluidType.BUCKET_VOLUME);
+        stored = fluid.copyWithAmount(FluidInstance.BUCKET_VOLUME);
         onFluidChanged();
         return InteractionResult.SUCCESS;
     }
@@ -181,7 +181,7 @@ public class CreativeTankMachine extends QuantumTankMachine {
     @Override
     protected IWidget createFluidSlot(PanelSyncManager syncManager) {
         FluidCacheTankWrapper fluidTank = new FluidCacheTankWrapper(((InfiniteCache) cache).getInternal());
-        syncManager.syncValue("fluid_slot", SyncHandlers.fluidSlot(fluidTank)
+        syncManager.syncValue("fluid_slot", SyncHandlers.fluidSlot(fluidTank.asResource())
                 .controlsAmount(false).phantom(true));
         return new FluidSlot().syncHandler("fluid_slot", 0).background(GTGuiTextures.FLUID_SLOT);
     }

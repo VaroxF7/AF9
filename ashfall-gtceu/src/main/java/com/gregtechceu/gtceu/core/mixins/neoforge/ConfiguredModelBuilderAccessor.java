@@ -1,6 +1,6 @@
 package com.gregtechceu.gtceu.core.mixins.neoforge;
 
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
+import com.tterrag.registrate.providers.json.ConfiguredModel;
 
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;

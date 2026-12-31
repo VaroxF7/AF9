@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.data.worldgen.ores;
 
+import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
 import com.gregtechceu.gtceu.common.data.GTOreVeins;
 import com.gregtechceu.gtceu.config.ConfigHolder;
@@ -8,8 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 
 import java.util.Optional;
 import java.util.function.Function;
@@ -20,25 +20,25 @@ public class OreVeinUtil {
 
     public static boolean canPlaceOre(BlockState pState, Function<BlockPos, BlockState> pAdjacentStateAccessor,
                                       RandomSource pRandom, GTOreDefinition entry,
-                                      OreConfiguration.TargetBlockState pTargetState,
+                                      BlockReplacement pTargetState,
                                       BlockPos pMatablePos) {
-        if (!pTargetState.target.test(pState, pRandom))
+        if (!pTargetState.target().test(pState, pMatablePos, pRandom))
             return false;
         if (shouldSkipAirCheck(pRandom, entry.discardChanceOnAirExposure()))
             return true;
 
-        return !Feature.isAdjacentToAir(pAdjacentStateAccessor, pMatablePos);
+        return !AbstractOreFeature.checkNeighbors(pAdjacentStateAccessor, pMatablePos, BlockState::isAir);
     }
 
     public static boolean canPlaceOre(BlockState pState, Function<BlockPos, BlockState> pAdjacentStateAccessor,
                                       RandomSource pRandom, GTOreDefinition entry,
                                       BlockPos pMatablePos) {
-        if (!entry.layer().getTarget().test(pState, pRandom))
+        if (!entry.layer().getTarget().test(pState, pMatablePos, pRandom))
             return false;
         if (shouldSkipAirCheck(pRandom, entry.discardChanceOnAirExposure()))
             return true;
 
-        return !Feature.isAdjacentToAir(pAdjacentStateAccessor, pMatablePos);
+        return !AbstractOreFeature.checkNeighbors(pAdjacentStateAccessor, pMatablePos, BlockState::isAir);
     }
 
     protected static boolean shouldSkipAirCheck(RandomSource pRandom, float pChance) {
@@ -59,7 +59,7 @@ public class OreVeinUtil {
         int gridSize = ConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize;
         int randomOffset = ConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinRandomOffset;
 
-        if (chunkPos.x % gridSize != 0 || chunkPos.z % gridSize != 0)
+        if (chunkPos.x() % gridSize != 0 || chunkPos.z() % gridSize != 0)
             return Optional.empty();
 
         var chunkCenter = chunkPos.getMiddleBlockPosition(0);

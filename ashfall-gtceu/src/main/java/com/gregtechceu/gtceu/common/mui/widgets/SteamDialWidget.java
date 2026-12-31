@@ -41,7 +41,7 @@ public class SteamDialWidget implements IDrawable {
 
         float halfH = height / 2.0f;
 
-        final float progressPercent = Mth.clamp(progress.getFloatValue(), 0.0f, 1.0f);
+        final float progressPercent = Math.clamp(progress.getFloatValue(), 0.0f, 1.0f);
         final float angle = Mth.lerp(progressPercent, this.minAngle, this.maxAngle);
 
         if (Float.isNaN(lastAngle)) {

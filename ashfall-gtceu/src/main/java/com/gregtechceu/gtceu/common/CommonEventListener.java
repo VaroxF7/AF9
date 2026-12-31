@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common;
 
+import net.minecraft.tags.FluidTags;
+import com.gregtechceu.gtceu.api.transfer.handler.InvWrapper;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.cosmetics.CapeRegistry;
@@ -126,10 +128,7 @@ public class CommonEventListener {
             return;
         }
 
-        IItemHandler inventory = player.getCapability(Capabilities.ItemHandler.ENTITY, null);
-        if (inventory == null) {
-            return;
-        }
+        IItemHandler inventory = new InvWrapper(player.getInventory());
 
         tracker.tick();
 
@@ -328,7 +327,7 @@ public class CommonEventListener {
 
         if (entity instanceof Player player && !entity.level().isClientSide()) {
             var inv = player.getInventory();
-            for (var group : ImmutableList.of(inv.items, inv.armor, inv.offhand)) {
+            for (var group : ImmutableList.of(inv.getNonEquipmentItems(), inv.armor, inv.offhand)) {
                 for (ItemStack stack : group) {
                     IModularItem modularItem = GTCapabilityHelper.getModularItem(stack);
                     if (modularItem == null) continue;
@@ -537,7 +536,7 @@ public class CommonEventListener {
                 event.setNewSpeed(event.getNewSpeed() * 5);
             }
             // and also underwater debuff
-            if (player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value()) && stack.getEnchantmentLevel(
+            if (player.isEyeInFluid(FluidTags.WATER) && stack.getEnchantmentLevel(
                     event.getEntity().level().registryAccess().holderOrThrow(Enchantments.AQUA_AFFINITY)) == 0) {
                 event.setNewSpeed(event.getNewSpeed() * 5);
             }

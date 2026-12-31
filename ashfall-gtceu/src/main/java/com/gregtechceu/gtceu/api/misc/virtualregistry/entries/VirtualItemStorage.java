@@ -50,7 +50,7 @@ public class VirtualItemStorage extends VirtualEntry {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        handler.deserializeNBT(provider, nbt.getCompound(ITEM_KEY));
+        handler.deserializeNBT(provider, nbt.getCompoundOrEmpty(ITEM_KEY));
     }
 
     @Override

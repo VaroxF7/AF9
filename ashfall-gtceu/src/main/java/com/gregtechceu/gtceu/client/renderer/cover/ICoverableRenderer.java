@@ -113,7 +113,7 @@ public interface ICoverableRenderer {
         ListIterator<BakedQuad> iterator = quads.listIterator();
         while (iterator.hasNext()) {
             BakedQuad quad = iterator.next();
-            if (opaqueFacadeFaces.contains(quad.getDirection())) {
+            if (opaqueFacadeFaces.contains(quad.direction())) {
                 iterator.remove();
             }
         }

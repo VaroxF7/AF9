@@ -7,7 +7,7 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.color.item.ItemColor;
+import com.tterrag.registrate.client.ItemColor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;

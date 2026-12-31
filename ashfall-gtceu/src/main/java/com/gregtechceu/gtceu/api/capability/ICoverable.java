@@ -317,15 +317,15 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
     private void applyCoverConfigTag(ServerPlayer player, Direction dir, CompoundTag tag) {
         if (tag.isEmpty()) return;
         var def = getLevel().registryAccess()
-                .holder(ResourceKey.create(GTRegistries.Keys.COVER, Identifier.parse(tag.getString("id"))));
-        ItemStack stack = ItemStack.parseOptional(getLevel().registryAccess(), tag.getCompound("item"));
+                .holder(ResourceKey.create(GTRegistries.Keys.COVER, Identifier.parse(tag.getStringOr("id", ""))));
+        ItemStack stack = ItemStack.parseOptional(getLevel().registryAccess(), tag.getCompoundOrEmpty("item"));
         if (def.isEmpty()) return;
 
         placeCoverOnSide(dir, stack, def.get().value(), player);
 
         CoverBehavior placedCover = getCoverAtSide(dir);
         if (placedCover != null && tag.contains("data") && !tag.getCompound("data").isEmpty())
-            placedCover.pasteConfig(player, tag.getCompound("data"));
+            placedCover.pasteConfig(player, tag.getCompoundOrEmpty("data"));
     }
 
     @Override
@@ -342,7 +342,7 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
         }
 
         for (Direction dir : GTUtil.DIRECTIONS) {
-            applyCoverConfigTag(player, dir, tag.getCompound(dir.getName()));
+            applyCoverConfigTag(player, dir, tag.getCompoundOrEmpty(dir.getName()));
         }
     }
 

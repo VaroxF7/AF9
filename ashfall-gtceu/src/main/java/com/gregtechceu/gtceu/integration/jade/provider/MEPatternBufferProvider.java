@@ -46,7 +46,7 @@ public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBuffer
     @Override
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (!data.getBoolean("formed")) return;
+        if (!data.getBooleanOr("formed", false)) return;
 
         tooltip.add(
                 Component.translatable("integration.gtceu.jade.pattern_buffer.proxies_bound", data.getInt("proxies"))
@@ -81,7 +81,7 @@ public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBuffer
         IElementHelper helper = IElementHelper.get();
 
         HolderLookup.Provider provider = Minecraft.getInstance().level.registryAccess();
-        ListTag itemsTag = serverData.getList("items", Tag.TAG_COMPOUND);
+        ListTag itemsTag = serverData.getListOrEmpty("items");
         for (Tag t : itemsTag) {
             if (!(t instanceof CompoundTag ct)) continue;
             var stack = ItemStack.parse(provider, ct);
@@ -96,7 +96,7 @@ public class MEPatternBufferProvider extends MachineInfoProvider<MEPatternBuffer
                 iTooltip.append(text);
             }
         }
-        ListTag fluidsTag = serverData.getList("fluids", Tag.TAG_COMPOUND);
+        ListTag fluidsTag = serverData.getListOrEmpty("fluids");
         for (Tag t : fluidsTag) {
             if (!(t instanceof CompoundTag ct)) continue;
             var stack = FluidStack.parse(provider, ct);

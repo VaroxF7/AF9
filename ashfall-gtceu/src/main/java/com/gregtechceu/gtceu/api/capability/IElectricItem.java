@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.capability;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import org.jetbrains.annotations.Nullable;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.compat.FeCompat;
@@ -119,7 +121,7 @@ public interface IElectricItem {
             if (!level.isClientSide()) {
                 boolean isInDischargeMode = isDischargeMode();
                 String locale = "item.gtceu.electric.discharge_mode." + (isInDischargeMode ? "disabled" : "enabled");
-                player.displayClientMessage(Component.translatable(locale), true);
+                player.sendOverlayMessage(Component.translatable(locale));
                 setDischargeMode(!isInDischargeMode);
             }
             return InteractionResult.SUCCESS;
@@ -127,7 +129,7 @@ public interface IElectricItem {
         return InteractionResult.PASS;
     }
 
-    default void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    default void inventoryTick(ItemStack stack, Level level, Entity entity, @Nullable EquipmentSlot slot) {
         if (!level.isClientSide() && entity instanceof Player player &&
                 canProvideChargeExternally() &&
                 isDischargeMode() && getCharge() > 0L) {

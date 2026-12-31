@@ -14,8 +14,12 @@ import com.gregtechceu.gtceu.data.recipe.serialized.chemistry.ChemistryRecipes;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.Registry;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.conditions.ICondition;
 
@@ -25,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 public class GTRecipes {
 
@@ -48,9 +53,20 @@ public class GTRecipes {
             }
 
             @Override
-            public void accept(@NotNull Identifier id, @NotNull Recipe<?> recipe,
-                               @Nullable AdvancementHolder advancement, ICondition @NotNull... conditions) {
-                if (!RECIPE_FILTERS.contains(id)) {
+            public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> key) {
+                return originalConsumer.lookup(key);
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> key) {
+                return originalConsumer.listContextElements(key);
+            }
+
+            @Override
+            public void accept(ResourceKey<Recipe<?>> id, Recipe<?> recipe, @Nullable AdvancementHolder advancement,
+                               ICondition @NotNull... conditions) {
+                if (!RECIPE_FILTERS.contains(id.identifier())) {
                     originalConsumer.accept(id, recipe, advancement, conditions);
                 }
             }

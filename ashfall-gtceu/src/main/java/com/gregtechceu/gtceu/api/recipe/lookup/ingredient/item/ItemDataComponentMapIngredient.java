@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.lookup.ingredient.item;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.recipe.ingredient.SizedIngredientExtensions;
 import com.gregtechceu.gtceu.api.recipe.lookup.ingredient.AbstractMapIngredient;
 
@@ -28,7 +29,7 @@ public class ItemDataComponentMapIngredient extends ItemStackMapIngredient {
     public static List<AbstractMapIngredient> from(@NotNull DataComponentIngredient ingredient) {
         Ingredient vanilla = ingredient.toVanilla();
         ObjectArrayList<AbstractMapIngredient> list = new ObjectArrayList<>();
-        for (ItemStack s : vanilla.getItems()) {
+        for (ItemStack s : GTIngredients.stacks(vanilla)) {
             list.add(new ItemDataComponentMapIngredient(s, ingredient, vanilla));
         }
         return list;
@@ -64,24 +65,24 @@ public class ItemDataComponentMapIngredient extends ItemStackMapIngredient {
 
             if (this.componentIngredient != null) {
                 if (other.componentIngredient != null) {
-                    if (this.componentIngredient.isStrict() != other.componentIngredient.isStrict()) {
+                    if (this.componentIngredient.componentsExhaustive() != other.componentIngredient.componentsExhaustive()) {
                         return false;
                     }
                     if (!this.componentIngredient.components().equals(other.componentIngredient.components())) {
                         return false;
                     }
 
-                    if (this.componentIngredient.isStrict()) {
-                        for (ItemStack tStack : this.ingredient.getItems()) {
-                            for (ItemStack oStack : other.ingredient.getItems()) {
+                    if (this.componentIngredient.componentsExhaustive()) {
+                        for (ItemStack tStack : GTIngredients.stacks(this.ingredient)) {
+                            for (ItemStack oStack : GTIngredients.stacks(other.ingredient)) {
                                 if (ItemStack.isSameItemSameComponents(tStack, oStack)) return true;
                             }
                         }
                     } else {
-                        boolean thisContains = this.componentIngredient.items()
-                                .stream().allMatch(holder -> other.componentIngredient.items().contains(holder));
-                        boolean otherContains = other.componentIngredient.items()
-                                .stream().allMatch(holder -> this.componentIngredient.items().contains(holder));
+                        boolean thisContains = this.componentIngredient.itemSet()
+                                .stream().allMatch(holder -> other.componentIngredient.itemSet().contains(holder));
+                        boolean otherContains = other.componentIngredient.itemSet()
+                                .stream().allMatch(holder -> this.componentIngredient.itemSet().contains(holder));
                         return thisContains && otherContains;
                     }
                 } else {

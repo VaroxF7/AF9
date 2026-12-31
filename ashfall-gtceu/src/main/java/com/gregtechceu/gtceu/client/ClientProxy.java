@@ -153,29 +153,6 @@ public class ClientProxy {
         event.register(CustomItemRendererWrapperModel.ID, CustomItemRendererWrapperModel.Loader.INSTANCE);
     }
 
-    @SubscribeEvent
-    public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(new IClientFluidTypeExtensions() {
-
-            private static final Identifier TEXTURE = GTCEu.id("block/fluids/fluid.potion");
-
-            @Override
-            public @NotNull Identifier getStillTexture() {
-                return TEXTURE;
-            }
-
-            @Override
-            public @NotNull Identifier getFlowingTexture() {
-                return TEXTURE;
-            }
-
-            @Override
-            public int getTintColor(@NotNull FluidStack stack) {
-                return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor() | 0xff000000;
-            }
-        }, GTFluids.POTION.getType());
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void preRegisterDynamicAssets(RegisterDynamicResourcesEvent event) {
         PipeModel.DYNAMIC_MODELS.clear();

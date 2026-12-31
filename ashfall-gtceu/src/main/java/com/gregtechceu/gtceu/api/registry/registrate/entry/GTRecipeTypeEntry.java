@@ -62,7 +62,7 @@ public class GTRecipeTypeEntry extends RegistryEntry<RecipeType<?>, GTRecipeType
     }
 
     public Component getName() {
-        return Component.translatable(getKey().location().toLanguageKey("recipe_type"));
+        return Component.translatable(getKey().identifier().toLanguageKey("recipe_type"));
     }
 
     public void addToMainCategory(GTRecipe recipe) {

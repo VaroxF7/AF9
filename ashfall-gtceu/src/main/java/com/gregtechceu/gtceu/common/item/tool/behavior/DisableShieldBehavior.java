@@ -6,7 +6,6 @@ import com.gregtechceu.gtceu.common.data.GTToolBehaviors;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -20,13 +19,13 @@ import java.util.List;
 public class DisableShieldBehavior implements IToolBehavior<DisableShieldBehavior> {
 
     public static final DisableShieldBehavior INSTANCE = new DisableShieldBehavior();
-    public static final Codec<DisableShieldBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<DisableShieldBehavior> CODEC = MapCodec.unit(INSTANCE);
     public static final StreamCodec<ByteBuf, DisableShieldBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected DisableShieldBehavior() {/**/}
 
     @Override
-    public boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) {
+    public boolean disablesShields() {
         return true;
     }
 

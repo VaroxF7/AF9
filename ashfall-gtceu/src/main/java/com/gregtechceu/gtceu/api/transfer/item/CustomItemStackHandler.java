@@ -94,7 +94,7 @@ public class CustomItemStackHandler extends ItemStackHandler
 
     @Override
     public void deserializeNBT(HolderLookup.@NonNull Provider provider, CompoundTag nbt) {
-        if (nbt.getInt("Size") != stacks.size()) nbt.putInt("Size", stacks.size());
+        if (nbt.getIntOr("Size", 0) != stacks.size()) nbt.putInt("Size", stacks.size());
         super.deserializeNBT(provider, nbt);
     }
 }

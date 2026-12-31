@@ -31,7 +31,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Block;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler.FluidAction;
 
@@ -78,7 +78,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
 
     public SteamBoilerMachine(BlockEntityCreationInfo info, boolean isHighPressure) {
         super(info, isHighPressure, new RecipeLogic(),
-                new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.OUT));
+                new NotifiableFluidTank(1, 16 * FluidInstance.BUCKET_VOLUME, IO.OUT));
         this.waterTank = attachTrait(createWaterTank());
         this.waterTank.setFilter(fluid -> fluid.getFluid().is(GTMaterials.Water.getFluidTag()));
     }
@@ -88,7 +88,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
     //////////////////////////////////////
 
     protected NotifiableFluidTank createWaterTank() {
-        return new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.IN);
+        return new NotifiableFluidTank(1, 16 * FluidInstance.BUCKET_VOLUME, IO.IN);
     }
 
     @Override
@@ -212,7 +212,7 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
                     }
 
                     // bypass capability check for special case behavior
-                    steamTank.drainInternal(FluidType.BUCKET_VOLUME * 4, FluidAction.EXECUTE);
+                    steamTank.drainInternal(FluidInstance.BUCKET_VOLUME * 4, FluidAction.EXECUTE);
                 }
             } else {
                 this.hasNoWater = false;
@@ -332,11 +332,11 @@ public abstract class SteamBoilerMachine extends SteamWorkableMachine
                 .coverChildren()
                 .childPadding(10)
                 .child(new FluidSlot()
-                        .syncHandler(new FluidSlotSyncHandler(waterTank.getStorages()[0]))
+                        .syncHandler(new FluidSlotSyncHandler(waterTank.getStorages()[0].asResource()))
                         .size(14, 54)
                         .alwaysShowFull(true))
                 .child(new FluidSlot()
-                        .syncHandler(new FluidSlotSyncHandler(steamTank.getStorages()[0])
+                        .syncHandler(new FluidSlotSyncHandler(steamTank.getStorages()[0].asResource())
                                 .canFillSlot(false).canDrainSlot(true))
                         .alwaysShowFull(true)
                         .size(14, 54))

@@ -51,13 +51,13 @@ public class EnvironmentalHazardClientHandler {
         if (level == null) {
             return;
         }
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         Vec3 playerPosition = Minecraft.getInstance().player.getEyePosition();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (var entry : hazardZones.entrySet()) {
             ChunkPos chunkPos = entry.getKey();
-            if (!level.hasChunk(chunkPos.x, chunkPos.z)) {
+            if (!level.hasChunk(chunkPos.x(), chunkPos.z())) {
                 continue;
             }
             var zone = entry.getValue();
@@ -100,11 +100,11 @@ public class EnvironmentalHazardClientHandler {
                 ChunkPos pos = entry.getKey();
                 for (int y = Minecraft.getInstance().level.getMinSection(); y <
                         Minecraft.getInstance().level.getMaxSection(); ++y) {
-                    Minecraft.getInstance().levelRenderer.setSectionDirtyWithNeighbors(pos.x, y, pos.z);
+                    Minecraft.getInstance().levelRenderer.setSectionDirtyWithNeighbors(pos.x(), y, pos.z());
                 }
 
                 ((ClientLevelAccessor) Minecraft.getInstance().level).getTintCaches()
-                        .forEach((colorResolver, blockTintCache) -> blockTintCache.invalidateForChunk(pos.x, pos.z));
+                        .forEach((colorResolver, blockTintCache) -> blockTintCache.invalidateForChunk(pos.x(), pos.z()));
             }
         }
     }
@@ -144,11 +144,11 @@ public class EnvironmentalHazardClientHandler {
     private void updateChunks(ChunkPos pos) {
         for (int y = Minecraft.getInstance().level.getMinSection(); y <
                 Minecraft.getInstance().level.getMaxSection(); ++y) {
-            Minecraft.getInstance().levelRenderer.setSectionDirtyWithNeighbors(pos.x, y, pos.z);
+            Minecraft.getInstance().levelRenderer.setSectionDirtyWithNeighbors(pos.x(), y, pos.z());
         }
 
         ((ClientLevelAccessor) Minecraft.getInstance().level).getTintCaches()
-                .forEach((colorResolver, blockTintCache) -> blockTintCache.invalidateForChunk(pos.x, pos.z));
+                .forEach((colorResolver, blockTintCache) -> blockTintCache.invalidateForChunk(pos.x(), pos.z()));
     }
 
     public int colorZone(int color, ChunkPos pos) {
@@ -184,10 +184,10 @@ public class EnvironmentalHazardClientHandler {
 
         float complement = 1 - ratio;
 
-        r = ((int) (r * complement + ratio * ARGB.ARGB32.red(newColor))) & 0xFF;
-        g = ((int) (g * complement + ratio * ARGB.ARGB32.green(newColor))) & 0xFF;
-        b = ((int) (b * complement + ratio * ARGB.ARGB32.blue(newColor))) & 0xFF;
+        r = ((int) (r * complement + ratio * ARGB.red(newColor))) & 0xFF;
+        g = ((int) (g * complement + ratio * ARGB.green(newColor))) & 0xFF;
+        b = ((int) (b * complement + ratio * ARGB.blue(newColor))) & 0xFF;
 
-        return ARGB.ARGB32.color(0xFF, r, g, b);
+        return ARGB.color(0xFF, r, g, b);
     }
 }

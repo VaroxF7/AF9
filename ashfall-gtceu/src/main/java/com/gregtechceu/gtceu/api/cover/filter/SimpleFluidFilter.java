@@ -94,7 +94,7 @@ public class SimpleFluidFilter extends Filter<FluidStack> {
     public Flow getFilterUI(GuiData data, PanelSyncManager syncManager, UISettings settings) {
         for (int i = 0; i < 9; i++) {
             syncManager.syncValue("filter_slot_" + i,
-                    new FluidSlotSyncHandler(fluidStorageSlots[i]).controlsAmount(true).phantom(true));
+                    new FluidSlotSyncHandler(fluidStorageSlots[i].asResource()).controlsAmount(true).phantom(true));
         }
 
         Grid filterGrid = new Grid()

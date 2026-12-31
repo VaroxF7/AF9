@@ -371,19 +371,19 @@ public class AutoOutputTrait extends MachineTrait implements IRenderingTrait, II
         if (player.isShiftKeyDown()) {
             if (getItemOutputDirection() == gridSide) {
                 setAllowItemInputFromOutputSide(!allowsItemInputFromOutputSide());
-                player.displayClientMessage(Component
+                player.sendOverlayMessage(Component
                         .translatable("machine.gtceu.basic.input_from_output_side." +
                                 (allowsItemInputFromOutputSide() ? "allow" : "disallow"))
-                        .append(Component.translatable("gui.gtceu.machine.creative_chest.item")), true);
+                        .append(Component.translatable("gui.gtceu.machine.creative_chest.item")));
                 hasChanged = true;
             }
 
             if (getFluidOutputDirection() == gridSide) {
                 setAllowFluidInputFromOutputSide(!allowsFluidInputFromOutputSide());
-                player.displayClientMessage(Component
+                player.sendOverlayMessage(Component
                         .translatable("machine.gtceu.basic.input_from_output_side." +
                                 (allowsFluidInputFromOutputSide() ? "allow" : "disallow"))
-                        .append(Component.translatable("gui.gtceu.machine.creative_tank.fluid")), true);
+                        .append(Component.translatable("gui.gtceu.machine.creative_tank.fluid")));
                 hasChanged = true;
             }
 

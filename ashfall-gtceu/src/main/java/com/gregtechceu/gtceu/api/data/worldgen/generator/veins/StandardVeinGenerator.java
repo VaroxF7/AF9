@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.worldgen.generator.veins;
 
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
@@ -21,7 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BulkSectionAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 
 import com.mojang.datafixers.util.Either;
@@ -49,7 +49,7 @@ public class StandardVeinGenerator extends VeinGenerator {
                     BuiltInRegistries.BLOCK.byNameCodec().fieldOf("deep_block").forGetter(ext -> ext.deepBlock.get()),
                     BuiltInRegistries.BLOCK.byNameCodec().fieldOf("nether_block").forGetter(ext -> ext.netherBlock.get())
     ).apply(instance, StandardVeinGenerator::new));
-    public static final MapCodec<StandardVeinGenerator> CODEC_LIST = Codec.either(OreConfiguration.TargetBlockState.CODEC.listOf(), GTRegistries.MATERIALS.byNameCodec())
+    public static final MapCodec<StandardVeinGenerator> CODEC_LIST = Codec.either(BlockReplacement.CODEC.listOf(), GTRegistries.MATERIALS.byNameCodec())
             .fieldOf("targets")
             .xmap(StandardVeinGenerator::new, StandardVeinGenerator::getBlocks);
     // spotless:on
@@ -61,7 +61,7 @@ public class StandardVeinGenerator extends VeinGenerator {
     public NonNullSupplier<? extends Block> netherBlock;
 
     @Getter
-    public Either<List<OreConfiguration.TargetBlockState>, Material> blocks;
+    public Either<List<BlockReplacement>, Material> blocks;
 
     public StandardVeinGenerator(Block block, Block deepBlock, Block netherBlock) {
         this.block = NonNullSupplier.of(() -> block);
@@ -69,7 +69,7 @@ public class StandardVeinGenerator extends VeinGenerator {
         this.netherBlock = NonNullSupplier.of(() -> netherBlock);
     }
 
-    public StandardVeinGenerator(Either<List<OreConfiguration.TargetBlockState>, Material> blocks) {
+    public StandardVeinGenerator(Either<List<BlockReplacement>, Material> blocks) {
         this.blocks = blocks;
     }
 
@@ -113,19 +113,19 @@ public class StandardVeinGenerator extends VeinGenerator {
     public VeinGenerator build() {
         if (this.blocks != null) return this;
         // if (this.blocks.left().isPresent() && !this.blocks.left().get().isEmpty()) return this;
-        List<OreConfiguration.TargetBlockState> targetStates = new ArrayList<>();
+        List<BlockReplacement> targetStates = new ArrayList<>();
         if (this.block != null) {
-            targetStates.add(OreConfiguration.target(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
+            targetStates.add(BlockReplacement.replace(new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
                     this.block.get().defaultBlockState()));
         }
 
         if (this.deepBlock != null) {
-            targetStates.add(OreConfiguration.target(new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES),
+            targetStates.add(BlockReplacement.replace(new TagMatchTest(BlockTags.DEEPSLATE_ORE_REPLACEABLES),
                     this.deepBlock.get().defaultBlockState()));
         }
 
         if (this.netherBlock != null) {
-            targetStates.add(OreConfiguration.target(new TagMatchTest(BlockTags.NETHER_CARVER_REPLACEABLES),
+            targetStates.add(BlockReplacement.replace(new TagMatchTest(BlockTags.BASE_STONE_NETHER),
                     this.netherBlock.get().defaultBlockState()));
         }
 
@@ -180,7 +180,7 @@ public class StandardVeinGenerator extends VeinGenerator {
 
     protected void doPlaceNormal(Map<BlockPos, OreBlockPlacer> generatedBlocks, RandomSource random,
                                  GTOreDefinition entry, BlockPos origin,
-                                 Either<List<OreConfiguration.TargetBlockState>, Material> targets,
+                                 Either<List<BlockReplacement>, Material> targets,
                                  double pMinX, double pMaxX, double pMinZ, double pMaxZ, double pMinY, double pMaxY,
                                  int pX, int pY, int pZ, int pWidth, int pHeight) {
         MutableInt placedAmount = new MutableInt(1);
@@ -244,7 +244,7 @@ public class StandardVeinGenerator extends VeinGenerator {
 
     private static void generateShape(Map<BlockPos, OreBlockPlacer> generatedBlocks, RandomSource random,
                                       GTOreDefinition entry, BlockPos origin,
-                                      Either<List<OreConfiguration.TargetBlockState>, Material> targets,
+                                      Either<List<BlockReplacement>, Material> targets,
                                       int pX, int pY, int pZ, int pWidth, int pHeight, double[] shape,
                                       int shapeIdxOffset,
                                       BitSet placedBlocks, BlockPos.MutableBlockPos posCursor,
@@ -298,7 +298,7 @@ public class StandardVeinGenerator extends VeinGenerator {
     }
 
     private static void placeBlock(BulkSectionAccess access, long randomSeed, GTOreDefinition entry,
-                                   Either<List<OreConfiguration.TargetBlockState>, Material> targets,
+                                   Either<List<BlockReplacement>, Material> targets,
                                    BlockPos pos,
                                    float density, MutableInt placedAmount) {
         RandomSource random = new XoroshiroRandomSource(randomSeed);
@@ -317,9 +317,9 @@ public class StandardVeinGenerator extends VeinGenerator {
             return;
 
         targets.ifLeft(blockStates -> {
-            for (OreConfiguration.TargetBlockState targetState : blockStates) {
+            for (BlockReplacement targetState : blockStates) {
                 if (OreVeinUtil.canPlaceOre(blockstate, access::getBlockState, random, entry, targetState, posCursor)) {
-                    levelchunksection.setBlockState(sectionX, sectionY, sectionZ, targetState.state, false);
+                    levelchunksection.setBlockState(sectionX, sectionY, sectionZ, targetState.state(), false);
                     placedAmount.increment();
                     break;
                 }

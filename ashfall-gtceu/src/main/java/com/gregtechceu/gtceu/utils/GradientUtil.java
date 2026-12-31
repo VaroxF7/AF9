@@ -147,7 +147,7 @@ public class GradientUtil {
         int g = (int) (Math.max(0, hueToRGB(p, q, h)) * 255);
         int b = (int) (Math.max(0, hueToRGB(p, q, h - (1.0F / 3.0F))) * 255);
 
-        return ARGB.ARGB32.color(255, r, g, b);
+        return ARGB.color(255, r, g, b);
     }
 
     private static float hueToRGB(float p, float q, float h) {

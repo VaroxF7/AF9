@@ -1,12 +1,12 @@
 package com.gregtechceu.gtceu.common.item;
 
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.block.MetaMachineBlock;
 import com.gregtechceu.gtceu.api.item.MetaMachineItem;
 import com.gregtechceu.gtceu.api.misc.forge.QuantumFluidHandlerItemStack;
 import com.gregtechceu.gtceu.common.machine.storage.QuantumTankMachine;
 
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 public class QuantumTankMachineItem extends MetaMachineItem {
@@ -32,9 +32,8 @@ public class QuantumTankMachineItem extends MetaMachineItem {
 
         final long finalCapacity = capacity;
 
-        event.registerItem(
-                Capabilities.FluidHandler.ITEM,
-                (stack, ignored) -> new QuantumFluidHandlerItemStack(stack, finalCapacity),
+        FluidItems.register(event,
+                    stack -> new QuantumFluidHandlerItemStack(stack, finalCapacity),
                 this);
     }
 }

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.recipe.generated;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags;
@@ -83,10 +84,10 @@ public final class OreRecipeHandler {
 
         // we assume the tag prefix is a properly defined ore tag prefix here
         Ingredient input = IntersectionIngredient.of(
-                Ingredient.of(ChemicalHelper.getTag(orePrefix, material)),
+                GTIngredients.of(ChemicalHelper.getTag(orePrefix, material)),
                 // Hardcoded index to the "ores_in_ground/<stone type>" parent tag.
                 // Not a great solution by any means, but it'll do for now
-                Ingredient.of(orePrefix.getItemParentTags().get(0)));
+                GTIngredients.of(orePrefix.getItemParentTags().get(0)));
 
         Material byproductMaterial = property.getOreByProduct(0, material);
         ItemStack byproductStack = ChemicalHelper.get(gem, byproductMaterial);

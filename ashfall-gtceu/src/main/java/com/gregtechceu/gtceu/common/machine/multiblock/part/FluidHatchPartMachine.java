@@ -32,7 +32,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import brachy.modularui.api.drawable.Text;
 import brachy.modularui.api.widget.IWidget;
@@ -58,9 +58,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMachine, IPaintable {
 
-    public static final int INITIAL_TANK_CAPACITY_1X = 8 * FluidType.BUCKET_VOLUME;
-    public static final int INITIAL_TANK_CAPACITY_4X = 2 * FluidType.BUCKET_VOLUME;
-    public static final int INITIAL_TANK_CAPACITY_9X = FluidType.BUCKET_VOLUME;
+    public static final int INITIAL_TANK_CAPACITY_1X = 8 * FluidInstance.BUCKET_VOLUME;
+    public static final int INITIAL_TANK_CAPACITY_4X = 2 * FluidInstance.BUCKET_VOLUME;
+    public static final int INITIAL_TANK_CAPACITY_9X = FluidInstance.BUCKET_VOLUME;
 
     @SaveField
     public final NotifiableFluidTank tank;
@@ -280,7 +280,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMa
 
             lockedFluidSlotSupplier = () -> new FluidSlot()
                     .name("lockedFluid")
-                    .syncHandler(new FluidSlotSyncHandler(lockableFluidTank.getLockedFluid()).controlsAmount(false).phantom(true))
+                    .syncHandler(new FluidSlotSyncHandler(lockableFluidTank.getLockedFluid().asResource()).controlsAmount(false).phantom(true))
                     .alwaysShowFull(true)
                     .tooltipDynamic(t -> {
                         t.addLine(Text.lang("gui.gtceu.fluid_locking.selected_fluid"));
@@ -315,7 +315,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMa
                         .childIf(lockButtonSupplier != null, lockButtonSupplier)
                         .child(new FluidSlot()
                                 .name("regularFluid")
-                                .syncHandler(new FluidSlotSyncHandler(tank.getStorages()[0])
+                                .syncHandler(new FluidSlotSyncHandler(tank.getStorages()[0].asResource())
                                         .canFillSlot(io.support(IO.IN)))));
     }
 

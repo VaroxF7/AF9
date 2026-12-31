@@ -24,7 +24,6 @@ import java.util.function.BiConsumer;
 
 import static com.gregtechceu.gtceu.common.loot.condition.GTConfigValueCondition.*;
 import static com.gregtechceu.gtceu.common.loot.function.SetEUChargeFunction.setCharge;
-import static com.gregtechceu.gtceu.data.loot.NumberProviderShortcuts.*;
 import static net.minecraft.world.level.storage.loot.LootPool.lootPool;
 import static net.minecraft.world.level.storage.loot.LootTable.lootTable;
 import static net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem;

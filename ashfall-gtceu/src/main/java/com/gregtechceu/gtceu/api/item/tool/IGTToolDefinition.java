@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.api.item.tool;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.core.HolderSet;
+import java.util.function.Function;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 
@@ -25,7 +28,7 @@ public interface IGTToolDefinition {
      */
     List<IToolBehavior<?>> getBehaviors();
 
-    Tool getTool();
+    Tool getTool(Function<TagKey<Block>, HolderSet<Block>> blocks);
 
     boolean isToolEffective(BlockState state);
 

@@ -19,10 +19,6 @@ public class BottleItemFluidHandler extends FilteredFluidHandlerItemStackSimple 
                 PotionFluidHelper.BOTTLE_AMOUNT, s -> s.is(CustomTags.POTION_FLUIDS));
     }
 
-    public BottleItemFluidHandler(ItemStack container, Void ignored) {
-        this(container);
-    }
-
     @Override
     protected void setFluid(FluidStack fluid) {
         if (!fluid.isEmpty()) {

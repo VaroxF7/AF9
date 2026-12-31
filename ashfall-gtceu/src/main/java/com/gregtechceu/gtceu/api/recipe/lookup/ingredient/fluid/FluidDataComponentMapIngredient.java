@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe.lookup.ingredient.fluid;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.recipe.lookup.ingredient.AbstractMapIngredient;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,14 +18,14 @@ public class FluidDataComponentMapIngredient extends FluidStackMapIngredient {
     protected DataComponentFluidIngredient componentIngredient;
 
     public FluidDataComponentMapIngredient(FluidStack s, DataComponentFluidIngredient componentIngredient) {
-        super(s.getFluidHolder());
+        super(s.typeHolder());
         this.componentIngredient = componentIngredient;
     }
 
     @NotNull
     public static List<AbstractMapIngredient> from(@NotNull DataComponentFluidIngredient r) {
         ObjectArrayList<AbstractMapIngredient> list = new ObjectArrayList<>();
-        for (FluidStack s : r.getStacks()) {
+        for (FluidStack s : GTIngredients.stacks(r)) {
             list.add(new FluidDataComponentMapIngredient(s, r));
         }
         return list;
@@ -66,16 +67,16 @@ public class FluidDataComponentMapIngredient extends FluidStackMapIngredient {
                     }
 
                     if (this.componentIngredient.isStrict()) {
-                        for (FluidStack tStack : this.componentIngredient.getStacks()) {
-                            for (FluidStack oStack : other.componentIngredient.getStacks()) {
+                        for (FluidStack tStack : GTIngredients.stacks(this.componentIngredient)) {
+                            for (FluidStack oStack : GTIngredients.stacks(other.componentIngredient)) {
                                 if (FluidStack.isSameFluidSameComponents(tStack, oStack)) return true;
                             }
                         }
                     } else {
-                        boolean thisContains = this.componentIngredient.fluids()
-                                .stream().allMatch(holder -> other.componentIngredient.fluids().contains(holder));
-                        boolean otherContains = other.componentIngredient.fluids()
-                                .stream().allMatch(holder -> this.componentIngredient.fluids().contains(holder));
+                        boolean thisContains = this.componentIngredient.fluidSet()
+                                .stream().allMatch(holder -> other.componentIngredient.fluidSet().contains(holder));
+                        boolean otherContains = other.componentIngredient.fluidSet()
+                                .stream().allMatch(holder -> this.componentIngredient.fluidSet().contains(holder));
                         return thisContains && otherContains;
                     }
                 } else {

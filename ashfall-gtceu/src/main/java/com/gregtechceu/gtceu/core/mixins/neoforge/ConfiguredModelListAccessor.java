@@ -1,7 +1,7 @@
 package com.gregtechceu.gtceu.core.mixins.neoforge;
 
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
+import com.tterrag.registrate.providers.json.BlockStateProvider;
+import com.tterrag.registrate.providers.json.ConfiguredModel;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;

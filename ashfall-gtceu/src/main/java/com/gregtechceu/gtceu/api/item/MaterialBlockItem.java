@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.api.item;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.item.Item;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.block.MaterialBlock;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -7,11 +10,10 @@ import com.gregtechceu.gtceu.api.data.chemical.material.properties.DustProperty;
 import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 
-import net.minecraft.client.color.item.ItemColor;
+import com.tterrag.registrate.client.ItemColor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -19,7 +21,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class MaterialBlockItem extends BlockItem {
+public class MaterialBlockItem extends BlockItem implements IDefaultComponents {
 
     public final TagPrefix tagPrefix;
     public final Material material;
@@ -31,8 +33,8 @@ public class MaterialBlockItem extends BlockItem {
     }
 
     @Override
-    public int getBurnTime(ItemStack itemStack, @Nullable RecipeType<?> recipeType) {
-        return getItemBurnTime();
+    public void addDefaultComponents(Item item, DataComponentMap.Builder components, HolderLookup.Provider registries) {
+        IDefaultComponents.setBurnTime(components, getItemBurnTime());
     }
 
     @Override
@@ -46,12 +48,6 @@ public class MaterialBlockItem extends BlockItem {
         return (itemStack, index) -> material.getLayerARGB(index);
     }
 
-    @Override
-    public @NotNull String getDescriptionId() {
-        return getBlock().getDescriptionId();
-    }
-
-    @Override
     public Component getDescription() {
         return getBlock().getName();
     }

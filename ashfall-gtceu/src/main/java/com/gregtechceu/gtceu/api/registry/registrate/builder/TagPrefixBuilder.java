@@ -88,8 +88,7 @@ public class TagPrefixBuilder extends AbstractBuilder<TagPrefix, TagPrefix, GTRe
     @Setter
     private TagPrefix.BlockItemConstructor blockItemConstructor = MaterialBlockItem::new;
     @Getter
-    private TagPrefix.BlockProperties blockProperties = new TagPrefix.BlockProperties(() -> RenderType::translucent,
-            UnaryOperator.identity());
+    private TagPrefix.BlockProperties blockProperties = new TagPrefix.BlockProperties(UnaryOperator.identity());
 
     @Getter
     @Setter
@@ -188,9 +187,6 @@ public class TagPrefixBuilder extends AbstractBuilder<TagPrefix, TagPrefix, GTRe
     }
 
     public TagPrefixBuilder blockProperties(TagPrefix.BlockProperties blockProperties) {
-        Objects.requireNonNull(blockProperties.renderType(),
-                "Could not set blockProperties with null renderType in TagPrefix " +
-                        getOwner().makeResourceLocation(getName()));
         Objects.requireNonNull(blockProperties.properties(),
                 "Could not set blockProperties with null properties in TagPrefix " +
                         getOwner().makeResourceLocation(getName()));
@@ -198,8 +194,7 @@ public class TagPrefixBuilder extends AbstractBuilder<TagPrefix, TagPrefix, GTRe
         return this;
     }
 
-    public TagPrefixBuilder blockProperties(Supplier<Supplier<RenderType>> renderType,
-                                            UnaryOperator<BlockBehaviour.Properties> properties) {
+    public TagPrefixBuilder blockProperties(UnaryOperator<BlockBehaviour.Properties> properties) {
         return this.blockProperties(new TagPrefix.BlockProperties(renderType, properties));
     }
 

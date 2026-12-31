@@ -83,7 +83,7 @@ public class ObjectHolderMachine extends MultiblockPartMachine implements IMuiMa
                 .center()
                 .coverChildren()
                 .child(new ItemSlot()
-                        .slot(new ModularSlot(heldItems.storage, 1).slotGroup(orbGroup))
+                        .slot(new ModularSlot(heldItems.storage.asResource(), 1).slotGroup(orbGroup))
                         .background(GTGuiTextures.SLOT, GTGuiTextures.DATA_ORB_OVERLAY)
                         .tooltip(r -> {
                             r.addLine(Text.lang("gui.gtceu.machine.object_holder.holder_slot.0"));
@@ -98,7 +98,7 @@ public class ObjectHolderMachine extends MultiblockPartMachine implements IMuiMa
                         .pos(75, 0))
 
                 .child(new ItemSlot()
-                        .slot(new ModularSlot(heldItems.storage, 0).slotGroup(objectGroup))
+                        .slot(new ModularSlot(heldItems.storage.asResource(), 0).slotGroup(objectGroup))
                         .background(GTGuiTextures.SLOT, GTGuiTextures.RESEARCH_STATION_OVERLAY)
                         .marginLeft(30)
                         .marginRight(30)

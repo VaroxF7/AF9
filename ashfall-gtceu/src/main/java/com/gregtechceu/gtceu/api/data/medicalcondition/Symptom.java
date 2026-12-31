@@ -289,8 +289,8 @@ public class Symptom {
                 this.maxThreshold = this.maxThreshold * condition.maxProgression;
             }
 
-            this.minThreshold = Mth.clamp(this.minThreshold, 0.0f, condition.maxProgression);
-            this.maxThreshold = Mth.clamp(this.maxThreshold, 0.0f, condition.maxProgression);
+            this.minThreshold = Math.clamp(this.minThreshold, 0.0f, condition.maxProgression);
+            this.maxThreshold = Math.clamp(this.maxThreshold, 0.0f, condition.maxProgression);
 
             Preconditions.checkArgument(minThreshold <= maxThreshold,
                     "minProgressThreshold must be <= maxProgressThreshold for symptom %s (%s) of condition %s (min %s > max %s)",

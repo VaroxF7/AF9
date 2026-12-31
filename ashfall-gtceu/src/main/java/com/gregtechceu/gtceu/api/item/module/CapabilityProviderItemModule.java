@@ -1,12 +1,12 @@
 package com.gregtechceu.gtceu.api.item.module;
 
+import java.util.function.Function;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 import org.jetbrains.annotations.Nullable;
@@ -23,7 +23,14 @@ public abstract class CapabilityProviderItemModule<T> extends ItemModule {
         super(id);
     }
 
-    public abstract ItemCapability<T, @Nullable Void> getCapability();
+    /** Items can have only one module for each key, usually it's the capability. */
+    protected abstract Object getCapabilityKey();
+
+    /** The capability of an item which the module might be attached to. */
+    protected abstract @Nullable T findCapability(ItemStack stack);
+
+    protected abstract void registerCapability(RegisterCapabilitiesEvent event, Item item,
+                                               Function<ItemStack, @Nullable T> factory);
 
     @Override
     public void onAttach(ModuleContext moduleContext) {
@@ -66,7 +73,7 @@ public abstract class CapabilityProviderItemModule<T> extends ItemModule {
 
     @Override
     public void updateModuleItem(ModuleContext moduleContext) {
-        T capability = moduleContext.getAppliedTo().getCapability(getCapability());
+        T capability = findCapability(moduleContext.getAppliedTo());
         if (capability == null) return;
         var newModuleItem = copyCapabilityDataToModuleItem(capability, moduleContext);
         moduleContext.setData(moduleContext.getData().withModuleItem(newModuleItem));
@@ -74,7 +81,7 @@ public abstract class CapabilityProviderItemModule<T> extends ItemModule {
 
     @SuppressWarnings("unchecked")
     public void attachCapabilities(RegisterCapabilitiesEvent event, Item item) {
-        event.registerItem(getCapability(), (s, v) -> {
+        registerCapability(event, item, s -> {
             var modular = GTCapabilityHelper.getModularItem(s);
             if (modular == null) return null;
 
@@ -82,7 +89,7 @@ public abstract class CapabilityProviderItemModule<T> extends ItemModule {
             CapabilityProviderItemModule<T> capProvider = null;
             for (ModuleContext module : modular.getAllModuleInstances()) {
                 if (module.getModule() instanceof CapabilityProviderItemModule<?> providerItemModule &&
-                        providerItemModule.getCapability().equals(getCapability())) {
+                        providerItemModule.getCapabilityKey().equals(getCapabilityKey())) {
                     capProvider = (CapabilityProviderItemModule<T>) providerItemModule;
                     context = module;
                     break;
@@ -90,6 +97,6 @@ public abstract class CapabilityProviderItemModule<T> extends ItemModule {
             }
             if (capProvider == null) return null;
             return capProvider.createCapabilityForStack(context, s);
-        }, item);
+        });
     }
 }

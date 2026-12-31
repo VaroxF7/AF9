@@ -423,7 +423,7 @@ public class MachineRecipeLoader {
                 .inputItems(dust, RawRubber, 3).outputItems(ingot, Rubber).save(provider);
 
         ALLOY_SMELTER_RECIPES.recipeBuilder("coke_oven_brick").duration(150).EUt(VA[ULV])
-                .inputItems(Tags.Items.SANDS)
+                .inputItems(Tags.BlockItems.SANDS.item())
                 .inputItems(new ItemStack(Items.CLAY_BALL))
                 .outputItems(COKE_OVEN_BRICK, 2)
                 .save(provider);
@@ -647,7 +647,7 @@ public class MachineRecipeLoader {
                 .save(provider);
 
         ASSEMBLER_RECIPES.recipeBuilder("cover_storage")
-                .inputItems(Tags.Items.CHESTS_WOODEN)
+                .inputItems(Tags.BlockItems.CHESTS_WOODEN.item())
                 .inputItems(ELECTRIC_PISTON_LV)
                 .inputItems(plate, Iron)
                 .inputFluids(SolderingAlloy, L / 2)
@@ -1023,10 +1023,10 @@ public class MachineRecipeLoader {
                 .inputFluids(Polybenzimidazole, L * 2).outputItems(GTMachines.HULL[UHV])
                 .addMaterialInfo(true).save(provider);
 
-        ASSEMBLER_RECIPES.recipeBuilder("hopper_iron").EUt(2).inputItems(Tags.Items.CHESTS_WOODEN)
+        ASSEMBLER_RECIPES.recipeBuilder("hopper_iron").EUt(2).inputItems(Tags.BlockItems.CHESTS_WOODEN.item())
                 .inputItems(plate, Iron, 5).outputItems(new ItemStack(Blocks.HOPPER)).duration(800)
                 .addMaterialInfo(true).save(provider);
-        ASSEMBLER_RECIPES.recipeBuilder("hopper_wrought_iron").EUt(2).inputItems(Tags.Items.CHESTS_WOODEN)
+        ASSEMBLER_RECIPES.recipeBuilder("hopper_wrought_iron").EUt(2).inputItems(Tags.BlockItems.CHESTS_WOODEN.item())
                 .inputItems(plate, WroughtIron, 5).outputItems(new ItemStack(Blocks.HOPPER)).duration(800)
                 .save(provider);
 

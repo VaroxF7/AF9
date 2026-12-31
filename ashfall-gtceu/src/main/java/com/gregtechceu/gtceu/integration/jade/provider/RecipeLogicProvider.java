@@ -74,11 +74,11 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
     @Override
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (capData.getBoolean("Working")) {
+        if (capData.getBooleanOr("Working", false)) {
             var recipeInfo = capData.getCompound("Recipe");
             if (!recipeInfo.isEmpty()) {
-                var EUt = recipeInfo.getLong("EUt");
-                var isInput = recipeInfo.getBoolean("isInput");
+                var EUt = recipeInfo.getLongOr("EUt", 0L);
+                var isInput = recipeInfo.getBooleanOr("isInput", false);
                 boolean isSteam = false;
 
                 if (EUt > 0) {
@@ -95,7 +95,7 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
                     if (isSteam) {
                         text = GTCommonComponents.mbPerTick(EUt).withStyle(ChatFormatting.GREEN);
                     } else {
-                        var voltage = recipeInfo.getLong("voltage");
+                        var voltage = recipeInfo.getLongOr("voltage", 0L);
                         float minAmperage = (float) EUt / voltage;
 
                         text = FormattingUtil.formattedEUt(minAmperage, voltage, true);
@@ -111,7 +111,7 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
                         tooltip.add(Component.translatable("integration.gtceu.jade.energy_production")
                                 .append(CommonComponents.SPACE)
                                 .append(text));
-                        long generatorPower = recipeInfo.getLong("generatorPower");
+                        long generatorPower = recipeInfo.getLongOr("generatorPower", 0L);
                         if (generatorPower > 0 && generatorPower < EUt) {
                             tooltip.add(Component.translatable("integration.gtceu.jade.generator.output_too_small")
                                     .withStyle(ChatFormatting.RED));
@@ -119,10 +119,10 @@ public class RecipeLogicProvider extends MachineTraitProvider<RecipeLogic, Compo
                     }
                 }
             }
-        } else if (capData.contains("FailureReason", Tag.TAG_STRING)) {
-            Component reason = Component.translatable(capData.getString("FailureReason"));
+        } else if (capData.contains("FailureReason")) {
+            Component reason = Component.translatable(capData.getStringOr("FailureReason", ""));
             if (reason != null) {
-                tooltip.add(capData.getBoolean("Waiting") ?
+                tooltip.add(capData.getBooleanOr("Waiting", false) ?
                         Component.translatable("gui.gtceu.recipe.recipe_waiting").withStyle(ChatFormatting.YELLOW) :
                         Component.translatable("gui.gtceu.recipe.setup_fail").withStyle(ChatFormatting.RED));
                 tooltip.add(reason);

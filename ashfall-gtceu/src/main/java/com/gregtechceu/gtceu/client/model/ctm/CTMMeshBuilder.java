@@ -39,7 +39,7 @@ public class CTMMeshBuilder {
         // noinspection ForLoopReplaceableByForEach
         for (int i = 0; i < base.size(); i++) {
             BakedQuad originalQuad = base.get(i);
-            TextureAtlasSprite originalSprite = originalQuad.getSprite();
+            TextureAtlasSprite originalSprite = originalQuad.materialInfo().sprite();
 
             TextureAtlasSprite connectionSprite = CTM_SPRITE_CACHE.get(originalSprite.contents().name());
             if (connectionSprite == null) {
@@ -234,6 +234,6 @@ public class CTMMeshBuilder {
     /// scale {@code delta} to a 0-1 range based on {@code min} and {@code max}
     public static float normalize(float delta, float min, float max) {
         if (min == max) return 0.5f;
-        return Mth.clamp(Mth.inverseLerp(delta, min, max), 0.0f, 1.0f);
+        return Math.clamp(Mth.inverseLerp(delta, min, max), 0.0f, 1.0f);
     }
 }

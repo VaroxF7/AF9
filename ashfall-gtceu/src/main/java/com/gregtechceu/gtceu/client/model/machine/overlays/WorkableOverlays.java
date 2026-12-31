@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.utils.data.RuntimeExistingFileHelper;
 
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import com.tterrag.registrate.providers.json.ExistingFileHelper;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;

@@ -294,7 +294,7 @@ public class FormattingUtil {
             if (!color) voltageComponent.setStyle(Style.EMPTY);
             text.append(voltageComponent);
         } else {
-            int oc = Mth.clamp(tier - GTValues.TIER_COUNT - 1, 0, GTValues.TIER_COUNT);
+            int oc = Math.clamp(tier - GTValues.TIER_COUNT - 1, 0, GTValues.TIER_COUNT);
             MutableComponent maxComponent = Component.literal("MAX");
             if (color) maxComponent = maxComponent.withStyle(style -> style.withColor(TooltipHelper.rainbowColor(oc)));
 

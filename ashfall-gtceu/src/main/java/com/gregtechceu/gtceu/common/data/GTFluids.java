@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.data;
 
+import com.gregtechceu.gtceu.client.renderer.fluid.PotionFluidModel;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.chemical.material.event.PostMaterialEvent;
@@ -28,10 +29,11 @@ public class GTFluids {
     @SuppressWarnings("UnstableApiUsage")
     public static final FluidEntry<PotionFluid> POTION = REGISTRATE
             .fluid("potion", GTCEu.id("block/fluids/fluid.potion"), GTCEu.id("block/fluids/fluid.potion"),
-                    PotionFluid.PotionFluidType::new, PotionFluid::new)
+                    PotionFluid::new)
             .lang("Potion")
-            .source(PotionFluid::new).noBlock().noBucket()
+            .noBlock().noBucket()
             .tag(CustomTags.POTION_FLUIDS)
+            .model(() -> () -> PotionFluidModel.create())
             .register();
 
     public static void init(IEventBus modBus) {

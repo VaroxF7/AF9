@@ -1,5 +1,10 @@
 package com.gregtechceu.gtceu.data.recipe.misc;
 
+import net.minecraft.world.item.ItemStackTemplate;
+import java.util.Optional;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
@@ -44,9 +49,11 @@ public class CraftingRecipeLoader {
             result.set(GTDataComponents.NETHERITE_PLATED, Unit.INSTANCE);
             Ingredient base = DifferenceIngredient.of(Ingredient.of(armor.get()),
                     DataComponentIngredient.of(false, GTDataComponents.NETHERITE_PLATED, Unit.INSTANCE, armor.get()));
-            provider.accept(GTCEu.id("netherite_plated_" + armor.getId().getPath()),
-                    new SmithingTransformRecipe(Ingredient.of(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), base,
-                            Ingredient.of(Items.NETHERITE_INGOT), result),
+            provider.accept(ResourceKey.create(Registries.RECIPE, GTCEu.id("netherite_plated_" + armor.getId().getPath())),
+                    new SmithingTransformRecipe(new Recipe.CommonInfo(true),
+                            Optional.of(Ingredient.of(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)), base,
+                            Optional.of(Ingredient.of(Items.NETHERITE_INGOT)),
+                            ItemStackTemplate.fromNonEmptyStack(result)),
                     null);
         }
     }
@@ -180,7 +187,7 @@ public class CraftingRecipeLoader {
                 'W', SILICON_WAFER.asStack(), 'G', new ItemStack(Blocks.GLASS_PANE), 'C', CustomTags.LV_CIRCUITS, 'P',
                 CARBON_FIBER_PLATE.asStack());
         VanillaRecipeHelper.addShapedRecipe(provider, "solar_panel_ulv", COVER_SOLAR_PANEL_ULV.asStack(), "WGW", "CAC",
-                "P P", 'W', PHOSPHORUS_WAFER.asStack(), 'G', Tags.Items.GLASS_PANES, 'C', CustomTags.HV_CIRCUITS, 'P',
+                "P P", 'W', PHOSPHORUS_WAFER.asStack(), 'G', Tags.BlockItems.GLASS_PANES.item(), 'C', CustomTags.HV_CIRCUITS, 'P',
                 ChemicalHelper.get(plate, GalliumArsenide), 'A', ChemicalHelper.get(wireGtQuadruple, Graphene));
         VanillaRecipeHelper.addShapedRecipe(provider, "solar_panel_lv", COVER_SOLAR_PANEL_LV.asStack(), "WGW", "CAC",
                 "P P", 'W', NAQUADAH_WAFER.asStack(), 'G', GTBlocks.CASING_TEMPERED_GLASS.asStack(), 'C',
@@ -318,7 +325,7 @@ public class CraftingRecipeLoader {
         ///////////////////////////////////////////////////
         // Special //
         ///////////////////////////////////////////////////
-        SpecialRecipeBuilder.special(FacadeCoverRecipe::new).save(provider, FacadeCoverRecipe.ID);
+        SpecialRecipeBuilder.special(FacadeCoverRecipe::new).save(provider, ResourceKey.create(Registries.RECIPE, FacadeCoverRecipe.ID));
     }
 
     private static void addDuctRecipes(@NotNull RecipeOutput provider, @NotNull MaterialRegistryEntry material,

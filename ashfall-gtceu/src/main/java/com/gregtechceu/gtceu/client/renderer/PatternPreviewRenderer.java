@@ -121,7 +121,7 @@ public class PatternPreviewRenderer {
         poseStack.pushPose();
         poseStack.translate(controllerPos.getX(), controllerPos.getY(), controllerPos.getZ());
 
-        Vec3 cameraPos = camera.getPosition();
+        Vec3 cameraPos = camera.position();
         if (renderTypes != null) {
             for (RenderType renderType : renderTypes) {
                 renderBlocks(renderType, cameraPos, modelViewMatrix);

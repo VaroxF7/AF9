@@ -11,7 +11,7 @@ import com.gregtechceu.gtceu.client.model.runtimegen.MaterialBlockModelGenerator
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 
-import net.minecraft.client.color.block.BlockColor;
+import com.tterrag.registrate.client.BlockColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -114,7 +114,7 @@ public class MaterialBlock extends Block {
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (!FallingBlock.isFree(level.getBlockState(pos.below())) || pos.getY() < level.getMinBuildHeight()) {
+        if (!FallingBlock.isFree(level.getBlockState(pos.below())) || pos.getY() < level.getMinY()) {
             return;
         }
         FallingBlockEntity.fall(level, pos, state);
@@ -280,8 +280,8 @@ public class MaterialBlock extends Block {
             Vec3 deltaMovement = livingEntity.getDeltaMovement();
             livingEntity.resetFallDistance();
             float f = 0.15F;
-            double d0 = Mth.clamp(deltaMovement.x, -f, f);
-            double d1 = Mth.clamp(deltaMovement.z, -f, f);
+            double d0 = Math.clamp(deltaMovement.x, -f, f);
+            double d1 = Math.clamp(deltaMovement.z, -f, f);
             double d2 = Math.max(deltaMovement.y, -f);
             if (d2 < 0.0 && !livingEntity.getBlockStateOn().isScaffolding(livingEntity) &&
                     livingEntity.isSuppressingSlidingDownLadder() &&

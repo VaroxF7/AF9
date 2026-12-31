@@ -535,7 +535,7 @@ public class CleanroomMachine extends WorkableElectricMultiblockMachine
      */
     public void adjustCleanAmount(int amount) {
         // do not allow negative cleanliness nor cleanliness above 100
-        this.cleanAmount = Mth.clamp(this.cleanAmount + amount, 0, 100);
+        this.cleanAmount = Math.clamp(this.cleanAmount + amount, 0, 100);
         cleanroomProviderTrait.setActive(this.cleanAmount >= CLEAN_AMOUNT_THRESHOLD);
     }
 

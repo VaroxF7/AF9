@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.generators.*;
+import com.tterrag.registrate.providers.json.*;
 
 import com.tterrag.registrate.util.nullness.NonNullBiConsumer;
 import lombok.Getter;

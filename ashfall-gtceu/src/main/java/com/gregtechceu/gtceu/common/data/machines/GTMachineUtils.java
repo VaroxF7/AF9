@@ -73,7 +73,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import brachy.modularui.api.drawable.Text;
@@ -115,15 +115,15 @@ public class GTMachineUtils {
 
     public static final Int2IntFunction defaultTankSizeFunction = tier -> (tier <= GTValues.LV ? 8 :
             tier == GTValues.MV ? 12 : tier == GTValues.HV ? 16 : tier == GTValues.EV ? 32 : 64) *
-            FluidType.BUCKET_VOLUME;
+            FluidInstance.BUCKET_VOLUME;
     public static final Int2IntFunction hvCappedTankSizeFunction = tier -> (tier <= GTValues.LV ? 8 :
-            tier == GTValues.MV ? 12 : 16) * FluidType.BUCKET_VOLUME;
+            tier == GTValues.MV ? 12 : 16) * FluidInstance.BUCKET_VOLUME;
     public static final Int2IntFunction largeTankSizeFunction = tier -> (tier <= GTValues.LV ? 32 :
-            tier == GTValues.MV ? 48 : 64) * FluidType.BUCKET_VOLUME;
+            tier == GTValues.MV ? 48 : 64) * FluidInstance.BUCKET_VOLUME;
     public static final Int2IntFunction steamGeneratorTankSizeFunction = tier -> Math.min(16 * (1 << (tier - 1)), 64) *
-            FluidType.BUCKET_VOLUME;
+            FluidInstance.BUCKET_VOLUME;
     public static final Int2IntFunction genericGeneratorTankSizeFunction = tier -> Math.min(4 * (1 << (tier - 1)),
-            16) * FluidType.BUCKET_VOLUME;
+            16) * FluidInstance.BUCKET_VOLUME;
 
     public static Object2IntMap<MachineDefinition> DRUM_CAPACITY = new Object2IntArrayMap<>();
 
@@ -484,7 +484,7 @@ public class GTMachineUtils {
                                                                          int... tiers) {
         MachineEntry<MachineDefinition>[] definitions = new MachineEntry[GTValues.TIER_COUNT];
         for (int tier : tiers) {
-            long maxAmount = 4000 * FluidType.BUCKET_VOLUME * (long) Math.pow(2, tier - 1);
+            long maxAmount = 4000 * FluidInstance.BUCKET_VOLUME * (long) Math.pow(2, tier - 1);
             var register = registrate.machine(
                     VNL[tier] + "_" + name,
                     (holder) -> new QuantumTankMachine(holder, tier, maxAmount))
@@ -705,7 +705,7 @@ public class GTMachineUtils {
                     t.tooltip(Component.translatable("common.gtceu.tooltip.base_production", GTCommonComponents.euPerTick(V[tier])
                             .withStyle(ChatFormatting.WHITE)));
                     t.tooltip(Component.translatable("machine.gtceu.large_combustion_engine.tooltip.lubricant_use",
-                            GTCommonComponents.mbPerHour(FluidType.BUCKET_VOLUME).withStyle(ChatFormatting.WHITE)));
+                            GTCommonComponents.mbPerHour(FluidInstance.BUCKET_VOLUME).withStyle(ChatFormatting.WHITE)));
                     var boostKey = tier > EV ? "machine.gtceu.large_combustion_engine.tooltip.boost_extreme" :
                             "machine.gtceu.large_combustion_engine.tooltip.boost_regular";
                     var boostEU = tier > EV ? V[tier] * 4 : V[tier] * 3;

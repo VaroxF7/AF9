@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.worldgen;
 
+import net.minecraft.util.valueproviders.IntProviders;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.worldgen.generator.IndicatorGenerator;
 import com.gregtechceu.gtceu.api.data.worldgen.generator.VeinGenerator;
@@ -46,14 +47,14 @@ public class GTOreDefinition {
 
     // spotless:off
     public static final Codec<GTOreDefinition> DIRECT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            IntProvider.NON_NEGATIVE_CODEC.fieldOf("cluster_size").forGetter(GTOreDefinition::clusterSize),
+            IntProviders.NON_NEGATIVE_CODEC.fieldOf("cluster_size").forGetter(GTOreDefinition::clusterSize),
             Codec.floatRange(0.0F, 1.0F).fieldOf("density").forGetter(GTOreDefinition::density),
             Codec.INT.fieldOf("weight").forGetter(GTOreDefinition::weight),
             GTRegistries.WORLD_GEN_LAYERS.byNameCodec().fieldOf("layer").forGetter(GTOreDefinition::layer),
             ResourceKey.codec(Registries.DIMENSION).listOf().fieldOf("dimension_filter").forGetter(ft -> new ArrayList<>(ft.dimensionFilter)),
             HeightRangePlacement.CODEC.fieldOf("height_range").forGetter(GTOreDefinition::heightRange),
             Codec.floatRange(0.0F, 1.0F).fieldOf("discard_chance_on_air_exposure").forGetter(GTOreDefinition::discardChanceOnAirExposure),
-            RegistryCodecs.homogeneousList(Registries.BIOME).lenientOptionalFieldOf("biomes", HolderSet.empty()).forGetter(GTOreDefinition::biomes),
+            RegistryCodecs.holderSet(Registries.BIOME).lenientOptionalFieldOf("biomes", HolderSet.empty()).forGetter(GTOreDefinition::biomes),
             BiomeWeightModifier.CODEC.optionalFieldOf("weight_modifier", BiomeWeightModifier.EMPTY).forGetter(ext -> ext.biomeWeightModifier),
             VeinGenerator.DIRECT_CODEC.fieldOf("generator").forGetter(ft -> ft.veinGenerator),
             Codec.list(IndicatorGenerator.DIRECT_CODEC).fieldOf("indicators").forGetter(ft -> ft.indicatorGenerators)
@@ -290,7 +291,7 @@ public class GTOreDefinition {
     @Nullable
     public VeinGenerator veinGenerator(Identifier id) {
         if (veinGenerator == null) {
-            VeinGenerator.VeinGeneratorType<?> type = GTRegistries.VEIN_GENERATORS.get(id);
+            VeinGenerator.VeinGeneratorType<?> type = GTRegistries.VEIN_GENERATORS.getValue(id);
             veinGenerator = type == null ? null : type.defaultInstance().get();
         }
         return veinGenerator;

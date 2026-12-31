@@ -79,7 +79,7 @@ public class CrateMachine extends MetaMachine implements IMuiMachine {
             for (int j = 0; j < this.rowLength; j++) {
                 int index = i * rowLength + j;
                 slots.child(new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(inventory, index).slotGroup("item_inv"))
+                        .slot(SyncHandlers.itemSlot(inventory.asResource(), index).slotGroup("item_inv"))
                         .left(18 * j)
                         .top(18 * i));
             }

@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.block;
 
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidHandlerAdapter;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.block.MaterialBlock;
 import com.gregtechceu.gtceu.api.block.MaterialPipeBlock;
@@ -53,10 +55,11 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
+        event.registerBlock(Capabilities.Fluid.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof FluidPipeBlockEntity fluidPipeBlockEntity) {
                 if (side != null && fluidPipeBlockEntity.isConnected(side)) {
-                    return fluidPipeBlockEntity.getTankList(side);
+                    var handler = fluidPipeBlockEntity.getTankList(side);
+                    return handler == null ? null : FluidHandlerAdapter.of(handler);
                 }
             }
             return null;
@@ -165,9 +168,9 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
                         FluidStack stack = tank.getFluid();
                         if (!tank.getFluid().isEmpty()) {
                             maxTemperature = Math.max(maxTemperature,
-                                    stack.getFluid().getFluidType().getTemperature(stack));
+                                    FluidProperties.getTemperature(stack));
                             minTemperature = Math.min(minTemperature,
-                                    stack.getFluid().getFluidType().getTemperature(stack));
+                                    FluidProperties.getTemperature(stack));
                         }
                     }
                     if (maxTemperature != Integer.MIN_VALUE) {
@@ -182,7 +185,7 @@ public class FluidPipeBlock extends MaterialPipeBlock<FluidPipeType, FluidPipePr
                         // Apply temperature damage for the pipe (single fluid pipes)
                         FluidStack stack = tank.getFluid();
                         EntityDamageUtil.applyTemperatureDamage(livingEntity,
-                                stack.getFluid().getFluidType().getTemperature(stack), 1.0F, 20);
+                                FluidProperties.getTemperature(stack), 1.0F, 20);
                     }
                 }
             }

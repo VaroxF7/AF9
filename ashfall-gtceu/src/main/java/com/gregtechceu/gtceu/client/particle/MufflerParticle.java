@@ -28,11 +28,11 @@ public class MufflerParticle extends TextureSheetParticle {
         this.yd *= 0.5F;
         this.zd *= 0.1F;
         float colorMultiplier = this.random.nextFloat() * 4.4F + 1.3F;
-        this.rCol = this.randomizeColor(ARGB.ARGB32.red(COLOR) / 255f, colorMultiplier);
-        this.gCol = this.randomizeColor(ARGB.ARGB32.green(COLOR) / 255f, colorMultiplier);
-        this.bCol = this.randomizeColor(ARGB.ARGB32.blue(COLOR) / 255f, colorMultiplier + 1);
+        this.rCol = this.randomizeColor(ARGB.red(COLOR) / 255f, colorMultiplier);
+        this.gCol = this.randomizeColor(ARGB.green(COLOR) / 255f, colorMultiplier);
+        this.bCol = this.randomizeColor(ARGB.blue(COLOR) / 255f, colorMultiplier + 1);
         this.quadSize *= 1.5F;
-        this.lifetime = (int) (lifetime / (level.random.nextFloat() * 0.8 + 0.2) * 2);
+        this.lifetime = (int) (lifetime / (level.getRandom().nextFloat() * 0.8 + 0.2) * 2);
         this.setSpriteFromAge(sprites);
         this.hasPhysics = true;
     }
@@ -48,7 +48,7 @@ public class MufflerParticle extends TextureSheetParticle {
 
     @Override
     public float getQuadSize(float scaleFactor) {
-        return this.quadSize * Mth.clamp(((float) this.age + scaleFactor) / (float) this.lifetime * 32.0F, 0.0F, 1.0F);
+        return this.quadSize * Math.clamp(((float) this.age + scaleFactor) / (float) this.lifetime * 32.0F, 0.0F, 1.0F);
     }
 
     @Override
@@ -80,7 +80,7 @@ public class MufflerParticle extends TextureSheetParticle {
         public Particle createParticle(@NotNull SimpleParticleType options, ClientLevel level,
                                        double x, double y, double z,
                                        double xSpeed, double ySpeed, double zSpeed) {
-            RandomSource randomSource = level.random;
+            RandomSource randomSource = level.getRandom();
             ySpeed += (double) randomSource.nextFloat() * -1.9 * (double) randomSource.nextFloat() * 0.1 * 5.0;
             return new MufflerParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, options, this.sprites);
         }

@@ -33,7 +33,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.util.AttributeTooltipContext;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import com.mojang.datafixers.util.Either;
 
@@ -73,10 +72,10 @@ public class TooltipsHandler {
         if (stack.getItem() instanceof BucketItem bucket) {
             var fluid = bucket.content;
             if (!(fluid instanceof EmptyFluid)) {
-                appendFluidTooltips(new FluidStack(fluid, FluidType.BUCKET_VOLUME), tooltips::add, flag, context);
+                appendFluidTooltips(new FluidStack(fluid, FluidInstance.BUCKET_VOLUME), tooltips::add, flag, context);
             }
         } else if (stack.getItem() instanceof MilkBucketItem) {
-            appendFluidTooltips(GTMaterials.Milk.getFluid(FluidType.BUCKET_VOLUME), tooltips::add, flag, context);
+            appendFluidTooltips(GTMaterials.Milk.getFluid(FluidInstance.BUCKET_VOLUME), tooltips::add, flag, context);
         }
 
         Either<Material, MaterialEntry> material = HazardProperty.getValidHazardMaterial(stack);
@@ -103,7 +102,7 @@ public class TooltipsHandler {
                     Component.literal("" + pos.getZ()).withStyle(ChatFormatting.GOLD),
                     Component.translatable("gtceu.direction.tooltip." + target.side().getName())
                             .withStyle(ChatFormatting.DARK_PURPLE),
-                    Component.translatable(target.dimension().location().toLanguageKey(Level.TRANSLATION_PREFIX))
+                    Component.translatable(target.dimension().identifier().toLanguageKey(Level.TRANSLATION_PREFIX))
                             .withStyle(ChatFormatting.DARK_PURPLE)));
         }
         if (!stack.has(GTDataComponents.RESEARCH_ITEM) && stack.has(GTDataComponents.DATA_COPY_POS)) {
@@ -127,9 +126,8 @@ public class TooltipsHandler {
                                            Item.TooltipContext context) {
         Fluid fluid = fluidStack.getFluid();
         int amount = fluidStack.getAmount();
-        FluidType fluidType = fluid.getFluidType();
 
-        if (fluidType == GTFluids.POTION.getType()) {
+        if (fluid == GTFluids.POTION.get()) {
             if (fluidStack.is(FluidTags.WATER)) {
                 return;
             }

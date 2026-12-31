@@ -17,10 +17,6 @@ public class PotionItemFluidHandler extends FluidHandlerItemStackSimple.SwapEmpt
                 new ItemStack(Items.GLASS_BOTTLE), PotionFluidHelper.BOTTLE_AMOUNT);
     }
 
-    public PotionItemFluidHandler(ItemStack container, Void ignored) {
-        this(container);
-    }
-
     @Override
     protected void setContainerToEmpty() {
         container = emptyContainer;

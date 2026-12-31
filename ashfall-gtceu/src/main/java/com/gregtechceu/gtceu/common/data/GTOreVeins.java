@@ -112,7 +112,7 @@ public class GTOreVeins {
         GTOreVeins.largestVeinSize = lookup.listElements()
                 .map(Holder::value)
                 .map(GTOreDefinition::clusterSize)
-                .mapToInt(intProvider -> (intProvider.getMinValue() + intProvider.getMaxValue()) / 2)
+                .mapToInt(intProvider -> (intProvider.minInclusive() + intProvider.maxInclusive()) / 2)
                 .max()
                 .orElse(0);
 
@@ -120,7 +120,7 @@ public class GTOreVeins {
                 .map(Holder::value)
                 .flatMapToInt(definition -> definition.indicatorGenerators().stream()
                         .mapToInt(indicatorGenerator -> indicatorGenerator.getSearchRadiusModifier(
-                                (int) Math.ceil(definition.clusterSize().getMinValue() / 2.0))))
+                                (int) Math.ceil(definition.clusterSize().minInclusive() / 2.0))))
                 .max()
                 .orElse(0);
     }
@@ -236,7 +236,7 @@ public class GTOreVeins {
                         .placement(SurfaceIndicatorGenerator.IndicatorPlacement.ABOVE)));
 
         // NETHER
-        RuleTest[] netherRules = new RuleTest[] { new TagMatchTest(BlockTags.NETHER_CARVER_REPLACEABLES) };
+        RuleTest[] netherRules = new RuleTest[] { new TagMatchTest(BlockTags.BASE_STONE_NETHER) };
 
         register(context, BANDED_IRON_VEIN, vein -> vein
                 .clusterSize(UniformInt.of(40, 52)).density(1.0f).weight(30)

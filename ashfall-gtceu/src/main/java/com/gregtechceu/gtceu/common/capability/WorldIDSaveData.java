@@ -3,13 +3,13 @@ package com.gregtechceu.gtceu.common.capability;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
-public class WorldIDSaveData extends SavedData {
+public class WorldIDSaveData extends GTSavedData {
 
     private static WorldIDSaveData instance;
     private static final String DATA_NAME = "gtceu_world_id";
@@ -23,7 +23,7 @@ public class WorldIDSaveData extends SavedData {
     }
 
     public WorldIDSaveData(CompoundTag tag) {
-        this.worldID = tag.getString("id");
+        this.worldID = tag.getStringOr("id", "");
     }
 
     @Override
@@ -33,10 +33,9 @@ public class WorldIDSaveData extends SavedData {
     }
 
     public static void init(ServerLevel level) {
-        instance = level.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(() -> new WorldIDSaveData(level),
-                        (tag, provider) -> new WorldIDSaveData(tag)),
-                        DATA_NAME);
+        instance = GTSavedData.getOrCreate(level, DATA_NAME,
+                () -> new WorldIDSaveData(level),
+                (tag, provider) -> new WorldIDSaveData(tag));
     }
 
     public static String getWorldID() {

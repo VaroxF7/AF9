@@ -163,7 +163,7 @@ public class OreProperty implements IMaterialProperty {
 
     public final @Nullable Material getOreByProduct(int index) {
         if (this.oreByProducts == null || this.oreByProducts.size() == 0) return null;
-        return this.oreByProducts.get(Mth.clamp(index, 0, this.oreByProducts.size() - 1)).value();
+        return this.oreByProducts.get(Math.clamp(index, 0, this.oreByProducts.size() - 1)).value();
     }
 
     @NotNull

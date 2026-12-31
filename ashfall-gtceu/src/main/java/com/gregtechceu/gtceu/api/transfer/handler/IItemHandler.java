@@ -5,6 +5,7 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import com.gregtechceu.gtceu.api.transfer.bridge.ItemHandlerAdapter;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -98,4 +99,11 @@ public interface IItemHandler {
      *         false if the slot can never insert the ItemStack in any situation.
      */
     boolean isItemValid(int slot, ItemStack stack);
+
+    /**
+     * {@return this handler for code that uses NeoForge's transactional transfer API, such as slots in screens}
+     */
+    default ItemHandlerAdapter asResource() {
+        return ItemHandlerAdapter.of(this);
+    }
 }

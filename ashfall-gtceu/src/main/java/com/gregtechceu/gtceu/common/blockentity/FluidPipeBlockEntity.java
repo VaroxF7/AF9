@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.blockentity;
 
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
+import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.capability.GTCapability;
@@ -46,7 +48,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
 
@@ -172,7 +173,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                 continue;
             }
 
-            IFluidHandler fluidHandler = getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
+            IFluidHandler fluidHandler = GTCapabilityHelper.getFluidHandler(getLevel(),
                     getBlockPos().relative(facing), facing.getOpposite());
             if (fluidHandler == null) continue;
 
@@ -254,10 +255,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
         Fluid fluid = stack.getFluid();
         FluidPipeProperties prop = getNodeData();
 
-        boolean burning = prop.getMaxFluidTemperature() < fluid.getFluidType().getTemperature(stack);
-        boolean leaking = !prop.isGasProof() && fluid.getFluidType().isLighterThanAir();
+        boolean burning = prop.getMaxFluidTemperature() < FluidProperties.getTemperature(stack);
+        boolean leaking = !prop.isGasProof() && FluidProperties.isLighterThanAir(fluid);
         boolean shattering = !prop.isCryoProof() &&
-                fluid.getFluidType().getTemperature(stack) < FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
+                FluidProperties.getTemperature(stack) < FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
         boolean corroding = false;
         boolean melting = false;
 
@@ -306,7 +307,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                         new AABB(this.getBlockPos()).inflate(2));
                 for (LivingEntity entityLivingBase : entities) {
                     EntityDamageUtil.applyTemperatureDamage(entityLivingBase,
-                            stack.getFluid().getFluidType().getTemperature(stack),
+                            FluidProperties.getTemperature(stack),
                             2.0F, 10);
                 }
             }
@@ -358,7 +359,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                         new AABB(this.getBlockPos()).inflate(2));
                 for (LivingEntity entityLivingBase : entities) {
                     EntityDamageUtil.applyTemperatureDamage(entityLivingBase,
-                            stack.getFluid().getFluidType().getTemperature(stack),
+                            FluidProperties.getTemperature(stack),
                             2.0F, 10);
                 }
             }
@@ -383,7 +384,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                         new AABB(this.getBlockPos()).inflate(2));
                 for (LivingEntity entityLivingBase : entities) {
                     EntityDamageUtil.applyTemperatureDamage(entityLivingBase,
-                            stack.getFluid().getFluidType().getTemperature(stack),
+                            FluidProperties.getTemperature(stack),
                             2.0F, 10);
                 }
             }

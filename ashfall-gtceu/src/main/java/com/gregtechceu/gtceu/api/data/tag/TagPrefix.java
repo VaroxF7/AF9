@@ -830,7 +830,7 @@ public class TagPrefix {
             .unificationEnabled(true)
             .enableRecycling()
             .generateBlock(true)
-            .blockProperties(() -> RenderType::translucent, BlockBehaviour.Properties::noOcclusion)
+            .blockProperties(BlockBehaviour.Properties::noOcclusion)
             .generationCondition(material -> material.hasProperty(PropertyKey.DUST) &&
                     material.hasFlag(MaterialFlags.GENERATE_FRAME))
             .register();
@@ -1068,8 +1068,7 @@ public class TagPrefix {
                           Supplier<BlockBehaviour.Properties> template, Identifier baseModelLocation,
                           boolean isDoubleDrops, boolean isSand, boolean shouldDropAsItem) {}
 
-    public record BlockProperties(@NotNull Supplier<Supplier<RenderType>> renderType,
-                                  @NotNull UnaryOperator<BlockBehaviour.Properties> properties) {}
+    public record BlockProperties(@NotNull UnaryOperator<BlockBehaviour.Properties> properties) {}
 
     @Getter
     public final Identifier id;
@@ -1106,8 +1105,7 @@ public class TagPrefix {
     @Setter
     private BlockItemConstructor blockItemConstructor = MaterialBlockItem::new;
     @Getter
-    private BlockProperties blockProperties = new BlockProperties(() -> RenderType::translucent,
-            UnaryOperator.identity());
+    private BlockProperties blockProperties = new BlockProperties(UnaryOperator.identity());
 
     @Getter
     @Setter
@@ -1158,8 +1156,6 @@ public class TagPrefix {
     }
 
     public TagPrefix blockProperties(BlockProperties blockProperties) {
-        Objects.requireNonNull(blockProperties.renderType(),
-                "Could not set blockProperties with null renderType in TagPrefix " + this.id());
         Objects.requireNonNull(blockProperties.properties(),
                 "Could not set blockProperties with null properties in TagPrefix " + this.id());
         this.blockProperties = blockProperties;

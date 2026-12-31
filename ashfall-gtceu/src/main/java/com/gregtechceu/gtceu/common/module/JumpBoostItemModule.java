@@ -56,11 +56,11 @@ public class JumpBoostItemModule extends TieredItemModule implements IJumpBoostI
     @Override
     public float getJumpHeight(ModuleContext moduleContext) {
         float height = moduleContext.getData(JumpBoostModuleData.class).getJumpBoost();
-        return Float.isFinite(height) ? Mth.clamp(height, 0, getMaxJumpBoost()) : 0;
+        return Float.isFinite(height) ? Math.clamp(height, 0, getMaxJumpBoost()) : 0;
     }
 
     public void setJumpBoost(ModuleContext moduleContext, float jumpBoost) {
-        jumpBoost = Mth.clamp(jumpBoost, 0, getMaxJumpBoost());
+        jumpBoost = Math.clamp(jumpBoost, 0, getMaxJumpBoost());
         moduleContext.setData(moduleContext.getData(JumpBoostModuleData.class).withJumpBoost(jumpBoost));
     }
 

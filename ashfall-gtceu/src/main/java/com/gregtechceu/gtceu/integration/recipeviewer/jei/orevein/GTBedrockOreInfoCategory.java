@@ -36,14 +36,14 @@ public class GTBedrockOreInfoCategory extends
     public GTBedrockOreInfoCategory(IJeiHelpers helpers) {
         super(OreVeinRecipeWidget::new,
                 v -> Objects.requireNonNull(Minecraft.getInstance().level).registryAccess()
-                        .registryOrThrow(GTRegistries.Keys.BEDROCK_ORE).getKey(v));
+                        .lookupOrThrow(GTRegistries.Keys.BEDROCK_ORE).getKey(v));
         this.icon = helpers.getGuiHelper()
                 .createDrawableItemStack(Items.RAW_IRON.getDefaultInstance());
     }
 
     public static void registerRecipes(IRecipeRegistration registry) {
         registry.addRecipes(RECIPE_TYPE, Objects.requireNonNull(Minecraft.getInstance().level).registryAccess()
-                .registryOrThrow(GTRegistries.Keys.BEDROCK_ORE)
+                .lookupOrThrow(GTRegistries.Keys.BEDROCK_ORE)
                 .stream()
                 .toList());
     }

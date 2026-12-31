@@ -91,7 +91,7 @@ public class FakeBlockTintGetter implements BlockAndTintGetter {
 
     @Override
     public int getMinBuildHeight() {
-        return parent.getMinBuildHeight();
+        return parent.getMinY();
     }
 
     @Override

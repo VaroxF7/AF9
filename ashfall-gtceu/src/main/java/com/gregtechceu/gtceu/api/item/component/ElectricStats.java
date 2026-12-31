@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.item.component;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import org.jetbrains.annotations.Nullable;
 import com.gregtechceu.gtceu.api.capability.GTCapability;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
@@ -72,9 +74,9 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, @Nullable EquipmentSlot slot) {
         var electricItem = GTCapabilityHelper.getElectricItem(stack);
-        if (electricItem != null) electricItem.inventoryTick(stack, level, entity, slotId, isSelected);
+        if (electricItem != null) electricItem.inventoryTick(stack, level, entity, slot);
     }
 
     @Override

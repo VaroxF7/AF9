@@ -9,13 +9,13 @@ import net.minecraft.client.resources.model.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.client.model.generators.CustomLoaderBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelBuilder;
+import com.tterrag.registrate.providers.json.CustomLoaderBuilder;
+import com.tterrag.registrate.providers.json.ModelBuilder;
 import net.neoforged.neoforge.client.model.geometry.BlockGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import com.tterrag.registrate.providers.json.ExistingFileHelper;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;

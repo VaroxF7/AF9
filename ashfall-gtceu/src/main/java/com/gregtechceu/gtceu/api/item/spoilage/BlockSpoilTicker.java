@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.item.spoilage;
 
+import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.common.data.GTAttachmentTypes;
 import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.utils.LevelAttached;
@@ -18,7 +19,6 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.ticks.*;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.attachment.IAttachmentSerializer;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -115,7 +115,7 @@ public class BlockSpoilTicker {
     }
 
     private @Nullable IItemHandlerModifiable resolveHandler(Level level, BlockPos pos, @Nullable Direction side) {
-        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        IItemHandler handler = GTCapabilityHelper.getStoredItems(level, pos, side);
         return handler instanceof IItemHandlerModifiable m ? m : null;
     }
 

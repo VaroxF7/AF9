@@ -13,7 +13,7 @@ import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.gregtechceu.gtceu.common.data.GTMedicalConditions;
 import com.gregtechceu.gtceu.common.machine.trait.hazard.EnvironmentalHazardEmitterTrait;
 
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import lombok.Getter;
 
@@ -76,10 +76,10 @@ public class PrimitiveWorkableMachine extends WorkableMultiblockMachine {
                         IO.OUT));
         this.importFluids = attachTrait(
                 new NotifiableFluidTank(getDefinition().getInputSize(FluidRecipeCapability.CAP, getRecipeTypes()),
-                        32 * FluidType.BUCKET_VOLUME, IO.IN));
+                        32 * FluidInstance.BUCKET_VOLUME, IO.IN));
         this.exportFluids = attachTrait(
                 new NotifiableFluidTank(getDefinition().getOutputSize(FluidRecipeCapability.CAP, getRecipeTypes()),
-                        32 * FluidType.BUCKET_VOLUME, IO.OUT));
+                        32 * FluidInstance.BUCKET_VOLUME, IO.OUT));
         this.hazardEmitter = attachTrait(
                 new EnvironmentalHazardEmitterTrait(GTMedicalConditions.CARBON_MONOXIDE_POISONING,
                         0.1f));

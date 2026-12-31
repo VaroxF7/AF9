@@ -28,25 +28,25 @@ public class CableBlockProvider implements IBlockComponentProvider, IServerDataP
     public void appendTooltip(ITooltip iTooltip, BlockAccessor blockAccessor, IPluginConfig iPluginConfig) {
         BlockEntity be = blockAccessor.getBlockEntity();
         if (be != null) {
-            CompoundTag data = blockAccessor.getServerData().getCompound(getUid().toString());
-            if (data.contains("cableData", Tag.TAG_COMPOUND)) {
+            CompoundTag data = blockAccessor.getServerData().getCompoundOrEmpty(getUid().toString());
+            if (data.contains("cableData")) {
                 var tag = data.getCompound("cableData");
-                long voltage = tag.getLong("currentVoltage");
-                double amperage = tag.getDouble("currentAmperage");
-                int temperature = tag.getInt("temperature");
+                long voltage = tag.getLongOr("currentVoltage", 0L);
+                double amperage = tag.getDoubleOr("currentAmperage", 0);
+                int temperature = tag.getIntOr("temperature", 0);
                 iTooltip.add(Component.translatable("common.gtceu.voltage_label"));
                 if (voltage != 0) {
                     iTooltip.append(GTValues.VNC[GTUtil.getTierByVoltage(voltage)]);
                     iTooltip.append(Component.literal(" / "));
                 }
-                iTooltip.append(GTValues.VNC[GTUtil.getTierByVoltage(tag.getLong("maxVoltage"))]);
+                iTooltip.append(GTValues.VNC[GTUtil.getTierByVoltage(tag.getLongOr("maxVoltage", 0L))]);
 
                 iTooltip.add(Component.translatable("common.gtceu.amperage_label"));
                 if (amperage != 0) {
                     iTooltip.append(Component.literal(DECIMAL_FORMAT_1F.format(amperage) + "A / "));
                 }
                 iTooltip.append(FormattingUtil.prepend("common.gtceu.amperage",
-                        DECIMAL_FORMAT_1F.format(tag.getDouble("maxAmperage"))));
+                        DECIMAL_FORMAT_1F.format(tag.getDoubleOr("maxAmperage", 0))));
 
                 if (temperature != CableBlockEntity.getDefaultTemp()) {
                     iTooltip.add(Component.translatable("integration.gtceu.jade.cable.overloaded", progressToFailure(
@@ -59,7 +59,7 @@ public class CableBlockProvider implements IBlockComponentProvider, IServerDataP
 
     @Override
     public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor) {
-        CompoundTag data = compoundTag.getCompound(getUid().toString());
+        CompoundTag data = compoundTag.getCompoundOrEmpty(getUid().toString());
         if (blockAccessor.getBlock() instanceof CableBlock cableBlock) {
             CableBlockEntity cable = (CableBlockEntity) cableBlock.getPipeTile(blockAccessor.getLevel(),
                     blockAccessor.getPosition());

@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.data.recipe.builder;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStackTemplate;
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.recipe.StrictShapedRecipe;
 
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,7 +28,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 @Accessors(chain = true, fluent = true)
 public class ShapedRecipeBuilder {
@@ -57,7 +60,7 @@ public class ShapedRecipeBuilder {
     }
 
     public ShapedRecipeBuilder define(char cha, TagKey<Item> itemStack) {
-        key.put(cha, Ingredient.of(itemStack));
+        key.put(cha, GTIngredients.of(itemStack));
         return this;
     }
 
@@ -65,7 +68,7 @@ public class ShapedRecipeBuilder {
         if (!itemStack.getComponentsPatch().isEmpty()) {
             key.put(cha, DataComponentIngredient.of(true, itemStack));
         } else {
-            key.put(cha, Ingredient.of(itemStack));
+            key.put(cha, GTIngredients.of(itemStack));
         }
         return this;
     }
@@ -95,19 +98,17 @@ public class ShapedRecipeBuilder {
         ShapedRecipe recipe;
         if (isStrict) {
             recipe = new StrictShapedRecipe(
-                    Objects.requireNonNullElse(this.group, ""),
-                    RecipeBuilder.determineBookCategory(this.category),
+                    RecipeBuilder.createCraftingCommonInfo(true),
+                    RecipeBuilder.createCraftingBookInfo(this.category, this.group),
                     ShapedRecipePattern.of(key, rows),
-                    this.output,
-                    false);
+                    ItemStackTemplate.fromNonEmptyStack(this.output));
         } else {
             recipe = new ShapedRecipe(
-                    Objects.requireNonNullElse(this.group, ""),
-                    RecipeBuilder.determineBookCategory(this.category),
+                    RecipeBuilder.createCraftingCommonInfo(true),
+                    RecipeBuilder.createCraftingBookInfo(this.category, this.group),
                     ShapedRecipePattern.of(key, rows),
-                    this.output,
-                    false);
+                    ItemStackTemplate.fromNonEmptyStack(this.output));
         }
-        consumer.accept(recipeId.withPrefix("shaped/"), recipe, null);
+        consumer.accept(ResourceKey.create(Registries.RECIPE, recipeId.withPrefix("shaped/")), recipe, null);
     }
 }

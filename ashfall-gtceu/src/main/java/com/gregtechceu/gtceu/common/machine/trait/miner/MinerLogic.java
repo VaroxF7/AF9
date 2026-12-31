@@ -168,7 +168,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
     @Override
     public void onMachineLoad() {
         if (getMachine().getLevel() != null) {
-            var registry = getMachine().getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+            var registry = getMachine().getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             this.pickaxeTool.enchant(registry.getHolderOrThrow(Enchantments.FORTUNE), fortune);
         }
 
@@ -275,13 +275,13 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
                 BlockState blockState = serverLevel.getBlockState(blocksToMine.getFirst());
 
                 // check to make sure the ore is still there,
-                while (!blockState.is(Tags.Blocks.ORES)) {
+                while (!blockState.is(Tags.BlockItems.ORES.block())) {
                     blocksToMine.removeFirst();
                     if (blocksToMine.isEmpty()) break;
                     blockState = serverLevel.getBlockState(blocksToMine.getFirst());
                 }
                 // When we are here we have an ore to mine! I'm glad we aren't threaded
-                if (!blocksToMine.isEmpty() & blockState.is(Tags.Blocks.ORES)) {
+                if (!blocksToMine.isEmpty() & blockState.is(Tags.BlockItems.ORES.block())) {
                     LootParams.Builder builder = new LootParams.Builder(serverLevel)
                             .withParameter(LootContextParams.BLOCK_STATE, blockState)
                             .withParameter(LootContextParams.ORIGIN, Vec3.atLowerCornerOf(blocksToMine.getFirst()))
@@ -584,10 +584,10 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         int calculated = 0;
 
         if (this.minBuildHeight == Integer.MAX_VALUE)
-            this.minBuildHeight = level.getMinBuildHeight();
+            this.minBuildHeight = level.getMinY();
 
         if (this.maxBuildHeight == Integer.MAX_VALUE)
-            this.maxBuildHeight = level.getMaxBuildHeight();
+            this.maxBuildHeight = level.getMaxY() + 1;
 
         // keep getting blocks until the target amount is reached
         while (calculated < calcAmount) {
@@ -600,7 +600,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
                         BlockPos blockPos = new BlockPos(x, y, z);
                         BlockState state = level.getBlockState(blockPos);
                         if (state.getDestroySpeed(level, blockPos) >= 0 &&
-                                state.is(Tags.Blocks.ORES)) {
+                                state.is(Tags.BlockItems.ORES.block())) {
                             blocks.addLast(blockPos);
                         }
                         // move to the next x position

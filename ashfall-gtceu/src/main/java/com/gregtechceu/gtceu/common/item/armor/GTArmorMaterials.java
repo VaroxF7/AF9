@@ -2,86 +2,38 @@ package com.gregtechceu.gtceu.common.item.armor;
 
 import com.gregtechceu.gtceu.GTCEu;
 
-import net.minecraft.util.Util;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.equipment.ArmorMaterial;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 
-import java.util.EnumMap;
-import java.util.List;
+import java.util.Map;
 
 public class GTArmorMaterials {
 
-    private static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS = DeferredRegister
-            .create(BuiltInRegistries.ARMOR_MATERIAL, GTCEu.MOD_ID);
+    /** The items replace the texture of this one by their own. */
+    public static final ResourceKey<EquipmentAsset> BLANK_ASSET = ResourceKey.create(EquipmentAssets.ROOT_ID,
+            GTCEu.id("armor"));
 
-    public static final List<ArmorMaterial.Layer> BLANK_LAYERS = List.of(new ArmorMaterial.Layer(GTCEu.id("armor")));
-
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> GOGGLES = ARMOR_MATERIALS.register("goggles",
-            () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                map.put(ArmorItem.Type.BOOTS, 0);
-                map.put(ArmorItem.Type.LEGGINGS, 0);
-                map.put(ArmorItem.Type.CHESTPLATE, 0);
-                map.put(ArmorItem.Type.HELMET, 0);
-            }), 0, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F));
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> JETPACK = ARMOR_MATERIALS.register("jetpack",
-            () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                map.put(ArmorItem.Type.BOOTS, 0);
-                map.put(ArmorItem.Type.LEGGINGS, 0);
-                map.put(ArmorItem.Type.CHESTPLATE, 0);
-                map.put(ArmorItem.Type.HELMET, 0);
-            }), 0, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F));
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> BAD_PPE_EQUIPMENT = ARMOR_MATERIALS
-            .register("bad_ppe_equipment",
-                    () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                        map.put(ArmorItem.Type.BOOTS, 1);
-                        map.put(ArmorItem.Type.LEGGINGS, 2);
-                        map.put(ArmorItem.Type.CHESTPLATE, 3);
-                        map.put(ArmorItem.Type.HELMET, 1);
-                    }), 10, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F));
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> GOOD_PPE_EQUIPMENT = ARMOR_MATERIALS
-            .register("good_ppe_equipment",
-                    () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                        map.put(ArmorItem.Type.BOOTS, 2);
-                        map.put(ArmorItem.Type.LEGGINGS, 5);
-                        map.put(ArmorItem.Type.CHESTPLATE, 6);
-                        map.put(ArmorItem.Type.HELMET, 2);
-                    }), 10, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 0.0F, 0.0F));
-
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> HYDRAULIC = ARMOR_MATERIALS.register(
-            "hydraulic",
-            () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                map.put(ArmorItem.Type.BOOTS, 3);
-                map.put(ArmorItem.Type.LEGGINGS, 6);
-                map.put(ArmorItem.Type.CHESTPLATE, 8);
-                map.put(ArmorItem.Type.HELMET, 3);
-            }), 50, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 2.0F, 0.0F));
-
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> NANO_MUSCLE = ARMOR_MATERIALS.register(
-            "nano_muscle",
-            () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                map.put(ArmorItem.Type.BOOTS, 4);
-                map.put(ArmorItem.Type.LEGGINGS, 8);
-                map.put(ArmorItem.Type.CHESTPLATE, 12);
-                map.put(ArmorItem.Type.HELMET, 4);
-            }), 50, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 4.0F, 0.0F));
+    public static final ArmorMaterial GOGGLES = create(0, 0, 0, 0, 0, 0);
+    public static final ArmorMaterial JETPACK = create(0, 0, 0, 0, 0, 0);
+    public static final ArmorMaterial BAD_PPE_EQUIPMENT = create(1, 2, 3, 1, 10, 0);
+    public static final ArmorMaterial GOOD_PPE_EQUIPMENT = create(2, 5, 6, 2, 10, 0);
+    public static final ArmorMaterial HYDRAULIC = create(3, 6, 8, 3, 50, 2);
+    public static final ArmorMaterial NANO_MUSCLE = create(4, 8, 12, 4, 50, 4);
     // Note: Quark-Matter Armor exceeds Vanilla's Armor and Toughness limits.
     // We may want to consider Apothic Attributes in the future if other modular tool/gear systems demand it and justify
     // it, this is slightly misleading but suffices for vanilla
-    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> QUARK_TECH = ARMOR_MATERIALS.register("quark_tech",
-            () -> new ArmorMaterial(Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-                map.put(ArmorItem.Type.BOOTS, 6);
-                map.put(ArmorItem.Type.LEGGINGS, 12);
-                map.put(ArmorItem.Type.CHESTPLATE, 18);
-                map.put(ArmorItem.Type.HELMET, 6);
-            }), 50, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, BLANK_LAYERS, 5.0F, 0.0F));
+    public static final ArmorMaterial QUARK_TECH = create(6, 12, 18, 6, 50, 5);
 
-    public static void init(IEventBus modBus) {
-        ARMOR_MATERIALS.register(modBus);
+    @SuppressWarnings("DataFlowIssue")
+    private static ArmorMaterial create(int boots, int leggings, int chestplate, int helmet, int enchantability,
+                                        float toughness) {
+        // these have no durability and can't be repaired, see GTArmorProperties
+        return new ArmorMaterial(0, Map.of(ArmorType.BOOTS, boots, ArmorType.LEGGINGS, leggings,
+                ArmorType.CHESTPLATE, chestplate, ArmorType.HELMET, helmet), enchantability,
+                SoundEvents.ARMOR_EQUIP_GENERIC, toughness, 0.0F, null, BLANK_ASSET);
     }
 }

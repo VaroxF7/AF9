@@ -38,7 +38,7 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
     public @Nullable CoverBehavior deserializeNBT(Tag t,
                                                   TransformerContext<CoverBehavior> context) {
         CompoundTag tag = ValueTransformer.assertTagType(CompoundTag.class, t, context);
-        if (tag.getBoolean("null")) {
+        if (tag.getBooleanOr("null", false)) {
             return null;
         }
 
@@ -52,17 +52,17 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
 
         /// Ldlib backwards compat
         if (tag.contains("payload") && tag.contains("uid")) {
-            tag.putInt("side", tag.getCompound("uid").getInt("side"));
-            tag.putString("coverType", tag.getCompound("uid").getString("id"));
-            tag.put("data", tag.getCompound("payload").getCompound("d"));
+            tag.putInt("side", tag.getCompoundOrEmpty("uid").getIntOr("side", 0));
+            tag.putString("coverType", tag.getCompoundOrEmpty("uid").getStringOr("id", ""));
+            tag.put("data", tag.getCompoundOrEmpty("payload").getCompoundOrEmpty("d"));
         }
 
         Direction side = null;
-        if (tag.contains("side", Tag.TAG_STRING)) {
-            side = Direction.CODEC.byName(tag.getString("side"));
+        if (tag.contains("side")) {
+            side = Direction.CODEC.byName(tag.getStringOr("side", ""));
         } else if (tag.contains("side", Tag.TAG_ANY_NUMERIC)) {
             // backwards compat
-            side = Direction.values()[tag.getInt("side")];
+            side = Direction.values()[tag.getIntOr("side", 0)];
         }
 
         if (side == null) {
@@ -74,7 +74,7 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
             holder.setCoverAtSide(null, side);
             return null;
         }
-        Identifier coverType = Identifier.tryParse(tag.getString("coverType"));
+        Identifier coverType = Identifier.tryParse(tag.getStringOr("coverType", ""));
         if (cover == null || !cover.coverDefinition.getId().equals(coverType)) {
             var coverReg = GTRegistries.COVERS.get(coverType);
             if (coverReg == null) {
@@ -88,7 +88,7 @@ public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior>
         CoverBehavior newCover = holder.getCoverAtSide(side);
         if (newCover == null) return null;
 
-        newCover.getSyncDataHolder().deserializeNBT(context.lookup(), tag.getCompound("data"));
+        newCover.getSyncDataHolder().deserializeNBT(context.lookup(), tag.getCompoundOrEmpty("data"));
 
         if (newCover.getAttachItem() == ItemStack.EMPTY) {
             GTCEu.LOGGER.error("Invalid cover save state, this should never happen unless loading corrupted data.");

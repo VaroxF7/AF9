@@ -40,7 +40,7 @@ public class AdjacentBlockCondition extends RecipeCondition<AdjacentBlockConditi
 
     // spotless:off
     public static final MapCodec<AdjacentBlockCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> RecipeCondition.isReverse(instance).and(
-            GTCodecUtils.lazyParsingCodec(RegistryCodecs.homogeneousList(Registries.BLOCK)).listOf()
+            GTCodecUtils.lazyParsingCodec(RegistryCodecs.holderSet(Registries.BLOCK)).listOf()
                     .fieldOf("blocks").forGetter(AdjacentBlockCondition::getBlockSuppliers)
     ).apply(instance, AdjacentBlockCondition::new));
     // spotless:on
@@ -161,11 +161,11 @@ public class AdjacentBlockCondition extends RecipeCondition<AdjacentBlockConditi
         if (recipe != null && recipe.data.contains("blockA") && recipe.data.contains("blockB")) {
             this.resolvedBlocks.clear();
 
-            Block blockA = BuiltInRegistries.BLOCK.get(Identifier.parse(recipe.data.getString("blockA")));
+            Block blockA = BuiltInRegistries.BLOCK.getValue(Identifier.parse(recipe.data.getStringOr("blockA", "")));
             if (!blockA.defaultBlockState().isAir()) {
                 this.resolvedBlocks.add(HolderSet.direct(blockA.builtInRegistryHolder()));
             }
-            Block blockB = BuiltInRegistries.BLOCK.get(Identifier.parse(recipe.data.getString("blockB")));
+            Block blockB = BuiltInRegistries.BLOCK.getValue(Identifier.parse(recipe.data.getStringOr("blockB", "")));
             if (!blockB.defaultBlockState().isAir()) {
                 this.resolvedBlocks.add(HolderSet.direct(blockB.builtInRegistryHolder()));
             }

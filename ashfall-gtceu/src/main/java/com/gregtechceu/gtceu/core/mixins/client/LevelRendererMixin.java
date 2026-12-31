@@ -108,7 +108,7 @@ public abstract class LevelRendererMixin {
         UseOnContext context = new UseOnContext(minecraft.player, InteractionHand.MAIN_HAND, hitResult);
         var positions = ToolHelper.getHarvestableBlocks(aoeDefinition, context);
 
-        Vec3 camPos = camera.getPosition();
+        Vec3 camPos = camera.position();
 
         poseStack.pushPose();
         poseStack.translate(-camPos.x(), -camPos.y(), -camPos.z());
@@ -210,9 +210,9 @@ public abstract class LevelRendererMixin {
         VoxelShape blockShape = state.getShape(level, pos, CollisionContext.of(entity));
 
         if (renderColoredOutline) {
-            float red = ARGB.ARGB32.red(rgb) / 255f;
-            float green = ARGB.ARGB32.green(rgb) / 255f;
-            float blue = ARGB.ARGB32.blue(rgb) / 255f;
+            float red = ARGB.red(rgb) / 255f;
+            float green = ARGB.green(rgb) / 255f;
+            float blue = ARGB.blue(rgb) / 255f;
             renderShape(poseStack, consumer, blockShape,
                     pos.getX() - camX, pos.getY() - camY, pos.getZ() - camZ,
                     red, green, blue, 0.4f);

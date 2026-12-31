@@ -7,19 +7,19 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 import java.util.*;
 import java.util.concurrent.*;
 
-public class MultiblockWorldSavedData extends SavedData {
+public class MultiblockWorldSavedData extends GTSavedData {
 
     public static MultiblockWorldSavedData getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(new Factory<MultiblockWorldSavedData>(MultiblockWorldSavedData::new,
-                        MultiblockWorldSavedData::new), "gtceu_multiblock");
+        return GTSavedData.getOrCreate(serverLevel, "gtceu_multiblock",
+                MultiblockWorldSavedData::new,
+                MultiblockWorldSavedData::new);
     }
 
     /**
@@ -47,7 +47,7 @@ public class MultiblockWorldSavedData extends SavedData {
     public void addMapping(PatternState patternState) {
         this.mapping.computeIfAbsent(patternState.getControllerPos(), x -> new HashSet<>()).add(patternState);
         for (long pos : patternState.getCache().keySet()) {
-            chunkPosMapping.computeIfAbsent(new ChunkPos(BlockPos.of(pos)), c -> new HashSet<>()).add(patternState);
+            chunkPosMapping.computeIfAbsent(ChunkPos.containing(BlockPos.of(pos)), c -> new HashSet<>()).add(patternState);
         }
     }
 

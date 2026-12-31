@@ -95,7 +95,7 @@ public class MultiblockTankMachine extends MultiblockControllerMachine implement
 
     private IWidget createFluidSlot(PanelSyncManager syncManager) {
         syncManager.syncValue("fluid_slot",
-                SyncHandlers.fluidSlot(tank.getStorages()[0]).controlsAmount(false));
+                SyncHandlers.fluidSlot(tank.getStorages()[0].asResource()).controlsAmount(false));
         return new FluidSlot().syncHandler("fluid_slot", 0).background(GTGuiTextures.FLUID_SLOT);
     }
 }

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.armor;
 
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.item.armor.ArmorComponentItem;
 import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
@@ -14,18 +15,17 @@ import com.gregtechceu.gtceu.utils.GradientUtil;
 import com.gregtechceu.gtceu.utils.input.SyncedKeyMappings;
 import com.gregtechceu.gtceu.utils.lang.LangUtil;
 
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
@@ -79,7 +79,7 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
 
             if (messageKey != null) {
                 toggleTimer = 5;
-                if (!world.isClientSide()) player.displayClientMessage(messageKey, true);
+                if (!world.isClientSide()) player.sendOverlayMessage(messageKey);
             }
         }
 
@@ -92,13 +92,13 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
             return;
         }
 
-        if (currentFuel.ingredient().hasNoFluids())
+        if (currentFuel.ingredient().fluids().isEmpty())
             findNewRecipe(stack);
 
         performFlying(player, jetpackEnabled, hoverMode, stack);
 
         if (!world.isClientSide()) {
-            if (currentFuel.ingredient().hasNoFluids())
+            if (currentFuel.ingredient().fluids().isEmpty())
                 findNewRecipe(stack);
 
             data.burnTimer((short) burnTimer);
@@ -107,8 +107,8 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
     }
 
     @Override
-    public ArmorItem.Type getArmorType() {
-        return ArmorItem.Type.CHESTPLATE;
+    public ArmorType getArmorType() {
+        return ArmorType.CHESTPLATE;
     }
 
     @Override
@@ -122,8 +122,7 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
     }
 
     @Override
-    public Identifier getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                            ArmorMaterial.Layer layer) {
+    public Identifier getArmorTexture(ItemStack stack, EquipmentSlot slot) {
         return GTCEu.id("textures/armor/liquid_fuel_jetpack.png");
     }
 
@@ -162,7 +161,7 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
     @Override
     public boolean canUseEnergy(ItemStack stack, int amount) {
         if (burnTimer > 0) return true;
-        if (currentFuel.ingredient().hasNoFluids()) return false;
+        if (currentFuel.ingredient().fluids().isEmpty()) return false;
         var ret = FluidUtil.getFluidHandler(stack)
                 .map(h -> h.drain(Integer.MAX_VALUE, FluidAction.SIMULATE))
                 .map(drained -> drained.getAmount() >= currentFuel.amount())
@@ -183,12 +182,12 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
 
     @Override
     public boolean hasEnergy(ItemStack stack) {
-        return burnTimer > 0 || !currentFuel.ingredient().hasNoFluids();
+        return burnTimer > 0 || !currentFuel.ingredient().fluids().isEmpty();
     }
 
     public void findNewRecipe(@NotNull ItemStack stack) {
         FluidUtil.getFluidContained(stack).ifPresentOrElse(fluid -> {
-            if (!previousFuel.ingredient().hasNoFluids() && previousFuel.test(fluid) &&
+            if (!previousFuel.ingredient().fluids().isEmpty() && previousFuel.test(fluid) &&
                     fluid.getAmount() >= previousFuel.amount()) {
                 currentFuel = previousFuel;
                 return;
@@ -255,14 +254,14 @@ public class PowerlessJetpack implements IArmorLogic, IJetpack, IItemHUDProvider
 
         @Override
         public void attachCapabilities(RegisterCapabilitiesEvent event, Item item) {
-            event.registerItem(Capabilities.FluidHandler.ITEM,
-                    (stack, unused) -> new FluidHandlerItemStack(GTDataComponents.FLUID_CONTENT, stack, maxCapacity) {
+            FluidItems.register(event,
+                    stack -> new FluidHandlerItemStack(GTDataComponents.FLUID_CONTENT, stack, maxCapacity) {
 
                         private SizedFluidIngredient currentFuel = SerializerFluidIngredient.EMPTY;
 
                         @Override
                         public boolean canFillFluidType(@NotNull FluidStack fluid) {
-                            if (!currentFuel.ingredient().hasNoFluids() && currentFuel.test(fluid) &&
+                            if (!currentFuel.ingredient().fluids().isEmpty() && currentFuel.test(fluid) &&
                                     fluid.getAmount() >= currentFuel.amount()) {
                                 return true;
                             }

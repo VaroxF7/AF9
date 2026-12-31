@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.api.data.worldgen.ores;
 
+import java.util.ArrayList;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
+import net.minecraft.server.level.ServerChunkCache;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
 import com.gregtechceu.gtceu.api.data.worldgen.IWorldGenLayer;
@@ -49,8 +52,8 @@ public class OreGenerator {
                 .map(OreGenerator::logVeinGeneration)
                 .map(entry -> entry.data)
                 .peek(data -> {
-                    int gridX = Math.floorDiv(chunkPos.x, ConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
-                    int gridZ = Math.floorDiv(chunkPos.z, ConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
+                    int gridX = Math.floorDiv(chunkPos.x(), ConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
+                    int gridZ = Math.floorDiv(chunkPos.z(), ConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
                     ServerCache.instance.addVein(level.getLevel().dimension(), gridX, gridZ, data);
                 })
                 .toList();
@@ -60,7 +63,7 @@ public class OreGenerator {
                                                         ChunkPos chunkPos) {
         return metadata.stream()
                 .map(data -> new VeinConfiguration(data,
-                        new XoroshiroRandomSource(level.getSeed() ^ chunkPos.toLong())))
+                        new XoroshiroRandomSource(level.getSeed() ^ chunkPos.pack())))
                 .map(config -> generateIndicators(config, level, chunkPos))
                 .toList();
     }
@@ -93,7 +96,7 @@ public class OreGenerator {
         return metadata.stream()
                 .map(data -> new VeinConfiguration(
                         data,
-                        new XoroshiroRandomSource(level.getSeed() ^ chunkPos.toLong())))
+                        new XoroshiroRandomSource(level.getSeed() ^ chunkPos.pack())))
                 .flatMap(config -> generateOres(config, level, chunkPos).stream())
                 .toList();
     }
@@ -112,7 +115,7 @@ public class OreGenerator {
     }
 
     private List<VeinConfiguration> createConfigs(WorldGenLevel level, ChunkGenerator generator, ChunkPos chunkPos) {
-        var random = new XoroshiroRandomSource(level.getSeed() ^ chunkPos.toLong());
+        var random = new XoroshiroRandomSource(level.getSeed() ^ chunkPos.pack());
 
         return OreVeinUtil.getVeinCenter(chunkPos, random).stream()
                 .flatMap(veinCenter -> getEntries(level, veinCenter, random).map(entry -> {
@@ -128,13 +131,16 @@ public class OreGenerator {
 
     private Stream<Holder<GTOreDefinition>> getEntries(WorldGenLevel level, BlockPos veinCenter,
                                                        XoroshiroRandomSource random) {
-        return level.registryAccess().registryOrThrow(GTRegistries.Keys.WORLD_GEN_LAYER).stream()
+        ServerChunkCache chunkSource = level.getLevel().getChunkSource();
+        NoiseBiomeResolver biomes = chunkSource.getGenerator().getBiomeSource()
+                .createUncachedResolver(chunkSource.randomState());
+        return level.registryAccess().lookupOrThrow(GTRegistries.Keys.WORLD_GEN_LAYER).stream()
                 .filter(layer -> layer.isApplicableForLevel(level.getLevel().dimension()))
                 .map(layer -> {
                     int quartX = QuartPos.fromBlock(veinCenter.getX());
                     int quartY = QuartPos.fromBlock(veinCenter.getY());
                     int quartZ = QuartPos.fromBlock(veinCenter.getZ());
-                    return getEntry(level, level.getUncachedNoiseBiome(quartX, quartY, quartZ), random, layer);
+                    return getEntry(level, biomes.getNoiseBiome(quartX, quartY, quartZ), random, layer);
                 })
                 .filter(Objects::nonNull);
     }
@@ -153,15 +159,17 @@ public class OreGenerator {
     private static Optional<BlockPos> computeVeinOrigin(WorldGenLevel level, ChunkGenerator generator, ChunkPos pos,
                                                         RandomSource random, BlockPos veinCenter,
                                                         GTOreDefinition entry) {
-        int layerSeed = level.getLevel().registryAccess().registryOrThrow(GTRegistries.Keys.WORLD_GEN_LAYER)
+        int layerSeed = level.getLevel().registryAccess().lookupOrThrow(GTRegistries.Keys.WORLD_GEN_LAYER)
                 .getKey(entry.layer()).hashCode();
 
         var layeredRandom = new XoroshiroRandomSource(random.nextLong() ^ ((long) layerSeed));
 
         veinCenter = OreVeinUtil.getVeinCenter(pos, layeredRandom).orElse(veinCenter);
-        return entry.heightRange().getPositions(
+        List<BlockPos> positions = new ArrayList<>(1);
+        entry.heightRange().modify(
                 new PlacementContext(level, generator, Optional.empty()),
-                layeredRandom, veinCenter).findFirst();
+                layeredRandom, veinCenter, positions::add);
+        return positions.stream().findFirst();
     }
 
     /////////////////////////////////////
@@ -171,7 +179,7 @@ public class OreGenerator {
     private static VeinConfiguration logVeinGeneration(VeinConfiguration config) {
         if (ConfigHolder.INSTANCE.dev.debugWorldgen) {
             GTCEu.LOGGER.debug("Generating vein {} at {}",
-                    config.data.definition().getKey().location(), config.data.center());
+                    config.data.definition().getRegisteredName(), config.data.center());
         }
 
         return config;
@@ -180,7 +188,7 @@ public class OreGenerator {
     private static void logEmptyVein(VeinConfiguration config) {
         if (ConfigHolder.INSTANCE.dev.debugWorldgen) {
             GTCEu.LOGGER.debug("No blocks generated for vein {} at {}",
-                    config.data.definition().getKey().location(), config.data.center());
+                    config.data.definition().getRegisteredName(), config.data.center());
         }
     }
 }

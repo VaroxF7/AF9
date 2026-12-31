@@ -55,7 +55,7 @@ public abstract class Filter<T> implements Predicate<T> {
                     }).size(12);
         }
 
-        String name = Objects.requireNonNull(data.getLevel().registryAccess().registryOrThrow(Registries.ITEM)
+        String name = Objects.requireNonNull(data.getLevel().registryAccess().lookupOrThrow(Registries.ITEM)
                 .getKey(filterItemStack.getItem())).toString();
         if (data instanceof SidedPosGuiData sidedData) name += "." + sidedData.getSide().getName();
 

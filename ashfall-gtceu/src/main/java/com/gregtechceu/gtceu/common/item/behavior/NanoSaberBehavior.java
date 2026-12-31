@@ -46,12 +46,7 @@ public class NanoSaberBehavior extends ToggleEnergyConsumerBehavior implements I
     }
 
     @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public int getEnchantmentValue(ItemStack stack) {
+    public int getEnchantmentValue() {
         return 33;
     }
 

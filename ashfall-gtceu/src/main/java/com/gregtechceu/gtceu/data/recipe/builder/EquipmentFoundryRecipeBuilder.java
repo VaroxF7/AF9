@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.data.recipe.builder;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.item.module.ItemModule;
 import com.gregtechceu.gtceu.common.recipe.type.EquipmentFoundryRecipe;
@@ -63,15 +66,15 @@ public class EquipmentFoundryRecipeBuilder {
     }
 
     public EquipmentFoundryRecipeBuilder ingredient(int tier, TagKey<Item> itemTag) {
-        return ingredient(tier, Ingredient.of(itemTag));
+        return ingredient(tier, GTIngredients.of(itemTag));
     }
 
     public EquipmentFoundryRecipeBuilder ingredient(TagKey<Item> itemTag) {
-        return ingredient(0, Ingredient.of(itemTag));
+        return ingredient(0, GTIngredients.of(itemTag));
     }
 
     public EquipmentFoundryRecipeBuilder ingredient(int tier, ItemStack itemStack) {
-        return ingredient(tier, Ingredient.of(itemStack));
+        return ingredient(tier, GTIngredients.of(itemStack));
     }
 
     public EquipmentFoundryRecipeBuilder ingredient(ItemStack itemStack) {
@@ -92,11 +95,11 @@ public class EquipmentFoundryRecipeBuilder {
     }
 
     protected Identifier defaultId() {
-        return Objects.requireNonNull(Objects.requireNonNull(modules[0]).getKey()).location();
+        return Objects.requireNonNull(modules[0]).unwrapKey().orElseThrow().identifier();
     }
 
     public void save(RecipeOutput consumer) {
         var finalId = (id == null ? defaultId() : id).withPrefix("equipment_foundry/");
-        consumer.accept(finalId, new EquipmentFoundryRecipe(equipment, ingredients, modules), null);
+        consumer.accept(ResourceKey.create(Registries.RECIPE, finalId), new EquipmentFoundryRecipe(equipment, ingredients, modules), null);
     }
 }

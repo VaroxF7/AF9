@@ -603,7 +603,7 @@ public class TerminalPreviewWidget extends ParentWidget<TerminalPreviewWidget> {
             }
 
             if (execute && !AutobuildHelper.isInAutobuildRange(serverPlayer, controller)) {
-                serverPlayer.displayClientMessage(Component.translatable("gui.gtceu.terminal.out_of_range"), true);
+                serverPlayer.sendOverlayMessage(Component.translatable("gui.gtceu.terminal.out_of_range"));
                 return;
             }
 

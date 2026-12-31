@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.recipe.misc;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
@@ -516,32 +517,32 @@ public class VanillaStandardRecipes {
         for (DyeColor color : DyeColor.values()) {
             String dyeName = color.getName();
             MIXER_RECIPES.recipeBuilder(dyeName + "_concrete_powder").duration(200).EUt(VA[ULV])
-                    .inputItems(Tags.Items.SANDS, 4)
-                    .inputItems(Tags.Items.GRAVELS, 4)
+                    .inputItems(Tags.BlockItems.SANDS.item(), 4)
+                    .inputItems(Tags.BlockItems.GRAVELS.item(), 4)
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L))
                     .outputItems(new ItemStack(
                             BuiltInRegistries.ITEM
-                                    .get(Identifier.withDefaultNamespace(dyeName + "_concrete_powder")),
+                                    .getValue(Identifier.withDefaultNamespace(dyeName + "_concrete_powder")),
                             8))
                     .save(provider);
 
             CHEMICAL_BATH_RECIPES.recipeBuilder(dyeName + "_concrete").duration(20).EUt(VA[ULV])
                     .inputItems(new ItemStack(
                             BuiltInRegistries.ITEM
-                                    .get(Identifier.withDefaultNamespace(dyeName + "_concrete_powder"))))
+                                    .getValue(Identifier.withDefaultNamespace(dyeName + "_concrete_powder"))))
                     .inputFluids(Water.getFluid(1000))
                     .outputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_concrete"))))
+                            BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_concrete"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
             if (color != DyeColor.WHITE) {
                 CHEMICAL_BATH_RECIPES.recipeBuilder("dye_concrete_to_" + dyeName).duration(20).EUt(VA[ULV])
-                        .inputItems(Tags.Items.CONCRETES)
+                        .inputItems(Tags.BlockItems.CONCRETES.item())
                         .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                         .outputItems(
                                 new ItemStack(BuiltInRegistries.ITEM
-                                        .get(Identifier.withDefaultNamespace(dyeName + "_concrete"))))
+                                        .getValue(Identifier.withDefaultNamespace(dyeName + "_concrete"))))
                         .category(GTRecipeCategories.CHEM_DYES)
                         .save(provider);
             }
@@ -551,7 +552,7 @@ public class VanillaStandardRecipes {
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(
                             new ItemStack(BuiltInRegistries.ITEM
-                                    .get(Identifier.withDefaultNamespace(dyeName + "_terracotta"))))
+                                    .getValue(Identifier.withDefaultNamespace(dyeName + "_terracotta"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
@@ -560,7 +561,7 @@ public class VanillaStandardRecipes {
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(
                             new ItemStack(BuiltInRegistries.ITEM
-                                    .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass"))))
+                                    .getValue(Identifier.withDefaultNamespace(dyeName + "_stained_glass"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
@@ -569,83 +570,83 @@ public class VanillaStandardRecipes {
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(new ItemStack(
                             BuiltInRegistries.ITEM
-                                    .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane"))))
+                                    .getValue(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
             CUTTER_RECIPES.recipeBuilder("cut_" + dyeName + "_glass_to_pane").duration(20).EUt(VA[ULV])
                     .inputItems(BuiltInRegistries.ITEM
-                            .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass")), 3)
+                            .getValue(Identifier.withDefaultNamespace(dyeName + "_stained_glass")), 3)
                     .outputItems(BuiltInRegistries.ITEM
-                            .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane")), 8)
+                            .getValue(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane")), 8)
                     .save(provider);
 
             CHEMICAL_BATH_RECIPES.recipeBuilder("dye_candle_to_" + dyeName).duration(20).EUt(VA[ULV])
                     .inputItems(new ItemStack(Items.CANDLE))
                     .inputFluids(DYE_MATERIALS.get(color).getFluid(L / 8))
                     .outputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_candle"))))
+                            BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_candle"))))
                     .category(GTRecipeCategories.CHEM_DYES)
                     .save(provider);
 
             if (color != DyeColor.WHITE) {
                 CHEMICAL_BATH_RECIPES.recipeBuilder("dye_wool_to_" + dyeName).duration(20).EUt(VA[ULV])
-                        .inputItems(new ItemStack(Blocks.WHITE_WOOL))
+                        .inputItems(new ItemStack(Blocks.WOOL.pick(DyeColor.WHITE)))
                         .inputFluids(DYE_MATERIALS.get(color).getFluid(L))
                         .outputItems(new ItemStack(
-                                BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_wool"))))
+                                BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_wool"))))
                         .category(GTRecipeCategories.CHEM_DYES)
                         .save(provider);
 
                 CHEMICAL_BATH_RECIPES.recipeBuilder("dye_bed_to_" + dyeName).duration(20).EUt(VA[ULV])
-                        .inputItems(new ItemStack(Blocks.WHITE_BED))
+                        .inputItems(new ItemStack(Blocks.BED.pick(DyeColor.WHITE)))
                         .inputFluids(DYE_MATERIALS.get(color).getFluid(L))
                         .outputItems(new ItemStack(
-                                BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_bed"))))
+                                BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_bed"))))
                         .category(GTRecipeCategories.CHEM_DYES)
                         .save(provider);
             }
 
             CUTTER_RECIPES.recipeBuilder("cut_" + dyeName + "_wool_to_carpet").duration(20).EUt(VA[ULV])
                     .inputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_wool")), 1))
+                            BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_wool")), 1))
                     .outputItems(
                             new ItemStack(BuiltInRegistries.ITEM
-                                    .get(Identifier.withDefaultNamespace(dyeName + "_carpet")), 2))
+                                    .getValue(Identifier.withDefaultNamespace(dyeName + "_carpet")), 2))
                     .save(provider);
 
             ASSEMBLER_RECIPES.recipeBuilder(dyeName + "_banner").duration(20).EUt(VA[ULV])
                     .circuitMeta(6)
                     .inputItems(new ItemStack(Items.STICK))
                     .inputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_wool")), 6))
+                            BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_wool")), 6))
                     .outputItems(new ItemStack(
-                            BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_banner"))))
+                            BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_banner"))))
                     .save(provider);
         }
 
         CHEMICAL_BATH_RECIPES.recipeBuilder("decolor_wool")
                 .inputItems(IntersectionIngredient.of(
-                        Ingredient.of(ItemTags.WOOL),
-                        Ingredient.of(Tags.Items.DYED)))
+                        GTIngredients.of(ItemTags.WOOL),
+                        GTIngredients.of(Tags.BlockItems.DYED.item())))
                 .inputFluids(Chlorine.getFluid(50))
-                .outputItems(new ItemStack(Blocks.WHITE_WOOL))
+                .outputItems(new ItemStack(Blocks.WOOL.pick(DyeColor.WHITE)))
                 .category(GTRecipeCategories.CHEM_DYES)
                 .duration(400).EUt(2).save(provider);
 
         CHEMICAL_BATH_RECIPES.recipeBuilder("decolor_carpet")
                 .inputItems(IntersectionIngredient.of(
-                        Ingredient.of(ItemTags.WOOL_CARPETS),
-                        Ingredient.of(Tags.Items.DYED)))
+                        GTIngredients.of(ItemTags.WOOL_CARPETS),
+                        GTIngredients.of(Tags.BlockItems.DYED.item())))
                 .inputFluids(Chlorine.getFluid(25))
-                .outputItems(new ItemStack(Blocks.WHITE_CARPET))
+                .outputItems(new ItemStack(Blocks.CARPET.pick(DyeColor.WHITE)))
                 .category(GTRecipeCategories.CHEM_DYES)
                 .duration(400).EUt(2).save(provider);
 
         CHEMICAL_BATH_RECIPES.recipeBuilder("decolor_terracotta")
                 .inputItems(IntersectionIngredient.of(
-                        Ingredient.of(ItemTags.TERRACOTTA),
-                        Ingredient.of(Tags.Items.DYED)))
+                        GTIngredients.of(ItemTags.TERRACOTTA),
+                        GTIngredients.of(Tags.BlockItems.DYED.item())))
                 .inputFluids(Chlorine.getFluid(50))
                 .outputItems(Items.TERRACOTTA)
                 .category(GTRecipeCategories.CHEM_DYES)
@@ -653,8 +654,8 @@ public class VanillaStandardRecipes {
 
         CHEMICAL_BATH_RECIPES.recipeBuilder("decolor_stained_glass")
                 .inputItems(IntersectionIngredient.of(
-                        Ingredient.of(Tags.Items.GLASS_BLOCKS),
-                        Ingredient.of(Tags.Items.DYED)))
+                        GTIngredients.of(Tags.BlockItems.GLASS_BLOCKS.item()),
+                        GTIngredients.of(Tags.BlockItems.DYED.item())))
                 .inputFluids(Chlorine.getFluid(50))
                 .outputItems(Items.GLASS)
                 .category(GTRecipeCategories.CHEM_DYES)
@@ -662,8 +663,8 @@ public class VanillaStandardRecipes {
 
         CHEMICAL_BATH_RECIPES.recipeBuilder("decolor_stained_glass_pane")
                 .inputItems(IntersectionIngredient.of(
-                        Ingredient.of(Tags.Items.GLASS_PANES),
-                        Ingredient.of(Tags.Items.DYED)))
+                        GTIngredients.of(Tags.BlockItems.GLASS_PANES.item()),
+                        GTIngredients.of(Tags.BlockItems.DYED.item())))
                 .inputFluids(Chlorine.getFluid(20))
                 .outputItems(Items.GLASS_PANE)
                 .category(GTRecipeCategories.CHEM_DYES)
@@ -672,7 +673,7 @@ public class VanillaStandardRecipes {
         CHEMICAL_BATH_RECIPES.recipeBuilder("decolor_concrete")
                 .inputItems(Tags.Items.CONCRETE_POWDERS)
                 .inputFluids(Chlorine.getFluid(20))
-                .outputItems(Items.WHITE_CONCRETE)
+                .outputItems(Items.CONCRETE.pick(DyeColor.WHITE))
                 .category(GTRecipeCategories.CHEM_DYES)
                 .duration(400).EUt(2).save(provider);
 
@@ -692,7 +693,7 @@ public class VanillaStandardRecipes {
         CHEMICAL_BATH_RECIPES.recipeBuilder("decolor_bed")
                 .inputItems(ItemTags.BEDS)
                 .inputFluids(Chlorine.getFluid(20))
-                .outputItems(Items.WHITE_BED)
+                .outputItems(Items.BED.pick(DyeColor.WHITE))
                 .category(GTRecipeCategories.CHEM_DYES)
                 .duration(400).EUt(2).save(provider);
     }
@@ -830,22 +831,22 @@ public class VanillaStandardRecipes {
         VanillaRecipeHelper.addShapedRecipe(provider, true, "chainmail_helmet", new ItemStack(Items.CHAINMAIL_HELMET),
                 "PPP",
                 "PhP",
-                'P', Items.CHAIN);
+                'P', Items.IRON_CHAIN);
 
         VanillaRecipeHelper.addShapedRecipe(provider, true, "chainmail_chestplate",
                 new ItemStack(Items.CHAINMAIL_CHESTPLATE),
                 "PhP", "PPP", "PPP",
-                'P', Items.CHAIN);
+                'P', Items.IRON_CHAIN);
 
         VanillaRecipeHelper.addShapedRecipe(provider, true, "chainmail_leggings",
                 new ItemStack(Items.CHAINMAIL_LEGGINGS),
                 "PPP", "PhP", "P P",
-                'P', Items.CHAIN);
+                'P', Items.IRON_CHAIN);
 
         VanillaRecipeHelper.addShapedRecipe(provider, true, "chainmail_boots", new ItemStack(Items.CHAINMAIL_BOOTS),
                 "P P",
                 "PhP",
-                'P', Items.CHAIN);
+                'P', Items.IRON_CHAIN);
 
         ASSEMBLER_RECIPES.recipeBuilder("cauldron")
                 .inputItems(plate, Iron, 7)
@@ -989,7 +990,7 @@ public class VanillaStandardRecipes {
         ASSEMBLER_RECIPES.recipeBuilder("wool_from_string")
                 .inputItems(new ItemStack(Items.STRING, 4))
                 .circuitMeta(4)
-                .outputItems(new ItemStack(Blocks.WHITE_WOOL))
+                .outputItems(new ItemStack(Blocks.WOOL.pick(DyeColor.WHITE)))
                 .duration(100).EUt(4).save(provider);
 
         MIXER_RECIPES.recipeBuilder("mossy_cobblestone_from_vine")
@@ -1042,7 +1043,7 @@ public class VanillaStandardRecipes {
                 .outputItems(new ItemStack(Blocks.END_ROD, 4)).save(provider);
 
         ASSEMBLER_RECIPES.recipeBuilder("shulker_box").duration(100).EUt(VA[ULV])
-                .inputItems(Tags.Items.CHESTS_WOODEN).inputItems(new ItemStack(Items.SHULKER_SHELL, 2))
+                .inputItems(Tags.BlockItems.CHESTS_WOODEN.item()).inputItems(new ItemStack(Items.SHULKER_SHELL, 2))
                 .outputItems(new ItemStack(Blocks.SHULKER_BOX)).save(provider);
 
         ASSEMBLER_RECIPES.recipeBuilder("painting").duration(100).EUt(4).circuitMeta(1).inputItems(ItemTags.WOOL)
@@ -1196,7 +1197,7 @@ public class VanillaStandardRecipes {
                 .duration(100).EUt(6).save(provider);
 
         ASSEMBLER_RECIPES.recipeBuilder("chest_minecart").EUt(4).duration(100).inputItems(new ItemStack(Items.MINECART))
-                .inputItems(Tags.Items.CHESTS_WOODEN).outputItems(new ItemStack(Items.CHEST_MINECART)).save(provider);
+                .inputItems(Tags.BlockItems.CHESTS_WOODEN.item()).outputItems(new ItemStack(Items.CHEST_MINECART)).save(provider);
         ASSEMBLER_RECIPES.recipeBuilder("furnace_minecart").EUt(4).duration(100)
                 .inputItems(new ItemStack(Items.MINECART)).inputItems(new ItemStack(Blocks.FURNACE))
                 .outputItems(new ItemStack(Items.FURNACE_MINECART)).save(provider);
@@ -1272,127 +1273,127 @@ public class VanillaStandardRecipes {
     private static void dyeRecipes(RecipeOutput provider) {
         EXTRACTOR_RECIPES.recipeBuilder("poppy_dye")
                 .inputItems(new ItemStack(Blocks.POPPY))
-                .outputItems(new ItemStack(Items.RED_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.RED), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("blue_orchid_dye")
                 .inputItems(new ItemStack(Blocks.BLUE_ORCHID))
-                .outputItems(new ItemStack(Items.LIGHT_BLUE_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.LIGHT_BLUE), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("allium_dye")
                 .inputItems(new ItemStack(Blocks.ALLIUM))
-                .outputItems(new ItemStack(Items.MAGENTA_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.MAGENTA), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("azure_bluet_dye")
                 .inputItems(new ItemStack(Blocks.AZURE_BLUET))
-                .outputItems(new ItemStack(Items.LIGHT_GRAY_DYE))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.LIGHT_GRAY)))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("red_tulip_dye")
                 .inputItems(new ItemStack(Blocks.RED_TULIP))
-                .outputItems(new ItemStack(Items.RED_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.RED), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("orange_tulip_dye")
                 .inputItems(new ItemStack(Blocks.ORANGE_TULIP))
-                .outputItems(new ItemStack(Items.ORANGE_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.ORANGE), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("white_tulip_dye")
                 .inputItems(new ItemStack(Blocks.WHITE_TULIP))
-                .outputItems(new ItemStack(Items.LIGHT_GRAY_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.LIGHT_GRAY), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("pink_tulip_dye")
                 .inputItems(new ItemStack(Blocks.PINK_TULIP))
-                .outputItems(new ItemStack(Items.PINK_DYE))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.PINK)))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("oxeye_daisy_dye")
                 .inputItems(new ItemStack(Blocks.OXEYE_DAISY))
-                .outputItems(new ItemStack(Items.LIGHT_GRAY_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.LIGHT_GRAY), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("dandelion_dye")
                 .inputItems(new ItemStack(Blocks.DANDELION))
-                .outputItems(new ItemStack(Items.YELLOW_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.YELLOW), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("cornflower_dye")
                 .inputItems(new ItemStack(Blocks.CORNFLOWER))
-                .outputItems(new ItemStack(Items.BLUE_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.BLUE), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("lily_of_the_valley_dye")
                 .inputItems(new ItemStack(Blocks.LILY_OF_THE_VALLEY))
-                .outputItems(new ItemStack(Items.WHITE_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.WHITE), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("wither_rose_dye")
                 .inputItems(new ItemStack(Blocks.WITHER_ROSE))
-                .outputItems(new ItemStack(Items.BLACK_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.BLACK), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("sunflower_dye")
                 .inputItems(new ItemStack(Blocks.SUNFLOWER))
-                .outputItems(new ItemStack(Items.YELLOW_DYE, 3))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.YELLOW), 3))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("lilac_dye")
                 .inputItems(new ItemStack(Blocks.LILAC))
-                .outputItems(new ItemStack(Items.MAGENTA_DYE, 3))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.MAGENTA), 3))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("rose_bush_dye")
                 .inputItems(new ItemStack(Blocks.ROSE_BUSH))
-                .outputItems(new ItemStack(Items.RED_DYE, 3))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.RED), 3))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("peony_dye")
                 .inputItems(new ItemStack(Blocks.PEONY))
-                .outputItems(new ItemStack(Items.PINK_DYE, 3))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.PINK), 3))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("beetroot_dye")
                 .inputItems(new ItemStack(Items.BEETROOT))
-                .outputItems(new ItemStack(Items.RED_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.RED), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("torchflower_dye")
                 .inputItems(new ItemStack(Items.TORCHFLOWER))
-                .outputItems(new ItemStack(Items.ORANGE_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.ORANGE), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("pitcher_dye")
                 .inputItems(new ItemStack(Items.PITCHER_PLANT))
-                .outputItems(new ItemStack(Items.CYAN_DYE, 3))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.CYAN), 3))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("pink_petals_dye")
                 .inputItems(new ItemStack(Items.PINK_PETALS))
-                .outputItems(new ItemStack(Items.PINK_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.PINK), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("sea_pickle_dye")
                 .inputItems(new ItemStack(Items.SEA_PICKLE))
-                .outputItems(new ItemStack(Items.LIME_DYE, 2))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.LIME), 2))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("white_dye")
                 .inputItems(new ItemStack(Items.BONE_MEAL))
-                .outputItems(new ItemStack(Items.WHITE_DYE, 1))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.WHITE), 1))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("blue_dye")
                 .inputItems(new ItemStack(Items.LAPIS_LAZULI))
-                .outputItems(new ItemStack(Items.BLUE_DYE))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.BLUE)))
                 .save(provider);
 
         EXTRACTOR_RECIPES.recipeBuilder("black_dye")
                 .inputItems(new ItemStack(Items.INK_SAC))
-                .outputItems(new ItemStack(Items.BLACK_DYE))
+                .outputItems(new ItemStack(Items.DYE.pick(DyeColor.BLACK)))
                 .save(provider);
 
         CHEMICAL_BATH_RECIPES.recipeBuilder("dark_prismarine")

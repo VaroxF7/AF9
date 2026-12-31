@@ -28,7 +28,7 @@ public class CentralMonitorLogic extends RecipeLogic implements IWorkable {
     }
 
     private boolean consumeEnergy() {
-        int tier = Mth.clamp(getMachine().getTier(), GTValues.ULV, GTValues.MAX);
+        int tier = Math.clamp(getMachine().getTier(), GTValues.ULV, GTValues.MAX);
         long energyToDrain = GTValues.VA[tier];
         EnergyContainerList energyContainer = getMachine().getFormedEnergyContainer();
         if (energyContainer == null) {

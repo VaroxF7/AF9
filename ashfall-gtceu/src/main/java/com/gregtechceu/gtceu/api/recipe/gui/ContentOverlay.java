@@ -38,11 +38,11 @@ public record ContentOverlay(Content content, boolean perTick)
 
     public void drawRangeAmount(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
         if (content.content() instanceof IntProviderIngredient ingredient) {
-            graphics.pose().pushPose();
+            graphics.pose().pushMatrix();
             graphics.pose().translate(0, 0, 400);
             graphics.pose().scale(0.5f, 0.5f, 1);
-            int min = ingredient.getCountProvider().getMinValue();
-            int max = ingredient.getCountProvider().getMaxValue();
+            int min = ingredient.getCountProvider().minInclusive();
+            int max = ingredient.getCountProvider().maxInclusive();
             String s = String.format("%s-%s", min, max);
             int color = 0xFFFFFF;
             Font fontRenderer = Minecraft.getInstance().font;
@@ -51,15 +51,15 @@ public record ContentOverlay(Content content, boolean perTick)
                 s = "X-Y";
                 color = ChatFormatting.GOLD.getColor(); // Orange?
             }
-            graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 21),
+            graphics.text(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 21),
                     (int) ((y + (height / 3f) + 6) * 2), color, true);
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
     }
 
     public void drawFluidAmount(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
         if (content.content() instanceof SizedFluidIngredient ingredient) {
-            graphics.pose().pushPose();
+            graphics.pose().pushMatrix();
             graphics.pose().translate(0, 0, 400);
             graphics.pose().scale(0.5f, 0.5f, 1);
             Font fontRenderer = Minecraft.getInstance().font;
@@ -78,15 +78,15 @@ public record ContentOverlay(Content content, boolean perTick)
                 if (fontRenderer.width(s) > 32)
                     s = FormattingUtil.formatNumberReadable(amount, true, FormattingUtil.DECIMAL_FORMAT_0F, "B");
             }
-            graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 22),
+            graphics.text(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 22),
                     (int) ((y + (height / 3f) + 6) * 2), color, true);
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
     }
 
     public void drawChance(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
         if (content.chance() == ChanceLogic.getMaxChancedValue()) return;
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         graphics.pose().translate(0, 0, 400);
         graphics.pose().scale(0.5f, 0.5f, 1);
         float chanceFloat = 1f * content.chance() / content.maxChance();
@@ -98,13 +98,13 @@ public record ContentOverlay(Content content, boolean perTick)
 
         int color = content.chance() == 0 ? 0xFF0000 : GradientUtil.toRGB(Mth.lerp(chanceFloat, 29f, 167f), 100f, 50f);
         Font fontRenderer = Minecraft.getInstance().font;
-        graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
+        graphics.text(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
                 (int) ((y + (height / 3f) + 6) * 2 - height), color, true);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     public void drawTick(GuiGraphicsExtractor graphics, float x, float y, int width, int height) {
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         RenderSystem.disableDepthTest();
         graphics.pose().translate(0, 0, 400);
         graphics.pose().scale(0.5f, 0.5f, 1);
@@ -114,10 +114,10 @@ public record ContentOverlay(Content content, boolean perTick)
 
         int color = 0xFFFF00;
         Font fontRenderer = Minecraft.getInstance().font;
-        graphics.drawString(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
+        graphics.text(fontRenderer, s, (int) ((x + (width / 3f)) * 2 - fontRenderer.width(s) + 23),
                 (int) ((y + (height / 3f) + 6) * 2 - height +
                         (content.chance() == ChanceLogic.getMaxChancedValue() ? 0 : 10)),
                 color);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 }

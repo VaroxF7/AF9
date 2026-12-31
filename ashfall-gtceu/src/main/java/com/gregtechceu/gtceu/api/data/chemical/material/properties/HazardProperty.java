@@ -13,6 +13,7 @@ import com.gregtechceu.gtceu.common.item.GTBucketItem;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.network.chat.Component;
@@ -21,7 +22,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 
@@ -98,13 +98,13 @@ public class HazardProperty implements IMaterialProperty {
 
     public enum ProtectionType {
 
-        MASK(Set.of("head"), ArmorItem.Type.HELMET),
-        HANDS(Set.of("hands"), ArmorItem.Type.CHESTPLATE),
-        FULL(Set.of(), ArmorItem.Type.BOOTS, ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS),
+        MASK(Set.of("head"), ArmorType.HELMET),
+        HANDS(Set.of("hands"), ArmorType.CHESTPLATE),
+        FULL(Set.of(), ArmorType.BOOTS, ArmorType.HELMET, ArmorType.CHESTPLATE, ArmorType.LEGGINGS),
         NONE(Set.of());
 
         @Getter
-        private final Set<ArmorItem.Type> equipmentTypes;
+        private final Set<ArmorType> equipmentTypes;
         @Getter
         private final Set<String> curioSlots;
 
@@ -115,7 +115,7 @@ public class HazardProperty implements IMaterialProperty {
          * @param curioSlots     curio slot names to test for
          * @param equipmentTypes armor slots to test for
          */
-        ProtectionType(Set<String> curioSlots, ArmorItem.Type... equipmentTypes) {
+        ProtectionType(Set<String> curioSlots, ArmorType... equipmentTypes) {
             this.curioSlots = curioSlots;
             this.equipmentTypes = Set.of(equipmentTypes);
         }
@@ -124,12 +124,12 @@ public class HazardProperty implements IMaterialProperty {
             if (this == NONE) {
                 return true;
             }
-            Set<ArmorItem.Type> correctArmorItems = new HashSet<>();
-            for (ArmorItem.Type equipmentType : equipmentTypes) {
+            Set<ArmorType> correctArmorItems = new HashSet<>();
+            for (ArmorType equipmentType : equipmentTypes) {
                 ItemStack armor = livingEntity.getItemBySlot(equipmentType.getSlot());
                 if (!armor.isEmpty() && ((armor.getItem() instanceof ArmorComponentItem armorItem &&
                         armorItem.isPPE(armor)) ||
-                        armor.getTags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
+                        armor.tags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
                     correctArmorItems.add(equipmentType);
                 }
             }
@@ -146,7 +146,7 @@ public class HazardProperty implements IMaterialProperty {
                 ItemStack armor = result.stack();
                 if (!armor.isEmpty() && ((armor.getItem() instanceof ArmorComponentItem armorItem &&
                         armorItem.isPPE(armor)) ||
-                        armor.getTags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
+                        armor.tags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
                     correctCurios.add(result.slotContext().identifier());
                 }
             }
@@ -156,11 +156,11 @@ public class HazardProperty implements IMaterialProperty {
         public void damageEquipment(Player player, int amount) {
             // entity has proper safety equipment, so damage it per material every 5 seconds.
             if (player.level().getGameTime() % 100 == 0) {
-                for (ArmorItem.Type type : this.getEquipmentTypes()) {
+                for (ArmorType type : this.getEquipmentTypes()) {
                     ItemStack armor = player.getItemBySlot(type.getSlot());
                     if (!armor.isEmpty() && ((armor.getItem() instanceof ArmorComponentItem armorItem &&
                             armorItem.isPPE(armor)) ||
-                            armor.getTags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
+                            armor.tags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
                         armor.hurtAndBreak(amount, player, type.getSlot());
                     }
                 }
@@ -174,7 +174,7 @@ public class HazardProperty implements IMaterialProperty {
                                     ItemStack armor = stackHandler.getStackInSlot(i);
                                     if (!armor.isEmpty() && ((armor.getItem() instanceof ArmorComponentItem armorItem &&
                                             armorItem.isPPE(armor)) ||
-                                            armor.getTags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
+                                            armor.tags().anyMatch(tag -> tag.equals(CustomTags.PPE_ARMOR)))) {
                                         armor.hurtAndBreak(amount, serverLevel, player, item -> {});
                                     }
                                 }

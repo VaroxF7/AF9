@@ -183,7 +183,7 @@ public class ExpandablePattern extends StructurePattern {
             for (int i = 0; i < constraints.size(); i++) {
                 IntIntPair bounds = constraints.get(i);
                 int dim = i < userDims.size() ? userDims.getInt(i) : bounds.leftInt();
-                dims.add(Mth.clamp(dim, bounds.leftInt(), bounds.rightInt()));
+                dims.add(Math.clamp(dim, bounds.leftInt(), bounds.rightInt()));
             }
         }
 

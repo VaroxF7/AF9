@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.data;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.CWURecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
@@ -182,7 +183,6 @@ public class GTRecipeTypes {
             .prepareBuilder(recipeBuilder -> recipeBuilder.duration(128).EUt(4))
             .UI(builder -> builder.setProgressBar(GTGuiTextures.PROGRESS_ARROW_MULTIPLE)
                     .setItemSlotOverlay(IO.IN, 0, GTGuiTextures.BREWER_OVERLAY))
-            .addCustomRecipeLogic(BreweryLogic.INSTANCE)
             .setSound(GTSoundEntries.CHEMICAL)
             .register();
 
@@ -663,14 +663,13 @@ public class GTRecipeTypes {
             .setSound(GTSoundEntries.CHEMICAL)
             .UI(builder -> builder.customRecipeTypeUI(GTRecipeTypeUIs.DISTILLATION_TOWER))
             .onRecipeBuild((recipeBuilder, provider) -> {
-                if (recipeBuilder.data.getBoolean("disable_distillery")) return;
+                if (recipeBuilder.data.getBooleanOr("disable_distillery", false)) return;
                 if (recipeBuilder.output.containsKey(FluidRecipeCapability.CAP)) {
                     Content inputContent = recipeBuilder.input.get(FluidRecipeCapability.CAP).getFirst();
                     SizedFluidIngredient input = FluidRecipeCapability.CAP.of(inputContent.content());
                     ItemStack[] outputs = recipeBuilder.output.containsKey(ItemRecipeCapability.CAP) ?
-                            ItemRecipeCapability.CAP
-                                    .of(recipeBuilder.output.get(ItemRecipeCapability.CAP).getFirst().content())
-                                    .getItems() :
+                            GTIngredients.stacks(ItemRecipeCapability.CAP
+                                    .of(recipeBuilder.output.get(ItemRecipeCapability.CAP).getFirst().content())) :
                             null;
                     ItemStack outputItem = outputs == null || outputs.length == 0 ? ItemStack.EMPTY : outputs[0];
                     if (input.ingredient().isEmpty()) return;
@@ -678,10 +677,10 @@ public class GTRecipeTypes {
                     for (int i = 0; i < contents.size(); ++i) {
                         Content outputContent = contents.get(i);
                         SizedFluidIngredient output = FluidRecipeCapability.CAP.of(outputContent.content());
-                        if (output.ingredient().hasNoFluids()) continue;
+                        if (output.ingredient().fluids().isEmpty()) continue;
                         GTRecipeBuilder builder = DISTILLERY_RECIPES
                                 .recipeBuilder(recipeBuilder.id.getPath() + "_to_" +
-                                        BuiltInRegistries.FLUID.getKey(output.getFluids()[0].getFluid()).getPath())
+                                        BuiltInRegistries.FLUID.getKey(GTIngredients.stacks(output)[0].getFluid()).getPath())
                                 .EUt(Math.max(1, recipeBuilder.EUt().voltage() / 4), recipeBuilder.EUt().amperage())
                                 .circuitMeta(i + 1);
 

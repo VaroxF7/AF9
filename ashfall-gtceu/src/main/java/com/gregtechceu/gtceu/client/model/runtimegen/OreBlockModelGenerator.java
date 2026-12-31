@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.model.runtimegen;
 
+import com.gregtechceu.gtceu.data.model.state.*;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.block.MaterialBlock;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -13,8 +14,6 @@ import com.gregtechceu.gtceu.utils.memoization.function.MemoizedBiFunction;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.client.data.models.BlockModelGenerators;
-import net.minecraft.data.models.model.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -73,7 +72,7 @@ public class OreBlockModelGenerator {
             Identifier modelId = iconSet.id.withPath(ORE_MODEL_NAME_FORMAT
                     .formatted(iconSet.getName(), tagPrefix.name, iconType.name()));
 
-            GTDynamicResourcePack.addBlockState(blockId, BlockModelGenerators.createSimpleBlock(model.block, modelId));
+            GTDynamicResourcePack.addBlockState(blockId, MultiVariantGenerator.simple(model.block, modelId));
             GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(model.block.asItem()),
                     new DelegatedModel(modelId));
         }

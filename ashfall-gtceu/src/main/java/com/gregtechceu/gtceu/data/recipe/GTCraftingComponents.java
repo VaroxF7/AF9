@@ -352,10 +352,10 @@ public class GTCraftingComponents {
          * Laminated Glass: IV, LuV
          * Fusion: ZPM, UV, UHV
          */
-        GLASS = CraftingComponent.of("glass", Tags.Items.GLASS_BLOCKS)
-                .add(ULV, Tags.Items.GLASS_BLOCKS)
-                .add(LV, Tags.Items.GLASS_BLOCKS)
-                .add(MV, Tags.Items.GLASS_BLOCKS)
+        GLASS = CraftingComponent.of("glass", Tags.BlockItems.GLASS_BLOCKS.item())
+                .add(ULV, Tags.BlockItems.GLASS_BLOCKS.item())
+                .add(LV, Tags.BlockItems.GLASS_BLOCKS.item())
+                .add(MV, Tags.BlockItems.GLASS_BLOCKS.item())
                 .add(HV, GTBlocks.CASING_TEMPERED_GLASS.asStack())
                 .add(EV, GTBlocks.CASING_TEMPERED_GLASS.asStack())
                 .add(IV, GTBlocks.CASING_LAMINATED_GLASS.asStack())
@@ -641,10 +641,10 @@ public class GTCraftingComponents {
                 .add(UV, rod, Tritanium)
                 .add(UHV, rod, Tritanium);
 
-        PIPE_REACTOR = CraftingComponent.of("pipe_reactor", Tags.Items.GLASS_BLOCKS)
-                .add(ULV, Tags.Items.GLASS_BLOCKS)
-                .add(LV, Tags.Items.GLASS_BLOCKS)
-                .add(MV, Tags.Items.GLASS_BLOCKS)
+        PIPE_REACTOR = CraftingComponent.of("pipe_reactor", Tags.BlockItems.GLASS_BLOCKS.item())
+                .add(ULV, Tags.BlockItems.GLASS_BLOCKS.item())
+                .add(LV, Tags.BlockItems.GLASS_BLOCKS.item())
+                .add(MV, Tags.BlockItems.GLASS_BLOCKS.item())
                 .add(HV, pipeNormalFluid, Polyethylene)
                 .add(EV, pipeLargeFluid, Polyethylene)
                 .add(IV, pipeHugeFluid, Polyethylene)
@@ -686,8 +686,8 @@ public class GTCraftingComponents {
                 .add(UV, spring, YttriumBariumCuprate)
                 .add(UHV, spring, Europium);
 
-        CRATE = CraftingComponent.of("crate", Tags.Items.CHESTS_WOODEN)
-                .add(ULV, Tags.Items.CHESTS_WOODEN)
+        CRATE = CraftingComponent.of("crate", Tags.BlockItems.CHESTS_WOODEN.item())
+                .add(ULV, Tags.BlockItems.CHESTS_WOODEN.item())
                 .add(LV, GTMachines.WOODEN_CRATE.asStack())
                 .add(MV, GTMachines.BRONZE_CRATE.asStack())
                 .add(HV, GTMachines.STEEL_CRATE.asStack())
@@ -698,8 +698,8 @@ public class GTCraftingComponents {
                 .add(UV, GTMachines.SUPER_CHEST[1].asStack())
                 .add(UHV, GTMachines.SUPER_CHEST[2].asStack());
 
-        DRUM = CraftingComponent.of("drum", Tags.Items.GLASS_BLOCKS)
-                .add(ULV, Tags.Items.GLASS_BLOCKS)
+        DRUM = CraftingComponent.of("drum", Tags.BlockItems.GLASS_BLOCKS.item())
+                .add(ULV, Tags.BlockItems.GLASS_BLOCKS.item())
                 .add(LV, GTMachines.WOODEN_DRUM.asStack())
                 .add(MV, GTMachines.BRONZE_DRUM.asStack())
                 .add(HV, GTMachines.STEEL_DRUM.asStack())

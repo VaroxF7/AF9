@@ -5,13 +5,13 @@ import com.gregtechceu.gtceu.GTCEu;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-public class VirtualEnderRegistry extends SavedData {
+public class VirtualEnderRegistry extends GTSavedData {
 
     private static final String DATA_ID = GTCEu.MOD_ID + ".virtual_entry_data";
     private static final String PUBLIC_KEY = "Public";
@@ -27,9 +27,9 @@ public class VirtualEnderRegistry extends SavedData {
     }
 
     public static VirtualEnderRegistry get(ServerLevel sLvl) {
-        return sLvl.getServer().overworld().getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(VirtualEnderRegistry::new, VirtualEnderRegistry::new),
-                        DATA_ID);
+        return GTSavedData.getOrCreate(sLvl.getServer().overworld(), DATA_ID,
+                VirtualEnderRegistry::new,
+                VirtualEnderRegistry::new);
     }
 
     public <T extends VirtualEntry> @Nullable T getEntry(@Nullable UUID owner, EntryTypes<T> type, String name) {
@@ -88,12 +88,12 @@ public class VirtualEnderRegistry extends SavedData {
 
     public final void readFromNBT(HolderLookup.Provider registries, CompoundTag nbt) {
         if (nbt.contains(PUBLIC_KEY)) {
-            PUBLIC_REGISTRY = new VirtualRegistryMap(registries, nbt.getCompound(PUBLIC_KEY));
+            PUBLIC_REGISTRY = new VirtualRegistryMap(registries, nbt.getCompoundOrEmpty(PUBLIC_KEY));
         }
 
         if (nbt.contains(PRIVATE_KEY)) {
-            CompoundTag privateEntries = nbt.getCompound(PRIVATE_KEY);
-            for (String owner : privateEntries.getAllKeys()) {
+            CompoundTag privateEntries = nbt.getCompoundOrEmpty(PRIVATE_KEY);
+            for (String owner : privateEntries.keySet()) {
                 var privateMap = privateEntries.getCompound(owner);
                 VIRTUAL_REGISTRIES.put(UUID.fromString(owner), new VirtualRegistryMap(registries, privateMap));
             }

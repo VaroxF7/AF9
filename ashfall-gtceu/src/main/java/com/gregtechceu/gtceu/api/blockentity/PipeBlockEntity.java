@@ -454,7 +454,7 @@ public abstract class PipeBlockEntity<PipeType extends Enum<PipeType> & IPipeTyp
 
         }
 
-        getCoverContainer().pasteConfig(player, tag.getCompound("cover"));
+        getCoverContainer().pasteConfig(player, tag.getCompoundOrEmpty("cover"));
     }
 
     @Override

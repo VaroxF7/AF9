@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.machine.trait.notifiable;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
@@ -116,7 +117,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
         for (var it = left.listIterator(); it.hasNext();) {
             var ingredient = it.next();
             if (!(ingredient.ingredient().getCustomIngredient() instanceof IntProviderIngredient) &&
-                    ingredient.ingredient().hasNoItems()) {
+                    ingredient.ingredient().isEmpty()) {
                 it.remove();
                 continue;
             }
@@ -127,7 +128,7 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                 items = new ItemStack[] { provider.getMaxSizeStack() };
                 amount = provider.getMaxRoll();
             } else {
-                items = ingredient.getItems();
+                items = GTIngredients.stacks(ingredient);
                 if (items.length == 0 || items[0].isEmpty()) {
                     it.remove();
                     continue;
@@ -157,13 +158,13 @@ public class NotifiableItemStackHandler extends NotifiableRecipeHandlerTrait<Siz
                                         RecipeLogic logic = controller.getTrait(RecipeLogic.class);
                                         if (logic != null && logic.getStartingRecipe() == recipe) {
                                             logic.getConsumedInputs().addConsumedInput(ItemRecipeCapability.CAP,
-                                                    new SizedIngredient(Ingredient.of(copied), 1));
+                                                    new SizedIngredient(GTIngredients.of(copied), 1));
                                         }
                                     }
                                 } else if (machine != null) machine.getTraitOptional(RecipeLogic.class)
                                         .map(RecipeLogic::getConsumedInputs)
                                         .ifPresent(inputs -> inputs.addConsumedInput(ItemRecipeCapability.CAP,
-                                                new SizedIngredient(Ingredient.of(copied), 1)));
+                                                new SizedIngredient(GTIngredients.of(copied), 1)));
                             }
                         }
                         amount -= extracted.getCount();

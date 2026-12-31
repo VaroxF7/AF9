@@ -27,11 +27,11 @@ public class MaterialRegistryEntry extends RegistryEntry<Material, Material> {
     }
 
     public String getName() {
-        return getKey().location().getPath();
+        return getKey().identifier().getPath();
     }
 
     public Identifier getId() {
-        return getKey().location();
+        return getKey().identifier();
     }
 
     public Material.MaterialInfo getMaterialInfo() {

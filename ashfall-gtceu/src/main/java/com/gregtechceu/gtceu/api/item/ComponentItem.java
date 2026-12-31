@@ -1,5 +1,11 @@
 package com.gregtechceu.gtceu.api.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
@@ -80,13 +86,15 @@ public class ComponentItem extends Item implements IComponentItem, IItemUIHolder
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
-                                TooltipFlag isAdvanced) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag isAdvanced) {
+        List<Component> tooltipComponents = new ArrayList<>();
         for (IItemComponent component : components) {
             if (component instanceof IAddInformation addInformation) {
                 addInformation.appendHoverText(stack, context, tooltipComponents, isAdvanced);
             }
         }
+        tooltipComponents.forEach(tooltip);
     }
 
     @Override
@@ -133,26 +141,6 @@ public class ComponentItem extends Item implements IComponentItem, IItemUIHolder
     }
 
     @Override
-    public boolean isEnchantable(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IEnchantableItem enchantableItem && enchantableItem.isEnchantable(stack)) {
-                return true;
-            }
-        }
-        return super.isEnchantable(stack);
-    }
-
-    @Override
-    public int getEnchantmentValue(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IEnchantableItem enchantableItem) {
-                return enchantableItem.getEnchantmentValue(stack);
-            }
-        }
-        return super.getEnchantmentValue(stack);
-    }
-
-    @Override
     public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
         for (IItemComponent component : components) {
             if (component instanceof IEnchantableItem enchantableItem &&
@@ -164,7 +152,7 @@ public class ComponentItem extends Item implements IComponentItem, IItemUIHolder
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         for (IItemComponent component : components) {
             if (component instanceof IAbilityItem abilityItem && abilityItem.canPerformAction(stack, action)) {
                 return true;
@@ -259,14 +247,12 @@ public class ComponentItem extends Item implements IComponentItem, IItemUIHolder
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        boolean result = false;
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         for (IItemComponent component : components) {
             if (component instanceof IInteractionItem interactionItem) {
-                result |= interactionItem.hurtEnemy(stack, target, attacker);
+                interactionItem.hurtEnemy(stack, target, attacker);
             }
         }
-        return result;
     }
 
     @Override
@@ -277,51 +263,41 @@ public class ComponentItem extends Item implements IComponentItem, IItemUIHolder
                 if (name != null) {
                     return name;
                 }
+                String langId = customDescriptionId.getItemDescriptionId(stack);
+                if (langId != null) {
+                    return Component.translatable(langId);
+                }
             }
         }
         return super.getName(stack);
     }
 
     @Override
-    public String getDescriptionId(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof ICustomDescriptionId customDescriptionId) {
-                String langId = customDescriptionId.getItemDescriptionId(stack);
-                if (langId != null) {
-                    return langId;
-                }
-            }
-        }
-        return super.getDescriptionId(stack);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        tickInInventory(stack, level, entity, slot);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    public void clientInventoryTick(ItemStack stack, Level level, Entity entity, @Nullable EquipmentSlot slot) {
+        tickInInventory(stack, level, entity, slot);
+    }
+
+    protected void tickInInventory(ItemStack stack, Level level, Entity entity, @Nullable EquipmentSlot slot) {
         for (IItemComponent component : components) {
             if (component instanceof IItemLifeCycle lifeCycle) {
-                lifeCycle.inventoryTick(stack, level, entity, slotId, isSelected);
+                lifeCycle.inventoryTick(stack, level, entity, slot);
             }
         }
     }
 
     @Override
-    public ItemStack getCraftingRemainingItem(ItemStack itemStack) {
+    public @Nullable ItemStackTemplate getCraftingRemainder(ItemInstance instance) {
         for (IItemComponent component : components) {
             if (component instanceof IRecipeRemainder recipeRemainder) {
-                return recipeRemainder.getRecipeRemained(itemStack);
+                return IRecipeRemainder.getRemainder(recipeRemainder, instance);
             }
         }
-        return super.getCraftingRemainingItem(itemStack);
-    }
-
-    @Override
-    public boolean hasCraftingRemainingItem(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IRecipeRemainder recipeRemainder) {
-                return recipeRemainder.getRecipeRemained(stack) != ItemStack.EMPTY;
-            }
-        }
-        return super.hasCraftingRemainingItem(stack);
+        return super.getCraftingRemainder(instance);
     }
 
     @Override
@@ -333,36 +309,6 @@ public class ComponentItem extends Item implements IComponentItem, IItemUIHolder
             }
         }
         return result;
-    }
-
-    @Override
-    public @Nullable FoodProperties getFoodProperties(ItemStack stack, @Nullable LivingEntity entity) {
-        for (IItemComponent component : components) {
-            if (component instanceof IEdibleItem foodBehavior) {
-                return foodBehavior.getFoodProperties(stack, entity);
-            }
-        }
-        return super.getFoodProperties(stack, entity);
-    }
-
-    @Override
-    public SoundEvent getEatingSound() {
-        for (IItemComponent component : components) {
-            if (component instanceof IEdibleItem foodBehavior) {
-                return foodBehavior.getEatingSound();
-            }
-        }
-        return super.getEatingSound();
-    }
-
-    @Override
-    public SoundEvent getDrinkingSound() {
-        for (IItemComponent component : components) {
-            if (component instanceof IEdibleItem foodBehavior) {
-                return foodBehavior.getDrinkingSound();
-            }
-        }
-        return super.getDrinkingSound();
     }
 
     /**

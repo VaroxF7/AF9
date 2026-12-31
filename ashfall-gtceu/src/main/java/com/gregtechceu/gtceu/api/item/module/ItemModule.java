@@ -196,8 +196,7 @@ public abstract class ItemModule {
     }
 
     // Allows a custom armour texture to be used.
-    public @Nullable Identifier getArmorTexture(ModuleContext context, Entity entity, EquipmentSlot slot,
-                                                      ArmorMaterial.Layer layer, boolean innerModel) {
+    public @Nullable Identifier getArmorTexture(ModuleContext context, EquipmentSlot slot) {
         return null;
     }
 

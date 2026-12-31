@@ -221,7 +221,7 @@ public class BlockBuilder<T extends Block, P> extends AbstractBuilder<Block, T, 
      * @return this {@link BlockBuilder}
      */
     // TODO it might be worthwhile to abstract this more and add the capability to automatically copy to the item
-    public BlockBuilder<T, P> color(NonNullSupplier<Supplier<List<BlockTintSource>>> tintSources) {
+    public BlockBuilder<T, P> tintSources(NonNullSupplier<Supplier<List<BlockTintSource>>> tintSources) {
         if (this.tintSources == null) {
             RegistrateDistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> this::registerBlockColor);
         }
@@ -229,6 +229,26 @@ public class BlockBuilder<T extends Block, P> extends AbstractBuilder<Block, T, 
         return this;
     }
     
+    /**
+     * Compute the tints of this block in code. The function gets the tint index.
+     *
+     * @param color The function, only loaded on the client
+     * @return this {@link BlockBuilder}
+     */
+    public BlockBuilder<T, P> color(NonNullSupplier<Supplier<com.tterrag.registrate.client.BlockColor>> color) {
+        return tintSources(() -> () -> com.tterrag.registrate.client.BlockColorTintSource.all(color.get().get()));
+    }
+
+    /**
+     * Configure the blockstate and models of this block as plain JSON, instead of with the game's own generators.
+     *
+     * @param cons The callback which will be invoked during data generation.
+     * @return this {@link BlockBuilder}
+     */
+    public BlockBuilder<T, P> blockstate(NonNullBiConsumer<DataGenContext<Block, T>, com.tterrag.registrate.providers.RegistrateBlockstateProvider> cons) {
+        return setData(ProviderType.BLOCKSTATE_JSON, cons).setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop());
+    }
+
     protected void registerBlockColor() {
         OneTimeEventReceiver.addModListener(getOwner(), RegisterColorHandlersEvent.BlockTintSources.class, e -> {
             NonNullSupplier<Supplier<List<BlockTintSource>>> tintSources = this.tintSources;

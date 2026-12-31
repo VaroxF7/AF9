@@ -57,7 +57,7 @@ public class BlockHighlightRenderer {
         if (level != null && player != null) {
             ItemStack held = player.getMainHandItem();
             BlockPos blockPos = target.getBlockPos();
-            Vec3 cameraPos = camera.getPosition();
+            Vec3 cameraPos = camera.position();
             Vector3f blockCenter = new Vector3f(
                     (float) (blockPos.getX() + 0.5 - cameraPos.x()),
                     (float) (blockPos.getY() + 0.5 - cameraPos.y()),

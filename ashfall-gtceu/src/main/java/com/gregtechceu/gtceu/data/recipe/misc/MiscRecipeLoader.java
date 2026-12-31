@@ -32,7 +32,7 @@ public class MiscRecipeLoader {
     public static void init(RecipeOutput provider) {
         // Basic Terminal Recipe
         VanillaRecipeHelper.addShapedRecipe(provider, true, "basic_terminal", TERMINAL.asStack(),
-                "SGS", "PBP", "PWP", 'S', new MaterialEntry(screw, WroughtIron), 'G', Tags.Items.GLASS_PANES, 'B',
+                "SGS", "PBP", "PWP", 'S', new MaterialEntry(screw, WroughtIron), 'G', Tags.BlockItems.GLASS_PANES.item(), 'B',
                 new ItemStack(Items.BOOK),
                 'P', new MaterialEntry(plate, WroughtIron), 'W', new MaterialEntry(wireGtSingle, RedAlloy));
         // Machine Memory Card Recipe
@@ -598,11 +598,11 @@ public class MiscRecipeLoader {
                 .duration(100).EUt(2).save(provider);
 
         // Lazurite and Sodalite to dye
-        VanillaRecipeHelper.addShapelessRecipe(provider, "lazurite_to_dye", new ItemStack(Items.BLUE_DYE),
+        VanillaRecipeHelper.addShapelessRecipe(provider, "lazurite_to_dye", new ItemStack(Items.DYE.pick(DyeColor.BLUE)),
                 new MaterialEntry(gem, Lazurite));
-        VanillaRecipeHelper.addShapelessRecipe(provider, "sodalite_to_dye", new ItemStack(Items.BLUE_DYE),
+        VanillaRecipeHelper.addShapelessRecipe(provider, "sodalite_to_dye", new ItemStack(Items.DYE.pick(DyeColor.BLUE)),
                 new MaterialEntry(gem, Sodalite));
-        VanillaRecipeHelper.addShapelessRecipe(provider, "metal_mixture_to_dye", new ItemStack(Items.BROWN_DYE),
+        VanillaRecipeHelper.addShapelessRecipe(provider, "metal_mixture_to_dye", new ItemStack(Items.DYE.pick(DyeColor.BROWN)),
                 new MaterialEntry(dust, MetalMixture));
 
         POLARIZER_RECIPES.recipeBuilder("magnetize_golden_carrot")

@@ -88,12 +88,12 @@ public abstract class RecipeCondition<T extends RecipeCondition<T>> {
     }
 
     public final void toNetwork(RegistryFriendlyByteBuf buf) {
-        var ops = RegistryOps.create(NbtOps.INSTANCE, buf.registryAccess());
+        var ops = RegistryOps.create(NbtOps.INSTANCE, buf.registries());
         buf.writeWithCodec(ops, CODEC, this);
     }
 
     public static RecipeCondition<?> fromNetwork(RegistryFriendlyByteBuf buf) {
-        var ops = RegistryOps.create(NbtOps.INSTANCE, buf.registryAccess());
+        var ops = RegistryOps.create(NbtOps.INSTANCE, buf.registries());
         return buf.readWithCodec(ops, CODEC, NbtAccounter.create(FriendlyByteBuf.DEFAULT_NBT_QUOTA));
     }
 }

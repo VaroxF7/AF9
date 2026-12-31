@@ -118,7 +118,7 @@ public class CompositeFilter<T> extends Filter<T> {
                 .coverChildren()
                 .gridOfSizeWidth(9, 3, (x, y, i) -> new PhantomItemSlot()
                         .syncHandler(new PhantomItemSlotSyncHandler(
-                                SyncHandlers.itemSlot(itemStacks, i).slotGroup(slotGroup))));
+                                SyncHandlers.itemSlot(itemStacks.asResource(), i).slotGroup(slotGroup))));
 
         return Flow.row()
                 .coverChildrenHeight()

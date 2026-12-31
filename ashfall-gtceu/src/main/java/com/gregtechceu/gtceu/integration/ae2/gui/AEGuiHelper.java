@@ -50,13 +50,13 @@ public final class AEGuiHelper {
     public static void drawAmountOverlay(GuiGraphicsExtractor graphics, long amount, int x, int y) {
         String text = formatAmount(amount);
         var font = Minecraft.getInstance().font;
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         graphics.pose().translate(0, 0, 200);
         graphics.pose().scale(0.5f, 0.5f, 1f);
         int textX = (x + 16) * 2 - font.width(text);
         int textY = (y + 16) * 2 - font.lineHeight;
-        graphics.drawString(font, text, textX, textY, 0xFFFFFF, true);
-        graphics.pose().popPose();
+        graphics.text(font, text, textX, textY, 0xFFFFFF, true);
+        graphics.pose().popMatrix();
     }
 
     public static void drawSelectionOverlay(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {

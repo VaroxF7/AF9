@@ -617,7 +617,7 @@ public class WoodMachineRecipes {
                 if (ConfigHolder.INSTANCE.recipes.hardWoodRecipes) {
                     VanillaRecipeHelper.addShapedRecipe(provider, recipeNameHanging, new ItemStack(entry.hangingSign),
                             "LLL", "C C", "RSR",
-                            'C', Items.CHAIN,
+                            'C', Items.IRON_CHAIN,
                             'R', new MaterialEntry(ring, Iron),
                             'S', new ItemStack(entry.sign),
                             'L', new ItemStack(entry.slab));
@@ -625,7 +625,7 @@ public class WoodMachineRecipes {
                     VanillaRecipeHelper.addShapedRecipe(provider, recipeNameHanging + "_steel",
                             new ItemStack(entry.hangingSign, 2),
                             "LLL", "C C", "RSR",
-                            'C', Items.CHAIN,
+                            'C', Items.IRON_CHAIN,
                             'R', new MaterialEntry(ring, Steel),
                             'S', new ItemStack(entry.sign),
                             'L', new ItemStack(entry.slab));
@@ -633,7 +633,7 @@ public class WoodMachineRecipes {
                     ASSEMBLER_RECIPES.recipeBuilder(name + "_hanging_sign")
                             .inputItems(entry.slab, 3)
                             .inputItems(entry.sign)
-                            .inputItems(Items.CHAIN, 2)
+                            .inputItems(Items.IRON_CHAIN, 2)
                             .outputItems(entry.hangingSign)
                             .circuitMeta(5)
                             .duration(150).EUt(4).save(provider);
@@ -642,13 +642,13 @@ public class WoodMachineRecipes {
                         VanillaRecipeHelper.addShapedRecipe(provider, recipeNameHanging,
                                 new ItemStack(entry.hangingSign, 6),
                                 "C C", "LLL", "LLL",
-                                'C', Items.CHAIN,
+                                'C', Items.IRON_CHAIN,
                                 'L', entry.strippedLog);
                     }
 
                     ASSEMBLER_RECIPES.recipeBuilder(name + "_hanging_sign")
                             .inputItems(entry.strippedLog, 6)
-                            .inputItems(new ItemStack(Items.CHAIN, 2))
+                            .inputItems(new ItemStack(Items.IRON_CHAIN, 2))
                             .outputItems(entry.hangingSign, 6)
                             .circuitMeta(5)
                             .duration(100).EUt(4).save(provider);
@@ -848,17 +848,17 @@ public class WoodMachineRecipes {
                             " B ", "SCS", " w ",
                             'B', entry.boat,
                             'S', new MaterialEntry(bolt, Wood),
-                            'C', Tags.Items.CHESTS_WOODEN);
+                            'C', Tags.BlockItems.CHESTS_WOODEN.item());
                 } else {
                     VanillaRecipeHelper.addShapelessRecipe(provider, recipeName,
                             new ItemStack(entry.chestBoat),
-                            entry.boat, Tags.Items.CHESTS_WOODEN);
+                            entry.boat, Tags.BlockItems.CHESTS_WOODEN.item());
                 }
 
                 // boat -> chest boat assembling
                 ASSEMBLER_RECIPES.recipeBuilder(name + "_chest_boat")
                         .inputItems(new ItemStack(entry.boat))
-                        .inputItems(Tags.Items.CHESTS_WOODEN)
+                        .inputItems(Tags.BlockItems.CHESTS_WOODEN.item())
                         .outputItems(entry.chestBoat)
                         .circuitMeta(16)
                         .duration(100).EUt(4)

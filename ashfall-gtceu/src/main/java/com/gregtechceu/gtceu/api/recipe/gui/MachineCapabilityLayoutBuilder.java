@@ -51,7 +51,7 @@ public interface MachineCapabilityLayoutBuilder {
 
         if (layout.getRecipeType().getMaxSlots(ItemRecipeCapability.CAP, io) == 1) {
             var slot = new ItemSlot()
-                    .slot(new ModularSlot(itemHandler.storage, 0)
+                    .slot(new ModularSlot(itemHandler.storage.asResource(), 0)
                             .slotGroup(slotGroup)
                             .accessibility(itemHandler.getCapabilityIO().support(IO.IN), true))
                     .backgroundOverlay(layout.capabilityInfo(ItemRecipeCapability.CAP).getOverlay(io, 0));
@@ -64,7 +64,7 @@ public interface MachineCapabilityLayoutBuilder {
                 .builder()
                 .matrix(layout.capabilityInfo(ItemRecipeCapability.CAP).getMachineGrid(io, machine))
                 .key('s', i -> new ItemSlot()
-                        .slot(new ModularSlot(itemHandler.storage, i)
+                        .slot(new ModularSlot(itemHandler.storage.asResource(), i)
                                 .slotGroup(slotGroup)
                                 .accessibility(itemHandler.getCapabilityIO().support(IO.IN), true))
                         .backgroundOverlay(layout.capabilityInfo(ItemRecipeCapability.CAP).getOverlay(io, i)))
@@ -90,7 +90,7 @@ public interface MachineCapabilityLayoutBuilder {
 
         if (layout.getRecipeType().getMaxSlots(FluidRecipeCapability.CAP, io) == 1) {
             var slot = new FluidSlot()
-                    .syncHandler(new FluidSlotSyncHandler(fluidTank.getStorages()[0])
+                    .syncHandler(new FluidSlotSyncHandler(fluidTank.getStorages()[0].asResource())
                             .canFillSlot(fluidTank.getCapabilityIO().support(IO.IN))
                             .canDrainSlot(true)
                             .controlsAmount(true))
@@ -103,7 +103,7 @@ public interface MachineCapabilityLayoutBuilder {
         var slotGroupWidget = SlotGroupWidget.builder()
                 .matrix(layout.capabilityInfo(FluidRecipeCapability.CAP).getMachineGrid(io, machine))
                 .key('s', i -> new FluidSlot()
-                        .syncHandler(new FluidSlotSyncHandler(fluidTank.getStorages()[i])
+                        .syncHandler(new FluidSlotSyncHandler(fluidTank.getStorages()[i].asResource())
                                 .canFillSlot(fluidTank.getCapabilityIO().support(IO.IN))
                                 .canDrainSlot(true)
                                 .controlsAmount(true))

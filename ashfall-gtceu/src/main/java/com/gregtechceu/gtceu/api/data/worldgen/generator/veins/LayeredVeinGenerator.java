@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.worldgen.generator.veins;
 
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.worldgen.GTLayerPattern;
@@ -19,7 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BulkSectionAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.MapCodec;
@@ -88,7 +88,7 @@ public class LayeredVeinGenerator extends VeinGenerator {
         int length = (radius * 2) + 1;
         int height = (radius * 2) + 1;
 
-        if (origin.getY() >= level.getMaxBuildHeight())
+        if (origin.getY() > level.getMaxY())
             return Map.of();
 
         List<GTLayerPattern.Layer> resolvedLayers = new ArrayList<>();
@@ -151,7 +151,7 @@ public class LayeredVeinGenerator extends VeinGenerator {
                         continue;
 
                     GTLayerPattern.Layer layer = resolvedLayers.get(layerIndex);
-                    Either<List<OreConfiguration.TargetBlockState>, Material> state = layer.rollBlock(random);
+                    Either<List<BlockReplacement>, Material> state = layer.rollBlock(random);
 
                     int currentX = xMin + xOffset;
                     int currentY = yMin + yOffset;
@@ -171,7 +171,7 @@ public class LayeredVeinGenerator extends VeinGenerator {
 
     private static void placeBlock(BulkSectionAccess access, LevelChunkSection section, long randomSeed,
                                    GTOreDefinition entry, float density,
-                                   Either<List<OreConfiguration.TargetBlockState>, Material> state, BlockPos pos) {
+                                   Either<List<BlockReplacement>, Material> state, BlockPos pos) {
         RandomSource random = new XoroshiroRandomSource(randomSeed);
         int x = SectionPos.sectionRelative(pos.getX());
         int y = SectionPos.sectionRelative(pos.getY());
@@ -182,13 +182,13 @@ public class LayeredVeinGenerator extends VeinGenerator {
 
         if (random.nextFloat() <= density) {
             state.ifLeft(blockStates -> {
-                for (OreConfiguration.TargetBlockState targetState : blockStates) {
+                for (BlockReplacement targetState : blockStates) {
                     if (!OreVeinUtil.canPlaceOre(blockState, access::getBlockState, random, entry, targetState,
                             posCursor))
                         continue;
-                    if (targetState.state.isAir())
+                    if (targetState.state().isAir())
                         continue;
-                    section.setBlockState(x, y, z, targetState.state, false);
+                    section.setBlockState(x, y, z, targetState.state(), false);
                     break;
                 }
             }).ifRight(material -> {

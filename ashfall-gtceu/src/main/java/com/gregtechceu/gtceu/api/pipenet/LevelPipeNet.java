@@ -10,11 +10,11 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 
 import java.util.*;
 
-public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>> extends SavedData {
+public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>> extends GTSavedData {
 
     private final ServerLevel serverLevel;
     protected List<T> pipeNets = new ArrayList<>();
@@ -27,9 +27,9 @@ public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
     public LevelPipeNet(ServerLevel serverLevel, CompoundTag tag, HolderLookup.Provider provider) {
         this(serverLevel);
         this.pipeNets = new ArrayList<>();
-        ListTag allEnergyNets = tag.getList("PipeNets", Tag.TAG_COMPOUND);
+        ListTag allEnergyNets = tag.getListOrEmpty("PipeNets");
         for (int i = 0; i < allEnergyNets.size(); i++) {
-            CompoundTag pNetTag = allEnergyNets.getCompound(i);
+            CompoundTag pNetTag = allEnergyNets.getCompoundOrEmpty(i);
             T pipeNet = createNetInstance();
             pipeNet.deserializeNBT(provider, pNetTag);
             addPipeNetSilently(pipeNet);
@@ -113,7 +113,7 @@ public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
     }
 
     public T getNetFromPos(BlockPos blockPos) {
-        List<T> pipeNetsInChunk = pipeNetsByChunk.getOrDefault(new ChunkPos(blockPos), Collections.emptyList());
+        List<T> pipeNetsInChunk = pipeNetsByChunk.getOrDefault(ChunkPos.containing(blockPos), Collections.emptyList());
         for (T pipeNet : pipeNetsInChunk) {
             if (pipeNet.containsNode(blockPos))
                 return pipeNet;

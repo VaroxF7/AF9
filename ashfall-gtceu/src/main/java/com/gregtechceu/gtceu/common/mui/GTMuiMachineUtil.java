@@ -44,7 +44,7 @@ public class GTMuiMachineUtil {
         return SlotGroupWidget.builder()
                 .matrix(matrix)
                 .key(key, i -> {
-                    ModularSlot slot = new ModularSlot(itemHandler, i);
+                    ModularSlot slot = new ModularSlot(itemHandler.asResource(), i);
                     ItemSlotSyncHandler syncHandler = new ItemSlotSyncHandler(slot.slotGroup(slotGroup));
                     syncManager.syncValue(slotGroupName, i, syncHandler);
                     return slotModifier.apply(new ItemSlot().syncHandler(syncHandler));
@@ -89,7 +89,7 @@ public class GTMuiMachineUtil {
                                                                String syncHandlerName, int maxSlots, char key,
                                                                String... matrix) {
         for (int i = 0; i < maxSlots; i++) {
-            syncManager.syncValue(syncHandlerName, i, SyncHandlers.fluidSlot(fluidTank.getStorages()[i]));
+            syncManager.syncValue(syncHandlerName, i, SyncHandlers.fluidSlot(fluidTank.getStorages()[i].asResource()));
         }
 
         return SlotGroupWidget.builder()

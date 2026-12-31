@@ -131,7 +131,7 @@ public enum GTFluidStorageProvider implements IServerExtensionProvider<CompoundT
         boolean zero = tag.contains("zero");
         if (!zero && !creative) return FluidView.readDefault(tag);
 
-        long capacity = tag.getLong("capacity");
+        long capacity = tag.getLongOr("capacity", 0L);
         if (capacity <= 0) return null;
 
         FluidView fluidView = FluidView.readDefault(tag);

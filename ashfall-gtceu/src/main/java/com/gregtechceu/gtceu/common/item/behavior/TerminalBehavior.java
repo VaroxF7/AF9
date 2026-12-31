@@ -80,28 +80,28 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
 
         // schema is orientation independent, so autobuilding is valid or rotated controllers
         if (clickedInfo.definition() != info.definition()) {
-            serverPlayer.displayClientMessage(Component.translatable("gui.gtceu.terminal.invalid_target"), true);
+            serverPlayer.sendOverlayMessage(Component.translatable("gui.gtceu.terminal.invalid_target"));
             return InteractionResult.FAIL;
         }
 
         MultiblockSchemaInfo schemaInfo = stack.getOrDefault(GTDataComponents.MULTI_SCHEMA_INFO, defaultSchemaInfo(clickedInfo));
 
         if (!AutobuildHelper.isInAutobuildRange(serverPlayer, clickedInfo)) {
-            player.displayClientMessage(Component.translatable("gui.gtceu.terminal.out_of_range"), true);
+            player.sendOverlayMessage(Component.translatable("gui.gtceu.terminal.out_of_range"));
             return InteractionResult.FAIL;
         }
 
         Component error = AutobuildHelper.checkCanAutobuild(serverPlayer, clickedInfo);
 
         if (error != null) {
-            player.displayClientMessage(error, true);
+            player.sendOverlayMessage(error);
             return InteractionResult.FAIL;
         }
 
         var result = AutobuildHelper.tryBuildStructure(level, serverPlayer, context.getItemInHand(), schemaInfo, controller, false);
 
         if (!result.success() && result.ae2LinkError().isPresent()) {
-            serverPlayer.displayClientMessage(result.ae2LinkError().get(), true);
+            serverPlayer.sendOverlayMessage(result.ae2LinkError().get());
         }
 
         if (!result.consumedFromAE2().isEmpty()) {
@@ -115,8 +115,7 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
         }
 
         if (!result.obstructedPositions().isEmpty()) {
-            serverPlayer.displayClientMessage(Component.translatable("gui.gtceu.autobuild.unplaced_blocks").withStyle(ChatFormatting.RED),
-                    false);
+            serverPlayer.sendSystemMessage(Component.translatable("gui.gtceu.autobuild.unplaced_blocks").withStyle(ChatFormatting.RED));
             PacketDistributor.sendToPlayer(serverPlayer, new SPacketAutobuildHighlight(result.obstructedPositions().toLongArray()));
         }
 
@@ -144,7 +143,7 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
         }
 
         if (level.isClientSide()) {
-            player.displayClientMessage(Component.translatable("gui.gtceu.terminal.controller_bound"), true);
+            player.sendOverlayMessage(Component.translatable("gui.gtceu.terminal.controller_bound"));
         } else {
             ControllerInfo oldInfo = itemStack.get(GTDataComponents.TERMINAL_CONTROLLER_INFO);
 
@@ -164,7 +163,7 @@ public class TerminalBehavior implements IInteractionItem, IAddInformation, IIte
     @Override
     public InteractionResult use(ItemStack item, Level level, Player player, InteractionHand usedHand) {
         if (!shouldOpenUI(item)) {
-            if (level.isClientSide()) player.displayClientMessage(Component.translatable("gui.gtceu.terminal.no_controller"), true);
+            if (level.isClientSide()) player.sendOverlayMessage(Component.translatable("gui.gtceu.terminal.no_controller"));
             return InteractionResult.PASS;
         }
 

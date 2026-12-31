@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.electric;
 
+import net.minecraft.world.level.material.Fluid;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
@@ -29,7 +30,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler.FluidAction;
 import com.gregtechceu.gtceu.api.transfer.handler.BucketPickupHandlerWrapper;
 
@@ -76,7 +77,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
     public PumpMachine(BlockEntityCreationInfo info, int tier) {
         super(info, tier, false);
         this.cache = attachTrait(
-                new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME * Math.max(1, getTier()), IO.NONE,
+                new NotifiableFluidTank(1, 16 * FluidInstance.BUCKET_VOLUME * Math.max(1, getTier()), IO.NONE,
                         IO.OUT));
         environmentalExplosionTrait.setEnableEnvironmentalExplosions(false);
         this.autoOutput = attachTrait(AutoOutputTrait.ofFluids(cache));
@@ -156,7 +157,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
         return searchList;
     }
 
-    protected record PumpQueue(Queue<Deque<BlockPos>> queue, FluidType fluidType) {}
+    protected record PumpQueue(Queue<Deque<BlockPos>> queue, Fluid fluid) {}
 
     protected record SearchResult(BlockPos pos, boolean isSource) {}
 
@@ -164,7 +165,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
      * Returns the next block to search at.
      */
     @Nullable
-    private SearchResult searchNext(Level level, BlockPos headPosBelow, BlockPos searchHead, FluidType fluidType,
+    private SearchResult searchNext(Level level, BlockPos headPosBelow, BlockPos searchHead, Fluid fluid,
                                     int maxPumpRange, boolean goUp, Set<BlockPos> checked) {
         // Vector from the pump head to the search head, so points in the direction away from the pump head
         Vec3i subVec = searchHead.subtract(headPosBelow);
@@ -190,7 +191,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
             FluidState fluidState;
 
             // If it's not a fluid of the right type, we stop
-            if ((fluidState = state.getFluidState()).getFluidType() == fluidType &&
+            if ((fluidState = state.getFluidState()).getType() == fluid &&
                     state.getBlock() instanceof LiquidBlock liquidBlock) {
                 // Remember all the sources we find
                 boolean isSource = fluidState.isSource();
@@ -211,10 +212,10 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
     /**
      * Update the pump queue if it is empty.
      *
-     * @param fluidType Use this if the pump queue must have the same fluid type because it was already decided in the
+     * @param fluid Use this if the pump queue must have the same fluid type because it was already decided in the
      *                  pump cycle.
      */
-    private void updatePumpQueue(@Nullable FluidType fluidType) {
+    private void updatePumpQueue(@Nullable Fluid fluid) {
         if (getLevel() == null) return;
 
         if (pumpQueue != null && !pumpQueue.queue().isEmpty()) {
@@ -231,12 +232,12 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
             return;
         }
 
-        if (fluidType != null && downBlock.getFluidState().getFluidType() != fluidType) {
+        if (fluid != null && downBlock.getFluidState().getType() != fluid) {
             pumpQueue = null;
             return;
         }
 
-        pumpQueue = buildPumpQueue(getLevel(), headPos, downBlock.getFluidState().getFluidType(), queueSize(), true);
+        pumpQueue = buildPumpQueue(getLevel(), headPos, downBlock.getFluidState().getType(), queueSize(), true);
     }
 
     /**
@@ -244,7 +245,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
      * If the path it finds only contains sources at the level below the pump head, it will keep looking until it finds
      * one that has a source at a higher location. If it cannot find one, it will return the original path.
      */
-    private PumpQueue buildPumpQueue(Level level, BlockPos headPos, FluidType fluidType, int queueSourceAmount,
+    private PumpQueue buildPumpQueue(Level level, BlockPos headPos, Fluid fluid, int queueSourceAmount,
                                      boolean upSources) {
         Set<BlockPos> checked = new ObjectOpenHashSet<>();
 
@@ -273,7 +274,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
             // Peeks at the tail
             BlockPos searchHead = pathStack.get(pathStack.size() - 1);
 
-            SearchResult next = searchNext(level, headPosBelow, searchHead, fluidType, maxPumpRange, upSources,
+            SearchResult next = searchNext(level, headPosBelow, searchHead, fluid, maxPumpRange, upSources,
                     checked);
 
             iterations++;
@@ -291,7 +292,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
                 }
 
                 if (!continueSearch) {
-                    return new PumpQueue(paths, fluidType);
+                    return new PumpQueue(paths, fluid);
                 }
 
                 // Now we need to rewind our stack
@@ -335,19 +336,19 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
         if (upSources) {
             // If we found none, we try again without the restriction
             if (paths.isEmpty()) {
-                return buildPumpQueue(level, headPos, fluidType, queueSourceAmount, false);
+                return buildPumpQueue(level, headPos, fluid, queueSourceAmount, false);
             }
 
-            return new PumpQueue(paths, fluidType);
+            return new PumpQueue(paths, fluid);
         }
 
         // Only after everything except the block directly below the pipe is pumped, do we want to pump it
         // Otherwise we might advance the pump head prematurely
         if (paths.isEmpty() && level.getBlockState(headPosBelow).getFluidState().isSource()) {
-            return new PumpQueue(new ArrayDeque<>(List.of(new ArrayDeque<>(List.of(headPosBelow)))), fluidType);
+            return new PumpQueue(new ArrayDeque<>(List.of(new ArrayDeque<>(List.of(headPosBelow)))), fluid);
         }
 
-        return new PumpQueue(paths, fluidType);
+        return new PumpQueue(paths, fluid);
     }
 
     /**
@@ -423,7 +424,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
                 }
                 BlockState state = level.getBlockState(pos);
                 if (state.getBlock() instanceof LiquidBlock liquidBlock &&
-                        liquidBlock.fluid.getFluidType() == pumpQueue.fluidType()) {
+                        liquidBlock.fluid == pumpQueue.fluid()) {
                     states.add(new SourceState(state, pos));
                 } else {
                     break;
@@ -470,7 +471,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
             // (But it wasn't in the queue because maybe it's the final source block below the pump head)
             // We still want to be able to pump
             if (pumps > 0 && pumpQueue.queue().isEmpty()) {
-                updatePumpQueue(pumpQueue.fluidType());
+                updatePumpQueue(pumpQueue.fluid());
             }
         }
 
@@ -567,7 +568,7 @@ public class PumpMachine extends TieredEnergyMachine implements IMuiMachine {
 
     private IWidget createFluidSlot(PanelSyncManager syncManager) {
         syncManager.syncValue("fluid_slot",
-                SyncHandlers.fluidSlot(cache.getStorages()[0]).controlsAmount(false));
+                SyncHandlers.fluidSlot(cache.getStorages()[0].asResource()).controlsAmount(false));
         return new FluidSlot().syncHandler("fluid_slot", 0).background(GTGuiTextures.FLUID_SLOT);
     }
 }

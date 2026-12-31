@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client;
 
+import com.gregtechceu.gtceu.api.item.armor.GTArmorProperties;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.item.ComponentItem;
 import com.gregtechceu.gtceu.api.item.armor.ArmorComponentItem;
@@ -20,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 
 import lombok.NoArgsConstructor;
@@ -109,7 +109,7 @@ public class HudGuiOverlay implements LayeredDraw.Layer {
 
     private static void renderHUDMetaItem(@NotNull ItemStack stack, ArmorUtils.ModularHUD hudStrings,
                                           GuiGraphicsExtractor guiGraphics) {
-        if (stack.getItem() instanceof ArmorItem) return;
+        if (GTArmorProperties.isArmor(stack)) return;
         if (stack.getItem() instanceof ComponentItem valueItem) {
             for (IItemComponent behaviour : valueItem.getComponents()) {
                 if (behaviour instanceof IItemHUDProvider provider) {

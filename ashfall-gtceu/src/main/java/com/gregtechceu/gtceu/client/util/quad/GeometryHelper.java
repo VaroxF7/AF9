@@ -99,10 +99,10 @@ public class GeometryHelper {
      * item rendering expects. The extra value is for use by shaders.
      */
     public static int packNormal(float x, float y, float z, float w) {
-        x = Mth.clamp(x, -1, 1);
-        y = Mth.clamp(y, -1, 1);
-        z = Mth.clamp(z, -1, 1);
-        w = Mth.clamp(w, -1, 1);
+        x = Math.clamp(x, -1, 1);
+        y = Math.clamp(y, -1, 1);
+        z = Math.clamp(z, -1, 1);
+        w = Math.clamp(w, -1, 1);
 
         return ((int) (x * 127) & 255) | (((int) (y * 127) & 255) << 8) | (((int) (z * 127) & 255) << 16) |
                 (((int) (w * 127) & 255) << 24);
@@ -138,7 +138,7 @@ public class GeometryHelper {
         final Direction nominalFace = q.nominalFace();
 
         if (isQuadParallelToFace(nominalFace, q)) {
-            Vec3i vec = nominalFace.getNormal();
+            Vec3i vec = nominalFace.getUnitVec3i();
             saveTo.set(vec.getX(), vec.getY(), vec.getZ());
             return;
         }

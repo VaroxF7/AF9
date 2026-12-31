@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.worldgen.generator;
 
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
@@ -11,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
@@ -104,12 +104,12 @@ public abstract class VeinGenerator {
         }
     }
 
-    public static Stream<Either<BlockState, Material>> mapTarget(Either<List<OreConfiguration.TargetBlockState>, Material> target) {
+    public static Stream<Either<BlockState, Material>> mapTarget(Either<List<BlockReplacement>, Material> target) {
         return target.map(tbs -> tbs.stream().map(state -> Either.left(state.state)),
                 mat -> Stream.of(Either.right(mat)));
     }
 
-    public static Stream<VeinEntry> mapTarget(Either<List<OreConfiguration.TargetBlockState>, Material> target,
+    public static Stream<VeinEntry> mapTarget(Either<List<BlockReplacement>, Material> target,
                                               int weight) {
         return mapTarget(target).map(entry -> new VeinEntry(entry, weight));
     }

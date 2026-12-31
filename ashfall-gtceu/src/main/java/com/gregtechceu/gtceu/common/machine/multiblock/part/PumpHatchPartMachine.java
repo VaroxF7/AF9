@@ -5,7 +5,7 @@ import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -13,7 +13,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class PumpHatchPartMachine extends FluidHatchPartMachine {
 
     public PumpHatchPartMachine(BlockEntityCreationInfo info) {
-        super(info, 0, IO.OUT, new NotifiableFluidTank(1, FluidType.BUCKET_VOLUME, IO.OUT));
+        super(info, 0, IO.OUT, new NotifiableFluidTank(1, FluidInstance.BUCKET_VOLUME, IO.OUT));
         tank.setFilter(fluidStack -> fluidStack.getFluid().is(GTMaterials.Water.getFluidTag()));
     }
 

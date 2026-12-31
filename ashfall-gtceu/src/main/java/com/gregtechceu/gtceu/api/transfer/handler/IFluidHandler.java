@@ -5,6 +5,7 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidHandlerAdapter;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
@@ -100,4 +101,11 @@ public interface IFluidHandler {
      *         simulated) drained.
      */
     FluidStack drain(int maxDrain, FluidAction action);
+
+    /**
+     * {@return this handler for code that uses NeoForge's transactional transfer API, such as slots in screens}
+     */
+    default FluidHandlerAdapter asResource() {
+        return FluidHandlerAdapter.of(this);
+    }
 }

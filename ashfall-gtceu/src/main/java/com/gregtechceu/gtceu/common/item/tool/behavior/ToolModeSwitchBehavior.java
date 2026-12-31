@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
@@ -46,13 +47,13 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
 
     public static final ToolModeSwitchBehavior INSTANCE = new ToolModeSwitchBehavior();
 
-    public static final Codec<ToolModeSwitchBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<ToolModeSwitchBehavior> CODEC = MapCodec.unit(INSTANCE);
     public static final StreamCodec<ByteBuf, ToolModeSwitchBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     protected ToolModeSwitchBehavior() {}
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         var mode = stack.getOrDefault(GTDataComponents.TOOL_MODE, ModeType.BOTH);
         boolean canWrenchConfigureAll = action == GTItemAbilities.WRENCH_CONFIGURE_ALL;
         return action == GTItemAbilities.WRENCH_CONFIGURE || switch (mode) {
@@ -84,9 +85,9 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
                 var newMode = itemStack.getOrDefault(GTDataComponents.TOOL_MODE, ModeType.BOTH).nextMode();
                 itemStack.set(GTDataComponents.TOOL_MODE, newMode);
 
-                player.displayClientMessage(Component.translatable("item.gtceu.behavior.tool_mode.mode")
+                player.sendOverlayMessage(Component.translatable("item.gtceu.behavior.tool_mode.mode")
                         .withStyle(ChatFormatting.GREEN).append(CommonComponents.SPACE)
-                        .append(newMode.getName()), true);
+                        .append(newMode.getName()));
             }
             return InteractionResult.SUCCESS;
         }

@@ -6,14 +6,14 @@ import com.gregtechceu.gtceu.api.pipenet.LevelPipeNet;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.gregtechceu.gtceu.api.misc.GTSavedData;
 
 public class LevelEnergyNet extends LevelPipeNet<WireProperties, EnergyNet> {
 
     public static LevelEnergyNet getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(() -> new LevelEnergyNet(serverLevel),
-                        (tag, provider) -> new LevelEnergyNet(serverLevel, tag, provider)), "gtceu_energy_net");
+        return GTSavedData.getOrCreate(serverLevel, "gtceu_energy_net",
+                () -> new LevelEnergyNet(serverLevel),
+                (tag, provider) -> new LevelEnergyNet(serverLevel, tag, provider));
     }
 
     public LevelEnergyNet(ServerLevel serverLevel) {

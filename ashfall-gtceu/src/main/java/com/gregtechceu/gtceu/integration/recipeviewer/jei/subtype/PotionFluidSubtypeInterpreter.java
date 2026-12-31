@@ -33,7 +33,7 @@ public class PotionFluidSubtypeInterpreter implements ISubtypeInterpreter<FluidS
             return "";
         }
         PotionContents contents = ingredient.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-        String itemDescriptionId = ingredient.getFluidType().getDescriptionId();
+        String itemDescriptionId = ingredient.getFluid().getDescriptionId();
         String potionEffectId = contents.potion().map(Holder::getRegisteredName).orElse("none");
         return itemDescriptionId + ".effect_id." + potionEffectId;
     }

@@ -36,14 +36,14 @@ public class GTBedrockFluidInfoCategory extends
     public GTBedrockFluidInfoCategory(IJeiHelpers helpers) {
         super(OreVeinRecipeWidget::new,
                 v -> Objects.requireNonNull(Objects.requireNonNull(Minecraft.getInstance().level).registryAccess()
-                        .registryOrThrow(GTRegistries.Keys.BEDROCK_FLUID).getKey(v)));
+                        .lookupOrThrow(GTRegistries.Keys.BEDROCK_FLUID).getKey(v)));
         this.icon = helpers.getGuiHelper()
                 .createDrawableItemStack(GTMaterials.Oil.value().getBucket().getDefaultInstance());
     }
 
     public static void registerRecipes(IRecipeRegistration registry) {
         registry.addRecipes(RECIPE_TYPE, Objects.requireNonNull(Minecraft.getInstance().level).registryAccess()
-                .registryOrThrow(GTRegistries.Keys.BEDROCK_FLUID).stream()
+                .lookupOrThrow(GTRegistries.Keys.BEDROCK_FLUID).stream()
                 .toList());
     }
 

@@ -6,7 +6,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidActionResult;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -23,10 +22,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
-public class FluidContainerIngredient implements ICustomIngredient {
+public class FluidContainerIngredient implements StackIngredient {
 
     // spotless:off
-    public static final MapCodec<FluidContainerIngredient> CODEC = SizedFluidIngredient.NESTED_CODEC.fieldOf("fluid")
+    public static final MapCodec<FluidContainerIngredient> CODEC = SizedFluidIngredient.CODEC.fieldOf("fluid")
             .xmap(FluidContainerIngredient::new, FluidContainerIngredient::getFluid);
     // spotless:on
     @Getter
@@ -37,19 +36,15 @@ public class FluidContainerIngredient implements ICustomIngredient {
     }
 
     public FluidContainerIngredient(TagKey<Fluid> tag, int amount) {
-        this(SizedFluidIngredient.of(tag, amount));
+        this(GTIngredients.sizedFluid(tag, amount));
     }
-
-    private Stream<ItemStack> cachedStacks;
 
     @NotNull
     @Override
-    public Stream<ItemStack> getItems() {
-        if (cachedStacks == null)
-            cachedStacks = Arrays.stream(this.fluid.getFluids())
-                    .map(stack -> stack.getFluid().getBucket().getDefaultInstance())
-                    .filter(s -> !s.isEmpty());
-        return this.cachedStacks;
+    public Stream<ItemStack> stacks() {
+        return Arrays.stream(GTIngredients.stacks(this.fluid))
+                .map(stack -> stack.getFluid().getBucket().getDefaultInstance())
+                .filter(s -> !s.isEmpty());
     }
 
     @Override

@@ -97,7 +97,7 @@ public class ItemCollectorMachine extends TieredEnergyMachine
 
     public ItemCollectorMachine(BlockEntityCreationInfo info, int tier) {
         super(info, tier, false);
-        this.inventorySize = INVENTORY_SIZES[Mth.clamp(getTier(), 0, INVENTORY_SIZES.length - 1)];
+        this.inventorySize = INVENTORY_SIZES[Math.clamp(getTier(), 0, INVENTORY_SIZES.length - 1)];
         this.energyPerTick = (long) BASE_EU_CONSUMPTION * (1L << (tier - 1));
         this.output = attachTrait(new NotifiableItemStackHandler(inventorySize, IO.BOTH, IO.OUT));
         this.filterHandler = new FilterHandler<>(this, ItemStack.class);
@@ -114,7 +114,7 @@ public class ItemCollectorMachine extends TieredEnergyMachine
         super.loadAdditional(tag, registries);
         if (tag.contains("filterInventory")) {
             tag.put("filterHandler", new CompoundTag());
-            tag.getCompound("filterHandler").put("filterItem", tag.getCompound("filterInventory"));
+            tag.getCompoundOrEmpty("filterHandler").put("filterItem", tag.getCompoundOrEmpty("filterInventory"));
         }
     }
 

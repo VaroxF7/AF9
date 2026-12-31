@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.recipeviewer.widgets;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapability;
@@ -63,7 +64,7 @@ public class ModuleRecipeWidget extends Flow {
     private IWidget getUIForTier(EquipmentFoundryRecipe.TierEntry entry) {
         ItemModule module = entry.moduleForTier().value();
 
-        ItemStack[] moduleItems = entry.ingredient().getItems();
+        ItemStack[] moduleItems = GTIngredients.stacks(entry.ingredient());
         ItemStack[] allEquipment = getEquipment(recipe, module);
 
         List<ItemStack> allResults = Arrays.stream(allEquipment)
@@ -117,7 +118,7 @@ public class ModuleRecipeWidget extends Flow {
     }
 
     private static ItemStack[] getEquipment(EquipmentFoundryRecipe recipe, ItemModule module) {
-        return Arrays.stream(recipe.getEquipment().getItems())
+        return Arrays.stream(GTIngredients.stacks(recipe.getEquipment()))
                 .filter(stack -> {
                     var cap = stack.getCapability(GTCapability.CAPABILITY_MODULAR_ITEM);
                     return cap != null && cap.attach(module, ItemStack.EMPTY, true) != null;

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.capability.recipe;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableItemStackHandler;
@@ -219,7 +220,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
             } else {
                 boolean has = false;
                 for (var recipeIng : consumables.object2LongEntrySet()) {
-                    var stack = ing.getItems()[0];
+                    var stack = GTIngredients.stacks(ing)[0];
                     if (recipeIng.getKey().test(stack)) {
                         recipeIng.setValue(recipeIng.getLongValue() + stack.getCount());
                         has = true;
@@ -382,7 +383,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
         boolean isIntProvider = ingredient.getContainedCustom() instanceof IntProviderIngredient;
 
         UnaryOperator<ItemStack> setCount = stack -> isIntProvider ? stack.copyWithCount(1) : stack;
-        Arrays.stream(ingredient.getItems())
+        Arrays.stream(GTIngredients.stacks(ingredient))
                 .map(setCount)
                 .forEach(stackList::add);
         return stackList;
@@ -403,7 +404,7 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
         boolean isIntProvider = inner.getCustomIngredient() instanceof IntProviderIngredient;
 
         UnaryOperator<ItemStack> setCount = (stack) -> isIntProvider ? stack.copyWithCount(1) : stack;
-        Arrays.stream(inner.getItems())
+        Arrays.stream(GTIngredients.stacks(inner))
                 .map(setCount)
                 .forEach(stackList::add);
         return stackList;
@@ -431,11 +432,8 @@ public class ItemRecipeCapability extends RecipeCapability<SizedIngredient> {
             return null;
         }
 
-        var values = ingredient.getValues();
-        if (values.length > 0 && values[0] instanceof Ingredient.TagValue(TagKey<Item> tag)) {
-            return ItemTagList.of(tag, amount, DataComponentPatch.EMPTY);
-        }
-        return null;
+        return ingredient.getValues().unwrapKey()
+                .map(tag -> ItemTagList.of(tag, amount, DataComponentPatch.EMPTY)).orElse(null);
     }
 
     public interface ICustomParallel {

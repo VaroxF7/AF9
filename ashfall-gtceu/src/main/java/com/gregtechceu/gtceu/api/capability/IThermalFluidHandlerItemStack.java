@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.capability;
 
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
 import com.gregtechceu.gtceu.api.fluids.FluidConstants;
 import com.gregtechceu.gtceu.api.fluids.MaterialFluidState;
 import com.gregtechceu.gtceu.api.fluids.attribute.FluidAttribute;
@@ -8,7 +9,6 @@ import com.gregtechceu.gtceu.api.fluids.attribute.IAttributedFluid;
 
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import java.util.Collection;
 
@@ -31,8 +31,7 @@ public interface IThermalFluidHandlerItemStack {
 
         Fluid fluid = stack.getFluid();
 
-        FluidType fluidType = fluid.getFluidType();
-        if (fluidType.isLighterThanAir() && !isGasProof()) return false;
+        if (FluidProperties.isLighterThanAir(fluid) && !isGasProof()) return false;
 
         if (fluid instanceof IAttributedFluid attributedFluid) {
             Collection<FluidAttribute> attributes = attributedFluid.getAttributes();
@@ -43,7 +42,7 @@ public interface IThermalFluidHandlerItemStack {
             if (fluidState == MaterialFluidState.GAS && !isGasProof()) return false;
         }
 
-        int temperature = fluidType.getTemperature(stack);
+        int temperature = FluidProperties.getTemperature(stack);
         if (temperature < FluidConstants.CRYOGENIC_FLUID_THRESHOLD && !isCryoProof()) return false;
 
         return temperature <= getMaxFluidTemperature();

@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.data.recipe;
 
+import net.minecraft.resources.ResourceKey;
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.ItemMaterialData;
@@ -658,7 +660,7 @@ public class VanillaRecipeHelper {
         SmithingTransformRecipeBuilder
                 .smithing(Ingredient.of(template), Ingredient.of(baseInput), Ingredient.of(addition), category, result)
                 .unlocks(String.format("has_%s", baseInput), InventoryChangeTrigger.TriggerInstance.hasItems(baseInput))
-                .save(provider, regName);
+                .save(provider, ResourceKey.create(Registries.RECIPE, regName));
     }
 
     public static void addSmithingTransformRecipe(RecipeOutput provider, @NotNull String regName,
@@ -722,15 +724,15 @@ public class VanillaRecipeHelper {
             ItemLike itemLike;
             switch (ingredient) {
                 case Ingredient ingr -> {
-                    if (ingr.hasNoItems()) continue;
-                    ItemStack stack = ingr.getItems()[0];
+                    if (ingr.isEmpty()) continue;
+                    ItemStack stack = GTIngredients.stacks(ingr)[0];
                     if (stack.isEmpty()) continue;
                     itemLike = stack.getItem();
                 }
                 case ICustomIngredient custom -> {
                     Ingredient ingr = custom.toVanilla();
-                    if (ingr.hasNoItems()) continue;
-                    ItemStack stack = ingr.getItems()[0];
+                    if (ingr.isEmpty()) continue;
+                    ItemStack stack = GTIngredients.stacks(ingr)[0];
                     if (stack.isEmpty()) continue;
                     itemLike = stack.getItem();
                 }

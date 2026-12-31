@@ -262,7 +262,7 @@ public class ItemBusPartMachine extends TieredIOPartMachine
                 .coverChildren()
                 .margin(7, 5)
                 .gridOfSizeHeight(rowSize * rowSize, rowSize, (x, y, index) -> new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(inventory.storage, index)
+                        .slot(SyncHandlers.itemSlot(inventory.storage.asResource(), index)
                                 .slotGroup(group)
                                 .accessibility(inventory.handlerIO.support(IO.IN), true)));
 

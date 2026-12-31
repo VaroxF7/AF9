@@ -219,7 +219,7 @@ public interface IJetpack {
         setEngineEnabled(stack, true);
         stack.update(GTDataComponents.ARMOR_DATA, GTArmor.EMPTY, armor -> armor
                 .setHover(true));
-        player.displayClientMessage(Component.translatable("armor.gtceu.jetpack.emergency_hover"), true);
+        player.sendOverlayMessage(Component.translatable("armor.gtceu.jetpack.emergency_hover"));
         player.fallDistance = 0;
 
         if (!player.level().isClientSide()) {

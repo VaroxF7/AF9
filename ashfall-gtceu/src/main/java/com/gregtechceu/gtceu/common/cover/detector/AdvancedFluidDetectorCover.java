@@ -107,7 +107,7 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements IM
     }
 
     public void setMinValue(int minValue) {
-        this.minValue = Mth.clamp(minValue, 0, maxValue - 1);
+        this.minValue = Math.clamp(minValue, 0, maxValue - 1);
         if (this.minValue < 0) this.minValue = 0;
     }
 
@@ -181,10 +181,10 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements IM
 
     @Override
     public void pasteConfig(ServerPlayer player, CompoundTag tag) {
-        setMinValue(tag.getInt("min"));
-        setMaxValue(tag.getInt("max"));
-        setLatched(tag.getBoolean("latched"));
-        filterHandler.setFilterItem(ItemStack.parse(coverHolder.getLevel().registryAccess(), tag.getCompound("filter"))
+        setMinValue(tag.getIntOr("min", 0));
+        setMaxValue(tag.getIntOr("max", 0));
+        setLatched(tag.getBooleanOr("latched", false));
+        filterHandler.setFilterItem(ItemStack.parse(coverHolder.getLevel().registryAccess(), tag.getCompoundOrEmpty("filter"))
                 .orElse(ItemStack.EMPTY));
         super.pasteConfig(player, tag);
     }

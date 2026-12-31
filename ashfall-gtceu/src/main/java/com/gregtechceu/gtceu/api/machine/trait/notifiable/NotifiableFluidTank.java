@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.machine.trait.notifiable;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
@@ -108,7 +109,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         for (var it = left.listIterator(); it.hasNext();) {
             var ingredient = it.next();
             if (!(ingredient.ingredient() instanceof IntProviderFluidIngredient) &&
-                    ingredient.ingredient().hasNoFluids()) {
+                    ingredient.ingredient().fluids().isEmpty()) {
                 it.remove();
                 continue;
             }
@@ -118,7 +119,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
             if (ingredient.ingredient() instanceof IntProviderFluidIngredient provider && simulate) {
                 fluids = new FluidStack[] { provider.getMaxSizeStack() };
             } else {
-                fluids = ingredient.getFluids();
+                fluids = GTIngredients.stacks(ingredient);
             }
             if (fluids.length == 0 || fluids[0].isEmpty()) {
                 it.remove();
@@ -173,14 +174,14 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
                                         RecipeLogic logic = controller.getTrait(RecipeLogic.class);
                                         if (logic != null && logic.getStartingRecipe() == recipe) {
                                             logic.getConsumedInputs().addConsumedInput(FluidRecipeCapability.CAP,
-                                                    SizedFluidIngredient.of(copied));
+                                                    GTIngredients.sizedFluid(copied));
                                         }
                                     }
                                 } else {
                                     getMachine().getTraitOptional(RecipeLogic.class)
                                             .map(RecipeLogic::getConsumedInputs)
                                             .ifPresent(inputs -> inputs.addConsumedInput(FluidRecipeCapability.CAP,
-                                                    SizedFluidIngredient.of(copied)));
+                                                    GTIngredients.sizedFluid(copied)));
                                 }
                             }
                         }

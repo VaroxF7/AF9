@@ -22,7 +22,7 @@ public class BiomeWeightModifier implements ToIntFunction<Holder<Biome>> {
     public static final BiomeWeightModifier EMPTY = new BiomeWeightModifier(HolderSet.empty(), 0);
     // spotless:off
     public static final Codec<BiomeWeightModifier> SINGLE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            RegistryCodecs.homogeneousList(Registries.BIOME).fieldOf("biomes").forGetter(mod -> mod.biomes),
+            RegistryCodecs.holderSet(Registries.BIOME).fieldOf("biomes").forGetter(mod -> mod.biomes),
             Codec.INT.fieldOf("added_weight").forGetter(mod -> mod.addedWeight)
     ).apply(instance, BiomeWeightModifier::new));
 

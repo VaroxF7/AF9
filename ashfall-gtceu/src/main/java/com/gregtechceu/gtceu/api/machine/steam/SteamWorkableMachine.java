@@ -28,7 +28,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import brachy.modularui.drawable.UITexture;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -92,7 +92,7 @@ public abstract class SteamWorkableMachine extends SteamMachine
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure,
                                 RecipeLogic recipeLogic) {
         this(info, isHighPressure, recipeLogic,
-                new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.IN));
+                new NotifiableFluidTank(1, 16 * FluidInstance.BUCKET_VOLUME, IO.IN));
     }
 
     public SteamWorkableMachine(BlockEntityCreationInfo info, boolean isHighPressure) {

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.multiblock.primitive;
 
+import net.minecraft.tags.BlockItemTags;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.IWorkable;
@@ -81,7 +82,7 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
         }
         hasAir = false;
         forEachFormed(DEFAULT_STRUCTURE, (info, pos) -> {
-            if (info.getBlockState().is(BlockTags.LOGS_THAT_BURN)) {
+            if (info.getBlockState().is(BlockItemTags.LOGS_THAT_BURN.block())) {
                 logPos.add(pos.immutable());
             } else if (info.getBlockState().isAir()) {
                 hasAir = true;
@@ -184,11 +185,11 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
 
     private static MultiPredicate logPredicate() {
         return Predicates.builder("LogPredicate")
-                .predicate(ctx -> ctx.state().is(BlockTags.LOGS_THAT_BURN))
+                .predicate(ctx -> ctx.state().is(BlockItemTags.LOGS_THAT_BURN.block()))
                 .errorFunction(ctx -> PatternStringError.translatable(
                         "multiblock.gtceu.pattern_error.charcoal.logs").pos(ctx.pos()))
-                .blockTag(BlockTags.LOGS_THAT_BURN)
-                .contents(builder -> builder.append(BlockTags.LOGS_THAT_BURN.location()))
+                .blockTag(BlockItemTags.LOGS_THAT_BURN.block())
+                .contents(builder -> builder.append(BlockItemTags.LOGS_THAT_BURN.block().location()))
                 .toMultiPredicate();
     }
 

@@ -146,7 +146,7 @@ public class EnergyShieldItemModule extends TieredItemModule {
         }
 
         public EnergyShieldModuleData withEnergyPercent(double percent) {
-            percent = Mth.clamp(percent, 0, 1);
+            percent = Math.clamp(percent, 0, 1);
             return new EnergyShieldModuleData(slot, module, moduleItem, enabled, percent);
         }
 

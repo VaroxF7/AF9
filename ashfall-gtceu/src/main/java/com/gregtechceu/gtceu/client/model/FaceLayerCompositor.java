@@ -37,7 +37,7 @@ public final class FaceLayerCompositor {
     }
 
     private static BakedQuad positionLayer(BakedQuad quad, FaceLayer layer) {
-        Direction face = quad.getDirection();
+        Direction face = quad.direction();
         float boundary = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0F : 0.0F;
         float plane = boundary + face.getAxisDirection().getStep() * LAYER_DEPTH_STEP * layer.depthRank();
 

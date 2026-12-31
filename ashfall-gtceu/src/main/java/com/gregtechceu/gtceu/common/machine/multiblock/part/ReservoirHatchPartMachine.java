@@ -70,7 +70,7 @@ public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
                         .coverChildren()
                         .child(new FluidSlot()
                                 .name("regularFluid")
-                                .syncHandler(new FluidSlotSyncHandler(tank.getStorages()[0])
+                                .syncHandler(new FluidSlotSyncHandler(tank.getStorages()[0].asResource())
                                         .canFillSlot(io.support(IO.IN))))));
     }
 

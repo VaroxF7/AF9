@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.jade.provider;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
@@ -84,7 +85,7 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
                 itemTag = (CompoundTag) GTCodecUtils.encodeMap(chanced, chanced.getType().codec(), ops)
                         .result().orElse(new CompoundTag());
             } else {
-                ItemStack[] stacks = content.getItems();
+                ItemStack[] stacks = GTIngredients.stacks(content);
                 if (stacks.length == 0 || stacks[0].isEmpty()) continue;
                 ItemStack stack = stacks[0];
                 // A parallel recipe's output can exceed ItemStack.CODEC's limit of 99.
@@ -119,7 +120,7 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
                         .map(tag -> (CompoundTag) tag)
                         .getOrThrow();
             } else {
-                FluidStack[] stacks = FluidRecipeCapability.CAP.of(fluid.content()).getFluids();
+                FluidStack[] stacks = GTIngredients.stacks(FluidRecipeCapability.CAP.of(fluid.content()));
                 if (stacks.length == 0) continue;
                 if (stacks[0].isEmpty()) continue;
                 var stack = stacks[0];
@@ -149,14 +150,14 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
     @Override
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (!capData.getBoolean("Working")) {
+        if (!capData.getBooleanOr("Working", false)) {
             return;
         }
         var ops = block.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
 
         List<SizedIngredient> outputItems = new ArrayList<>();
-        if (capData.contains("OutputItems", Tag.TAG_LIST)) {
-            ListTag itemTags = capData.getList("OutputItems", Tag.TAG_COMPOUND);
+        if (capData.contains("OutputItems")) {
+            ListTag itemTags = capData.getListOrEmpty("OutputItems");
             if (!itemTags.isEmpty()) {
                 for (Tag tag : itemTags) {
                     if (tag instanceof CompoundTag tCompoundTag) {
@@ -167,7 +168,7 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
                         } else {
                             ItemStack stack = ItemStack.SINGLE_ITEM_CODEC.parse(ops, tag).getOrThrow();
                             if (!stack.isEmpty()) {
-                                int count = Math.max(1, tCompoundTag.getInt("count"));
+                                int count = Math.max(1, tCompoundTag.getIntOr("count", 0));
                                 outputItems.add(new SizedIngredient(RecipeHelper.makeItemIngredient(stack), count));
                             }
                         }
@@ -176,8 +177,8 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
             }
         }
         List<SizedFluidIngredient> outputFluids = new ArrayList<>();
-        if (capData.contains("OutputFluids", Tag.TAG_LIST)) {
-            ListTag fluidTags = capData.getList("OutputFluids", Tag.TAG_COMPOUND);
+        if (capData.contains("OutputFluids")) {
+            ListTag fluidTags = capData.getListOrEmpty("OutputFluids");
             for (Tag tag : fluidTags) {
                 if (tag instanceof CompoundTag tCompoundTag) {
                     if (tCompoundTag.contains("count_provider")) {
@@ -203,15 +204,15 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
     private void addItemTooltips(ITooltip iTooltip, List<SizedIngredient> outputItems) {
         IElementHelper helper = IElementHelper.get();
         for (SizedIngredient itemOutput : outputItems) {
-            if (itemOutput == null || itemOutput.ingredient().hasNoItems()) {
+            if (itemOutput == null || itemOutput.ingredient().isEmpty()) {
                 continue;
             }
-            ItemStack icon = itemOutput.getItems()[0].copyWithCount(1);
+            ItemStack icon = GTIngredients.stacks(itemOutput)[0].copyWithCount(1);
             MutableComponent text = CommonComponents.space();
             if (itemOutput.ingredient().getCustomIngredient() instanceof IntProviderFluidIngredient provider) {
                 text.append(Component.translatable("gui.gtceu.recipe_content.range",
-                        provider.getCountProvider().getMinValue(),
-                        provider.getCountProvider().getMaxValue()));
+                        provider.getCountProvider().minInclusive(),
+                        provider.getCountProvider().maxInclusive()));
             } else {
                 text.append(String.valueOf(itemOutput.count()));
             }
@@ -226,15 +227,15 @@ public class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic, Comp
 
     private void addFluidTooltips(ITooltip iTooltip, List<SizedFluidIngredient> outputFluids) {
         for (SizedFluidIngredient fluidOutput : outputFluids) {
-            if (fluidOutput == null || fluidOutput.ingredient().hasNoFluids()) {
+            if (fluidOutput == null || fluidOutput.ingredient().fluids().isEmpty()) {
                 continue;
             }
-            FluidStack fluid = fluidOutput.getFluids()[0];
+            FluidStack fluid = GTIngredients.stacks(fluidOutput)[0];
             MutableComponent text = CommonComponents.space();
             if (fluidOutput.ingredient() instanceof IntProviderFluidIngredient provider) {
                 text.append(Component.translatable("gui.gtceu.recipe_content.range",
-                        FluidTextHelper.getUnicodeMillibuckets(provider.getCountProvider().getMinValue(), true),
-                        FluidTextHelper.getUnicodeMillibuckets(provider.getCountProvider().getMaxValue(), true)));
+                        FluidTextHelper.getUnicodeMillibuckets(provider.getCountProvider().minInclusive(), true),
+                        FluidTextHelper.getUnicodeMillibuckets(provider.getCountProvider().maxInclusive(), true)));
             } else {
                 text.append(FluidTextHelper.getUnicodeMillibuckets(fluidOutput.amount(), true));
             }

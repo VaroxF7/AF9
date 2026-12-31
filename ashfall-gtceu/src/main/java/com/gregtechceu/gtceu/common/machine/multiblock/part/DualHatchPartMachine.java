@@ -13,7 +13,7 @@ import com.gregtechceu.gtceu.utils.ISubscription;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import brachy.modularui.factory.PosGuiData;
 import brachy.modularui.screen.UISettings;
@@ -33,7 +33,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class DualHatchPartMachine extends ItemBusPartMachine {
 
-    public static final int INITIAL_TANK_CAPACITY = 16 * FluidType.BUCKET_VOLUME;
+    public static final int INITIAL_TANK_CAPACITY = 16 * FluidInstance.BUCKET_VOLUME;
 
     @SaveField
     public final NotifiableFluidTank tank;
@@ -168,11 +168,11 @@ public class DualHatchPartMachine extends ItemBusPartMachine {
                         .map(s -> s + 'F')
                         .toArray(String[]::new))
                 .key('I', i -> new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(getInventory().storage, i)
+                        .slot(SyncHandlers.itemSlot(getInventory().storage.asResource(), i)
                                 .slotGroup(slotGroup)
                                 .accessibility(io.support(IO.IN), true)))
                 .key('F', i -> new FluidSlot()
-                        .syncHandler(SyncHandlers.fluidSlot(tank.getStorages()[i])
+                        .syncHandler(SyncHandlers.fluidSlot(tank.getStorages()[i].asResource())
                                 .canFillSlot(io.support(IO.IN))
                                 .canDrainSlot(true)))
                 .build().margin(7, 10).center());

@@ -73,7 +73,7 @@ public class VirtualRegistryMap implements INBTSerializable<CompoundTag> {
 
     @Override
     public void deserializeNBT(HolderLookup.Provider registries, CompoundTag nbt) {
-        for (String entryTypeString : nbt.getAllKeys()) {
+        for (String entryTypeString : nbt.keySet()) {
             Identifier entryTypeLoc = Identifier.tryParse(entryTypeString);
             if (entryTypeLoc == null) continue;
             EntryTypes<?> type = EntryTypes.fromLocation(entryTypeLoc);
@@ -83,8 +83,8 @@ public class VirtualRegistryMap implements INBTSerializable<CompoundTag> {
 
             // backwards compat
             if (virtualEntries instanceof CompoundTag compoundTag) {
-                for (String name : compoundTag.getAllKeys()) {
-                    CompoundTag entryTag = compoundTag.getCompound(name);
+                for (String name : compoundTag.keySet()) {
+                    CompoundTag entryTag = compoundTag.getCompoundOrEmpty(name);
                     VirtualEntry entry = type.createInstance(registries, entryTag);
                     if (entry.canRemove()) continue;
                     addEntry(entry.getColorStr(), type.createInstance(registries, entryTag));
@@ -92,7 +92,7 @@ public class VirtualRegistryMap implements INBTSerializable<CompoundTag> {
             } else {
                 ListTag listTag = (ListTag) virtualEntries;
                 for (int i = 0; i < Objects.requireNonNull(listTag).size(); i++) {
-                    var entry = type.createInstance(registries, listTag.getCompound(i));
+                    var entry = type.createInstance(registries, listTag.getCompoundOrEmpty(i));
                     if (entry.canRemove()) continue;
                     addEntry(entry.getColorStr(), entry);
                 }

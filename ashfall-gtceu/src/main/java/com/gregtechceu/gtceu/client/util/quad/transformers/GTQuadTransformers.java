@@ -46,7 +46,7 @@ public final class GTQuadTransformers {
     }
 
     public static BakedQuad setSprite(BakedQuad quad, TextureAtlasSprite sprite) {
-        TextureAtlasSprite oldSprite = quad.getSprite();
+        TextureAtlasSprite oldSprite = quad.materialInfo().sprite();
         int[] vertices = quad.getVertices().clone();
 
         for (int i = 0; i < 4; i++) {
@@ -60,7 +60,7 @@ public final class GTQuadTransformers {
             vertices[offset] = Float.floatToRawIntBits(u);
             vertices[offset + 1] = Float.floatToRawIntBits(v);
         }
-        return new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(),
+        return new BakedQuad(vertices, quad.materialInfo().tintIndex(), quad.direction(),
                 sprite, quad.isShade(), quad.hasAmbientOcclusion())
                 .gtceu$setTextureKey(quad.gtceu$getTextureKey())
                 .gtceu$setFaceLayer(quad.gtceu$getFaceLayer());
@@ -68,8 +68,8 @@ public final class GTQuadTransformers {
 
     public static BakedQuad setColor(BakedQuad quad, int argbColor, boolean clearTintIndex) {
         int[] vertices = quad.getVertices().clone();
-        BakedQuad copy = new BakedQuad(vertices, clearTintIndex ? -1 : quad.getTintIndex(), quad.getDirection(),
-                quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion())
+        BakedQuad copy = new BakedQuad(vertices, clearTintIndex ? -1 : quad.materialInfo().tintIndex(), quad.direction(),
+                quad.materialInfo().sprite(), quad.isShade(), quad.hasAmbientOcclusion())
                 .gtceu$setTextureKey(quad.gtceu$getTextureKey())
                 .gtceu$setFaceLayer(quad.gtceu$getFaceLayer());
 
@@ -105,8 +105,8 @@ public final class GTQuadTransformers {
     }
 
     public static BakedQuad copy(BakedQuad quad) {
-        return new BakedQuad(quad.getVertices().clone(), quad.getTintIndex(), quad.getDirection(),
-                quad.getSprite(), quad.isShade(), quad.hasAmbientOcclusion())
+        return new BakedQuad(quad.getVertices().clone(), quad.materialInfo().tintIndex(), quad.direction(),
+                quad.materialInfo().sprite(), quad.isShade(), quad.hasAmbientOcclusion())
                 .gtceu$setTextureKey(quad.gtceu$getTextureKey())
                 .gtceu$setFaceLayer(quad.gtceu$getFaceLayer());
     }

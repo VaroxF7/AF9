@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.recipe.misc;
 
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
@@ -426,7 +427,7 @@ public class GCYMRecipes {
                 .outputFluids(output.getFluid(GTValues.L * outputAmount))
                 .duration(duration * 3 / 4)
                 .EUt(16)
-                .blastFurnaceTemp(output.getFluid().getFluidType().getTemperature())
+                .blastFurnaceTemp(FluidProperties.getTemperature(output.getFluid()))
                 .save(provider);
     }
 
@@ -445,7 +446,7 @@ public class GCYMRecipes {
                 .outputFluids(output.getFluid(GTValues.L * outputAmount))
                 .duration(duration * 3 / 4)
                 .EUt(16)
-                .blastFurnaceTemp(output.getFluid().getFluidType().getTemperature())
+                .blastFurnaceTemp(FluidProperties.getTemperature(output.getFluid()))
                 .save(provider);
     }
 }

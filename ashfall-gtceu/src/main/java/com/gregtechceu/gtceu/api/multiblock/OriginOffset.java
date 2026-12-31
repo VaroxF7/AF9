@@ -51,7 +51,7 @@ public class OriginOffset extends Vec3i {
 
     public int get(RelativeDirection dir) {
         Direction absolute = dir.getAbsoluteValue();
-        return super.get(absolute.getAxis()) * absolute.getNormal().get(absolute.getAxis());
+        return super.get(absolute.getAxis()) * absolute.getUnitVec3i().get(absolute.getAxis());
     }
 
     /**

@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common.module;
 
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import java.util.function.Function;
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
 import com.gregtechceu.gtceu.api.item.IComponentItem;
 import com.gregtechceu.gtceu.api.item.component.ThermalFluidStats;
 import com.gregtechceu.gtceu.api.item.module.CapabilityProviderItemModule;
@@ -14,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
@@ -31,13 +33,24 @@ public class FluidStorageModule extends CapabilityProviderItemModule<IFluidHandl
     }
 
     @Override
-    public ItemCapability<IFluidHandlerItem, @Nullable Void> getCapability() {
-        return Capabilities.FluidHandler.ITEM;
+    protected Object getCapabilityKey() {
+        return Capabilities.Fluid.ITEM;
+    }
+
+    @Override
+    protected @Nullable IFluidHandlerItem findCapability(ItemStack stack) {
+        return FluidItems.get(stack);
+    }
+
+    @Override
+    protected void registerCapability(RegisterCapabilitiesEvent event, Item item,
+                                      Function<ItemStack, @Nullable IFluidHandlerItem> factory) {
+        FluidItems.register(event, factory, item);
     }
 
     @Override
     public void applyInitialCapabilityData(IFluidHandlerItem newCap, ModuleContext context) {
-        var moduleItemData = context.getData().getModuleItem().getCapability(Capabilities.FluidHandler.ITEM);
+        var moduleItemData = FluidItems.get(context.getData().getModuleItem());
         if (moduleItemData != null) newCap.fill(moduleItemData.getFluidInTank(0), IFluidHandler.FluidAction.EXECUTE);
     }
 
@@ -80,7 +93,7 @@ public class FluidStorageModule extends CapabilityProviderItemModule<IFluidHandl
                                 TooltipFlag isAdvanced) {
         super.appendHoverText(moduleContext, context, tooltips, isAdvanced);
         tooltips.add(moduleContext.getData().getModuleItem().getHoverName());
-        IFluidHandlerItem fluidHandler = moduleContext.getAppliedTo().getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandler = FluidItems.get(moduleContext.getAppliedTo());
         if (fluidHandler != null) {
             FluidStack fluid = fluidHandler.getFluidInTank(0);
             int capacity = fluidHandler.getTankCapacity(0);

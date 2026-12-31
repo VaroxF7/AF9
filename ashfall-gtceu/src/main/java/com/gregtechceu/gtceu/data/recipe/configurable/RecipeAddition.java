@@ -81,13 +81,13 @@ public class RecipeAddition {
                     GTMachines.STEAM_IMPORT_BUS.asStack(),
                     "C", "H",
                     'H', GTBlocks.STEEL_HULL.asStack(),
-                    'C', Tags.Items.CHESTS_WOODEN);
+                    'C', Tags.BlockItems.CHESTS_WOODEN.item());
 
             VanillaRecipeHelper.addShapedRecipe(provider, true, "steam_output_bus",
                     GTMachines.STEAM_EXPORT_BUS.asStack(),
                     "H", "C",
                     'H', GTBlocks.STEEL_HULL.asStack(),
-                    'C', Tags.Items.CHESTS_WOODEN);
+                    'C', Tags.BlockItems.CHESTS_WOODEN.item());
         } else {
             // Doubled-up recipes to allow for either Low or High Pressure singleblock
             VanillaRecipeHelper.addShapedRecipe(provider, true, "steam_oven_from_lp",
@@ -131,13 +131,13 @@ public class RecipeAddition {
                     GTMachines.STEAM_IMPORT_BUS.asStack(),
                     "C", "H",
                     'H', GTBlocks.BRONZE_HULL.asStack(),
-                    'C', Tags.Items.CHESTS_WOODEN);
+                    'C', Tags.BlockItems.CHESTS_WOODEN.item());
 
             VanillaRecipeHelper.addShapedRecipe(provider, true, "steam_output_bus",
                     GTMachines.STEAM_EXPORT_BUS.asStack(),
                     "H", "C",
                     'H', GTBlocks.BRONZE_HULL.asStack(),
-                    'C', Tags.Items.CHESTS_WOODEN);
+                    'C', Tags.BlockItems.CHESTS_WOODEN.item());
         }
     }
 
@@ -212,7 +212,7 @@ public class RecipeAddition {
 
         VanillaRecipeHelper.addShapedRecipe(provider, "hopper", new ItemStack(Blocks.HOPPER), "XCX", "XGX", "wXh",
                 'X', new MaterialEntry(TagPrefix.plate, GTMaterials.Iron),
-                'C', Tags.Items.CHESTS_WOODEN,
+                'C', Tags.BlockItems.CHESTS_WOODEN.item(),
                 'G', new MaterialEntry(TagPrefix.gearSmall, GTMaterials.Iron));
 
         VanillaRecipeHelper.addShapedRecipe(provider, "iron_bars", new ItemStack(Blocks.IRON_BARS, 8), " h ", "XXX",
@@ -222,33 +222,33 @@ public class RecipeAddition {
         VanillaRecipeHelper.addShapedRecipe(provider, "iron_bucket", new ItemStack(Items.BUCKET), "XhX", " X ", 'X',
                 new MaterialEntry(TagPrefix.plate, GTMaterials.Iron));
 
-        VanillaRecipeHelper.addShapedRecipe(provider, "chain_iron", new ItemStack(Items.CHAIN), " R ",
+        VanillaRecipeHelper.addShapedRecipe(provider, "chain_iron", new ItemStack(Items.IRON_CHAIN), " R ",
                 "wR ", " R ",
                 'R', new MaterialEntry(ring, Iron));
 
         ASSEMBLER_RECIPES.recipeBuilder("chain_iron")
                 .inputItems(ring, Iron, 3)
-                .outputItems(new ItemStack(Items.CHAIN, 2))
+                .outputItems(new ItemStack(Items.IRON_CHAIN, 2))
                 .circuitMeta(1)
                 .duration(40).EUt(10).save(provider);
 
-        VanillaRecipeHelper.addShapedRecipe(provider, "chain_wrought_iron", new ItemStack(Items.CHAIN, 2), " R ",
+        VanillaRecipeHelper.addShapedRecipe(provider, "chain_wrought_iron", new ItemStack(Items.IRON_CHAIN, 2), " R ",
                 "wR ", " R ",
                 'R', new MaterialEntry(ring, WroughtIron));
 
         ASSEMBLER_RECIPES.recipeBuilder("chain_wrought_iron")
                 .inputItems(ring, WroughtIron, 3)
-                .outputItems(new ItemStack(Items.CHAIN, 3))
+                .outputItems(new ItemStack(Items.IRON_CHAIN, 3))
                 .circuitMeta(1)
                 .duration(40).EUt(10).save(provider);
 
-        VanillaRecipeHelper.addShapedRecipe(provider, "chain_steel", new ItemStack(Items.CHAIN, 3), " R ",
+        VanillaRecipeHelper.addShapedRecipe(provider, "chain_steel", new ItemStack(Items.IRON_CHAIN, 3), " R ",
                 "wR ", " R ",
                 'R', new MaterialEntry(ring, Steel));
 
         ASSEMBLER_RECIPES.recipeBuilder("chain_steel")
                 .inputItems(ring, Steel, 3)
-                .outputItems(new ItemStack(Items.CHAIN, 6))
+                .outputItems(new ItemStack(Items.IRON_CHAIN, 6))
                 .circuitMeta(1)
                 .duration(40).EUt(10).save(provider);
     }
@@ -823,7 +823,7 @@ public class RecipeAddition {
                     new ItemStack(Blocks.ENCHANTING_TABLE),
                     "DCD", "PBP", "DPD",
                     'D', new MaterialEntry(TagPrefix.gem, GTMaterials.Diamond),
-                    'C', new ItemStack(Blocks.RED_CARPET),
+                    'C', new ItemStack(Blocks.CARPET.pick(DyeColor.RED)),
                     'P', new MaterialEntry(TagPrefix.plate, GTMaterials.Obsidian),
                     'B', new ItemStack(Blocks.BOOKSHELF));
 
@@ -903,7 +903,7 @@ public class RecipeAddition {
                     'C', ItemTags.WOOL_CARPETS);
 
             VanillaRecipeHelper.addShapedRecipe(provider, "chest_minecart", new ItemStack(Items.CHEST_MINECART), "hIw",
-                    " M ", " d ", 'I', Tags.Items.CHESTS_WOODEN, 'M', new ItemStack(Items.MINECART));
+                    " M ", " d ", 'I', Tags.BlockItems.CHESTS_WOODEN.item(), 'M', new ItemStack(Items.MINECART));
             VanillaRecipeHelper.addShapedRecipe(provider, "furnace_minecart", new ItemStack(Items.FURNACE_MINECART),
                     "hIw", " M ", " d ", 'I', new ItemStack(Blocks.FURNACE), 'M', new ItemStack(Items.MINECART));
             VanillaRecipeHelper.addShapedRecipe(provider, "tnt_minecart", new ItemStack(Items.TNT_MINECART), "hIw",
@@ -935,7 +935,7 @@ public class RecipeAddition {
                     'C', new ItemStack(Blocks.CHEST));
 
             ASSEMBLER_RECIPES.recipeBuilder("ender_chest")
-                    .inputItems(Tags.Items.CHESTS_WOODEN)
+                    .inputItems(Tags.BlockItems.CHESTS_WOODEN.item())
                     .inputItems(TagPrefix.plateDense, GTMaterials.Obsidian, 6)
                     .inputItems(TagPrefix.plate, GTMaterials.EnderEye)
                     .outputItems(Blocks.ENDER_CHEST.asItem())
@@ -1136,7 +1136,7 @@ public class RecipeAddition {
                     .outputItems(new ItemStack(Blocks.BEEHIVE))
                     .duration(100).EUt(4).save(provider);
 
-            VanillaRecipeHelper.addShapedRecipe(provider, "lightning_rod", new ItemStack(Blocks.LIGHTNING_ROD), " B ",
+            VanillaRecipeHelper.addShapedRecipe(provider, "lightning_rod", new ItemStack(Blocks.LIGHTNING_ROD.weathering().unaffected()), " B ",
                     "fRh", " R ",
                     'R', new MaterialEntry(rod, Copper),
                     'B', new MaterialEntry(plateDouble, Copper));
@@ -1144,7 +1144,7 @@ public class RecipeAddition {
             ASSEMBLER_RECIPES.recipeBuilder("lightning_rod")
                     .inputItems(rod, Copper, 2)
                     .inputItems(plateDouble, Copper)
-                    .outputItems(new ItemStack(Blocks.LIGHTNING_ROD))
+                    .outputItems(new ItemStack(Blocks.LIGHTNING_ROD.weathering().unaffected()))
                     .duration(100).EUt(4).save(provider);
 
             ASSEMBLER_RECIPES.recipeBuilder("chiseled_bookshelf")
@@ -1310,9 +1310,9 @@ public class RecipeAddition {
     private static void addBedRecipe(RecipeOutput provider, DyeColor color) {
         String colorName = color.getName();
         VanillaRecipeHelper.addShapedRecipe(provider, colorName + "_bed",
-                new ItemStack(BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(colorName + "_bed"))),
+                new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(colorName + "_bed"))),
                 "WWW", "PPP", "FrF",
-                'W', BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(colorName + "_carpet")),
+                'W', BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(colorName + "_carpet")),
                 'P', ItemTags.PLANKS,
                 'F', ItemTags.WOODEN_FENCES);
     }
@@ -1320,9 +1320,9 @@ public class RecipeAddition {
     private static void addCarpetRecipe(RecipeOutput provider, DyeColor color) {
         String colorName = color.getName();
         VanillaRecipeHelper.addShapedRecipe(provider, colorName + "_carpet",
-                new ItemStack(BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(colorName + "_carpet"))),
+                new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(colorName + "_carpet"))),
                 "WW",
-                'W', BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(colorName + "_wool")));
+                'W', BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(colorName + "_wool")));
     }
 
     private static void hardGlassRecipes(RecipeOutput provider) {
@@ -1333,9 +1333,9 @@ public class RecipeAddition {
             String dyeName = color.getName();
             VanillaRecipeHelper.addShapedRecipe(provider, dyeName + "_glass_pane",
                     new ItemStack(BuiltInRegistries.ITEM
-                            .get(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane")), 2),
+                            .getValue(Identifier.withDefaultNamespace(dyeName + "_stained_glass_pane")), 2),
                     "sG",
-                    'G', BuiltInRegistries.ITEM.get(Identifier.withDefaultNamespace(dyeName + "_stained_glass")));
+                    'G', BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(dyeName + "_stained_glass")));
         }
 
         ALLOY_SMELTER_RECIPES.recipeBuilder("tinted_glass")

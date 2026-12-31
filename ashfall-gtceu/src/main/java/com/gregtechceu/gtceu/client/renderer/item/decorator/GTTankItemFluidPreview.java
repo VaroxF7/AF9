@@ -1,12 +1,12 @@
 package com.gregtechceu.gtceu.client.renderer.item.decorator;
 
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.client.IItemDecorator;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandlerItem;
@@ -82,7 +82,7 @@ public class GTTankItemFluidPreview implements IItemDecorator {
             return false;
         }
 
-        IFluidHandlerItem fluidHandler = itemStack.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandler = FluidItems.get(itemStack);
         if (fluidHandler == null) {
             return false;
         }

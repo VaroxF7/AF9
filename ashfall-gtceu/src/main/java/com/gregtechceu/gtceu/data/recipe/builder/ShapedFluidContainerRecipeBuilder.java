@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.data.recipe.builder;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStackTemplate;
 import com.gregtechceu.gtceu.api.recipe.ShapedFluidContainerRecipe;
 
 import net.minecraft.data.recipes.RecipeBuilder;
@@ -10,7 +13,6 @@ import net.minecraft.world.item.crafting.ShapedRecipePattern;
 
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
 
 public class ShapedFluidContainerRecipeBuilder extends ShapedRecipeBuilder {
 
@@ -21,10 +23,10 @@ public class ShapedFluidContainerRecipeBuilder extends ShapedRecipeBuilder {
     public void save(RecipeOutput consumer) {
         var recipeId = id == null ? defaultId() : id;
         ShapedRecipe recipe = new ShapedFluidContainerRecipe(
-                Objects.requireNonNullElse(this.group, ""),
-                RecipeBuilder.determineBookCategory(this.category),
+                RecipeBuilder.createCraftingCommonInfo(true),
+                    RecipeBuilder.createCraftingBookInfo(this.category, this.group),
                 ShapedRecipePattern.of(key, rows),
-                this.output, false);
-        consumer.accept(recipeId.withPrefix("shaped/"), recipe, null);
+                ItemStackTemplate.fromNonEmptyStack(this.output));
+        consumer.accept(ResourceKey.create(Registries.RECIPE, recipeId.withPrefix("shaped/")), recipe, null);
     }
 }

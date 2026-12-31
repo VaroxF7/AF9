@@ -193,7 +193,7 @@ public class QuantumChestMachine extends TieredMachine implements IControllable,
                 player.setItemInHand(InteractionHand.MAIN_HAND, remaining);
                 return InteractionResult.SUCCESS;
             } else if (isDoubleHit(player.getUUID())) {
-                for (var stack : player.getInventory().items) {
+                for (var stack : player.getInventory().getNonEquipmentItems()) {
                     if (!stack.isEmpty() && cache.canInsert(stack)) {
                         stack.setCount(cache.insertItem(0, stack, false).getCount());
                     }
@@ -294,7 +294,7 @@ public class QuantumChestMachine extends TieredMachine implements IControllable,
     }
 
     private IWidget createItemSlot(PanelSyncManager syncManager) {
-        ItemSlotSyncHandler slot = new ItemSlotSyncHandler(new ModularSlot(cache, 0)
+        ItemSlotSyncHandler slot = new ItemSlotSyncHandler(new ModularSlot(cache.asResource(), 0)
                 .ignoreMaxStackSize(true)
                 .slotGroup(new SlotGroup("stored", 1, true)));
         syncManager.syncValue("stored", 1, slot);
@@ -304,7 +304,7 @@ public class QuantumChestMachine extends TieredMachine implements IControllable,
 
     private IWidget createPhantomLockeditemSlot(PanelSyncManager syncManager) {
         lockedItem.setOnContentsChanged(() -> lockedItem.getStackInSlot(0).setCount(1));
-        PhantomItemSlotSyncHandler lockSlot = new PhantomItemSlotSyncHandler(new ModularSlot(lockedItem, 0).filter(
+        PhantomItemSlotSyncHandler lockSlot = new PhantomItemSlotSyncHandler(new ModularSlot(lockedItem.asResource(), 0).filter(
                 stack -> stored.isEmpty() || ItemStack.isSameItemSameComponents(stack, stored)));
 
         syncManager.syncValue("lock", lockSlot);

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.multiblock.steam;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
@@ -111,7 +112,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine implements IMu
         if (recipeLogic.isWorking()) {
             if (getOffsetTimer() % 10 == 0) {
                 if (currentTemperature < getMaxTemperature()) {
-                    currentTemperature = Mth.clamp(currentTemperature + heatSpeed * 10, 0, getMaxTemperature());
+                    currentTemperature = Math.clamp(currentTemperature + heatSpeed * 10, 0, getMaxTemperature());
                 }
             }
         } else if (currentTemperature > 0) {
@@ -142,7 +143,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine implements IMu
 
                 if (drained > 0) {
                     // fill steam
-                    var fillSteam = List.of(SizedFluidIngredient.of(GTMaterials.Steam.getFluid(steamGenerated)));
+                    var fillSteam = List.of(GTIngredients.sizedFluid(GTMaterials.Steam.getFluid(steamGenerated)));
                     List<IRecipeHandler<?>> outputTanks = new ArrayList<>();
                     outputTanks.addAll(getCapabilitiesFlat(IO.OUT, FluidRecipeCapability.CAP));
                     outputTanks.addAll(getCapabilitiesFlat(IO.BOTH, FluidRecipeCapability.CAP));
@@ -187,7 +188,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine implements IMu
     }
 
     private void setThrottle(int newThrottle) {
-        this.throttle = Mth.clamp(newThrottle, 25, 100);
+        this.throttle = Math.clamp(newThrottle, 25, 100);
         getRecipeLogic().setCurrentThrottle(throttle);
     }
 
@@ -266,7 +267,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine implements IMu
             @Override
             public boolean onMouseScrolled(double scrollX, double scrollY) {
                 int inc = (int) ((int) scrollX + scrollY) * (MouseData.create(-1).shift() ? 5 : 1);
-                int val = Mth.clamp(syncValue.getIntValue() + inc, 25, 100);
+                int val = Math.clamp(syncValue.getIntValue() + inc, 25, 100);
                 syncValue.setIntValue(val, true, true);
                 return true;
             }
@@ -285,7 +286,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine implements IMu
                         .left(0).width(18)
                         .onMousePressed((context, button) -> {
                             int val = syncValue.getIntValue() - getIncrementValue(MouseData.create(button));
-                            val = Mth.clamp(val, 25, 100);
+                            val = Math.clamp(val, 25, 100);
                             syncValue.setIntValue(val, true, true);
                             return true;
                         })
@@ -295,7 +296,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine implements IMu
                         .right(0).width(18)
                         .onMousePressed((context, button) -> {
                             int val = syncValue.getIntValue() + getIncrementValue(MouseData.create(button));
-                            val = Mth.clamp(val, 25, 100);
+                            val = Math.clamp(val, 25, 100);
                             syncValue.setIntValue(val, true, true);
                             return true;
                         })

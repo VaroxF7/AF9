@@ -126,10 +126,10 @@ public class CreativeFlightModule extends AttributeItemModule implements ITiered
         var data = player.getPersistentData();
         var boost = data.getCompound(FLIGHT_BOOST);
         float current = player.getAbilities().getFlyingSpeed();
-        if (!boost.contains("base") || Float.compare(current, boost.getFloat("applied")) != 0) {
+        if (!boost.contains("base") || Float.compare(current, boost.getFloatOr("applied", 0f)) != 0) {
             boost.putFloat("base", current);
         }
-        float speed = boost.getFloat("base") * multiplier;
+        float speed = boost.getFloatOr("base", 0f) * multiplier;
         boost.putFloat("applied", speed);
         boost.putLong("tick", player.level().getGameTime());
         data.put(FLIGHT_BOOST, boost);
@@ -142,10 +142,10 @@ public class CreativeFlightModule extends AttributeItemModule implements ITiered
     private static void restoreFlightSpeed(Player player) {
         var data = player.getPersistentData();
         if (!data.contains(FLIGHT_BOOST)) return;
-        CompoundTag boost = data.getCompound(FLIGHT_BOOST);
+        CompoundTag boost = data.getCompoundOrEmpty(FLIGHT_BOOST);
         // Keep speed changes made by other mods after our last update.
-        if (Float.compare(player.getAbilities().getFlyingSpeed(), boost.getFloat("applied")) == 0) {
-            player.getAbilities().setFlyingSpeed(boost.getFloat("base"));
+        if (Float.compare(player.getAbilities().getFlyingSpeed(), boost.getFloatOr("applied", 0f)) == 0) {
+            player.getAbilities().setFlyingSpeed(boost.getFloatOr("base", 0f));
             player.onUpdateAbilities();
         }
         data.remove(FLIGHT_BOOST);
@@ -155,7 +155,7 @@ public class CreativeFlightModule extends AttributeItemModule implements ITiered
     public static void afterPlayerTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (!player.level().isClientSide() && player.getPersistentData().contains(FLIGHT_BOOST) &&
-                player.getPersistentData().getCompound(FLIGHT_BOOST).getLong("tick") != player.level().getGameTime()) {
+                player.getPersistentData().getCompoundOrEmpty(FLIGHT_BOOST).getLongOr("tick", 0L) != player.level().getGameTime()) {
             restoreFlightSpeed(player);
         }
     }

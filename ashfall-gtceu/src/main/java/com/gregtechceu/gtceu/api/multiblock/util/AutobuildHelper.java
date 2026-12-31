@@ -304,8 +304,7 @@ public class AutobuildHelper {
 
     public static void printBlockList(Component firstMessage, List<ItemStack> blockList, Player player) {
         if (!blockList.isEmpty()) {
-            player.displayClientMessage(
-                    firstMessage, false);
+            player.sendSystemMessage(firstMessage);
             MutableComponent toPrint = Component.empty();
             boolean first = true;
             for (ItemStack stack : blockList) {
@@ -314,7 +313,7 @@ public class AutobuildHelper {
                 toPrint = toPrint.append(stack.getCount() + "x ").append(stack.getHoverName());
                 first = false;
             }
-            player.displayClientMessage(toPrint, false);
+            player.sendSystemMessage(toPrint);
         }
     }
 

@@ -62,7 +62,7 @@ public class GTAEPlaceholders {
         var key = Identifier.parse(id);
         if (key == null) return 0;
         if (!BuiltInRegistries.ITEM.containsKey(key)) return 0;
-        Item item = BuiltInRegistries.ITEM.get(key);
+        Item item = BuiltInRegistries.ITEM.getValue(key);
         GenericStack stack = GenericStack.fromItemStack(new ItemStack(item, 1));
         if (stack == null) return 0;
         return grid.getStorageService().getInventory().getAvailableStacks().get(stack.what());
@@ -90,7 +90,7 @@ public class GTAEPlaceholders {
         }
         var fluidId = Identifier.parse(id);
         if (!BuiltInRegistries.FLUID.containsKey(fluidId)) return 0;
-        Fluid fluid = BuiltInRegistries.FLUID.get(fluidId);
+        Fluid fluid = BuiltInRegistries.FLUID.getValue(fluidId);
         GenericStack stack = GenericStack.fromFluidStack(new FluidStack(fluid, 1));
         if (stack == null) return 0;
         return grid.getStorageService().getInventory().getAvailableStacks().get(stack.what());

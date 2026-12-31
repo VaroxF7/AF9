@@ -28,7 +28,7 @@ public class GTDamageTypes {
         ctx.register(RADIATION, new DamageType("gtceu.radiation", 0));
         ctx.register(TURBINE, new DamageType("gtceu.turbine", 0));
         for (var entry : GTRegistries.MEDICAL_CONDITIONS.entrySet()) {
-            String name = entry.getKey().location().getPath();
+            String name = entry.getKey().identifier().getPath();
             MedicalCondition condition = entry.getValue();
             ctx.register(condition.getDamageType(),
                     new DamageType("gtceu.medical_condition." + name, DamageScaling.NEVER, 0));

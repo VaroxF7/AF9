@@ -1,40 +1,42 @@
 package com.gregtechceu.gtceu.client.renderer.fluid;
 
-import com.gregtechceu.gtceu.GTCEu;
-import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
 import com.gregtechceu.gtceu.config.ConfigHolder;
-import com.gregtechceu.gtceu.utils.ScopedValue;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.FluidRenderer;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.client.fluid.CustomFluidRenderer;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import lombok.experimental.UtilityClass;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
-import java.util.concurrent.atomic.AtomicBoolean;
+/**
+ * Draws fluids that are lighter than air upside down.
+ * <p>
+ * The game's renderer is given a view of the world that is mirrored vertically around the fluid block, and the faces it
+ * creates are mirrored back.
+ */
+public final class InvertedFluidRenderer implements CustomFluidRenderer {
 
-import static net.minecraft.core.SectionPos.SECTION_MASK;
+    public static final InvertedFluidRenderer INSTANCE = new InvertedFluidRenderer();
 
-@UtilityClass
-public class InvertedFluidRenderer {
+    private InvertedFluidRenderer() {}
 
-    public static final ScopedValue.Boolean INVERTED_FLUID_RENDERING = new ScopedValue.Boolean(false);
-
-    private static final ThreadLocal<BlockPos.MutableBlockPos> posScratch = ThreadLocal
-            .withInitial(BlockPos.MutableBlockPos::new);
-    private static final AtomicBoolean CAN_RENDER_USING_SODIUM_EMBEDDIUM = new AtomicBoolean(
-            GTCEu.Mods.isSodiumEmbeddiumLoaded());
-
-    public static boolean maybeRenderFluidInverted(FluidType fluidType, FluidState fluidState, BlockState blockState,
-                                                   BlockAndTintGetter level, BlockPos pos,
-                                                   VertexConsumer vertexConsumer) {
-        // this ends up calling itself intentionally; we set a state where we flip the fluid blocks' vertices
-        if (INVERTED_FLUID_RENDERING.isActive()) {
-            // exit early on the loop back so the fluid renderer thinks it can continue along as normal
+    @Override
+    public boolean renderFluid(FluidRenderer fluidRenderer, FluidState fluidState, BlockAndTintGetter level,
+                               BlockPos pos, FluidRenderer.Output output, BlockState blockState) {
+        if (level instanceof MirroredLevel) {
+            // this is the call from below, let the fluid renderer continue as normal
             return false;
         }
         // config isn't enabled -> use normal rendering
@@ -43,34 +45,92 @@ public class InvertedFluidRenderer {
             return false;
         }
         // fluid isn't lighter than air -> use normal rendering
-        if (!fluidType.isLighterThanAir()) {
+        if (!FluidProperties.isLighterThanAir(fluidState.getType())) {
             return false;
         }
 
-        try (var $ = INVERTED_FLUID_RENDERING.setActive()) {
-            BlockPos.MutableBlockPos offset = posScratch.get();
-            offset.set(pos.getX() & SECTION_MASK, pos.getY() & SECTION_MASK, pos.getZ() & SECTION_MASK);
+        fluidRenderer.tesselate(new MirroredLevel(level, pos.getY()), pos,
+                (layer, x, y, z, quad, color, brightness, light) -> output.put(layer, x, y, z, mirror(quad), color,
+                        brightness, light),
+                blockState, fluidState);
+        return true;
+    }
 
-            if (CAN_RENDER_USING_SODIUM_EMBEDDIUM.get()) {
+    private static BakedQuad mirror(BakedQuad quad) {
+        Direction direction = quad.direction();
+        if (direction.getAxis() == Direction.Axis.Y) {
+            direction = direction.getOpposite();
+        }
+        // mirroring turns the faces inside out, so the order of the vertices has to be reversed as well
+        return new BakedQuad(mirror(quad.position3()), mirror(quad.position2()),
+                mirror(quad.position1()), mirror(quad.position0()),
+                quad.packedUV3(), quad.packedUV2(), quad.packedUV1(), quad.packedUV0(),
+                direction, quad.materialInfo());
+    }
 
-                boolean didRender = false;
-                if (GTCEu.isModLoaded(GTValues.MODID_SODIUM)) {
-                    didRender = GTSodiumCompat.renderFluidBlock(blockState, fluidState, level, pos, offset);
-                } else if (GTCEu.isModLoaded(GTValues.MODID_EMBEDDIUM)) {
-                    didRender = GTEmbeddiumCompat.renderFluidBlock(blockState, fluidState, level, pos, offset);
-                }
-                if (didRender) {
-                    return true;
-                } else {
-                    CAN_RENDER_USING_SODIUM_EMBEDDIUM.set(false);
-                }
-            }
+    private static Vector3fc mirror(Vector3fc position) {
+        return new Vector3f(position.x(), 1.0f - position.y(), position.z());
+    }
 
-            // this part of the function is only ran if sodium/embeddium isn't installed or something went wrong with
-            // rendering the fluid with them.
-            Minecraft.getInstance().getBlockRenderer().renderLiquid(pos, level, vertexConsumer, blockState, fluidState);
+    private record MirroredLevel(BlockAndTintGetter level, int centerY) implements BlockAndTintGetter {
+
+        private BlockPos mirror(BlockPos pos) {
+            return pos.getY() == centerY ? pos : new BlockPos(pos.getX(), 2 * centerY - pos.getY(), pos.getZ());
         }
 
-        return true;
+        @Override
+        public CardinalLighting cardinalLighting() {
+            return level.cardinalLighting();
+        }
+
+        @Override
+        public int getBlockTint(BlockPos pos, ColorResolver color) {
+            return level.getBlockTint(mirror(pos), color);
+        }
+
+        @Override
+        public LevelLightEngine getLightEngine() {
+            return level.getLightEngine();
+        }
+
+        @Override
+        public int getBrightness(net.minecraft.world.level.LightLayer layer, BlockPos pos) {
+            return level.getBrightness(layer, mirror(pos));
+        }
+
+        @Override
+        public int getRawBrightness(BlockPos pos, int darkening) {
+            return level.getRawBrightness(mirror(pos), darkening);
+        }
+
+        @Override
+        public boolean canSeeSky(BlockPos pos) {
+            return level.canSeeSky(mirror(pos));
+        }
+
+        @Override
+        public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
+            return level.getBlockEntity(mirror(pos));
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            return level.getBlockState(mirror(pos));
+        }
+
+        @Override
+        public FluidState getFluidState(BlockPos pos) {
+            return level.getFluidState(mirror(pos));
+        }
+
+        @Override
+        public int getHeight() {
+            return level.getHeight();
+        }
+
+        @Override
+        public int getMinY() {
+            return level.getMinY();
+        }
     }
 }

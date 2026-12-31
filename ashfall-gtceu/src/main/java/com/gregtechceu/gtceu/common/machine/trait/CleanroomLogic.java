@@ -123,7 +123,7 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
         var cleanroomTrait = getMachine().getTrait(CleanroomProviderTrait.class);
         if (cleanroomTrait == null) return false;
         // clamp to max for VA indexing
-        var tier = Mth.clamp(getMachine().getTier(), GTValues.ULV, GTValues.MAX);
+        var tier = Math.clamp(getMachine().getTier(), GTValues.ULV, GTValues.MAX);
         // use 3/16th an amp when fully clean otherwise 15/16th an amp during cleaning
         long energyToDrain = cleanroomTrait.isActive() ? Math.max(8, (3 * GTValues.V[tier] / 16)) :
                 GTValues.VA[tier];

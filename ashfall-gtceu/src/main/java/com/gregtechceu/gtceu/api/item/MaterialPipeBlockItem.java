@@ -2,7 +2,7 @@ package com.gregtechceu.gtceu.api.item;
 
 import com.gregtechceu.gtceu.api.block.MaterialPipeBlock;
 
-import net.minecraft.client.color.item.ItemColor;
+import com.tterrag.registrate.client.ItemColor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -33,7 +33,6 @@ public class MaterialPipeBlockItem extends PipeBlockItem {
         };
     }
 
-    @Override
     public Component getDescription() {
         return this.getBlock().getName();
     }

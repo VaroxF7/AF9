@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import lombok.Getter;
 
@@ -31,7 +31,7 @@ public abstract class SteamMachine extends MetaMachine implements ITieredMachine
     }
 
     public SteamMachine(BlockEntityCreationInfo info, boolean isHighPressure) {
-        this(info, isHighPressure, new NotifiableFluidTank(1, 16 * FluidType.BUCKET_VOLUME, IO.IN));
+        this(info, isHighPressure, new NotifiableFluidTank(1, 16 * FluidInstance.BUCKET_VOLUME, IO.IN));
     }
 
     //////////////////////////////////////

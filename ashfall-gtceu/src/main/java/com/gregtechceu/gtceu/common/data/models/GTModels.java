@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.common.data.models;
 
+import net.minecraft.references.BlockItemIds;
+import net.minecraft.resources.ResourceKey;
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.block.*;
 import com.gregtechceu.gtceu.api.block.property.GTBlockStateProperties;
@@ -11,7 +14,6 @@ import com.gregtechceu.gtceu.api.machine.multiblock.IBatteryData;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.api.registry.registrate.provider.GTBlockstateProvider;
 import com.gregtechceu.gtceu.common.block.*;
-import com.gregtechceu.gtceu.core.MixinHelpers;
 import com.gregtechceu.gtceu.data.pack.GTDynamicResourcePack;
 
 import net.minecraft.client.Minecraft;
@@ -26,9 +28,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.client.model.generators.ModelProvider;
+import com.tterrag.registrate.providers.json.ConfiguredModel;
+import com.tterrag.registrate.providers.json.ModelFile;
+import com.tterrag.registrate.providers.json.ModelProvider;
 
 import com.google.gson.JsonObject;
 import com.tterrag.registrate.providers.DataGenContext;
@@ -329,36 +331,29 @@ public class GTModels {
 
             for (FluidStorageKey key : FluidStorageKey.allKeys()) {
                 FluidStorage storage = fluidProperty.getStorage();
-                // fluid block models.
                 FluidStorage.FluidEntry fluidEntry = storage.getEntry(key);
-                if (fluidEntry != null && fluidEntry.getBuilder() != null) {
-                    MixinHelpers.addFluidTexture(material, fluidEntry);
-                }
-
-                Fluid fluid = storage.get(key);
+                if (fluidEntry == null) continue;
+                Fluid fluid = fluidEntry.getFluid().get();
                 if (!(fluid instanceof GTFluid gtFluid)) {
                     continue;
                 }
-                // bucket models
-                // read the base bucket model JSON
-                JsonObject original;
-                try (BufferedReader reader = Minecraft.getInstance().getResourceManager()
-                        .openAsReader(GTCEu.id("models/item/bucket/bucket.json"))) {
-                    original = GsonHelper.parse(reader, true);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
+                // bucket item definition
+                JsonObject textures = new JsonObject();
+                textures.addProperty("particle", "minecraft:item/bucket");
+                textures.addProperty("base", "minecraft:item/bucket");
+                textures.addProperty("fluid", "neoforge:item/mask/bucket_fluid_drip");
 
-                JsonObject newJson = original.deepCopy();
-                newJson.addProperty("fluid", BuiltInRegistries.FLUID.getKey(gtFluid).toString());
-                if (gtFluid.getFluidType().isLighterThanAir()) {
-                    newJson.addProperty("flip_gas", true);
-                }
-                if (gtFluid.getFluidType().getLightLevel() > 0) {
-                    newJson.addProperty("apply_fluid_luminosity", true);
-                }
+                JsonObject bucketModel = new JsonObject();
+                bucketModel.addProperty("type", "neoforge:fluid_container");
+                bucketModel.add("textures", textures);
+                bucketModel.addProperty("fluid", BuiltInRegistries.FLUID.getKey(gtFluid).toString());
+                bucketModel.addProperty("flip_gas", FluidProperties.isLighterThanAir(gtFluid));
+                bucketModel.addProperty("apply_fluid_luminosity", gtFluid.getLightEmission() > 0);
 
-                GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(gtFluid.getBucket()), newJson);
+                ResourceKey<Item> bucket = gtFluid.getBucket();
+                if (!bucket.equals(BlockItemIds.AIR.item())) {
+                    GTDynamicResourcePack.addItemDefinition(bucket.identifier(), bucketModel);
+                }
 
                 // --- separator ---
 
@@ -372,7 +367,8 @@ public class GTModels {
                     GTDynamicResourcePack.addBlockState(blockId,
                             BlockModelGenerators.createSimpleBlock(fluidBlock, modelId));
 
-                    Identifier stillTexture = IClientFluidTypeExtensions.of(fluid).getStillTexture();
+                    Identifier stillTexture = fluidEntry.getBuilder() == null ? null :
+                            fluidEntry.getBuilder().still();
                     GTDynamicResourcePack.addBlockModel(modelId, () -> {
                         JsonObject root = new JsonObject();
 

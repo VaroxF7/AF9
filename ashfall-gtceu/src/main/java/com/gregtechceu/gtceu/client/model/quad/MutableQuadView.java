@@ -438,8 +438,8 @@ public abstract class MutableQuadView extends QuadView {
         fromVanilla(quad.getVertices(), 0);
         headerFlags = EncodingFormat.cullFace(0, cullFace);
 
-        nominalFace(quad.getDirection());
-        tintIndex(quad.getTintIndex());
+        nominalFace(quad.direction());
+        tintIndex(quad.materialInfo().tintIndex());
         shade(quad.isShade());
         ambientOcclusion(quad.hasAmbientOcclusion());
 

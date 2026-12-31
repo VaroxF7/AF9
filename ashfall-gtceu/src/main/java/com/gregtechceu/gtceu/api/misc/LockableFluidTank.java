@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
 import com.gregtechceu.gtceu.api.transfer.fluid.CustomFluidTank;
 
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import lombok.Getter;
@@ -18,7 +18,7 @@ public class LockableFluidTank extends NotifiableFluidTank {
     @SaveField
     @SyncToClient
     @Getter
-    protected final CustomFluidTank lockedFluid = new CustomFluidTank(FluidType.BUCKET_VOLUME);
+    protected final CustomFluidTank lockedFluid = new CustomFluidTank(FluidInstance.BUCKET_VOLUME);
 
     public LockableFluidTank(int slots, int capacity, IO io) {
         super(slots, capacity, io);

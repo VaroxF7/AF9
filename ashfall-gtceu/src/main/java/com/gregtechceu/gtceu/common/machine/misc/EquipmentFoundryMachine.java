@@ -103,7 +103,7 @@ public class EquipmentFoundryMachine extends MetaMachine implements IMuiMachine 
                     .top(9 + (i / 5) * 40)
                     .size(18, 18)
                     .background(GTGuiTextures.EQUIPMENT_FOUNDRY_MODULE_SLOT.asIcon().size(24).center())
-                    .slot(new ModularSlot(this.moduleSlots, i)
+                    .slot(new ModularSlot(this.moduleSlots.asResource(), i)
                             .singletonSlotGroup());
             moduleSlots.add(moduleSlot);
             main.child(moduleSlot);
@@ -116,8 +116,8 @@ public class EquipmentFoundryMachine extends MetaMachine implements IMuiMachine 
                 .top(29)
                 .size(18, 18)
                 .background(GTGuiTextures.EQUIPMENT_FOUNDRY_ARMOR_SLOT.asIcon().size(24).center())
-                .slot(equipmentSlot, 0)
-                .slot(new ModularSlot(equipmentSlot, 0)
+                .slot(equipmentSlot.asResource(), 0)
+                .slot(new ModularSlot(equipmentSlot.asResource(), 0)
                         .singletonSlotGroup()
                         .changeListener((oldStack, newStack, client, init) -> {
                             updateModuleSlotOverlays(moduleSlots, newStack);

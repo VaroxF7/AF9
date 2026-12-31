@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.item.behavior;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import org.jetbrains.annotations.Nullable;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
@@ -154,7 +156,7 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
                 .coverChildren()
                 .gridOfSizeWidth(9, 3, (x, y, i) -> new PhantomItemSlot()
                         .size(16)
-                        .syncHandler(new PhantomItemSlotSyncHandler(new ModularSlot(handler, i)
+                        .syncHandler(new PhantomItemSlotSyncHandler(new ModularSlot(handler.asResource(), i)
                                 .ignoreMaxStackSize(true).accessibility(true, false))));
 
         BooleanSyncValue blacklist = new BooleanSyncValue(filter::isBlackList, filter::setBlackList).allowC2S();
@@ -200,8 +202,8 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
         ItemStack heldItem = player.getItemInHand(usedHand);
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide()) {
-                player.displayClientMessage(Component.translatable(toggleActive(heldItem) ?
-                        "item.gtceu.behavior.item_magnet.enabled" : "item.gtceu.behavior.item_magnet.disabled"), true);
+                player.sendOverlayMessage(Component.translatable(toggleActive(heldItem) ?
+                        "item.gtceu.behavior.item_magnet.enabled" : "item.gtceu.behavior.item_magnet.disabled"));
             }
             return InteractionResult.SUCCESS;
         }
@@ -226,7 +228,7 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, @Nullable EquipmentSlot slot) {
         // Adapted logic from Draconic Evolution
         // https://github.com/Draconic-Inc/Draconic-Evolution/blob/1.12.2/src/main/java/com/brandon3055/draconicevolution/items/tools/Magnet.java
         if (!entity.isShiftKeyDown() && entity.tickCount % 10 == 0 && isActive(stack) &&
@@ -276,15 +278,15 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
                         itemEntity.setNoPickUpDelay();
                     }
                     itemEntity.setDeltaMovement(0, 0, 0);
-                    itemEntity.setPos(entity.getX() - 0.2 + (world.random.nextDouble() * 0.4), entity.getY() - 0.6,
-                            entity.getZ() - 0.2 + (world.random.nextDouble() * 0.4));
+                    itemEntity.setPos(entity.getX() - 0.2 + (world.getRandom().nextDouble() * 0.4), entity.getY() - 0.6,
+                            entity.getZ() - 0.2 + (world.getRandom().nextDouble() * 0.4));
                     didMoveEntity = true;
                 }
             }
 
             if (didMoveEntity) {
                 world.playSound(null, entity, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS,
-                        0.1F, 0.5F * ((world.random.nextFloat() - world.random.nextFloat()) * 0.7F + 2F));
+                        0.1F, 0.5F * ((world.getRandom().nextFloat() - world.getRandom().nextFloat()) * 0.7F + 2F));
             }
 
             List<ExperienceOrb> xp = world.getEntitiesOfClass(ExperienceOrb.class,
@@ -298,7 +300,7 @@ public class ItemMagnetBehavior implements IInteractionItem, IItemLifeCycle, IAd
                             continue;
                         }
                         world.playSound(null, entity, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS,
-                                0.1F, 0.5F * ((world.random.nextFloat() - world.random.nextFloat()) * 0.7F + 1.8F));
+                                0.1F, 0.5F * ((world.getRandom().nextFloat() - world.getRandom().nextFloat()) * 0.7F + 1.8F));
                         player.take(orb, 1);
                         player.giveExperiencePoints(orb.value);
                         orb.discard();

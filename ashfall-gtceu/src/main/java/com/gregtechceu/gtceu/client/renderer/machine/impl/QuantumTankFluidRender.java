@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.renderer.machine.impl;
 
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
 import com.gregtechceu.gtceu.api.item.MetaMachineItem;
 import com.gregtechceu.gtceu.api.item.datacomponents.LargeFluidContent;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRender;
@@ -99,14 +100,13 @@ public class QuantumTankFluidRender extends DynamicRender<QuantumTankMachine, Qu
         FluidStack fluid = !stored.isEmpty() ? stored : locked;
         if (fluid.isEmpty()) return;
 
-        var ext = IClientFluidTypeExtensions.of(fluid.getFluid());
-        var fluidSprite = RenderUtil.FluidTextureType.STILL.map(ext, fluid);
+        var fluidSprite = RenderUtil.FluidTextureType.STILL.map(fluid.getFluid());
         if (fluidSprite == null) return;
 
         EnumSet<Direction> sidesToRender = EnumSet.of(frontFacing);
         VertexConsumer builder = buffer.getBuffer(Sheets.translucentCullBlockSheet());
 
-        boolean gas = fluid.getFluid().getFluidType().isLighterThanAir();
+        boolean gas = FluidProperties.isLighterThanAir(fluid.getFluid());
         float percentFull = isCreative || maxAmount <= storedAmount ? 1f : (float) storedAmount / maxAmount;
 
         float maxTop = gas ? MAX : MIN + percentFull * (MAX - MIN);

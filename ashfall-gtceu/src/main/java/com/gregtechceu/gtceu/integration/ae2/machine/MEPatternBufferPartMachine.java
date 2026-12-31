@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.integration.ae2.machine;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IFilteredHandler;
@@ -48,7 +49,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import com.gregtechceu.gtceu.api.transfer.handler.INBTSerializable;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import appeng.api.crafting.IPatternDetails;
@@ -181,7 +182,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         getMainNode().addService(ICraftingProvider.class, this);
 
         this.shareInventory = attachTrait(new NotifiableItemStackHandler(9, IO.IN, IO.NONE));
-        this.shareTank = attachTrait(new NotifiableFluidTank(9, 8 * FluidType.BUCKET_VOLUME, IO.IN, IO.NONE));
+        this.shareTank = attachTrait(new NotifiableFluidTank(9, 8 * FluidInstance.BUCKET_VOLUME, IO.IN, IO.NONE));
         this.aggregateItemHandler = attachTrait(new AggregateItemHandler());
         this.aggregateFluidHandler = attachTrait(new AggregateFluidHandler());
         this.bufferRecipeHandler = new BufferRecipeHandlerList();
@@ -205,7 +206,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
     }
 
     private void syncWorkerCount() {
-        int target = Mth.clamp(proxies.size() + 1, 1, MAX_PATTERN_COUNT);
+        int target = Math.clamp(proxies.size() + 1, 1, MAX_PATTERN_COUNT);
         while (workers.size() < target) {
             addWorker();
         }
@@ -247,7 +248,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 if (!(obj instanceof SizedIngredient ing) || ing.ingredient().isEmpty()) {
                     continue;
                 }
-                for (ItemStack stack : ing.getItems()) {
+                for (ItemStack stack : GTIngredients.stacks(ing)) {
                     if (itemTypes.contains(stack.getItem())) {
                         return true;
                     }
@@ -258,11 +259,11 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
         if (fluidContents != null && !slot.isFluidEmpty()) {
             Set<Fluid> fluidTypes = slot.getFluidTypes();
             for (Object obj : fluidContents) {
-                if (!(obj instanceof SizedFluidIngredient ing) || ing.getFluids().length == 0 ||
-                        Arrays.stream(ing.getFluids()).allMatch(FluidStack::isEmpty)) {
+                if (!(obj instanceof SizedFluidIngredient ing) || GTIngredients.stacks(ing).length == 0 ||
+                        Arrays.stream(GTIngredients.stacks(ing)).allMatch(FluidStack::isEmpty)) {
                     continue;
                 }
-                for (FluidStack stack : ing.getFluids()) {
+                for (FluidStack stack : GTIngredients.stacks(ing)) {
                     if (fluidTypes.contains(stack.getFluid())) {
                         return true;
                     }
@@ -659,7 +660,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                                     .minColWidth(18).minRowHeight(18)
                                     .leftRel(0.5f)
                                     .gridOfSizeWidth(9, 3, (x, y, index) -> new ItemSlot()
-                                            .slot(SyncHandlers.itemSlot(shareInventory.storage, index)
+                                            .slot(SyncHandlers.itemSlot(shareInventory.storage.asResource(), index)
                                                     .slotGroup(sharedItemSlotGroup)
                                                     .accessibility(true, true))));
                 });
@@ -764,7 +765,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 .minColWidth(18).minRowHeight(18)
                 .leftRel(0.5f)
                 .gridOfSizeWidth(MAX_PATTERN_COUNT, 9, (x, y, index) -> new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(patternInventory, index)
+                        .slot(SyncHandlers.itemSlot(patternInventory.asResource(), index)
                                 .slotGroup(patternSlotGroup)
                                 .accessibility(true, true)
                                 .filter(stack -> stack.getItem() instanceof EncodedPatternItem)
@@ -1054,12 +1055,12 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             boolean changed = false;
             for (var it = left.listIterator(); it.hasNext();) {
                 var ingredient = it.next();
-                if (ingredient.ingredient().hasNoItems()) {
+                if (ingredient.ingredient().isEmpty()) {
                     it.remove();
                     continue;
                 }
 
-                var items = ingredient.getItems();
+                var items = GTIngredients.stacks(ingredient);
                 if (items.length == 0 || items[0].isEmpty()) {
                     it.remove();
                     continue;
@@ -1104,12 +1105,12 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
             boolean changed = false;
             for (var it = left.listIterator(); it.hasNext();) {
                 var ingredient = it.next();
-                if (ingredient.ingredient().hasNoFluids()) {
+                if (ingredient.ingredient().fluids().isEmpty()) {
                     it.remove();
                     continue;
                 }
 
-                var fluids = ingredient.getFluids();
+                var fluids = GTIngredients.stacks(ingredient);
                 if (fluids.length == 0 || fluids[0].isEmpty()) {
                     it.remove();
                     continue;
@@ -1176,7 +1177,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
 
         @Override
         public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
-            ListTag items = tag.getList("inventory", Tag.TAG_COMPOUND);
+            ListTag items = tag.getListOrEmpty("inventory");
             for (Tag t : items) {
                 if (!(t instanceof CompoundTag ct)) continue;
                 var stack = ItemStack.parse(provider, ct);
@@ -1186,7 +1187,7 @@ public class MEPatternBufferPartMachine extends MEBusPartMachine
                 }
             }
 
-            ListTag fluids = tag.getList("fluidInventory", Tag.TAG_COMPOUND);
+            ListTag fluids = tag.getListOrEmpty("fluidInventory");
             for (Tag t : fluids) {
                 if (!(t instanceof CompoundTag ct)) continue;
                 var stack = FluidStack.parse(provider, ct);

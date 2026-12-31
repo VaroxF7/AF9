@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.module;
 
+import net.minecraft.core.component.DataComponents;
+import com.gregtechceu.gtceu.api.transfer.handler.InvWrapper;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
 import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
@@ -13,7 +15,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
@@ -44,11 +45,10 @@ public class AutoEatModule extends ItemModule {
     public static void supplyFood(@NotNull IElectricItem item, Player player, long energyPerUse) {
         if (item.canUse(energyPerUse / 10) && player.getFoodData().needsFood()) {
             int slotId = -1;
-            IItemHandler playerInv = player.getCapability(Capabilities.ItemHandler.ENTITY);
-            if (playerInv instanceof IItemHandlerModifiable items) {
+            var items = new InvWrapper(player.getInventory());
                 for (int i = 0; i < items.getSlots(); i++) {
                     ItemStack current = items.getStackInSlot(i);
-                    if (current.getFoodProperties(player) != null) {
+                    if (current.has(DataComponents.FOOD)) {
                         slotId = i;
                         break;
                     }
@@ -63,7 +63,6 @@ public class AutoEatModule extends ItemModule {
                         item.discharge(energyPerUse / 10, item.getTier(), true, false, false);
                     }
                 }
-            }
         }
     }
 }

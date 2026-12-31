@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.api.data.worldgen.generator.veins;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -18,7 +22,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -31,9 +34,6 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration.TargetBlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.AlwaysTrueTest;
 
 import com.mojang.datafixers.util.Either;
@@ -57,8 +57,8 @@ import java.util.Map;
 @Accessors(fluent = true, chain = true)
 public class VeinedVeinGenerator extends VeinGenerator {
 
-    public static final Codec<Either<List<TargetBlockState>, Material>> BLOCK_ENTRY_CODEC = Codec
-            .either(TargetBlockState.CODEC.listOf(), GTRegistries.MATERIALS.byNameCodec());
+    public static final Codec<Either<List<BlockReplacement>, Material>> BLOCK_ENTRY_CODEC = Codec
+            .either(BlockReplacement.CODEC.listOf(), GTRegistries.MATERIALS.byNameCodec());
     // spotless:off
     public static final MapCodec<VeinedVeinGenerator> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(
             VeinBlockDefinition.CODEC.listOf().fieldOf("ore_blocks").forGetter(it -> it.oreBlocks),
@@ -116,21 +116,11 @@ public class VeinedVeinGenerator extends VeinGenerator {
         Map<BlockPos, OreBlockPlacer> generatedBlocks = new Object2ObjectOpenHashMap<>();
 
         Registry<DensityFunction> densityFunctions = level.registryAccess()
-                .registryOrThrow(Registries.DENSITY_FUNCTION);
+                .lookupOrThrow(Registries.DENSITY_FUNCTION);
 
         RandomState randomState = level.getLevel().getChunkSource().randomState();
-        Blender blender;
-        if (level instanceof WorldGenRegion region) {
-            blender = Blender.of(region);
-        } else {
-            blender = Blender.empty();
-        }
-
-        final Blender finalizedBlender = blender;
-        DensityFunction veinToggle = mapToNoise(densityFunctions.get(GTDensityFunctions.NEW_ORE_VEIN_TOGGLE),
-                randomState);
-        DensityFunction veinRidged = mapToNoise(densityFunctions.get(GTDensityFunctions.NEW_ORE_VEIN_RIDGED),
-                randomState);
+        DensitySampler veinToggle = getSampler(densityFunctions, GTDensityFunctions.NEW_ORE_VEIN_TOGGLE, randomState);
+        DensitySampler veinRidged = getSampler(densityFunctions, GTDensityFunctions.NEW_ORE_VEIN_RIDGED, randomState);
 
         int size = entry.clusterSize().sample(random);
 
@@ -148,30 +138,9 @@ public class VeinedVeinGenerator extends VeinGenerator {
             final int y = chunkedPos.getY();
             final int z = chunkedPos.getZ();
 
-            DensityFunction.FunctionContext functionContext = new DensityFunction.FunctionContext() {
 
-                @Override
-                public int blockX() {
-                    return x + randOffsetX;
-                }
-
-                @Override
-                public int blockY() {
-                    return y + randOffsetY;
-                }
-
-                @Override
-                public int blockZ() {
-                    return z + randOffsetZ;
-                }
-
-                @Override
-                public Blender getBlender() {
-                    return finalizedBlender;
-                }
-            };
-
-            double toggleNoise = veinToggle.compute(functionContext);
+            double toggleNoise = veinToggle.sampleValue(SamplerContext.EMPTY_UNCACHED,
+                    x + randOffsetX, y + randOffsetY, z + randOffsetZ);
             int blockY = origin.getY();
             double absToggleNoise = Math.abs(toggleNoise);
             int minY = blockY - this.minYLevel;
@@ -187,7 +156,8 @@ public class VeinedVeinGenerator extends VeinGenerator {
             if (random.nextFloat() > entry.density()) {
                 continue;
             }
-            if (veinRidged.compute(functionContext) >= 0.0) {
+            if (veinRidged.sampleValue(SamplerContext.EMPTY_UNCACHED,
+                    x + randOffsetX, y + randOffsetY, z + randOffsetZ) >= 0.0) {
                 continue;
             }
             double chance = Mth.clampedMap(absToggleNoise, veininessThreshold, maxRichnessThreshold, minRichness,
@@ -235,7 +205,7 @@ public class VeinedVeinGenerator extends VeinGenerator {
         }
     }
 
-    protected static void placeOre(Either<List<TargetBlockState>, Material> block, BlockState current,
+    protected static void placeOre(Either<List<BlockReplacement>, Material> block, BlockState current,
                                    BulkSectionAccess level, LevelChunkSection section, RandomSource random,
                                    BlockPos.MutableBlockPos pos, GTOreDefinition entry) {
         int x = SectionPos.sectionRelative(pos.getX());
@@ -243,12 +213,12 @@ public class VeinedVeinGenerator extends VeinGenerator {
         int z = SectionPos.sectionRelative(pos.getZ());
 
         block.ifLeft(blockStates -> {
-            for (TargetBlockState targetState : blockStates) {
+            for (BlockReplacement targetState : blockStates) {
                 if (!OreVeinUtil.canPlaceOre(current, level::getBlockState, random, entry, targetState, pos))
                     continue;
-                if (targetState.state.isAir())
+                if (targetState.state().isAir())
                     continue;
-                section.setBlockState(x, y, z, targetState.state, false);
+                section.setBlockState(x, y, z, targetState.state(), false);
                 break;
             }
         }).ifRight(material -> {
@@ -287,7 +257,7 @@ public class VeinedVeinGenerator extends VeinGenerator {
     }
 
     public VeinedVeinGenerator oreBlock(BlockState blockState, int weight) {
-        TargetBlockState target = OreConfiguration.target(AlwaysTrueTest.INSTANCE, blockState);
+        BlockReplacement target = BlockReplacement.replace(AlwaysTrueTest.INSTANCE, blockState);
         return this.oreBlock(new VeinBlockDefinition(List.of(target), weight));
     }
 
@@ -301,7 +271,7 @@ public class VeinedVeinGenerator extends VeinGenerator {
     }
 
     public VeinedVeinGenerator rareBlock(BlockState blockState, int weight) {
-        TargetBlockState target = OreConfiguration.target(AlwaysTrueTest.INSTANCE, blockState);
+        BlockReplacement target = BlockReplacement.replace(AlwaysTrueTest.INSTANCE, blockState);
         return this.rareBlock(new VeinBlockDefinition(List.of(target), weight));
     }
 
@@ -310,7 +280,7 @@ public class VeinedVeinGenerator extends VeinGenerator {
         return this;
     }
 
-    public record VeinBlockDefinition(Either<List<TargetBlockState>, Material> block, int weight)
+    public record VeinBlockDefinition(Either<List<BlockReplacement>, Material> block, int weight)
             implements WeightedEntry {
 
         public static final Codec<VeinBlockDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -326,31 +296,19 @@ public class VeinedVeinGenerator extends VeinGenerator {
             this(Either.right(block.value()), weight);
         }
 
-        public VeinBlockDefinition(List<TargetBlockState> block, int weight) {
+        public VeinBlockDefinition(List<BlockReplacement> block, int weight) {
             this(Either.left(block), weight);
         }
     }
 
-    private static DensityFunction mapToNoise(@Nullable DensityFunction function, RandomState randomState) {
+    private static DensitySampler getSampler(Registry<DensityFunction> registry, ResourceKey<DensityFunction> key,
+                                             RandomState randomState) {
+        DensityFunction function = registry.getValue(key);
         if (function == null) {
             // if the function is somehow missing, default to 0 and print an error.
             GTCEu.LOGGER.error("Failed to generate veined vein, missing required density (3D noise) functions!");
-            return DensityFunctions.zero();
+            function = DensityFunctions.zero();
         }
-
-        return function.mapAll(new DensityFunction.Visitor() {
-
-            @Override
-            public @NotNull DensityFunction apply(@NotNull DensityFunction densityFunction) {
-                return densityFunction;
-            }
-
-            @Override
-            public DensityFunction.@NotNull NoiseHolder visitNoise(DensityFunction.@NotNull NoiseHolder noiseHolder) {
-                var holder = noiseHolder.noiseData();
-                var noise = randomState.getOrCreateNoise(holder.unwrapKey().orElseThrow());
-                return new DensityFunction.NoiseHolder(holder, noise);
-            }
-        });
+        return randomState.getSampler(function);
     }
 }

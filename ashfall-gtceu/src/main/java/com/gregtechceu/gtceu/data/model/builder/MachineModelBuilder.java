@@ -11,9 +11,9 @@ import com.gregtechceu.gtceu.core.mixins.neoforge.ConfiguredModelListAccessor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.neoforged.neoforge.client.model.generators.*;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider.ConfiguredModelList;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import com.tterrag.registrate.providers.json.*;
+import com.tterrag.registrate.providers.json.BlockStateProvider.ConfiguredModelList;
+import com.tterrag.registrate.providers.json.ExistingFileHelper;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.*;

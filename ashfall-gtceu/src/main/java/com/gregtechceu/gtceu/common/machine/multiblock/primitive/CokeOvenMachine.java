@@ -78,13 +78,13 @@ public class CokeOvenMachine extends PrimitiveWorkableMachine implements IMuiMac
         });
 
         row.child(new ItemSlot().syncHandler(new ItemSlotSyncHandler(
-                new ModularSlot(importItems.storage, 0)
+                new ModularSlot(importItems.storage.asResource(), 0)
                         .slotGroup(new SlotGroup("import_items", 1))))
                 .background(uiTheme.getItemSlotThemeEntry().theme().getBackground(),
                         GTGuiTextures.PRIMITIVE_FURNACE_OVERLAY))
                 .child(progressWidget)
                 .child(new ItemSlot().syncHandler(new ItemSlotSyncHandler(
-                        new ModularSlot(exportItems.storage, 0)
+                        new ModularSlot(exportItems.storage.asResource(), 0)
                                 .slotGroup(new SlotGroup("export_items", 1))
                                 .accessibility(false, true)))
                         .background(uiTheme.getItemSlotThemeEntry().theme().getBackground(),
@@ -94,7 +94,7 @@ public class CokeOvenMachine extends PrimitiveWorkableMachine implements IMuiMac
                         .overlay(GTGuiTextures.PRIMITIVE_LARGE_FLUID_TANK_OVERLAY)
                         .background(GTGuiTextures.PRIMITIVE_LARGE_FLUID_TANK)
                         .syncHandler(new FluidSlotSyncHandler(
-                                exportFluids.getStorages()[0])
+                                exportFluids.getStorages()[0].asResource())
                                 .canFillSlot(false))
                         .marginLeft(20));
 

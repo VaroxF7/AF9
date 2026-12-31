@@ -187,19 +187,19 @@ public class OreVeinRecipeWidget extends ParentWidget<OreVeinRecipeWidget> {
 
     public static String getOreName(GTOreDefinition oreDefinition) {
         Identifier id = Minecraft.getInstance().level.registryAccess()
-                .registryOrThrow(GTRegistries.Keys.ORE_VEIN).getKey(oreDefinition);
+                .lookupOrThrow(GTRegistries.Keys.ORE_VEIN).getKey(oreDefinition);
         return id.toLanguageKey("ore_vein");
     }
 
     public static String getFluidName(BedrockFluidDefinition fluid) {
         Identifier id = Minecraft.getInstance().level.registryAccess()
-                .registryOrThrow(GTRegistries.Keys.BEDROCK_FLUID).getKey(fluid);
+                .lookupOrThrow(GTRegistries.Keys.BEDROCK_FLUID).getKey(fluid);
         return id.toLanguageKey("bedrock_fluid");
     }
 
     public static String getBedrockOreName(BedrockOreDefinition oreDefinition) {
         Identifier id = Minecraft.getInstance().level.registryAccess()
-                .registryOrThrow(GTRegistries.Keys.BEDROCK_ORE).getKey(oreDefinition);
+                .lookupOrThrow(GTRegistries.Keys.BEDROCK_ORE).getKey(oreDefinition);
         return id.toLanguageKey("bedrock_ore");
     }
 
@@ -216,8 +216,8 @@ public class OreVeinRecipeWidget extends ParentWidget<OreVeinRecipeWidget> {
 
     private static String veinYield(BedrockOreDefinition oreDefinition) {
         IntProvider yieldProvider = oreDefinition.yield();
-        int minYield = yieldProvider.getMinValue();
-        int maxYield = yieldProvider.getMaxValue();
+        int minYield = yieldProvider.minInclusive();
+        int maxYield = yieldProvider.maxInclusive();
         return String.format("%d - %d", minYield, maxYield);
     }
 

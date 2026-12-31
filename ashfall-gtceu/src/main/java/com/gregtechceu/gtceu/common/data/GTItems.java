@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common.data;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.GTValues;
@@ -43,12 +45,11 @@ import com.gregtechceu.gtceu.utils.TagUtil;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
 import com.gregtechceu.gtceu.utils.memoization.GTMemoizer;
 
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
-import net.minecraft.client.color.item.ItemColor;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.renderer.item.ItemPropertyFunction;
+import com.tterrag.registrate.client.ItemColor;
+import com.tterrag.registrate.client.ItemModelHandlers;
 import net.minecraft.core.cauldron.CauldronInteraction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -60,8 +61,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.food.Foods;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
@@ -69,10 +68,10 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
+import com.tterrag.registrate.providers.json.ModelFile;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 import net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel;
 import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
@@ -408,7 +407,7 @@ public class GTItems {
             .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
             .color(() -> GTItems::cellColor)
             .onRegister(attach(
-                    ThermalFluidStats.create(FluidType.BUCKET_VOLUME, 1800, true, false, false, false, false),
+                    ThermalFluidStats.create(FluidInstance.BUCKET_VOLUME, 1800, true, false, false, false, false),
                     new ItemFluidContainer(), cellName()))
             .register();
 
@@ -418,7 +417,7 @@ public class GTItems {
             .color(() -> GTItems::cellColor)
             .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
             .onRegister(attach(cellName(),
-                    ThermalFluidStats.create(FluidType.BUCKET_VOLUME, 1800, true, false, false, false, true),
+                    ThermalFluidStats.create(FluidInstance.BUCKET_VOLUME, 1800, true, false, false, false, true),
                     new ItemFluidContainer()))
             .register();
 
@@ -435,7 +434,7 @@ public class GTItems {
             .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
             .onRegister(
                     attach(cellName(),
-                            ThermalFluidStats.create(FluidType.BUCKET_VOLUME, 1200, false, true, false, false,
+                            ThermalFluidStats.create(FluidInstance.BUCKET_VOLUME, 1200, false, true, false, false,
                                     true),
                             new ItemFluidContainer()))
             .register();
@@ -458,7 +457,7 @@ public class GTItems {
                             mat.getName());
 
                     item.attachComponents(cellName(),
-                            ThermalFluidStats.create(FluidType.BUCKET_VOLUME * capacity, prop, true),
+                            ThermalFluidStats.create(FluidInstance.BUCKET_VOLUME * capacity, prop, true),
                             new ItemFluidContainer());
                 })
                 .tag(CustomTags.FLUID_CELLS)
@@ -2038,11 +2037,7 @@ public class GTItems {
 
     public static final ItemEntry<ComponentItem> DOUGH = REGISTRATE.item("dough", ComponentItem::new)
             .lang("Dough")
-            .onRegister(attach(new FoodStats(
-                    new FoodProperties.Builder().nutrition(1)
-                            .effect(() -> new MobEffectInstance(MobEffects.HUNGER, 400), .40f)
-                            .effect(() -> new MobEffectInstance(MobEffects.POISON, 100), .05f)
-                            .build())))
+            .onRegister(attach(new FoodStats(GTFoods.DOUGH)))
             .tag(CustomTags.WHEAT_DOUGHS)
             .register();
 
@@ -2295,18 +2290,18 @@ public class GTItems {
 
     public static final ItemEntry<ArmorComponentItem> NIGHTVISION_GOGGLES = REGISTRATE
             .item("nightvision_goggles",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOGGLES, ArmorItem.Type.HELMET, p)
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOGGLES, ArmorType.HELMET, p)
                             .setArmorLogic(new NightvisionGoggles(2,
                                     80_000L * (long) Math.max(1,
                                             Math.pow(1, ConfigHolder.INSTANCE.tools.voltageTierNightVision - 1)),
-                                    ConfigHolder.INSTANCE.tools.voltageTierNightVision, ArmorItem.Type.HELMET)))
+                                    ConfigHolder.INSTANCE.tools.voltageTierNightVision, ArmorType.HELMET)))
             .lang("Nightvision Goggles")
             .transform(addArmorClientExtensions())
             .tag(ItemTags.HEAD_ARMOR)
             .register();
 
     public static final ItemEntry<HydraulicArmorItem> HYDRAULIC_HELMET = REGISTRATE.item("hydraulic_helmet",
-            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorItem.Type.HELMET, p))
+            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorType.HELMET, p))
             .lang("Hydraulic Suite Helmet")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2315,7 +2310,7 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<HydraulicArmorItem> HYDRAULIC_CHESTPLATE = REGISTRATE.item("hydraulic_chestplate",
-            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorItem.Type.CHESTPLATE, p))
+            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorType.CHESTPLATE, p))
             .lang("Hydraulic Chestplate")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2324,7 +2319,7 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<HydraulicArmorItem> HYDRAULIC_LEGGINGS = REGISTRATE.item("hydraulic_leggings",
-            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorItem.Type.LEGGINGS, p))
+            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorType.LEGGINGS, p))
             .lang("Hydraulic Leggings")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2333,7 +2328,7 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<HydraulicArmorItem> HYDRAULIC_BOOTS = REGISTRATE.item("hydraulic_boots",
-            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorItem.Type.BOOTS, p))
+            p -> new HydraulicArmorItem(GTArmorMaterials.HYDRAULIC, ArmorType.BOOTS, p))
             .lang("Hydraulic Boots")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2343,7 +2338,7 @@ public class GTItems {
 
     public static final ItemEntry<NanoMuscleArmorItem> NANO_CHESTPLATE = REGISTRATE
             .item("nano_fiber_chestplate",
-                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorItem.Type.CHESTPLATE, p))
+                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorType.CHESTPLATE, p))
             .lang("Nano-Fiber Suit Chestplate")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2353,7 +2348,7 @@ public class GTItems {
 
     public static final ItemEntry<NanoMuscleArmorItem> NANO_LEGGINGS = REGISTRATE
             .item("nano_fiber_leggings",
-                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorItem.Type.LEGGINGS, p))
+                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorType.LEGGINGS, p))
             .lang("Nano-Fiber Suit Leggings")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2363,7 +2358,7 @@ public class GTItems {
 
     public static final ItemEntry<NanoMuscleArmorItem> NANO_BOOTS = REGISTRATE
             .item("nano_fiber_boots",
-                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorItem.Type.BOOTS, p))
+                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorType.BOOTS, p))
             .lang("Nano-Fiber Suit Boots")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2373,7 +2368,7 @@ public class GTItems {
 
     public static final ItemEntry<NanoMuscleArmorItem> NANO_HELMET = REGISTRATE
             .item("nano_fiber_helmet",
-                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorItem.Type.HELMET, p))
+                    (p) -> new NanoMuscleArmorItem(GTArmorMaterials.NANO_MUSCLE, ArmorType.HELMET, p))
             .lang("Nano-Fiber Suit Helmet")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2383,8 +2378,8 @@ public class GTItems {
 
     public static final ItemEntry<ArmorComponentItem> FACE_MASK = REGISTRATE
             .item("face_mask",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.HELMET, "bad_hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorType.HELMET, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.HELMET, "bad_hazmat")))
             .lang("Face Mask")
             .transform(addArmorClientExtensions())
             .tag(ItemTags.HEAD_ARMOR)
@@ -2397,8 +2392,8 @@ public class GTItems {
 
     public static final ItemEntry<ArmorComponentItem> RUBBER_GLOVES = REGISTRATE
             .item("rubber_gloves",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.CHESTPLATE, "bad_hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorType.HELMET, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.CHESTPLATE, "bad_hazmat")))
             .lang("Rubber Gloves")
             .transform(addArmorClientExtensions())
             .tag(ItemTags.CHEST_ARMOR)
@@ -2411,8 +2406,8 @@ public class GTItems {
 
     public static final ItemEntry<ArmorComponentItem> HAZMAT_CHESTPLATE = REGISTRATE
             .item("hazmat_chestpiece",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.CHESTPLATE, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.CHESTPLATE, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.CHESTPLATE, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.CHESTPLATE, "hazmat")))
             .lang("Hazardous Materials Suit Chestpiece")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2422,8 +2417,8 @@ public class GTItems {
 
     public static final ItemEntry<ArmorComponentItem> HAZMAT_LEGGINGS = REGISTRATE
             .item("hazmat_leggings",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.LEGGINGS, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.LEGGINGS, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.LEGGINGS, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.LEGGINGS, "hazmat")))
             .lang("Hazardous Materials Suit Leggings")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2433,8 +2428,8 @@ public class GTItems {
 
     public static final ItemEntry<ArmorComponentItem> HAZMAT_BOOTS = REGISTRATE
             .item("hazmat_boots",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.BOOTS, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.BOOTS, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.BOOTS, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.BOOTS, "hazmat")))
             .lang("Hazardous Materials Suit Boots")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2444,8 +2439,8 @@ public class GTItems {
 
     public static final ItemEntry<ArmorComponentItem> HAZMAT_HELMET = REGISTRATE
             .item("hazmat_headpiece",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.HELMET, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.HELMET, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.HELMET, "hazmat")))
             .lang("Hazardous Materials Suit Headpiece")
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
@@ -2455,7 +2450,7 @@ public class GTItems {
 
     public static final ItemEntry<QuarkTechArmorItem> QUANTUM_CHESTPLATE = REGISTRATE
             .item("quark_matter_chestplate",
-                    (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorItem.Type.CHESTPLATE, p))
+                    (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorType.CHESTPLATE, p))
             .lang("Quark-Matter Suit Chestplate")
             .properties(p -> p.rarity(Rarity.RARE))
             .transform(addArmorClientExtensions())
@@ -2465,7 +2460,7 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<QuarkTechArmorItem> QUANTUM_LEGGINGS = REGISTRATE
-            .item("quark_matter_leggings", (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorItem.Type.LEGGINGS, p))
+            .item("quark_matter_leggings", (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorType.LEGGINGS, p))
             .lang("Quark-Matter Suit Leggings")
             .properties(p -> p.rarity(Rarity.RARE))
             .transform(addArmorClientExtensions())
@@ -2475,7 +2470,7 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<QuarkTechArmorItem> QUANTUM_BOOTS = REGISTRATE
-            .item("quark_matter_boots", (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorItem.Type.BOOTS, p))
+            .item("quark_matter_boots", (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorType.BOOTS, p))
             .lang("Quark-Matter Suit Boots")
             .properties(p -> p.rarity(Rarity.RARE))
             .transform(addArmorClientExtensions())
@@ -2485,7 +2480,7 @@ public class GTItems {
             .register();
 
     public static final ItemEntry<QuarkTechArmorItem> QUANTUM_HELMET = REGISTRATE
-            .item("quark_matter_helmet", (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorItem.Type.HELMET, p))
+            .item("quark_matter_helmet", (p) -> new QuarkTechArmorItem(GTArmorMaterials.QUARK_TECH, ArmorType.HELMET, p))
             .lang("Quark-Matter Suit Helmet")
             .properties(p -> p.rarity(Rarity.RARE))
             .transform(addArmorClientExtensions())
@@ -2589,13 +2584,7 @@ public class GTItems {
     public static final ItemEntry<ComponentItem> MAGNETIC_GOLDEN_CARROT = REGISTRATE
             .item("magnetic_golden_carrot", ComponentItem::new)
             .lang("Magnetic Golden Carrot")
-            .onRegister(attach(new FoodStats(new FoodProperties.Builder()
-                    .nutrition(Foods.GOLDEN_CARROT.nutrition())
-                    .saturationModifier(Foods.GOLDEN_CARROT.saturation())
-                    .effect(() -> new MobEffectInstance(MobEffects.DIG_SPEED, 20 * 60 * 10, 1), 1)
-                    .fast()
-                    .alwaysEdible()
-                    .build())))
+            .onRegister(attach(new FoodStats(GTFoods.MAGNETIC_GOLDEN_CARROT)))
             .register();
 
     public static void init() {}
@@ -2701,17 +2690,7 @@ public class GTItems {
                                                                      StackProperty property) {
         return item -> {
             if (GTCEu.isClientSide()) {
-                ItemProperties.register(item, predicate, (itemStack, c, l, i) -> property.apply(itemStack));
-            }
-        };
-    }
-
-    @SuppressWarnings("deprecation")
-    public static <T extends Item> NonNullConsumer<T> modelPredicate(Identifier predicate,
-                                                                     Supplier<Supplier<ItemPropertyFunction>> property) {
-        return item -> {
-            if (GTCEu.isClientSide()) {
-                ItemProperties.register(item, predicate, property.get().get());
+                ItemModelHandlers.registerProperty(item, predicate, (itemStack, c, l, i) -> property.apply(itemStack));
             }
         };
     }
@@ -2720,17 +2699,13 @@ public class GTItems {
     public static <I extends Item,
             S2 extends ItemBuilder<I, GTRegistrate>> NonNullFunction<S2, S2> addArmorClientExtensions() {
         return builder -> {
-            builder.clientExtension(item -> () -> () -> new IClientItemExtensions() {
+            builder.clientExtension(() -> () -> new IClientItemExtensions() {
 
                 @Override
-                public HumanoidModel<?> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack,
-                                                              EquipmentSlot equipmentSlot,
-                                                              HumanoidModel<?> original) {
-                    if (!(item instanceof ArmorComponentItem armorComponentItem) ||
-                            armorComponentItem.getArmorLogic() == null)
-                        return original;
-                    return armorComponentItem.getArmorLogic().getArmorModel(livingEntity, itemStack, equipmentSlot,
-                            original);
+                public @Nullable Identifier getArmorTexture(ItemStack stack, EquipmentClientInfo.LayerType type,
+                                                            EquipmentClientInfo.Layer layer, Identifier defaultTexture) {
+                    if (!(stack.getItem() instanceof ArmorComponentItem armor)) return null;
+                    return armor.getArmorTexture(stack, armor.getEquipmentSlot());
                 }
             });
             return builder;

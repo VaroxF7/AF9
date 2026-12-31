@@ -93,7 +93,7 @@ public class BatterySlotTrait extends MachineTrait implements IAttachConfigurato
 
     @Override
     public void attachRightConfigurators(Flow flow, ModularPanel<?> panel, PanelSyncManager syncManager) {
-        ItemSlotSyncHandler battery = new ItemSlotSyncHandler(new ModularSlot(getStorage(), 0).singletonSlotGroup(10));
+        ItemSlotSyncHandler battery = new ItemSlotSyncHandler(new ModularSlot(getStorage().asResource(), 0).singletonSlotGroup(10));
         syncManager.syncValue("battery", battery);
 
         Component voltage = GTValues.VNC[GTUtil.getTierByVoltage(energyContainer.getInputVoltage())];

@@ -1,10 +1,12 @@
 package com.gregtechceu.gtceu.api.item.armor;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.gregtechceu.gtceu.api.item.IComponentItem;
 import com.gregtechceu.gtceu.api.item.component.*;
 import com.gregtechceu.gtceu.common.data.GTItems;
 
-import net.minecraft.core.Holder;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -32,17 +35,25 @@ import java.util.function.Consumer;
 
 @Accessors(chain = true)
 @NotNullByDefault
-public class ArmorComponentItem extends ArmorItem implements IComponentItem {
+public class ArmorComponentItem extends Item implements IComponentItem {
 
     @Getter
     private @Nullable IArmorLogic armorLogic = null;
     @Getter
     protected List<IItemComponent> components;
 
-    public ArmorComponentItem(Holder<ArmorMaterial> material, ArmorItem.Type type, Properties properties) {
+    @Getter
+    private final ArmorType type;
+
+    public ArmorComponentItem(ArmorMaterial material, ArmorType type, Properties properties) {
         // Some trickery to always receive damage events without ever actually breaking the armor
-        super(material, type, properties.durability(Integer.MAX_VALUE));
+        super(GTArmorProperties.armor(properties, material, type).enchantable(50).durability(Integer.MAX_VALUE));
+        this.type = type;
         components = new ArrayList<>();
+    }
+
+    public EquipmentSlot getEquipmentSlot() {
+        return type.getSlot();
     }
 
     public ArmorComponentItem setArmorLogic(IArmorLogic armorLogic) {
@@ -65,46 +76,29 @@ public class ArmorComponentItem extends ArmorItem implements IComponentItem {
         List<ItemAttributeModifiers.Entry> list = new ArrayList<>(
                 super.getDefaultAttributeModifiers(stack).modifiers());
         if (armorLogic != null)
-            list.addAll(armorLogic.getDefaultAttributeModifiers(Equipable.get(stack).getEquipmentSlot(), stack));
-        return new ItemAttributeModifiers(list, true);
+            list.addAll(armorLogic.getDefaultAttributeModifiers(getEquipmentSlot(), stack));
+        return new ItemAttributeModifiers(list);
     }
 
     @Override
-    public ArmorItem.Type getType() {
-        return super.getType();
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        tickInInventory(stack, level, entity, slot);
     }
 
     @Override
-    public EquipmentSlot getEquipmentSlot() {
-        return super.getEquipmentSlot();
+    public void clientInventoryTick(ItemStack stack, Level level, Entity entity, @Nullable EquipmentSlot slot) {
+        tickInInventory(stack, level, entity, slot);
     }
 
-    @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    protected void tickInInventory(ItemStack stack, Level level, Entity entity, @Nullable EquipmentSlot slot) {
         for (IItemComponent component : components) {
             if (component instanceof IItemLifeCycle lifeCycle) {
-                lifeCycle.inventoryTick(stack, level, entity, slotId, isSelected);
+                lifeCycle.inventoryTick(stack, level, entity, slot);
             }
         }
-        if (slotId >= 36 && slotId <= 39 && entity instanceof Player player) {
-            if (armorLogic == null) return;
-            this.armorLogic.onArmorTick(level, player, stack);
+        if (slot != null && slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR && entity instanceof Player player) {
+            if (armorLogic != null) this.armorLogic.onArmorTick(level, player, stack);
         }
-    }
-
-    @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
-        return false;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 50;
     }
 
     @Override
@@ -122,16 +116,14 @@ public class ArmorComponentItem extends ArmorItem implements IComponentItem {
 
     @Override
     public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, @Nullable T entity,
-                                                   Consumer<Item> onBroken) {
+                                                   Consumer<ItemStack> onBroken) {
         if (armorLogic == null) return super.damageItem(stack, amount, entity, onBroken);
         return armorLogic.damageArmor(entity, stack, amount, this.getEquipmentSlot());
     }
 
-    @Override
-    public @Nullable Identifier getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                                      ArmorMaterial.Layer layer, boolean innerModel) {
-        if (armorLogic == null) return super.getArmorTexture(stack, entity, slot, layer, innerModel);
-        return armorLogic.getArmorTexture(stack, entity, slot, layer);
+    /** The texture to show when it is worn, or null to use the one of the armor material. */
+    public @Nullable Identifier getArmorTexture(ItemStack stack, EquipmentSlot slot) {
+        return armorLogic == null ? null : armorLogic.getArmorTexture(stack, slot);
     }
 
     ///////////////////////////////////////////
@@ -151,13 +143,15 @@ public class ArmorComponentItem extends ArmorItem implements IComponentItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents,
-                                TooltipFlag isAdvanced) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag isAdvanced) {
+        List<Component> tooltipComponents = new ArrayList<>();
         for (IItemComponent component : components) {
             if (component instanceof IAddInformation addInformation) {
                 addInformation.appendHoverText(stack, context, tooltipComponents, isAdvanced);
             }
         }
+        tooltipComponents.forEach(tooltip);
     }
 
     @Override
@@ -191,7 +185,7 @@ public class ArmorComponentItem extends ArmorItem implements IComponentItem {
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         for (IItemComponent component : components) {
             if (component instanceof IAbilityItem abilityItem && abilityItem.canPerformAction(stack, action)) {
                 return true;
@@ -271,42 +265,23 @@ public class ArmorComponentItem extends ArmorItem implements IComponentItem {
                 if (name != null) {
                     return name;
                 }
+                String langId = customDescriptionId.getItemDescriptionId(stack);
+                if (langId != null) {
+                    return Component.translatable(langId);
+                }
             }
         }
         return super.getName(stack);
     }
 
     @Override
-    public String getDescriptionId(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof ICustomDescriptionId customDescriptionId) {
-                String langId = customDescriptionId.getItemDescriptionId(stack);
-                if (langId != null) {
-                    return langId;
-                }
-            }
-        }
-        return super.getDescriptionId(stack);
-    }
-
-    @Override
-    public ItemStack getCraftingRemainingItem(ItemStack itemStack) {
+    public @Nullable ItemStackTemplate getCraftingRemainder(ItemInstance instance) {
         for (IItemComponent component : components) {
             if (component instanceof IRecipeRemainder recipeRemainder) {
-                return recipeRemainder.getRecipeRemained(itemStack);
+                return IRecipeRemainder.getRemainder(recipeRemainder, instance);
             }
         }
-        return super.getCraftingRemainingItem(itemStack);
-    }
-
-    @Override
-    public boolean hasCraftingRemainingItem(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IRecipeRemainder recipeRemainder) {
-                return recipeRemainder.getRecipeRemained(stack) != ItemStack.EMPTY;
-            }
-        }
-        return super.hasCraftingRemainingItem(stack);
+        return super.getCraftingRemainder(instance);
     }
 
     @Override

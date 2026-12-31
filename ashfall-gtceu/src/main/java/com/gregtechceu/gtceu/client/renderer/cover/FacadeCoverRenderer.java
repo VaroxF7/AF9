@@ -172,7 +172,7 @@ public class FacadeCoverRenderer extends BaseBakedModel implements ICoverRendere
 
             for (BakedQuad quad : cullfaceQuads) {
                 // skip quads that aren't oriented correctly
-                if (quad.getDirection() != attachedSide && (fullBlockHolder || coverBehavior.shouldRenderPlate() ||
+                if (quad.direction() != attachedSide && (fullBlockHolder || coverBehavior.shouldRenderPlate() ||
                         !coverBehavior.coverHolder.shouldRenderBackSide())) {
                     continue;
                 }
@@ -183,7 +183,7 @@ public class FacadeCoverRenderer extends BaseBakedModel implements ICoverRendere
                 // bake the quad's colors into its vertices
                 if (emitter.tintIndex() != -1) {
                     // if the quad has a tint index set, bake the tint into the vertex
-                    int color = blockColors.getColor(facadeState, level, pos, quad.getTintIndex());
+                    int color = blockColors.getColor(facadeState, level, pos, quad.materialInfo().tintIndex());
                     QuadTinter tinter = new QuadTinter(color);
                     tinter.transform(emitter);
                 }
@@ -428,7 +428,7 @@ public class FacadeCoverRenderer extends BaseBakedModel implements ICoverRendere
 
                     for (BakedQuad quad : cullfaceQuads) {
                         // skip quads that aren't oriented correctly
-                        if (quad.getDirection() != Direction.NORTH) {
+                        if (quad.direction() != Direction.NORTH) {
                             continue;
                         }
 

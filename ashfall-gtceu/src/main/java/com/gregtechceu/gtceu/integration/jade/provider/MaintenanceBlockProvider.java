@@ -54,10 +54,10 @@ public class MaintenanceBlockProvider extends CapabilityBlockProvider<Maintenanc
     @Override
     protected void addTooltip(CompoundTag compoundTag, ITooltip iTooltip, Player player, BlockAccessor blockAccessor,
                               BlockEntity blockEntity, IPluginConfig iPluginConfig) {
-        if (compoundTag.contains("hasProblems", Tag.TAG_BYTE)) {
-            if (compoundTag.getBoolean("hasProblems")) {
+        if (compoundTag.contains("hasProblems")) {
+            if (compoundTag.getBooleanOr("hasProblems", false)) {
                 if (blockAccessor.showDetails()) {
-                    int problems = compoundTag.getInt("maintenanceProblems");
+                    int problems = compoundTag.getIntOr("maintenanceProblems", 0);
                     for (byte i = 0; i < 6; i++) {
                         if (((problems >> i) & 1) == 0) {
                             var tuple = GTUtil.getMaintenanceText(i);

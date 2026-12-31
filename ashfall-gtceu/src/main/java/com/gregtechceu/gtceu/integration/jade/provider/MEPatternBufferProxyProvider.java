@@ -44,8 +44,8 @@ public class MEPatternBufferProxyProvider extends MachineInfoProvider<MEPatternB
     @Override
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (!data.getBoolean("formed")) return;
-        if (!data.getBoolean("bound")) {
+        if (!data.getBooleanOr("formed", false)) return;
+        if (!data.getBooleanOr("bound", false)) {
             tooltip.add(Component.translatable("integration.gtceu.jade.pattern_buffer.not_bound")
                     .withStyle(ChatFormatting.RED));
             return;

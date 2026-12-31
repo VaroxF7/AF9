@@ -88,7 +88,7 @@ public abstract class GTExplosiveBlock extends Block {
     public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
         if (!level.isClientSide()) {
             GTExplosiveEntity entity = createEntity(level, pos, explosion.getIndirectSourceEntity());
-            entity.setFuse(level.random.nextInt(fuseLength / 4) + fuseLength / 8);
+            entity.setFuse(level.getRandom().nextInt(fuseLength / 4) + fuseLength / 8);
             level.addFreshEntity(entity);
         }
     }

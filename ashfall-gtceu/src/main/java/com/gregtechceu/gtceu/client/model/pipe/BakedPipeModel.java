@@ -125,7 +125,7 @@ public class BakedPipeModel extends BaseBakedModel implements ICoverableRenderer
         BlockColors blockColors = Minecraft.getInstance().getBlockColors();
         for (BakedQuad frameQuad : frameQuads) {
             if (frameQuad.isTinted()) {
-                int color = blockColors.getColor(frameState, level, pos, frameQuad.getTintIndex());
+                int color = blockColors.getColor(frameState, level, pos, frameQuad.materialInfo().tintIndex());
                 frameQuad = GTQuadTransformers.setColor(frameQuad, color, true);
             }
             quads.add(frameQuad);

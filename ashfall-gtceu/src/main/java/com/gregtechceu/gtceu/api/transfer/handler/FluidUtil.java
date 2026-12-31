@@ -5,6 +5,9 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidItems;
+import net.neoforged.neoforge.fluids.FluidStack;
 import com.google.common.base.Preconditions;
 import java.util.Objects;
 import java.util.Optional;
@@ -29,7 +32,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.capability.wrappers.BlockWrapper;
 import org.jetbrains.annotations.Nullable;
 
 public class FluidUtil {
@@ -76,8 +78,7 @@ public class FluidUtil {
             return false;
         }
 
-        var playerInventory = player.getCapability(Capabilities.ItemHandler.ENTITY);
-        Objects.requireNonNull(playerInventory, "Player item handler is null");
+        IItemHandler playerInventory = new InvWrapper(player.getInventory());
 
         FluidActionResult fluidActionResult = tryFillContainerAndStow(heldItem, handler, playerInventory, Integer.MAX_VALUE, player, true);
         if (!fluidActionResult.isSuccess()) {
@@ -113,7 +114,7 @@ public class FluidUtil {
                         if (doFill) {
                             tryFluidTransfer(containerFluidHandler, fluidSource, maxAmount, true);
                             if (player != null) {
-                                SoundEvent soundevent = simulatedTransfer.getFluidType().getSound(simulatedTransfer, SoundActions.BUCKET_FILL);
+                                SoundEvent soundevent = simulatedTransfer.getFluid().getSound(SoundActions.BUCKET_FILL);
 
                                 if (soundevent != null) {
                                     player.level().playSound(null, player.getX(), player.getY() + 0.5, player.getZ(), soundevent, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -160,7 +161,7 @@ public class FluidUtil {
                     }
 
                     if (doDrain && player != null) {
-                        SoundEvent soundevent = transfer.getFluidType().getSound(transfer, SoundActions.BUCKET_EMPTY);
+                        SoundEvent soundevent = transfer.getFluid().getSound(SoundActions.BUCKET_EMPTY);
 
                         if (soundevent != null) {
                             player.level().playSound(null, player.getX(), player.getY() + 0.5, player.getZ(), soundevent, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -361,7 +362,7 @@ public class FluidUtil {
      * Vanilla buckets will be converted to universal buckets if they are enabled.
      */
     public static Optional<IFluidHandlerItem> getFluidHandler(ItemStack itemStack) {
-        return Optional.ofNullable(itemStack.getCapability(Capabilities.FluidHandler.ITEM));
+        return Optional.ofNullable(FluidItems.get(itemStack));
     }
 
     /**
@@ -383,173 +384,6 @@ public class FluidUtil {
      * Helper method to get an IFluidHandler for at a block position.
      */
     public static Optional<IFluidHandler> getFluidHandler(Level level, BlockPos blockPos, @Nullable Direction side) {
-        return Optional.ofNullable(level.getCapability(Capabilities.FluidHandler.BLOCK, blockPos, side));
-    }
-
-    /**
-     * Attempts to pick up a fluid in the level and put it in an empty container item.
-     *
-     * @param emptyContainer The empty container to fill.
-     *                       Will not be modified directly, if modifications are necessary a modified copy is returned in the result.
-     * @param playerIn       The player filling the container. Optional.
-     * @param level          The level the fluid is in.
-     * @param pos            The position of the fluid in the level.
-     * @param side           The side of the fluid that is being drained.
-     * @return a {@link FluidActionResult} holding the result and the resulting container.
-     */
-    public static FluidActionResult tryPickUpFluid(ItemStack emptyContainer, @Nullable Player playerIn, Level level, BlockPos pos, Direction side) {
-        if (emptyContainer.isEmpty() || level == null || pos == null) {
-            return FluidActionResult.FAILURE;
-        }
-
-        BlockState state = level.getBlockState(pos);
-        Block block = state.getBlock();
-        IFluidHandler targetFluidHandler;
-        if (block instanceof BucketPickup) {
-            targetFluidHandler = new BucketPickupHandlerWrapper(playerIn, (BucketPickup) block, level, pos);
-        } else {
-            Optional<IFluidHandler> fluidHandler = getFluidHandler(level, pos, side);
-            if (!fluidHandler.isPresent()) {
-                return FluidActionResult.FAILURE;
-            }
-            targetFluidHandler = fluidHandler.get();
-        }
-        return tryFillContainer(emptyContainer, targetFluidHandler, Integer.MAX_VALUE, playerIn, true);
-    }
-
-    /**
-     * ItemStack version of {@link #tryPlaceFluid(Player, Level, InteractionHand, BlockPos, IFluidHandler, FluidStack)}.
-     * Use the returned {@link FluidActionResult} to update the container ItemStack.
-     *
-     * @param player    Player who places the fluid. May be null for blocks like dispensers.
-     * @param level     Level to place the fluid in
-     * @param hand      hand of the player to place the fluid with
-     * @param pos       The position in the level to place the fluid block
-     * @param container The fluid container holding the fluidStack to place
-     * @param resource  The fluidStack to place
-     * @return the container's ItemStack with the remaining amount of fluid if the placement was successful, null otherwise
-     */
-    public static FluidActionResult tryPlaceFluid(@Nullable Player player, Level level, InteractionHand hand, BlockPos pos, ItemStack container, FluidStack resource) {
-        ItemStack containerCopy = container.copyWithCount(1); // do not modify the input
-        return getFluidHandler(containerCopy)
-                .filter(handler -> tryPlaceFluid(player, level, hand, pos, handler, resource))
-                .map(IFluidHandlerItem::getContainer)
-                .map(FluidActionResult::new)
-                .orElse(FluidActionResult.FAILURE);
-    }
-
-    /**
-     * Tries to place a fluid resource into the level as a block and drains the fluidSource.
-     * Makes a fluid emptying or vaporization sound when successful.
-     * Honors the amount of fluid contained by the used container.
-     * Checks if water-like fluids should vaporize like in the nether.
-     *
-     * Modeled after {@link BucketItem#emptyContents(Player, Level, BlockPos, BlockHitResult)}
-     *
-     * @param player      Player who places the fluid. May be null for blocks like dispensers.
-     * @param level       Level to place the fluid in
-     * @param hand        hand of the player to place the fluid with
-     * @param pos         The position in the level to place the fluid block
-     * @param fluidSource The fluid source holding the fluidStack to place
-     * @param resource    The fluidStack to place.
-     * @return true if the placement was successful, false otherwise
-     */
-    public static boolean tryPlaceFluid(@Nullable Player player, Level level, InteractionHand hand, BlockPos pos, IFluidHandler fluidSource, FluidStack resource) {
-        if (level == null || pos == null) {
-            return false;
-        }
-
-        Fluid fluid = resource.getFluid();
-        if (fluid == Fluids.EMPTY || !fluid.getFluidType().canBePlacedInLevel(level, pos, resource)) {
-            return false;
-        }
-
-        if (fluidSource.drain(resource, IFluidHandler.FluidAction.SIMULATE).isEmpty()) {
-            return false;
-        }
-
-        BlockPlaceContext context = new BlockPlaceContext(level, player, hand, player == null ? ItemStack.EMPTY : player.getItemInHand(hand), new BlockHitResult(Vec3.ZERO, Direction.UP, pos, false));
-
-        // check that we can place the fluid at the destination
-        BlockState destBlockState = level.getBlockState(pos);
-        boolean isDestNonSolid = !destBlockState.isSolid();
-        boolean isDestReplaceable = destBlockState.canBeReplaced(context);
-        boolean canDestContainFluid = destBlockState.getBlock() instanceof LiquidBlockContainer && ((LiquidBlockContainer) destBlockState.getBlock()).canPlaceLiquid(player, level, pos, destBlockState, fluid);
-        if (!level.isEmptyBlock(pos) && !isDestNonSolid && !isDestReplaceable && !canDestContainFluid) {
-            return false; // Non-air, solid, unreplacable block. We can't put fluid here.
-        }
-
-        if (fluid.getFluidType().isVaporizedOnPlacement(level, pos, resource)) {
-            FluidStack result = fluidSource.drain(resource, IFluidHandler.FluidAction.EXECUTE);
-            if (!result.isEmpty()) {
-                result.getFluidType().onVaporize(player, level, pos, result);
-                return true;
-            }
-        } else {
-            // This fluid handler places the fluid block when filled
-            IFluidHandler handler;
-            if (canDestContainFluid) {
-                handler = new BlockWrapper.LiquidContainerBlockWrapper((LiquidBlockContainer) destBlockState.getBlock(), level, pos);
-            } else {
-                handler = getFluidBlockHandler(fluid, level, pos);
-            }
-            FluidStack result = tryFluidTransfer(handler, fluidSource, resource, true);
-            if (!result.isEmpty()) {
-                SoundEvent soundevent = resource.getFluidType().getSound(resource, SoundActions.BUCKET_EMPTY);
-
-                if (soundevent != null) {
-                    level.playSound(player, pos, soundevent, SoundSource.BLOCKS, 1.0F, 1.0F);
-                }
-
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Internal method for getting a fluid block handler for placing a fluid.
-     *
-     * Modders: Instead of this method, use {@link #tryPlaceFluid(Player, Level, InteractionHand, BlockPos, ItemStack, FluidStack)}
-     * or {@link #tryPlaceFluid(Player, Level, InteractionHand, BlockPos, IFluidHandler, FluidStack)}
-     */
-    private static IFluidHandler getFluidBlockHandler(Fluid fluid, Level level, BlockPos pos) {
-        BlockState state = fluid.getFluidType().getBlockForFluidState(level, pos, fluid.defaultFluidState());
-        return new BlockWrapper(state, level, pos);
-    }
-
-    /**
-     * Destroys a block when a fluid is placed in the same position.
-     * Modeled after {@link BucketItem#emptyContents(Player, Level, BlockPos, BlockHitResult)}
-     *
-     * @param level the level that the fluid will be placed in
-     * @param pos   the location that the fluid will be placed
-     */
-    public static void destroyBlockOnFluidPlacement(Level level, BlockPos pos) {
-        if (!level.isClientSide()) {
-            BlockState destBlockState = level.getBlockState(pos);
-            boolean isDestNonSolid = !destBlockState.isSolid();
-            boolean isDestReplaceable = false; //TODO: Needs BlockItemUseContext destBlockState.getBlock().isReplaceable(level, pos);
-            if ((isDestNonSolid || isDestReplaceable) && !destBlockState.liquid()) {
-                level.destroyBlock(pos, true);
-            }
-        }
-    }
-
-    /**
-     * @param fluidStack contents used to fill the bucket.
-     *                   FluidStack is used instead of Fluid to preserve fluid NBT, the amount is ignored.
-     * @return a filled vanilla bucket or filled universal bucket.
-     *         Returns empty itemStack if none of the enabled buckets can hold the fluid.
-     */
-    public static ItemStack getFilledBucket(FluidStack fluidStack) {
-        if (fluidStack.getComponents().isEmpty()) {
-            if (fluidStack.is(Fluids.WATER)) {
-                return new ItemStack(Items.WATER_BUCKET);
-            } else if (fluidStack.is(Fluids.LAVA)) {
-                return new ItemStack(Items.LAVA_BUCKET);
-            }
-        }
-        return fluidStack.getFluidType().getBucket(fluidStack);
+        return Optional.ofNullable(GTCapabilityHelper.getFluidHandler(level, blockPos, side));
     }
 }

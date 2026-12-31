@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.worldgen.generator.veins;
 
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
@@ -18,7 +19,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BulkSectionAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.structure.templatesystem.AlwaysTrueTest;
 
 import com.google.common.base.Preconditions;
@@ -234,7 +234,7 @@ public class CuboidVeinGenerator extends VeinGenerator {
     }
 
     public void placeOre(BulkSectionAccess access, LevelChunkSection section, BlockPos pos, long randomSeed,
-                         Either<List<OreConfiguration.TargetBlockState>, Material> ore, GTOreDefinition entry) {
+                         Either<List<BlockReplacement>, Material> ore, GTOreDefinition entry) {
         RandomSource random = new XoroshiroRandomSource(randomSeed);
         int x = SectionPos.sectionRelative(pos.getX());
         int y = SectionPos.sectionRelative(pos.getY());
@@ -243,12 +243,12 @@ public class CuboidVeinGenerator extends VeinGenerator {
         BlockState existing = section.getBlockState(x, y, z);
 
         ore.ifLeft(blockStates -> {
-            for (OreConfiguration.TargetBlockState targetState : blockStates) {
+            for (BlockReplacement targetState : blockStates) {
                 if (!OreVeinUtil.canPlaceOre(existing, access::getBlockState, random, entry, targetState, pos))
                     continue;
-                if (targetState.state.isAir())
+                if (targetState.state().isAir())
                     continue;
-                section.setBlockState(x, y, z, targetState.state, false);
+                section.setBlockState(x, y, z, targetState.state(), false);
                 break;
             }
         }).ifRight(material -> {

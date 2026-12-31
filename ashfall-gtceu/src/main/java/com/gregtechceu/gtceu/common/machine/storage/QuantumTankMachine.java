@@ -27,7 +27,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidTank;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
@@ -177,7 +177,7 @@ public class QuantumTankMachine extends TieredMachine implements IControllable,
 
     protected void setLocked(boolean locked) {
         if (!stored.isEmpty() && locked) {
-            var copied = stored.copyWithAmount(FluidType.BUCKET_VOLUME);
+            var copied = stored.copyWithAmount(FluidInstance.BUCKET_VOLUME);
             lockedFluid.setFluid(copied);
         } else if (!locked) {
             lockedFluid.setFluid(FluidStack.EMPTY);
@@ -243,13 +243,13 @@ public class QuantumTankMachine extends TieredMachine implements IControllable,
 
     protected IWidget createFluidSlot(PanelSyncManager syncManager) {
         syncManager.syncValue("fluid_slot",
-                SyncHandlers.fluidSlot(new FluidCacheTankWrapper(cache)).controlsAmount(false));
+                SyncHandlers.fluidSlot(new FluidCacheTankWrapper(cache).asResource()).controlsAmount(false));
         return new FluidSlot().syncHandler("fluid_slot", 0).background(GTGuiTextures.FLUID_SLOT);
     }
 
     protected IWidget createPhantomLockedFluidSlot(PanelSyncManager syncManager) {
         syncManager.syncValue("locked_fluid_slot",
-                new FluidSlotSyncHandler(lockedFluid).controlsAmount(false).phantom(true));
+                new FluidSlotSyncHandler(lockedFluid.asResource()).controlsAmount(false).phantom(true));
         return new FluidSlot()
                 .syncHandler("locked_fluid_slot", 0)
                 .background(GTGuiTextures.FLUID_SLOT)
@@ -280,7 +280,7 @@ public class QuantumTankMachine extends TieredMachine implements IControllable,
                 canFill = Math.min(resource.getAmount(), free);
             }
             if (action.execute() && canFill > 0) {
-                if (stored.isEmpty()) stored = resource.copyWithAmount(FluidType.BUCKET_VOLUME);
+                if (stored.isEmpty()) stored = resource.copyWithAmount(FluidInstance.BUCKET_VOLUME);
                 storedAmount = Math.min(maxAmount, storedAmount + canFill);
                 onFluidChanged();
             }

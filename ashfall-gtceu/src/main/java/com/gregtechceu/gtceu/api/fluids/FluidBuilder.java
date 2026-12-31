@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.fluids;
 
+import com.gregtechceu.gtceu.api.registry.registrate.GTClientFluidExtensions;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialFlags;
 import com.gregtechceu.gtceu.api.data.chemical.material.info.MaterialIconSet;
@@ -9,7 +10,6 @@ import com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey;
 import com.gregtechceu.gtceu.api.fluids.attribute.FluidAttribute;
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKey;
 import com.gregtechceu.gtceu.api.fluids.store.FluidStorageKeys;
-import com.gregtechceu.gtceu.api.registry.registrate.GTClientFluidTypeExtensions;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.common.block.MaterialFluidBlock;
 import com.gregtechceu.gtceu.common.data.models.GTModels;
@@ -17,7 +17,6 @@ import com.gregtechceu.gtceu.common.item.GTBucketItem;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BucketItem;
@@ -26,15 +25,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
 
 import com.google.common.base.Preconditions;
-import com.tterrag.registrate.AbstractRegistrate;
 import com.tterrag.registrate.providers.ProviderType;
-import com.tterrag.registrate.util.OneTimeEventReceiver;
 import com.tterrag.registrate.util.nullness.NonNullBiConsumer;
 import lombok.Getter;
 import lombok.Setter;
@@ -344,15 +338,20 @@ public class FluidBuilder {
         determineLuminosity(material);
         determineViscosity(material);
 
-        // noinspection DataFlowIssue
+        final String langKey = this.translation != null ? this.translation : key.getTranslationKeyFor(material);
+        final GTFluid.Settings settings = new GTFluid.Settings(material, langKey, this.state, this.temperature,
+                this.density, this.viscosity, this.burnTime, this.isColorEnabled ? this.color : INFER_COLOR);
+
         var builder = registrate.fluid(this.name, this.still, this.flowing,
-                (p, $1, $2) -> makeFluidType(registrate, p, material, key),
-                (p) -> new GTFluid.Flowing(this.state, this.burnTime, p))
-                .source((p) -> new GTFluid.Source(this.state, this.burnTime, p))
-                .properties(this::setupFluidTypeProperties)
-                .fluidProperties(this::setupFluidProperties)
-                .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .renderType(() -> RenderType::translucent);
+                (p, block) -> new GTFluid(p, block, settings))
+                .properties(p -> this.setupFluidProperties(p, langKey))
+                .model(() -> () -> {
+                    // the textures may have changed with the resource packs
+                    this.determineTextures(material, key);
+                    return GTClientFluidExtensions.createModel(this.still, this.flowing, settings.color());
+                })
+                .clientExtension(() -> () -> GTClientFluidExtensions.INSTANCE)
+                .setData(ProviderType.LANG, NonNullBiConsumer.noop());
         if (this.hasFluidBlock) {
             builder.block(this.blockFactory::apply)
                     .setData(ProviderType.LANG, NonNullBiConsumer.noop())
@@ -370,21 +369,19 @@ public class FluidBuilder {
             builder.noBlock();
         }
         if (this.hasBucket) {
-            builder.bucket((source, p) -> this.bucketFactory.apply((GTFluid) source, p))
+            builder.bucket(this.bucketFactory::apply)
                     .properties(p -> p.craftRemainder(Items.BUCKET).stacksTo(1))
                     .setData(ProviderType.LANG, NonNullBiConsumer.noop())
                     .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                    .color(() -> () -> GTBucketItem::color)
                     .register();
         } else {
             builder.noBucket();
         }
 
         builder.onRegister(fluid -> {
-            if (fluid.getSource() instanceof GTFluid gtSource) attributes.forEach(gtSource::addAttribute);
-            if (fluid.getFlowing() instanceof GTFluid gtFlowing) attributes.forEach(gtFlowing::addAttribute);
+            attributes.forEach(fluid::addAttribute);
         });
-        return builder.register()::getSource;
+        return builder.register();
     }
 
     private void determineName(Material material, @Nullable FluidStorageKey key) {
@@ -513,45 +510,20 @@ public class FluidBuilder {
         };
     }
 
-    private FluidType.Properties setupFluidTypeProperties(FluidType.Properties properties) {
-        final boolean canSwim = this.density >= MIN_SWIMMABLE_DENSITY && this.viscosity <= MAX_SWIMMABLE_VISCOSITY;
-        return properties.sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+    private void setupFluidProperties(Fluid.Properties properties, String langKey) {
+        properties.descriptionId(langKey)
+                .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
                 .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
                 .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)
-                .temperature(this.temperature)
-                .density(this.density)
-                .lightLevel(this.luminosity)
-                .viscosity(this.viscosity)
-                .motionScale(0.014D * ((double) DEFAULT_LIQUID_VISCOSITY / this.viscosity))
-                .canSwim(canSwim)
-                .supportsBoating(canSwim);
+                .soundEvent(SoundEvents.BUCKET_FILL)
+                .lightEmission(this.luminosity)
+                .supportsBoating(canSwimIn(this.density, this.viscosity));
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    private BaseFlowingFluid.Properties setupFluidProperties(BaseFlowingFluid.Properties properties) {
-        if (!this.hasFluidBlock) properties.block(null);
-        if (!this.hasBucket) properties.bucket(null);
-
-        // limit flow rate a maximum to 1 tick per step
-        // (0 or negative values don't cause issues AFAIK, but they aren't good either.)
-        return properties.tickRate(Math.max(this.viscosity / 200, 1));
-    }
-
-    private FluidType makeFluidType(AbstractRegistrate<?> owner, FluidType.Properties properties,
-                                    Material material, FluidStorageKey key) {
-        // sadly, we have to apply this here instead of in setupFluidTypeProperties because Registrate overwrites
-        // whatever we assign there.
-        final String langKey = this.translation != null ? this.translation : key.getTranslationKeyFor(material);
-        properties.descriptionId(langKey);
-
-        FluidType type = new GTFluidType(properties, material);
-        OneTimeEventReceiver.addModListener(owner, RegisterClientExtensionsEvent.class, event -> {
-            final int color = isColorEnabled ? this.color : INFER_COLOR;
-            if (still == null || flowing == null) {
-                this.determineTextures(material, key);
-            }
-            event.registerFluidType(new GTClientFluidTypeExtensions(type, still, flowing, color), type);
-        });
-        return type;
+    /**
+     * @return whether entities can swim in fluids with the given values
+     */
+    public static boolean canSwimIn(int density, int viscosity) {
+        return density >= MIN_SWIMMABLE_DENSITY && viscosity <= MAX_SWIMMABLE_VISCOSITY;
     }
 }

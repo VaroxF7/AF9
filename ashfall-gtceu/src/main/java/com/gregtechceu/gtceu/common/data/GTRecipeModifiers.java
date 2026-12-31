@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.data;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
@@ -72,8 +73,8 @@ public class GTRecipeModifiers {
 
                 for (Object inObject : inputs.getConsumedInputs(ItemRecipeCapability.CAP)) {
                     if (!(inObject instanceof SizedIngredient ingredient)) continue;
-                    if (ingredient.getItems().length == 0) continue;
-                    ItemStack in = ingredient.getItems()[0];
+                    if (GTIngredients.stacks(ingredient).length == 0) continue;
+                    ItemStack in = GTIngredients.stacks(ingredient)[0];
                     ISpoilableItem spoilable = GTCapabilityHelper.getSpoilable(in);
                     if (spoilable != null && spoilable.shouldSpoil()) {
                         spoilableCount += in.getCount();
@@ -212,7 +213,7 @@ public class GTRecipeModifiers {
 
         int blastFurnaceTemperature = coilMachine.getCoilType().getCoilTemperature() +
                 (100 * Math.max(0, coilMachine.getTier() - GTValues.MV));
-        int recipeTemp = recipe.data.getInt("ebf_temp");
+        int recipeTemp = recipe.data.getIntOr("ebf_temp", 0);
         if (!recipe.data.contains("ebf_temp") || recipeTemp > blastFurnaceTemperature) {
             return ModifierFunction
                     .cancel(Component.translatable("gui.gtceu.recipe_modifier.coil_temperature_too_low"));

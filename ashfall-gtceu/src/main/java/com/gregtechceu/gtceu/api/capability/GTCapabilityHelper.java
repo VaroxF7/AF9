@@ -1,5 +1,13 @@
 package com.gregtechceu.gtceu.api.capability;
 
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.Container;
+import com.gregtechceu.gtceu.api.transfer.handler.InvWrapper;
+import com.gregtechceu.gtceu.api.transfer.bridge.EnergyStorageAdapter;
+import com.gregtechceu.gtceu.api.transfer.bridge.FluidHandlerAdapter;
+import com.gregtechceu.gtceu.api.transfer.bridge.ItemHandlerAdapter;
+import com.gregtechceu.gtceu.api.transfer.bridge.EnergyItems;
 import com.gregtechceu.gtceu.api.item.module.IModularItem;
 import com.gregtechceu.gtceu.api.item.spoilage.ISpoilableItem;
 import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeLogic;
@@ -40,17 +48,17 @@ public class GTCapabilityHelper {
 
     @Nullable
     public static IEnergyStorage getForgeEnergyItem(ItemStack itemStack) {
-        return itemStack.getCapability(Capabilities.EnergyStorage.ITEM);
+        return EnergyItems.get(itemStack);
     }
 
     @Nullable
     public static IItemHandler getItemHandler(Level level, BlockPos pos, @Nullable Direction side) {
-        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        return ItemHandlerAdapter.unwrap(level.getCapability(Capabilities.Item.BLOCK, pos, side));
     }
 
     @Nullable
     public static IFluidHandler getFluidHandler(Level level, BlockPos pos, @Nullable Direction side) {
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side);
+        return FluidHandlerAdapter.unwrap(level.getCapability(Capabilities.Fluid.BLOCK, pos, side));
     }
 
     @Nullable
@@ -85,7 +93,28 @@ public class GTCapabilityHelper {
 
     @Nullable
     public static IEnergyStorage getForgeEnergy(Level level, BlockPos pos, @Nullable Direction side) {
-        return level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, side);
+        return EnergyStorageAdapter.unwrap(level.getCapability(Capabilities.Energy.BLOCK, pos, side));
+    }
+
+    /**
+     * The items in a block, as the stacks themselves instead of copies of them if the block allows it.
+     */
+    @Nullable
+    public static IItemHandler getStoredItems(Level level, BlockPos pos, @Nullable Direction side) {
+        if (level.getBlockEntity(pos) instanceof Container container) return new InvWrapper(container);
+        return getItemHandler(level, pos, side);
+    }
+
+    /**
+     * Everything an entity carries, as the stacks themselves instead of copies of them.
+     */
+    @Nullable
+    public static IItemHandlerModifiable getStoredItems(Entity entity) {
+        return switch (entity) {
+            case Player player -> new InvWrapper(player.getInventory());
+            case Container container -> new InvWrapper(container);
+            default -> null;
+        };
     }
 
     @Nullable

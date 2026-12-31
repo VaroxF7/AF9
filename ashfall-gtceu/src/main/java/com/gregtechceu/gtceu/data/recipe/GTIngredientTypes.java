@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.data.recipe;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.EmptyFluidIngredient;
+import com.gregtechceu.gtceu.api.recipe.ingredient.EmptyIngredient;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.recipe.ingredient.*;
 
@@ -28,6 +30,12 @@ public class GTIngredientTypes {
 
     public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<IntProviderFluidIngredient>> INT_PROVIDER_FLUID_INGREDIENT = FLUID_INGREDIENT_TYPES
             .register("int_provider", () -> new FluidIngredientType<>(IntProviderFluidIngredient.CODEC));
+
+    public static final DeferredHolder<IngredientType<?>, IngredientType<EmptyIngredient>> EMPTY_INGREDIENT = ITEM_INGREDIENT_TYPES
+            .register("empty", () -> new IngredientType<>(EmptyIngredient.CODEC));
+
+    public static final DeferredHolder<FluidIngredientType<?>, FluidIngredientType<EmptyFluidIngredient>> EMPTY_FLUID_INGREDIENT = FLUID_INGREDIENT_TYPES
+            .register("empty", () -> new FluidIngredientType<>(EmptyFluidIngredient.CODEC));
 
     public static void init(IEventBus modBus) {
         ITEM_INGREDIENT_TYPES.register(modBus);

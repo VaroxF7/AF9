@@ -32,8 +32,8 @@ public class ModifiedIntProvider {
 
     public static ClampedNormalInt ofNormal(IntProvider source, ContentModifier modifier) {
         int parallel = modifier.apply(1);
-        int min = source.getMinValue();
-        int max = source.getMaxValue();
+        int min = source.minInclusive();
+        int max = source.maxInclusive();
 
         float mean = parallel * ((min + max) / 2.0f);
         int diff = max - min;

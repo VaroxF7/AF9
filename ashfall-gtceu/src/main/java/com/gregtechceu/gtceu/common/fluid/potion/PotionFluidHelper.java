@@ -28,7 +28,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.util.AttributeUtil;
 import net.neoforged.neoforge.fluids.FluidStack;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.crafting.CompoundFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
@@ -47,7 +47,7 @@ public class PotionFluidHelper {
 
     private static final Component NO_EFFECT = Component.translatable("effect.none").withStyle(ChatFormatting.GRAY);
 
-    public static final int BOTTLE_AMOUNT = FluidType.BUCKET_VOLUME / 4;
+    public static final int BOTTLE_AMOUNT = FluidInstance.BUCKET_VOLUME / 4;
     public static final int MB_PER_RECIPE = BOTTLE_AMOUNT * 3;
 
     public static Pair<FluidStack, ItemStack> emptyPotion(ItemStack stack, boolean simulate) {
@@ -57,37 +57,15 @@ public class PotionFluidHelper {
         return Pair.of(fluid, new ItemStack(Items.GLASS_BOTTLE));
     }
 
-    public static FluidIngredient potionIngredient(Holder<Potion> potion, int amount) {
-        FluidStack stack = PotionFluidHelper
-                .getFluidFromPotionItem(PotionContents.createItemStack(Items.POTION, potion), amount);
-        stack.setAmount(amount);
-        return FluidIngredient.of(stack);
-    }
-
-    public static SizedFluidIngredient getPotionFluidIngredientFrom(Ingredient potion, int amount) {
-        if (potion.getCustomIngredient() instanceof DataComponentIngredient component) {
-            return new SizedFluidIngredient(DataComponentFluidIngredient.of(false,
-                    DataComponents.POTION_CONTENTS,
-                    component.getItems().findFirst().orElse(ItemStack.EMPTY)
-                            .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY),
-                    GTFluids.POTION.get()), amount);
-        }
-
-        List<FluidIngredient> fluids = new ArrayList<>();
-        for (ItemStack stack : potion.getItems()) {
-            FluidStack fluidStack = getFluidFromPotionItem(stack, amount);
-            if (!fluidStack.isEmpty()) {
-                fluids.add(DataComponentFluidIngredient.of(false, fluidStack));
-            }
-        }
-        return new SizedFluidIngredient(CompoundFluidIngredient.of(fluids), amount);
-    }
-
     public static FluidStack getFluidFromPotionItem(ItemStack stack, int amount) {
         PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
         if (potion == null || potion == PotionContents.EMPTY) {
             return FluidStack.EMPTY;
         }
+        return getFluidFromPotionContents(potion, amount);
+    }
+
+    public static FluidStack getFluidFromPotionContents(PotionContents potion, int amount) {
         List<MobEffectInstance> list = potion.customEffects();
         if (potion.is(Potions.WATER) && list.isEmpty())
             return new FluidStack(Fluids.WATER, amount);

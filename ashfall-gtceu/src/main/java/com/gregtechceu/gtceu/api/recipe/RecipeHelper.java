@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.recipe;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.recipe.*;
@@ -114,7 +115,7 @@ public class RecipeHelper {
     public static List<ItemStack> getInputItems(GTRecipe recipe) {
         return recipe.getInputContents(ItemRecipeCapability.CAP).stream()
                 .map(content -> ItemRecipeCapability.CAP.of(content.content()))
-                .map(ingredient -> ingredient.getItems()[0])
+                .map(ingredient -> GTIngredients.stacks(ingredient)[0])
                 .collect(Collectors.toList());
     }
 
@@ -127,7 +128,7 @@ public class RecipeHelper {
     public static List<FluidStack> getInputFluids(GTRecipe recipe) {
         return recipe.getInputContents(FluidRecipeCapability.CAP).stream()
                 .map(content -> FluidRecipeCapability.CAP.of(content.content()))
-                .map(ingredient -> ingredient.getFluids()[0])
+                .map(ingredient -> GTIngredients.stacks(ingredient)[0])
                 .collect(Collectors.toList());
     }
 
@@ -140,7 +141,7 @@ public class RecipeHelper {
     public static List<ItemStack> getOutputItems(GTRecipe recipe) {
         return recipe.getOutputContents(ItemRecipeCapability.CAP).stream()
                 .map(content -> ItemRecipeCapability.CAP.of(content.content()))
-                .map(ingredient -> ingredient.getItems()[0])
+                .map(ingredient -> GTIngredients.stacks(ingredient)[0])
                 .collect(Collectors.toList());
     }
 
@@ -153,7 +154,7 @@ public class RecipeHelper {
     public static List<ItemStack> getOutputItems(GTRecipeBuilder builder) {
         return builder.output.getOrDefault(ItemRecipeCapability.CAP, Collections.emptyList()).stream()
                 .map(content -> ItemRecipeCapability.CAP.of(content.content()))
-                .map(ingredient -> ingredient.getItems()[0])
+                .map(ingredient -> GTIngredients.stacks(ingredient)[0])
                 .collect(Collectors.toList());
     }
 
@@ -166,7 +167,7 @@ public class RecipeHelper {
     public static List<FluidStack> getOutputFluids(GTRecipe recipe) {
         return recipe.getOutputContents(FluidRecipeCapability.CAP).stream()
                 .map(content -> FluidRecipeCapability.CAP.of(content.content()))
-                .map(ingredient -> ingredient.getFluids()[0])
+                .map(ingredient -> GTIngredients.stacks(ingredient)[0])
                 .collect(Collectors.toList());
     }
 
@@ -179,7 +180,7 @@ public class RecipeHelper {
     public static List<FluidStack> getOutputFluids(GTRecipeBuilder builder) {
         return builder.output.getOrDefault(FluidRecipeCapability.CAP, Collections.emptyList()).stream()
                 .map(content -> FluidRecipeCapability.CAP.of(content.content()))
-                .map(ingredient -> ingredient.getFluids()[0])
+                .map(ingredient -> GTIngredients.stacks(ingredient)[0])
                 .collect(Collectors.toList());
     }
 
@@ -422,10 +423,10 @@ public class RecipeHelper {
     public static FluidIngredient makeFluidIngredient(FluidStack stack) {
         var tag = TagUtil.createFluidTag(BuiltInRegistries.FLUID.getKey(stack.getFluid()).getPath());
         if (stack.isComponentsPatchEmpty()) {
-            return FluidIngredient.tag(tag);
+            return GTIngredients.fluid(tag);
         } else {
             return DataComponentFluidIngredient.of(true, stack.getComponents(),
-                    BuiltInRegistries.FLUID.getOrCreateTag(tag));
+                    GTIngredients.fluidTag(tag));
         }
     }
 
@@ -449,7 +450,7 @@ public class RecipeHelper {
 
     public static Ingredient makeItemIngredient(ItemStack stack) {
         if (stack.isComponentsPatchEmpty()) {
-            return Ingredient.of(stack);
+            return GTIngredients.of(stack);
         } else {
             return DataComponentIngredient.of(true, stack);
         }

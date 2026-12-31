@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.tool.behavior;
 
+import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
@@ -32,14 +33,14 @@ import java.util.List;
 public class LogStripBehavior implements IToolBehavior<LogStripBehavior> {
 
     public static final LogStripBehavior INSTANCE = new LogStripBehavior();
-    public static final Codec<LogStripBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<LogStripBehavior> CODEC = MapCodec.unit(INSTANCE);
     public static final StreamCodec<ByteBuf, LogStripBehavior> STREAM_CODEC = StreamCodec
             .unit(INSTANCE);
 
     protected LogStripBehavior() {/**/}
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return action == ItemAbilities.AXE_STRIP;
     }
 

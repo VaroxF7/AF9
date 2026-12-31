@@ -435,7 +435,7 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
             final int growthStage = GTMath.lerpInt(progress, 0, StemBlock.MAX_AGE + 2);
             if (growthStage > StemBlock.MAX_AGE) {
                 ResourceKey<Block> fruitKey = ((StemBlockAccessor) block).gtceu$getFruit();
-                return List.of(new StateWithOffset(BuiltInRegistries.BLOCK.get(fruitKey).defaultBlockState()));
+                return List.of(new StateWithOffset(BuiltInRegistries.BLOCK.getValue(fruitKey).defaultBlockState()));
             }
             state = state.trySetValue(StemBlock.AGE, growthStage);
             return List.of(new StateWithOffset(state));

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.data.worldgen.generator.veins;
 
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
@@ -20,7 +21,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BulkSectionAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
 import net.minecraft.world.level.levelgen.structure.templatesystem.AlwaysTrueTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 
@@ -232,11 +232,11 @@ public class ClassicVeinGenerator extends VeinGenerator {
 
         // spotless:off
         public static final Codec<Layer> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.either(OreConfiguration.TargetBlockState.CODEC.listOf(), GTRegistries.MATERIALS.byNameCodec()).fieldOf("targets").forGetter(layer -> layer.target),
+                Codec.either(BlockReplacement.CODEC.listOf(), GTRegistries.MATERIALS.byNameCodec()).fieldOf("targets").forGetter(layer -> layer.target),
                 ExtraCodecs.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("layers", -1).forGetter(layer -> layer.layers)
         ).apply(instance, Layer::new));
         // spotless:on
-        public final Either<List<OreConfiguration.TargetBlockState>, Material> target;
+        public final Either<List<BlockReplacement>, Material> target;
         public int layers;
 
         public void place(BlockState blockState, BulkSectionAccess access, LevelChunkSection section, long randomSeed,
@@ -247,12 +247,12 @@ public class ClassicVeinGenerator extends VeinGenerator {
             int z = SectionPos.sectionRelative(pos.getZ());
 
             target.ifLeft(blockStates -> {
-                for (OreConfiguration.TargetBlockState targetState : blockStates) {
+                for (BlockReplacement targetState : blockStates) {
                     if (!OreVeinUtil.canPlaceOre(blockState, access::getBlockState, random, entry, targetState, pos))
                         continue;
-                    if (targetState.state.isAir())
+                    if (targetState.state().isAir())
                         continue;
-                    section.setBlockState(x, y, z, targetState.state, false);
+                    section.setBlockState(x, y, z, targetState.state(), false);
                     break;
                 }
             }).ifRight(material -> {
@@ -278,7 +278,7 @@ public class ClassicVeinGenerator extends VeinGenerator {
 
         public static class Builder {
 
-            private Either<List<OreConfiguration.TargetBlockState>, Material> target;
+            private Either<List<BlockReplacement>, Material> target;
             private int size = -1;
             private final RuleTest[] rules;
 
@@ -296,7 +296,7 @@ public class ClassicVeinGenerator extends VeinGenerator {
 
             public Layer.Builder state(BlockState state) {
                 this.target = Either
-                        .left(Arrays.stream(this.rules).map(rule -> OreConfiguration.target(rule, state)).toList());
+                        .left(Arrays.stream(this.rules).map(rule -> BlockReplacement.replace(rule, state)).toList());
                 return this;
             }
 

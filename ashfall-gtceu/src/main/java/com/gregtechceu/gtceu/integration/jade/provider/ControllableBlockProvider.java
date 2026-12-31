@@ -39,11 +39,11 @@ public class ControllableBlockProvider extends CapabilityBlockProvider<IControll
     @Override
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (capData.contains("SuspendAfter") && capData.getBoolean("SuspendAfter")) {
+        if (capData.contains("SuspendAfter") && capData.getBooleanOr("SuspendAfter", false)) {
             tooltip.add(
                     Component.translatable("common.gtceu.workable.disabled_next_cycle")
                             .withStyle(ChatFormatting.YELLOW));
-        } else if (capData.contains("WorkingEnabled") && !capData.getBoolean("WorkingEnabled")) {
+        } else if (capData.contains("WorkingEnabled") && !capData.getBooleanOr("WorkingEnabled", false)) {
             tooltip.add(Component.translatable("common.gtceu.workable.disabled").withStyle(ChatFormatting.YELLOW));
         }
     }

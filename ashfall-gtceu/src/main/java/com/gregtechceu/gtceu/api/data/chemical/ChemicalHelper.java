@@ -56,15 +56,11 @@ public class ChemicalHelper {
                 return ItemMaterialData.getMaterialInfo(items.getFirst());
             }
         } else if (object instanceof Ingredient ing) {
-            if (!ing.isCustom()) {
-                for (Ingredient.Value value : ing.getValues()) {
-                    if (value instanceof Ingredient.TagValue) {
-                        return null;
-                    }
-                }
+            if (!ing.isCustom() && ing.getValues().unwrapKey().isPresent()) {
+                return null;
             }
-            for (var stack : ing.getItems()) {
-                var ms = ItemMaterialData.getMaterialInfo(stack.getItem());
+            for (var item : ing.items().toList()) {
+                var ms = ItemMaterialData.getMaterialInfo(item.value());
                 if (ms != null) return ms;
             }
         } else if (object instanceof SizedIngredient ing) {

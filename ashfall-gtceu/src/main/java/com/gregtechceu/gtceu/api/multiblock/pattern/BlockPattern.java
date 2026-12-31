@@ -186,7 +186,7 @@ public class BlockPattern extends StructurePattern {
         Int2IntMap slices = new Int2IntArrayMap();
         for (int i = 0; i < originalSlices.length; i++) {
             PatternSlice slice = originalSlices[i];
-            slices.put(i, Mth.clamp(info.getUserSliceRepeats().getOrDefault(i, slice.getMinRepeats()),
+            slices.put(i, Math.clamp(info.getUserSliceRepeats().getOrDefault(i, slice.getMinRepeats()),
                     slice.getMinRepeats(), slice.getMaxRepeats()));
         }
 

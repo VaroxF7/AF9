@@ -67,7 +67,7 @@ public class BufferMachine extends TieredMachine implements IMuiMachine {
     public void buildMainUI(ParentWidget<?> mainWidget, PosGuiData guiData, PanelSyncManager syncManager,
                             UISettings settings) {
         for (int i = 0; i < tank.getTanks(); i++) {
-            syncManager.syncValue("fluids", i, SyncHandlers.fluidSlot(tank.getStorages()[i]));
+            syncManager.syncValue("fluids", i, SyncHandlers.fluidSlot(tank.getStorages()[i].asResource()));
         }
 
         SlotGroup slotGroup = new SlotGroup("inventory", inventory.getSlots());
@@ -82,7 +82,7 @@ public class BufferMachine extends TieredMachine implements IMuiMachine {
         SlotGroupWidget slotWidget = SlotGroupWidget.builder()
                 .matrix(matrix)
                 .key('I', i -> new ItemSlot()
-                        .slot(new ModularSlot(inventory, i)
+                        .slot(new ModularSlot(inventory.asResource(), i)
                                 .slotGroup(slotGroup)))
                 .key('F', i -> new FluidSlot()
                         .syncHandler("fluids", i))

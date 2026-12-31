@@ -3,9 +3,8 @@ package com.gregtechceu.gtceu.common.item.armor;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.item.armor.ModularArmorItem;
 
-import net.minecraft.core.Holder;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
@@ -14,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class QuarkTechArmorItem extends ModularArmorItem {
 
-    public QuarkTechArmorItem(Holder<ArmorMaterial> material, Type type, Properties properties) {
+    public QuarkTechArmorItem(ArmorMaterial material, ArmorType type, Properties properties) {
         super(material, type, properties);
     }
 
@@ -24,9 +23,8 @@ public class QuarkTechArmorItem extends ModularArmorItem {
     }
 
     @Override
-    public @Nullable Identifier getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                                      ArmorMaterial.Layer layer, boolean innerModel) {
-        var texture = super.getArmorTexture(stack, entity, slot, layer, innerModel);
+    public @Nullable Identifier getArmorTexture(ItemStack stack, EquipmentSlot slot) {
+        var texture = super.getArmorTexture(stack, slot);
         if (texture != null) return texture;
 
         return slot != EquipmentSlot.LEGS ?

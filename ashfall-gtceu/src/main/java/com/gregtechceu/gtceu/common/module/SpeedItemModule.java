@@ -57,7 +57,7 @@ public class SpeedItemModule extends TieredItemModule {
 
     public void setStrength(ModuleContext context, float strength) {
         if (!Float.isFinite(strength)) return;
-        context.setData(context.getData(SpeedModuleData.class).withStrength(Mth.clamp(strength, 0, 1)));
+        context.setData(context.getData(SpeedModuleData.class).withStrength(Math.clamp(strength, 0, 1)));
     }
 
     @Override

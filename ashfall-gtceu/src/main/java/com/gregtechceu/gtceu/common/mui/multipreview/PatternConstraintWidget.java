@@ -66,7 +66,7 @@ public class PatternConstraintWidget extends Flow {
                     @Override
                     public boolean onMouseScrolled(double deltaX, double deltaY) {
                         int inc = (int) deltaY;
-                        int val = Mth.clamp(syncValue.getIntValue() + inc, value.leftInt(),
+                        int val = Math.clamp(syncValue.getIntValue() + inc, value.leftInt(),
                                 value.rightInt());
                         syncValue.setIntValue(val);
                         return true;
@@ -81,7 +81,7 @@ public class PatternConstraintWidget extends Flow {
                                     value.leftInt(), value.rightInt()));
                         })
                         .value(new StringValue.Dynamic(() -> String.valueOf(syncValue.getIntValue()),
-                                s -> syncValue.setIntValue(Mth.clamp(Integer.parseInt(s), value.leftInt(), value.rightInt()))));
+                                s -> syncValue.setIntValue(Math.clamp(Integer.parseInt(s), value.leftInt(), value.rightInt()))));
 
                 (i < 3 ? topRow : bottomRow).child(textField.width(20));
             }
@@ -118,7 +118,7 @@ public class PatternConstraintWidget extends Flow {
                     @Override
                     public boolean onMouseScrolled(double deltaX, double deltaY) {
                         int inc = (int) deltaY;
-                        int val = Mth.clamp(syncValue.getIntValue() + inc, patternSlice.getMinRepeats(),
+                        int val = Math.clamp(syncValue.getIntValue() + inc, patternSlice.getMinRepeats(),
                                 patternSlice.getMaxRepeats());
                         syncValue.setIntValue(val);
                         return true;

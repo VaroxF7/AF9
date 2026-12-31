@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.machine.trait.customlogic;
 
+import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.IRecipeCapabilityHolder;
@@ -17,7 +18,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.common.util.ItemStackMap;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
@@ -89,7 +89,7 @@ public abstract class SteamBoilerLogic implements GTRecipeType.ICustomRecipeLogi
                 recipeCache.put(input, emptyMarker.get());
                 continue;
             }
-            int burnTime = input.getBurnTime(RecipeType.SMELTING);
+            int burnTime = GTUtil.getItemBurnTime(input);
             if (burnTime <= 0) {
                 recipeCache.put(input, emptyMarker.get());
                 continue;
@@ -108,7 +108,7 @@ public abstract class SteamBoilerLogic implements GTRecipeType.ICustomRecipeLogi
             if (input.isEmpty() || FluidUtil.getFluidContained(input).isPresent()) {
                 continue;
             }
-            int burnTime = input.getBurnTime(RecipeType.SMELTING);
+            int burnTime = GTUtil.getItemBurnTime(input);
             if (burnTime <= 0) {
                 continue;
             }

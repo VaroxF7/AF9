@@ -33,9 +33,9 @@ public class LDPEndpointProvider extends MachineInfoProvider<LongDistanceEndpoin
     @Override
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        boolean isFormed = data.getBoolean("isFormed");
-        IO ioType = IO.values()[data.getInt("ioType")];
-        String outputDirection = data.getString("outputDirection");
+        boolean isFormed = data.getBooleanOr("isFormed", false);
+        IO ioType = IO.values()[data.getIntOr("ioType", 0)];
+        String outputDirection = data.getStringOr("outputDirection", "");
 
         tooltip.add(isFormed ?
                 Component.translatable("integration.gtceu.jade.ldp_endpoint.is_formed")

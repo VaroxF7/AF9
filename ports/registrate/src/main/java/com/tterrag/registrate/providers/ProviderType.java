@@ -1,6 +1,7 @@
 package com.tterrag.registrate.providers;
 
 import com.tterrag.registrate.AbstractRegistrate;
+import com.tterrag.registrate.providers.json.ExistingFileHelper;
 import com.tterrag.registrate.providers.generators.*;
 import com.tterrag.registrate.providers.loot.RegistrateLootTableProvider;
 import com.tterrag.registrate.util.nullness.NonNullSupplier;
@@ -54,6 +55,10 @@ public interface ProviderType<T extends RegistrateProvider> extends GeneratorTyp
     ProviderType<RegistrateLangProvider> LANG = registerClientProvider("lang", () -> c -> new RegistrateLangProvider(c.parent(), c.output()));
     ProviderType<RegistrateGenericProvider> GENERIC_CLIENT = registerClientProvider("registrate_generic_client_provider", () -> c -> new RegistrateGenericProvider(c.parent(), c.output(), c.provider(), c.type()));
 
+    // the same, written as plain JSON: blockstates and models can use everything the file formats allow
+    ProviderType<RegistrateBlockstateProvider> BLOCKSTATE_JSON = registerClientProvider("blockstate_json", () -> c -> new RegistrateBlockstateProvider(c.parent(), c.output(), c.fileHelper()));
+    ProviderType<RegistrateItemModelProvider> ITEM_MODEL_JSON = registerClientProvider("item_model_json", () -> c -> new RegistrateItemModelProvider(c.parent(), c.output(), c.fileHelper()));
+
     GeneratorType<RegistrateRecipeProvider> RECIPE = RECIPE_RUNNER.createGenerator("recipe");
     GeneratorType<RegistrateBlockModelGenerator> BLOCKSTATE = MODEL.createGenerator("blockstate");
     GeneratorType<RegistrateItemModelGenerator> ITEM_MODEL = MODEL.createGenerator("item_model");
@@ -67,6 +72,10 @@ public interface ProviderType<T extends RegistrateProvider> extends GeneratorTyp
         @SuppressWarnings("unchecked")
         public <R extends RegistrateProvider> R get(ProviderType<R> other) {
             return (R) existing().get(other);
+        }
+
+        public ExistingFileHelper fileHelper() {
+            return RegistrateDataProvider.fileHelper(event);
         }
 
     }

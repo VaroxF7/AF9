@@ -23,7 +23,7 @@ public class WorldGenLayers {
             Set.of(Level.OVERWORLD));
 
     public static final Holder<IWorldGenLayer> NETHERRACK = register("netherrack",
-            () -> new TagMatchTest(BlockTags.NETHER_CARVER_REPLACEABLES),
+            () -> new TagMatchTest(BlockTags.BASE_STONE_NETHER),
             Set.of(Level.NETHER));
 
     public static final Holder<IWorldGenLayer> ENDSTONE = register("endstone",

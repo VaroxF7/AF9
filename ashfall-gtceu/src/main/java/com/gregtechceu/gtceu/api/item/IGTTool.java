@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.api.item;
 
+import com.gregtechceu.gtceu.common.item.datacomponents.ToolBehaviors;
+import net.minecraft.world.item.ItemInstance;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
@@ -249,25 +251,14 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         return maxDurability;
     }
 
-    @SuppressWarnings("DataFlowIssue")
-    default int getTotalEnchantability(ItemStack stack) {
-        if (stack.has(GTDataComponents.GT_TOOL) && stack.get(GTDataComponents.GT_TOOL).enchantability().isPresent()) {
-            return stack.get(GTDataComponents.GT_TOOL).enchantability().get();
-        }
-        int enchantability = getMaterialEnchantability();
-        stack.update(GTDataComponents.GT_TOOL, GTTool.EMPTY, tool -> tool.setEnchantability(enchantability));
-        return enchantability;
-    }
-
     default int getTotalHarvestLevel() {
         return getMaterialHarvestLevel() + getToolStats().getBaseQuality();
     }
 
-    default boolean definition$hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    default void definition$hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         getBehaviorsComponent(stack).behaviors()
                 .forEach((key, behavior) -> behavior.hitEntity(stack, target, attacker));
         damageItem(stack, attacker, getToolStats().getToolDamagePerAttack(stack));
-        return true;
     }
 
     default void definition$onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
@@ -347,7 +338,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
                 !stack.getOrDefault(GTDataComponents.INNATE_ENCHANTMENTS, ResolvableItemEnchantments.EMPTY).isEmpty();
     }
 
-    default ItemEnchantments definition$getAllEnchantments(ItemStack stack,
+    default ItemEnchantments definition$getAllEnchantments(ItemInstance stack,
                                                            HolderLookup.RegistryLookup<Enchantment> registry) {
         ResolvableItemEnchantments innate = stack.getOrDefault(GTDataComponents.INNATE_ENCHANTMENTS,
                 ResolvableItemEnchantments.EMPTY);
@@ -363,7 +354,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         return joined.toImmutable();
     }
 
-    default int definition$getEnchantmentLevel(ItemStack stack, Holder<Enchantment> enchantment) {
+    default int definition$getEnchantmentLevel(ItemInstance stack, Holder<Enchantment> enchantment) {
         HolderLookup.RegistryLookup<Enchantment> lookup = enchantment.unwrapLookup();
         if (lookup == null) {
             return stack.getTagEnchantments().getLevel(enchantment);
@@ -374,12 +365,6 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
     default int definition$getHarvestLevel(ItemStack stack, GTToolType toolClass, @Nullable Player player,
                                            @Nullable BlockState blockState) {
         return getToolClasses(stack).contains(toolClass) ? getTotalHarvestLevel() : -1;
-    }
-
-    default boolean definition$canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity,
-                                                LivingEntity attacker) {
-        return getBehaviorsComponent(stack).behaviors().values().stream()
-                .anyMatch(behavior -> behavior.canDisableShield(stack, shield, entity, attacker));
     }
 
     default boolean definition$doesSneakBypassUse(ItemStack stack, BlockGetter world, BlockPos pos, Player player) {
@@ -467,11 +452,12 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
         getToolStats().getBehaviors().forEach(behavior -> behavior.init(this));
     }
 
-    default boolean definition$canPerformAction(ItemStack stack, ItemAbility action) {
+    default boolean definition$canPerformAction(ItemInstance stack, ItemAbility action) {
         if (getToolType().defaultAbilities.contains(action)) {
             return true;
         }
-        for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
+        ToolBehaviors behaviors = stack.getOrDefault(GTDataComponents.TOOL_BEHAVIORS, ToolBehaviors.EMPTY);
+        for (IToolBehavior<?> behavior : behaviors.behaviors().values()) {
             if (behavior.canPerformAction(stack, action)) {
                 return true;
             }

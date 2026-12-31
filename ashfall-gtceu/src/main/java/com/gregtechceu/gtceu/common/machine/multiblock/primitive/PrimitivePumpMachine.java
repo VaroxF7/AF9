@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.multiblock.primitive;
 
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
@@ -13,7 +14,7 @@ import com.gregtechceu.gtceu.utils.GTUtil;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 
 import net.minecraft.world.level.biome.Biome.Precipitation;
-import com.gregtechceu.gtceu.api.transfer.handler.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import brachy.modularui.api.drawable.Text;
@@ -59,9 +60,9 @@ public class PrimitivePumpMachine extends MultiblockControllerMachine implements
                 if (handlerList.getHandlerIO().support(IO.OUT) && !recipeCap.isEmpty()) {
                     fluidTank = (NotifiableFluidTank) recipeCap.get(0);
                     long tankCapacity = fluidTank.getTankCapacity(0);
-                    if (tankCapacity == FluidType.BUCKET_VOLUME) {
+                    if (tankCapacity == FluidInstance.BUCKET_VOLUME) {
                         hatchModifier = 1;
-                    } else if (tankCapacity == FluidType.BUCKET_VOLUME * 8) {
+                    } else if (tankCapacity == FluidInstance.BUCKET_VOLUME * 8) {
                         hatchModifier = 2;
                     } else {
                         hatchModifier = 4;
@@ -104,7 +105,7 @@ public class PrimitivePumpMachine extends MultiblockControllerMachine implements
                 if (fluidTank == null) initializeTank();
                 if (fluidTank != null) {
                     fluidTank.handleRecipe(IO.OUT, null,
-                            List.of(SizedFluidIngredient.of(GTMaterials.Water.getFluid(getFluidProduction()))), false);
+                            List.of(GTIngredients.sizedFluid(GTMaterials.Water.getFluid(getFluidProduction()))), false);
                 }
             }
         }

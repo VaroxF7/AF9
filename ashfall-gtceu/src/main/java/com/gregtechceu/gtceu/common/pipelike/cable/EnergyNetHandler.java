@@ -115,7 +115,7 @@ public class EnergyNetHandler implements IEnergyContainer {
         if (!getNet().getLevel().isClientSide()) {
             getNet().getLevel().sendParticles(ParticleTypes.LARGE_SMOKE,
                     pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    5 + getNet().getLevel().random.nextInt(3), 0.0, 0.0, 0.0, 0.1);
+                    5 + getNet().getLevel().getRandom().nextInt(3), 0.0, 0.0, 0.0, 0.1);
         }
     }
 

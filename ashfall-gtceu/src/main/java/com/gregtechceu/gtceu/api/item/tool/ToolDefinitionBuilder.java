@@ -1,5 +1,8 @@
 package com.gregtechceu.gtceu.api.item.tool;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.core.HolderSet;
+import java.util.function.Function;
 import com.gregtechceu.gtceu.api.item.datacomponents.AoESymmetrical;
 import com.gregtechceu.gtceu.api.item.tool.behavior.IToolBehavior;
 import com.gregtechceu.gtceu.config.ConfigHolder;
@@ -28,7 +31,7 @@ public class ToolDefinitionBuilder {
 
     private final List<IToolBehavior<?>> behaviours = new ArrayList<>();
     @Setter
-    private Tool tool = new Tool(Collections.emptyList(), 1.0F, 1);
+    private Function<Function<TagKey<Block>, HolderSet<Block>>, Tool> tool = blocks -> new Tool(List.of(), 1.0F, 1, true);
     @Setter
     private int damagePerCraftingAction = 1;
     private boolean suitableForBlockBreaking = false;
@@ -149,8 +152,8 @@ public class ToolDefinitionBuilder {
             }
 
             @Override
-            public Tool getTool() {
-                return tool;
+            public Tool getTool(Function<TagKey<Block>, HolderSet<Block>> blocks) {
+                return tool.apply(blocks);
             }
 
             @Override

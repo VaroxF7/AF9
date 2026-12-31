@@ -88,7 +88,7 @@ public class CentralMonitorUIFactory implements PanelFactory {
                             .syncHandler(syncManager.getOrCreateSyncHandler(
                                     "module_slot", index,
                                     ItemSlotSyncHandler.class,
-                                    () -> new ItemSlotSyncHandler(new ModularSlot(group.getItemStackHandler(), 0)
+                                    () -> new ItemSlotSyncHandler(new ModularSlot(group.getItemStackHandler().asResource(), 0)
                                             .changeListener((newItem, onlyAmountChanged, client, init) -> {
                                                 if (!init) {
                                                     List<MonitorGroup> current = new ArrayList<>(groupSync.getValue());
@@ -286,7 +286,7 @@ public class CentralMonitorUIFactory implements PanelFactory {
                                 .child(new ItemSlot()
                                         .slot(group.getItemStackHandler(), 0)
                                         .name("module_slot")
-                                        .slot(new ModularSlot(group.getItemStackHandler(), 0)
+                                        .slot(new ModularSlot(group.getItemStackHandler().asResource(), 0)
                                                 .changeListener((item, amount, client, init) -> {
                                                     if (!init)
                                                         groupSync.setValue(groups, true, false);

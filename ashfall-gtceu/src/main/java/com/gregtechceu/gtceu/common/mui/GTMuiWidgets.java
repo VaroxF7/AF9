@@ -456,7 +456,7 @@ public class GTMuiWidgets {
                                                       @Nullable Consumer<ItemSlot> slotConsumer) {
         var filterSlot = filterHandler.getFilterSlot();
 
-        ModularSlot modSlot = new ModularSlot(filterSlot, 0)
+        ModularSlot modSlot = new ModularSlot(filterSlot.asResource(), 0)
                 .singletonSlotGroup(0);
 
         ItemSlotSyncHandler filterSlotHandler = new ItemSlotSyncHandler(modSlot);
@@ -574,7 +574,7 @@ public class GTMuiWidgets {
             @Override
             public boolean onMouseScrolled(double scrollX, double scrollY) {
                 int inc = (int) scrollY * getIncrementValue(MouseData.create(-1), 1);
-                int val = Mth.clamp(syncValue.getIntValue() + inc, minValue.getAsInt(),
+                int val = Math.clamp(syncValue.getIntValue() + inc, minValue.getAsInt(),
                         maxValue.getAsInt());
                 syncValue.setIntValue(val, true, true);
                 return true;
@@ -593,7 +593,7 @@ public class GTMuiWidgets {
                         .width(18)
                         .onMousePressed((context, button) -> {
                             int val = syncValue.getIntValue() - getIncrementValue(MouseData.create(button), step);
-                            val = Mth.clamp(val, minValue.getAsInt(), maxValue.getAsInt());
+                            val = Math.clamp(val, minValue.getAsInt(), maxValue.getAsInt());
                             syncValue.setIntValue(val, true, true);
                             return true;
                         })
@@ -605,7 +605,7 @@ public class GTMuiWidgets {
                         .width(18).right(0)
                         .onMousePressed((context, button) -> {
                             int val = syncValue.getIntValue() + getIncrementValue(MouseData.create(button), step);
-                            val = Mth.clamp(val, minValue.getAsInt(), maxValue.getAsInt());
+                            val = Math.clamp(val, minValue.getAsInt(), maxValue.getAsInt());
                             syncValue.setIntValue(val, true, true);
                             return true;
                         })
@@ -686,7 +686,7 @@ public class GTMuiWidgets {
             public boolean onMouseScrolled(double scrollX, double scrollY) {
                 int inc = (int) scrollY * (getIncrementValue(MouseData.create(-1), 1) *
                         bucketModeSyncValue.getValue().multiplier);
-                int val = Mth.clamp(intSyncValue.getIntValue() + inc, 0, maxMB.getAsInt());
+                int val = Math.clamp(intSyncValue.getIntValue() + inc, 0, maxMB.getAsInt());
                 intSyncValue.setIntValue(val, true, true);
                 return true;
             }
@@ -707,7 +707,7 @@ public class GTMuiWidgets {
                         .onMousePressed((context, button) -> {
                             int val = intSyncValue.getIntValue() - (getIncrementValue(MouseData.create(button), 1) *
                                     bucketModeSyncValue.getValue().multiplier);
-                            val = Mth.clamp(val, 0, maxMB.getAsInt());
+                            val = Math.clamp(val, 0, maxMB.getAsInt());
                             intSyncValue.setIntValue(val, true, true);
                             return true;
                         })
@@ -721,7 +721,7 @@ public class GTMuiWidgets {
                         .onMousePressed((context, button) -> {
                             int val = intSyncValue.getIntValue() + (getIncrementValue(MouseData.create(button), 1) *
                                     bucketModeSyncValue.getValue().multiplier);
-                            val = Mth.clamp(val, 0, maxMB.getAsInt());
+                            val = Math.clamp(val, 0, maxMB.getAsInt());
                             intSyncValue.setIntValue(val, true, true);
                             return true;
                         })
