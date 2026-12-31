@@ -12,7 +12,9 @@
     "VulkanFeatureSetsMixin",
     "LevelRendererAccessor",
     "VulkanGpuSamplerMixin",
-    "SamplerCacheMixin"
+    "SamplerCacheMixin",
+    "IrisIncludeGraphMixin",
+    "IrisCommonUniformsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

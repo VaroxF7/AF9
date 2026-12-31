@@ -83,6 +83,8 @@ public final class WorldUpscaler {
 
     private boolean active;
     private boolean shaderPackActive;
+    /** The shader pack uses our jitter and leaves the anti-aliasing to the upscaler. */
+    private boolean packTakenOver;
     private boolean unsupportedTargetLogged;
     private long frame;
     private long lastFrameNanos;
@@ -119,12 +121,16 @@ public final class WorldUpscaler {
             if (worldTarget != null) {
                 split.attachRenderTargets(colorRef(worldTarget), depthRef(worldTarget), VulkanImageRef.EMPTY);
             }
-            manager.beginWorldPass(main.width, main.height, !shaderPackActive);
+            boolean packJitter = shaderPackActive && ShaderPackCompat.canReplaceAntiAliasing();
+            manager.beginWorldPass(main.width, main.height, !shaderPackActive || packJitter);
             if (split.isUpscalingEnabled()) {
                 ensureTargets(device, main, split);
                 active = true;
             }
+            packTakenOver = active && packJitter && manager.activeBackendType().requiresTemporalInputs();
         }
+        ShaderPackCompat.setJitter(active && packTakenOver,
+                manager.haltonJitter().frameJitterX(), manager.haltonJitter().frameJitterY());
         updateTextureLodBias(level);
         if (!active) {
             hasHistory = false;
@@ -149,7 +155,8 @@ public final class WorldUpscaler {
         float bias = 0.0f;
         if (active) {
             ResolutionSplitState split = UpscalerManager.get().splitState();
-            boolean accumulates = UpscalerManager.get().activeBackendType().requiresTemporalInputs() && !shaderPackActive;
+            boolean accumulates = UpscalerManager.get().activeBackendType().requiresTemporalInputs()
+                    && (!shaderPackActive || packTakenOver);
             bias = textureLodBias(split.renderWidth(), split.displayWidth(), accumulates);
             // Steps of 1/8 keep the number of samplers small while a window is resized
             bias = Math.round(bias * 8.0f) / 8.0f;
@@ -231,7 +238,8 @@ public final class WorldUpscaler {
     /** Remembers the clean world projection and returns the one the world is drawn with. */
     public Matrix4f captureAndJitter(Matrix4f worldProjection) {
         projection.set(worldProjection);
-        if (!active) {
+        if (!active || packTakenOver) {
+            // A shader pack that was taken over moves the camera in its own shaders
             return worldProjection;
         }
         ResolutionSplitState split = UpscalerManager.get().splitState();
