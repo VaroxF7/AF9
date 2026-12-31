@@ -13,6 +13,7 @@ import java.util.HexFormat;
 public final class StoragePathResolver {
 
     private static final String SP_SUBDIR = "ashfall_lod";
+    private static final String CLIENT_SUBDIR = "ashfall_lod_client";
     private static final String MP_CACHE_SUBDIR = "ashfall_lod_cache";
 
     private StoragePathResolver() {}
@@ -23,6 +24,15 @@ public final class StoragePathResolver {
      */
     public static Path resolveWorldDimensionDir(Path worldSaveDir, String dimensionId) {
         return worldSaveDir.resolve(SP_SUBDIR).resolve(sanitizeDimensionId(dimensionId));
+    }
+
+    /**
+     * Resolves the directory of the client's own LOD database for a singleplayer world:
+     * {@code <worldSaveDir>/ashfall_lod_client/<sanitized_dim_id>}. The integrated server may have its own database open
+     * in the same save, and one directory can only be opened once.
+     */
+    public static Path resolveClientWorldDir(Path worldSaveDir, String dimensionId) {
+        return worldSaveDir.resolve(CLIENT_SUBDIR).resolve(sanitizeDimensionId(dimensionId));
     }
 
     /**

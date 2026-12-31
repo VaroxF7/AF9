@@ -1,0 +1,123 @@
+package com.ashfall.lod.render;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Texture with the block pictures, 128 per row, each with its own smaller versions down to one texel.
+ */
+final class TileAtlas implements AutoCloseable {
+
+    static final int PER_ROW = 128;
+    static final int LEVELS = 5;
+    private static final int T = BakedBlock.TILE;
+    private static final int FIRST_ROWS = 32;
+
+    private final List<BlockTable.Tile> tiles = new ArrayList<>();
+    private final ByteBuffer pixels = MemoryUtil.memAlloc(T * T * 4);
+    private int rows;
+    private GpuTexture texture;
+    private GpuTextureView view;
+
+    TileAtlas() {
+        create(FIRST_ROWS);
+    }
+
+    private void create(int newRows) {
+        if (view != null) {
+            view.close();
+            texture.close();
+        }
+        rows = newRows;
+        texture = RenderSystem.getDevice().createTexture(() -> "Ashfall LOD blocks",
+                GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, PER_ROW * T, rows * T, 1, LEVELS);
+        view = RenderSystem.getDevice().createTextureView(texture);
+    }
+
+    int rows() {
+        return rows;
+    }
+
+    GpuTextureView view() {
+        return view;
+    }
+
+    void add(List<BlockTable.Tile> added) {
+        if (added.isEmpty()) {
+            return;
+        }
+        tiles.addAll(added);
+        int needed = rows;
+        while (tiles.size() > needed * PER_ROW) {
+            needed *= 2;
+        }
+        if (needed != rows) {
+            create(needed);
+            added = tiles;
+        }
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        for (BlockTable.Tile tile : added) {
+            upload(encoder, tile);
+        }
+    }
+
+    private void upload(CommandEncoder encoder, BlockTable.Tile tile) {
+        int[] argb = tile.pixels();
+        int edge = T;
+        for (int level = 0; level < LEVELS; level++) {
+            pixels.clear();
+            for (int color : argb) {
+                pixels.put((byte) (color >> 16)).put((byte) (color >> 8)).put((byte) color).put((byte) (color >>> 24));
+            }
+            pixels.flip();
+            encoder.writeToTexture(texture, pixels, level, 0, tile.id() % PER_ROW * edge, tile.id() / PER_ROW * edge, edge, edge);
+            if (level + 1 < LEVELS) {
+                argb = half(argb, edge, tile.cutout());
+                edge /= 2;
+            }
+        }
+    }
+
+    /** Averages 2x2 texels. Where alpha means a hole, empty texels do not darken the colour of the others. */
+    static int[] half(int[] in, int edge, boolean cutout) {
+        int target = edge / 2;
+        int[] out = new int[target * target];
+        for (int y = 0; y < target; y++) {
+            for (int x = 0; x < target; x++) {
+                int a = 0;
+                int r = 0;
+                int g = 0;
+                int b = 0;
+                int weights = 0;
+                for (int i = 0; i < 4; i++) {
+                    int color = in[(y * 2 + (i >> 1)) * edge + x * 2 + (i & 1)];
+                    int weight = cutout ? color >>> 24 : 1;
+                    a += color >>> 24;
+                    r += (color >> 16 & 255) * weight;
+                    g += (color >> 8 & 255) * weight;
+                    b += (color & 255) * weight;
+                    weights += weight;
+                }
+                if (weights > 0) {
+                    out[y * target + x] = (a + 2) / 4 << 24 | r / weights << 16 | g / weights << 8 | b / weights;
+                }
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public void close() {
+        view.close();
+        texture.close();
+        MemoryUtil.memFree(pixels);
+    }
+}
