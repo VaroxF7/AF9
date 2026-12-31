@@ -395,18 +395,50 @@ public class MachineLang {
         provider.add("gui.gtceu.machine.large_turbine.fuel_needed", "Consumes %s per %s ticks");
 
         // Fusion Reactor
-        provider.add("machine.gtceu.fusion_reactor.capacity", "Maximum Energy Storage: §e%sM EU");
+        provider.add("machine.gtceu.fusion_reactor.field",
+                "Magnetic field: holds up to §e%s§r, builds §e%s§r per tick for 1A %s while it is below that");
+        provider.add("machine.gtceu.fusion_reactor.run",
+                "A reaction starts at its minimum field and each run drains part of it. The field collapses when the structure breaks");
+        provider.add("machine.gtceu.fusion_reactor.hatches",
+                "Hatches go on any casing or glass block: 2 fluid inputs (1 required), 1 fluid output, 1 laser hatch, no maintenance hatch. 2 energy hatches as primary power, any more only in Auxiliary mode");
         provider.add("machine.gtceu.fusion_reactor.overclocking",
                 "Overclocks double energy and halve duration.");
         provider.add("machine.gtceu.luv_fusion_reactor.description",
-                "The Fusion Reactor MK 1 is a large multiblock structure used for fusing elements into heavier ones. It can only use LuV, ZPM, and UV Energy Hatches. For every Hatch it has, its buffer increases by 10M EU, and has a maximum of 160M.");
+                "The Fusion Reactor MK 1 fuses elements into heavier ones, for reactions of up to 160M EU start energy.");
         provider.add("machine.gtceu.zpm_fusion_reactor.description",
-                "The Fusion Reactor MK 2 is a large multiblock structure used for fusing elements into heavier ones. It can only use ZPM and UV Energy Hatches. For every Hatch it has, its buffer increases by 20M EU, and has a maximum of 320M.");
+                "The Fusion Reactor MK 2 fuses elements into heavier ones, for reactions of up to 320M EU start energy.");
         provider.add("machine.gtceu.uv_fusion_reactor.description",
-                "The Fusion Reactor MK 3 is a large multiblock structure used for fusing elements into heavier ones. It can only use UV Energy Hatches. For every Hatch it has, its buffer increases by 40M EU, and has a maximum of 640M.");
-        provider.add("gui.gtceu.machine.fusion_reactor.heat", "Heat: %s EU");
-        provider.add("gui.gtceu.machine.fusion_reactor.stored", "Stored: %s EU");
-        provider.add("gui.gtceu.machine.fusion_reactor.capacity", "Capacity: %s EU");
+                "The Fusion Reactor MK 3 fuses elements into heavier ones, for reactions of up to 640M EU start energy.");
+        provider.add("gui.gtceu.machine.fusion_reactor.field", "Magnetic field: %s / %s (+%s per tick)");
+        provider.add("gui.gtceu.machine.fusion_reactor.field_charging", "Building the field: 1A %s");
+        provider.add("gui.gtceu.machine.fusion_reactor.field_recipe", "Reaction: starts at field %s, a run drains %s");
+        provider.add("gui.gtceu.machine.fusion_reactor.field_low",
+                "Magnetic field below %s: the reactor waits for it to build");
+        provider.add("gui.gtceu.machine.fusion_reactor.recipe_field", "Field: %s %s");
+        provider.add("gui.gtceu.machine.fusion_reactor.too_many_hatches",
+                "§cToo many primary power hatches: at most 2 energy hatches and 1 laser hatch, set the others to Auxiliary");
+
+        // Primary and Auxiliary hatches
+        provider.add("gui.gtceu.power.title", "Power Management");
+        provider.add("gui.gtceu.power.hint",
+                "Right-click an energy hatch with a screwdriver to switch it between Primary and Auxiliary.");
+        provider.add("gui.gtceu.power.primary", "Primary power");
+        provider.add("gui.gtceu.power.supply", "%s, %s A");
+        provider.add("gui.gtceu.power.draw", "Recipe: %s EU/t");
+        provider.add("gui.gtceu.power.none", "No energy hatch");
+        provider.add("gui.gtceu.power.auxiliary", "Auxiliary power");
+        provider.add("gui.gtceu.power.auxiliary_none", "No Auxiliary hatch");
+        provider.add("gui.gtceu.power.auxiliary_hatches", "Hatches: %s");
+        provider.add("gui.gtceu.power.auxiliary_stored", "Stored: %s EU");
+        provider.add("gui.gtceu.power.auxiliary_need", "Needs: %s EU/t");
+        provider.add("gui.gtceu.power.auxiliary_idle", "Needs nothing now");
+        provider.add("gui.gtceu.power.hatch_auxiliary",
+                "Energy hatch: Auxiliary power (feeds the machine's own needs, runs no recipe)");
+        provider.add("gui.gtceu.power.hatch_primary", "Energy hatch: Primary power (runs the recipes)");
+        provider.add("gui.gtceu.power.recipe_auxiliary", "Auxiliary power: %s EU/t");
+        provider.add("gui.gtceu.fluid_hatch.auxiliary",
+                "Fluid hatch: Auxiliary (feeds the machine's own needs, runs no recipe)");
+        provider.add("gui.gtceu.fluid_hatch.primary", "Fluid hatch: Primary (feeds the recipes)");
 
         // Fluid Drilling Rig
         provider.add("machine.gtceu.fluid_drilling_rig.description",

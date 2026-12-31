@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.machine.multiblock.electric.research;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
 import com.gregtechceu.gtceu.api.capability.*;
@@ -36,10 +37,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
 
@@ -56,6 +59,7 @@ import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -67,6 +71,33 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
 
     private static final double IDLE_TEMPERATURE = 200;
     private static final double DAMAGE_TEMPERATURE = 1000;
+
+    /** The shortest and longest the array builds: slices of 3 component slots each. */
+    public static final int MIN_SLICES = 3;
+    public static final int MAX_SLICES = 12;
+
+    /**
+     * The cooling per tick an Active Cooler gets out of a coolant at its full rate (8 mB/t). A fluid of the coolants tag
+     * that is not registered counts as much as the PCB Coolant.
+     */
+    public static final int BASE_COOLANT_STRENGTH = 2;
+    private static final Map<Identifier, Integer> COOLANT_STRENGTH = new ConcurrentHashMap<>();
+
+    static {
+        registerCoolant(GTCEu.id("supercooled_hydrogen"), 8);
+        registerCoolant(GTCEu.id("supercooled_argon"), 12);
+        registerCoolant(GTCEu.id("supercooled_xenon"), 16);
+        registerCoolant(GTCEu.id("supercooled_endion"), 20);
+    }
+
+    /** Sets the cooling an Active Cooler gets out of a fluid at its full rate (the PCB Coolant gives 2). */
+    public static void registerCoolant(Identifier fluid, int strength) {
+        COOLANT_STRENGTH.put(fluid, strength);
+    }
+
+    public static int coolantStrength(Fluid fluid) {
+        return COOLANT_STRENGTH.getOrDefault(BuiltInRegistries.FLUID.getKey(fluid), BASE_COOLANT_STRENGTH);
+    }
 
     private @Nullable MaintenanceHatchPartMachine maintenance;
     private IEnergyContainer energyContainer;
@@ -370,7 +401,8 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
                 .setEnabledIf(w -> numBridges.getIntValue() == 0));
 
         widgets.add(new Grid()
-                .gridOfSizeWidth(9, 3, (x, y, i) -> hpcaHandler.getComponentTexture(i).asWidget()
+                // 3 rows by one column per slice
+                .gridOfSizeWidth(Math.max(9, getComponents().size()), Math.max(3, getComponents().size() / 3), (x, y, i) -> hpcaHandler.getComponentTexture(i).asWidget()
                         .tooltip(hpcaHandler.getComponentTooltip(i)))
                 .horizontalCenter());
 
@@ -498,44 +530,39 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
             if (maxActiveCooling == 0 && maxCoolantDrain == 0) {
                 return temperatureChange;
             }
-            if (forceCoolWithActive || maxActiveCooling <= temperatureChange) {
-                // try to fully utilize active coolers
-                int remainingCoolant = maxCoolantDrain;
-                for (var fluid : BuiltInRegistries.FLUID.getTagOrEmpty(HPCA_COOLANTS)) {
-                    FluidStack drained = GTTransferUtils.drainFluidAccountNotifiableList(coolantTank,
-                            new FluidStack(fluid, remainingCoolant), IFluidHandler.FluidAction.EXECUTE);
-                    remainingCoolant -= drained.getAmount();
-                    if (remainingCoolant <= 0) break;
-                }
-                if (remainingCoolant <= 0) {
-                    // coolant requirement was fully met
-                    temperatureChange -= maxActiveCooling;
-                } else {
-                    // coolant requirement was only partially met, cool proportional to fluid amount drained
-                    // a * (b / c)
-                    int coolantDrained = maxCoolantDrain - remainingCoolant;
-                    temperatureChange -= maxActiveCooling * (1.0 * coolantDrained / maxCoolantDrain);
-                }
-            } else if (temperatureChange > 0) {
-                // try to partially utilize active coolers to stabilize to zero
-                double temperatureToDecrease = Math.min(temperatureChange, maxActiveCooling);
-                int coolantToDrain = Math.max(1, (int) (maxCoolantDrain * (temperatureToDecrease / maxActiveCooling)));
-                int remainingCoolant = coolantToDrain;
-                for (var fluid : BuiltInRegistries.FLUID.getTagOrEmpty(HPCA_COOLANTS)) {
-                    FluidStack drained = GTTransferUtils.drainFluidAccountNotifiableList(coolantTank,
-                            new FluidStack(fluid, remainingCoolant), IFluidHandler.FluidAction.EXECUTE);
-                    remainingCoolant -= drained.getAmount();
-                    if (remainingCoolant <= 0) break;
-                }
-                if (remainingCoolant <= 0) {
+            // the cooling still wanted of the active coolers: all they can do when running hot, else just what brings the
+            // temperature to a stop
+            double wanted = forceCoolWithActive ? Double.MAX_VALUE : temperatureChange;
+            if (wanted <= 0 || maxCoolantDrain <= 0) {
+                return temperatureChange;
+            }
+
+            // the strongest coolant first; the active coolers' rate (maxCoolantDrain mB/t) is shared among them
+            List<Fluid> coolants = new ArrayList<>();
+            for (var fluid : BuiltInRegistries.FLUID.getTagOrEmpty(HPCA_COOLANTS)) {
+                coolants.add(fluid.value());
+            }
+            coolants.sort(Comparator.comparingInt(HPCAMachine::coolantStrength).reversed());
+
+            double rateLeft = 1.0;
+            for (Fluid coolant : coolants) {
+                if (wanted <= 0 || rateLeft <= 0) break;
+                // cooling of every active cooler at its full rate with this coolant
+                double fullCooling = maxActiveCooling * (double) coolantStrength(coolant) / BASE_COOLANT_STRENGTH;
+                double fraction = Math.min(rateLeft, wanted / fullCooling);
+                int toDrain = Math.max(1, (int) (maxCoolantDrain * fraction));
+                FluidStack drained = GTTransferUtils.drainFluidAccountNotifiableList(coolantTank,
+                        new FluidStack(coolant, toDrain), IFluidHandler.FluidAction.EXECUTE);
+                if (drained.isEmpty()) continue;
+                if (drained.getAmount() >= toDrain && !forceCoolWithActive && fraction < rateLeft) {
                     // successfully stabilized to zero
                     return 0;
-                } else {
-                    // coolant requirement was only partially met, cool proportional to fluid amount drained
-                    // a * (b / c)
-                    int coolantDrained = (coolantToDrain - remainingCoolant);
-                    temperatureChange -= temperatureToDecrease * (1.0 * coolantDrained / coolantToDrain);
                 }
+                // cooling proportional to the fluid drained
+                double cooled = fullCooling * drained.getAmount() / maxCoolantDrain;
+                temperatureChange -= cooled;
+                wanted -= cooled;
+                rateLeft -= 1.0 * drained.getAmount() / maxCoolantDrain;
             }
             return temperatureChange;
         }
@@ -687,24 +714,28 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
                                               Direction upwardsFacing, boolean flip) {
             Direction relativeUp = RelativeDirection.UP.getRelativeFacing(frontFacing, upwardsFacing, flip);
 
-            if (components.isEmpty()) {
-                BlockPos testPos = pos
-                        .relative(frontFacing.getOpposite(), 3)
-                        .relative(relativeUp, 3);
-
-                for (int i = 0; i < 3; i++) {
-                    for (int j = 0; j < 3; j++) {
-                        BlockPos tempPos = testPos.relative(frontFacing, j).relative(relativeUp.getOpposite(), i);
-                        MetaMachine be = MetaMachine.getMachine(world, tempPos);
-                        if (be == null) continue;
-                        var trait = be.getTrait(HPCAComponentTrait.class);
-                        if (trait != null) {
-                            components.add(trait);
-                        }
-                        // if here without a hatch, something went wrong, better to skip than add a null into the mix.
-                    }
+            if (!components.isEmpty()) return;
+            // The slices lie behind the controller, three rows high, the controller below the lowest row. Row by row,
+            // slice by slice, so the grid is as wide as the array is long.
+            BlockPos top = pos.relative(relativeUp, 3);
+            int slices = 0;
+            while (slices < MAX_SLICES &&
+                    clientComponent(world, top.relative(frontFacing.getOpposite(), slices + 1)) != null) {
+                slices++;
+            }
+            for (int row = 0; row < 3; row++) {
+                for (int slice = slices; slice >= 1; slice--) {
+                    var trait = clientComponent(world, top.relative(frontFacing.getOpposite(), slice)
+                            .relative(relativeUp.getOpposite(), row));
+                    // if here without a hatch, something went wrong, better to skip than add a null into the mix.
+                    if (trait != null) components.add(trait);
                 }
             }
+        }
+
+        private static @Nullable HPCAComponentTrait clientComponent(Level world, BlockPos pos) {
+            MetaMachine machine = MetaMachine.getMachine(world, pos);
+            return machine == null ? null : machine.getTrait(HPCAComponentTrait.class);
         }
 
         public void clearClientComponents() {

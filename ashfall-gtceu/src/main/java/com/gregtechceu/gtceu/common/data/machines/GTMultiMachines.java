@@ -160,11 +160,15 @@ public class GTMultiMachines {
             .recipeModifiers(GTRecipeModifiers::ebfOverclock, BATCH_MODE)
             .appearanceBlock(CASING_INVAR_HEATPROOF)
             .pattern(definition -> MultiblockPatternBuilder.start(FRONT, UP, RIGHT)
-                    .slice("XXX", "CCC", "CCC", "XXX")
-                    .slice("XXX", "C#C", "C#C", "XMX")
-                    .slice("XSX", "CCC", "CCC", "XXX")
+                    // the 3 x 3 furnace with a 3 x 4 face of casing and coils added on each of its sides (a cross, 5 x 5
+                    // without the corners); the controller is in the front one
+                    .slice(" XXX ", " CCC ", " CCC ", " XXX ")
+                    .slice("XXXXX", "CCCCC", "CCCCC", "XXXXX")
+                    .slice("XXXXX", "CC#CC", "CC#CC", "XXMXX")
+                    .slice("XXXXX", "CCCCC", "CCCCC", "XXXXX")
+                    .slice(" XSX ", " CCC ", " CCC ", " XXX ")
                     .where('S', controller(blocks(definition.getBlock())))
-                    .where('X', blocks(CASING_INVAR_HEATPROOF.get()).setMinGlobalLimited(9)
+                    .where('X', blocks(CASING_INVAR_HEATPROOF.get()).setMinGlobalLimited(30)
                             .and(autoAbilities(definition.getRecipeTypes()))
                             .and(autoAbilities(true, false, false)))
                     .where('M', abilities(PartAbility.MUFFLER))
@@ -455,8 +459,10 @@ public class GTMultiMachines {
                             Predicates.abilities(PartAbility.EXPORT_ITEMS)
                                     .addTooltips(Component.translatable("multiblock.gtceu.pattern.location_end")))
                     .where('Y',
-                            blocks(CASING_STEEL_SOLID.get()).and(Predicates.abilities(PartAbility.INPUT_ENERGY)
-                                    .setGlobalMinMax(1, 2)))
+                            blocks(CASING_STEEL_SOLID.get())
+                                    .and(Predicates.abilities(PartAbility.INPUT_ENERGY).setMaxGlobalLimited(2, 1))
+                                    // a laser hatch can power it instead
+                                    .and(Predicates.abilities(PartAbility.INPUT_LASER).setMaxGlobalLimited(1)))
                     .where('I', blocks(ITEM_IMPORT_BUS[0].getBlock()))
                     .where('G', blocks(CASING_GRATE.get()))
                     .where('A', blocks(CASING_ASSEMBLY_CONTROL.get()))
@@ -576,14 +582,27 @@ public class GTMultiMachines {
                     .recipeModifiers(DEFAULT_ENVIRONMENT_REQUIREMENT,
                             FusionReactorMachine::recipeModifier, BATCH_MODE)
                     .tooltips(
-                            Component.translatable("machine.gtceu.fusion_reactor.capacity",
-                                    FusionReactorMachine.calculateEnergyStorageFactor(tier, 16) / 1000000L),
+                            Component.translatable("machine.gtceu.fusion_reactor.field",
+                                    FormattingUtil.formatNumbers(FusionReactorMachine.fieldCapacity(tier)),
+                                    FormattingUtil.formatNumbers(FusionReactorMachine.fieldRegen(tier)),
+                                    GTValues.VNF[Math.min(tier, GTValues.UV)]),
+                            Component.translatable("machine.gtceu.fusion_reactor.run"),
+                            Component.translatable("machine.gtceu.fusion_reactor.hatches"),
                             Component.translatable("machine.gtceu.fusion_reactor.overclocking"),
                             Component.translatable("machine.gtceu.%s_fusion_reactor.description"
                                     .formatted(VNL[tier])))
                     .appearanceBlock(() -> FusionReactorMachine.getCasingState(tier))
                     .pattern((definition) -> {
-                        var casing = blocks(FusionReactorMachine.getCasingState(tier));
+                        // The parts go on any casing block of the ring. The structure takes any number of energy hatches:
+                        // the machine itself allows two as primary power and any more only in Auxiliary mode.
+                        var parts = blocks(FusionReactorMachine.getCasingState(tier))
+                                .and(abilities(PartAbility.IMPORT_FLUIDS).setGlobalMinMax(1, 2).setPreviewCount(2))
+                                .and(abilities(PartAbility.EXPORT_FLUIDS).setMaxGlobalLimited(1, 1))
+                                // the preview shows a hatch of the reactor's own tier, which can pay for the field
+                                .and(blocks(PartAbility.INPUT_ENERGY.getBlockRange(tier, UV).toArray(Block[]::new))
+                                        .setPreviewCount(1))
+                                .and(abilities(PartAbility.INPUT_ENERGY))
+                                .and(abilities(PartAbility.INPUT_LASER).setMaxGlobalLimited(1));
                         return MultiblockPatternBuilder.start(FRONT, UP, RIGHT)
                                 .slice("###############", "######OGO######", "###############")
                                 .slice("######ICI######", "####GGAAAGG####", "######ICI######")
@@ -601,15 +620,13 @@ public class GTMultiMachines {
                                 .slice("######ICI######", "####GGAAAGG####", "######ICI######")
                                 .slice("###############", "######OSO######", "###############")
                                 .where('S', controller(definition))
-                                .where('G', blocks(FUSION_GLASS.get()).or(casing))
-                                .where('E', casing.and(
-                                        blocks(PartAbility.INPUT_ENERGY.getBlockRange(tier, UV).toArray(Block[]::new))
-                                                .setMinGlobalLimited(1, 16)))
-                                .where('C', casing)
+                                .where('G', blocks(FUSION_GLASS.get()).and(parts))
+                                .where('E', parts)
+                                .where('C', parts)
                                 .where('K', blocks(FusionReactorMachine.getCoilState(tier)))
-                                .where('O', casing.or(abilities(PartAbility.EXPORT_FLUIDS)))
+                                .where('O', parts)
                                 .where('A', air())
-                                .where('I', casing.and(abilities(PartAbility.IMPORT_FLUIDS).setMinGlobalLimited(2)))
+                                .where('I', parts)
                                 .where('#', any())
                                 .build();
                     })

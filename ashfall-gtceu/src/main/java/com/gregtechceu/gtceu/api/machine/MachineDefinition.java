@@ -66,6 +66,13 @@ public class MachineDefinition implements ItemLike {
     private final Supplier<BlockEntityType<? extends MetaMachine>> blockEntityTypeSupplier;
 
     private GTRecipeType @Nullable [] recipeTypes = null;
+    /**
+     * Whether the recipe viewers do not list this machine as a workstation of its recipe types, because it runs them for
+     * another machine that is listed instead.
+     */
+    @Getter
+    @Setter
+    private boolean hiddenFromRecipeViewers;
     private final List<DeferredHolder<RecipeType<?>, GTRecipeType>> unresolvedRecipeTypes;
 
     @Getter

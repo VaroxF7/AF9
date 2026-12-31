@@ -115,6 +115,8 @@ public class PatternState {
                 return;
             }
 
+            if (isFormed() && !controller.isStructureAffectedBy(pos, oldState, newState)) return;
+
             for (var name : controller.getStructureNames()) {
                 PatternState patternState = controller.checkStructurePattern(name);
                 if (!patternState.hasErrors()) {

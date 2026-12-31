@@ -29,4 +29,9 @@ public class SteamHatchPartMachine extends FluidHatchPartMachine {
     public boolean swapIO() {
         return false;
     }
+
+    @Override
+    protected boolean supportsAuxiliary() {
+        return false;
+    }
 }

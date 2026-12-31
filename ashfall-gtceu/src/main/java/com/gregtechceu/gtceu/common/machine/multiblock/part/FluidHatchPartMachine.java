@@ -6,9 +6,12 @@ import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.machine.TickableSubscription;
 import com.gregtechceu.gtceu.api.machine.feature.IMuiMachine;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IAuxiliaryFluidPart;
 import com.gregtechceu.gtceu.api.machine.mui.MachineUIPanel;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.TieredIOPartMachine;
 import com.gregtechceu.gtceu.api.machine.trait.notifiable.NotifiableFluidTank;
+import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeHandlerList;
 import com.gregtechceu.gtceu.api.misc.FilteredFluidTank;
 import com.gregtechceu.gtceu.api.misc.LockableFluidTank;
 import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
@@ -51,12 +54,14 @@ import brachy.modularui.widgets.slot.FluidSlot;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMachine, IPaintable {
+public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMachine, IPaintable,
+                                   IAuxiliaryFluidPart {
 
     public static final int INITIAL_TANK_CAPACITY_1X = 8 * FluidInstance.BUCKET_VOLUME;
     public static final int INITIAL_TANK_CAPACITY_4X = 2 * FluidInstance.BUCKET_VOLUME;
@@ -64,6 +69,14 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMa
 
     @SaveField
     public final NotifiableFluidTank tank;
+    /**
+     * Primary (false) feeds the recipes of the machine the hatch is in. Auxiliary (an input hatch) feeds no recipe: the
+     * machine takes the fluid for its own needs. Switched with a screwdriver.
+     */
+    @Getter
+    @SaveField
+    @SyncToClient
+    protected boolean auxiliary;
     private final int slots;
     @Nullable
     protected TickableSubscription autoIOSubs;
@@ -98,6 +111,37 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMa
     //////////////////////////////////////
     // ***** Initialization ******//
     //////////////////////////////////////
+
+    /** Whether this hatch can be switched to Auxiliary. */
+    protected boolean supportsAuxiliary() {
+        return io == IO.IN;
+    }
+
+    public void setAuxiliary(boolean auxiliary) {
+        if (this.auxiliary == auxiliary) return;
+        this.auxiliary = auxiliary;
+        syncDataHolder.markClientSyncFieldDirty("auxiliary");
+        if (isRemote()) return;
+        for (var controller : List.copyOf(getControllers())) {
+            if (controller instanceof WorkableMultiblockMachine workable) workable.rebuildRecipeHandlers();
+        }
+    }
+
+    @Override
+    public boolean isAuxiliaryFluidInput() {
+        return auxiliary && supportsAuxiliary();
+    }
+
+    @Override
+    public NotifiableFluidTank getAuxiliaryTank() {
+        return tank;
+    }
+
+    /** The recipes do not see an auxiliary hatch. */
+    @Override
+    public List<RecipeHandlerList> getRecipeHandlers() {
+        return isAuxiliaryFluidInput() ? List.of() : super.getRecipeHandlers();
+    }
 
     protected NotifiableFluidTank createTank(int initialCapacity, int slots) {
         int tankCapacity = getTankCapacity(initialCapacity, getTier());
@@ -203,6 +247,14 @@ public class FluidHatchPartMachine extends TieredIOPartMachine implements IMuiMa
 
     @Override
     protected InteractionResult onScrewdriverClick(ExtendedUseOnContext context) {
+        if (supportsAuxiliary() && !context.getPlayer().isShiftKeyDown()) {
+            if (!isRemote()) {
+                setAuxiliary(!auxiliary);
+                context.getPlayer().sendOverlayMessage(Component.translatable(auxiliary ?
+                        "gui.gtceu.fluid_hatch.auxiliary" : "gui.gtceu.fluid_hatch.primary"));
+            }
+            return InteractionResult.SUCCESS;
+        }
         InteractionResult superResult = super.onScrewdriverClick(context);
         if (superResult != InteractionResult.PASS) return superResult;
         if (io == IO.BOTH) return InteractionResult.PASS;

@@ -172,14 +172,14 @@ public class GTResearchMachines {
             .recipeType(GTRecipeTypes.DUMMY_RECIPES)
             .tooltipLang("Just your average Supercomputer",
                     "Used to generate §fComputation§r (and heat).",
-                    "Requires HPCA components to generate §fCWU/t§r (Compute Work Units).")
+                    "Requires HPCA components to generate §fCWU/t§r (Compute Work Units).",
+                    "Holds 3 to 12 slices of 3 components each.",
+                    "Colder coolants make the §fActive Coolers§r stronger.")
             .defaultTooltip()
-            .pattern(definition -> MultiblockPatternBuilder.start(FRONT, UP, RIGHT)
-                    .slice("AA", "CC", "CC", "CC", "AA")
-                    .slice("VA", "XV", "XV", "XV", "VA")
-                    .slice("VA", "XV", "XV", "XV", "VA")
-                    .slice("VA", "XV", "XV", "XV", "VA")
+            .pattern(definition -> MultiblockPatternBuilder.start(BACK, UP, RIGHT)
                     .slice("SA", "CC", "CC", "CC", "AA")
+                    .sliceRepeatable(HPCAMachine.MIN_SLICES, HPCAMachine.MAX_SLICES, "VA", "XV", "XV", "XV", "VA")
+                    .slice("AA", "CC", "CC", "CC", "AA")
                     .where('S', controller(definition))
                     .where('A', blocks(ADVANCED_COMPUTER_CASING.get()))
                     .where('V', blocks(COMPUTER_HEAT_VENT.get()))

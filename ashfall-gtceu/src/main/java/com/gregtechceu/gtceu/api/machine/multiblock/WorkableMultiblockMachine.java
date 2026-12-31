@@ -9,6 +9,7 @@ import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapabilityVersions;
 import com.gregtechceu.gtceu.api.machine.feature.IMufflableMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine;
+import com.gregtechceu.gtceu.api.machine.feature.multiblock.IAuxiliaryPowerPart;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.api.machine.trait.feature.IRecipeLogicModifierTrait;
@@ -129,6 +130,29 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
             }
         }
 
+        collectRecipeHandlers();
+    }
+
+    /**
+     * Collects the recipe handlers of the parts again, after a hatch was switched between Primary and Auxiliary.
+     * A machine without a recipe in progress is formed again as a whole, because many of those (miners, the HPCA, the
+     * cleanroom) keep their own list of energy hatches.
+     */
+    public void rebuildRecipeHandlers() {
+        if (!isFormed()) return;
+        if (recipeLogic.getLastRecipe() != null) {
+            collectRecipeHandlers();
+            return;
+        }
+        invalidateStructure();
+        invalidateStructureCaches();
+        if (checkDefaultStructurePattern().getState().isValid()) {
+            formStructure(DEFAULT_STRUCTURE);
+        }
+    }
+
+    @MustBeInvokedByOverriders
+    protected void collectRecipeHandlers() {
         capabilitiesProxy.clear();
         capabilitiesFlat.clear();
         traitSubscriptions.forEach(ISubscription::unsubscribe);
@@ -196,6 +220,65 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
         if (shouldUpdateActiveBlocks()) {
             updateActiveBlocks(false);
         }
+    }
+
+    //////////////////////////////////////
+    // ****** AUXILIARY POWER *****//
+    //////////////////////////////////////
+
+    /** The recipe data key of the auxiliary power (EU/t) a recipe asks for while it runs. */
+    public static final String AUXILIARY_EUT = "auxiliary_eut";
+
+    public static long auxiliaryEUtOf(@Nullable GTRecipe recipe) {
+        return recipe == null ? 0 : recipe.data.getLongOr(AUXILIARY_EUT, 0L);
+    }
+
+    /** What a machine keeps drawing from its auxiliary hatches whatever it runs: 0 by default. */
+    protected long getBaseAuxiliaryEUt() {
+        return 0;
+    }
+
+    /** The auxiliary EU/t the machine needs now: its base or the running recipe's, whichever is higher. */
+    public long getAuxiliaryEUt() {
+        GTRecipe running = recipeLogic.isWorking() ? recipeLogic.getLastRecipe() : null;
+        return Math.max(getBaseAuxiliaryEUt(), auxiliaryEUtOf(running));
+    }
+
+    /** Every energy input part in Auxiliary mode. */
+    public List<IAuxiliaryPowerPart> getAuxiliaryParts() {
+        List<IAuxiliaryPowerPart> parts = new ArrayList<>();
+        for (MultiblockPartMachine part : getParts()) {
+            if (part instanceof IAuxiliaryPowerPart aux && aux.isAuxiliaryInput()) parts.add(aux);
+        }
+        return parts;
+    }
+
+    public boolean hasAuxiliary() {
+        return !getAuxiliaryParts().isEmpty();
+    }
+
+    public long getAuxiliaryStored() {
+        return storedIn(getAuxiliaryParts());
+    }
+
+    private static long storedIn(List<IAuxiliaryPowerPart> parts) {
+        long stored = 0;
+        for (var part : parts) stored += part.getAuxiliaryContainer().getEnergyStored();
+        return stored;
+    }
+
+    /** Takes EU from the auxiliary parts. Takes nothing and returns false when they hold less. */
+    public boolean drawAuxiliary(long eut) {
+        if (eut <= 0) return true;
+        var parts = getAuxiliaryParts();
+        if (storedIn(parts) < eut) return false;
+        long left = eut;
+        for (var part : parts) {
+            var container = part.getAuxiliaryContainer();
+            left -= container.removeEnergy(Math.min(left, container.getEnergyStored()));
+            if (left <= 0) break;
+        }
+        return true;
     }
 
     //////////////////////////////////////
@@ -289,6 +372,8 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
 
     @Override
     public boolean beforeWorking(@Nullable GTRecipe recipe) {
+        long auxiliary = Math.max(getBaseAuxiliaryEUt(), auxiliaryEUtOf(recipe));
+        if (auxiliary > 0 && getAuxiliaryStored() < auxiliary) return false;
         for (MultiblockPartMachine part : getParts()) {
             if (!part.beforeWorking(this)) {
                 return false;
@@ -299,6 +384,8 @@ public abstract class WorkableMultiblockMachine extends MultiblockControllerMach
 
     @Override
     public boolean onWorking() {
+        // without its auxiliary power the run is lost
+        if (!drawAuxiliary(getAuxiliaryEUt())) return false;
         for (MultiblockPartMachine part : getParts()) {
             if (!part.onWorking(this)) {
                 return false;

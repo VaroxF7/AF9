@@ -133,6 +133,13 @@ public class VeinedVeinGenerator extends VeinGenerator {
         var posMin = origin.offset(-radius, -radius, -radius);
         var posMax = origin.offset(+radius, +radius, +radius);
 
+        // The height band and the edge roundoff depend on the vein's origin alone. Outside the band no block can be part of
+        // the vein, so the noise is not read at all.
+        int minY = origin.getY() - this.minYLevel;
+        int maxY = this.maxYLevel - origin.getY();
+        if (minY < 0 || maxY < 0) return generatedBlocks;
+        double edgeRoundoff = Mth.clampedMap(Math.min(maxY, minY), 0.0, edgeRoundoffBegin, -maxEdgeRoundoff, 0.0);
+
         for (BlockPos chunkedPos : BlockPos.betweenClosed(posMin, posMax)) {
             final int x = chunkedPos.getX();
             final int y = chunkedPos.getY();
@@ -141,15 +148,7 @@ public class VeinedVeinGenerator extends VeinGenerator {
 
             double toggleNoise = veinToggle.sampleValue(SamplerContext.EMPTY_UNCACHED,
                     x + randOffsetX, y + randOffsetY, z + randOffsetZ);
-            int blockY = origin.getY();
             double absToggleNoise = Math.abs(toggleNoise);
-            int minY = blockY - this.minYLevel;
-            int maxY = this.maxYLevel - blockY;
-            if (minY < 0 || maxY < 0) {
-                continue;
-            }
-            int lowY = Math.min(maxY, minY);
-            double edgeRoundoff = Mth.clampedMap(lowY, 0.0, edgeRoundoffBegin, -maxEdgeRoundoff, 0.0);
             if (absToggleNoise + edgeRoundoff < veininessThreshold) {
                 continue;
             }

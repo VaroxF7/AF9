@@ -70,6 +70,13 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
     }
 
     @Override
+    protected void collectRecipeHandlers() {
+        super.collectRecipeHandlers();
+        this.energyContainer = getEnergyContainer();
+        this.tier = GTUtil.getFloorTierByVoltage(getMaxVoltage());
+    }
+
+    @Override
     public void onPartUnload() {
         super.onPartUnload();
         this.energyContainer = null;

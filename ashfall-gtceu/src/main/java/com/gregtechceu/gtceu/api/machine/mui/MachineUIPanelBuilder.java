@@ -93,6 +93,9 @@ public class MachineUIPanelBuilder {
                 }
 
                 attachRight.child(GTMuiWidgets.createVoidingButton(workableMultiblockMachine));
+                if (machine instanceof WorkableElectricMultiblockMachine electric) {
+                    attachRight.child(GTMuiWidgets.createPowerManagementButton(electric, panel, syncManager));
+                }
 
                 if (machine.getDefinition().getRecipeTypes().length > 1 &&
                         machine instanceof WorkableElectricMultiblockMachine workableMachine) {

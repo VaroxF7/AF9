@@ -155,6 +155,7 @@ public class GTRecipeJEICategory extends ModularUIJeiCategory<GTRecipe> {
 
     public static void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (MachineDefinition machine : GTRegistries.MACHINES) {
+            if (machine.isHiddenFromRecipeViewers()) continue;
             for (GTRecipeType type : machine.getRecipeTypes()) {
                 for (GTRecipeCategory category : type.getCategories()) {
                     if (!category.isXEIVisible() && !GTCEu.isDev()) continue;

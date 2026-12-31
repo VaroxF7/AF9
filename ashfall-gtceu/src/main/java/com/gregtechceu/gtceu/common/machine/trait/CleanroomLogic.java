@@ -30,6 +30,8 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
     @Setter
     @Nullable
     private IEnergyContainer energyContainer;
+    /** Whether the cleanroom is in a hazard zone, looked up once a second. */
+    private boolean inHazardZone;
     /**
      * whether the cleanroom was active and needs an update
      */
@@ -59,12 +61,13 @@ public class CleanroomLogic extends RecipeLogic implements IWorkable {
     public void serverTick() {
         // always run this logic
         if (duration > 0) {
-            EnvironmentalHazardSavedData environmentalHazards = EnvironmentalHazardSavedData
-                    .getOrCreate((ServerLevel) this.getMachine().getLevel());
-            var zone = environmentalHazards.getZoneByContainedPos(getMachine().getBlockPos());
+            if (getMachine().getOffsetTimer() % 20 == 0) {
+                inHazardZone = EnvironmentalHazardSavedData.getOrCreate((ServerLevel) getMachine().getLevel())
+                        .getZoneByContainedPos(getMachine().getBlockPos()) != null;
+            }
             // all maintenance problems not being fixed or there are environmental hazards in the area
             // means the machine does not run
-            if (maintenanceMachine == null || maintenanceMachine.getNumMaintenanceProblems() < 6 || zone != null) {
+            if (maintenanceMachine == null || maintenanceMachine.getNumMaintenanceProblems() < 6 || inHazardZone) {
                 // drain the energy
                 if (!consumeEnergy()) {
                     if (progress > 0 && regressWhenWaiting) {

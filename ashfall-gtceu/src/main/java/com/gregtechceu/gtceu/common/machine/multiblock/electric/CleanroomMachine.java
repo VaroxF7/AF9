@@ -223,6 +223,12 @@ public class CleanroomMachine extends WorkableElectricMultiblockMachine
         return false;
     }
 
+    /** A door opening or closing (players walk through) cannot break the room. */
+    @Override
+    public boolean isStructureAffectedBy(BlockPos pos, BlockState oldState, BlockState newState) {
+        return !(newState.getBlock() instanceof DoorBlock && newState.is(oldState.getBlock()));
+    }
+
     protected void initializeAbilities() {
         List<IEnergyContainer> energyContainers = new ArrayList<>();
         for (MultiblockPartMachine part : getParts()) {

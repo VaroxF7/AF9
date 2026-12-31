@@ -38,7 +38,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-// TODO implement burning/acid/etc. damage when standing in a fluid block
 public class GTFluid extends BaseFlowingFluid implements IAttributedFluid {
 
     private static final double MAX_FLUID_HEIGHT = 8.0D / 9.0D;
@@ -114,6 +113,21 @@ public class GTFluid extends BaseFlowingFluid implements IAttributedFluid {
         // limit flow rate a maximum to 1 tick per step
         // (0 or negative values don't cause issues AFAIK, but they aren't good either.)
         return Math.max(this.viscosity / 200, 1);
+    }
+
+    /** Thick fluids (lava is 6000) reach only 2 blocks down a slope and drop off by 2, like lava in the Overworld. */
+    private boolean isThick() {
+        return this.viscosity >= 3000;
+    }
+
+    @Override
+    protected int getSlopeFindDistance(LevelReader level) {
+        return isThick() ? 2 : super.getSlopeFindDistance(level);
+    }
+
+    @Override
+    protected int getDropOff(LevelReader level) {
+        return isThick() ? 2 : super.getDropOff(level);
     }
 
     @Override

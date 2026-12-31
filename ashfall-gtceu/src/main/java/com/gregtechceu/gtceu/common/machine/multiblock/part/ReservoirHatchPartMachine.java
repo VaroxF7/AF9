@@ -121,4 +121,9 @@ public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
         @Override
         public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {}
     }
+
+    @Override
+    protected boolean supportsAuxiliary() {
+        return false;
+    }
 }

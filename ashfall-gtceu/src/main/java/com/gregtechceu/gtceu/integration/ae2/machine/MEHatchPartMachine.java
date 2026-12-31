@@ -78,4 +78,9 @@ public abstract class MEHatchPartMachine extends FluidHatchPartMachine implement
     public boolean swapIO() {
         return false;
     }
+
+    @Override
+    protected boolean supportsAuxiliary() {
+        return false;
+    }
 }

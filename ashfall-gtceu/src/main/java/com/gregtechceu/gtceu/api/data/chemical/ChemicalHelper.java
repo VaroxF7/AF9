@@ -443,10 +443,24 @@ public class ChemicalHelper {
         return f;
     }
 
+    /**
+     * The ore prefix whose stone a block state is. World generation asks this for every ore block it places, so the
+     * stones are resolved once and made again only when stone types were added since.
+     */
     public static Optional<TagPrefix> getOrePrefix(BlockState state) {
-        return ORES_INVERSE.entrySet().stream()
-                .filter(entry -> entry.getKey().get().equals(state))
-                .map(Map.Entry::getValue)
-                .findFirst();
+        OrePrefixes known = orePrefixes;
+        if (known == null || known.sources() != ORES_INVERSE.size()) {
+            // the first entry wins where two stone types name the same state
+            Map<BlockState, TagPrefix> byState = new IdentityHashMap<>();
+            ORES_INVERSE.forEach((stone, prefix) -> byState.putIfAbsent(stone.get(), prefix));
+            known = new OrePrefixes(ORES_INVERSE.size(), byState);
+            orePrefixes = known;
+        }
+        return Optional.ofNullable(known.byState().get(state));
     }
+
+    /** The stone states of {@link ItemMaterialData#ORES_INVERSE}, and the number of entries they were made from. */
+    private record OrePrefixes(int sources, Map<BlockState, TagPrefix> byState) {}
+
+    private static volatile @Nullable OrePrefixes orePrefixes;
 }

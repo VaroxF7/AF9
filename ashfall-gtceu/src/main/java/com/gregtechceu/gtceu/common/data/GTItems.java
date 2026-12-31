@@ -420,7 +420,8 @@ public class GTItems {
             .color(() -> GTItems::cellColor)
             .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
             .onRegister(attach(cellName(),
-                    ThermalFluidStats.create(FluidInstance.BUCKET_VOLUME, 1800, true, false, false, false, true),
+                    // holds any fluid at any temperature: molten metals, plasmas, acids, cryogens
+                    ThermalFluidStats.create(FluidInstance.BUCKET_VOLUME, Integer.MAX_VALUE, true, true, true, true, true),
                     new ItemFluidContainer()))
             .register();
 

@@ -5,6 +5,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.capability.recipe.RecipeCapability;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.api.recipe.OverclockingLogic;
@@ -172,6 +173,11 @@ public class GTRecipeViewerWidget extends ParentWidget<GTRecipeViewerWidget> {
     }
 
     private void buildAdditionalRecipeContent() {
+        long auxiliary = WorkableMultiblockMachine.auxiliaryEUtOf(baseRecipe);
+        if (auxiliary > 0) {
+            textComponents.child(Text.lang("gui.gtceu.power.recipe_auxiliary", FormattingUtil.formatNumbers(auxiliary))
+                    .asWidget());
+        }
         for (var condition : baseRecipe.conditions) {
             condition.modifyUI().buildRecipeUI(baseRecipe, this);
         }

@@ -221,6 +221,14 @@ public class MultiblockControllerMachine extends MetaMachine {
     }
 
     /**
+     * Whether a block change inside the formed structure makes the structure be checked again. A controller returns false
+     * for a change that cannot break its structure, which saves the full check.
+     */
+    public boolean isStructureAffectedBy(BlockPos pos, BlockState oldState, BlockState newState) {
+        return true;
+    }
+
+    /**
      * Whether the specific part should be added to the part list
      */
     public boolean shouldAddPartToController(MultiblockPartMachine part) {

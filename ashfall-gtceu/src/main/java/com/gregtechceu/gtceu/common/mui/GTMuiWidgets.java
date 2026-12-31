@@ -1,6 +1,7 @@
 package com.gregtechceu.gtceu.common.mui;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.GTValues;
 import com.gregtechceu.gtceu.api.capability.IControllable;
 import com.gregtechceu.gtceu.api.capability.recipe.IO;
 import com.gregtechceu.gtceu.api.cover.CoverBehavior;
@@ -13,11 +14,14 @@ import com.gregtechceu.gtceu.api.machine.feature.multiblock.IDistinctPart;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.mui.DescriptiveEnum;
 import com.gregtechceu.gtceu.common.cover.data.BucketMode;
+import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.item.behavior.IntCircuitBehaviour;
 import com.gregtechceu.gtceu.common.machine.trait.AutoOutputTrait;
 import com.gregtechceu.gtceu.common.machine.trait.ProgrammableCircuitSlotTrait;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import com.gregtechceu.gtceu.utils.GTMath;
+import com.gregtechceu.gtceu.utils.GTUtil;
+import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
 
 import net.minecraft.ChatFormatting;
@@ -259,6 +263,76 @@ public class GTMuiWidgets {
                 .tooltip((tooltip) -> tooltip
                         .add(Component.translatable("gui.gtceu.machine.active_machine_mode.tab_tooltip")))
                 .setEnabledIf((W) -> workableMultiblock.getRecipeTypes().length > 0);
+    }
+
+    /** Opens the Power Management page: the power of the recipes, and that of the hatches switched to Auxiliary. */
+    public static ButtonWidget<?> createPowerManagementButton(WorkableElectricMultiblockMachine machine,
+                                                              ModularPanel<?> parentPanel,
+                                                              PanelSyncManager syncManager) {
+        LongSyncValue voltage = new LongSyncValue(() -> machine.isFormed() ?
+                machine.getEnergyContainer().getInputVoltage() : 0);
+        LongSyncValue amperage = new LongSyncValue(() -> machine.isFormed() ?
+                machine.getEnergyContainer().getInputAmperage() : 0);
+        LongSyncValue draw = new LongSyncValue(machine::getRecipeEUt);
+        IntSyncValue hatches = new IntSyncValue(() -> machine.getAuxiliaryParts().size());
+        LongSyncValue stored = new LongSyncValue(machine::getAuxiliaryStored);
+        LongSyncValue need = new LongSyncValue(machine::getAuxiliaryEUt);
+        syncManager.syncValue("power_voltage", voltage);
+        syncManager.syncValue("power_amperage", amperage);
+        syncManager.syncValue("power_draw", draw);
+        syncManager.syncValue("power_hatches", hatches);
+        syncManager.syncValue("power_stored", stored);
+        syncManager.syncValue("power_need", need);
+
+        IPanelHandler panel = syncManager.syncedPanel("power_management", true, (sm, sh) -> new Dialog<>("power_management")
+                .disablePanelsBelow(false)
+                .draggable(true)
+                .closeOnOutOfBoundsClick(true)
+                .size(150, 100)
+                .child(Flow.col()
+                        .margin(7)
+                        .crossAxisAlignment(Alignment.CrossAxis.START)
+                        .collapseDisabledChildren()
+                        .childPadding(2)
+                        .child(Text.lang("gui.gtceu.power.primary").withStyle(ChatFormatting.DARK_AQUA).asWidget())
+                        .child(Text.lang("gui.gtceu.power.none").withStyle(ChatFormatting.DARK_GRAY).asWidget()
+                                .setEnabledIf(w -> voltage.getLongValue() <= 0))
+                        .child(Text.dynamic(() -> Component.translatable("gui.gtceu.power.supply",
+                                GTValues.VNF[GTUtil.getFloorTierByVoltage(voltage.getLongValue())],
+                                FormattingUtil.formatNumbers(amperage.getLongValue()))).asWidget()
+                                .setEnabledIf(w -> voltage.getLongValue() > 0))
+                        .child(Text.dynamic(() -> Component.translatable("gui.gtceu.power.draw",
+                                FormattingUtil.formatNumbers(draw.getLongValue()))).asWidget()
+                                .setEnabledIf(w -> voltage.getLongValue() > 0))
+                        .child(Text.lang("gui.gtceu.power.auxiliary").withStyle(ChatFormatting.GOLD).asWidget())
+                        .child(Text.lang("gui.gtceu.power.auxiliary_none").withStyle(ChatFormatting.DARK_GRAY).asWidget()
+                                .setEnabledIf(w -> hatches.getIntValue() == 0))
+                        .child(Text.dynamic(() -> Component.translatable("gui.gtceu.power.auxiliary_hatches",
+                                hatches.getIntValue())).asWidget().setEnabledIf(w -> hatches.getIntValue() > 0))
+                        .child(Text.dynamic(() -> Component.translatable("gui.gtceu.power.auxiliary_stored",
+                                FormattingUtil.formatNumbers(stored.getLongValue()))).asWidget()
+                                .setEnabledIf(w -> hatches.getIntValue() > 0))
+                        .child(Text.dynamic(() -> need.getLongValue() <= 0 ?
+                                Component.translatable("gui.gtceu.power.auxiliary_idle")
+                                        .withStyle(ChatFormatting.DARK_GRAY) :
+                                Component.translatable("gui.gtceu.power.auxiliary_need",
+                                        FormattingUtil.formatNumbers(need.getLongValue()))
+                                        .withStyle(stored.getLongValue() >= need.getLongValue() ?
+                                                ChatFormatting.DARK_GREEN : ChatFormatting.RED))
+                                .asWidget()))
+                .relative(parentPanel)
+                .leftRel(1.0f, 4, 0f)
+                .top(0));
+
+        return new ButtonWidget<>()
+                .size(18)
+                .overlay(new ItemDrawable(GTMachines.ENERGY_INPUT_HATCH[GTValues.LV].asStack()).asIcon().size(16))
+                .tooltip(t -> t.addLine(Text.lang("gui.gtceu.power.title"))
+                        .addLine(Text.lang("gui.gtceu.power.hint").withStyle(ChatFormatting.GRAY)))
+                .onMousePressed((context, button) -> {
+                    panel.openPanel();
+                    return true;
+                });
     }
 
     private static IntSyncValue createCircuitSlotSyncValue(Consumer<ItemStack> circuitSetter, Supplier<ItemStack> circuitGetter) {

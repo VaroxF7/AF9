@@ -96,6 +96,7 @@ public class FluidBuilder {
     private @Nullable MaterialIconSet customIconSet = null;
 
     private boolean hasFluidBlock = ConfigHolder.INSTANCE.gameplay.allFluidsHaveBlocks;
+    private boolean isBlockDisabled = false;
     private BiFunction<GTFluid, BlockBehaviour.Properties, ? extends LiquidBlock> blockFactory = MaterialFluidBlock::new;
     private boolean hasBucket = true;
     private BiFunction<GTFluid, Item.Properties, ? extends BucketItem> bucketFactory = GTBucketItem::new;
@@ -282,11 +283,12 @@ public class FluidBuilder {
     }
 
     /**
-     * Disables the auto-generated fluid block for the fluid
+     * Disables the auto-generated fluid block for the fluid. Liquids have one by default.
      *
      * @return this
      */
     public FluidBuilder disableBlock() {
+        this.isBlockDisabled = true;
         this.hasFluidBlock = false;
         return this;
     }
@@ -330,6 +332,11 @@ public class FluidBuilder {
             } else {
                 state = MaterialFluidState.LIQUID; // default fallback
             }
+        }
+
+        // every liquid can be placed in the world
+        if (state == MaterialFluidState.LIQUID && !isBlockDisabled) {
+            hasFluidBlock = true;
         }
 
         determineTemperature(material);
