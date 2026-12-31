@@ -35,8 +35,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.ItemAbilities;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -214,7 +212,6 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         super.clientTick();
         if (!isActive()) {

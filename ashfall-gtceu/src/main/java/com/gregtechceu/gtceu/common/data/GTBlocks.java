@@ -69,8 +69,6 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModLoader;
 import com.tterrag.registrate.providers.json.ModelFile;
 import com.tterrag.registrate.providers.json.ModelProvider;
@@ -329,7 +327,7 @@ public class GTBlocks {
             GTCEu.id("block/casings/pipe/machine_casing_pipe_polytetrafluoroethylene"), "PTFE Pipe Casing");
     public static final BlockEntry<MinerPipeBlock> MINER_PIPE = REGISTRATE.block("miner_pipe", MinerPipeBlock::new)
             .initialProperties(() -> Blocks.BEDROCK)
-            .properties(BlockBehaviour.Properties::noOcclusion)
+            .properties(p -> p.noOcclusion().noLootTable())
             .exBlockstate(GTModels.createModelBlockState(GTCEu.id("block/miner_pipe")))
             .tag(BlockTags.DRAGON_IMMUNE, BlockTags.WITHER_IMMUNE, BlockTags.INFINIBURN_END,
                     BlockTags.FEATURES_CANNOT_REPLACE, BlockTags.GEODE_INVALID_BLOCKS)
@@ -806,7 +804,6 @@ public class GTBlocks {
     // Fortune Level
     public static final float[] RUBBER_LEAVES_DROPPING_CHANCE = new float[] { 0.05F, 0.0625F, 0.083333336F, 0.1F };
 
-    @OnlyIn(Dist.CLIENT)
     public static BlockColor leavesBlockColor() {
         return (state, reader, pos, tintIndex) -> {
             if (reader != null && pos != null) {
@@ -817,7 +814,6 @@ public class GTBlocks {
         };
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static ItemColor leavesItemColor() {
         return (stack, tintIndex) -> FoliageColor.FOLIAGE_DEFAULT;
     }
@@ -918,7 +914,6 @@ public class GTBlocks {
             .blockstate((ctx, prov) -> prov.signBlock(ctx.get(), GTBlocks.RUBBER_WALL_SIGN.get(),
                     prov.blockTexture(GTBlocks.RUBBER_PLANK.get())))
             .tag(BlockTags.STANDING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
             .item((b, p) -> new StandingAndWallBlockItem(b, GTBlocks.RUBBER_WALL_SIGN.get(), Direction.DOWN, p.signText()))
             .defaultModel()
             .tag(ItemTags.SIGNS)
@@ -943,7 +938,6 @@ public class GTBlocks {
                 prov.simpleBlock(ctx.get(), model);
             })
             .tag(BlockTags.CEILING_HANGING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
             .item((b, p) -> new HangingSignItem(b, GTBlocks.RUBBER_WALL_HANGING_SIGN.get(), p))
             .defaultModel()
             .tag(ItemTags.HANGING_SIGNS)
@@ -1081,7 +1075,6 @@ public class GTBlocks {
             .blockstate((ctx, prov) -> prov.signBlock(ctx.get(), GTBlocks.TREATED_WOOD_WALL_SIGN.get(),
                     prov.blockTexture(GTBlocks.TREATED_WOOD_PLANK.get())))
             .tag(BlockTags.STANDING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
             .item((b, p) -> new StandingAndWallBlockItem(b, GTBlocks.TREATED_WOOD_WALL_SIGN.get(), Direction.DOWN, p.signText()))
             .defaultModel()
             .tag(ItemTags.SIGNS)
@@ -1105,7 +1098,6 @@ public class GTBlocks {
                 prov.simpleBlock(ctx.get(), model);
             })
             .tag(BlockTags.CEILING_HANGING_SIGNS, BlockTags.MINEABLE_WITH_AXE)
-            .setData(ProviderType.LANG, NonNullBiConsumer.noop())
             .item((b, p) -> new HangingSignItem(b, GTBlocks.TREATED_WOOD_WALL_HANGING_SIGN.get(), p))
             .defaultModel()
             .tag(ItemTags.HANGING_SIGNS)

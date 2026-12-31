@@ -17,8 +17,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.lang3.mutable.MutableFloat;
@@ -64,13 +62,11 @@ public class FontRenderHelper {
         return fr != null ? fr.lineHeight : 9;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawComponent(Component comp, GuiContext context, int x, int y, int width, int height,
                                      WidgetTheme widgetTheme) {
         drawComponent(comp, context, x, y, width, height, widgetTheme, 1f);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawComponent(Component comp, GuiContext context, int x, int y, int width, int height,
                                      WidgetTheme widgetTheme, float scale) {
         Text.renderer.setAlignment(Alignment.CENTER, width, height);
@@ -81,12 +77,10 @@ public class FontRenderHelper {
         Text.renderer.draw(context.getGraphics(), comp);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static float getCharWidth(Font font, int codePoint, Style style) {
         return getCharWidth(font.getSplitter(), codePoint, style);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static float getCharWidth(StringSplitter splitter, int codePoint, Style style) {
         return ((StringSplitterAccessor) splitter).getWidthProvider().getWidth(codePoint, style);
     }

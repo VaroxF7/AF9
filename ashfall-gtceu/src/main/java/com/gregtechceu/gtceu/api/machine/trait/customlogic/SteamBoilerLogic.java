@@ -10,7 +10,6 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.data.recipe.builder.GTRecipeBuilder;
 import com.gregtechceu.gtceu.utils.memoization.GTMemoizer;
 
-import net.minecraft.util.Util;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -35,15 +34,17 @@ public abstract class SteamBoilerLogic implements GTRecipeType.ICustomRecipeLogi
 
     private static final Set<SteamBoilerLogic> ALL_BOILER_LOGICS = new HashSet<>();
     private static final Identifier EMPTY_MARKER_ID = GTCEu.id("invalid_recipe");
-    private static final ItemStack EMPTY_MARKER_ITEM = Util.make(new ItemStack(Items.BARRIER), stack -> {
+    private static ItemStack createEmptyMarkerItem() {
+        ItemStack stack = new ItemStack(Items.BARRIER);
         stack.set(DataComponents.CUSTOM_NAME,
                 Component.literal("Invalid Recipe! Contact developers for help!"));
-    });
+        return stack;
+    }
 
     private final Map<ItemStack, GTRecipe> recipeCache = ItemStackMap.createTypeAndTagMap();
     private final Supplier<GTRecipe> emptyMarker = GTMemoizer
             .memoize(() -> new GTRecipeBuilder(EMPTY_MARKER_ID, getRecipeType())
-                    .inputItems(EMPTY_MARKER_ITEM.copy())
+                    .inputItems(createEmptyMarkerItem())
                     .build());
 
     public SteamBoilerLogic() {

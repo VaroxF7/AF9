@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.item.spoilage;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import com.gregtechceu.gtceu.common.item.spoilage.ConstantSpoilDuration;
 import com.gregtechceu.gtceu.common.item.spoilage.EntitySpoilResult;
 import com.gregtechceu.gtceu.common.item.spoilage.ItemSpoilResult;
@@ -8,7 +9,6 @@ import com.gregtechceu.gtceu.data.datamap.DataMapsHandler;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.registries.datamaps.DataMapType;
 
@@ -73,12 +73,12 @@ public record SpoilableItemBehavior(SpoilDurationProvider durationProvider, List
             return this;
         }
 
-        public Builder result(ItemStack result) {
+        public Builder result(ItemStackTemplate result) {
             return result(new ItemSpoilResult(result));
         }
 
         public Builder result(ItemLike result, int count) {
-            return result(new ItemStack(result.asItem(), count));
+            return result(new ItemStackTemplate(result.asItem(), count));
         }
 
         public Builder result(ItemLike result) {

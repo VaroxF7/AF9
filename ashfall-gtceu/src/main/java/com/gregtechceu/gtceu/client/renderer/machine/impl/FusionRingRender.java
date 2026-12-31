@@ -12,8 +12,6 @@ import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -52,7 +50,6 @@ public class FusionRingRender extends DynamicRender<FusionReactorMachine, Fusion
         renderLightRing(machine, partialTick, poseStack, buffer.getBuffer(GTRenderTypes.lightRing()));
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void renderLightRing(FusionReactorMachine machine, float partialTicks,
                                  PoseStack stack, VertexConsumer buffer) {
 

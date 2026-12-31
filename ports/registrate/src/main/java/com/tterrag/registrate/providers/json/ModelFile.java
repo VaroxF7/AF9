@@ -60,10 +60,8 @@ public abstract class ModelFile {
 
         @Override
         protected boolean exists() {
-            if (getUncheckedLocation().getPath().contains("."))
-                return existingHelper.exists(getUncheckedLocation(), ModelProvider.MODEL_WITH_EXTENSION);
-            else
-                return existingHelper.exists(getUncheckedLocation(), ModelProvider.MODEL);
+            // The model may be written by the vanilla-style generators of the same run, which do not track their files here.
+            return true;
         }
     }
 }

@@ -44,7 +44,10 @@ repositories {
     mavenCentral()
     exclusiveContent {
         forRepository { maven { url = 'https://maven.blamejared.com' } }
-        filter { includeGroup('mezz.jei') }
+        filter {
+            includeGroup('mezz.jei')
+            includeGroupByRegex('net\\.mezzdev.*')
+        }
     }
     exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven/' } }
@@ -88,6 +91,8 @@ dependencies {
 
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     localRuntime "maven.modrinth:jade:${jade_version}"
+    localRuntime "maven.modrinth:ae2:${ae2_version}"
+    localRuntime "maven.modrinth:guideme:${guideme_version}"
     localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
     testImplementation "net.neoforged:testframework:${neo_version}"
@@ -112,7 +117,6 @@ neoForge {
             sourceSet(sourceSets.main)
         }
         gtceu_tests {
-            sourceSet(sourceSets.main)
             sourceSet(sourceSets.test)
         }
     }
@@ -120,9 +124,11 @@ neoForge {
     runs {
         client {
             client()
+            loadedMods = [mods.named(mod_id).get()]
         }
         server {
             server()
+            loadedMods = [mods.named(mod_id).get()]
             gameDirectory = file('run/server')
             programArgument '--nogui'
         }
@@ -130,10 +136,12 @@ neoForge {
             type = 'gameTestServer'
             sourceSet = sourceSets.test
             gameDirectory = file('run/gametest')
+            loadedMods = [mods.named(mod_id).get(), mods.gtceu_tests]
             environment('TEST', 'true')
         }
         data {
             clientData()
+            loadedMods = [mods.named(mod_id).get()]
             gameDirectory = file('run/data')
             programArguments.addAll('--mod', mod_id, '--all',
                     '--output', file('src/generated/resources/').absolutePath,

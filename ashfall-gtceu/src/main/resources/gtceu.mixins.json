@@ -31,7 +31,6 @@
         "BlockStateAccessor",
         "ChunkGeneratorMixin",
         "EntityMixin",
-        "FluidStackAccessor",
         "GrowingPlantBlockAccessor",
         "IntegerPropertyAccessor",
         "InventoryMixin",
@@ -61,7 +60,6 @@
         "registrate.RegistrateDataProviderAccessor",
         "spoilage.AbstractContainerMenuMixin",
         "spoilage.ItemEntityMixin",
-        "spoilage.ItemHandlerHelperMixin",
         "spoilage.ModularContainerMenuMixin",
         "spoilage.ServerLevelMixin"
     ],

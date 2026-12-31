@@ -5,6 +5,7 @@
 
 package com.gregtechceu.gtceu.api.transfer.handler;
 
+import com.gregtechceu.gtceu.api.item.spoilage.SpoilUtils;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -49,6 +50,7 @@ public class ItemHandlerHelper {
         // go through the inventory and try to fill up already existing items
         for (int i = 0; i < sizeInventory; i++) {
             ItemStack slot = inventory.getStackInSlot(i);
+            SpoilUtils.mergeSpoilables(slot, stack);
             if (ItemStack.isSameItemSameComponents(slot, stack)) {
                 stack = inventory.insertItem(i, stack, simulate);
 

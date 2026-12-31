@@ -4,8 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import org.jetbrains.annotations.NotNull;
@@ -138,7 +136,6 @@ public interface Interactable {
     /**
      * @return if left or right ctrl/cmd is pressed
      */
-    @OnlyIn(Dist.CLIENT)
     static boolean hasControlDown() {
         return Minecraft.getInstance().hasControlDown();
     }
@@ -146,7 +143,6 @@ public interface Interactable {
     /**
      * @return if left or right shift is pressed
      */
-    @OnlyIn(Dist.CLIENT)
     static boolean hasShiftDown() {
         return Minecraft.getInstance().hasShiftDown();
     }
@@ -154,7 +150,6 @@ public interface Interactable {
     /**
      * @return if alt or alt gr is pressed
      */
-    @OnlyIn(Dist.CLIENT)
     static boolean hasAltDown() {
         return Minecraft.getInstance().hasAltDown();
     }
@@ -179,7 +174,6 @@ public interface Interactable {
      * @param key key id, see {@link InputConstants}
      * @return if the key is pressed
      */
-    @OnlyIn(Dist.CLIENT)
     static boolean isKeyPressed(int key) {
         return InputConstants.isKeyDown(key);
     }
@@ -187,7 +181,6 @@ public interface Interactable {
     /**
      * Plays the default button click sound
      */
-    @OnlyIn(Dist.CLIENT)
     static void playButtonClickSound() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }

@@ -32,8 +32,6 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.event.EventHooks;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
 import com.gregtechceu.gtceu.api.transfer.handler.EmptyItemHandler;
@@ -354,7 +352,6 @@ public class ArmorUtils {
      * now available only string rendering, if will be needed,
      * may be will add some additional functions
      */
-    @OnlyIn(Dist.CLIENT)
     public static class ModularHUD {
 
         private byte stringAmount = 0;

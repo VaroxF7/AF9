@@ -5,8 +5,6 @@ import com.gregtechceu.gtceu.api.block.MaterialPipeBlock;
 import com.tterrag.registrate.client.ItemColor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -22,7 +20,6 @@ public class MaterialPipeBlockItem extends PipeBlockItem {
         return (MaterialPipeBlock) super.getBlock();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static ItemColor tintColor() {
         return (itemStack, index) -> {
             if (itemStack.getItem() instanceof MaterialPipeBlockItem materialBlockItem) {

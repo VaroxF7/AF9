@@ -10,8 +10,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -43,20 +41,17 @@ public class PlayerInventoryUIFactory extends AbstractUIFactory<PlayerInventoryG
         GuiManager.open(this, PlayerInventoryGuiData.of(player, type, context, index), verifyServerSide(player));
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void openFromPlayerInventoryClient(int index) {
         GuiManager.openFromClient(this,
                 PlayerInventoryGuiData.of(MCHelper.getPlayer(), InventoryTypes.PLAYER, null, index));
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void openFromHandClient(InteractionHand hand) {
         openFromPlayerInventoryClient(
                 hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND :
                         MCHelper.getPlayer().getInventory().getSelectedSlot());
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void openFromCuriosClient(String type, int index) {
         if (!ModularUI.Mods.CURIOS.isLoaded()) {
             throw new IllegalArgumentException("Can't open UI for curios item when curios is not loaded!");
@@ -65,7 +60,6 @@ public class PlayerInventoryUIFactory extends AbstractUIFactory<PlayerInventoryG
                 this, PlayerInventoryGuiData.of(MCHelper.getPlayer(), InventoryTypes.CURIOS, type, index));
     }
 
-    @OnlyIn(Dist.CLIENT)
     public <T> void openClient(InventoryType<T> type, T context, int index) {
         GuiManager.openFromClient(this, PlayerInventoryGuiData.of(MCHelper.getPlayer(), type, context, index));
     }

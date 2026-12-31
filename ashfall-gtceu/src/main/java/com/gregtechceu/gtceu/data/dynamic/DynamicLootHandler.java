@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.dynamic;
 
+import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.core.Registry;
@@ -113,7 +114,7 @@ public final class DynamicLootHandler {
         GTRegistries.MACHINES.forEach(machine -> {
             Block block = machine.getBlock();
             Identifier lootTableId = machine.getId().withPrefix("blocks/");
-            ((BlockBehaviourAccessor) block).setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
+            ((BlockBehaviourAccessor) block).setDrops(Optional.of(ResourceKey.create(Registries.LOOT_TABLE, lootTableId)));
 
             LootTable lootTable = helpers.createSingleItemTable(block)
                     .setParamSet(LootContextParamSets.BLOCK)
@@ -134,7 +135,7 @@ public final class DynamicLootHandler {
                                                    BiFunction<Material, BlockEntry<?>, LootTable.Builder> lootTableBuilder) {
         map.forEach((material, block) -> {
             Identifier lootTableId = block.getId().withPrefix("blocks/");
-            ((BlockBehaviourAccessor) block.get()).setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
+            ((BlockBehaviourAccessor) block.get()).setDrops(Optional.of(ResourceKey.create(Registries.LOOT_TABLE, lootTableId)));
 
             LootTable lootTable = lootTableBuilder.apply(material, block)
                     .setParamSet(LootContextParamSets.BLOCK)
@@ -148,7 +149,7 @@ public final class DynamicLootHandler {
                                              VanillaBlockLoot helpers, DynamicOps<JsonElement> serializationContext) {
         Identifier lootTableId = blockEntry.getId().withPrefix("blocks/");
         Block block = blockEntry.get();
-        ((BlockBehaviourAccessor) block).setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
+        ((BlockBehaviourAccessor) block).setDrops(Optional.of(ResourceKey.create(Registries.LOOT_TABLE, lootTableId)));
 
         ItemStack dropItem = ChemicalHelper.get(TagPrefix.rawOre, material);
         if (dropItem.isEmpty()) dropItem = ChemicalHelper.get(TagPrefix.gem, material);

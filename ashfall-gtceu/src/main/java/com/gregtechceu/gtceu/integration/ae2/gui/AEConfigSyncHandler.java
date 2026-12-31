@@ -4,8 +4,6 @@ import com.gregtechceu.gtceu.integration.ae2.slot.IConfigurableSlot;
 import com.gregtechceu.gtceu.integration.ae2.slot.IConfigurableSlotList;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import appeng.api.stacks.GenericStack;
 import brachy.modularui.value.sync.SyncHandler;
@@ -20,9 +18,7 @@ public class AEConfigSyncHandler extends SyncHandler<AEConfigSyncHandler> {
     private final GenericStack[] cachedConfig;
     private final GenericStack[] cachedStock;
 
-    @OnlyIn(Dist.CLIENT)
     private @Nullable GenericStack @Nullable [] clientConfig;
-    @OnlyIn(Dist.CLIENT)
     private @Nullable GenericStack @Nullable [] clientStock;
 
     public AEConfigSyncHandler(IConfigurableSlotList slotList, int slotCount) {
@@ -32,18 +28,15 @@ public class AEConfigSyncHandler extends SyncHandler<AEConfigSyncHandler> {
         this.cachedStock = new GenericStack[slotCount];
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void initClient() {
         this.clientConfig = new GenericStack[slotCount];
         this.clientStock = new GenericStack[slotCount];
     }
 
-    @OnlyIn(Dist.CLIENT)
     public @Nullable GenericStack getClientConfig(int index) {
         return clientConfig != null ? clientConfig[index] : null;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public @Nullable GenericStack getClientStock(int index) {
         return clientStock != null ? clientStock[index] : null;
     }

@@ -84,7 +84,6 @@ public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
     protected static class InfiniteWaterTank extends CustomFluidTank {
 
         private static final CompoundTag EMPTY = new CompoundTag();
-        private static final FluidStack WATER = new FluidStack(Fluids.WATER, Integer.MAX_VALUE);
 
         public InfiniteWaterTank(int capacity) {
             super(capacity);
@@ -94,7 +93,7 @@ public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
 
         public void refillWater() {
             // call super since our overrides don't allow any kind of filling
-            super.fill(WATER, FluidAction.EXECUTE);
+            super.fill(new FluidStack(Fluids.WATER, Integer.MAX_VALUE), FluidAction.EXECUTE);
         }
 
         public boolean isFull() {

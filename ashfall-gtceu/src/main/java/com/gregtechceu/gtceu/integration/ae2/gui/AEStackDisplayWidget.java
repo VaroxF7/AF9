@@ -5,8 +5,6 @@ import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
@@ -43,7 +41,6 @@ public class AEStackDisplayWidget extends Widget<AEStackDisplayWidget> {
         return theme.getItemSlotThemeEntry();
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
         var graphics = context.getGraphics();
@@ -60,7 +57,6 @@ public class AEStackDisplayWidget extends Widget<AEStackDisplayWidget> {
         AEGuiHelper.drawAmountOverlay(graphics, stack.amount(), 1, 1);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void drawForeground(ModularGuiContext context) {
         if (isHovering()) {

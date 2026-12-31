@@ -5,8 +5,6 @@ import brachy.modularui.api.MCHelper;
 import brachy.modularui.widget.WidgetTree;
 
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 
 import lombok.Getter;
@@ -100,7 +98,6 @@ public class SecondaryPanel implements IPanelHandler {
         this.open = true;
     }
 
-    @OnlyIn(Dist.CLIENT)
     private ModularPanel<?> buildPanel() {
         return Objects.requireNonNull(this.provider.build(this.screen.getMainPanel(), MCHelper.getPlayer()));
     }

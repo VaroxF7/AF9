@@ -56,7 +56,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
@@ -1218,7 +1217,6 @@ public class GTPlaceholders {
 
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void initRenderers() {
         PlaceholderHandler.addRenderer("module", new ModulePlaceholderRenderer());
         PlaceholderHandler.addRenderer("rect", new RectPlaceholderRenderer());

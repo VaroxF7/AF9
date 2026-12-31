@@ -6,8 +6,6 @@ import brachy.modularui.integration.recipeviewer.RecipeViewerState;
 import brachy.modularui.integration.recipeviewer.handlers.GhostIngredientSlot;
 import brachy.modularui.utils.Rectangle;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.UnmodifiableView;
@@ -22,7 +20,6 @@ import java.util.List;
  * By default, integration is disabled in client only GUIs.
  * This class can be safely interacted with even when EMI/JEI/REI is not installed.
  */
-@OnlyIn(Dist.CLIENT)
 public class RecipeViewerSettingsImpl implements RecipeViewerSettings {
 
     private RecipeViewerState recipeViewerState = RecipeViewerState.DEFAULT;

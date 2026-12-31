@@ -7,10 +7,7 @@ import net.minecraft.client.particle.*;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-@OnlyIn(Dist.CLIENT)
 public class HazardParticle extends SingleQuadParticle {
 
     private final SpriteSet sprites;
@@ -55,7 +52,6 @@ public class HazardParticle extends SingleQuadParticle {
         this.setSpriteFromAge(this.sprites);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<HazardParticleOptions> {
 
         private final SpriteSet sprites;

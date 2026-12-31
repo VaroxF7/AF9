@@ -8,14 +8,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-@OnlyIn(Dist.CLIENT)
 public class MCHelper {
 
     @SuppressWarnings("DataFlowIssue")

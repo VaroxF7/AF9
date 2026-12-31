@@ -9,8 +9,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -39,14 +37,12 @@ public class BlockEntityUIFactory extends AbstractUIFactory<PosGuiData> {
         GuiManager.open(this, data, (ServerPlayer) player);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public <T extends BlockEntity & IUIHolder<PosGuiData>> void openClient(T blockEntity) {
         verifyBlockEntity(MCHelper.getPlayer(), blockEntity);
         BlockPos pos = blockEntity.getBlockPos();
         GuiManager.openFromClient(this, new PosGuiData(MCHelper.getPlayer(), pos));
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void openClient(BlockPos pos) {
         Objects.requireNonNull(pos);
         GuiManager.openFromClient(this, new PosGuiData(MCHelper.getPlayer(), pos));

@@ -7,14 +7,11 @@ import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.IItemDecorator;
 
 import brachy.modularui.drawable.GuiDraw;
 import org.jetbrains.annotations.NotNull;
 
-@OnlyIn(Dist.CLIENT)
 public class GTLampItemOverlayRenderer implements IItemDecorator {
 
     public static final GTLampItemOverlayRenderer INSTANCE = new GTLampItemOverlayRenderer();

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.item.spoilage;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import com.gregtechceu.gtceu.api.item.spoilage.SpoilContext;
 import com.gregtechceu.gtceu.api.item.spoilage.SpoilResultProvider;
 import com.gregtechceu.gtceu.api.item.spoilage.SpoilableItemBehavior;
@@ -30,22 +31,26 @@ import java.util.Optional;
  * The spoil result stack's count will multiply the amount of spoilage produced by that factor.
  * A loot item function can also be provided to modify the produced item stack.
  */
-public record ItemSpoilResult(ItemStack item, Optional<Holder<LootItemFunction>> modifier) implements SpoilResultProvider {
+public record ItemSpoilResult(ItemStackTemplate item, Optional<Holder<LootItemFunction>> modifier) implements SpoilResultProvider {
 
     // spotless:off
     public static final MapCodec<ItemSpoilResult> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            ItemStack.CODEC.fieldOf("item").forGetter(ItemSpoilResult::item),
+            ItemStackTemplate.CODEC.fieldOf("item").forGetter(ItemSpoilResult::item),
             LootItemFunctions.CODEC.optionalFieldOf("modifier").forGetter(ItemSpoilResult::modifier)
     ).apply(instance, ItemSpoilResult::new));
     // spotless:on
 
-    public ItemSpoilResult(ItemStack item) {
+    public ItemSpoilResult(ItemStackTemplate item) {
         this(item, Optional.empty());
     }
 
     @Override
     public MapCodec<? extends SpoilResultProvider> codec() {
         return CODEC;
+    }
+
+    private ItemStack createResult(int spoiledCount) {
+        return new ItemStack(item.item(), item.count() * spoiledCount, item.components());
     }
 
     private ItemStack applyModifier(ItemStack stack, SpoilContext context) {
@@ -74,7 +79,7 @@ public record ItemSpoilResult(ItemStack item, Optional<Holder<LootItemFunction>>
 
     @Override
     public Component getTooltip(ItemStack stack, SpoilableItemBehavior behavior) {
-        ItemStack result = item.copyWithCount(item.getCount() * stack.getCount());
+        ItemStack result = createResult(stack.getCount());
         if (result.isEmpty()) {
             return Component.empty();
         } else if (result.getCount() == 1) {
@@ -86,7 +91,7 @@ public record ItemSpoilResult(ItemStack item, Optional<Holder<LootItemFunction>>
     @Override
     public ItemStack getSpoilResult(ItemStack originalStack, ItemStack currentResult, SpoilableItemBehavior behavior,
                                     SpoilContext spoilContext, long ticksOverdue, boolean simulate) {
-        ItemStack result = item.copyWithCount(item.getCount() * originalStack.getCount());
+        ItemStack result = createResult(originalStack.getCount());
 
         return applyModifier(result, spoilContext);
     }

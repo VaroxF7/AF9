@@ -16,8 +16,6 @@ import com.gregtechceu.gtceu.common.mui.GTGuiTheme;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
 
 import brachy.modularui.factory.PosGuiData;
@@ -205,7 +203,6 @@ public class EquipmentFoundryMachine extends MetaMachine implements IMuiMachine 
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public ModularScreen createScreen(PosGuiData posGuiData, ModularPanel<?> modularPanel) {
         return new GTGuiScreen(modularPanel, GTGuiTheme.EQUIPMENT_FOUNDRY);
     }

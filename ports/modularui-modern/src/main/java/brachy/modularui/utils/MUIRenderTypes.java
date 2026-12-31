@@ -7,8 +7,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.jetbrains.annotations.Nullable;
@@ -20,7 +18,6 @@ import java.util.function.BiConsumer;
 /**
  * Blaze3D / Vulkan-native MC 26.4 GUI pipeline and {@link GuiElementRenderState} helpers.
  */
-@OnlyIn(Dist.CLIENT)
 public final class MUIRenderTypes {
 
     private MUIRenderTypes() {}

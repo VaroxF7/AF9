@@ -10,8 +10,6 @@ import com.gregtechceu.gtceu.common.network.packets.CPacketImageRequest;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -28,7 +26,6 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
-@OnlyIn(Dist.CLIENT)
 public class ClientImageCache {
 
     private static final Map<String, byte[][]> imageParts = new HashMap<>();

@@ -72,8 +72,6 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import com.tterrag.registrate.providers.json.ModelFile;
 import net.neoforged.neoforge.common.Tags;
@@ -384,7 +382,6 @@ public class GTItems {
             .onRegister(attach(ElectricStats.createElectricItem(1_000_000L, GTValues.MV), new PortableScannerBehavior(1)))
             .register();
 
-    @OnlyIn(Dist.CLIENT)
     public static ItemColor cellColor() {
         return (itemStack, index) -> {
             if (index == 1) {

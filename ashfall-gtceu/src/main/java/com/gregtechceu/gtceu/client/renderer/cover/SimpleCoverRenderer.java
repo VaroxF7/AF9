@@ -15,8 +15,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.model.data.ModelData;
 
 import org.jetbrains.annotations.NotNull;
@@ -26,9 +24,7 @@ import java.util.List;
 
 public class SimpleCoverRenderer implements ICoverRenderer {
 
-    @OnlyIn(Dist.CLIENT)
     protected TextureAtlasSprite sprite = null;
-    @OnlyIn(Dist.CLIENT)
     protected TextureAtlasSprite emissiveSprite = null;
 
     public SimpleCoverRenderer(Identifier texture) {
@@ -50,7 +46,6 @@ public class SimpleCoverRenderer implements ICoverRenderer {
         });
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void renderCover(List<BakedQuad> quads, Direction side, RandomSource rand,
                             @NotNull CoverBehavior coverBehavior, BlockPos pos, BlockAndTintGetter level,
                             @NotNull ModelData modelData) {

@@ -14,8 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -46,7 +44,6 @@ public class AssemblyLineRender extends DynamicRender<AssemblyLineMachine, Assem
         renderLines(machine, partialTick, poseStack, buffer.getBuffer(GTRenderTypes.assemblyLine()));
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void renderLines(AssemblyLineMachine machine, float partialTick, PoseStack stack, VertexConsumer buffer) {
         GTRecipe recipe = machine.getRecipeLogic().getLastUnrolledRecipe();
         if (recipe == null) return;

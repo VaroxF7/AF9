@@ -32,7 +32,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -46,7 +45,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 
 @EventBusSubscriber(modid = GTCEu.MOD_ID, value = Dist.CLIENT)
-@OnlyIn(Dist.CLIENT)
 public class ClientEventListener {
 
     @SubscribeEvent

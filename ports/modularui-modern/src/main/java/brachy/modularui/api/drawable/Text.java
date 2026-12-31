@@ -14,8 +14,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.demonwav.mcdev.annotations.Translatable;
 import org.jetbrains.annotations.NotNull;
@@ -149,13 +147,11 @@ public interface Text extends IDrawable {
         return get();
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     default void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         drawAligned(context, x, y, width, height, widgetTheme, Alignment.CENTER);
     }
 
-    @OnlyIn(Dist.CLIENT)
     default void drawAligned(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme,
                              Alignment alignment) {
         renderer.setColor(widgetTheme.getTextColor());

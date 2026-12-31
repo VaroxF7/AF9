@@ -12,8 +12,6 @@ import brachy.modularui.widget.sizer.Box;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -71,7 +69,6 @@ public class ScrollArea extends Area {
 
     /* GUI code for easier manipulations */
 
-    @OnlyIn(Dist.CLIENT)
     public boolean mouseClicked(GuiContext context) {
         return this.mouseClicked(context.getMouseX(), context.getMouseY());
     }
@@ -89,7 +86,6 @@ public class ScrollArea extends Area {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public boolean mouseScroll(GuiContext context) {
         return this.mouseScroll(context.getMouseX(), context.getMouseY(),
                 context.getLastMouseScrollDeltaX(), context.getLastMouseScrollDeltaY(),
@@ -138,7 +134,6 @@ public class ScrollArea extends Area {
         return data.isCancelScrollEdge();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void mouseReleased(GuiContext context) {
         this.mouseReleased(context.getMouseX(), context.getMouseY());
     }
@@ -157,7 +152,6 @@ public class ScrollArea extends Area {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void drag(GuiContext context) {
         this.drag(context.getMouseX(), context.getMouseY());
     }
@@ -214,7 +208,6 @@ public class ScrollArea extends Area {
     /**
      * This method is responsible for drawing a scroll bar
      */
-    @OnlyIn(Dist.CLIENT)
     public void drawScrollbar(ModularGuiContext context, WidgetTheme widgetTheme, IDrawable texture) {
         boolean isXActive = false; // micro optimisation
         if (this.scrollX != null && this.scrollX.isScrollBarActive(this, false)) {
@@ -226,7 +219,6 @@ public class ScrollArea extends Area {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void drawScrollShadow(ModularGuiContext context) {
         boolean isXActive = false; // micro optimisation
         if (this.scrollX != null && this.scrollX.isScrollBarActive(this, false)) {

@@ -1,0 +1,20 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "entries": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "gtceu:item/nano_saber/active"
+        },
+        "threshold": 1.0
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "gtceu:item/nano_saber"
+    },
+    "key": "gtceu:nano_saber_active",
+    "property": "registrate:item_property"
+  }
+}

@@ -9,8 +9,6 @@ import brachy.modularui.theme.WidgetTheme;
 import brachy.modularui.utils.Interpolation;
 
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -252,11 +250,9 @@ public abstract class ScrollData {
         return this;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public abstract void drawScrollbar(ModularGuiContext context, ScrollArea area, WidgetTheme widgetTheme,
                                        IDrawable texture);
 
-    @OnlyIn(Dist.CLIENT)
     protected void drawScrollBar(ModularGuiContext context, int x, int y, int w, int h, WidgetTheme widgetTheme,
                                  IDrawable texture) {
         IDrawable drawable;
@@ -271,7 +267,6 @@ public abstract class ScrollData {
         drawable.draw(context, x, y, w, h, widgetTheme);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public abstract void drawScrollShadow(ScrollArea area, ModularGuiContext context);
 
     public boolean onMouseClicked(ScrollArea area, int mainAxisPos, int crossAxisPos, int button) {

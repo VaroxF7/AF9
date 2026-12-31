@@ -9,8 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +16,6 @@ import java.util.List;
 /**
  * A map renderer designed to work with any map mod.
  */
-@OnlyIn(Dist.CLIENT)
 public abstract class GenericMapRenderer {
 
     protected List<MapRenderLayer> layers;

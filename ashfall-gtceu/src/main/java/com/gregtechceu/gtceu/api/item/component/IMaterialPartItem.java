@@ -13,8 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -70,7 +68,6 @@ public interface IMaterialPartItem extends IItemComponent, IDurabilityBar, IAddI
                 material.getLocalizedName().withStyle(ChatFormatting.YELLOW)));
     }
 
-    @OnlyIn(Dist.CLIENT)
     static ItemColor getItemStackColor() {
         return (itemStack, i) -> {
             if (itemStack.getItem() instanceof IComponentItem componentItem) {

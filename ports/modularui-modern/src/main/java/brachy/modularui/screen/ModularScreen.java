@@ -29,8 +29,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -57,7 +55,6 @@ import java.util.function.Function;
  * This is the base class for all modular UIs. It only exists on client side.
  * It handles drawing the screen, all panels and widget interactions.
  */
-@OnlyIn(Dist.CLIENT)
 public class ModularScreen implements Renderable {
 
     public static final double UPDATE_INTERVAL = 1000 / 20.0;

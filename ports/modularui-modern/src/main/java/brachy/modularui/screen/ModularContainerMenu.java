@@ -20,8 +20,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import brachy.modularui.utils.MouseButtons;
 import lombok.Getter;
@@ -57,7 +55,6 @@ public class ModularContainerMenu extends AbstractContainerMenu {
     private GuiData guiData;
     private UISettings settings;
 
-    @OnlyIn(Dist.CLIENT)
     private ModularScreen optionalScreen;
 
     public ModularContainerMenu(int containerId) {
@@ -82,13 +79,11 @@ public class ModularContainerMenu extends AbstractContainerMenu {
         sortShiftClickSlots();
     }
 
-    @OnlyIn(Dist.CLIENT)
     void initializeClient(ModularScreen screen) {
         this.optionalScreen = screen;
     }
 
     @ApiStatus.Internal
-    @OnlyIn(Dist.CLIENT)
     public void constructClientOnly() {
         this.player = Minecraft.getInstance().player;
         this.syncManager = null;
@@ -98,7 +93,6 @@ public class ModularContainerMenu extends AbstractContainerMenu {
         return this.player != null;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public ModularScreen getScreen() {
         if (this.optionalScreen == null) throw new NullPointerException("ModularScreen is not yet initialised!");
         return this.optionalScreen;

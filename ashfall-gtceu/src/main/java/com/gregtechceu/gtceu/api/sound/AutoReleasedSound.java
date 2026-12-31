@@ -3,12 +3,9 @@ package com.gregtechceu.gtceu.api.sound;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.BlockPos;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.function.BooleanSupplier;
 
-@OnlyIn(Dist.CLIENT)
 public class AutoReleasedSound extends AbstractTickableSoundInstance {
 
     public final BooleanSupplier predicate;

@@ -45,7 +45,4 @@ public interface AbstractContainerScreenAccessor {
 
     @Invoker
     void invokeExtractLabels(GuiGraphicsExtractor guiGraphics);
-
-    @Invoker
-    void invokeExtractBackground(GuiGraphicsExtractor guiGraphics);
 }

@@ -10,8 +10,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +25,6 @@ public abstract class MaterialPipeBlock<
         this.material = material;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static BlockColor tintedColor() {
         return (state, level, pos, index) -> {
             if (level != null && pos != null && (index == 0 || index == 1)) {

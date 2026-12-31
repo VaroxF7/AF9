@@ -34,8 +34,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import brachy.modularui.drawable.UITexture;
 import lombok.Getter;
@@ -50,7 +48,6 @@ public class CableBlockEntity extends PipeBlockEntity<Insulation, WireProperties
 
     protected WeakReference<EnergyNet> currentEnergyNet = new WeakReference<>(null);
 
-    @OnlyIn(Dist.CLIENT)
     private GTOverheatParticle particle;
     public static final int meltTemp = 3000;
 
@@ -214,18 +211,15 @@ public class CableBlockEntity extends PipeBlockEntity<Insulation, WireProperties
         return false;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public boolean isParticleAlive() {
         return particle != null && particle.isAlive();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void createParticle() {
         particle = new GTOverheatParticle(this, meltTemp, getPipeType().isCable());
         GTParticleManager.INSTANCE.addEffect(particle);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void killParticle() {
         if (isParticleAlive()) {
             particle.setExpired();

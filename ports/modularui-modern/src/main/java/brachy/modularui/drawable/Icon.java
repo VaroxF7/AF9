@@ -9,8 +9,6 @@ import brachy.modularui.utils.Alignment;
 import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 import brachy.modularui.widget.sizer.Box;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.serialization.Codec;
 import lombok.Getter;
@@ -48,7 +46,6 @@ public class Icon implements IIcon {
         this.drawable = drawable;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         x += this.margin.left();

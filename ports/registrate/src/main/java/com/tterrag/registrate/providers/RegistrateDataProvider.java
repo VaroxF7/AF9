@@ -47,7 +47,7 @@ public class RegistrateDataProvider implements DataProvider {
     /** The file helper shared by all JSON providers of this data generation run, so that they see each other's files. */
     static synchronized com.tterrag.registrate.providers.json.ExistingFileHelper fileHelper(GatherDataEvent event) {
         if (fileHelper == null) {
-            fileHelper = new com.tterrag.registrate.providers.json.ExistingFileHelper(event::getResourceManager, event.validate());
+            fileHelper = new com.tterrag.registrate.providers.json.ExistingFileHelper(event::getResourceManager, true);
         }
         return fileHelper;
     }

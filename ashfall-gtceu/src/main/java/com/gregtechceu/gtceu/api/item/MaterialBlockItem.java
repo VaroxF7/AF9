@@ -15,8 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -43,7 +41,6 @@ public class MaterialBlockItem extends BlockItem implements IDefaultComponents {
         return (MaterialBlock) super.getBlock();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static ItemColor tintColor(Material material) {
         return (itemStack, index) -> material.getLayerARGB(index);
     }

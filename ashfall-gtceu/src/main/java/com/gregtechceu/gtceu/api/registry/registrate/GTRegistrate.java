@@ -169,7 +169,7 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
             OneTimeEventReceiver.unregister(this, onRegisterLate, RegisterEvent.class);
         });
         if (((AbstractRegistrateAccessor) this).getDoDatagen().get()) {
-            OneTimeEventReceiver.addModListener(this, GatherDataEvent.class, this::onData);
+            OneTimeEventReceiver.addModListener(this, GatherDataEvent.Client.class, this::onData);
         }
         return this;
     }

@@ -8,8 +8,6 @@ import brachy.modularui.utils.Color;
 import brachy.modularui.utils.Interpolations;
 import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.serialization.Codec;
 import lombok.Getter;
@@ -47,7 +45,6 @@ public class Circle implements IDrawable, IAnimatable<Circle> {
         return color(color, color);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(GuiContext context, int x0, int y0, int width, int height, WidgetTheme widgetTheme) {
         applyColor(widgetTheme.getColor());

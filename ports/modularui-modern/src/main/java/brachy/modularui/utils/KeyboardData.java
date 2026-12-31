@@ -2,7 +2,6 @@ package brachy.modularui.utils;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -37,7 +36,6 @@ public record KeyboardData(Dist side, int keyCode, int scanCode, int modifiers) 
         return new KeyboardData(Dist.DEDICATED_SERVER, keyCode, scanCode, modifiers);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static KeyboardData create(int keyCode, int scanCode, int modifiers) {
         return new KeyboardData(Dist.CLIENT, keyCode, scanCode, modifiers);
     }

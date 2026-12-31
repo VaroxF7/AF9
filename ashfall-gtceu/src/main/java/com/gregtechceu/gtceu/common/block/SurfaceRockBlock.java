@@ -31,8 +31,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -136,7 +134,6 @@ public class SurfaceRockBlock extends Block {
         return defaultBlockState().setValue(FACING, direction);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static BlockColor tintedBlockColor() {
         return (state, reader, pos, tintIndex) -> {
             if (state.getBlock() instanceof SurfaceRockBlock block) {
@@ -146,7 +143,6 @@ public class SurfaceRockBlock extends Block {
         };
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static ItemColor tintedItemColor() {
         return (stack, tintIndex) -> {
             if (stack.getItem() instanceof SurfaceRockBlockItem surfaceRock) {

@@ -4,7 +4,6 @@ import brachy.modularui.api.widget.Interactable;
 
 import net.minecraft.network.VarInt;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import io.netty.buffer.ByteBuf;
 
@@ -49,7 +48,6 @@ public record MouseData(Dist side, int mouseButton, boolean shift, boolean ctrl,
         return new MouseData(Dist.DEDICATED_SERVER, button, (data & 1) != 0, (data & 2) != 0, (data & 4) != 0);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static MouseData create(int mouse) {
         return new MouseData(Dist.CLIENT, mouse,
                 Interactable.hasShiftDown(), Interactable.hasControlDown(), Interactable.hasAltDown());

@@ -11,8 +11,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -28,7 +26,6 @@ public class UISettings {
     public static final double DEFAULT_INTERACT_RANGE = 8.0;
 
     private IntFunction<ModularContainerMenu> containerCreator;
-    @OnlyIn(Dist.CLIENT)
     private GuiCreator guiSupplier;
     private Predicate<Player> canInteractWith;
     @Getter
@@ -123,7 +120,6 @@ public class UISettings {
     }
 
     @ApiStatus.Internal
-    @OnlyIn(Dist.CLIENT)
     public IMuiScreen createGui(ModularContainerMenu container, ModularScreen screen) {
         return guiSupplier.create(container, screen);
     }
@@ -132,7 +128,6 @@ public class UISettings {
         return containerCreator != null;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public boolean hasCustomGui() {
         return guiSupplier != null;
     }
@@ -143,7 +138,6 @@ public class UISettings {
 
     public interface GuiCreator {
 
-        @OnlyIn(Dist.CLIENT)
         IMuiScreen create(ModularContainerMenu container, ModularScreen screen);
     }
 }

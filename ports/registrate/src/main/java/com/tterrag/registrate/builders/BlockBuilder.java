@@ -129,7 +129,11 @@ public class BlockBuilder<T extends Block, P> extends AbstractBuilder<Block, T, 
      * @return this {@link BlockBuilder}
      */
     public BlockBuilder<T, P> initialProperties(NonNullSupplier<? extends Block> block) {
-        initialProperties = () -> BlockBehaviour.Properties.ofFullCopy(block.get());
+        // The copy also takes over the loot table and the name of the copied block, which this block has to have for itself.
+        initialProperties = () -> BlockBehaviour.Properties.ofFullCopy(block.get())
+                .overrideLootTable(java.util.Optional.of(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.LOOT_TABLE, getResourceKey().identifier().withPrefix("blocks/"))))
+                .overrideDescription(net.minecraft.util.Util.makeDescriptionId("block", getResourceKey().identifier()));
         return this;
     }
 

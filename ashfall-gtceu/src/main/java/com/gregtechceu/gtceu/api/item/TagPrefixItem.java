@@ -25,8 +25,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +49,6 @@ public class TagPrefixItem extends Item implements IDefaultComponents {
         IDefaultComponents.setBurnTime(components, getItemBurnTime());
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static ItemColor tintColor(Material material) {
         return (itemStack, index) -> material.getLayerARGB(index);
     }

@@ -18,8 +18,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import brachy.modularui.api.IPanelHandler;
 import brachy.modularui.api.drawable.IDrawable;
@@ -59,18 +57,15 @@ public class PlaceholderHandler {
             List.of("\\\\.", "\\{", "\\}", " ", "\"", "\\['", "'\\]"),
             TokenFormatter::new);
 
-    @OnlyIn(Dist.CLIENT)
     private static final class RendererHolder {
 
         public static final Map<String, IPlaceholderRenderer> renderers = new HashMap<>();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void addRenderer(String id, IPlaceholderRenderer renderer) {
         RendererHolder.renderers.put(id, renderer);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static @Nullable IMonitorRenderer getRenderer(String id, CompoundTag renderData) {
         if (!RendererHolder.renderers.containsKey(id)) {
             GTCEu.LOGGER.warn("Attempt to access a placeholder renderer that doesn't exist ({})", id);

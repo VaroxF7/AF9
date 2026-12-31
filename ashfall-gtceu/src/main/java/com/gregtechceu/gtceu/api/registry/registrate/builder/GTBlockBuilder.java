@@ -40,10 +40,12 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
     }
 
     public GTBlockBuilder<T, P> exBlockstate(NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider> cons) {
+        setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop());
         return setDataGeneric(ProviderType.BLOCKSTATE_JSON, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
     }
 
     public GTBlockBuilder<T, P> gtBlockstate(NonNullBiConsumer<DataGenContext<Block, ? extends T>, GTBlockstateProvider> cons) {
+        setData(ProviderType.BLOCKSTATE, NonNullBiConsumer.noop());
         return setData(ProviderType.BLOCKSTATE_JSON, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
     }
 

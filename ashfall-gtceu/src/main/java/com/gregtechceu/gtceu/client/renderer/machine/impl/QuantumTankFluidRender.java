@@ -20,8 +20,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -93,7 +91,6 @@ public class QuantumTankFluidRender extends DynamicRender<QuantumTankMachine, Qu
         poseStack.popPose();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void renderTank(PoseStack poseStack, MultiBufferSource buffer, Direction frontFacing,
                            FluidStack stored, long storedAmount, long maxAmount, FluidStack locked,
                            boolean isCreative) {

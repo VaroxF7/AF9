@@ -8,8 +8,6 @@ import com.gregtechceu.gtceu.integration.ae2.slot.IConfigurableSlotList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.FluidUtil;
 
@@ -49,17 +47,11 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
     private @Nullable PanelSyncManager syncManager;
     private @Nullable AEConfigSyncHandler configSyncHandler;
 
-    @OnlyIn(Dist.CLIENT)
     private float lastMouseX;
-    @OnlyIn(Dist.CLIENT)
     private float lastMouseY;
-    @OnlyIn(Dist.CLIENT)
     private int editingSlotIndex;
-    @OnlyIn(Dist.CLIENT)
     private @Nullable String pendingAmount;
-    @OnlyIn(Dist.CLIENT)
     private @Nullable SecondaryPanel amountEditorPanel;
-    @OnlyIn(Dist.CLIENT)
     private @Nullable TextFieldWidget amountField;
 
     public AEConfigWidget(IConfigurableSlotList slotList, int slotCount, boolean isFluid) {
@@ -85,7 +77,6 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
         amountEditorPanel = new SecondaryPanel(getPanel(), this::buildAmountEditor, true);
     }
 
-    @OnlyIn(Dist.CLIENT)
     private ModularPanel<?> buildAmountEditor(ModularPanel<?> parent, net.minecraft.world.entity.player.Player player) {
         amountField = new TextFieldWidget() {
 
@@ -123,7 +114,6 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
                                 })));
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void confirmAmountEdit() {
         if (editingSlotIndex < 0 || syncManager == null || amountEditorPanel == null) return;
         String text = amountField != null ? amountField.getText() : pendingAmount;
@@ -146,7 +136,6 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
         amountEditorPanel.closePanel();
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void openAmountEditor(int slotIndex) {
         GenericStack config = configSyncHandler != null ? configSyncHandler.getClientConfig(slotIndex) : null;
         if (config == null || amountEditorPanel == null) return;
@@ -180,7 +169,6 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
         return (index / columns) * PAIR_HEIGHT;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
         GuiGraphicsExtractor graphics = context.getGraphics();
@@ -217,7 +205,6 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void drawForeground(ModularGuiContext context) {
         float mouseX = context.getMouseX();
@@ -408,7 +395,6 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
         return -1;
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void drawStack(GuiGraphicsExtractor graphics, GenericStack stack, int x, int y) {
         if (isFluid) {
             AEGuiHelper.drawFluid(graphics, stack, x, y);
@@ -418,7 +404,6 @@ public class AEConfigWidget extends Widget<AEConfigWidget>
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void drawSlotBackground(ModularGuiContext context, int x, int y, boolean autoPull) {
         if (autoPull) {
             GTGuiTextures.SLOT_DARK.draw(context, x, y, 18, 18);

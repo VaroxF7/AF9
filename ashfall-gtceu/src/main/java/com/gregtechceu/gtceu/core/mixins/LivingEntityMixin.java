@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.core.mixins;
 
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.item.armor.ArmorComponentItem;
 import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
@@ -26,10 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LivingEntityMixin {
 
     @Shadow
-    public abstract Iterable<ItemStack> getArmorSlots();
-
-    @Shadow
-    public abstract void setItemSlot(EquipmentSlot slot, ItemStack stack);
+    public abstract ItemStack getItemBySlot(EquipmentSlot slot);
 
     @Inject(method = "getDamageAfterArmorAbsorb",
             at = @At(value = "INVOKE",
@@ -37,12 +35,11 @@ public abstract class LivingEntityMixin {
     private void gtceu$adjustArmorAbsorption(DamageSource damageSource, float damageAmount,
                                              CallbackInfoReturnable<Float> cir) {
         float armorDamage = Math.max(1.0F, damageAmount / 4.0F);
-        int i = 0;
-        for (ItemStack itemStack : this.getArmorSlots()) {
+        for (EquipmentSlot slot : EquipmentSlotGroup.ARMOR) {
+            ItemStack itemStack = this.getItemBySlot(slot);
             if (itemStack.getItem() instanceof ArmorComponentItem armorItem) {
                 armorItem.damageItem(itemStack, (int) armorDamage, (LivingEntity) (Object) this, entity -> {});
             }
-            ++i;
         }
     }
 
@@ -54,7 +51,8 @@ public abstract class LivingEntityMixin {
     @ModifyReturnValue(method = "getJumpPower(F)F", at = @At("RETURN"))
     private float gtceu$adjustJumpHeight(float original) {
         float height = 0;
-        for (ItemStack stack : this.getArmorSlots()) {
+        for (EquipmentSlot slot : EquipmentSlotGroup.ARMOR) {
+            ItemStack stack = this.getItemBySlot(slot);
             IModularItem modularItem = GTCapabilityHelper.getModularItem(stack);
             if (modularItem == null) continue;
             for (ModuleContext module : modularItem.getAllModuleInstances()) {

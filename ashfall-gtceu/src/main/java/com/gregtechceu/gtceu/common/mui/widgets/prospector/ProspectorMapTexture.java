@@ -14,8 +14,6 @@ import com.gregtechceu.gtceu.utils.GradientUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.drawable.GuiDraw;
@@ -32,7 +30,6 @@ import java.lang.reflect.Array;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@OnlyIn(Dist.CLIENT)
 public class ProspectorMapTexture<T> implements IDrawable, AutoCloseable {
 
     private static final UITexture ARROW = GuiTextures.PLAY.withColorOverride(0xFFFF0000);

@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "gtceu:rubber_log"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:all_of",
+            "terms": [
+              {
+                "type": "minecraft:match_block",
+                "blocks": "gtceu:rubber_log",
+                "state": {
+                  "natural": "true"
+                }
+              },
+              {
+                "type": "minecraft:random_chance",
+                "chance": 0.85
+              }
+            ]
+          },
+          "name": "gtceu:sticky_resin"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "gtceu:blocks/rubber_log"
+}

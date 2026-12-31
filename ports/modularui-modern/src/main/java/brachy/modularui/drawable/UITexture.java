@@ -11,8 +11,6 @@ import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -175,7 +173,6 @@ public class UITexture implements IDrawable {
         return Interpolations.lerp(this.v0, this.v1, v);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         applyColor(this.colorType != null ? this.colorType.getColor(widgetTheme) :

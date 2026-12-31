@@ -23,8 +23,6 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.util.AttributeUtil;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -92,7 +90,6 @@ public class PotionFluidHelper {
     }
 
     // Modified version of PotionUtils#addPotionTooltip
-    @OnlyIn(Dist.CLIENT)
     public static void addPotionTooltip(FluidStack fs, Consumer<Component> tooltipAdder, Item.TooltipContext context) {
         var contents = fs.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         Iterable<MobEffectInstance> effects = contents.getAllEffects();

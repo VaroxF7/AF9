@@ -7,8 +7,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.model.data.ModelData;
 
 import org.jetbrains.annotations.NotNull;
@@ -21,7 +19,6 @@ public interface IControllerModelRenderer {
     /**
      * Render a specific model for given part.
      */
-    @OnlyIn(Dist.CLIENT)
     void renderPartModel(List<BakedQuad> quads, MultiblockControllerMachine machine, MultiblockPartMachine part,
                          Direction frontFacing, @Nullable Direction side, RandomSource rand,
                          @NotNull ModelData modelData);
