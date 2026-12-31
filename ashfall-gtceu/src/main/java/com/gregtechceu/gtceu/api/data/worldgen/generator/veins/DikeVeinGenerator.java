@@ -83,8 +83,9 @@ public class DikeVeinGenerator extends VeinGenerator {
 
         int radius = Mth.ceil(size / 2f);
 
-        int xPos = chunkPos.getMinBlockX() + level.getRandom().nextInt(16);
-        int zPos = chunkPos.getMinBlockZ() + level.getRandom().nextInt(16);
+        // from the vein's own random: the same seed gives the same vein, also when a vein is made again after a restart
+        int xPos = chunkPos.getMinBlockX() + random.nextInt(16);
+        int zPos = chunkPos.getMinBlockZ() + random.nextInt(16);
 
         int yTop = maxYLevel;
         int yBottom = minYLevel;

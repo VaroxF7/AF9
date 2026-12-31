@@ -48,8 +48,10 @@ public class SurfaceIndicatorGenerator extends IndicatorGenerator {
 
     public static final MapCodec<SurfaceIndicatorGenerator> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
             .group(
-                    Codec.either(BlockState.CODEC, GTRegistries.MATERIALS.byNameCodec()).fieldOf("block")
-                            .forGetter(ext -> ext.block),
+                    // the material first: a block state may be a plain name too, and a material's fluid block has the
+                    // material's name
+                    Codec.either(GTRegistries.MATERIALS.byNameCodec(), BlockState.CODEC)
+                            .xmap(Either::swap, Either::swap).fieldOf("block").forGetter(ext -> ext.block),
                     IntProviders.codec(1, 32).fieldOf("radius").forGetter(ext -> ext.radius),
                     FloatProviders.codec(0.0f, 2.0f).fieldOf("density").forGetter(ext -> ext.density),
                     IndicatorPlacement.CODEC.fieldOf("placement").forGetter(ext -> ext.placement))
