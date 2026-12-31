@@ -30,7 +30,7 @@ class DlssInputsTest {
         UpscaleFrameInputs in = new UpscaleFrameInputs(1L, null, null, null, null, null, null,
                 1280, 720, 1920, 1080, 0.25f, -0.125f, 1280f, 720f, 16f, 1f, 0.05f, 1000f, FOV,
                 true, false, true, false, 0f,
-                curr.get(new float[16]), curr.invert(new Matrix4f()).get(new float[16]), prev.get(new float[16]),
+                projection().get(new float[16]), curr.get(new float[16]), curr.invert(new Matrix4f()).get(new float[16]), prev.get(new float[16]),
                 null, null, null, null, 7L);
         MemorySegment seg = arena.allocate(StreamlineAbiLayouts.SL_CONSTANTS);
         DlssVulkanUpscaler.populateConstants(seg, in);

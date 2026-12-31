@@ -231,9 +231,7 @@ public final class DlssVulkanUpscaler implements IVulkanUpscaler {
                 seg, StreamlineAbiLayouts.GUID_CONSTANTS,
                 StreamlineAbiLayouts.K_STRUCT_VERSION_2, MemorySegment.NULL);
         float aspect = inputs.displayHeight() > 0 ? (float) inputs.displayWidth() / inputs.displayHeight() : 16.0f / 9.0f;
-        Matrix4f viewToClip = inputs.reverseZ()
-                ? new Matrix4f().setPerspective(inputs.cameraFovYRadians(), aspect, inputs.cameraFar(), inputs.cameraNear(), true)
-                : new Matrix4f().setPerspective(inputs.cameraFovYRadians(), aspect, inputs.cameraNear(), inputs.cameraFar(), true);
+        Matrix4f viewToClip = new Matrix4f().set(inputs.projection());
         Matrix4f clipToPrevClip = new Matrix4f();
         if (inputs.prevViewProj() != null && inputs.currInvViewProj() != null) {
             clipToPrevClip.set(inputs.prevViewProj()).mul(new Matrix4f().set(inputs.currInvViewProj()));
@@ -246,7 +244,7 @@ public final class DlssVulkanUpscaler implements IVulkanUpscaler {
 
         seg.set(ValueLayout.JAVA_FLOAT, 352L, inputs.jitterOffsetX());
         seg.set(ValueLayout.JAVA_FLOAT, 356L, inputs.jitterOffsetY());
-        // UpscaleFrameInputs scales vectors to render pixels (FSR's convention); Streamline wants fractions of the frame.
+        // UpscaleFrameInputs scales vectors to render pixels; Streamline wants fractions of the frame.
         seg.set(ValueLayout.JAVA_FLOAT, 360L, inputs.motionVectorScaleX() / Math.max(1, inputs.renderWidth()));
         seg.set(ValueLayout.JAVA_FLOAT, 364L, inputs.motionVectorScaleY() / Math.max(1, inputs.renderHeight()));
         seg.set(ValueLayout.JAVA_FLOAT, 368L, 0.0f);
